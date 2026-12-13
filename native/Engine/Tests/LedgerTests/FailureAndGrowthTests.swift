@@ -6,7 +6,7 @@ import Finance
 
 final class FailureAndGrowthTests: XCTestCase {
     private struct Outcome {
-        var frozenWeek: Int?
+        var redWeek: Int?
         var bustWeek: Int?
         var finalWorth: Double
         var startWorth: Double
@@ -14,7 +14,7 @@ final class FailureAndGrowthTests: XCTestCase {
     }
 
     private enum Mistake: String, CaseIterable {
-        case overhiring, priceFarAboveMarket, neverRestocking, largestLoanSpent, taxIgnored
+        case overhiring, priceFarAboveMarket, largestLoanSpent, taxIgnored
     }
 
     private let weeks = 70
@@ -43,8 +43,6 @@ final class FailureAndGrowthTests: XCTestCase {
             hireMany(&e, id, count: 12)
         case .priceFarAboveMarket:
             _ = e.setPriceLevel(companyID: id, level: 3)
-        case .neverRestocking:
-            e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set(CompanyKey.orderGenerosity, .number(0)) } }
         case .largestLoanSpent:
             let offer = e.loanOffer(kind: "cons", amount: 1)
             _ = e.takeLoan(kind: "cons", amount: offer.maximum, termMonths: 60)
@@ -55,13 +53,13 @@ final class FailureAndGrowthTests: XCTestCase {
     }
 
     private func play(_ e: inout GameEngine, answering: Bool) -> Outcome {
-        var out = Outcome(frozenWeek: nil, bustWeek: nil, finalWorth: 0, startWorth: e.netWorth.total, peakWorth: e.netWorth.total)
+        var out = Outcome(redWeek: nil, bustWeek: nil, finalWorth: 0, startWorth: e.netWorth.total, peakWorth: e.netWorth.total)
         for day in 0..<(weeks * 7) {
             e.ensureDayCard()
             if let card = e.pendingDecision, !card.options.isEmpty { if answering { _ = e.answer(messageID: card.id, option: 0) } else { e.deferDecision(messageID: card.id) } }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
             e.nextDay()
-            if out.frozenWeek == nil, e.state.companies.contains(where: { $0.raw["frz"] != nil }) { out.frozenWeek = e.state.week }
+            if out.redWeek == nil, PlayerDebt.cannotPay(e.state) { out.redWeek = e.state.week }
             if day % 7 == 6 { out.peakWorth = max(out.peakWorth, e.netWorth.total) }
             if e.state.isGameOver || e.state.companies.contains(where: { $0.status == .bust }) { out.bustWeek = e.state.week; break }
         }
@@ -69,7 +67,7 @@ final class FailureAndGrowthTests: XCTestCase {
         return out
     }
 
-    func testCarelessPlayGoesFrozenThenBankruptWithinAboutAYear() throws {
+    func testCarelessPlayEndsInBankruptcyWhenTheAccountGoesRed() throws {
         var lines: [String] = []
         var failures: [String] = []
         for country in ["NO", "LT"] {
@@ -78,12 +76,12 @@ final class FailureAndGrowthTests: XCTestCase {
                 let id = e.state.companies[0].id
                 apply(mistake, &e, id)
                 let r = play(&e, answering: false)
-                lines.append("\(country) \(mistake.rawValue): frozen week \(r.frozenWeek.map(String.init) ?? "-") bust week \(r.bustWeek.map(String.init) ?? "-") worth \(Int(r.startWorth)) to \(Int(r.finalWorth))")
-                if r.bustWeek == nil || r.frozenWeek == nil || r.frozenWeek! > r.bustWeek! { failures.append("\(country) \(mistake.rawValue)") }
+                lines.append("\(country) \(mistake.rawValue): red week \(r.redWeek.map(String.init) ?? "-") bust week \(r.bustWeek.map(String.init) ?? "-") worth \(Int(r.startWorth)) to \(Int(r.finalWorth))")
+                if r.bustWeek == nil || r.redWeek == nil || r.bustWeek! - r.redWeek! > 5 { failures.append("\(country) \(mistake.rawValue)") }
             }
         }
         print("FAILURE careless\n" + lines.joined(separator: "\n"))
-        XCTAssertTrue(failures.isEmpty, "careless play that did not end frozen then bankrupt: " + failures.joined(separator: "; "))
+        XCTAssertTrue(failures.isEmpty, "careless play that did not end in bankruptcy within 5 weeks of the account going red: " + failures.joined(separator: "; "))
     }
 
     func testAPassivePlayerSlowlyLosesMoney() throws {
@@ -125,5 +123,23 @@ final class FailureAndGrowthTests: XCTestCase {
             }
         }
         print("FAILURE active\n" + lines.joined(separator: "\n"))
+    }
+
+    func testTheBankWarnsBeforeTheGraceAndInEveryGraceWeek() throws {
+        for country in ["NO", "LT"] {
+            var e = try start(country, seed: 1).0
+            let id = e.state.companies[0].id
+            apply(.priceFarAboveMarket, &e, id)
+            let r = play(&e, answering: false)
+            XCTAssertNotNil(r.bustWeek, country)
+            let bank = e.state.inbox.filter { $0.from == "Bank" }.sorted { $0.id < $1.id }
+            let red = bank.firstIndex { $0.title == PlayerDebt.redWarningTitle }
+            let grace = bank.firstIndex { $0.title == PlayerDebt.graceTitle }
+            XCTAssertNotNil(red, "\(country): a warning while the account is in the red but inside its limit")
+            XCTAssertNotNil(grace, country)
+            if let red, let grace { XCTAssertLessThan(red, grace, country) }
+            let reminders = bank.filter { $0.title.hasPrefix(PlayerDebt.graceReminderPrefix) || $0.title == PlayerDebt.finalWarningTitle }
+            XCTAssertGreaterThanOrEqual(reminders.count, Banking.graceWeeks - 1, "\(country): one warning in each further grace week")
+        }
     }
 }

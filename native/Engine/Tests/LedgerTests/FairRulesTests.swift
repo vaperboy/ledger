@@ -14,9 +14,6 @@ final class FairRulesTests: XCTestCase {
     func testANewGameWritesNoModeAndAnOldModeIsIgnored() throws {
         let e = try fresh()
         XCTAssertNil(e.state.rest["difficulty"])
-        let fy = e.data.balance.firstYear
-        XCTAssertFalse(fy.bankruptcyActive(week: 26))
-        XCTAssertTrue(fy.bankruptcyActive(week: 27))
         for old in ["sandbox", "hard", "classic"] {
             var s = e.state
             s.rest["difficulty"] = .string(old)

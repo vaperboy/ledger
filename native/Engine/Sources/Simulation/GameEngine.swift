@@ -338,7 +338,7 @@ public struct GameEngine: Sendable {
     }
 
     mutating func runFailureChecks() {
-        FirstYear.freezeSweep(&state, balance: data.balance)
+        FirstYear.noticeSweep(&state, balance: data.balance)
         FaceBook.sweep(&state, data: data)
         snapshot()
         PlayerDebt.weekly(&state, data: data, context: context)

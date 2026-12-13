@@ -8,6 +8,8 @@ import Events
 public enum PlayerDebt {
     public static let graceTitle = "Overdraft limit exceeded"
     public static let finalWarningTitle = "Final warning: the bank sells in 1 week"
+    public static let redWarningTitle = "Your account is in the red"
+    public static let graceReminderPrefix = "Still over the limit: the bank sells in "
     public static let forcedSaleTitle = "The bank sold some of your things"
     public static let backOnTrackTitle = "Back above your overdraft limit"
 
@@ -18,19 +20,19 @@ public enum PlayerDebt {
         TaxSettlement.collectIfRefused(&s, context: context)
         TaxSettlement.refresh(&s, data: data, context: context)
         CreditorPressure.weekly(&s, data: data)
-        guard data.balance.firstYear.bankruptcyActive(week: s.week) else { return }
         let choosingTaxPayment = s.inbox.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }
-        if cannotPay(s) {
+        if cannotPay(s) || (Banking.graceStarted(s) && s.cash < 0) {
             if !choosingTaxPayment { handleDebt(&s, data: data, context: context) }
         } else {
-            clearDebtState(&s, context: context)
+            if s.cash >= 0 { clearDebtState(&s, context: context) }
+            warnWhenInTheRed(&s)
         }
         PlayerGameOver.check(&s, data: data, context: context)
     }
 
     private static func handleDebt(_ s: inout GameState, data: GameData, context: FinanceContext) {
         if let until = Banking.graceUntil(s) {
-            warnInLastWeek(&s, until: until)
+            warnEachGraceWeek(&s, until: until)
         } else if Banking.graceEnded(s) {
             sellDown(&s, data: data, context: context)
         } else {
@@ -47,13 +49,35 @@ public enum PlayerDebt {
                      tone: "bad")
     }
 
-    private static func warnInLastWeek(_ s: inout GameState, until: Int) {
-        guard until - s.week == 1, s.rest[StateKey.flags]?["graceWarn"].int != until else { return }
+    private static func warnWhenInTheRed(_ s: inout GameState) {
         var flags = s.rest[StateKey.flags] ?? .object([:])
-        flags["graceWarn"] = .number(Double(until))
+        if s.cash >= 0 {
+            guard !flags["redWarn"].isNull else { return }
+            flags["redWarn"] = .null
+            s.rest[StateKey.flags] = flags
+            return
+        }
+        guard flags["redWarn"].isNull else { return }
+        flags["redWarn"] = .number(1)
         s.rest[StateKey.flags] = flags
-        s.addMessage(from: "Bank", title: finalWarningTitle,
-                     body: "Your account is still below its limit. Bring it back up before \(GameCalendar.dateString(week: until)) or the bank starts selling your things.", tone: "bad")
+        s.addMessage(from: "Bank", title: redWarningTitle,
+                     body: "Your account is below zero and the overdraft costs interest. If it goes below your limit you get 4 weeks to fix it, then the bank sells your things and you can go bankrupt. Sell something, pay in money or cut costs now.",
+                     tone: "bad")
+    }
+
+    private static func warnEachGraceWeek(_ s: inout GameState, until: Int) {
+        let left = until - s.week
+        guard left >= 1, s.rest[StateKey.flags]?["graceWarn"].int != s.week else { return }
+        var flags = s.rest[StateKey.flags] ?? .object([:])
+        flags["graceWarn"] = .number(Double(s.week))
+        s.rest[StateKey.flags] = flags
+        if left == 1 {
+            s.addMessage(from: "Bank", title: finalWarningTitle,
+                         body: "Your account is still below its limit. Bring it back up before \(GameCalendar.dateString(week: until)) or the bank starts selling your things.", tone: "bad")
+        } else {
+            s.addMessage(from: "Bank", title: graceReminderPrefix + "\(left) weeks",
+                         body: "Your account is still below its limit. Bring it back up before \(GameCalendar.dateString(week: until)) or the bank starts selling your things.", tone: "bad")
+        }
     }
 
     private static func clearDebtState(_ s: inout GameState, context: FinanceContext) {

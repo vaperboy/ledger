@@ -75,7 +75,7 @@ public enum EventRows {
         if f.hasOptions && !open { return .managerHandled }
         if fr == "Bank" && t == PlayerDebt.forcedSaleTitle { return .forcedSale }
         if fr == "Market" && (t.hasSuffix(" has gone bankrupt") || t.hasSuffix(" has run out of money")) { return .rivalBust }
-        if fr == "Bank" && (t == PlayerDebt.graceTitle || t == PlayerDebt.finalWarningTitle) { return .overdraftExceeded }
+        if fr == "Bank" && (t == PlayerDebt.graceTitle || t == PlayerDebt.finalWarningTitle || t == PlayerDebt.redWarningTitle || t.hasPrefix(PlayerDebt.graceReminderPrefix)) { return .overdraftExceeded }
         if fr == "Bank" && (t.hasPrefix("Missed loan payment at ") || t.hasPrefix("Loan covenant breached at ") || t.hasPrefix("Bank calls the loan at ")) { return .loanTrouble }
         if fr == "Bank" && t.hasPrefix("Loan back on track at ") { return .loanOnTrack }
         if fr == "Your lenders" { return .lendersWantCash }
