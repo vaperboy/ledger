@@ -32,7 +32,6 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Day progression animation stutters while scrolling
 - Spamming apps crashed the game; apps still take taps after leaving them; navigation still draggable from anywhere (must be Apple swipe-back only)
 
-<<<<<<< HEAD
 ## Owner report 13 Dec 17:13
 - The maximum of products and services still gets added automatically; the player should choose
 - "Top services/products" does not count actual sales; it must count every day
@@ -48,9 +47,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - World reset: from GitHub with the backup locked and kept 90 days (owner's explicit OK); add the workflow job before the password fix
 - Code field: gift codes only
 - TestFlight: a build after every green merge
-=======
 - In progress (engine/glass-look): glass buttons tinted per wallpaper, Wardrobe previews smaller, backdrop shown framed on its own
->>>>>>> origin/engine/glass-look
 
 ## Skipped or lost (found in review 13 Dec 17:10)
 - Navigation: screens close with the Apple swipe-back only (asked several times, never built)
