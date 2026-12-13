@@ -67,7 +67,12 @@ public enum Valuation {
         return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: 0, debts: 0)
     }
 
-    public static func tradingProfit(_ co: Company, week: Int) -> Double { co.status == .open ? recentYearlyProfit(co, week: week) : 0 }
+    public static let trackRecordWeeks = 26
+
+    public static func tradingProfit(_ co: Company, week: Int) -> Double {
+        guard co.status == .open, week - (co.openedWeek ?? co.foundedWeek) >= trackRecordWeeks else { return 0 }
+        return recentYearlyProfit(co, week: week)
+    }
 
     static func worth(_ co: Company, state s: GameState, trades: any TradeCatalogProviding, loans: Double) -> Double {
         if !co.status.isLive { return 0 }
