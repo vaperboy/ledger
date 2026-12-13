@@ -65,6 +65,8 @@ extension GoodUnit {
         case .metre: return "m"
         case .piece: return "pcs"
         case .buildUnit: return "units"
+        case .hour: return "h"
+        case .megawattHour: return "MWh"
         }
     }
 }
