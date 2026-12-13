@@ -22,6 +22,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 23:15 Art pack made on engine/art-pack (not merged, compile queued): 84/84 box items, 6 Mythic stills + 8 s loops, 21 icons (sprite sheets), 12 Mia tutorial stills + 3 clips. 2,717 credits, 8,851 left. Sheets checked by lead and sent to owner. Next: merge themed-boxes into art-pack, Mythic rarity (Elite only, ~0.5%) and one looping wallpaper player. Seller portraits dropped (owner 22:32).
 - 23:19 Build 51 TestFlight attempt 2 failed at Apple's export (timeout); attempt 3 run 49171691648 on 534d398d9.
 - 23:40 Playtest film parked on purpose (engine/playtest-film 62a2e3065, 9 film tours + film_analyze.py, compile green 49160869324, film not run yet). Watchdog: do NOT resume it until the fix branches are merged; then merge player-company, build, one tour run (~1 h Mac).
+- 23:45 Economy circle ready to merge once compile 49169497608 and tours 49169500011 (Suppliers, Build) are green and pictures viewed: graded restock (no cash cliff), retuned shop costs, dealer without supplier pays brand price. BalanceGuard 12 to 1 failures (carrepair, brewery just under -10%/yr: fine tuning later). StarterBalance 21 failures are the old unpaid-team bug (products helper).
 - 23:02 Owner: work must never stop. Watchdog: self-check every 15 min in the lead chat (restart stalled helpers, cancel superseded runs, merge green work, tracker).
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
