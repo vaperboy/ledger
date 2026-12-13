@@ -136,7 +136,7 @@ struct DonateScreen: View {
                 if !s.entries.isEmpty {
                     HStack(spacing: MB.Space.s) {
                         Text("Given in all").mbText(.caption, color: MB.inkSoft)
-                        MBMoney(amount: s.total, currency: r.cur, role: .rowFigure, kind: .amount)
+                        MBMoney(amount: s.total, currency: r.cur, role: .rowFigure, kind: .amount, countsUp: true)
                     }
                 }
             }

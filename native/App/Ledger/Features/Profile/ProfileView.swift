@@ -146,7 +146,11 @@ struct ProfileView: View {
                 if let last = s.recent.last { RewardThumb(item: .piece(last), size: 36, opensPreview: false) }
                 else { MBIconView(.diamond, size: 24, color: MB.brass) }
             } trailing: {
-                Text("\(s.pieceCount) pieces").mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                HStack(spacing: MB.Space.xxs) {
+                    MBCountText(value: Double(s.pieceCount))
+                    Text("pieces")
+                }
+                .mbText(.rowFigure, color: MB.ink)
             }
         }
         .buttonStyle(MBRowButtonStyle())
@@ -157,7 +161,11 @@ struct ProfileView: View {
     private func trophiesRow(_ s: ProfileSummary) -> some View {
         Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
             MBRow(title: "Trophies", chevron: true, leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: {
-                Text("\(s.trophyCount) of \(s.trophyTotal)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                HStack(spacing: MB.Space.xxs) {
+                    MBCountText(value: Double(s.trophyCount))
+                    Text("of \(s.trophyTotal)")
+                }
+                .mbText(.rowFigure, color: MB.ink)
             })
         }
         .buttonStyle(MBRowButtonStyle())
@@ -170,7 +178,7 @@ struct ProfileView: View {
                 MBRow(title: "Friends", subtitle: friends?.isEmpty == true ? "Add your first friend" : nil, chevron: true,
                       leading: { MBIconView(.personPlus, size: 24, color: MB.brass) },
                       trailing: {
-                          if let list = friends, !list.isEmpty { Text("\(list.count)").mbText(.rowFigure, color: MB.ink).monospacedDigit() }
+                          if let list = friends, !list.isEmpty { MBCountText(value: Double(list.count)).mbText(.rowFigure, color: MB.ink) }
                       })
             }
             .buttonStyle(MBRowButtonStyle())

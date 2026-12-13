@@ -47,7 +47,7 @@ struct BankTaxTab: View {
     private func dueCard(_ s: BankTaxSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Due at year end").mbText(.cardTitle)
-            MBMoney(amount: s.dueAtYearEnd, currency: s.currency, role: .bigFigure, kind: .cost)
+            MBMoney(amount: s.dueAtYearEnd, currency: s.currency, role: .bigFigure, kind: .cost, countsUp: true)
             Text(s.dueAtYearEnd > 0 ? "Settled on " + s.yearEndText : "Nothing to settle on " + s.yearEndText)
                 .mbText(.caption, color: MB.inkSoft)
         }

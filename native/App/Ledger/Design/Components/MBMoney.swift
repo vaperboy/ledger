@@ -11,10 +11,11 @@ struct MBMoney: View {
     var role: MBTextRole = .rowFigure
     var kind: Kind = .amount
     var symbolColor: Color? = nil
+    var countsUp = false
     @Environment(\.dynamicTypeSize) private var type
 
-    private var parts: MBMoneyParts {
-        MBMoneyFormat.parts(amount, currency: currency, signed: kind == .change, short: false)
+    private func parts(_ value: Double) -> MBMoneyParts {
+        MBMoneyFormat.parts(value, currency: currency, signed: kind == .change, short: false)
     }
 
     private var figureColor: Color {
@@ -35,12 +36,19 @@ struct MBMoney: View {
     private var onBigRole: Bool { role == .displayFigure || role == .heroFigure }
 
     var body: some View {
-        let p = parts
         Group {
-            if splitsRuns { runs(p) } else { single(p) }
+            if countsUp {
+                MBCountUp(value: amount) { (v: Double) in face(parts(v)) }
+            } else {
+                face(parts(amount))
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(p.spoken)
+        .accessibilityLabel(parts(amount).spoken)
+    }
+
+    @ViewBuilder private func face(_ p: MBMoneyParts) -> some View {
+        if splitsRuns { runs(p) } else { single(p) }
     }
 
     private func single(_ p: MBMoneyParts) -> some View {
