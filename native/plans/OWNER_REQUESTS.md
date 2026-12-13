@@ -3,9 +3,12 @@
 Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
 Update this file at every merge and every TestFlight build.
 
-Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; upload run 49049570690). 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed; nothing else).
+Builds on TestFlight:
+- 38 = 5926dd4 (first upload that worked)
+- 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed)
+- 40 = 8319ec8e, upload run 49049570690 succeeded 13 Dec 02:30. Checked by merge commit: UI patch 3 (013e4a93), Wardrobe (8ac4347b), animations (da111601), balance first part (fd0a44e0), plus everything in 39. NOT in 40: regressions, Store, old four apps, text visibility, skipped approvals, leftovers, balance second part, security, shared companies, suppliers.
 
-## In main, waiting for the next TestFlight build
+## In build 40 (checked)
 - UI patch 3: compact buttons, Bank opens on the account, insurance only in the Insurance app, apps never redirect into a business, only Apple swipe back, Inbox opens on All (engine/patch-ux3)
 - Wardrobe as the one place for customization, trophy shelf on Profile, backgrounds on every screen with solid cards (engine/patch-wardrobe)
 - Animations: numbers count up, bars fill, pulse (engine/patch-motion)
@@ -26,6 +29,9 @@ Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; uplo
 - Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
 
 ## Queue (start as helper slots free up, at most 6 at once)
+0. SUPPLIERS COME BACK (first free slot): per-business suppliers who are players, negotiated terms and contracts, group buying discount, own farm or factory supplies own companies; raw goods leave the Marketplace. Old code: git history before commit 150ee50 and the stage 4b removal
+0a. Big customer deals for private customers only (business customers are always players); build with the suppliers work or right after
+0b. Stopped by the restart, resume when a slot frees: leftovers a78df9bb62898133e, shared companies a84e8425708551688, skipped approvals ad37c5b637989d968, first-15-minutes film ab009e8104d3c60b9
 1. Company money reads: no business holds money (after balance finishes)
 2. Bankruptcy restart screen, keep level, gold and cosmetics (balance helper)
 3. Remove save slots everywhere (leftovers helper)
@@ -38,7 +44,7 @@ Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; uplo
 10. Invest: always real data, no dead ends
 11. Every-screen photo check for cut-off text; large-text and VoiceOver check
 12. Security go-live with world reset and matching build (tonight when tests pass)
-13. App Store listing prepared (no submission)
+13. App Store listing: text, age rating answers, privacy answers, review notes and screenshot list are written in APP_STORE_LISTING.md (13 Dec). Still to do: screenshots from the final build, update the three pages in docs/ after the accounts work is final. No submission.
 14. Morning report and test checklist
 
 ## Not started
@@ -52,6 +58,10 @@ Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; uplo
 - Cleanup second pass on files the patches touched; delete merged helper branches and worktrees
 
 ## Open with the owner
+- Age rating: the game makes every player confirm 18 or older; recommended to set 18+ on the store page (APP_STORE_LISTING.md, decision 1)
+- Ledger Pro: its main benefit was 3 save slots, and save slots are being removed. What does Pro give now besides no ads?
+- Privacy, terms and support pages: text needs updating for Apple sign-in, online only and 18+; the pages must be uploaded to ledger.vitoma.no (could not open the site to check)
+- EU trader status, Paid Apps agreement, bank and tax forms in App Store Connect: only the account holder can do these
 - AdMob: payment details needed before Google reviews the account
 - World (elections) stays admin-only for now
 - Support page on ledger.vitoma.no: not confirmed live
