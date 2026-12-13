@@ -47,13 +47,15 @@ extension FeatureToursTests {
         step("home: the one-screen day report opens with total and balance, a business line opens its detail") {
             guard has("day-report", wait: 8) else { return .fail("no day report after the cover") }
             guard has("day-report-total", wait: 2), has("day-report-balance", wait: 2) else { return .fail("no total or balance line") }
-            pause(1.5)
+            pause(2.5)
             let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             attachment.name = "report"
             attachment.lifetime = .keepAlways
             add(attachment)
             guard tapPrefix("day-report-company-", wait: 2) else { return .fail("no business line to tap") }
             guard has("day-report-detail", wait: 2) else { return .fail("the business line opened no detail") }
+            pause(2.0)
+            snap("report-detail")
             guard tapID("day-report-back") else { return .fail("no back button in the detail") }
             return has("day-report-table", wait: 2) ? .pass() : .fail("back did not return to the report")
         }
@@ -448,6 +450,8 @@ extension FeatureToursTests {
         }
         step("new company: Group > Add > New company opens the trade table, Back returns to Group") {
             guard openNewCompany() else { return .fail("Group > Add > New company shows no trades: " + tabState()) }
+            pause(1.8)
+            snap("founding-trades")
             let h: R = health("new company trades")
             guard tapBack() else { return .fail("no Back on the trade table") }
             return has("group-add", wait: 4) ? h : .fail("Back did not return to Group: \(signature().text)")
@@ -455,6 +459,11 @@ extension FeatureToursTests {
         step("new company: a trade and Continue show the set-up with Review in view") {
             guard toSetup() else { return .fail("could not reach the set-up step: " + tabState()) }
             var problems: [String] = []
+            pause(2.0)
+            snap("founding-setup")
+            app.swipeUp(velocity: .slow)
+            pause(1.5)
+            snap("founding-setup-end")
             if case .fail(let m) = primaryInView("new-company-review") { problems.append(m) }
             if case .fail(let m) = health("new company set-up") { problems.append(m) }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
@@ -464,6 +473,17 @@ extension FeatureToursTests {
             guard tapEnabled("new-company-review", wait: 3) else { return .fail("Review on the set-up step is not tappable (blocked?)") }
             guard has("new-company-pay", wait: 4) else { return .fail("no sign step (new-company-pay): \(signature().text)") }
             var problems: [String] = []
+            pause(2.0)
+            snap("founding-review")
+            if tapID("founding-details", wait: 3, search: true) {
+                pause(1.5)
+                snap("founding-details")
+                if !has("founding-details-sheet", wait: 2) { problems.append("the details row opened no sheet") }
+                if !tapID("popup-close", wait: 2) { problems.append("the details sheet has no close button") }
+                pause(0.8)
+            } else {
+                problems.append("no See details row on the review step")
+            }
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
             if let pay = hit("new-company-pay") { hold(pay, 1.6) }
             guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }

@@ -23,6 +23,7 @@ struct FoundCompanyScreen: View {
     @State private var showCities = false
     @State private var refusal: String?
     @State private var founding = false
+    @State private var showDetails = false
 
     private var key: String {
         "\(draft.tradeID)|\(draft.cityID)|\(String(describing: draft.pick))|\(draft.choices)|\(Int(summary?.cash ?? 0))|\(estimator.done.count / 4)"
@@ -47,6 +48,9 @@ struct FoundCompanyScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .mbScreen(title: "Found a company", subtitle: "Step \(step.rawValue + 1) of 3", showsBack: step == .trade)
         .mbSheet(isPresented: $showCities, title: "City", detent: .fit) { cityList }
+        .mbSheet(isPresented: $showDetails, title: "Price details", detent: .full) {
+            if let s = summary { detailsSheet(s) }
+        }
         .task(id: draft.cityID) {
             guard let e = store.engine else { return }
             if draft.cityID.isEmpty { draft.cityID = e.state.player.cityID; return }
@@ -239,22 +243,7 @@ struct FoundCompanyScreen: View {
             .mbCard()
     }
 
-    @ViewBuilder private func money(_ v: Double, _ role: MBTextRole = .rowFigure, _ kind: MBMoneyKind = .cost) -> some View {
-        if let currency { MBMoney(amount: v, currency: currency, role: role, kind: kind) }
-    }
-
     private func short(_ v: Double) -> String { currency?.display(v) ?? "" }
-
-    @ViewBuilder private func group(_ plan: NewCompanyPlan, _ title: String, _ kinds: [PlanLine.Kind]) -> some View {
-        let rows: [PlanLine] = plan.lines.filter { kinds.contains($0.kind) }
-        if !rows.isEmpty {
-            MBRow(title: title) { money(rows.reduce(0) { $0 + $1.amount }) }
-            ForEach(rows) { l in
-                Text(l.title + " · " + short(l.amount) + (l.note.isEmpty ? "" : " · " + l.note)).mbText(.caption, color: MB.inkSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
 
     @ViewBuilder private var setupStep: some View {
         if let s = summary, let plan = s.plan, let t = store.engine?.data.catalog[draft.tradeID] {
@@ -268,9 +257,8 @@ struct FoundCompanyScreen: View {
                 }
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
                 PremisesPicker(plan: plan, cur: s.currency, rentIndex: rentBinding(plan), buying: buyBinding(plan))
-                moneyCard(s, plan)
-                yourMoneyCard(plan)
-                if let m = s.monthly { monthlyCard(m) }
+                if plan.estimate.stock > 0 { stockCard(plan) }
+                FoundingTotalCard(plan: plan, currency: s.currency) { showDetails = true }
                 if s.brands > 0 {
                     NavigationLink { FranchisesView() } label: {
                         MBRow(title: "Under a franchise brand instead", subtitle: "\(s.brands) \(s.brands == 1 ? "brand looks" : "brands look") for operators in this trade", chevron: true)
@@ -286,68 +274,21 @@ struct FoundCompanyScreen: View {
         }
     }
 
-    private func moneyCard(_ s: FoundCompanySummary, _ plan: NewCompanyPlan) -> some View {
+    private func stockCard(_ plan: NewCompanyPlan) -> some View {
         card {
-            Text("What it costs").mbText(.cardTitle, color: MB.ink)
-            group(plan, "Must be paid", [.mandatory])
-            group(plan, "Deposits (come back when you leave)", [.deposit])
-            group(plan, "Fees", [.fee])
-            group(plan, "Optional, chosen by you", [.optional])
-            group(plan, "Working capital (keep it in your account)", [.workingCapital])
-            MBRow(title: "Needed now", subtitle: "Recommended investment: \(short(plan.recommendedInvestment)). Nothing is bought or hired for you.") { money(plan.neededNow, .bigFigure) }
-            if plan.estimate.shareCapital > 0 {
-                MBRow(title: "Share capital", subtitle: "Registered as your investment; the money stays in your account.") { money(plan.estimate.shareCapital) }
-            }
-            Text(s.taxNote).mbText(.caption, color: MB.inkFaint)
-            if plan.estimate.stock > 0 {
-                Text("Opening stock").mbText(.cardTitle, color: MB.ink)
-                MBSegmented(selection: Binding(get: { draft.choices.stock }, set: { draft.choices.stock = $0 }), items: SetupChoices.Stock.allCases, title: stockTitle, style: .tabs, label: "Opening stock")
-                Text("Opening stock of the standard size costs \(short(plan.estimate.stock)). It is bought when the last paper is approved.").mbText(.caption, color: MB.inkSoft)
-            }
+            Text("Opening goods").mbText(.cardTitle, color: MB.ink)
+            MBSegmented(selection: Binding(get: { draft.choices.stock }, set: { draft.choices.stock = $0 }), items: SetupChoices.Stock.allCases, title: stockTitle, style: .tabs, label: "Opening stock")
+            Text("A standard stock costs \(short(plan.estimate.stock)). It is bought when the last paper is approved.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func yourMoneyCard(_ plan: NewCompanyPlan) -> some View {
-        card {
-            Text("Your money").mbText(.cardTitle, color: MB.ink)
-            MBRow(title: "You have") { money(plan.available, .rowFigure, .amount) }
-            MBRow(title: "Registration fees and share capital") { money(plan.registrationAndCapital) }
-            MBRow(title: "Set aside for the start", subtitle: draft.choices.putInto == nil ? "Keeps your reserve of \(short(plan.personalReserve))." : "Your own figure.") { money(plan.intoCompany) }
-            MBRow(title: "Left in your account", subtitle: (plan.keepsReserve ? "Above" : "Below") + " your reserve of \(short(plan.personalReserve)).") {
-                if let currency {
-                    MBRollingFigure(value: plan.accountsAfter, currency: currency, role: .rowFigure, kind: .amount, tint: plan.keepsReserve ? MB.gain : MB.caution)
-                }
-            }
-            MBRow(title: "Set-up budget left") { money(plan.companyCashAfterSetup, .rowFigure, .amount) }
-            if plan.shortfall > 0 {
-                Text("Short by \(short(plan.shortfall)). Set-up pays the mandatory costs first and skips what cash cannot carry (listed after); it opens when the money is there.")
-                    .mbText(.caption, color: MB.caution)
-            }
-            if draft.choices.putInto != nil {
-                Button("Go back to the amount that keeps my reserve") { draft.choices.putInto = nil }
-                    .buttonStyle(MBQuietButtonStyle())
-            } else if plan.shortfall > 0 && plan.available - plan.registrationAndCapital > plan.intoCompany {
-                Button("Put in all my money instead (\(short(max(0, plan.available - plan.registrationAndCapital))))") {
-                    draft.choices.putInto = max(0, plan.available - plan.registrationAndCapital)
-                }
-                .buttonStyle(MBQuietButtonStyle())
-            }
-            if !plan.alternatives.isEmpty {
-                Text("Cheaper ways to start").mbText(.cardTitle, color: MB.ink)
-                ForEach(plan.alternatives) { a in
-                    MBRow(title: a.title, subtitle: a.detail) { MBChip(title: "Use this") { apply(a) } }
-                }
-            }
-        }
-    }
-
-    private func monthlyCard(_ m: MonthlyFixedCostEstimate) -> some View {
-        card {
-            Text("After opening, each month").mbText(.cardTitle, color: MB.ink)
-            ForEach(m.lines) { l in
-                MBRow(title: l.id == "wages" ? "Wages for \(m.staffCount) \(m.staffCount == 1 ? "person" : "people")" : l.label) { money(l.amount) }
-            }
-            MBRow(title: "About") { money(m.total, .rowFigure) }
+    @ViewBuilder private func detailsSheet(_ s: FoundCompanySummary) -> some View {
+        if let plan = s.plan {
+            FoundingDetailsSheet(plan: plan, summary: s, customAmount: draft.choices.putInto != nil,
+                                 useAll: { draft.choices.putInto = max(0, plan.available - plan.registrationAndCapital) },
+                                 useReserve: { draft.choices.putInto = nil },
+                                 apply: { (a: PlanAlternative) in apply(a) })
         }
     }
 
@@ -365,20 +306,17 @@ struct FoundCompanyScreen: View {
         if let s = summary, let plan = s.plan {
             MBScroll {
                 scrolledPreview
-                MBHeroFigure(label: "Paid today from your cash", amount: plan.payToday, currency: s.currency)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                FoundingTotalCard(plan: plan, currency: s.currency) { showDetails = true }
                 card {
-                    MBRow(title: "Left after") { money(plan.accountsAfter, .rowFigure, .amount) }
-                    MBRow(title: "Your reserve") { money(plan.personalReserve, .rowFigure, .amount) }
-                    if let monthly = s.monthly { MBRow(title: "Monthly") { Text("about " + short(monthly.total)).mbText(.rowFigure, color: MB.ink) } }
-                    MBRow(title: "Premises") { Text(premisesText(plan)).mbText(.body, color: MB.ink) }
+                    if let monthly = s.monthly { MBRow(title: "Each month after opening") { Text("about " + short(monthly.total)).mbText(.rowFigure, color: MB.ink) } }
+                    MBRow(title: "Premises") { Text(premisesText(plan)).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) }
                     MBRow(title: "How you sell") { Text((draft.choices.channel ?? .consumers).title).mbText(.body, color: MB.ink) }
                 }
                 if plan.shortfall > 0 || !plan.risks.isEmpty {
                     card {
                         Text("Risks").mbText(.cardTitle, color: MB.ink)
                         ForEach(Array(plan.risks.enumerated()), id: \.offset) { (_: Int, r: String) in
-                            Text(r).mbText(.caption, color: MB.inkSoft)
+                            Text(r).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                         if plan.shortfall > 0 {
                             Text("Short by \(short(plan.shortfall)): opening waits for money.").mbText(.caption, color: MB.caution)
@@ -432,7 +370,7 @@ struct FoundCompanyScreen: View {
                 .disabled(selectedChoice == nil)
                 .accessibilityIdentifier("new-company-start")
         case .setup:
-            Button("Review · " + short(summary?.plan?.payToday ?? 0)) { go(.sign) }
+            Button("Review") { go(.sign) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(blockedReason != nil)
                 .accessibilityIdentifier("new-company-review")
@@ -485,31 +423,19 @@ private struct FoundingPreview: View {
 
     var body: some View {
         let large = typeSize.isAccessibilitySize
-        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))
         VStack(alignment: .leading, spacing: 0) {
             band
                 .padding(.horizontal, -MB.Space.l)
                 .padding(.top, -MB.Space.l)
-            layout {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(shownName).mbText(.name, color: trade == nil && draft.name.isEmpty ? MB.inkFaint : MB.ink)
-                    Text((trade?.name ?? "No trade yet") + " · " + (summary?.cityName ?? "")).mbText(.caption, color: MB.inkSoft)
-                }
-                .padding(.leading, large ? 0 : MB.Space.touch + MB.Space.s)
-                .padding(.top, large ? MB.Space.m : 0)
-                if !large { Spacer(minLength: MB.Space.s) }
-                VStack(alignment: large ? .leading : .trailing, spacing: MB.Space.xxs) {
-                    if let currency = summary?.currency {
-                        MBRollingFigure(value: summary?.plan?.payToday ?? 0, currency: currency, role: .cardFigure, kind: .cost)
-                    }
-                    Text("paid today").mbText(.micro, color: MB.inkFaint)
-                }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(shownName).mbText(.name, color: trade == nil && draft.name.isEmpty ? MB.inkFaint : MB.ink)
+                Text((trade?.name ?? "No trade yet") + " \u{00B7} " + (summary?.cityName ?? "")).mbText(.caption, color: MB.inkSoft)
             }
-            .padding(.top, MB.Space.s)
-            Spacer(minLength: 0)
+            .padding(.leading, large ? 0 : MB.Space.touch + MB.Space.s)
+            .padding(.top, large ? MB.Space.m : MB.Space.s)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .frame(height: large ? nil : 168)
         .accessibilityElement(children: .combine)
     }
 
