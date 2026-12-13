@@ -270,11 +270,11 @@ public struct GameEngine: Sendable {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
-            if GoodsFlow.weeklyValue(state.companies[i]) == 0 { GoodsRestock.run(&state, companyIndex: i, data: data) }
+            if GoodsFlow.weeklyValue(state.companies[i]) == 0 { SupplierRestock.run(&state, companyIndex: i, data: data) }
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
             VentureBackerPayoutWeek.settle(&state, companyIndex: i, data: data)
-            GoodsRestock.run(&state, companyIndex: i, data: data)
+            SupplierRestock.run(&state, companyIndex: i, data: data)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {
                 EventEngine.spawn(&state, companyIndex: i, library: events, data: data, context: context)
             }

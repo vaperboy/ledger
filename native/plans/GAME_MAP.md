@@ -78,6 +78,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 |---|---|---|---|---|
 | Found a business, trades (72) | Home > Start a business; `A:Features/Founding` | `E:Businesses` (CompanySetup, trades.json) | player_accounts, save_blobs | 1 |
 | Run a business (sales, prices, products, customers, marketing) | `A:Features/Companies` | `E:Businesses`, `E:Simulation` | - | 1 (Marketing 2) |
+| Suppliers: per business and good, contracts with computer or real players, own farm or factory, group buying | Business > Suppliers [plan: page in stage 2]; `A:Features/Companies/Supplier*` | `E:Businesses/Supplier*`, `E:Simulation/Supplier*` | none yet (stage 4: contract offers between players) | 6 |
 | Hiring, staff, wages | Business > Team; `A:Features/Companies/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
 | Managers | Business > Manage; `A:Features/Companies/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
 | Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
@@ -87,7 +88,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 9 |
 | Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
 | Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 10 |
-| Marketplace (goods, machines, buildings, plots, businesses) | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
+| Marketplace (goods, machines, buildings, plots, businesses) [plan: goods leave to Suppliers] | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
 | Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Store/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
 | AirStay | Phone > AirStay | `E:Businesses/PlaceMarket` | market_listings | 20 |
@@ -178,3 +179,4 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 9. Save slots have two entry points (Settings and Store > Plans).
 10. `OWNER_REQUESTS.md` exists only on the local `engine/player-company`, not on origin; this branch carries a copy.
 11. `FeatureUnlocks.startingFeatures` opens Invest, Exchange and Ventures at level 1, matching F12.
+12. Suppliers: engine and tests are on `engine/suppliers`; the Suppliers page and the Sell goods button are not in the app yet, and the Marketplace Goods tab still sells goods. Below level 6 a business still tops up on the open market by itself; from level 6 goods arrive only through a supplier contract or a one-off order. Level 6 now opens two features (Insurance and Suppliers).

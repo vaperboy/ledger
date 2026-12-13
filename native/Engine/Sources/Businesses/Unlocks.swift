@@ -4,7 +4,7 @@ import Countries
 import Finance
 
 public enum LevelFeature: String, CaseIterable, Sendable {
-    case marketing, store, management, phone, auctions, insurance, rivals, newCompany, group, rankings, research
+    case marketing, store, management, phone, auctions, suppliers, insurance, rivals, newCompany, group, rankings, research
     case marketplace, invest, weeklyPlan, desk, exchange, bigTrades, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
 }
 
@@ -37,6 +37,7 @@ public enum FeatureUnlocks {
         Row(feature: .store, level: 3, title: "Store", gives: "open boxes and spend gold on plans and looks", hint: "Open your boxes here."),
         Row(feature: .management, level: 4, title: "Managers", gives: "hire a manager to run a company day to day", hint: "Open a company's Manage page to hire one."),
         Row(feature: .phone, level: 5, title: "Phone", gives: "keep your inbox, news and apps in one place", hint: "Every app lives here. Open the Inbox first."),
+        Row(feature: .suppliers, level: 6, title: "Suppliers", gives: "choose who supplies your companies and agree prices and standing orders", hint: "Open a business and pick a supplier for each good."),
         Row(feature: .insurance, level: 6, title: "Insurance", gives: "cover your companies against fire, theft and lawsuits", hint: "Pick the cover a company needs."),
         Row(feature: .auctions, level: 7, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
         Row(feature: .rivals, level: 8, title: "Rivals", gives: "watch the competition in your market and answer their moves", hint: "Open a rival to see how they price."),

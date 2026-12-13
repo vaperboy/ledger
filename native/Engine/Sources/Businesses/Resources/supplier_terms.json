@@ -1,0 +1,21 @@
+{
+  "about": "Supplier contracts (SupplierRules.swift). Every number is a share or a count, never a money amount. A seller opens at its listed price moved by the terms picked; the table below says how much each choice moves it.",
+  "maxDiscount": 0.12,
+  "lead": [
+    { "id": "next", "name": "Next day", "days": 1, "price": 0.03 },
+    { "id": "three", "name": "Three days", "days": 3, "price": 0.0 },
+    { "id": "week", "name": "A week", "days": 7, "price": -0.02 }
+  ],
+  "length": [
+    { "weeks": 13, "price": 0.0 },
+    { "weeks": 26, "price": -0.015 },
+    { "weeks": 52, "price": -0.03 }
+  ],
+  "order": [
+    { "level": 0, "cap": 1.1, "price": 0.0 },
+    { "level": 1, "cap": 1.3, "price": -0.01 },
+    { "level": 2, "cap": 1.6, "price": -0.02 }
+  ],
+  "cancelFeeWeeks": 2,
+  "silentWeeksLimit": 3
+}

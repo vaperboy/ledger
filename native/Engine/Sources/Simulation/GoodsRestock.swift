@@ -44,7 +44,7 @@ extension GameState {
         for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) {
             let missing = Int((need.quantity - marketStockQuantity(of: playerOwner, good: need.good, countryCode: co.countryCode)).rounded(.up))
             guard missing > 0, budget > 0 else { continue }
-            let paid = buyGoodsOnMarket(good: need.good, quantity: missing, countryCode: co.countryCode, budget: budget, world: &world, catalog: catalog)
+            let paid = buyGoodsOnMarket(good: need.good, quantity: missing, countryCode: co.countryCode, budget: budget, world: &world, catalog: catalog, forBusiness: businessID)
             budget -= paid
             spent += paid
         }
@@ -52,7 +52,7 @@ extension GameState {
         return spent
     }
 
-    mutating func buyGoodsOnMarket(good: GoodID, quantity: Int, countryCode: String, budget: Double, world: inout MarketWorld, catalog: MarketCatalog) -> Double {
+    mutating func buyGoodsOnMarket(good: GoodID, quantity: Int, countryCode: String, budget: Double, world: inout MarketWorld, catalog: MarketCatalog, forBusiness businessID: Int? = nil) -> Double {
         let cashBefore = cash
         let deliveriesBefore = world.deliveries.count
         var remaining = quantity
@@ -71,7 +71,10 @@ extension GameState {
             guard case .success = marketBuy(listingID: offer.id, buyer: playerOwner, quantity: amount, buyerCountryCode: countryCode, world: &world, catalog: catalog) else { break }
             remaining -= amount
         }
-        for index in world.deliveries.indices where index >= deliveriesBefore { world.deliveries[index].arrivesOnDay = marketToday }
+        for index in world.deliveries.indices where index >= deliveriesBefore {
+            world.deliveries[index].arrivesOnDay = marketToday
+            world.deliveries[index].forBusiness = businessID
+        }
         arriveMarketDeliveries(world: &world)
         return cashBefore - cash
     }

@@ -23,7 +23,7 @@ public enum GoodsFlow {
     }
 
     public static func stockOnHand(_ s: GameState, _ co: Company, good: GoodID) -> Double {
-        s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode)
+        s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id)
     }
 
     public static func fill(_ s: GameState, _ co: Company, valueNeeded value: Double, _ w: World) -> Double {
@@ -54,7 +54,7 @@ public enum GoodsFlow {
         var taken = 0.0
         for need in needs(valueAtReference: value, plan: plan, co, w) {
             let unit = GoodsUse.unitPrice(need.good, co, w)
-            let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode)
+            let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode, forBusiness: co.id)
             cost += got.cost
             needed += need.quantity * unit
             taken += got.quantity * unit
