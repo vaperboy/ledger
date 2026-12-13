@@ -147,7 +147,7 @@ final class OnlineSession {
         OnlineLink.shared.probeAllowed = service.createsAccountsItself
         guard service.createsAccountsItself else {
             await connect()
-            if TestHooks.shared.linkOffline { OnlineLink.force(.offline) }
+            if TestHooks.shared.linkOffline { OnlineLink.pinOffline() }
             return
         }
         scheduleReconnect(after: 0)

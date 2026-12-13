@@ -75,7 +75,16 @@ final class OnlineLink {
         shared.quality = q
     }
 
+    private var pinnedOffline = false
+
+    static func pinOffline() {
+        guard TestHooks.shared.urlsAllowed else { return }
+        shared.pinnedOffline = true
+        shared.quality = .offline
+    }
+
     func observe(_ o: LinkObservation) {
+        if pinnedOffline { quality = .offline; return }
         switch o {
         case .foreground: foreground = true
         case .background: foreground = false
