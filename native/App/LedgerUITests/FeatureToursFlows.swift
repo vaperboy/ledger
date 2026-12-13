@@ -132,6 +132,94 @@ extension FeatureToursTests {
         return n
     }
 
+    func testT21c_GoalsLook() {
+        step("goals look: Day, Week, Season, Ladder and a claim") {
+            guard openPhoneApp("Goals") else { return .skip("Goals not reachable") }
+            guard has("goals-app", wait: 3) else { return .fail("no Goals screen") }
+            pause(1.2)
+            snap("goals-day")
+            for _ in 0..<3 { dragPage(-600) }
+            pause(0.8)
+            snap("goals-day-end")
+            if tapID("goals-tab-Week", wait: 3) {
+                pause(1.2)
+                snap("goals-week")
+            }
+            if tapID("goals-tab-Season", wait: 3) {
+                pause(1.5)
+                snap("goals-season-top")
+                dragPage(-420)
+                pause(1.0)
+                snap("goals-season-scrolled")
+            }
+            guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab") }
+            pause(1.2)
+            snap("goals-ladder-top")
+            if let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) {
+                touch(claim)
+                pause(0.5)
+                snap("goals-claim-paid")
+                pause(2.0)
+            }
+            for _ in 0..<2 { dragPage(-600) }
+            pause(1.0)
+            snap("goals-ladder-levels")
+            for _ in 0..<8 { dragPage(-600) }
+            pause(1.0)
+            snap("goals-ladder-end")
+            backToTabs()
+            return .pass()
+        }
+    }
+
+    func testT21b_InboxLook() {
+        step("inbox look: list, answer on the card, group, full message, News") {
+            guard openPhoneApp("Inbox") else { return .skip("Inbox not reachable") }
+            _ = inboxSegment("All")
+            pause(1.0)
+            snap("inbox-list-all")
+            _ = inboxSegment("Needs you")
+            pause(1.0)
+            snap("inbox-list-needs-you")
+            if let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 3, search: true) {
+                pause(0.6)
+                snap("inbox-answer-on-card")
+                touch(opt)
+                if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+                pause(1.0)
+                snap("inbox-after-answer")
+            }
+            if let group = bringIn({ $0.id == "inbox-group" }, wait: 2, search: true) {
+                touch(group)
+                pause(2.0)
+                snap("inbox-group-open")
+                closePopup()
+                pause(0.6)
+            }
+            _ = inboxSegment("All")
+            if tapID("inbox-row", wait: 3) {
+                pause(2.0)
+                snap("inbox-full-message")
+                closePopup()
+                pause(0.6)
+            }
+            guard tapID("phone-tab-News", wait: 3) else { return .fail("no News tab") }
+            pause(1.0)
+            snap("news-world")
+            if tapID("news-row", wait: 2) {
+                pause(2.0)
+                snap("news-story")
+                closePopup()
+                pause(0.6)
+            }
+            for part in ["players", "government", "weather"] where tapID("news-section-" + part, wait: 2) {
+                pause(1.0)
+                snap("news-" + part)
+            }
+            return .pass("screenshots taken")
+        }
+    }
+
     func testT21_Inbox() {
         var opened = false
         step("inbox: opens with rows or an empty state") {
@@ -426,10 +514,9 @@ extension FeatureToursTests {
     }
 
     func testT24_OtherPopups() {
-        step("store: the plans are on the Store tab") {
+        step("store: the plans are on the Store front page") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            guard tapID("store-part-plans", wait: 3) else { return .fail("no Plans part on the Store tab") }
-            guard bringIn({ $0.id == "plan-plus" }, wait: 4, search: true) != nil else { return .fail("no plan-plus card on the Plans part") }
+            guard bringIn({ $0.id == "plan-plus" }, wait: 4, search: true) != nil else { return .fail("no plan-plus card on the Store front page") }
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }

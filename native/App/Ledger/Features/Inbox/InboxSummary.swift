@@ -5,6 +5,46 @@ import Countries
 import Events
 import Finance
 
+struct InboxAnswer: Equatable, Sendable, Identifiable {
+    var index: Int
+    var title: String
+    var role: MBChatOption.Role
+    var id: Int { index }
+}
+
+struct InboxRowGroup: Equatable, Sendable, Identifiable {
+    var key: String
+    var label: String
+    var rows: [InboxRowSummary]
+    var id: String { key }
+}
+
+enum InboxEntry: Equatable, Sendable, Identifiable {
+    case row(InboxRowSummary)
+    case group(InboxRowGroup)
+
+    var id: String {
+        switch self {
+        case .row(let r): return "r\(r.id)"
+        case .group(let g): return "g" + g.key
+        }
+    }
+
+    static func build(_ rows: [InboxRowSummary]) -> [InboxEntry] {
+        var counts: [String: Int] = [:]
+        for r in rows where r.isOpen { if let k = r.groupKey { counts[k, default: 0] += 1 } }
+        var placed: Set<String> = []
+        var out: [InboxEntry] = []
+        for r in rows {
+            guard r.isOpen, let k = r.groupKey, (counts[k] ?? 0) > 1 else { out.append(.row(r)); continue }
+            if placed.contains(k) { continue }
+            placed.insert(k)
+            out.append(.group(InboxRowGroup(key: k, label: r.groupLabel ?? "", rows: rows.filter { $0.isOpen && $0.groupKey == k })))
+        }
+        return out
+    }
+}
+
 struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var id: Int
     var title: String
@@ -28,14 +68,30 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var hasDocument: Bool
     var onBehalf: String
     var isDecision: Bool
-    var pill: String?
-    var dueOptions: [String]
+    var isDue: Bool
+    var fullTitle: String
+    var caption: String
+    var when: String
+    var answers: [InboxAnswer]
+    var replyLabel: String?
+    var groupKey: String?
+    var groupLabel: String?
 
     private static let bank: [String] = ["loan", "tax", "invoice", "bank", "fine", "payment", "overdraft"]
     private static let team: [String] = ["employee", "worker", "staff", "applicant", "manager", "salary"]
     private static let home: [String] = ["premises", "rent", "lease", "landlord", "property"]
     private static let market: [String] = ["rival", "competitor", "opens next door", "undercut"]
     private static let people: [String] = ["customer", "review", "complaint", "queue"]
+
+    private static let talkActions: Set<String> = ["staffx", "mgrraise", "mgrpoach"]
+    private static let groupLabels: [String: String] = ["staffx": "Pay requests", "mgrraise": "Pay requests", "mgrpoach": "Job offers for your manager", "ctv": "Special orders"]
+    private static let joiners: [String] = [" at ", " from ", " for ", " in "]
+
+    static func shortTitle(_ raw: String, company: String) -> String {
+        guard !company.isEmpty else { return raw }
+        for j in joiners where raw.hasSuffix(j + company) { return String(raw.dropLast((j + company).count)) }
+        return raw
+    }
 
     static func category(_ m: Message) -> MBIcon {
         let words: String = (m.title + " " + m.body).lowercased()
@@ -57,10 +113,9 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         let open: Bool = m.status == "open"
         let text: (String) -> String = { (s: String) -> String in e.displayText(s, companyID: m.companyID) }
         let name: String = text(m.title)
-        var title: String = name
-        if m.companyID != 0, e.state.companies.filter({ $0.status.isLive }).count > 1, let co = e.state.company(m.companyID), !name.contains(co.name) {
-            title = co.name + " \u{00B7} " + name
-        }
+        let companyName: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
+        let title: String = shortTitle(name, company: companyName)
+        let showsCompany: Bool = !companyName.isEmpty && e.state.companies.filter({ $0.status.isLive }).count > 1
         let outcome: String = e.answeredOutcome(m).map(text) ?? ""
         let body: String = text(m.body)
         let day: Int = e.state.week * 7 + e.state.day
@@ -78,7 +133,24 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         let consequence: String = (open || outcome.isEmpty) ? body : outcome
         let isDue: Bool = m.actionID == PersonalFinance.dueAction
         let fromManager: Bool = m.isFromManager
-        let dueOptions: [String] = isDue && open && decision ? m.options.map { (o: JSONValue) -> String in text(o["l"].string) } : []
+        let chat: [MBChatOption] = open && decision && !isDue ? MBTalkRouter.decisionOptions(for: m, in: e) : []
+        let isTalk: Bool = talkActions.contains(m.actionID)
+        let fits: Bool = !isTalk && !chat.isEmpty && chat.count <= 3 && chat.allSatisfy { (o: MBChatOption) -> Bool in o.title.count <= 16 && !o.holds }
+        var answers: [InboxAnswer] = []
+        if isDue && open && decision {
+            answers = m.options.indices.map { (i: Int) -> InboxAnswer in InboxAnswer(index: i, title: text(m.options[i]["l"].string), role: .neutral) }
+        } else if fits {
+            answers = chat.compactMap { (o: MBChatOption) -> InboxAnswer? in Int(o.id).map { (i: Int) -> InboxAnswer in InboxAnswer(index: i, title: o.title, role: o.role) } }
+        }
+        let replyLabel: String? = open && decision && !isDue && answers.isEmpty ? (isTalk ? "Reply" : "Answer") : nil
+        let ageText: String = age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago"
+        let caption: String
+        if !m.handledBy.isEmpty { caption = "Handled by " + m.handledBy }
+        else if !open && !outcome.isEmpty { caption = outcome }
+        else if showsCompany { caption = companyName }
+        else { caption = "" }
+        let when: String = open && !expiryText.isEmpty ? expiryText : ageText
+        let groupLabel: String? = open && decision ? groupLabels[m.actionID] : nil
         let tone: MBEvent.Tone
         switch m.tone {
         case "good": tone = .good
@@ -87,13 +159,13 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         default: tone = .neutral
         }
         return InboxRowSummary(
-            id: m.id, title: title, sender: fromManager ? MBManager.name : m.from, age: age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago",
+            id: m.id, title: title, sender: fromManager ? MBManager.name : m.from, age: ageText,
             body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, manager: fromManager ? m.managerMood : nil, glyph: category(m),
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
             weeksLeft: left, handledBy: m.handledBy, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
             onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
-            pill: decision && dueOptions.isEmpty ? (open ? "Decide" : "Done") : nil,
-            dueOptions: dueOptions)
+            isDue: isDue, fullTitle: name, caption: caption, when: when, answers: answers, replyLabel: replyLabel,
+            groupKey: groupLabel, groupLabel: groupLabel)
     }
 }
 

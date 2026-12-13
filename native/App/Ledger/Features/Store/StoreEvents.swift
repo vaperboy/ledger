@@ -4,6 +4,7 @@ import Simulation
 struct EventBoxesSection: View {
     var boxes: [EventBox]
     var ends: Date?
+    var next: String? = nil
     var open: (BoxKind) -> Void
     @State private var showInfo = false
 
@@ -14,9 +15,11 @@ struct EventBoxesSection: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: 3), spacing: MB.Space.gutter) {
                     ForEach(boxes) { (b: EventBox) in
                         EventBoxTile(box: b) { open(b.kind) }
+                            .storeShine()
                             .accessibilityIdentifier("store-event-" + b.kind.rawValue)
                     }
                 }
+                if let next { Text("Next: " + next).mbText(.caption, color: MB.inkSoft).accessibilityIdentifier("store-event-next") }
             }
             .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {
                 LootBoxInfoSheet(kind: .eventBasic, others: [.eventPremium, .eventElite])

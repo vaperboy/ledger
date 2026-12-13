@@ -9,12 +9,6 @@ struct AuctionPurse {
     var format: (Int) -> String
 }
 
-struct ShelfPick: Identifiable, Equatable {
-    var item: GoldCosmetic
-    var price: Int
-    var id: String { item.id }
-}
-
 private struct OwedMissionGold: Codable, Equatable {
     var id: String
     var period: String
@@ -293,6 +287,17 @@ final class StoreSession {
             case .cosmetic(let c):
                 state = try await store.buyCosmetic(c.id, owned: SeasonModel.shared.pass.owned)
                 SeasonModel.shared.grantOwned(c.id)
+            case .deal(let d):
+                state = try await store.buyOffer(.deal(id: d.id, price: d.price), owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
+                SeasonModel.shared.grantOwned(d.id)
+            case .limited(let p):
+                state = try await store.buyOffer(.limited(id: p.id, price: p.price), owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
+                SeasonModel.shared.grantOwned(p.id)
+            case .itemSet(let b):
+                state = try await store.buyOffer(.itemSet(kind: b.kind), owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
+                for c in b.items { SeasonModel.shared.grantOwned(c.id) }
+            case .starter:
+                state = try await store.buyOffer(.starter, owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
             case .service(_, let price):
                 state = try await store.spendGold(price)
             case .username(let price):
@@ -319,6 +324,12 @@ final class StoreSession {
             guard paidBoxesAllowed else { problem = StoreError.paidBoxesUnavailable.errorDescription; return false }
             kind = "bundle"; id = b.id
         case .cosmetic(let c): kind = "cosmetic"; id = c.id
+        case .deal(let d): kind = "deal"; id = d.id
+        case .limited(let p): kind = "limited"; id = p.id
+        case .itemSet(let b): kind = "itemset"; id = b.id
+        case .starter:
+            guard paidBoxesAllowed else { problem = StoreError.paidBoxesUnavailable.errorDescription; return false }
+            kind = "starter"; id = "starter"
         case .service(_, let price): kind = "service"; id = serviceID(price: price)
         case .username: kind = "service"; id = "usernameChange"
         case .moneyPack(let pack):
@@ -336,6 +347,9 @@ final class StoreSession {
         if let snap = try? remote.snapshot(data) { adopt(snap) }
         switch good {
         case .cosmetic(let c): SeasonModel.shared.grantOwned(c.id)
+        case .deal(let d): SeasonModel.shared.grantOwned(d.id)
+        case .limited(let p): SeasonModel.shared.grantOwned(p.id)
+        case .itemSet(let b): for c in b.items { SeasonModel.shared.grantOwned(c.id) }
         case .moneyPack(let pack):
             let claim: String = (try? remote.body(ServerSpend.self, data))?.claimID ?? request
             if moneyPackHandler?(pack.id, claim) != nil { await confirmMoney([claim]) }
@@ -655,15 +669,45 @@ final class StoreSession {
     var isSupporter: Bool { server?.supporter ?? false }
     var adTerms: ServerStoreInfo.AdTerms? { server?.ads }
 
-    var shelf: [ShelfPick] {
-        guard remote != nil else {
-            return StoreRotation.pick(day: SeasonCatalog.today()).compactMap { (c: GoldCosmetic) -> ShelfPick? in
-                StoreRotation.price(c).map { (p: Int) -> ShelfPick in ShelfPick(item: c, price: p) }
-            }
+    private var ownedItems: Set<String> { SeasonModel.shared.pass.owned }
+
+    var deals: [StoreDeal] {
+        guard remote != nil else { return GoldDeals.daily(day: SeasonCatalog.today(), owned: ownedItems) }
+        return (server?.deals?.items ?? []).compactMap { (i: ServerStoreInfo.Deals.Item) -> StoreDeal? in
+            guard !ownedItems.contains(i.id), let c = GoldCosmetics.cosmetic(i.id) else { return nil }
+            return StoreDeal(item: c, basePrice: i.base, percent: i.percent, price: i.price)
         }
-        return (server?.shelf?.items ?? []).compactMap { (i: ServerStoreInfo.Shelf.Item) -> ShelfPick? in
-            GoldCosmetics.cosmetic(i.id).map { (c: GoldCosmetic) -> ShelfPick in ShelfPick(item: c, price: i.price) }
+    }
+
+    var dealsEnd: Date {
+        guard remote != nil, let at = server?.deals?.endsAt else { return StoreTimer.nextServerDay }
+        return Date(timeIntervalSince1970: at)
+    }
+
+    var limited: [SeasonPick] {
+        guard remote != nil else { return GoldDeals.seasonPicks(season: GoldDeals.seasonNumber(), owned: ownedItems) }
+        return (server?.limited?.items ?? []).compactMap { (i: ServerStoreInfo.Limited.Item) -> SeasonPick? in
+            guard !ownedItems.contains(i.id), let c = GoldCosmetics.cosmetic(i.id) else { return nil }
+            return SeasonPick(item: c, price: i.price)
         }
+    }
+
+    var limitedDaysLeft: Int { remote != nil ? (server?.limited?.daysLeft ?? 0) : GoldDeals.daysLeft() }
+
+    var itemSets: [ItemBundle] {
+        guard remote != nil else { return GoldDeals.itemBundles(day: SeasonCatalog.today(), owned: ownedItems) }
+        return (server?.itemSets ?? []).compactMap { (s: ServerStoreInfo.ItemSet) -> ItemBundle? in
+            guard let kind = SeasonReward.Kind(rawValue: s.id) else { return nil }
+            let items: [GoldCosmetic] = s.items.filter { !ownedItems.contains($0) }.compactMap { GoldCosmetics.cosmetic($0) }
+            guard items.count >= 2 else { return nil }
+            return ItemBundle(kind: kind, items: items, singlesPrice: s.singles, price: s.price, percent: s.percent)
+        }
+    }
+
+    var starter: StarterPack? {
+        guard remote != nil else { return state.starterBought == true ? nil : GoldDeals.starter }
+        guard let s = server?.starter, !s.bought else { return nil }
+        return StarterPack(boxes: GoldDeals.starterBoxes, singlesPrice: s.singles, price: s.price, percent: s.percent)
     }
 
     var eventBoxes: [EventBox] {

@@ -24,6 +24,7 @@ struct SeasonTrackSection: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let s = summary {
                 header(s)
+                claimAllButton(s)
                 MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections")
                 switch tab {
                 case .track:
@@ -32,7 +33,7 @@ struct SeasonTrackSection: View {
                 case .collection:
                     collection(s)
                 }
-                if premiumWaiting { premiumNote } else if !premium { unlockButton }
+                if premiumWaiting { premiumNote } else if !premium { unlockButton(ready: s.ready > 0) }
             }
         }
         .mbConfirm($pending)
@@ -58,34 +59,37 @@ struct SeasonTrackSection: View {
 
     private func header(_ s: SeasonSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .center, spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                        Text("Tier \(s.tier)").mbText(.bigFigure).contentTransition(.numericText())
-                        Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
-                    }
-                    Text("Season \(s.season) \u{00B7} " + (s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left")).mbText(.caption, color: MB.inkSoft)
-                }
+            MBPictureBand(art: .file("offer.battlepass"), kind: "Season \(s.season)", height: 112)
+                .padding(.top, -MB.Space.l)
+                .padding(.horizontal, -MB.Space.l)
+            Text(s.name).mbText(.cardTitle)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text("Tier \(s.tier)").mbText(.bigFigure).monospacedDigit().contentTransition(.numericText())
+                Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                if s.ready > 0 {
-                    Button("Claim all (\(s.ready))") { claiming = true }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                        .fixedSize()
-                        .accessibilityIdentifier("season-claim-all")
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
+                Text(s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left").mbText(.caption, color: MB.inkSoft).monospacedDigit()
             }
-            Text("\(s.xpIntoTier) / \(s.xpPerTier) XP")
-                .mbText(.body, color: MB.inkSoft)
+            MBProgressBar(fraction: Double(s.xpIntoTier) / Double(max(1, s.xpPerTier)), tint: MB.brass, height: 4)
+            Text("\(s.xpIntoTier) of \(s.xpPerTier) XP to the next tier")
+                .mbText(.caption, color: MB.inkSoft)
+                .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(MBMotion.roll, value: s.xpIntoTier)
             if let ending = s.ending { MBStatusPill(text: ending, state: .tight) }
             else if let settled = s.settled { MBStatusPill(text: settled, state: .live) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
-        .animation(MBMotion.enter, value: s.ready)
+        .accessibilityIdentifier("season-hero")
+    }
+
+    @ViewBuilder private func claimAllButton(_ s: SeasonSummary) -> some View {
+        if s.ready > 0 {
+            Button("Claim all \(s.ready)") { claiming = true }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("season-claim-all")
+                .transition(.opacity)
+        }
     }
 
     private func bonusTrack(_ b: BonusTrackSummary) -> some View {
@@ -144,23 +148,28 @@ struct SeasonTrackSection: View {
             .accessibilityIdentifier("season-premium-waiting")
     }
 
-    private var unlockButton: some View {
+    private func unlockButton(ready: Bool) -> some View {
         VStack(spacing: MB.Space.m) {
             Text(PlanPerks.premiumUnlockLine(season: model.pass.seasonNumber, ownsPro: ent.ownsPro))
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("season-premium-how")
-            Button {
-                store.selectTab(.custom)
-                StoreFocus.shared.target = "store-offer"
-            } label: {
-                Text("Unlock the premium track")
+            if ready {
+                Button("Unlock the premium track", action: openStoreOffer)
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("unlock-battle-pass")
+            } else {
+                Button("Unlock the premium track", action: openStoreOffer)
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("unlock-battle-pass")
             }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("unlock-battle-pass")
         }
+    }
+
+    private func openStoreOffer() {
+        store.selectTab(.custom)
+        StoreFocus.shared.target = "store-offer"
     }
 
     @ViewBuilder private func collection(_ s: SeasonSummary) -> some View {

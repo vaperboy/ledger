@@ -16,16 +16,28 @@ final class DeviceCheckTour: LoopTourCase {
     func testFoundingSteps() {
         _ = press("start-new", wait: 30)
         _ = press("terms-accept", wait: 3)
+        pause(1.6)
         shot("step1-face")
         _ = press("avatar-continue")
+        pause(1.6)
         shot("step2-name")
         _ = press("founder-next-name")
+        pause(1.6)
         shot("step3-country")
         _ = pressScrolling("country-NO")
         _ = press("founder-next-country")
+        pause(1.6)
         shot("step4-trade")
+        for i in 1...3 {
+            app.swipeUp(velocity: .slow)
+            pause(0.8)
+            shot("step4-trade-scroll\(i)")
+        }
+        for _ in 0..<4 { app.swipeDown(velocity: .fast) }
+        pause(0.6)
         _ = pressScrolling("trade-bakery")
         _ = press("trade-open")
+        pause(1.6)
         shot("step5-company")
         let field: XCUIElement = element("setup-company-name")
         if field.waitForExistence(timeout: 4) {
@@ -35,6 +47,7 @@ final class DeviceCheckTour: LoopTourCase {
             XCTFail("company step controls missing")
         }
         _ = press("setup-next")
+        pause(1.6)
         shot("step6-sign")
         if !element("setup-start").waitForExistence(timeout: 4) { XCTFail("sign step did not appear") }
     }
@@ -161,12 +174,6 @@ final class DeviceCheckTour: LoopTourCase {
         guard press("tab-Store") else { return }
         settle()
         scrollShot("50-store")
-        for part in ["boxes", "gold", "cosmetics", "plans"] {
-            if press("store-part-\(part)", wait: 3) {
-                pause(0.8)
-                scrollShot("51-store-\(part)")
-            }
-        }
     }
 
     private func phonePages() {

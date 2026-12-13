@@ -64,6 +64,7 @@ struct MBAppIcon: View {
                 MBNewDot().offset(x: 3, y: -3)
             }
         }
+        .zIndex((badge ?? 0) > 0 && !locked ? 1 : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
         .accessibilityValue(locked ? "" : (badge.map { "\($0) new" } ?? (dot ? "New" : "")))
