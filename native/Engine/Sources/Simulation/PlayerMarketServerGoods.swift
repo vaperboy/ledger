@@ -55,11 +55,6 @@ public extension GameEngine {
 
     func localListingID(forServer serverID: String) -> Int? { state.serverGoodsMirror.localIDs[serverID] }
 
-    var unpublishedGoodsListings: [Int] {
-        let mirrored = Set(state.serverGoodsMirror.localIDs.values)
-        return state.marketWorld.market.listings.filter { $0.seller == state.playerOwner && $0.kind == .goods && !mirrored.contains($0.id) }.map(\.id)
-    }
-
     func goodsListingParts(_ listingID: Int) -> (good: String, countryCode: String, quantity: Int, unitPrice: Double)? {
         guard let listing = state.marketWorld.market.listing(listingID), listing.kind == .goods, let good = listing.good else { return nil }
         return (good.rawValue, listing.countryCode, listing.quantity, listing.unitPrice)
@@ -123,22 +118,6 @@ public extension GameEngine {
             var mirror = s.serverGoodsMirror
             guard mirror.localIDs.values.contains(listingID), !mirror.approved.contains(listingID) else { return }
             mirror.approved.append(listingID)
-            s.serverGoodsMirror = mirror
-        }
-    }
-
-    mutating func dropOthersServerGoods() {
-        update { s, _, _ in
-            var mirror = s.serverGoodsMirror
-            var world = s.marketWorld
-            let others = Set(mirror.localIDs.values).filter { id in world.market.listing(id).map { $0.seller != s.playerOwner } ?? false }
-            world.market.listings.removeAll { others.contains($0.id) }
-            mirror.localIDs = mirror.localIDs.filter { !others.contains($0.value) }
-            s.removeShadowStock(sellers: mirror.shadowSellers)
-            for name in mirror.shadowSellers { world.computerCash[name] = nil }
-            mirror.shadowSellers = []
-            mirror.approved = mirror.approved.filter { !others.contains($0) }
-            s.marketWorld = world
             s.serverGoodsMirror = mirror
         }
     }

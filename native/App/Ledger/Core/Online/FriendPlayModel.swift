@@ -444,7 +444,7 @@ final class FriendPlayModel {
         guard goalClaimable, let g = goal else { return nil }
         let week: Int = g.week
         let spec = WriteSpec(op: "claim_friend_goal", args: ["p_week": .number(Double(week))], label: "Shared goal", scope: "goal:\(week)",
-                             overlay: .remove, needsLiveLink: true, timeToLive: nil, expect: nil,
+                             overlay: .remove, expect: nil,
                              call: { () async throws -> JSONValue in .bool(try await service.claimGoalReward(week: week)) })
         guard case .done(let out) = await OnlineActions.shared.perform(spec) else { return nil }
         let granted: Bool = out.raw == .bool(true)

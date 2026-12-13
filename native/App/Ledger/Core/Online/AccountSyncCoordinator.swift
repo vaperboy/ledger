@@ -10,13 +10,11 @@ final class AccountSyncCoordinator {
     private(set) var state = AccountSyncState()
     @ObservationIgnored private var accountID: String?
     @ObservationIgnored private var flushing = false
-    @ObservationIgnored private let store: AccountSyncStore
     @ObservationIgnored private let clock: @MainActor () -> Double
     @ObservationIgnored private let canWrite: @MainActor () -> Bool
 
-    init(store: AccountSyncStore = AccountSyncStore(), clock: @escaping @MainActor () -> Double = { Date().timeIntervalSince1970 },
+    init(clock: @escaping @MainActor () -> Double = { Date().timeIntervalSince1970 },
          canWrite: @escaping @MainActor () -> Bool = { OnlineLink.shared.canWrite }) {
-        self.store = store
         self.clock = clock
         self.canWrite = canWrite
     }
@@ -24,11 +22,10 @@ final class AccountSyncCoordinator {
     func bind(accountID id: String) {
         guard accountID != id else { return }
         accountID = id
-        state = store.load(accountID: id)
+        state = AccountSyncState()
     }
 
     func signOut() {
-        if let id = accountID { store.remove(accountID: id) }
         accountID = nil
         state.reset()
     }
@@ -37,7 +34,6 @@ final class AccountSyncCoordinator {
         guard accountID != nil else { return }
         if let engine, state.wantsSnapshot(trigger: trigger, gameWeek: engine.state.week, now: clock()),
            let snapshot = engine.accountSnapshot(), state.offer(snapshot) {
-            persist()
         }
         await flush(service: service)
     }
@@ -49,7 +45,6 @@ final class AccountSyncCoordinator {
         while canWrite(), let snapshot = state.due(now: clock()) {
             let outcome = await send(snapshot, service: service)
             state.settle(outcome, sent: snapshot, now: clock(), random: Double.random(in: 0.5...1))
-            persist()
             if outcome == .unreachable || outcome == .signedOut { break }
         }
     }
@@ -66,9 +61,5 @@ final class AccountSyncCoordinator {
         } catch {
             return .unreachable
         }
-    }
-
-    private func persist() {
-        if let id = accountID { store.save(state, accountID: id) }
     }
 }

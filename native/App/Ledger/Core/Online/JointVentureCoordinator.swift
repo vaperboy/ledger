@@ -318,7 +318,7 @@ final class JointVentureCoordinator {
                 changed = (try? await api.closeVentureMeeting(id: info.id)) != nil
             } else if let mine = item(store, id, meetingID, it.id)?.votes[JointVenture.Member.me], mine.rawValue != remote.myVote, !OnlineActions.shared.isPending(scope: "vote:\(remote.id)") {
                 let spec = WriteSpec(op: "cast_venture_vote", args: ["item": .string(remote.id), "choice": .string(mine.rawValue)], label: "Your vote",
-                                     scope: "vote:\(remote.id)", needsLiveLink: false, timeToLive: max(60, info.deadline.timeIntervalSinceNow))
+                                     scope: "vote:\(remote.id)")
                 if case .rolledBack = await OnlineActions.shared.perform(spec) { changed = false } else { changed = true }
             }
             if changed, let got = try? await api.ventureMeeting(id: info.id) {

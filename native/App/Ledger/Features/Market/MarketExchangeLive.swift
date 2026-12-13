@@ -314,7 +314,7 @@ struct ExchangeLivePage: View {
 
     private func cancel(_ o: LiveOrder) {
         let spec = WriteSpec(op: "cancel_exchange_order", args: ["order": .string(o.id)], label: "Cancel order for " + o.name,
-                             scope: "order:" + o.id, overlay: .remove, needsLiveLink: false, timeToLive: 3_600)
+                             scope: "order:" + o.id, overlay: .remove)
         Task {
             if case .done = await OnlineActions.shared.perform(spec) { store.show("Order cancelled.") }
             await model.refresh()

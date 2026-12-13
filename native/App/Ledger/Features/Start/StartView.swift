@@ -65,6 +65,7 @@ struct StartView: View {
                 titleBody.transition(phaseTransition)
             case .terms:
                 TermsView(onAccept: {
+                    online.termsWereAccepted()
                     let resume = continueAfterTerms
                     continueAfterTerms = false
                     if online.mustSignInWithApple {

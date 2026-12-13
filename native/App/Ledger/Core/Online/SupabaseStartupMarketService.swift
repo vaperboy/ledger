@@ -134,7 +134,7 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
 
     func invest(_ s: CrowdStartup, amount: Double, currency: String, today: Int) async -> WriteResult {
         let spec = WriteSpec(op: "invest_in_startup", args: ["startup": .string(s.id), "amount": .number(amount), "currency": .string(currency)],
-                             label: "Investment in \(s.name)", scope: "invest:\(s.id)", overlay: .figure(delta: amount), needsLiveLink: true)
+                             label: "Investment in \(s.name)", scope: "invest:\(s.id)", overlay: .figure(delta: amount))
         let result: WriteResult = await OnlineActions.shared.perform(spec)
         await refresh(currency: currency, today: today)
         return result
@@ -142,7 +142,7 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
 
     func buy(_ o: StartupShareOffer, currency: String, today: Int) async -> WriteResult {
         let spec = WriteSpec(op: "buy_startup_offer", args: ["offer": .string(o.id), "currency": .string(currency)],
-                             label: "Shares bought", scope: "offer:\(o.id)", needsLiveLink: true)
+                             label: "Shares bought", scope: "offer:\(o.id)")
         let result: WriteResult = await OnlineActions.shared.perform(spec)
         if case .done = result { lock.withLock { offerRows[o.startupID]?.removeAll { (x: StartupShareOffer) -> Bool in x.id == o.id } } }
         await refresh(currency: currency, today: today)

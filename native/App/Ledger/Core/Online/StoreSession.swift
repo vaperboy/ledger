@@ -838,8 +838,7 @@ final class StoreSession {
         guard let p = purse?() else { problem = "Open a game to bid."; return false }
         let title: String = auctions?.auctions.first(where: { $0.id == auctionID }).map { ArtifactCatalog.def($0.item.defID)?.name ?? "the piece" } ?? "the piece"
         let spec = WriteSpec(op: "place_bid", args: ["auction": .string(auctionID), "amount": .number(Double(amount)), "cash": .number(Double(p.cash))],
-                             label: "Bid \(money(amount)) on \(title)", scope: "auction:" + auctionID, overlay: .figure(delta: Double(amount)),
-                             needsLiveLink: true, timeToLive: nil)
+                             label: "Bid \(money(amount)) on \(title)", scope: "auction:" + auctionID, overlay: .figure(delta: Double(amount)))
         return await settle(await OnlineActions.shared.perform(spec), cash: p.cash)
     }
 
@@ -849,7 +848,7 @@ final class StoreSession {
         guard let p = purse?() else { problem = "Open a game to buy."; return false }
         let title: String = auctions?.auctions.first(where: { $0.id == auctionID }).map { ArtifactCatalog.def($0.item.defID)?.name ?? "the piece" } ?? "the piece"
         let spec = WriteSpec(op: "buy_now", args: ["auction": .string(auctionID), "cash": .number(Double(p.cash))],
-                             label: "Buy \(title)", scope: "auction:" + auctionID, overlay: nil, needsLiveLink: true, timeToLive: nil)
+                             label: "Buy \(title)", scope: "auction:" + auctionID, overlay: nil)
         return await settle(await OnlineActions.shared.perform(spec), cash: p.cash)
     }
 

@@ -804,7 +804,7 @@ struct MarketOrderTicket: View {
                                           "currency": .string(l.currency), "cash": .number(cash)]
         if let px { args["price"] = .number(px) }
         let spec = WriteSpec(op: "place_live_order", args: args, label: (buy ? "Buy " : "Sell ") + "\(n) " + l.name,
-                             scope: "order:" + id, overlay: .insert, needsLiveLink: true, timeToLive: nil)
+                             scope: "order:" + id, overlay: .insert)
         let draft = LiveOrder(id: "sending-" + id, listingID: id, name: l.name, side: buy ? "buy" : "sell", shares: n, remaining: n,
                               price: px ?? l.price, queued: false, createdAt: Date())
         let result: WriteResult = await OnlineActions.shared.perform(spec, apply: {

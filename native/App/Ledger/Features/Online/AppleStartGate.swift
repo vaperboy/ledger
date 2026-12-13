@@ -38,7 +38,7 @@ struct AppleStartGate: View {
                     Text(problem).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
                 }
             } else {
-                Text(online.offline ? "No connection. Ledger needs the internet to play." : "Connecting")
+                Text("Connecting")
                     .mbText(.caption, color: MB.inkSoft)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("apple-start-connecting")

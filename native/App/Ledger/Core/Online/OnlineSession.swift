@@ -94,6 +94,7 @@ final class OnlineSession {
     private(set) var profile: PlayerProfile?
     private(set) var status: AccountStatus?
     private(set) var access: OnlineAccess?
+    private(set) var termsVersion = 0
     private(set) var isAdmin = false
     private(set) var isBetaTester = false
     private(set) var accountID: String?
@@ -133,6 +134,9 @@ final class OnlineSession {
     private var appleRequiredHere: Bool { service.createsAccountsItself || TestHooks.shared.requireApple }
     var appleLinked: Bool { !appleRequiredHere || (access?.appleLinked ?? (provider == .apple)) }
     var needsApple: Bool { isSignedIn && !appleLinked }
+    func termsWereAccepted() { termsVersion += 1 }
+    var termsSettled: Bool { termsVersion >= 0 && Terms.accepted }
+    var noConnection: Bool { appleRequiredHere && termsSettled && OnlineLink.shared.quality == .offline }
     var mustSignInWithApple: Bool { appleRequiredHere && !(isSignedIn && appleLinked) }
     var canLink: Bool { !isLinking && (isSignedIn ? !isLinked : !service.createsAccountsItself) }
     var awaitingAdultConfirmation: Bool { isSignedIn && status?.adultConfirmed == false }
@@ -141,7 +145,11 @@ final class OnlineSession {
     func start() async {
         if ProcessInfo.processInfo.arguments.contains("-ui-signed-in"), let mock = service as? MockOnlineService { _ = try? await mock.signIn(with: .apple) }
         OnlineLink.shared.probeAllowed = service.createsAccountsItself
-        guard service.createsAccountsItself else { await connect(); return }
+        guard service.createsAccountsItself else {
+            await connect()
+            if TestHooks.shared.linkOffline { OnlineLink.force(.offline) }
+            return
+        }
         scheduleReconnect(after: 0)
     }
 
@@ -560,7 +568,6 @@ final class OnlineSession {
         } catch {}
         await OnlineActions.shared.claim()
         followLease()
-        await OnlineActions.shared.drain()
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
         PlayerMarketGateway.shared.attach(self)

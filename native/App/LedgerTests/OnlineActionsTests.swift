@@ -47,28 +47,24 @@ private final class ScriptedWrites: OnlineWriteService, @unchecked Sendable {
 
 @MainActor
 final class OnlineActionsTests: XCTestCase {
-    private var directory: URL!
     private var toasts: [MBEvent] = []
     private var feedback = 0
 
     override func setUp() async throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("queue-" + UUID().uuidString, isDirectory: true)
         toasts = []
         feedback = 0
     }
 
-    override func tearDown() async throws { try? FileManager.default.removeItem(at: directory) }
-
     private func make(_ service: ScriptedWrites, link: OnlineLink? = nil) -> OnlineActions {
-        let actions = OnlineActions(service: service, link: link ?? OnlineLink(monitoring: false), queueStore: WriteQueueStore(directory: directory), sleep: { _ in }, clock: { 1_000 }, autoDrain: false)
+        let actions = OnlineActions(service: service, link: link ?? OnlineLink(monitoring: false), sleep: { _ in }, clock: { 1_000 })
         actions.refuseFeedback = { [unowned self] in self.feedback += 1 }
         actions.device = { "phone" }
         actions.bind(accountID: "acct") { [unowned self] (e: MBEvent) in self.toasts.append(e) }
         return actions
     }
 
-    private func spec(scope: String = "auction:1", live: Bool = true, ttl: Double? = nil, op: String = "place_bid") -> WriteSpec {
-        WriteSpec(op: op, args: ["amount": .number(1_515)], label: "Bid 1,515 on Brass abacus", scope: scope, overlay: .figure(delta: 15), needsLiveLink: live, timeToLive: ttl, expect: nil)
+    private func spec(scope: String = "auction:1", op: String = "place_bid") -> WriteSpec {
+        WriteSpec(op: op, args: ["amount": .number(1_515)], label: "Bid 1,515 on Brass abacus", scope: scope, overlay: .figure(delta: 15), expect: nil)
     }
 
     func testOfflineMoneyWriteIsRefusedWithoutCallingTheServer() async {
@@ -80,7 +76,6 @@ final class OnlineActionsTests: XCTestCase {
         XCTAssertEqual(result, .rolledBack(ConflictVoice.transport(.offline)))
         XCTAssertEqual(service.calls, 0)
         XCTAssertFalse(actions.isPending(scope: "auction:1"))
-        XCTAssertTrue(actions.queue.items.isEmpty)
     }
 
     func testRetryAfterTimeoutSendsTheSameKeyTwice() async {
@@ -114,24 +109,12 @@ final class OnlineActionsTests: XCTestCase {
         XCTAssertFalse(actions.isPending(scope: "auction:1"))
     }
 
-    func testQueueableWriteSurvivesSaveAndLoad() async {
+    func testALostAnswerIsPendingNotQueued() async {
         let service = ScriptedWrites(Array(repeating: .fail(.offline), count: 5))
         let actions = make(service)
-        let result = await actions.perform(spec(scope: "friend:7", live: false, ttl: 3_600, op: "send_friend_request"))
-        guard case .pending(let key) = result else { return XCTFail("expected pending") }
-        let reloaded = WriteQueueStore(directory: directory).load(accountID: "acct")
-        XCTAssertEqual(reloaded.items.map(\.id), [key])
-        XCTAssertEqual(reloaded.items.first?.label, "Bid 1,515 on Brass abacus")
-    }
-
-    func testLiveOnlyWriteIsNotInTheSavedFile() async {
-        let service = ScriptedWrites(Array(repeating: .fail(.offline), count: 5))
-        let actions = make(service)
-        let result = await actions.perform(spec())
+        let result = await actions.perform(spec(scope: "friend:7", op: "send_friend_request"))
         guard case .pending = result else { return XCTFail("expected pending") }
-        XCTAssertTrue(actions.queue.items.isEmpty)
-        XCTAssertTrue(WriteQueueStore(directory: directory).load(accountID: "acct").items.isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: WriteQueueStore(directory: directory).fileURL(accountID: "acct").path))
+        XCTAssertTrue(actions.isPending(scope: "friend:7"))
     }
 
     func testUnknownOutcomeConfirmsWhenStatusIsDone() async {
@@ -153,16 +136,6 @@ final class OnlineActionsTests: XCTestCase {
         await actions.waitForWatcher(key: key)
         XCTAssertFalse(actions.isPending(scope: "auction:1"))
         XCTAssertEqual(toasts.map(\.text), [ConflictVoice.transport(.unknownOutcome).text])
-    }
-
-    func testQueueSettlesInOrderAndDropsStaleAccountFiles() async {
-        let store = WriteQueueStore(directory: directory)
-        var q = WriteQueue()
-        _ = q.enqueue(WriteIntent(id: "r-1", op: "send_friend_request", args: [:], label: "Friend request to Mira", scope: "friend:1", createdAt: 0, expiresAt: 5_000))
-        store.save(q, accountID: "other")
-        let actions = make(ScriptedWrites([]))
-        XCTAssertTrue(actions.queue.items.isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: store.fileURL(accountID: "other").path))
     }
 
     func testFriendThreadKeyIgnoresOrder() {

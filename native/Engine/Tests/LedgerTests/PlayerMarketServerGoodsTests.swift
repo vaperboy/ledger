@@ -102,18 +102,6 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cashBefore - 30, accuracy: 0.01)
     }
 
-    func testGoingOfflineDropsOtherPlayersGoodsButKeepsMyOwnListings() throws {
-        var e = try engine()
-        e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: GoodID(rawValue: "flour"), quantity: 50, unitCost: 1, countryCode: "NO") }
-        e.mirrorServerGoods([listing("a1"), listing("mine", seller: "T", mine: true, quantity: 10)])
-        XCTAssertNotNil(e.localListingID(forServer: "a1"))
-        e.dropOthersServerGoods()
-        XCTAssertNil(e.localListingID(forServer: "a1"))
-        let mine = try XCTUnwrap(e.localListingID(forServer: "mine"))
-        XCTAssertNotNil(e.state.marketWorld.market.listing(mine))
-        XCTAssertFalse(e.state.marketWorld.market.listings.contains { $0.seller == .player("Paula78") })
-    }
-
     func testTheServerAlreadyCheckedThePriceBandSoALocalReferenceDoesNotRefuseTheBuy() throws {
         var e = try engine()
         e.mirrorServerGoods([listing("far", price: 5)])
@@ -136,14 +124,12 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertNil(e.state.marketWorld.computerCash["Paula78"])
     }
 
-    func testMyOwnServerListingIsMineAndAnUnpublishedLocalOneIsFound() throws {
+    func testMyOwnServerListingIsMine() throws {
         var e = try engine()
         e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: GoodID(rawValue: "flour"), quantity: 50, unitCost: 8, countryCode: "NO") }
         let made = e.listGoodsForSale(good: GoodID(rawValue: "flour"), quantity: 20, unitPrice: 1, countryCode: "NO")
         let localID = try XCTUnwrap(made.listingID)
-        XCTAssertEqual(e.unpublishedGoodsListings, [localID])
         e.attachServerListing(localID: localID, serverID: "mine-1")
-        XCTAssertTrue(e.unpublishedGoodsListings.isEmpty)
         e.mirrorServerGoods([listing("mine-1", seller: "T", mine: true, quantity: 20, price: 1)])
         XCTAssertEqual(e.localListingID(forServer: "mine-1"), localID)
         XCTAssertTrue(e.myMarketListings().contains { $0.id == localID })

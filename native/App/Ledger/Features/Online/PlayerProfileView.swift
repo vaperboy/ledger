@@ -63,7 +63,7 @@ struct PlayerProfileView: View {
         let service: any OnlineService = online.service
         let id: String = target.id
         let spec = WriteSpec(op: "report_player", args: ["p_target": .string(id), "p_reason": .string(reason.rawValue)], label: "Report",
-                             scope: "report:\(id)", overlay: nil, needsLiveLink: true, timeToLive: nil, expect: nil,
+                             scope: "report:\(id)", overlay: nil, expect: nil,
                              call: { () async throws -> JSONValue in
                                  try await service.report(id, reason: reason, note: note)
                                  return .null

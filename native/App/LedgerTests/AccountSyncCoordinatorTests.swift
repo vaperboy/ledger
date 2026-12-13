@@ -20,8 +20,7 @@ final class AccountSyncCoordinatorTests: XCTestCase {
     }
 
     private func makeCoordinator(clock: Clock, online: Bool = true) -> AccountSyncCoordinator {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("account-sync-" + UUID().uuidString, isDirectory: true)
-        let coordinator = AccountSyncCoordinator(store: AccountSyncStore(directory: directory), clock: { clock.now }, canWrite: { online })
+        let coordinator = AccountSyncCoordinator(clock: { clock.now }, canWrite: { online })
         coordinator.bind(accountID: "account-1")
         return coordinator
     }

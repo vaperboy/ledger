@@ -34,3 +34,22 @@ final class AppleGateTour: XCTestCase {
         add(XCTAttachment(screenshot: app.screenshot()))
     }
 }
+
+final class NoConnectionTour: XCTestCase {
+    func testOfflineShowsOneCalmScreenWithRetry() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-showcase", "-ui-first-launch", "-ui-require-apple", "-ui-signed-in", "-ui-link-offline", "-ui-calm", "-ui-no-tracking", "-ui-coach-off"]
+        app.launch()
+        let start = app.buttons["start-new"]
+        if start.waitForExistence(timeout: 20), start.isHittable { start.tap() }
+        let accept = app.buttons["terms-accept"]
+        if accept.waitForExistence(timeout: 4) { accept.tap() }
+        let screen = app.descendants(matching: .any)["no-connection"]
+        XCTAssertTrue(screen.waitForExistence(timeout: 12), "no connection screen")
+        XCTAssertTrue(app.buttons["no-connection-retry"].exists, "no Retry button")
+        XCTAssertFalse(app.buttons["avatar-continue"].exists, "the game played on without a connection")
+        XCTAssertFalse(app.descendants(matching: .any)["apple-start-gate"].exists, "two screens at once")
+        XCTAssertTrue(app.buttons["no-connection-retry"].isHittable, "Retry cannot be tapped")
+        add(XCTAttachment(screenshot: app.screenshot()))
+    }
+}
