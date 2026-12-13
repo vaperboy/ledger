@@ -3,8 +3,8 @@
 Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
 Update this file at every merge and every TestFlight build.
 
-Builds on TestFlight (41 and 42 are uploading; check the run before saying they are there):
-- 41 = a27cb444 (run 49058496455): build 40 plus text visibility
+Builds on TestFlight (42 is uploading; check the run before saying it is there):
+- 41 = a27cb444, upload run 49058496455 succeeded 13 Dec 04:13. Checked: build 40 plus text visibility (d37b55c1). Nothing else.
 - 42 = f154d237 (run 49059982419): 41 plus approved decisions first part, regressions, the four old apps and the leftovers
 Builds confirmed:
 - 38 = 5926dd4 (first upload that worked)
