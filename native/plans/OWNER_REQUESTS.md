@@ -3,9 +3,9 @@
 Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
 Update this file at every merge and every TestFlight build.
 
-Builds on TestFlight (42 is uploading; check the run before saying it is there):
+Builds on TestFlight:
 - 41 = a27cb444, upload run 49058496455 succeeded 13 Dec 04:13. Checked: build 40 plus text visibility (d37b55c1). Nothing else.
-- 42 = f154d237 (run 49059982419): 41 plus approved decisions first part, regressions, the four old apps and the leftovers
+- 42 = f154d237, upload run 49059982419 succeeded 13 Dec 04:35. Checked by merge commit: 41 plus approved decisions first part (d83d9309), regressions (994083b4), the four old apps and the leftovers (9d200375). NOT YET SHOWN that it starts cleanly: the every-screen run on the same code stopped before its first screenshot (run 49060178705, the test runner stalled); a launch check is running (49062142857).
 Builds confirmed:
 - 38 = 5926dd4 (first upload that worked)
 - 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed)
