@@ -59,6 +59,13 @@ final class FilmTests: XCTestCase {
         hold(10)
     }
 
+    func testF03b_RankUp() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=celebration.rank")
+        hold(10)
+    }
+
     func testF04_TabSwitch() {
         launch(["-ui-slow", "4"])
         hold(1.5)
