@@ -43,12 +43,15 @@ Builds on TestFlight:
 9. Milestone moments at 1M, 10M, 100M, 1 billion
 10. Invest: always real data, no dead ends
 11. Every-screen photo check for cut-off text; large-text and VoiceOver check
-12. Security go-live with world reset and matching build (tonight when tests pass)
+12. Security go-live with world reset and matching build: NOT possible tonight (deploy blocked by the wrong database password; live server is at 0088). Prepared so it is a short supervised run in the morning.
 13. App Store listing: text, age rating answers, privacy answers, review notes and screenshot list are written in APP_STORE_LISTING.md (13 Dec). Still to do: screenshots from the final build, update the three pages in docs/ after the accounts work is final. No submission.
 14. Morning report and test checklist
 
 ## Integration notes (for whoever merges)
-- Server migrations deploy in number order and cannot be inserted below the newest deployed one. Nothing after 0118 is deployed yet as far as the workflow history shows (check the live history before the go-live). Deploy everything in one go.
+- LIVE SERVER STATE (read 13 Dec 03:10 with the workflow's status option, read only): the newest change on the live server is 0088_skin_catalogue. Nothing from 0089 on is deployed (30 older changes plus everything from tonight). Every TestFlight build so far has run against that old server.
+- DEPLOY IS BLOCKED: the database password saved in GitHub (secret SUPABASE_DB_PASSWORD) is rejected by Supabase, so the migrate workflow cannot apply anything. Only the owner can fix it (reset the database password in Supabase, save it as that GitHub secret). No deploy and no world reset tonight.
+- Until the deploy, main must keep working against the old server: do NOT merge secure-accounts or secure-money (online only, no fallbacks). Store, gift codes and admin tabs must hide what the old server cannot do.
+- Server migrations deploy in number order and cannot be inserted below the newest deployed one. Deploy everything in one go.
 - Numbers in use on branches: 0119 and 0150 accounts, 0126 main, 0127-0128 Store, 0130-0138 and 0142 secure money, 0140-0141 leftovers, 0145-0146 shared companies, 0160-0169 suppliers. Clash: patch-approved also has a 0140 (level gold).
 - Store catalogue: 0128 (Store) and 0140_level_gold (approved) are both full generated catalogues. After both merge, generate ONE new catalogue (`python3 supabase/tools/store_catalog.py`) with the highest number, delete the two undeployed ones, run ServerCatalogTests.
 - redeem_code is defined twice: 0138 (per-device limit) and 0140 (gift codes only). The later one wins and drops the device limit. After both merge, add one migration with gift codes only AND the device limit, with an SQL test for both.
@@ -67,6 +70,7 @@ Builds on TestFlight:
 - Cleanup second pass on files the patches touched; delete merged helper branches and worktrees
 
 ## Open with the owner
+- SERVER DEPLOY NEEDS YOU: the database password saved in GitHub is wrong, so nothing can be put on the live server. Steps for you are in the morning report. The security go-live and the world reset wait for that.
 - Age rating: the game makes every player confirm 18 or older; recommended to set 18+ on the store page (APP_STORE_LISTING.md, decision 1)
 - Ledger Pro: its main benefit was 3 save slots, and save slots are being removed. What does Pro give now besides no ads?
 - Privacy, terms and support pages: text needs updating for Apple sign-in, online only and 18+; the pages must be uploaded to ledger.vitoma.no (could not open the site to check)
