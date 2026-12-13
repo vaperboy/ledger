@@ -523,3 +523,23 @@ Customization
 - Build before launch: an "update required" screen (server sets the minimum build), a maintenance screen switched on from the server, crash reports (Apple's built-in reports sent to our server, no third party).
 - First 15 minutes: film the current start and show the owner before changing anything.
 - No beta round: straight to the App Store when everything is green.
+
+## Bedtime decisions (13 Dec, 02:30). The feature freeze starts after this list.
+- Company money: find every place a business is treated as holding its own money and fix it; a business shows only what it earned and cost.
+- Save slots are removed (one game per player, online only). No refund for bought slots; the world resets anyway.
+- Sounds setting: leave as is.
+- Bank: tapping a transaction opens its detail (what, who, why).
+- Redo in the new look: Rankings and Friends, Goals and Season pass, Inbox and News, Founding and Day report (besides Luxury, AirStay, Marketplace, Insurance).
+- Marketplace goods: picture, name, price per sensible pack (for example a 50 kg sack), amount picked with plus and minus. No raw per-kg rows with sliders.
+- Inbox: short one-line cards answered right on the card; tap for the full message; similar ones grouped.
+- Founding: one total price; details behind a tap.
+- Bankruptcy: a short "what went wrong" screen, then start over with starting money; level, gold and cosmetics are kept.
+- Milestones: a full-screen moment with a trophy and gold at the first million, 10M, 100M and 1 billion.
+- Luxury opens by net worth, no application; owned items show on the profile for others.
+- Invest: always real data, no dead ends (no "share unknown", no "try again", no analyst needed for basics).
+- Go-live: security goes to the live server tonight as soon as its tests pass, together with the live world reset (backup first) and the build that contains it.
+- App Store: Claude prepares the listing; the owner tests the final build and says go. No submission without him.
+- At most 6 helpers at once, merged after each one.
+- A build is ready for the owner only after every screen is photographed and checked for cut-off text and a large-text and VoiceOver check passes.
+- Every morning: one short report plus a test checklist for the build.
+- English only at launch.

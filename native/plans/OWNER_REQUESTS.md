@@ -25,6 +25,22 @@ Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; uplo
 - Launch essentials: update-required screen, maintenance screen, crash reports, no-connection screen (engine/secure-accounts)
 - Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
 
+## Queue (start as helper slots free up, at most 6 at once)
+1. Company money reads: no business holds money (after balance finishes)
+2. Bankruptcy restart screen, keep level, gold and cosmetics (balance helper)
+3. Remove save slots everywhere (leftovers helper)
+4. Bank transaction detail opens on tap
+5. Inbox and News: one-line cards answered on the card, grouped
+6. Founding (one total price) and Day report in the new look
+7. Rankings and Friends in the new look
+8. Goals and Season pass in the new look
+9. Milestone moments at 1M, 10M, 100M, 1 billion
+10. Invest: always real data, no dead ends
+11. Every-screen photo check for cut-off text; large-text and VoiceOver check
+12. Security go-live with world reset and matching build (tonight when tests pass)
+13. App Store listing prepared (no submission)
+14. Morning report and test checklist
+
 ## Not started
 - Code that contradicts the plan (GAME_MAP.md section 8): businesses still carry money in some reads (AccountingLedger, CompanyFigures, companyPays, ownerNetFlow); save slots have two entry points (Settings and Store > Plans); Insurance unlock text says "cover your companies"
 - FEATURE FREEZE after this list (owner, 13 Dec): only fixes until launch
