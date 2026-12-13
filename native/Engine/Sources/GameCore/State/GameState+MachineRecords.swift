@@ -83,10 +83,6 @@ extension GameState {
         storeCompanyObject(businessID, LineKey.leaseMonthly, value.object.filter { !$0.value.isNull })
     }
 
-    public func equipmentHoldingRef(of businessID: Int, line: String) -> AssetRef? {
-        machines(ofBusiness: businessID, line: line).first?.ref
-    }
-
     private func unitJSON(_ record: HoldingRecord) -> JSONValue {
         .object(record.detail.filter { !MachineDetail.hidden.contains($0.key) })
     }

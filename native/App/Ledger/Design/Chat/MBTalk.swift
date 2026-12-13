@@ -188,7 +188,6 @@ extension NavRoute: Codable {
         switch (head, parts.count) {
         case ("market", 1): return .market
         case ("newCompany", 1): return .newCompany
-        case ("cabinet", 1): return .cabinet
         case ("customise", 1): return .customise
         case ("gallery", 1): return .gallery
         case ("company", 2): return Int(parts[1]).map { NavRoute.company($0) }

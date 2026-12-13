@@ -13,6 +13,8 @@ struct MBShareBar: View {
     let parts: [Part]
     var height: CGFloat = 12
 
+    @State private var armed = MBMotionContext.shared.reduceMotion
+
     private var total: Double { parts.reduce(0) { $0 + max($1.percent, 0) } }
 
     var body: some View {
@@ -24,13 +26,14 @@ struct MBShareBar: View {
                 ForEach(parts) { (p: Part) in
                     Rectangle()
                         .fill(p.color)
-                        .frame(width: room * CGFloat(max(p.percent, 0) / sum))
+                        .frame(width: armed ? room * CGFloat(max(p.percent, 0) / sum) : 0)
                 }
             }
             .clipShape(Capsule())
         }
         .frame(height: height)
         .animation(MBMotion.gauge, value: parts)
+        .onAppear { withAnimation(MBMotion.fillIn) { armed = true } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(parts.map { (p: Part) -> String in "\(p.name) \(Int(p.percent.rounded())) percent" }.joined(separator: ", "))
     }

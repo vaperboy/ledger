@@ -52,7 +52,7 @@ struct MarketplaceListingPage: View {
         return MBScroll {
             BrandHero(source: photo, fallbackIcon: .cart)
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                MBMoney(amount: listing.askingPrice, currency: cur, role: .heroFigure, kind: .cost).mbStagger(0)
+                MBMoney(amount: listing.askingPrice, currency: cur, role: .heroFigure, kind: .cost, countsUp: true).mbStagger(0)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(listing.title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
                     Text("\(listing.sellerName) \u{00B7} \(listing.daysLeft) days left").mbText(.caption)

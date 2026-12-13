@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 import Observation
 
@@ -50,7 +51,7 @@ struct GalleryPopups: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Nordic Beans will only deliver if you pay up front from next week.").mbText(.body, color: MB.inkSoft)
             ForEach(Array(["Pay up front (keeps stock)", "Switch to Oslo Roasters (+6% cost)", "Negotiate 14-day terms"].enumerated()), id: \.offset) { (i: Int, o: String) in
-                Button(o) { fit = false }.buttonStyle(MBSecondaryButtonStyle(size: .large)).accessibilityIdentifier("gallery-option-\(i)")
+                Button(o) { fit = false }.buttonStyle(MBSecondaryButtonStyle(size: .compact)).accessibilityIdentifier("gallery-option-\(i)")
             }
         }
     }
@@ -106,3 +107,4 @@ private struct GalleryQueueHost: View {
         .mbCard()
     }
 }
+#endif

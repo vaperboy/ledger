@@ -259,7 +259,7 @@ extension FeatureToursTests {
 
     private func openBankAccount(_ acc: String) -> Bool {
         guard openPhoneApp("Bank") else { return false }
-        return tapID("bank-pick-\(acc)", wait: 4) && has("back-button", wait: 3)
+        return has("bank-tab-Account", wait: 4)
     }
 
     private func bankTab(_ t: String) -> Bool {
@@ -267,19 +267,13 @@ extension FeatureToursTests {
     }
 
     func testT23_Bank() {
-        step("bank: opens on your account (no log-in)") {
+        step("bank: opens straight on the account, no landing page") {
             guard openPhoneApp("Bank") else { return lastOpenWhy == "hidden" ? .skip("Bank locked by the unlock ladder") : .fail("no Bank tile: \(lastOpenWhy)") }
-            let picks: [String] = ids(prefix: "bank-pick-")
-            if picks.isEmpty { return .fail("no bank-pick-* rows: " + tabState()) }
-            return .pass(picks.map { String($0.dropFirst(10)) }.joined(separator: ","))
-        }
-        for acc in ["personal"] {
-            step("bank: \(acc) account opens, health, Back returns to the chooser") {
-                guard openBankAccount(acc) else { return .skip("no bank-pick-\(acc)") }
-                let h: R = health("bank \(acc)")
-                guard tapBack() else { return .fail("no Back on the account") }
-                return has("bank-pick-\(acc)", wait: 3) ? h : .fail("Back did not return to the chooser: \(signature().text)")
-            }
+            if !has("bank-tab-Account", wait: 4) { return .fail("the Bank did not open on the account: " + tabState()) }
+            if !ids(prefix: "bank-pick-").isEmpty { return .fail("a landing page is still in front of the account") }
+            let h: R = health("bank account")
+            swipeBackFromEdge()
+            return gridUp(4) ? h : .fail("an edge swipe from the account did not return to the app grid: \(signature().text)")
         }
         for t in ["Account", "Loans", "Tax", "Statements"] {
             step("bank personal: \(t) tab opens and is clean") {
@@ -291,8 +285,6 @@ extension FeatureToursTests {
         }
         step("bank: one account for you and everything you run, no company accounts") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            let picks: [String] = ids(prefix: "bank-pick-")
-            if picks != ["bank-pick-personal"] { return .fail("expected only the one account, found: " + picks.joined(separator: ",")) }
             guard openBankAccount("personal"), bankTab("Statements") else { return .fail("the account has no Statements tab: " + tabState()) }
             pause(0.5)
             let chips: [String] = ids(prefix: "bank-statement-account-")

@@ -98,9 +98,6 @@ public extension GameEngine {
     @discardableResult
     mutating func runManagerScorecards() -> [Headquarters.Scorecard] { var r: [Headquarters.Scorecard] = []; update { s, d, _ in r = Headquarters.managerScorecards(&s, data: d) }; return r }
     @discardableResult
-    mutating func requestAnalystReport(companyID: Int?) -> [ManagerModel.AnalystLine]? { var r: [ManagerModel.AnalystLine]?; update { s, d, _ in r = ManagerModel.analystReport(&s, companyID: companyID, data: d) }; return r }
-
-    @discardableResult
     mutating func meetForProposals(companyID: Int) -> Int? { var r: Int?; update { s, d, _ in r = ManagerModel.meetForProposals(&s, companyID: companyID, data: d) }; return r }
     var managersDueMeeting: [Company] { ManagerModel.managersDueMeeting(state) }
     func weeksSinceMeeting(companyID: Int) -> Int { state.company(companyID).map { ManagerModel.weeksSinceMeeting($0, week: state.week) } ?? 0 }

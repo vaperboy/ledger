@@ -6,7 +6,6 @@ import Businesses
 
 public enum Ventures {
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        Startups.weekly(&s, data: data, context: fc)
         PrivateEquity.weekly(&s, context: fc)
         BigMeeting.weekly(&s, data: data, context: fc)
         Shareholders.weekly(&s, data: data, context: fc)

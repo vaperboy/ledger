@@ -29,6 +29,7 @@ struct DayReportTable: View {
     var counting = true
     var companyCurrency: (DayReportCompany) -> Currency
     var onSelect: ((DayReportCompany) -> Void)? = nil
+    @State private var totalPulse = false
 
     private var r: DayReport { summary.report }
 
@@ -48,6 +49,11 @@ struct DayReportTable: View {
         .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("day-report-table")
+        .task {
+            guard counting else { return }
+            await MBMotion.sleep(0.9)
+            totalPulse.toggle()
+        }
     }
 
     private var columnHeads: some View {
@@ -96,6 +102,7 @@ struct DayReportTable: View {
             figure(r.sales, homeCurrency, MB.inkBright)
             figure(r.costs, homeCurrency, MB.ink)
             figure(r.profit, homeCurrency, MB.change(r.profit))
+                .mbSuccessPulse(totalPulse)
             if onSelect != nil { Color.clear.frame(width: MB.Icon.s, height: 1) }
         }
         .frame(minHeight: MB.Space.row)
@@ -107,7 +114,7 @@ struct DayReportTable: View {
         HStack {
             Text("Account balance").mbText(.name, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
-            MBMoney(amount: r.cashEnd, currency: homeCurrency, role: .cardFigure, kind: .amount)
+            MBMoney(amount: r.cashEnd, currency: homeCurrency, role: .cardFigure, kind: .amount, countsUp: true)
         }
         .frame(minHeight: MB.Space.row)
         .accessibilityElement(children: .combine)
@@ -141,10 +148,10 @@ struct DayReportCompanyDetail: View {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text("Booked to the ledger").mbText(.cardTitle, color: MB.ink)
                     ForEach(lines, id: \.id) { (line: ReportPnL.Line) in
-                        MBRow(title: line.label, trailing: { MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .cost) })
+                        MBRow(title: line.label, trailing: { MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .cost, countsUp: true) })
                     }
                     if company.booked.tax > 0.005 {
-                        MBRow(title: "Tax", trailing: { MBMoney(amount: company.booked.tax, currency: currency, role: .rowFigure, kind: .cost) })
+                        MBRow(title: "Tax", trailing: { MBMoney(amount: company.booked.tax, currency: currency, role: .rowFigure, kind: .cost, countsUp: true) })
                     }
                 }
                 .padding(.horizontal, MB.Space.l)
@@ -157,7 +164,7 @@ struct DayReportCompanyDetail: View {
     }
 
     private func figureRow(_ title: String, _ amount: Double, _ kind: MBMoneyKind) -> some View {
-        MBRow(title: title, trailing: { MBMoney(amount: amount, currency: currency, role: .rowFigure, kind: kind) })
+        MBRow(title: title, trailing: { MBMoney(amount: amount, currency: currency, role: .rowFigure, kind: kind, countsUp: true) })
     }
 }
 

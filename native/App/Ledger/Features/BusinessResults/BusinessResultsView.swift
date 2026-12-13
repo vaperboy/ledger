@@ -26,9 +26,9 @@ struct BusinessResultsView: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Sales and estimated profit").mbText(.cardTitle, color: MB.ink)
             MBRowStack {
-                periodRow("week", "This week", s.results.week, s.currency)
-                periodRow("month", "This month", s.results.month, s.currency)
-                periodRow("year", "This year", s.results.year, s.currency)
+                periodRow("week", 0, "This week", s.results.week, s.currency)
+                periodRow("month", 1, "This month", s.results.month, s.currency)
+                periodRow("year", 2, "This year", s.results.year, s.currency)
             }
             Text("The profit is an estimate from the sales and costs of this business. Your money is in your account, in the Bank.")
                 .mbText(.caption, color: MB.inkFaint)
@@ -40,16 +40,17 @@ struct BusinessResultsView: View {
         .accessibilityIdentifier("business-results")
     }
 
-    private func periodRow(_ id: String, _ title: String, _ f: BusinessResultFigures, _ cur: Currency) -> some View {
+    private func periodRow(_ id: String, _ order: Int, _ title: String, _ f: BusinessResultFigures, _ cur: Currency) -> some View {
         MBRow(title: title, subtitle: "Sales " + cur.short(f.sales), trailing: {
             VStack(alignment: .trailing, spacing: 0) {
-                MBMoney(amount: f.estimatedProfit, currency: cur, role: .rowFigure, kind: .change)
+                MBMoney(amount: f.estimatedProfit, currency: cur, role: .rowFigure, kind: .change, countsUp: true)
                 Text("est. profit").mbText(.micro, color: MB.inkFaint)
             }
         })
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), sales \(cur.short(f.sales)), estimated profit \(cur.short(f.estimatedProfit, signed: true))")
         .accessibilityIdentifier("business-results-" + id)
+        .mbStagger(order)
     }
 
     private func warningsCard(_ s: BusinessResultsSummary) -> some View {

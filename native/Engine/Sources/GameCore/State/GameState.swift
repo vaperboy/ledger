@@ -86,6 +86,7 @@ public struct GameState: Codable, Equatable, Sendable {
         if oldSavings > 0 { cash += oldSavings; openingCash += oldSavings }
         dissolveHoldings()
         retireStartupStakes()
+        dissolveStartupCompanies()
         dropFinanceManagers()
     }
 

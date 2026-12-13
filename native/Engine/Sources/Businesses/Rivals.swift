@@ -256,23 +256,6 @@ public enum Rivals {
         Threat.weekly(&s, data: data)
     }
 
-    static func rivalCalls(_ s: inout GameState, cos idx: [Int], market m: JSONValue, riv: [JSONValue], bd: Trade, data: GameData) {
-        guard !riv.isEmpty else { return }
-        let w = World(state: s, data: data)
-        let aggr = (m["aggr"].isNull ? 1 : m["aggr"].double) * FairRules.rivalSharpness
-        var h = HashedRandom("\(s.seed):rcall:\(s.week):\(idx.first ?? 0)")
-        for i in idx where s.companies[i].status == .open {
-            let co = s.companies[i]
-            let p = Pricing.priceIndex(co, w) / max(0.01, co.num("ig", 1))
-            let match = p < m["pi"].double - 0.035 && h.next() < 0.12 * aggr
-            let chat = !match && h.next() < 0.01 * aggr / Double(max(1, idx.count))
-            guard match || chat else { continue }
-            let cut = PriceMoves.recentCut(co, week: s.week, balance: data.balance)
-            if match && cut < 0.06 && co.value(CompanyKey.flags)["pw"].isNull { continue }
-            call(&s, i, kind: match ? "match" : "chat", cut: cut, rival: riv[Int(h.next() * Double(riv.count)) % riv.count], bd: bd)
-        }
-    }
-
     static func call(_ s: inout GameState, _ i: Int, kind: String, cut: Double, rival r: JSONValue, bd: Trade) {
         let co = s.companies[i]
         var flags = co.value(CompanyKey.flags)
@@ -473,59 +456,4 @@ public enum Rivals {
         return res == .ok ? .ok : res == .wait ? .wait : .cash
     }
 
-    public enum OfferReply: Equatable {
-        case ignore(String), accept(price: Double, message: String), counter(price: Double, message: String), reject(String)
-    }
-
-    public static func proposeBuy(_ s: inout GameState, companyID: Int, rivalID: Int, multiple mult0: Double, data: GameData) -> OfferReply? {
-        guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
-        let k = key(co)
-        guard let r = rivals(s, key: k).first(where: { $0.id == rivalID }) else { return nil }
-        let w = World(state: s, data: data)
-        let raw = s.rest[StateKey.cityMarkets]?[k]["riv"].array.first { $0["id"].int == rivalID } ?? .null
-        let hostedBy = StaffPerks.rivalFactor(s, rivalID: rivalID)
-        var mult = mult0 * Luxury.offerBonus(s) * hostedBy, listed = r.forSale
-        var scale = hostedBy
-        let dealer = Ambitions.buyPriceFactor(s, data)
-        mult *= dealer; scale *= dealer
-        if let g = RivalGroups.group(s, id: r.groupID) {
-            if g.inTrouble { listed = true; mult *= 1.45; scale *= 1.45 } else { mult /= 1.15 }
-        }
-        if Double(s.week) < raw["lock"].double { return .ignore("\(r.owner) does not answer your calls.") }
-        let V = value(bd, r, w, co)
-        var price = roundTo(V * mult, 1000)
-        var h = HashedRandom("\(s.seed):offer:\(s.week):\(rivalID):\(Int(mult0 * 100))")
-        let cur = w.currency(co)
-        if !listed, r.relationship < 45, h.next() < 0.35 {
-            mutate(&s, key: k, id: rivalID) { $0["rel"] = .number(max(0, $0["rel"].double - 2)) }
-            return .ignore("\(r.owner) never replies to your offer.")
-        }
-        let need = (listed ? 0.95 : 1.55) * (1.1 - r.relationship / 400)
-        let temper = Negotiation.temperament(personality: nil, key: "rival:\(rivalID)")
-        var talk = raw["neg"].isNull ? Negotiation.State() : Negotiation.State(json: raw["neg"])
-        if talk.isOpen && s.week - talk.week > Negotiation.memoryWeeks { talk = Negotiation.State() }
-        let position = Negotiation.position(reservation: need, direction: .higher, temperament: temper, key: "rival:\(rivalID)")
-        let reply = Negotiation.respond(offer: mult, position: position, temperament: temper, rank: "deal", state: &talk, week: s.week, step: 0.01, random: &s.random)
-        func keep(_ t: Negotiation.State) { mutate(&s, key: k, id: rivalID) { $0["neg"] = t.isOpen ? t.json : .null } }
-        switch reply.answer {
-        case .accept:
-            keep(Negotiation.State())
-            if scale != 1 { price = roundTo(price / scale, 1000) }
-            return .accept(price: price, message: "\(r.owner) accepts: \"\(listed ? "Good timing. I was ready to step back." : "Not what I planned, but that price is hard to refuse.")\"")
-        case .counter(let c):
-            keep(talk)
-            let p2 = roundTo(V * c.amount / scale, 1000)
-            mutate(&s, key: k, id: rivalID) { $0["rel"] = .number(max(0, $0["rel"].double - 1)) }
-            return .counter(price: p2, message: "\(r.owner) counters: \"I would sell at \(cur.display(p2)). \(c.isFinal ? "Not a krone less." : "We can talk.")\"")
-        case .walkAway:
-            keep(Negotiation.State())
-            let until = s.week + 26
-            mutate(&s, key: k, id: rivalID) { rr in rr["lock"] = .number(Double(until)); rr["rel"] = .number(max(0, rr["rel"].double - (listed ? 3 : 6))) }
-            return .reject("\(r.owner) is fed up with the haggling and ends contact for now.")
-        case .refuse:
-            keep(talk)
-            mutate(&s, key: k, id: rivalID) { rr in rr["rel"] = .number(max(0, rr["rel"].double - (listed ? 3 : 6))) }
-        }
-        return .reject("\(r.owner) turns you down: \"\(listed ? "That is well below what this business is worth." : "It is not for sale.")\"")
-    }
 }

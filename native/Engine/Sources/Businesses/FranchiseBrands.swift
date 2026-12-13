@@ -239,12 +239,6 @@ public enum FranchiseBrands {
         Currency(country: w.countries.resolve(cc, orHome: w.state.homeCountryCode), rates: w.rates).scaledPrice(b.baseFee)
     }
 
-    public static func unitStats(_ b: Brand, _ w: World) -> (revenue: Double, margin: Double) {
-        guard let bd = w.catalog[b.tradeID] else { return (0, 0) }
-        let rev = bd.normalDemand * bd.ticket * 0.55 * (0.35 + b.strength / 100 * 0.6)
-        return (rev, bd.margin + b.strength / 100 * 0.04 - b.royalty - b.marketingFund)
-    }
-
     public static func brandWord(_ v: Double) -> String {
         v >= 85 ? "A household name" : v >= 70 ? "Very well known" : v >= 55 ? "Well regarded" : v >= 40 ? "Known locally" : v >= 25 ? "Still building a name" : "Little known"
     }

@@ -253,10 +253,6 @@
    "power": 0.08,
    "variable": 0.05
   },
-  "startup": {
-   "power": 0.08,
-   "variable": 0
-  },
   "taxi": {
    "power": 0,
    "variable": 0

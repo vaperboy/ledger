@@ -15,7 +15,6 @@ public enum StateKey {
     public static let financeManager = "fm"
     public static let flags = "flags"
     public static let footballClubs = "clubs"
-    public static let foundedStartups = "founded"
     public static let franchiseApplications = "fbApps"
     public static let giving = "give28"
     public static let headOffice = "office"

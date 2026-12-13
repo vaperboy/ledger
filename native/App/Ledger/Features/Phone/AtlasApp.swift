@@ -60,6 +60,7 @@ struct AtlasApp: View {
     @State private var companyID = 0
     @State private var quoting: AtlasPolicy?
     @State private var covering: AtlasPolicy?
+    @State private var choosing: Advisers.Kind?
     @State private var shownActive = 0
     @State private var locking = false
     @State private var seal = false
@@ -128,12 +129,13 @@ struct AtlasApp: View {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
                             ForEach(s.policies) { (p: AtlasPolicy) in policyCard(p) }
                         }
+                        if let id = liveID { AtlasProtection(companyID: id, choosing: $choosing) }
                     }
                 }
                 .accessibilityIdentifier("atlas-home")
             }
         } else {
-            MBEmptyState(drawing: .emptyPolicies, title: "Start a company to insure it.", actionTitle: "Start a company", action: { store.push(.newCompany) })
+            MBEmptyState(drawing: .emptyPolicies, title: "Once you run a company, you insure it here.")
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-policies")
@@ -241,10 +243,10 @@ struct AtlasApp: View {
                 if let cur { fact("Paid weekly", cur.short(p.weekly)) }
                 fact("Paid from", company)
             }
-            if insurer == nil, let id = liveID {
+            if insurer == nil {
                 Button("Choose an insurer") {
                     quoting = nil
-                    store.openCompany(id, section: .operations, part: OpsPart.insurance.rawValue)
+                    choosing = .insurer
                 }
                 .buttonStyle(MBQuietButtonStyle())
             }
