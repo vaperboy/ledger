@@ -141,7 +141,6 @@ extension FeatureToursTests {
             for _ in 0..<3 { dragPage(-600) }
             pause(0.8)
             snap("goals-day-end")
-            for _ in 0..<3 { dragPage(600) }
             if tapID("goals-tab-Week", wait: 3) {
                 pause(1.2)
                 snap("goals-week")
