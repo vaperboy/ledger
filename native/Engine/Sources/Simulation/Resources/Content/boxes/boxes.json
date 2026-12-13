@@ -1,5 +1,5 @@
 {
- "about": "Box types and their odds. Each box lists rows; weight is out of 10000 and the weights of a box must add up to exactly 10000. prize: cosmetic, artifact, gold (amount = gold), money (amount = cash in the reference economy), profileCard or companyCard. Prices live in pricing/prices.json. Paid boxes may not hold more than 5 percent cash and must return less gold than their price (a test checks this); gold and cash only sit in common and rare rows, the rarest rows are cosmetics. Boxes mirror the card packs: Basic (cabinet), Premium (grand) and Elite, the dearest box with the best odds. eventBasic, eventPremium and eventElite are the three boxes of the running event, with the rarity shares of Basic, Premium and Elite (Basic holds no legendary): their set, art and exclusive epic and legendary items come from boxes/events.json and change every rotation. theme: optional look theme id from Content/themes/item_themes.json (default classic); a themed box drops items of its theme. The box ids are fixed; their odds and titles are free to change.",
+ "about": "Box types and their odds. Each box lists rows; weight is out of 10000 and the weights of a box must add up to exactly 10000. prize: cosmetic, artifact, gold (amount = gold), money (amount = cash in the reference economy), profileCard or companyCard. Prices live in pricing/prices.json. Paid boxes may not hold more than 5 percent cash and must return less gold than their price (a test checks this); gold and cash only sit in common and rare rows, the rarest rows are cosmetics. Boxes mirror the card packs: Basic (cabinet), Premium (grand) and Elite, the dearest box with the best odds. eventBasic, eventPremium and eventElite are the three boxes of the running event, with the rarity shares of Basic, Premium and Elite (Basic holds no legendary): their set, art and exclusive epic and legendary items come from boxes/events.json and change every rotation. The 54 themed boxes (themed: true; theme id plus Basic, Premium or Elite) reuse the event odds and drop the items listed in boxes/themed.json; they stay hidden until its released switch is on. theme: optional look theme id from Content/themes/item_themes.json (default classic); a themed box drops items of its theme. The box ids are fixed; their odds and titles are free to change.",
  "boxes": [
   {
    "id": "free",
@@ -173,6 +173,852 @@
    "title": "Elite event box",
    "cardPack": false,
    "event": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "autumnBasic",
+   "title": "Autumn Harvest Basic box",
+   "theme": "autumn",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "autumnPremium",
+   "title": "Autumn Harvest Premium box",
+   "theme": "autumn",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "autumnElite",
+   "title": "Autumn Harvest Elite box",
+   "theme": "autumn",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "springBasic",
+   "title": "Spring Market Basic box",
+   "theme": "spring",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "springPremium",
+   "title": "Spring Market Premium box",
+   "theme": "spring",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "springElite",
+   "title": "Spring Market Elite box",
+   "theme": "spring",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "forestBasic",
+   "title": "Enchanted Forest Basic box",
+   "theme": "forest",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "forestPremium",
+   "title": "Enchanted Forest Premium box",
+   "theme": "forest",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "forestElite",
+   "title": "Enchanted Forest Elite box",
+   "theme": "forest",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "oceanBasic",
+   "title": "Ocean Pearl Basic box",
+   "theme": "ocean",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "oceanPremium",
+   "title": "Ocean Pearl Premium box",
+   "theme": "ocean",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "oceanElite",
+   "title": "Ocean Pearl Elite box",
+   "theme": "ocean",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "desertBasic",
+   "title": "Desert Relic Basic box",
+   "theme": "desert",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "desertPremium",
+   "title": "Desert Relic Premium box",
+   "theme": "desert",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "desertElite",
+   "title": "Desert Relic Elite box",
+   "theme": "desert",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "frostBasic",
+   "title": "Frost Basic box",
+   "theme": "frost",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "frostPremium",
+   "title": "Frost Premium box",
+   "theme": "frost",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "frostElite",
+   "title": "Frost Elite box",
+   "theme": "frost",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "emberBasic",
+   "title": "Ember Basic box",
+   "theme": "ember",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "emberPremium",
+   "title": "Ember Premium box",
+   "theme": "ember",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "emberElite",
+   "title": "Ember Elite box",
+   "theme": "ember",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "emeraldBasic",
+   "title": "Emerald Compass Basic box",
+   "theme": "emerald",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "emeraldPremium",
+   "title": "Emerald Compass Premium box",
+   "theme": "emerald",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "emeraldElite",
+   "title": "Emerald Compass Elite box",
+   "theme": "emerald",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "crimsonBasic",
+   "title": "Crimson Seal Basic box",
+   "theme": "crimson",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "crimsonPremium",
+   "title": "Crimson Seal Premium box",
+   "theme": "crimson",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "crimsonElite",
+   "title": "Crimson Seal Elite box",
+   "theme": "crimson",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "crystalBasic",
+   "title": "Crystal Basic box",
+   "theme": "crystal",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "crystalPremium",
+   "title": "Crystal Premium box",
+   "theme": "crystal",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "crystalElite",
+   "title": "Crystal Elite box",
+   "theme": "crystal",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "steampunkBasic",
+   "title": "Steam and Brass Basic box",
+   "theme": "steampunk",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "steampunkPremium",
+   "title": "Steam and Brass Premium box",
+   "theme": "steampunk",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "steampunkElite",
+   "title": "Steam and Brass Elite box",
+   "theme": "steampunk",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "neonBasic",
+   "title": "Neon Circuit Basic box",
+   "theme": "neon",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "neonPremium",
+   "title": "Neon Circuit Premium box",
+   "theme": "neon",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "neonElite",
+   "title": "Neon Circuit Elite box",
+   "theme": "neon",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "ironboundBasic",
+   "title": "Ironbound Basic box",
+   "theme": "ironbound",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "ironboundPremium",
+   "title": "Ironbound Premium box",
+   "theme": "ironbound",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "ironboundElite",
+   "title": "Ironbound Elite box",
+   "theme": "ironbound",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "jadeBasic",
+   "title": "Jade Garden Basic box",
+   "theme": "jade",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "jadePremium",
+   "title": "Jade Garden Premium box",
+   "theme": "jade",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "jadeElite",
+   "title": "Jade Garden Elite box",
+   "theme": "jade",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "gildedBasic",
+   "title": "Gilded Hoard Basic box",
+   "theme": "gilded",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "gildedPremium",
+   "title": "Gilded Hoard Premium box",
+   "theme": "gilded",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "gildedElite",
+   "title": "Gilded Hoard Elite box",
+   "theme": "gilded",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "royalBasic",
+   "title": "Royal Velvet Basic box",
+   "theme": "royal",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "royalPremium",
+   "title": "Royal Velvet Premium box",
+   "theme": "royal",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "royalElite",
+   "title": "Royal Velvet Elite box",
+   "theme": "royal",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "celestialBasic",
+   "title": "Celestial Night Basic box",
+   "theme": "celestial",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "celestialPremium",
+   "title": "Celestial Night Premium box",
+   "theme": "celestial",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "celestialElite",
+   "title": "Celestial Night Elite box",
+   "theme": "celestial",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 3500},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 1500}
+   ]
+  },
+  {
+   "id": "pirateBasic",
+   "title": "Pirate Hoard Basic box",
+   "theme": "pirate",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 1400, "amount": 5},
+    {"rarity": "common", "prize": "cosmetic", "weight": 5600},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 1000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 8},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 1700},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 700}
+   ]
+  },
+  {
+   "id": "piratePremium",
+   "title": "Pirate Hoard Premium box",
+   "theme": "pirate",
+   "cardPack": false,
+   "themed": true,
+   "rows": [
+    {"rarity": "common", "prize": "gold", "weight": 500, "amount": 6},
+    {"rarity": "common", "prize": "cosmetic", "weight": 4000},
+    {"rarity": "rare", "prize": "money", "weight": 200, "amount": 2000},
+    {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 12},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 3200},
+    {"rarity": "epic", "prize": "cosmetic", "weight": 1300},
+    {"rarity": "legendary", "prize": "cosmetic", "weight": 400}
+   ]
+  },
+  {
+   "id": "pirateElite",
+   "title": "Pirate Hoard Elite box",
+   "theme": "pirate",
+   "cardPack": false,
+   "themed": true,
    "rows": [
     {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
     {"rarity": "common", "prize": "cosmetic", "weight": 700},

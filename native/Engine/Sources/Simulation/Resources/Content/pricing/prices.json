@@ -3,7 +3,8 @@
  "goldPerNok": 1,
  "gameNokPerGold": 1000,
  "gold": {
-  "boxes": {"free": 0, "cabinet": 25, "grand": 75, "elite": 200, "cardBasic": 15, "cardPremium": 50, "cardElite": 150, "eventBasic": 40, "eventPremium": 110, "eventElite": 260},
+  "boxes": {"free": 0, "cabinet": 25, "grand": 75, "elite": 200, "cardBasic": 15, "cardPremium": 50, "cardElite": 150, "eventBasic": 40, "eventPremium": 110, "eventElite": 260,
+   "autumnBasic": 40, "autumnPremium": 110, "autumnElite": 260, "springBasic": 40, "springPremium": 110, "springElite": 260, "forestBasic": 40, "forestPremium": 110, "forestElite": 260, "oceanBasic": 40, "oceanPremium": 110, "oceanElite": 260, "desertBasic": 40, "desertPremium": 110, "desertElite": 260, "frostBasic": 40, "frostPremium": 110, "frostElite": 260, "emberBasic": 40, "emberPremium": 110, "emberElite": 260, "emeraldBasic": 40, "emeraldPremium": 110, "emeraldElite": 260, "crimsonBasic": 40, "crimsonPremium": 110, "crimsonElite": 260, "crystalBasic": 40, "crystalPremium": 110, "crystalElite": 260, "steampunkBasic": 40, "steampunkPremium": 110, "steampunkElite": 260, "neonBasic": 40, "neonPremium": 110, "neonElite": 260, "ironboundBasic": 40, "ironboundPremium": 110, "ironboundElite": 260, "jadeBasic": 40, "jadePremium": 110, "jadeElite": 260, "gildedBasic": 40, "gildedPremium": 110, "gildedElite": 260, "royalBasic": 40, "royalPremium": 110, "royalElite": 260, "celestialBasic": 40, "celestialPremium": 110, "celestialElite": 260, "pirateBasic": 40, "piratePremium": 110, "pirateElite": 260},
   "boxBundles": [
    {"kind": "cabinet", "count": 5, "price": 110},
    {"kind": "cabinet", "count": 10, "price": 200},

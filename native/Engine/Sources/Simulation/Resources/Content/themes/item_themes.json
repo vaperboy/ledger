@@ -9,6 +9,23 @@
   {"id": "spring", "name": "Spring Market"},
   {"id": "riviera", "name": "Riviera Summer"},
   {"id": "alpine", "name": "Alpine Lodge"},
-  {"id": "heist", "name": "Heist"}
+  {"id": "heist", "name": "Heist"},
+  {"id": "autumn", "name": "Autumn Harvest"},
+  {"id": "forest", "name": "Enchanted Forest"},
+  {"id": "ocean", "name": "Ocean Pearl"},
+  {"id": "desert", "name": "Desert Relic"},
+  {"id": "frost", "name": "Frost"},
+  {"id": "ember", "name": "Ember"},
+  {"id": "emerald", "name": "Emerald Compass"},
+  {"id": "crimson", "name": "Crimson Seal"},
+  {"id": "crystal", "name": "Crystal"},
+  {"id": "steampunk", "name": "Steam and Brass"},
+  {"id": "neon", "name": "Neon Circuit"},
+  {"id": "ironbound", "name": "Ironbound"},
+  {"id": "jade", "name": "Jade Garden"},
+  {"id": "gilded", "name": "Gilded Hoard"},
+  {"id": "royal", "name": "Royal Velvet"},
+  {"id": "celestial", "name": "Celestial Night"},
+  {"id": "pirate", "name": "Pirate Hoard"}
  ]
 }

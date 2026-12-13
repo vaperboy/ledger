@@ -40,6 +40,9 @@ extension BoxKind {
         case .eventBasic, .eventPremium, .eventElite:
             let c: [UInt32] = EventBoxes.box(self)?.colors ?? []
             return [Color(hex: c.first ?? 0xE5577A), Color(hex: c.count > 1 ? c[1] : 0x3A0F1E)]
+        default:
+            let c: [UInt32] = themed?.colors ?? []
+            return [Color(hex: c.first ?? 0xD6B889), Color(hex: c.count > 1 ? c[1] : 0x3A2A08)]
         }
     }
 }

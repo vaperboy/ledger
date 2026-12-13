@@ -126,6 +126,8 @@ extension BoxKind {
             return "\(eventName): more of the event's epic items and some of its legendary ones, at better odds. Only while the event lasts."
         case .eventElite:
             return "\(eventName): every epic and legendary item of the event at the best odds. Only while the event lasts."
+        default:
+            return (themed?.themeTitle ?? "This theme") + ": items that drop only from the boxes of this theme. Basic has no legendary items; Elite has the best odds."
         }
     }
 
