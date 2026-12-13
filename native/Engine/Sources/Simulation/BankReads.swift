@@ -171,3 +171,48 @@ public extension GameEngine {
         [Brokerage.Kind.crypto, .fund].reduce(0) { sum, k in sum + quotes(k).reduce(0) { $0 + $1.value } }
     }
 }
+
+public struct BankTransactionDetail: Equatable, Sendable {
+    public var transaction: BankTransaction
+    public var who: String
+    public var why: String
+    public var balanceAfter: Double
+}
+
+extension GameEngine {
+    public func bankTransactionDetail(id: String) -> BankTransactionDetail? {
+        guard id.hasPrefix("me-"), let index = Int(id.dropFirst(3)), state.statement.indices.contains(index) else { return nil }
+        let line = state.statement[index]
+        let tx = transaction(line, index: index)
+        let business = state.company(line.companyID)?.name
+        return BankTransactionDetail(transaction: tx, who: Self.statementWho(line, business: business), why: Self.statementWhy(line, business: business),
+                                     balanceAfter: line.balanceAfter)
+    }
+
+    static func statementWho(_ l: StatementLine, business: String?) -> String {
+        let label = l.baseLabel
+        if label.hasPrefix("Payroll") || label.hasPrefix("Back pay") { return "Your staff" }
+        if label.hasPrefix("Income tax") || label.hasPrefix("Tax office") { return "The tax office" }
+        if label.hasPrefix("Loan") || label.hasPrefix("Interest") || label.hasPrefix("Bank") { return "The bank" }
+        if let business { return business }
+        return l.amount >= 0 ? "Paid in to you" : "Paid out by you"
+    }
+
+    static func statementWhy(_ l: StatementLine, business: String?) -> String {
+        let label = l.baseLabel
+        let place = business.map { " at " + $0 } ?? ""
+        if label.hasPrefix("Payroll") { return "Wages and pay-related costs for your staff\(place)." }
+        if label.hasPrefix("Back pay") { return "Wages that were owed to your staff\(place)." }
+        if label == "Rent" { return "Rent for the building\(place)." }
+        if label.hasPrefix("Monthly bills") { return "Monthly bills for the business\(place): power, water and the like." }
+        if label.hasPrefix("Suppliers and costs") { return "Stock and running costs for the business\(place)." }
+        if label.hasPrefix("Income tax") || label.hasPrefix("Tax office") { return "Tax on your profit." }
+        if label == "Dividend" { return "A share of a company's profit paid to its owners." }
+        if label == "Share capital paid in" { return "Money you put into a company as its owner." }
+        if label.hasPrefix("Bought ") { return "You bought this with money from your account." }
+        if label.hasPrefix("Sold ") { return "You sold this and the money came into your account." }
+        let clean = label.trimmingCharacters(in: .whitespaces)
+        let name = clean.isEmpty ? "this payment" : clean
+        return l.amount >= 0 ? "Money came into your account for \(name)\(place)." : "Money left your account for \(name)\(place)."
+    }
+}

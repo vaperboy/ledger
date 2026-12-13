@@ -180,11 +180,6 @@ struct MBRecapStage: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             heading(day.title)
             Text(day.headline).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Profit that day").mbText(.cardTitle, color: MB.ink)
-                MBMoney(amount: day.report.profit, currency: currency, role: .cardFigure, kind: .change)
-            }
-            .accessibilityElement(children: .combine)
             DayReportTable(summary: day, homeCurrency: currency, counting: false, companyCurrency: { (_: DayReportCompany) -> Currency in currency })
         }
         .accessibilityElement(children: .contain)

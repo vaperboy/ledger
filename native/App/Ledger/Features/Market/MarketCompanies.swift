@@ -73,7 +73,7 @@ struct CompanyInMarketPage: View {
             if let share = l.share {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text("Your share").mbText(.caption, color: MB.inkSoft)
-                    MBRollingFigure(value: share, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v * 100, decimals: 1) }, start: .zero)
+                    MBRollingFigure(value: share, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v, decimals: 1) }, start: .zero)
                         .mbText(.heroFigure, color: MB.inkBright)
                     HStack(spacing: MB.Space.s) {
                         if let t = l.trend { MBPill(text: MarketFormat.points(t), direction: t > 0.05 ? .up : (t < -0.05 ? .down : .flat)) }
@@ -87,9 +87,13 @@ struct CompanyInMarketPage: View {
                     MBGlowChart(points: s.history, range: .month, labels: [], valueLabels: [])
                 }
             } else {
-                MBLockedCard(title: "Share not measured", requirement: "Hire a data analyst to measure it", progress: 0)
-                Button("Hire") { next = .dataAnalyst }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text("Your share").mbText(.caption, color: MB.inkSoft)
+                    Text("It shows once this company has sold something.").mbText(.body, color: MB.ink)
+                }
+                .padding(MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
             }
         }
         .accessibilityIdentifier("market-company-hero")

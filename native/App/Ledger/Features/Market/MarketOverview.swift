@@ -57,7 +57,7 @@ struct MarketOverviewPage: View {
             MBIconView(.chartUp, size: 18, color: MB.brass)
                 .frame(width: 36, height: 36)
                 .mbWell(radius: 18)
-            Text("Prices move at each day's close. A data analyst measures your share.").mbText(.caption, color: MB.inkSoft)
+            Text("Prices move at each day's close.").mbText(.caption, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
             Button("Got it") {
                 UserDefaults.standard.set(true, forKey: MarketApp.introSeenKey)
@@ -82,9 +82,7 @@ struct MarketOverviewPage: View {
                     Text(s.share == nil ? "Your markets" : "Your share of your markets").mbText(.cardTitle, color: MB.ink)
                     if !s.bestRank.isEmpty { Text(s.bestRank).mbText(.caption, color: MB.inkSoft) }
                     if s.share == nil {
-                        Text("Share unknown. Hire a data analyst to measure it.").mbText(.caption, color: MB.inkSoft)
-                        Button("Hire") { open(.dataAnalyst) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        Text("Your share shows once your companies have sold something.").mbText(.caption, color: MB.inkSoft)
                     }
                 }
                 Spacer(minLength: 0)
@@ -98,7 +96,7 @@ struct MarketOverviewPage: View {
     }
 
     private func centre(_ share: Double?) -> String {
-        guard let share else { return "?" }
+        guard let share else { return "0%" }
         return share < 0.001 ? "Under 0.1%" : NumberStyle.home.percent(share, decimals: share < 0.1 ? 1 : 0)
     }
 
@@ -134,9 +132,9 @@ struct MarketOverviewPage: View {
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 if let share = l.share {
-                    MBRollingFigure(value: share, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v * 100, decimals: 1) }, start: .zero)
+                    MBRollingFigure(value: share, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v, decimals: 1) }, start: .zero)
                 } else {
-                    Text("Not measured").mbText(.caption, color: MB.inkSoft)
+                    Text("No sales yet").mbText(.caption, color: MB.inkSoft)
                 }
                 if let t = l.trend { MBPill(text: MarketFormat.points(t), direction: t > 0.05 ? .up : (t < -0.05 ? .down : .flat)) }
             }

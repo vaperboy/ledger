@@ -47,6 +47,7 @@ struct BonusTrackSummary: Equatable, Sendable {
 
 struct SeasonSummary: ScreenSummary {
     let season: Int
+    let name: String
     let daysLeft: Int
     let tier: Int
     let xpIntoTier: Int
@@ -70,6 +71,7 @@ struct SeasonSummary: ScreenSummary {
         let hidden: Set<SeasonReward.Kind> = [.box, .gold, .profileCard, .companyCard, .artifact, .xp]
         return SeasonSummary(
             season: pass.seasonNumber,
+            name: SeasonCatalog.all.first { (d: SeasonDef) -> Bool in d.number == pass.seasonNumber }?.name ?? "Season \(pass.seasonNumber)",
             daysLeft: left,
             tier: pass.tier,
             xpIntoTier: pass.xpIntoTier,

@@ -47,13 +47,15 @@ extension FeatureToursTests {
         step("home: the one-screen day report opens with total and balance, a business line opens its detail") {
             guard has("day-report", wait: 8) else { return .fail("no day report after the cover") }
             guard has("day-report-total", wait: 2), has("day-report-balance", wait: 2) else { return .fail("no total or balance line") }
-            pause(1.5)
+            pause(2.5)
             let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             attachment.name = "report"
             attachment.lifetime = .keepAlways
             add(attachment)
             guard tapPrefix("day-report-company-", wait: 2) else { return .fail("no business line to tap") }
             guard has("day-report-detail", wait: 2) else { return .fail("the business line opened no detail") }
+            pause(2.0)
+            snap("report-detail")
             guard tapID("day-report-back") else { return .fail("no back button in the detail") }
             return has("day-report-table", wait: 2) ? .pass() : .fail("back did not return to the report")
         }
@@ -130,6 +132,46 @@ extension FeatureToursTests {
     private func inboxWithDecision() -> Int? {
         guard openPhoneApp("Inbox"), let n = waitingNumber(), n > 0 else { return nil }
         return n
+    }
+
+    func testT21c_GoalsLook() {
+        step("goals look: Day, Week, Season, Ladder and a claim") {
+            guard openPhoneApp("Goals") else { return .skip("Goals not reachable") }
+            guard has("goals-app", wait: 3) else { return .fail("no Goals screen") }
+            pause(1.2)
+            snap("goals-day")
+            for _ in 0..<3 { dragPage(-600) }
+            pause(0.8)
+            snap("goals-day-end")
+            if tapID("goals-tab-Week", wait: 3) {
+                pause(1.2)
+                snap("goals-week")
+            }
+            if tapID("goals-tab-Season", wait: 3) {
+                pause(1.5)
+                snap("goals-season-top")
+                dragPage(-420)
+                pause(1.0)
+                snap("goals-season-scrolled")
+            }
+            guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab") }
+            pause(1.2)
+            snap("goals-ladder-top")
+            if let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) {
+                touch(claim)
+                pause(0.5)
+                snap("goals-claim-paid")
+                pause(2.0)
+            }
+            for _ in 0..<2 { dragPage(-600) }
+            pause(1.0)
+            snap("goals-ladder-levels")
+            for _ in 0..<8 { dragPage(-600) }
+            pause(1.0)
+            snap("goals-ladder-end")
+            backToTabs()
+            return .pass()
+        }
     }
 
     func testT21b_InboxLook() {
@@ -448,6 +490,8 @@ extension FeatureToursTests {
         }
         step("new company: Group > Add > New company opens the trade table, Back returns to Group") {
             guard openNewCompany() else { return .fail("Group > Add > New company shows no trades: " + tabState()) }
+            pause(1.8)
+            snap("founding-trades")
             let h: R = health("new company trades")
             guard tapBack() else { return .fail("no Back on the trade table") }
             return has("group-add", wait: 4) ? h : .fail("Back did not return to Group: \(signature().text)")
@@ -455,6 +499,11 @@ extension FeatureToursTests {
         step("new company: a trade and Continue show the set-up with Review in view") {
             guard toSetup() else { return .fail("could not reach the set-up step: " + tabState()) }
             var problems: [String] = []
+            pause(2.0)
+            snap("founding-setup")
+            app.swipeUp(velocity: .slow)
+            pause(1.5)
+            snap("founding-setup-end")
             if case .fail(let m) = primaryInView("new-company-review") { problems.append(m) }
             if case .fail(let m) = health("new company set-up") { problems.append(m) }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
@@ -464,12 +513,33 @@ extension FeatureToursTests {
             guard tapEnabled("new-company-review", wait: 3) else { return .fail("Review on the set-up step is not tappable (blocked?)") }
             guard has("new-company-pay", wait: 4) else { return .fail("no sign step (new-company-pay): \(signature().text)") }
             var problems: [String] = []
+            pause(2.0)
+            snap("founding-review")
+            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasPrefix("See details") }) {
+                pause(1.5)
+                snap("founding-details")
+                if !has("founding-details-sheet", wait: 2) { problems.append("the details row opened no sheet") }
+                if !tapID("popup-close", wait: 2) { problems.append("the details sheet has no close button") }
+                pause(0.8)
+            } else {
+                problems.append("no See details row on the review step")
+            }
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
             if let pay = hit("new-company-pay") { hold(pay, 1.6) }
             guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }
             guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
-            if find(wait: 4, { $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
+            if bringIn({ $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }, wait: 6, search: true) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
+        }
+        step("new company: a trade that needs premises shows the premises picture cards") {
+            guard openNewCompany() else { return .fail("could not open the trade table: " + tabState()) }
+            guard tapID("trade-bakery", wait: 4, search: true) else { return .fail("no bakery trade") }
+            guard tapEnabled("new-company-start", wait: 3), has("new-company-review", wait: 4) else { return .fail("bakery set-up not reached: " + tabState()) }
+            pause(2.0)
+            app.swipeUp(velocity: .slow)
+            pause(1.5)
+            snap("founding-premises")
+            return has("premises-0", wait: 2) || find(wait: 1, { $0.id.hasPrefix("premises-") }) != nil ? .pass() : .fail("no premises picture card")
         }
     }
 

@@ -75,3 +75,21 @@ final class Stage6HomeBankReadsTests: XCTestCase {
         XCTAssertFalse(page.yearEndText.isEmpty)
     }
 }
+
+final class BankTransactionDetailTests: XCTestCase {
+    func testEveryStatementLineCarriesAReasonAPlayerCanRead() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
+        guard case .success = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
+        for _ in 0..<12 { _ = e.nextDay() }
+        XCTAssertFalse(e.state.statement.isEmpty)
+        for i in e.state.statement.indices {
+            let d = try XCTUnwrap(e.bankTransactionDetail(id: "me-\(i)"))
+            XCTAssertGreaterThan(d.why.count, 12, d.transaction.label)
+            XCTAssertFalse(d.who.isEmpty, d.transaction.label)
+            XCTAssertFalse(d.why.contains("nil") || d.why.contains("__"), d.why)
+        }
+        XCTAssertNil(e.bankTransactionDetail(id: "me-99999"))
+        XCTAssertNil(e.bankTransactionDetail(id: "x"))
+    }
+}

@@ -56,4 +56,43 @@ extension FeatureToursTests {
             return health("bank grace warning")
         }
     }
+
+    func testT33_BankMovementDetail() {
+        step("bank: tapping a movement opens what, who and why") {
+            guard openPhoneApp("Bank"), has("bank-balance", wait: 4) else { return .skip("no Bank tile") }
+            guard tapID("bank-recent-0", wait: 4, search: true) else { return .skip("no movement yet: \(signature().text)") }
+            guard find(wait: 4, { $0.id == "bank-tx-fields" }) != nil else { return .fail("the movement did not open: \(signature().text)") }
+            guard onScreenText("Why"), onScreenText("Who") else { return .fail("the detail lacks who or why: \(signature().text)") }
+            pause(1)
+            return health("bank movement detail")
+        }
+    }
+
+    func testT34_InvestRealData() {
+        step("invest: the overview shows real figures and no dead ends") {
+            guard openPhoneApp("Invest"), has("market-overview-hero", wait: 5) else { return .skip("no Invest overview: \(signature().text)") }
+            for banned in ["Share unknown", "Try again", "Hire a data analyst", "Not measured"] {
+                if onScreenText(banned) { return .fail("the overview still says \(banned)") }
+            }
+            pause(1)
+            return health("invest overview")
+        }
+    }
+
+    func testT36_RankAndMilestoneMoments() {
+        for (event, name) in [("celebration.trophy", "milestone"), ("celebration.rank", "rank-up")] {
+            step("moment: the \(name) moment shows what the player got") {
+                guard goTab("Home") else { return .fail("no Home") }
+                app.open(URL(string: "ledger://test/event?name=" + event)!)
+                let open: XCUIElement = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+                if open.waitForExistence(timeout: 2) { open.tap() }
+                guard has("moment-continue", wait: 8) else { return .fail("no \(name) moment: \(signature().text)") }
+                pause(3)
+                guard onScreenText("gold") || onScreenText("Gold") else { return .fail("the \(name) moment does not say the gold: \(signature().text)") }
+                let result = health("\(name) moment")
+                tapID("moment-continue", wait: 3)
+                return result
+            }
+        }
+    }
 }

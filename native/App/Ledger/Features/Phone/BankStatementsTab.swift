@@ -170,8 +170,12 @@ struct BankStatementsTab: View {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in
                         if n > 0 { MBHairline() }
-                        BankTransactionRow(line: line, currency: s.currency)
-                            .modifier(RowEntry(index: n))
+                        Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
+                            BankTransactionRow(line: line, currency: s.currency)
+                        }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("bank-line-\(n)")
+                        .modifier(RowEntry(index: n))
                     }
                 }
             }
@@ -260,6 +264,45 @@ struct BankTransactionRow: View {
                     Text("Balance " + currency.short(b)).mbText(.micro)
                 }
             }
+        }
+    }
+}
+
+struct BankRecentSummary: ScreenSummary {
+    let currency: Currency
+    let lines: [StatementLineSummary]
+
+    static func make(_ e: GameEngine) -> BankRecentSummary {
+        BankRecentSummary(currency: e.homeCurrency, lines: e.bankTransactions(.personal, limit: 8).map {
+            StatementLineSummary(id: $0.id, label: $0.label, dateText: $0.dateText, amount: $0.amount,
+                                 icon: BankTxGlyphs.icon($0.category, inflow: $0.amount >= 0), balance: nil)
+        })
+    }
+}
+
+struct BankRecentList: View {
+    @Environment(GameStore.self) var store
+
+    var body: some View {
+        if let s = store.summary("bank.recent", { BankRecentSummary.make($0) }) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Latest movements").mbText(.cardTitle)
+                if s.lines.isEmpty {
+                    MBEmptyState.nothingYet(title: "Nothing has moved yet. Play a day and it shows here.", action: nil)
+                } else {
+                    ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in
+                        if n > 0 { MBHairline() }
+                        Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
+                            BankTransactionRow(line: line, currency: s.currency)
+                        }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("bank-recent-\(n)")
+                    }
+                }
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
     }
 }

@@ -33,7 +33,7 @@ struct TradeChoiceCard: View, Equatable {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: choice.sector,
+                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "",
                               status: choice.choosable ? status : nil, height: 66)
                     .overlay(alignment: .bottomLeading) {
                         MBCrestWell(art: .file("trade.\(choice.id)"), size: .s44, label: choice.name)
@@ -51,7 +51,7 @@ struct TradeChoiceCard: View, Equatable {
                 Spacer(minLength: 0)
             }
             .mbCard(lift: .card)
-            .frame(height: 188)
+            .frame(minHeight: 188)
             .overlay {
                 if selected {
                     RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: 1.5)
@@ -67,9 +67,9 @@ struct TradeChoiceCard: View, Equatable {
 
     @ViewBuilder private var caption: some View {
         if !choice.choosable, let r = choice.reason {
-            Text(r).mbText(.caption, color: MB.caution).lineLimit(2)
+            Text(r).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
         } else if let p = choice.payback {
-            Text("Payback \(p)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            Text("Payback \(p)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 .transition(.opacity)
         } else {
             Text("Working out payback").mbText(.caption, color: MB.inkFaint)

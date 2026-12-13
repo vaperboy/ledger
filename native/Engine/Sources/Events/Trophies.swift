@@ -114,6 +114,8 @@ public enum Trophies {
 
     public static let quietWeeks = 4
 
+    public static let milestoneGold: [String: Int] = ["million": 5, "tenm": 15, "hm": 40, "bn": 100]
+
     static let netWorthChain: [[String]] = [["million", "nw5m", "tenm", "nw50m", "hm", "nw500m", "bn", "nw5b", "nw10b", "nw50b"]]
 
     static func record(_ s: GameState) -> JSONValue { s.rest["ach28"] ?? .object([:]) }
@@ -159,11 +161,13 @@ public enum Trophies {
                 if rungs.last == t.id { continue }
                 if rungs.contains(t.id) { told.removeAll { $0 == t.id } }
             }
+            let chainGold: Int = got.reduce(0) { $0 + (milestoneGold[$1] ?? 0) }
             for id in told {
                 if let t = all.first(where: { $0.id == id }) {
+                    let gold: Int = netWorthChain.contains { $0.contains(id) } ? chainGold : (milestoneGold[id] ?? 0)
                     s.addMessage(from: "Trophy wall", title: t.name, body: rec[id]["t"].string, tone: "good")
                     s.note("Trophy: \(t.name)", tone: "good")
-                    Celebrations.add(&s, kind: "trophy", title: t.name, detail: rec[id]["t"].string, art: "trophy." + t.group, tier: 2)
+                    Celebrations.add(&s, kind: "trophy", title: t.name, detail: rec[id]["t"].string, reward: gold > 0 ? "+\(gold) gold" : "", art: "trophy." + t.group, tier: 2)
                 }
             }
         }

@@ -42,159 +42,72 @@ enum BankTxGlyphs {
     }
 }
 
-struct TxField: Equatable, Sendable {
-    let label: String
-    let value: String
-}
-
-struct TxLinkSummary: Equatable, Sendable {
-    let title: String
-    let subtitle: String
-    let icon: MBIcon
-}
-
-struct TransactionDetailSummary: ScreenSummary {
-    let companyName: String
-    let currency: Currency
+struct BankTransactionDetailSummary: ScreenSummary {
     let found: Bool
     let label: String
-    let categoryText: String
+    let dateText: String
     let amount: Double
     let icon: MBIcon
-    let fields: [TxField]
-    let account: String
-    let note: String
-    let link: TxLinkSummary?
+    let who: String
+    let why: String
+    let balanceAfter: Double
+    let currency: Currency
 
-    static func make(_ e: GameEngine, companyID: Int, transactionID: String) -> TransactionDetailSummary {
-        guard let co = e.state.company(companyID) else {
-            return TransactionDetailSummary(companyName: "", currency: e.homeCurrency, found: false, label: "", categoryText: "",
-                                            amount: 0, icon: .coin, fields: [], account: "", note: "", link: nil)
+    static func make(_ e: GameEngine, transactionID: String) -> BankTransactionDetailSummary {
+        guard let d = e.bankTransactionDetail(id: transactionID) else {
+            return BankTransactionDetailSummary(found: false, label: "", dateText: "", amount: 0, icon: .coin, who: "", why: "", balanceAfter: 0, currency: e.homeCurrency)
         }
-        let currency: Currency = e.currency(for: co)
-        guard let d = e.transactionDetail(companyID: co.id, id: transactionID) else {
-            return TransactionDetailSummary(companyName: co.name, currency: currency, found: false, label: "", categoryText: "",
-                                            amount: 0, icon: .coin, fields: [], account: "", note: "", link: nil)
-        }
-        let t: LedgerTransaction = d.transaction
-        var link: TxLinkSummary? = nil
-        if let l = t.link {
-            let subtitle: String = l.kind == "loan" ? "Loan" : (l.kind == "supplier" ? "Supplier record, under the company's Finances" : (l.kind == "payroll" ? "Payroll" : "Linked record"))
-            let icon: MBIcon = l.kind == "loan" ? .bank : (l.kind == "supplier" ? .till : (l.kind == "payroll" ? .team : .document))
-            link = TxLinkSummary(title: l.title, subtitle: subtitle, icon: icon)
-        }
-        return TransactionDetailSummary(companyName: co.name, currency: currency, found: true, label: t.label,
-                                        categoryText: t.category + " \u{00B7} " + t.dateText, amount: t.amount,
-                                        icon: BankTxGlyphs.icon(t.categoryID, inflow: t.amount >= 0),
-                                        fields: d.fields.map { TxField(label: $0.0, value: $0.1) }, account: d.account,
-                                        note: t.note ?? "", link: link)
+        let t: BankTransaction = d.transaction
+        return BankTransactionDetailSummary(found: true, label: t.label, dateText: t.dateText, amount: t.amount,
+                                            icon: BankTxGlyphs.icon(t.category, inflow: t.amount >= 0), who: d.who, why: d.why,
+                                            balanceAfter: d.balanceAfter, currency: e.homeCurrency)
     }
 }
 
 struct BankTransactionDetailScreen: View {
     @Environment(GameStore.self) var store
-    var companyID: Int
     var transactionID: String
-    @State private var note: String = ""
-    @State private var noted: Bool = false
-
-    init(companyID: Int, transactionID: String) {
-        self.companyID = companyID
-        self.transactionID = transactionID
-    }
 
     var body: some View {
-        let s = store.summary("bank.tx.\(companyID).\(transactionID)") {
-            TransactionDetailSummary.make($0, companyID: companyID, transactionID: transactionID)
-        }
+        let s = store.summary("bank.tx.\(transactionID)") { BankTransactionDetailSummary.make($0, transactionID: transactionID) }
         MBScroll {
             if let s {
                 if s.found {
                     header(s)
-                    fields(s)
-                    noteBlock(s)
-                    linkBlock(s)
+                    VStack(spacing: 0) {
+                        MBRow(title: "What", subtitle: s.label)
+                        MBHairline()
+                        MBRow(title: "Who", subtitle: s.who)
+                        MBHairline()
+                        MBRow(title: "Why", subtitle: s.why)
+                        MBHairline()
+                        MBRow(title: "Date", subtitle: s.dateText)
+                        MBHairline()
+                        MBRow(title: "Balance after") { MBMoney(amount: s.balanceAfter, currency: s.currency, role: .rowFigure, kind: .amount) }
+                    }
+                    .padding(.horizontal, MB.Space.l)
+                    .frame(maxWidth: .infinity)
+                    .mbCard(lift: .flat)
+                    .accessibilityIdentifier("bank-tx-fields")
                 } else {
-                    MBEmptyState.nothingFound(
-                                 title: "This transaction is no longer in the ledger. Older rows are folded together as the ledger grows.",
-                                 action: nil)
+                    MBEmptyState.nothingFound(title: "This movement is no longer on your statement.", action: nil)
                 }
             }
         }
-        .mbScreen(title: "Transaction", subtitle: s?.companyName ?? "", accent: MBAccent.brass, showsBack: true)
-        .onChange(of: s?.note, initial: true) { _, new in
-            if !noted, let new { note = new; noted = true }
-        }
+        .mbScreen(title: "Movement", accent: MBAccent.brass, showsBack: true)
     }
 
-    private func header(_ s: TransactionDetailSummary) -> some View {
+    private func header(_ s: BankTransactionDetailSummary) -> some View {
         HStack(spacing: MB.Space.m) {
             MBIconView(s.icon, size: MB.Icon.m, color: MB.brass)
                 .frame(width: 44, height: 44)
                 .mbWell(radius: 22)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(s.label).mbText(.name).lineLimit(2)
-                Text(s.categoryText).mbText(.caption)
-            }
+            Text(s.label).mbText(.name).lineLimit(2)
             Spacer(minLength: MB.Space.s)
             MBMoney(amount: s.amount, currency: s.currency, role: .cardFigure, kind: .change, countsUp: true)
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-    }
-
-    private func fields(_ s: TransactionDetailSummary) -> some View {
-        VStack(spacing: 0) {
-            ForEach(s.fields, id: \.label) { f in
-                MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
-                MBHairline()
-            }
-            MBRow(title: "Account") { Text(s.account).mbText(.rowFigure) }
-        }
-        .padding(.horizontal, MB.Space.l)
-        .frame(maxWidth: .infinity)
-        .mbCard(lift: .flat)
-    }
-
-    private func noteBlock(_ s: TransactionDetailSummary) -> some View {
-        let dirty: Bool = note != s.note
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Note").mbText(.caption)
-            MBField(text: $note, isAmount: false)
-                .accessibilityIdentifier("bank-tx-note")
-            HStack(spacing: MB.Space.s) {
-                if dirty { MBNewDot() }
-                Button("Save note") { save() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .disabled(!dirty)
-                    .accessibilityIdentifier("bank-tx-save-note")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func save() {
-        let text: String = note
-        let id: String = transactionID
-        let company: Int = companyID
-        let ok: Bool = store.act({ (e: inout GameEngine) -> Bool in e.setTransactionNote(companyID: company, id: id, note: text) }) ?? false
-        if ok {
-            store.show(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Note removed." : "Note saved.", tone: "good")
-        } else {
-            store.show("The note could not be saved.", tone: "warn")
-        }
-    }
-
-    @ViewBuilder private func linkBlock(_ s: TransactionDetailSummary) -> some View {
-        if let l = s.link {
-            MBRow(title: l.title, subtitle: l.subtitle) {
-                MBIconView(l.icon, size: MB.Icon.m, color: MB.inkSoft)
-            }
-            .padding(.horizontal, MB.Space.l)
-            .frame(maxWidth: .infinity)
-            .mbCard()
-            .accessibilityIdentifier("bank-tx-link")
-        }
     }
 }

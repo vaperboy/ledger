@@ -618,6 +618,25 @@ final class StoreSession {
 
     private static let levelGoldKey = "ledger.level.goldPaid"
 
+    private static let milestoneGoldKey = "ledger.milestone.goldPaid"
+
+    private static let milestoneWaitingKey = "ledger.milestone.goldWaiting"
+
+    var paysMilestoneGold: Bool { remote == nil }
+
+    func receiveMilestoneGold(_ id: String, _ gold: Int) {
+        guard gold > 0 else { return }
+        var done: Set<String> = Set(UserDefaults.standard.stringArray(forKey: Self.milestoneGoldKey) ?? [])
+        guard !done.contains(id) else { return }
+        guard remote == nil else {
+            UserDefaults.standard.set(UserDefaults.standard.integer(forKey: Self.milestoneWaitingKey) + gold, forKey: Self.milestoneWaitingKey)
+            return
+        }
+        done.insert(id)
+        UserDefaults.standard.set(Array(done), forKey: Self.milestoneGoldKey)
+        Task { state = await store.grant(boxes: [], gold: gold) }
+    }
+
     private func receiveLevelGold(_ level: Int) {
         let paid: Int = UserDefaults.standard.integer(forKey: Self.levelGoldKey)
         guard level > paid else { return }
