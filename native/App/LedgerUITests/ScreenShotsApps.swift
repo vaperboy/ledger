@@ -60,7 +60,6 @@ extension ScreenShotsTests {
         phoneApp("Notebook", "app-desk")
         phoneApp("Settings", "app-settings")
         lower("app-settings-lower", on: appOpen, why: "Settings did not open")
-        page("app-settings-save-slots") { inApp("no Save slots row") { seekText("Save slots") } }
         phoneApp("Profile", "app-profile")
         lower("app-profile-lower", on: appOpen, why: "the Profile did not open")
         page("app-profile-trophies") { inApp("no profile-trophies-all link") { seekID("profile-trophies-all") } }

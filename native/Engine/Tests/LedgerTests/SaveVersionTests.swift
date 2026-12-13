@@ -85,7 +85,7 @@ final class SaveVersionTests: XCTestCase {
         let (store, dir) = try Self.store()
         defer { try? FileManager.default.removeItem(at: dir) }
         try Self.place(env, in: dir)
-        XCTAssertEqual(store.slots().first?.summary?.week, raw["week"]?.int, name)
+        XCTAssertEqual(store.currentSummary()?.week, raw["week"]?.int, name)
         let loaded = try store.load()
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
         XCTAssertGreaterThan(Self.money(loaded).cash, 0, name)
@@ -127,7 +127,7 @@ final class SaveVersionTests: XCTestCase {
             try Self.place(env, in: dir)
             let before = try Data(contentsOf: dir.appendingPathComponent("current.ledgersave"))
             XCTAssertThrowsError(try store.load(), name) { XCTAssertEqual($0 as? SaveError, .olderThanThisApp(version), name) }
-            XCTAssertNil(store.slots().first?.summary, name)
+            XCTAssertNil(store.currentSummary(), name)
             XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("current.ledgersave")), before, "\(name): a refused save is not rewritten")
             XCTAssertTrue(store.keepUnreadable(), name)
         }

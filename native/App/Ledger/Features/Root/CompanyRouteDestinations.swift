@@ -52,7 +52,6 @@ struct CompanyRouteDestination: View {
             #endif
             case .bankTransaction(let id): BankTransactionDetailScreen(transactionID: id)
             case .customise: WardrobeView()
-            case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .abroad(let id): AbroadOptionsView(companyID: id)
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
             case .tenderTalk(let bid): TenderChatHost(bid: bid)

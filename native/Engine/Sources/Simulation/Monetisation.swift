@@ -17,13 +17,12 @@ public enum LedgerProduct: String, CaseIterable, Sendable {
 }
 
 public enum LockedFeature: String, CaseIterable, Sendable {
-    case saveSlots, cloudBackup
+    case cloudBackup
 
     public var plusOnly: Bool { false }
 
     public var paywallTitle: String {
         switch self {
-        case .saveSlots: return "More save slots"
         case .cloudBackup: return "Cloud backup"
         }
     }
@@ -49,8 +48,6 @@ public struct EntitlementSnapshot: Equatable, Sendable {
     public func isAdFree(now: Date) -> Bool { isPro(now: now) }
 
     public func isUnlocked(_ f: LockedFeature, now: Date) -> Bool { f.plusOnly ? isPlus(now: now) : isPro(now: now) }
-
-    public func saveSlots(now: Date) -> Int { isPro(now: now) ? 3 : 1 }
 
     public func withAdminPowers() -> EntitlementSnapshot {
         EntitlementSnapshot(owned: owned.union([.pro, .plusYearly]), plusExpires: Date.distantFuture, plusGraceUntil: plusGraceUntil, passExpires: passExpires)

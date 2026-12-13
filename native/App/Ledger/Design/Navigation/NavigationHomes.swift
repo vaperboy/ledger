@@ -12,7 +12,7 @@ extension NavRoute {
             return .group
         case .plot, .buildProject, .building:
             return .build
-        case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .customise, .trophies,
+        case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .app, .appTab:
             return .phone
         case .box, .storeShelf:
@@ -24,7 +24,7 @@ extension NavRoute {
         switch self {
         case .app(let app): return PhoneApp.everyday.contains(app)
         case .appTab(let tab): return PhoneApp.everyday.contains(tab.app)
-        case .customise, .trophies, .saves, .loanTalk, .bankTransaction: return true
+        case .customise, .trophies, .loanTalk, .bankTransaction: return true
         default: return false
         }
     }
@@ -32,7 +32,7 @@ extension NavRoute {
     var ancestors: [NavRoute] {
         switch self {
         case .customise, .trophies: return [.app(.profile)]
-        case .saves, .gallery: return [.app(.settings)]
+        case .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
         case .loanTalk, .bankTransaction: return [.app(.bank)]
         default: return []

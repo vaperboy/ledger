@@ -21,11 +21,6 @@ struct StoreShelfView: View {
             }
             .frame(maxWidth: .infinity)
             .mbCard()
-            Button { MBHaptics.play(.tick); store.push(.saves) } label: {
-                Text("Open your saved careers").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(MBQuietButtonStyle())
-            .accessibilityIdentifier("shelf-look")
         }
         .mbScreen(title: "Save slots", accent: MBAccent.store) { MBGoldPill(id: "shelf", showsPlus: false) }
         .mbConfirm($pending)

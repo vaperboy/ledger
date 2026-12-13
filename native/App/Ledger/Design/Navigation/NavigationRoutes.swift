@@ -20,7 +20,6 @@ enum NavRoute: Hashable {
     case galleryEmpire(String)
     case customise
     case gallery
-    case saves
     case galleryStates
     case abroad(Int)
     case hireTalk(HireRequest)
@@ -58,7 +57,6 @@ enum NavRoute: Hashable {
         case .galleryEmpire(let id): return "galleryEmpire.\(id)"
         case .customise: return "customise"
         case .gallery: return "gallery"
-        case .saves: return "saves"
         case .galleryStates: return "gallery.states"
         case .box(let kind): return "box.\(kind.rawValue)"
         case .trophies: return "trophies"

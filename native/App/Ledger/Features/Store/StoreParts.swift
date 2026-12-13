@@ -16,7 +16,7 @@ enum StoreText {
         return "\(s)s"
     }
 
-    static let goldRule = "Gold buys cosmetics, boxes, extra slots and in-game money. It cannot be cashed out, and money bought with gold stays in the game. Artifacts are traded for cash in auctions, which take a \(AuctionRules.feePercent)% fee out of the economy."
+    static let goldRule = "Gold buys cosmetics, boxes and in-game money. It cannot be cashed out, and money bought with gold stays in the game. Artifacts are traded for cash in auctions, which take a \(AuctionRules.feePercent)% fee out of the economy."
 }
 
 struct LockNote: View {
