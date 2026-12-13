@@ -8,7 +8,8 @@ final class AdminModel {
     private(set) var audit: [AuditEntry] = []
     private(set) var rules: [WorldRule] = []
     private(set) var confirmations: [PendingConfirmation] = []
-    private(set) var bots: AdminBots?
+    private(set) var computers: AdminComputerPlayers?
+    private(set) var computersUnavailable = false
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -33,9 +34,14 @@ final class AdminModel {
             let world: AdminSnapshot = try await server.adminSnapshot()
             rules = world.rules
             confirmations = world.confirmations
-            bots = try await server.adminBots()
         } catch {
             failure = text(error)
+        }
+        do {
+            computers = try await server.adminComputerPlayers()
+            computersUnavailable = false
+        } catch {
+            computersUnavailable = true
         }
     }
 
@@ -54,16 +60,24 @@ final class AdminModel {
     }
 
     @discardableResult
-    func setBotsPaused(_ paused: Bool) async -> Bool {
-        await change(paused ? "Bots are paused." : "Bots are running.") { (s: SupabaseOnlineService) in
-            try await s.adminBotsPause(paused)
+    func setComputerPaused(_ p: AdminComputerPlayer, _ paused: Bool, reason: String) async -> Bool {
+        await change(p.name + (paused ? " is paused." : " is running.")) { (s: SupabaseOnlineService) in
+            try await s.adminComputerPlayerPause(p.id, paused: paused, reason: reason)
         }
     }
 
     @discardableResult
-    func setBotCount(_ count: Int?) async -> Bool {
-        await change(count.map { (n: Int) -> String in "Bot count is \(n)." } ?? "Bot count is automatic.") { (s: SupabaseOnlineService) in
-            try await s.adminBotsCount(count)
+    func setAllComputersPaused(_ paused: Bool, reason: String) async -> Bool {
+        await change(paused ? "All computer players are paused." : "All computer players are running.") { (s: SupabaseOnlineService) in
+            try await s.adminComputerPlayersPauseAll(paused: paused, reason: reason)
+        }
+    }
+
+    func computerListings(_ p: AdminComputerPlayer) async -> [AdminComputerListing] {
+        guard let server else { return [] }
+        do { return try await server.adminComputerPlayerListings(p.id) } catch {
+            failure = text(error)
+            return []
         }
     }
 
@@ -108,6 +122,14 @@ final class AdminModel {
             let data: Data = try await s.adminSetLimit(kind: o.kind, id: o.id, cap: cap, period: period)
             StoreSession.shared.adoptAdminAnswer(data)
         }
+    }
+
+    func createGift(_ draft: AdminGiftDraft) async -> String? {
+        var code: String?
+        await change("Gift code made. Copy it now: it is shown only this once.") { (s: SupabaseOnlineService) in
+            code = try await s.adminCreateGift(draft).code
+        }
+        return code
     }
 
     func findPlayers(_ query: String) async -> [AdminPlayer] {

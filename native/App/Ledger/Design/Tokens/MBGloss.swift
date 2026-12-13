@@ -25,9 +25,9 @@ extension MB {
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing)
     static let metalInnerRim = Color(hex: 0xFFFFFF, opacity: 0.10)
-    static let metalPill = Color(hex: 0x090807, opacity: 0.72)
+    static let metalPill = Color(hex: 0x090807, opacity: 0.94)
 
-    static let glassPanelBase = Color(hex: 0x141312, opacity: 0.94)
+    static let glassPanelBase = Color(hex: 0x141312)
     static let glassPanelSheen = LinearGradient(
         colors: [Color(hex: 0xFFFFFF, opacity: 0.07), Color(hex: 0xFFFFFF, opacity: 0)],
         startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.55))

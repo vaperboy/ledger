@@ -17,7 +17,7 @@ struct MBActionCircle: View {
             VStack(spacing: 8) {
                 MBIconView(icon, size: 22, color: locked ? MB.inkFaint : MB.brassHi)
                     .frame(width: 58, height: 58)
-                    .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
+                    .mbLiquidGlass(Circle(), fallback: MB.glassButtonFill)
                 .overlay(alignment: .topTrailing) {
                     if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(9) }
                 }

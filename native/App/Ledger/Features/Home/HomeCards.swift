@@ -16,9 +16,9 @@ struct HomeTopBar: View, Equatable {
 
     static func greeting(at date: Date) -> String {
         let hour: Int = Calendar.current.component(.hour, from: date)
-        if hour < 12 { return "Good morning" }
-        if hour < 18 { return "Good afternoon" }
-        return "Good evening"
+        if hour < 12 { return "Morning" }
+        if hour < 18 { return "Afternoon" }
+        return "Evening"
     }
 
     var body: some View {
@@ -65,24 +65,25 @@ struct HomeTopBar: View, Equatable {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(greeting + ",").mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            Text(header.name).mbText(.screenTitle, color: MB.inkBright).lineLimit(2)
-            Text("Level \(header.level) \u{00B7} \(header.dateText)").mbText(.micro, color: MB.brass).lineLimit(2)
+            Text(greeting + ",").mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+            Text(header.name).mbText(.screenTitle, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.55)
+            Text("Lv \(header.level) \u{00B7} \(header.dateText)").mbText(.micro, color: MB.brass).lineLimit(1).minimumScaleFactor(0.7)
         }
+        .layoutPriority(1)
     }
 
     @ViewBuilder private var trailing: some View {
         if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
             MBLinkMark()
         }
-        if showsGold { MBGoldPill(id: "home") }
+        if showsGold { MBGoldPill(id: "home", showsPlus: false) }
         Button {
             MBHaptics.play(.tick)
             store.openApp(.inbox)
         } label: {
             MBIconView(.bell, size: MB.Icon.m, color: MB.ink)
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
-                .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
+                .mbLiquidGlass(Circle(), fallback: MB.glassButtonFill)
             .overlay(alignment: .topTrailing) {
                 if unread > 0 { MBBadge(count: unread).mbCornerPin(MB.Space.touch * 0.15) }
             }

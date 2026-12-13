@@ -97,12 +97,12 @@ struct MBFounderCard: View {
                         }
                         if hasBadges { badgeRow }
                         field(summary.country.isEmpty ? nil : summary.country, width: geo.size.width * 0.34, height: 14) {
-                            Text("\(summary.flag) \(summary.country)").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                            Text("\(summary.flag) \(summary.country)").mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         }
                         field(summary.tradeLine.isEmpty ? nil : summary.tradeLine, width: geo.size.width * 0.4, height: 14) {
-                            Text(summary.tradeLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                            Text(summary.tradeLine).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         }
-                        Text("Founder since \(summary.founderSince)").mbText(.micro, color: MB.inkFaint).lineLimit(1)
+                        Text("Founder since \(summary.founderSince)").mbText(.micro, color: MB.inkFaint).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }

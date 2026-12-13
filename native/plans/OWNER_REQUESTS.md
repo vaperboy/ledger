@@ -3,7 +3,10 @@
 Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
 Update this file at every merge and every TestFlight build.
 
-Builds on TestFlight:
+Builds on TestFlight (42 is uploading; check the run before saying it is there):
+- 41 = a27cb444, upload run 49058496455 succeeded 13 Dec 04:13. Checked: build 40 plus text visibility (d37b55c1). Nothing else.
+- 42 = f154d237 (run 49059982419): 41 plus approved decisions first part, regressions, the four old apps and the leftovers
+Builds confirmed:
 - 38 = 5926dd4 (first upload that worked)
 - 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed)
 - 40 = 8319ec8e, upload run 49049570690 succeeded 13 Dec 02:30. Checked by merge commit: UI patch 3 (013e4a93), Wardrobe (8ac4347b), animations (da111601), balance first part (fd0a44e0), plus everything in 39. NOT in 40: regressions, Store, old four apps, text visibility, skipped approvals, leftovers, balance second part, security, shared companies, suppliers.
@@ -14,22 +17,21 @@ Builds on TestFlight:
 - Animations: numbers count up, bars fill, pulse (engine/patch-motion)
 - Balance: hiring fee 6 weeks, sensible Marketplace listing sizes (engine/stage10-balance, first part)
 
+## In main, waiting for the next TestFlight build
+- Text visibility (merged 03:50, d37b55c1): every card, row and sheet is solid; faint text measures 4.64 to 4.75 to 1 on all 12 backgrounds; tours green on the brightest background. Not checked one by one yet: phone apps, decision sheets, founding step 5 (the every-screen photo check covers them). Text-field placeholders are still dimmer.
+- Approved decisions, first part (merged 03:58): levels 23 to 30 pay more gold, the level-up pop-up shows the reward, one Confirm button in hiring and pay talks (no hold-to-sign), mood words instead of rings. Compiled on its own branch (run 49050346436); the merged main is compiled by the next TestFlight run. Still to do on engine/patch-approved: bank transaction detail, milestone moments, Invest real data.
+- Regressions (merged 04:02, 994083b4; tours run 49055952658 green). Seen in screenshots: one list of products or services with a switch per row; Home header on one line; phone app titles in full (Marketplace, Luxury); compact answer rows in hiring talks; compact manager candidates. In code, pictures not looked at yet: Marketplace pictures for goods and machines. STILL OPEN, sent back to the helper: the badge on the Home Goals button is hidden behind the button; the applicant row cuts its second line and the "Post the ad" bar covers the third applicant; the founding step 5 picture shows two steps on top of each other. Pop-ups: not checked by the helper; pop-up screenshot run 49060059922 started on main.
+- Luxury, AirStay, Marketplace trade, Insurance in the new look (merged 04:05, 9d200375; tours 49051216738 and 49055260244 green): Luxury opens by net worth with no application; picture cards, thin rows, plain words; cash pill gone from headers. Not done: owned luxury items on the profile for other players; Insurance still shows a chip per company; Marketplace Buy and Deals sections unchanged.
+- Leftovers (came in with the old-four merge): Settings > Redeem code and the Admin gift maker, Admin Computers tab, Support link, machine financing and leasing (MachineFinanceTests 9 of 9), AirStay on Marketplace buildings, Game Mode. Against the old live server: finance, lease, AirStay and Luxury work; the Computers tab says "Not available yet"; making gifts needs the server deploy. Still to do: remove save slots, finance and lease on the server.
+
 ## In progress on a branch (not in main)
-- Build 38 regressions: broken pop-ups, notification bubbles over the button corner, product pictures in the Marketplace, services and products in one toggle list (engine/patch-regress)
-- Founding step 5 rows stuck at the top; player card lines cut off (engine/patch-regress)
-- Home header name wraps, greeting and level line cut; phone app top bar titles cut ("P…"); huge answer cards in hiring and decision talks (engine/patch-regress)
-- Text visibility: every card solid, faint text readable on all 12 backgrounds (engine/patch-contrast)
 - Store: front page, daily deals, bundles, starter pack, tags, celebration, gold counter, Home offer card, current event row, Battle Pass row, box opening videos, box themes with their own loot and pictures, Season 2 spring art, no second Redeem row, shelf leftovers gone (engine/patch-store)
-- Luxury, AirStay, Marketplace, Insurance in the new look (engine/patch-oldfour)
-- Skipped approvals: empty levels give gold or a cosmetic, no hold-to-sign in hiring, Hire opens the negotiation, plain words instead of feelings and engine numbers, release notes (engine/patch-approved)
-- Leftovers: gift codes (Admin maker, Settings redeem), Admin Computers tab, Support link, machine finance and lease on the server with buy-out and give-back, AirStay on Marketplace buildings, Game Mode (engine/patch-leftovers)
-- Balance: company value (assets only under 26 weeks, then 2.5x yearly profit), idle player bankrupt within 8 weeks with warnings, careless play fails fast (engine/stage10-balance)
-- Security: money on the server, market and rent checks, exploit findings (engine/secure-money); Sign in with Apple at first launch, App Attest, action limits, online only with no offline fallback (engine/secure-accounts). Merge and deploy together with the build that contains them.
-- Launch essentials: update-required screen, maintenance screen, crash reports, no-connection screen (engine/secure-accounts)
+- Balance (engine/stage10-balance, head e319c854): company value rule is built and its own tests pass; NOT merged because two guard tests fail (boutique starter, growth cap). Second round waits for a helper slot: bankruptcy possible from week 1, warnings, idle-player numbers for the owner to pick from, restart screen, no business holds money
+- Security, all on ONE branch now: engine/secure-accounts (621234f2) holds the money work, Sign in with Apple at first launch (Apple only, no offline play), device check, action limits, the Update required, Back soon and No connection screens and crash reports. Shown: local dry run 122 migrations and 52 of 52 server tests; compile green; tours for No connection, Update required and Back soon passed. NOT shown on any real device: Apple sign-in in the new first launch, the device check, crash report upload. NOT merged: it cannot work against the old live server. Waits for the deploy. After the deploy all three switches are ON; build 40 and older can then read but not write. The branch still needs tonight's main merged in, and one fix so gift codes keep the per-device limit.
 - Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
 
 ## Queue (start as helper slots free up, at most 6 at once)
-0. SUPPLIERS COME BACK (first free slot): per-business suppliers who are players, negotiated terms and contracts, group buying discount, own farm or factory supplies own companies; raw goods leave the Marketplace. Old code: git history before commit 150ee50 and the stage 4b removal
+0. SUPPLIERS COME BACK (STARTED 02:55 on engine/suppliers, helper a9f5edb409e87e6c5; server migrations 0160-0169 reserved): per-business suppliers who are players, negotiated terms and contracts, group buying discount, own farm or factory supplies own companies; raw goods leave the Marketplace. Old code: git history before commit 150ee50 and the stage 4b removal
 0a. Big customer deals for private customers only (business customers are always players); build with the suppliers work or right after
 0b. Stopped by the restart, resume when a slot frees: leftovers a78df9bb62898133e, shared companies a84e8425708551688, skipped approvals ad37c5b637989d968, first-15-minutes film ab009e8104d3c60b9
 1. Company money reads: no business holds money (after balance finishes)
@@ -43,9 +45,21 @@ Builds on TestFlight:
 9. Milestone moments at 1M, 10M, 100M, 1 billion
 10. Invest: always real data, no dead ends
 11. Every-screen photo check for cut-off text; large-text and VoiceOver check
-12. Security go-live with world reset and matching build (tonight when tests pass)
+12. Security go-live with world reset and matching build: NOT possible tonight (deploy blocked by the wrong database password; live server is at 0088). Prepared so it is a short supervised run in the morning.
 13. App Store listing: text, age rating answers, privacy answers, review notes and screenshot list are written in APP_STORE_LISTING.md (13 Dec). Still to do: screenshots from the final build, update the three pages in docs/ after the accounts work is final. No submission.
 14. Morning report and test checklist
+
+## Integration notes (for whoever merges)
+- LIVE SERVER STATE (read 13 Dec 03:10 with the workflow's status option, read only): the newest change on the live server is 0088_skin_catalogue. Nothing from 0089 on is deployed (30 older changes plus everything from tonight). Every TestFlight build so far has run against that old server.
+- DEPLOY IS BLOCKED: the database password saved in GitHub (secret SUPABASE_DB_PASSWORD) is rejected by Supabase, so the migrate workflow cannot apply anything. Only the owner can fix it (reset the database password in Supabase, save it as that GitHub secret). No deploy and no world reset tonight.
+- Until the deploy, main must keep working against the old server: do NOT merge secure-accounts or secure-money (online only, no fallbacks). Store, gift codes and admin tabs must hide what the old server cannot do.
+- Server migrations deploy in number order and cannot be inserted below the newest deployed one. Deploy everything in one go.
+- Numbers in use on branches: 0119 and 0150 accounts, 0126 main, 0127-0128 Store, 0130-0138 and 0142 secure money, 0140-0141 leftovers, 0145-0146 shared companies, 0160-0169 suppliers. Clash: patch-approved also has a 0140 (level gold).
+- Store catalogue: 0128 (Store) and 0140_level_gold (approved) are both full generated catalogues. After both merge, generate ONE new catalogue (`python3 supabase/tools/store_catalog.py`) with the highest number, delete the two undeployed ones, run ServerCatalogTests.
+- redeem_code is defined twice: 0138 (per-device limit) and 0140 (gift codes only). The later one wins and drops the device limit. After both merge, add one migration with gift codes only AND the device limit, with an SQL test for both.
+- pitch_back and pitch_convert are defined in 0137 (secure money) and again in 0146 (shared companies, written before 0137 existed). Shared companies must merge secure-money first and keep what 0137 changed.
+- patch-oldfour already contains patch-leftovers (9128d57f) and an older patch-regress.
+- Release configuration compiles: TestFlight builds 39 and 40 are Release archives.
 
 ## Not started
 - Code that contradicts the plan (GAME_MAP.md section 8): businesses still carry money in some reads (AccountingLedger, CompanyFigures, companyPays, ownerNetFlow); save slots have two entry points (Settings and Store > Plans); Insurance unlock text says "cover your companies"
@@ -58,9 +72,11 @@ Builds on TestFlight:
 - Cleanup second pass on files the patches touched; delete merged helper branches and worktrees
 
 ## Open with the owner
+- WHERE THE RESET RUNS: from the owner's PC (needs the PostgreSQL tools installed there), or from GitHub with the backup kept as a locked file. The GitHub way was written but not added: the safety check blocked it because a copy of player data, even locked, would sit on a public repository. Owner picks.
+- SERVER DEPLOY NEEDS YOU: the database password saved in GitHub is wrong, so nothing can be put on the live server. Steps for you are in the morning report. The security go-live and the world reset wait for that.
 - Age rating: the game makes every player confirm 18 or older; recommended to set 18+ on the store page (APP_STORE_LISTING.md, decision 1)
 - Ledger Pro: its main benefit was 3 save slots, and save slots are being removed. What does Pro give now besides no ads?
-- Privacy, terms and support pages: text needs updating for Apple sign-in, online only and 18+; the pages must be uploaded to ledger.vitoma.no (could not open the site to check)
+- Privacy, terms and support pages: new text is on branch engine/listing-pages (e31b9de5) for you to read: Apple sign-in, device check, crash reports, 18 or older, boxes with shown odds. Say yes and it is merged. The pages must then be uploaded to ledger.vitoma.no (could not open the site to check)
 - EU trader status, Paid Apps agreement, bank and tax forms in App Store Connect: only the account holder can do these
 - AdMob: payment details needed before Google reviews the account
 - World (elections) stays admin-only for now

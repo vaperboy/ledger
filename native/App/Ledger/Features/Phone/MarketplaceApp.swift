@@ -162,7 +162,7 @@ struct MarketGridSummary: ScreenSummary {
             return MarketTile(id: l.id, title: l.title, kindLine: l.kind == .goods ? "\(l.quantity) for sale" : (l.ageYears == 0 ? "New" : "Used"), amount: l.askingPrice, currencyCode: code, detailLine: "\(l.sellerName) \u{00B7} \(agoText)",
                               seller: l.sellerName, initials: ArtLibrary.initials(l.sellerName), colour: AvatarCatalog.colour(for: l.sellerName),
                               fresh: ago == 0, note: "",
-                              photo: MarketPhoto.source(family: l.family, art: "", seed: l.id))
+                              photo: MarketPhoto.source(listing: l))
         }
         var lotText: String?
         var lotTight = false
@@ -252,7 +252,7 @@ struct MarketplaceApp: View {
             .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, pinned: {
                 MarketplaceBar(deals: players.openDeals)
                     .padding(.bottom, MB.Space.xs)
-            }, trailing: { cashPill })
+            }, trailing: { EmptyView() })
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
             .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
                 MarketPickItemSheet(model: players, onPick: { (id: String) in
@@ -340,7 +340,7 @@ struct MarketplaceApp: View {
             case .item(let id): InventoryItemPage(model: players, itemID: id)
             }
         }
-        .mbScreen(title: r.title, subtitle: "Phone \u{203A} Marketplace", accent: PhoneApp.marketplace.mbAccent) { listingCash(r) }
+        .mbScreen(title: r.title, subtitle: "Marketplace", accent: PhoneApp.marketplace.mbAccent)
         if let zoom = r.zoomID {
             page.navigationTransition(.zoom(sourceID: zoom, in: photos))
         } else {
@@ -372,25 +372,6 @@ struct MarketplaceApp: View {
         let cid: Int = companyID
         if mode == .buy && source == .nearby, let s = store.summary("mk.cash.\(cid)", { MarketCashSummary.make($0, companyID: cid) }), s.payers.count > 1 {
             BrandPayerMenu(choices: s.payers, selected: s.companyID) { (id: Int) in companyID = id }
-        }
-    }
-
-    @ViewBuilder private func listingCash(_ r: MarketplaceRoute) -> some View {
-        let cid: Int = companyID
-        if case .listing = r, let s = store.summary("mk.cash.\(cid)", { MarketCashSummary.make($0, companyID: cid) }), s.hasCompany {
-            MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode)
-        }
-    }
-
-    @ViewBuilder private var cashPill: some View {
-        let cid: Int = companyID
-        let s = store.summary("mk.cash.\(cid)") { MarketCashSummary.make($0, companyID: cid) }
-        if let s {
-            if s.hasCompany && mode == .buy && source == .nearby {
-                MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode)
-            } else {
-                MBCashPill(label: "Cash", amount: s.personalCash, currencyCode: s.homeCode)
-            }
         }
     }
 

@@ -3,9 +3,22 @@ import GameCore
 import Countries
 import Finance
 @testable import Businesses
+import PlayerMarket
 @testable import Simulation
 
 final class OwnerHoursAndListingsTests: XCTestCase {
+    private func marketCafe() throws -> (GameEngine, Int) {
+        var e = try MarketTestSupport.engine(country: "UK", seed: 7)
+        guard case .success(let probe) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID), let co = e.state.company(probe), let bd = e.data.catalog[co.type],
+              let kind = PlaceMarket.placeKind(co, bd) else { throw SetupFailure("no cafe") }
+        let rent = e.state.marketWorld.market.listings.first { l in
+            guard l.kind == .buildingForRent, let ref = l.assets.first, let r = e.state.holdings.record(ref) else { return false }
+            return r.detail[BuildingDetail.placeKind]?.string == kind && r.detail[BuildingDetail.country]?.string == "UK"
+        }
+        let record = try XCTUnwrap(rent.flatMap { l in l.assets.first.flatMap { e.state.holdings.record($0) } }, "the market has no premises for a cafe in the UK")
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: record.detail[BuildingDetail.city]?.string ?? "") else { throw SetupFailure("no cafe in the listing city") }
+        return (e, id)
+    }
     private func game(seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
@@ -17,31 +30,23 @@ final class OwnerHoursAndListingsTests: XCTestCase {
         return id
     }
 
-    func testListingsHaveOwnAddressesAndVariedPicturesThatStayWhenRented() throws {
-        var e = try game()
-        let id = try cafe(&e)
+    func testAirStayOffersAreThePlayerMarketsBuildingsAndRentingFromThemLocksTheListing() throws {
+        var (e, id) = try marketCafe()
         let offers = e.placeOffers()
-        XCTAssertGreaterThanOrEqual(offers.count, 5)
-        XCTAssertEqual(Set(offers.map { $0.title }).count, offers.count, "every listing has its own name")
-        XCTAssertTrue(offers.allSatisfy { !$0.title.isEmpty && $0.title != $0.listing.name && !$0.title.hasPrefix("Office") })
-        XCTAssertGreaterThan(Set(offers.map { $0.photoSlot }).count, 1, "not the same picture for all")
-        XCTAssertEqual(offers.map { $0.title }, e.placeOffers().map { $0.title }, "stable")
-        XCTAssertEqual(offers.map { $0.photoSlot }, e.placeOffers().map { $0.photoSlot })
-        let de = try GameEngine.newTestGame(countryCode: "DE", playerName: "T", seed: 7)
-        var d2 = de
-        d2.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
-        let id2 = try cafe(&d2)
-        XCTAssertTrue(d2.placeOffers().contains { $0.title.contains("stra") || $0.title.contains("weg") || $0.title.contains("allee") || $0.title.contains("platz") || $0.title.hasPrefix("Unit") }, "German street style")
-        _ = id2
-        let pick = try XCTUnwrap(offers.first { $0.category == e.placeOffers()[0].category })
-        let cand = e.placeCandidates(for: pick).first { $0.canRent }
-        if let c = cand {
-            XCTAssertEqual(e.takePlace(companyID: c.companyID, offer: pick, buy: false, receiptCompanyID: c.companyID).result, .ok)
-            let r = try XCTUnwrap(e.rentedPlaces().first { $0.companyID == c.companyID })
-            XCTAssertEqual(r.title, pick.title)
-            XCTAssertEqual(r.photoSlot, pick.photoSlot, "the picture is locked to the listing")
-        }
-        _ = id
+        XCTAssertFalse(offers.isEmpty)
+        XCTAssertTrue(offers.allSatisfy { e.state.marketWorld.market.listing($0.listingID) != nil && !$0.title.isEmpty })
+        XCTAssertTrue(offers.allSatisfy { $0.cityID == e.state.company(id)?.cityID })
+        XCTAssertEqual(offers.map { $0.id }, e.placeOffers().map { $0.id }, "stable")
+        let pick = try XCTUnwrap(offers.first { !$0.isSale })
+        let cand = try XCTUnwrap(e.placeCandidates(for: pick).first { $0.canRent })
+        let listingBefore = pick.listingID
+        let cash = e.state.cash
+        XCTAssertEqual(e.takePlace(companyID: cand.companyID, offer: pick, buy: false, receiptCompanyID: cand.companyID).result, .ok)
+        XCTAssertLessThanOrEqual(cash - e.state.cash, pick.price + 1)
+        XCTAssertGreaterThan(cash - e.state.cash, 0)
+        let r = try XCTUnwrap(e.rentedPlaces().first { $0.companyID == cand.companyID })
+        XCTAssertEqual(r.monthlyRent, pick.price, accuracy: 0.01)
+        XCTAssertFalse(e.placeOffers().contains { $0.listingID == listingBefore })
     }
 
     func testHoursFollowDemandAndStayWithinTheCap() throws {

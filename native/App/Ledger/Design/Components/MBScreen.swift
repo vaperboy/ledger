@@ -135,46 +135,58 @@ struct MBHeader: View {
             }
     }
 
-    private var areaLabel: some View {
-        HStack(spacing: MB.Space.xxs) {
-            MBIconView(area.icon, size: 11, color: area.accent.color)
-            Text(area.title.uppercased()).mbText(.overline, color: area.accent.color).lineLimit(1)
-        }
-        .accessibilityHidden(true)
-    }
-
     @ViewBuilder private var row: some View {
         switch content {
-        case let .plain(title, subtitle, trail, showsBack, titleVisible, trailing):
-            let caption: String = (trail + [subtitle]).filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
-            HStack(spacing: MB.Space.m) {
+        case let .plain(title, subtitle, _, showsBack, titleVisible, trailing):
+            let caption: String = [subtitle].filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
+            let showsArea: Bool = showsBack && area != .home
+            let titleBlock = VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .mbText(.screenTitle)
+                    .lineLimit(1)
+                    .mbTravelTarget(id: travelID)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityValue(showsArea ? "In " + area.title : "")
+                    .accessibilityIdentifier(showsArea ? "area-" + area.rawValue : "")
+                if !caption.isEmpty {
+                    Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                }
+            }
+            .opacity(titleVisible ? 1 : 0)
+            .animation(MBMotion.fade, value: titleVisible)
+            let backButton = Group {
                 if showsBack {
                     MBRoundButton(icon: .back, label: "Back", size: 32) { if let back { back() } else { dismiss() } }
                         .accessibilityIdentifier("back-button")
                         .coachAnchor(.back)
                 }
-                let showsArea: Bool = showsBack && area != .home
-                VStack(alignment: .leading, spacing: 0) {
-                    if showsArea { areaLabel }
-                    Text(title)
-                        .mbText(.screenTitle)
-                        .lineLimit(2)
-                        .mbTravelTarget(id: travelID)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityValue(showsArea ? "In " + area.title : "")
-                        .accessibilityIdentifier(showsArea ? "area-" + area.rawValue : "")
-                    if !caption.isEmpty {
-                        Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                    }
-                }
-                .opacity(titleVisible ? 1 : 0)
-                .animation(MBMotion.fade, value: titleVisible)
-                Spacer(minLength: MB.Space.s)
-                if let help { MBHeaderHelpButton(help: help) }
-                trailing
+            }
+            let homeButton = Group {
                 if showsBack, let phoneHome {
                     MBRoundButton(icon: .home, label: "Phone home screen", size: 32) { phoneHome() }
                         .accessibilityIdentifier("phone-home-button")
+                }
+            }
+            let tools = HStack(spacing: MB.Space.m) {
+                if let help { MBHeaderHelpButton(help: help) }
+                trailing
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.m) {
+                    backButton
+                    titleBlock.fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: MB.Space.s)
+                    tools
+                    homeButton
+                }
+                VStack(alignment: .trailing, spacing: MB.Space.xs) {
+                    HStack(spacing: MB.Space.m) {
+                        backButton
+                        titleBlock.minimumScaleFactor(0.6)
+                        Spacer(minLength: MB.Space.s)
+                        homeButton
+                    }
+                    tools
                 }
             }
         }

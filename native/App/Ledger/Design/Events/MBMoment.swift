@@ -189,9 +189,27 @@ struct MBMomentCard: View {
                 Text(line).mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).lineLimit(1)
                     .frame(width: width - 40).offset(y: 190)
             }
+            rewardRow.offset(y: 208)
             well.offset(y: 272)
         }
         .frame(width: width, height: Self.height, alignment: .top)
+    }
+
+    @ViewBuilder private var rewardRow: some View {
+        if content.rewardGold != nil || content.rewardOutfit != nil {
+            HStack(spacing: MB.Space.m) {
+                if let id = content.rewardOutfit, let outfit = GoldCosmetics.cosmetic(id) {
+                    RewardChip(item: Unlockable(outfit), text: outfit.item.title, size: 40, opensPreview: false)
+                }
+                if let gold = content.rewardGold {
+                    RewardChip(item: .gold(gold), text: "+\(gold) gold", size: 40, opensPreview: false)
+                }
+            }
+            .frame(width: width - 40)
+            .opacity(phase >= MBMomentRise.well ? 1 : 0)
+            .animation(curve(MBMotion.enter), value: phase >= MBMomentRise.well)
+            .accessibilityIdentifier("level-up-reward")
+        }
     }
 
     private var crests: some View {

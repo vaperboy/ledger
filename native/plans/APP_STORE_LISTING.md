@@ -187,11 +187,12 @@ To check before submission: every product exists in App Store Connect with statu
 
 ## Pages on ledger.vitoma.no (source in `docs/`)
 
-The three pages must be uploaded to the site before submission; whether they are live could not be checked from here.
-Changes needed in the text, to match the game as it is now:
-- Privacy: sign-in with Apple is required (the page says anonymous account, optional sign-in); add crash and performance reports and the device check; "not directed at children under 13" should say the game is for players aged 18 or older.
-- Terms: add the 18+ rule, boxes with random items and shown odds, online only, and that the game world may be reset.
-- Support: "Link Sign in with Apple or Google in Settings before you switch phones" should say progress follows your Apple sign-in.
+New text for the three pages is on branch `engine/listing-pages` (not merged; the owner reads it first):
+- Privacy: sign in with Apple is required; device check; crash and performance reports; "for players aged 18 or older" instead of "not directed at children under 13".
+- Terms: 18 or older; online only with Sign in with Apple; boxes with random contents and shown odds.
+- Support: progress follows the Apple sign-in.
+Not changed: the contact address (owner's choice), and no line about world resets (owner's choice whether the terms should say the game world may be reset).
+The pages must be uploaded to the site before submission; whether they are live could not be checked from here.
 
 ## Other submission answers
 

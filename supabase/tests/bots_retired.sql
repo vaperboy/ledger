@@ -67,10 +67,5 @@ end $$;
 do $$
 declare r jsonb;
 begin
-  perform pg_temp.as_user(pg_temp.id('player'));
-  perform pg_temp.expect_error($q$select public.admin_bots()$q$, 'not_admin');
-  perform pg_temp.as_user(pg_temp.id('admin'));
-  r := public.admin_bots();
-  if (r ->> 'active')::int <> 0 or jsonb_array_length(r -> 'companies') <> 0 then raise exception 'the admin bot view must be empty: %', r; end if;
-  if (public.admin_bots_pause(true) ->> 'ok') <> 'true' or (public.admin_bots_count(5) ->> 'ok') <> 'true' then raise exception 'admin bot calls keep their shape'; end if;
+  if to_regprocedure('public.admin_bots()') is not null or to_regprocedure('public.admin_bots_pause(boolean)') is not null then raise exception 'the old bot admin calls still exist'; end if;
 end $$;

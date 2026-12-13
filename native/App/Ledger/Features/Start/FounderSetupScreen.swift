@@ -123,7 +123,7 @@ struct FounderSetupScreen: View {
                 .scaleEffect(leaving && !motion.reduceMotion ? 0.96 : 1)
                 .offset(y: leaving && !motion.reduceMotion ? -24 : 0)
                 .opacity(leaving ? 0 : 1)
-            MBScroll { content.id(step).transition(slide) }
+            MBScroll(lazy: false) { content.id(step).transition(slide) }
                 .animation(MBMotion.enter, value: step)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
