@@ -103,6 +103,8 @@ struct MBMomentContent: Equatable, Sendable {
     var figureLabel: String = ""
     var figure: MBMomentFigure = .none
     var perLine: String? = nil
+    var rewardGold: Int? = nil
+    var rewardOutfit: String? = nil
     var wellLeft: String = ""
     var wellRight: String = ""
     var term: Term? = nil

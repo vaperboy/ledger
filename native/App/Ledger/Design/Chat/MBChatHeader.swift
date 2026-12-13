@@ -40,6 +40,9 @@ struct MBChatHeader: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.gutter) {
                 badge
+                if let mood = party.mood, !party.isManager {
+                    Text(MoodScale.word(mood)).mbText(.caption, color: MB.inkSoft)
+                }
                 if typeSize.isAccessibilitySize { pill }
                 Spacer(minLength: MB.Space.s)
                 if !typeSize.isAccessibilitySize { pill }
@@ -62,8 +65,7 @@ struct MBChatHeader: View {
         if party.isManager {
             MBPortrait(manager: party.managerMood, size: .m)
         } else if let face = party.face {
-            MBPortrait(face: face, name: party.name, mood: party.mood, size: .m, label: party.name, ring: party.mood == nil ? .none : .mood)
-                .animation(MBMotion.gauge, value: party.mood)
+            MBPortrait(face: face, name: party.name, mood: party.mood, size: .m, label: party.name, ring: .none)
         } else if let crest = party.crest {
             MBCrestWell(art: crest, size: .s44, label: party.name)
         } else {

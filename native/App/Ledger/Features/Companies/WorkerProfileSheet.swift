@@ -277,7 +277,9 @@ struct WorkerCourseStep: View {
                 }
                 if let c = s.courses.first(where: { $0.id == course }) {
                     Text("It may also change nothing, and a good result may tempt a competitor to poach them.").mbText(.caption, color: MB.caution)
-                    MBHoldButton(title: "Hold to pay \(cur.short(c.cost))", doneTitle: "Paid", tone: .gold, duration: 0.8) { send(c) }
+                    Button("Pay \(cur.short(c.cost))") { send(c) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("worker-course-pay")
                 }
             }
         }

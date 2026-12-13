@@ -90,7 +90,7 @@ struct MBConfirmCard: View {
     }
 
     private var holdDuration: Double? {
-        guard let amount = action.amount, let currency = action.currency, !action.destructive else { return nil }
+        guard let amount = action.amount, let currency = action.currency, !action.destructive, !action.plainConfirm else { return nil }
         let limit: Double = ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency)
         guard limit > 0 else { return nil }
         if amount > 10 * limit { return 1.1 }
@@ -195,6 +195,7 @@ struct PendingAction: Identifiable {
     var tone: MBConfirmTone? = nil
     var icon: String? = nil
     var waitsForAnswer = false
+    var plainConfirm = false
     var run: () -> Void
 }
 
