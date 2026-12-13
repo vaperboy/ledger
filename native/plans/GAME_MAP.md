@@ -1,0 +1,180 @@
+# Ledger game map
+
+Read this file first, before any work. Then read `OWNER_REQUESTS.md`.
+Checked against code on `engine/player-company` (013e4a93), 13 Dec 2026.
+Paths: `A:` is `native/App/Ledger/`, `E:` is `native/Engine/Sources/`, `S:` is `supabase/`.
+Words in brackets like [plan] mean "owner decided it, the code may not match yet". Section 8 lists the mismatches.
+
+## 1. The game in five lines
+
+1. The player is the company: one account, one owner of every building, machine, vehicle and stock, one employer, one loan book, one tax bill.
+2. Found a business (a label for premises, staff, equipment and customers), sell to the simulated town, discuss contracts, hire people.
+3. Grow chains (one business, several buildings), build, trade with other players, then franchise, pitch ventures and invest.
+4. Become a millionaire, then spend it (Luxury, football club, gold looks).
+5. Online only, signed in with Apple, one wallet held on the server. Every other trader is a player (real or computer).
+
+## 2. Navigation, exactly as in the code
+
+### Bottom bar (`A:Features/Root/RootView.swift`, `AppTab` in `A:Core/GameStore.swift`)
+Order: Build, Group, round Home button, Phone, Store.
+The round middle button is Home on inner screens and Next day only on Home.
+
+| Tab | Opens at level | Contains |
+|---|---|---|
+| Build | 1 | Your plots, projects and buildings. Buy a plot, builder crew. Plot, project and building screens (`A:Features/Build`). |
+| Group | 10 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Take a franchise, Buy a company (`A:Features/Companies/Group*`). |
+| Home | 1 | See below. |
+| Phone | 5 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
+| Store | 3 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). |
+
+Locked tabs show a lock screen with "Unlocks at level N". There is no Companies tab any more: Build replaced it; businesses live on Home.
+
+### Home (`A:Features/Home/HomeView.swift`, `HomeCards.swift`)
+- Top bar: avatar (opens Profile), gold pill (when Store is open), bell (opens Inbox, with unread badge).
+- Balance card: net worth; tap opens Profile > Records.
+- Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab).
+- Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet, day result section.
+- Next day (round button and bar), decisions popup, welcome-back report, weekly report, day report.
+- Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
+
+### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases)
+Launcher sections: Money, Invest, Shops, Competition, Daily, You.
+
+| App | Section | One line |
+|---|---|---|
+| Bank | Money | The one account. Tabs: Account, Loans, Tax, Statements. Opens on the account. |
+| Insurance (atlas) | Money | Cover for buildings, machines and cyber; the one home for insurance. Level 6. |
+| Invest (market) | Invest | Tabs: Overview, Invest, Exchange, Prices, Players. Pitch and ventures live here. Level 1. |
+| Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
+| Marketplace | Shops | Player to player. Sections: Trade, Buy, Auctions, Deals, Sell. Trade tabs: Goods, Machines & vehicles, Buildings, Plots, Businesses, My listings. Level 13 (Auctions level 7). |
+| AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
+| Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (competitors in your trade and city). Level 11. |
+| Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
+| Notebook (desk) | Daily | One small question a day. Level 15. |
+| Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, trophy shelf, who can see my profile. |
+| Goals | You | Tabs: Day, Week, Season (Battle Pass), Ladder (levels). |
+| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, saved careers (save slots), account and sign out, terms and privacy, acknowledgements. |
+| Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
+
+Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
+
+### Where the shared screens live
+- Profile: avatar on Home, or Phone > You > Profile.
+- Wardrobe: Profile > Wardrobe. Parts: You, App, Businesses, Settings (`A:Features/Profile/Wardrobe*`). The Store only sells and links there.
+- Settings: Phone > You > Settings. Sounds and haptics are in the Wardrobe.
+- Inbox: bell on Home, or Phone > Daily.
+- Bank: Home button, or Phone > Money.
+- Save slots: Settings (saved careers) and Store > Plans (row "Save slots").
+- Redeem code: Store > Plans, opens Apple's offer-code sheet.
+- Trophies: Profile (`NavRoute.trophies`).
+- Hiring: inside a business (Team), `hire` and `hireTalk` routes.
+- World (elections, donate, president): Admin app only [plan: stays admin-only].
+
+## 3. Every feature, its ONE home, engine, server, level
+
+Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 = open at start. "-" = no gate.
+
+| Feature | Home (screen folder) | Engine source | Server | Level |
+|---|---|---|---|---|
+| Found a business, trades (72) | Home > Start a business; `A:Features/Founding` | `E:Businesses` (CompanySetup, trades.json) | player_accounts, save_blobs | 1 |
+| Run a business (sales, prices, products, customers, marketing) | `A:Features/Companies` | `E:Businesses`, `E:Simulation` | - | 1 (Marketing 2) |
+| Hiring, staff, wages | Business > Team; `A:Features/Companies/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
+| Managers | Business > Manage; `A:Features/Companies/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
+| Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
+| Decisions, events, news | Home popup, Inbox; `A:Features/Home`, `Inbox` | `E:Events` | live_feed, player_events | 1 |
+| Build: plots, construction, buildings | Build tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*` | player_holdings | 1 |
+| Factories, farms, production chains, stock, warehouse | Build > building; `ProductionSection`, `StockSection` | `E:Production` | - | 16 (big trades) |
+| More businesses | Home > Start a business | `E:Businesses/Gates` | - | 9 |
+| Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
+| Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 10 |
+| Marketplace (goods, machines, buildings, plots, businesses) | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
+| Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
+| Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Store/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
+| AirStay | Phone > AirStay | `E:Businesses/PlaceMarket` | market_listings | 20 |
+| Franchising | Business > Growth; Group > Take a franchise; `FranchiseBrandsView` | `E:Businesses/Franchis*` | franchise_listings, franchise_applications | 18 |
+| Joint ventures | Group; `A:Features/Companies/JointVenture*` | `E:Events/JointVenture*` | ventures, venture_partners, venture_votes | 19 |
+| Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Market/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |
+| Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |
+| Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
+| Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Cyber` | - | 6 |
+| Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
+| Market research | Business > Market | `E:Businesses/MarketResearch` | - | 12 |
+| Weekly plan | Business > Overview | `E:Businesses/Knobs` (not verified) | - | 14 |
+| Notebook | Phone > Notebook | `E:Businesses/DeskStories`, `DeskNotices` | - | 15 |
+| Luxury | Phone > Luxury | `E:Businesses/Luxury*` | - | 22 |
+| Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
+| Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
+| Goals, missions, level ladder, streak | Phone > Goals; Home goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
+| Battle Pass (seasons 1 to 3) | Goals > Season; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 3) |
+| Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 3 |
+| Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
+| Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
+| Friends, player groups | Profile > Friends, Player groups; `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
+| Deal chat | Inside a deal; `DealChatHost` | `E:OnlineLogic` | chat_messages | 1 |
+| Save slots, cloud backups | Settings, Store > Plans | `E:SaveSystem` | save_blobs | 1 |
+| Account, delete account, export | Settings | `E:OnlineLogic/AccountSnapshot` | player_accounts, apple_tokens | 1 |
+| Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
+| World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
+
+## 4. Money rules
+
+- One account per player. Businesses hold no cash, no debts, no profit of their own. A business page may show sales and a read-only profit estimate, never a balance.
+- Every money movement has a clear reason that the player can read in the Bank statement.
+- Whole units: products and services sell in whole units (only goods sold by measure, litres or kilos, may be fractional). Money earned equals units sold times price charged.
+- Nothing sells unless the player switched it on. Products start off. Sales never exceed stock held. A business earns nothing while it is setting up.
+- The server holds the money. The phone sends decisions only, never amounts of money. Rent and leases run on real time on the server.
+- One loan book, one income tax at home-country rates on all player profit, wealth tax where the country has it. No corporate tax, no VAT.
+- Loans up to about 5 times yearly income; buildings and machines can be mortgaged to 70 percent; insurance is required on a building that secures a loan.
+- Bankruptcy: a player who cannot pay gets a 4 week grace period, then the bank sells idle things first and running businesses last (75 percent of value, offered to players first). During grace, new loans and big purchases are blocked. [plan] A player who only presses Next day goes bankrupt within 8 game weeks, with clear warnings first.
+- Company value: a business younger than 26 weeks is worth only what it owns (premises, machines, stock). From 26 weeks its profit record counts at 2.5 times yearly profit. The server net worth uses the same rule. [plan]
+- Net worth drives levels, rankings and goals.
+- Marketplace: price band half to double the market price, 3 percent fee paid by the seller, listings last 4 weeks with free renewal. Goods from abroad are slower and cost shipping; buildings are local.
+- Rent between players: monthly, fixed term, one month notice, two missed payments allow eviction, no sub-letting.
+- Pitch: all backers' money is held until the pitch converts at 80 percent of the goal or is refunded. Self-backing is allowed.
+- Co-owned companies run on the server, one game week per real day; profit is paid daily by share; votes need more than half of all shares.
+
+## 5. Store and progression
+
+- Gold: bought with real money in gold packs (existing Apple products only), earned from goals, missions and free packs (twice a day). Deals, bundles and limited items are paid with gold only. 1 gold is about 1 NOK.
+- Plans: Ledger Plus (monthly, yearly: no ads, premium pass track), Ledger Pro (once or yearly: 3 save slots, no ads), Founder's Edition (Season 1 only).
+- Battle Pass: seasons in `Content/season/season_N.json`, 30 tiers, free and premium tracks, daily, weekly and monthly missions give pass XP.
+- Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Odds are shown on the i sheet. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
+- X-ray boxes: Belgium and Netherlands only, paid boxes closed by device region (`xray_scans`).
+- Daily deals (countdown), season picks, item sets and the starter pack replace Today's shelf [plan; the shelf code is still on this branch].
+- Gift codes: players redeem in Settings > Redeem code and Store > Plans opens Apple's offer-code sheet; the admin code maker is an owner decision [plan] (`gift_codes`, `redeem_code` on the server).
+- Content is JSON under `E:Simulation/Resources/Content`; see `native/README.md` for how to add things.
+
+## 6. Look rules
+
+- One compact button size everywhere; a larger one only for the single main action on a screen.
+- Solid cards. Backgrounds dim so text always reads (contrast at least 4.5 to 1).
+- Plain words, not engine numbers or feelings. No notes, helper text or prompts inside code.
+- Real bubbles for coach hints and notifications (not clipped, over the button corner).
+- Bottom sheets close with X, swipe down or tap outside. Apps and submenus close only with the native Apple swipe back; no drag-down or diagonal closing.
+- Phone apps never redirect into a business page: every action finishes inside the app.
+- One home per feature: no duplicate menus, no patch that does not connect to an existing screen.
+- Clean Apple-style look, art as accents only. Use art that exists. Check `design-guard.py` before a push.
+
+## 7. Rules for helpers
+
+1. Read this file first, then `OWNER_REQUESTS.md`, then only the files your task needs.
+2. Update this file in the same commit when a feature moves, is added or is removed.
+3. Never remove a feature unless `PLAYER_IS_COMPANY.md` lists it as removed or decided out.
+4. Before a patch, check whether the feature already exists elsewhere (section 3). Reuse its home.
+5. Say a thing works only after a test or CI run showed it. Say it is "in a build" only after checking the build commit contains it.
+6. Ask the owner with multiple-choice prompts when unsure what a bug report means.
+7. No two helpers code the same part. Do not queue CI runs; cancel an older run when a newer push has its changes.
+
+## 8. Code that contradicts the plan on this branch
+
+1. Company value: `E:Businesses/Valuation.swift` uses `youngCompanyWeeks = 8` and a goals cap on owner net flow, not the 26 week and 2.5 times rule. The rule is on `engine/stage10-balance`.
+2. Businesses still carry money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift`, `Payments.companyPays`, per-company `ownership`, `ownerNetFlow`, bills and tax. The plan says businesses hold no money.
+3. Rivals are still in the engine (`E:Businesses/Rivals*`, `RealRivals`) and `LevelFeature.rivals` unlocks at level 8, although the plan removes made-up rivals.
+4. AirStay still runs on `E:Businesses/PlaceMarket.swift`, not on Marketplace buildings.
+5. Marketplace Trade tab and phone app are both named Marketplace, but the Buy and Deals sections still serve personal items; Trade is the player market. Two entry points for buying.
+6. World has no player entry (admin only). Matches the plan, but the news Government tab is read-only.
+7. Today's shelf code (`A:Features/Store/StoreFeatured.swift`) and Admin "Bots" tab are still present; daily deals live on `engine/patch-store`, computer-player admin on `engine/patch-leftovers`.
+8. Insurance unlock text still says "cover your companies"; phone and Insurance app are the one home, but company pages may still show cover until `engine/patch-ux3` merges.
+9. Save slots have two entry points (Settings and Store > Plans).
+10. `OWNER_REQUESTS.md` exists only on the local `engine/player-company`, not on origin; this branch carries a copy.
+11. `FeatureUnlocks.startingFeatures` opens Invest, Exchange and Ventures at level 1, matching F12.
