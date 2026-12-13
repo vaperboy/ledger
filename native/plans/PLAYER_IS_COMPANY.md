@@ -514,4 +514,4 @@ Customization
 ## Changed by the owner (13 Dec, ~00:50): online only
 - No solo or offline play. The game is online only and always signed in with Sign in with Apple. One wallet, held on the server.
 - Pitch self-backing is allowed; all backers' money is held (escrowed) until the pitch converts at 80 percent or is refunded.
-- Company value (13 Dec): a company younger than 6 months (26 weeks) is worth its assets plus its cash; from 6 months its profit track record also counts. This stops new shops inflating net worth, levels and rankings.
+- Company value (13 Dec): a company younger than 6 months (26 weeks) is worth only what it owns (premises, machines, stock; companies hold no cash, the player has one account); from 6 months its profit track record also counts. This stops new shops inflating net worth, levels and rankings.
