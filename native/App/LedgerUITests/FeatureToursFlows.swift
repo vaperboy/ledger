@@ -138,6 +138,10 @@ extension FeatureToursTests {
             guard has("goals-app", wait: 3) else { return .fail("no Goals screen") }
             pause(1.2)
             snap("goals-day")
+            for _ in 0..<3 { dragPage(-600) }
+            pause(0.8)
+            snap("goals-day-end")
+            for _ in 0..<3 { dragPage(600) }
             if tapID("goals-tab-Week", wait: 3) {
                 pause(1.2)
                 snap("goals-week")
@@ -158,9 +162,12 @@ extension FeatureToursTests {
                 snap("goals-claim-paid")
                 pause(2.0)
             }
-            dragPage(-520)
+            for _ in 0..<2 { dragPage(-600) }
             pause(1.0)
             snap("goals-ladder-levels")
+            for _ in 0..<8 { dragPage(-600) }
+            pause(1.0)
+            snap("goals-ladder-end")
             backToTabs()
             return .pass()
         }

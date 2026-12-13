@@ -46,7 +46,7 @@ struct GoalsContent: View {
                     ScrollViewReader { (proxy: ScrollViewProxy) in
                         ScrollView {
                             page(t, s)
-                                .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.m).padding(.bottom, MB.Space.xxl)
+                                .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.m).padding(.bottom, MB.Space.xxl + MB.Space.xl)
                                 .frame(maxWidth: 760, alignment: .leading).frame(maxWidth: .infinity)
                         }
                         .scrollIndicators(.hidden)
