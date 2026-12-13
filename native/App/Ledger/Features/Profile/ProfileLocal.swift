@@ -41,8 +41,10 @@ final class ProfileLocal: ObservableObject {
         UserDefaults.standard.set(look.code, forKey: Self.avatarKey)
     }
 
+    var trophyCount = 0
+
     func shareCode(worn: [String: String]) -> String {
-        ProfileLookCode.encode(avatar: avatar, worn: worn, badges: [])
+        ProfileLookCode.encode(avatar: avatar, worn: worn, badges: [], shelf: ShelfPicks.defIDs(StoreSession.shared.state.cabinet, pinned: showcase), trophies: trophyCount)
     }
 
     func setShowcase(_ ids: [String]) {

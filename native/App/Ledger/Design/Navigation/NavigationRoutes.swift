@@ -9,7 +9,7 @@ enum NavRoute: Hashable {
     case companyAt(Int, CompanySection)
     case companyPart(Int, CompanySection, String)
     case ops(Int, String)
-    case companyCustomise(Int)
+    case wardrobeBusiness(Int)
     case dealerAddons(Int)
     case companySettings(Int)
     case hire(Int)
@@ -18,7 +18,7 @@ enum NavRoute: Hashable {
     case entity(String, GroupSection)
     case franchising(Int)
     case galleryEmpire(String)
-    case cabinet, customise
+    case customise
     case gallery
     case saves
     case galleryStates
@@ -44,7 +44,7 @@ enum NavRoute: Hashable {
         case .company(let id): return "company.\(id)"
         case .companyAt(let id, let s), .companyPart(let id, let s, _): return CompanyDetailView.isLeaf(s) ? "company.\(id).\(s.rawValue)" : "company.\(id)"
         case .ops(let id, let part): return "company.\(id).ops.\(part)"
-        case .companyCustomise(let id): return "company.\(id).customise"
+        case .wardrobeBusiness(let id): return "company.\(id).wardrobe"
         case .dealerAddons(let id): return "company.\(id).addons"
         case .companySettings(let id): return "company.\(id).settings"
         case .newCompany: return "newCompany"
@@ -55,7 +55,6 @@ enum NavRoute: Hashable {
         case .entity(let id, _): return "entity.\(id)"
         case .franchising(let id): return "franchising.\(id)"
         case .galleryEmpire(let id): return "galleryEmpire.\(id)"
-        case .cabinet: return "cabinet"
         case .customise: return "customise"
         case .gallery: return "gallery"
         case .saves: return "saves"
@@ -82,7 +81,7 @@ enum NavRoute: Hashable {
     var companyID: Int? {
         switch self {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .abroad(let id),
-             .companyCustomise(let id), .dealerAddons(let id), .companySettings(let id):
+             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id):
             return id
         default: return nil
         }

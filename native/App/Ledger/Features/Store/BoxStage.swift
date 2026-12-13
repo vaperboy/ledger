@@ -416,7 +416,7 @@ struct BoxStage: View {
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
             leave {
                 switch place {
-                case .cabinet: store.push(.cabinet)
+                case .shelf: store.openProfile()
                 case .wardrobe: store.push(.customise)
                 case .wallet, .bank, .pass: store.open(place)
                 }

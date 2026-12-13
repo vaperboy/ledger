@@ -59,9 +59,13 @@ struct MBGround: View {
     }
 
 
+    private var usesCompanyBackdrop: Bool { background == nil && companyBackdrop != nil }
+
+    private var screenItem: MBSkinItem { background ?? equippedBackground ?? EquippedCosmetics.screenBackground }
+
     private var screenArt: SeasonReward? {
         if background == nil, let companyBackdrop { return companyBackdrop }
-        let item: MBSkinItem = background ?? equippedBackground ?? EquippedCosmetics.screenBackground
+        let item: MBSkinItem = screenItem
         guard let r = SeasonRewards.item(item.id) else { return nil }
         #if canImport(UIKit)
         if item.id == MBSkinCatalog.defaultBackground.id && CosmeticArt.tallSource(r) == nil { return nil }
@@ -79,8 +83,12 @@ struct MBGround: View {
                     BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
                         .id(art.id)
-                    LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
-                                           .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
+                    if usesCompanyBackdrop {
+                        LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
+                                               .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
+                    } else {
+                        MB.ground.opacity(MBBackgroundDim.strength(for: screenItem.id))
+                    }
                 }
                 glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30)
                 if let bottom = phase.bottomGlow {
