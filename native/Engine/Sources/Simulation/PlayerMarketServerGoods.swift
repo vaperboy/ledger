@@ -206,7 +206,6 @@ extension GameState {
         if mirror.appliedTrades.count > Self.appliedTradesKept { mirror.appliedTrades.removeFirst(mirror.appliedTrades.count - Self.appliedTradesKept) }
         serverGoodsMirror = mirror
         let good = GoodID(rawValue: purchase.good)
-        Ledger.move(&self, -purchase.total, why: "Marketplace purchase")
         if purchase.transitDays <= 0 {
             addMarketStock(owner: playerOwner, good: good, quantity: purchase.quantity, unitCost: purchase.unitPrice, countryCode: purchase.toCountryCode)
         } else {

@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Finance
 import Businesses
 import PlayerMarket
 
@@ -67,6 +68,7 @@ public extension GameEngine {
         let shipping = delivery?.shippingCost ?? 0
         var trial = self
         trial.approveServerAction(listingID: listingID)
+        if serverListingID(forLocal: listingID) != nil { trial.update { s, _, _ in Ledger.move(&s, CentRounding.cents(price + shipping), why: "Online account") } }
         let attempt = trial.buyFromMarket(listingID: listingID, quantity: listing.kind == .goods ? chosen : nil)
         var refusal: String?
         if case .refused(let text) = attempt { refusal = text }

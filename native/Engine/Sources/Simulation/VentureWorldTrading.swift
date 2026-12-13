@@ -39,6 +39,8 @@ extension VentureError {
         case .unknownAsset, .unknownBusiness, .assetsNotAccountedFor: return "That is not part of the venture."
         case .companyStillRun: return "Sell the company first."
         case .noCompany: return "This venture runs no company."
+        case .belowBookValue: return "That is below what the venture has it on the books for."
+        case .issueTooLarge: return "That would give out more than a fifth of the venture in one go."
         }
     }
 }
@@ -97,6 +99,7 @@ extension GameState {
         let sellers = venture.capTable.holdings.filter { $0.owner != me }.sorted { $0.shares != $1.shares ? $0.shares > $1.shares : "\($0.owner)" < "\($1.owner)" }
         let onOffer = sellers.reduce(0) { $0 + $1.shares }
         guard onOffer >= shares else { return .refused(onOffer > 0 ? "Only \(onOffer.formatted()) shares are on offer." : "Nobody offers shares in this venture.") }
+        guard VentureShareRules.isBuyPriceAllowed(price, for: venture) else { return .refused(VentureError.priceOutsideBand.words(band: VentureShareRules.buyBand(for: venture), currency: currency)) }
         let total = VentureCents.rounded(Double(shares) * price)
         guard Payments.liquid(self) >= total else { return .refused("You do not have \(currency.display(total)) in your account.") }
         var left = shares
@@ -119,7 +122,7 @@ extension GameState {
         guard shares > 0 else { return .refused("Pick a number of shares.") }
         let me = playerOwner
         guard venture.capTable.shares(of: me) >= shares else { return .refused("You hold \(venture.capTable.shares(of: me).formatted()) shares.") }
-        guard VentureShareRules.isPriceAllowed(price, for: venture) else { return .refused(VentureError.priceOutsideBand.words(band: VentureShareRules.allowedPrices(for: venture), currency: currency)) }
+        guard VentureShareRules.isSellPriceAllowed(price, for: venture) else { return .refused(VentureError.priceOutsideBand.words(band: VentureShareRules.sellBand(for: venture), currency: currency)) }
         let total = VentureCents.rounded(Double(shares) * price)
         let buyer = market.computerCash
             .filter { $0.key.hasPrefix("cp-") && $0.key != MarketFiller.owner.computerID && $0.value >= total }

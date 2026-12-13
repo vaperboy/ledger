@@ -1,3 +1,4 @@
+\ir fixtures/market.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -59,13 +60,13 @@ do $$
 declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); oid uuid := pg_temp.id('other'); l jsonb; lid uuid; lease jsonb;
 begin
   perform pg_temp.as_user(sid);
-  l := public.player_market_create('buildingForRent', 'NO', null, '[{"kind":"building","id":1}]', 1, 2000, 6, null, 2000);
+  l := pg_temp.pmc('buildingForRent', 'NO', null, '[{"kind":"building","id":1}]', 1, 2000, 6, null, 2000);
   lid := (l ->> 'id')::uuid;
   perform pg_temp.as_user(bid);
-  lease := public.player_market_start_lease(lid, gen_random_uuid());
-  perform public.player_market_create('goods', 'NO', 'flour', '[]', 10, 10, null, null, 10);
+  lease := pg_temp.psl(lid, gen_random_uuid());
+  perform pg_temp.pmc('goods', 'NO', 'flour', '[]', 10, 10, null, null, 10);
   perform pg_temp.as_user(sid);
-  perform public.player_market_buy((select id from public.player_market_listings where seller_id = bid and status = 'live'), gen_random_uuid(), 1);
+  perform pg_temp.pmb((select id from public.player_market_listings where seller_id = bid and status = 'live'), gen_random_uuid(), 1);
 
   perform pg_temp.as_user(oid);
   set local role authenticated;
@@ -88,7 +89,7 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
   perform pg_temp.expect_error(format('select public.player_market_renew(%L)', lid), 'not_signed_in');
   perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', lid, gen_random_uuid()), 'not_signed_in');
-  perform pg_temp.expect_error(format('select public.player_market_buy(%L, %L)', lid, gen_random_uuid()), 'not_signed_in');
+  perform pg_temp.expect_error(format('select pg_temp.pmb(%L, %L)', lid, gen_random_uuid()), 'not_signed_in');
   perform pg_temp.expect_error('select public.player_market_expire()', 'not_signed_in');
 
   perform pg_temp.as_user(oid);
@@ -96,5 +97,5 @@ begin
   perform pg_temp.expect_error(format('select public.player_market_record_missed_rent(%L, 2)', lease ->> 'id'), 'not_found');
   perform pg_temp.expect_error(format('select public.player_market_withdraw(%L)', lid), 'not_found');
   update public.profiles set deleted_at = now() where id = oid;
-  perform pg_temp.expect_error(format('select public.player_market_buy(%L, %L)', lid, gen_random_uuid()), 'not_signed_in');
+  perform pg_temp.expect_error(format('select pg_temp.pmb(%L, %L)', lid, gen_random_uuid()), 'not_signed_in');
 end $$;

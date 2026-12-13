@@ -60,6 +60,7 @@ struct OutcomeCapture {
 @MainActor
 @Observable
 final class GameStore {
+    @ObservationIgnored var onNewGame: (@MainActor () async -> Void)?
     let events = MBEventCenter()
     @ObservationIgnored var postedWeather: Set<String> = []
     @ObservationIgnored var errorIsSave = false
@@ -472,6 +473,7 @@ final class GameStore {
             restoreEvents()
             save()
             refreshPending()
+            if let onNewGame { await onNewGame() }
             return true
         case .failure(let error):
             errorIsSave = false; errorText = "Could not start a game: \(error)"

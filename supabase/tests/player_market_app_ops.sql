@@ -1,3 +1,4 @@
+\ir fixtures/market.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -30,6 +31,14 @@ create function pg_temp.id(k text) returns uuid language sql as $$ select id fro
 insert into public.player_market_base_prices (country_code, subject, price)
 select c, s, p from (values ('NO'), ('DE')) cc (c) cross join (values ('good:flour', 10), ('good:bread', 3), ('model:eq.oven', 1500)) b (s, p)
 on conflict (country_code, subject) do update set price = excluded.price;
+
+do $$
+declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer');
+begin
+  perform pg_temp.fund(bid);
+  insert into public.player_holdings (owner_id, kind, item_id, good, quantity, value) values
+    (sid, 'stockLot', 1, 'flour', 1000, 10000), (sid, 'stockLot', 2, 'bread', 1000, 3000);
+end $$;
 
 do $$
 declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); r jsonb; lid uuid; rows jsonb;
@@ -92,7 +101,7 @@ declare sid uuid := pg_temp.id('seller'); oid uuid := pg_temp.id('blocked'); bid
 begin
   insert into public.blocks (blocker_id, blocked_id) values (bid, oid);
   perform pg_temp.as_user(oid);
-  perform public.player_market_create('goods', 'NO', 'flour', '[]', 5, 10, null, null, 10);
+  perform pg_temp.pmc('goods', 'NO', 'flour', '[]', 5, 10, null, null, 10);
   perform pg_temp.as_user(bid);
   if exists (select 1 from jsonb_array_elements(public.player_market_browse()) e where e ->> 'sellerName' = 'Ola Berg') then raise exception 'a blocked seller must not show'; end if;
   perform pg_temp.as_user(sid);

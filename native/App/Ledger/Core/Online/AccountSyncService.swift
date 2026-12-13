@@ -5,6 +5,7 @@ struct AccountSyncReceipt: Decodable, Equatable, Sendable {
     var accepted: Bool
     var stale: Bool
     var holdings: Int?
+    var cash: Double?
 }
 
 protocol AccountSyncService: Sendable {

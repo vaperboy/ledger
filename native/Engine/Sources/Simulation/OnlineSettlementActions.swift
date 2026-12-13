@@ -5,6 +5,10 @@ import Businesses
 import Events
 
 public extension GameEngine {
+    mutating func releaseAcknowledgedSettlements(_ ids: [String]) {
+        update { s, _, _ in OnlineSettlements.release(&s, ids: ids) }
+    }
+
     @discardableResult
     mutating func bookOnlineSettlements(_ items: [OnlineSettlement]) -> [String] {
         var done: [String] = []
@@ -13,6 +17,7 @@ public extension GameEngine {
                 if item.kind.hasPrefix("company_") {
                     return PlayerCompanyDeals.book(&st, item, amount: amount, data: d, context: fc)
                 }
+                if PlayerMarketRentSettlements.book(&st, item, amount: amount) { return true }
                 if PlayerMarketSettlements.book(&st, item, amount: amount) { return true }
                 return JointVentureSettlements.book(&st, item, amount: amount)
             })

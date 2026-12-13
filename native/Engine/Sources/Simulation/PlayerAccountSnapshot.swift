@@ -45,6 +45,9 @@ public extension GameEngine {
                 }
             }
         }
+        for company in state.companies where company.status.isLive && company.id >= 0 && rows.count < AccountSnapshot.holdingLimit {
+            rows.append(AccountHolding(kind: ServerValuationRules.recordKind, id: company.id, value: Self.bounded(max(0, Valuation.tradingProfit(company, week: state.week)))))
+        }
         return rows
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Simulation
 
 @main
 struct LedgerApp: App {
@@ -30,6 +31,10 @@ struct LedgerApp: App {
                 .environment(purchases)
                 .environment(ads)
                 .environment(online)
+                .task {
+                    store.onNewGame = { await online.resetCloudSave(from: store.engine) }
+                    AccountSyncCoordinator.shared.cashCorrection = { (difference: Double) in store.act { (e: inout GameEngine) in e.adoptServerCash(difference) } }
+                }
                 .task { await store.loadInitialSave() }
                 .task { purchases.start() }
                 .task { await TourWorld.seed(store) }

@@ -51,10 +51,10 @@ final class VentureDecisionTests: XCTestCase {
     func testBusinessTakenBackOutReturnsAssetsForAPrice() {
         let business = VentureBusiness(id: 4, assets: [VentureAsset(ref: VentureFixture.machine, bookValue: 20_000)])
         var venture = unwrap(VentureDecisions.execute(venture: approved(.moveBusinessIn(business: business, from: VentureFixture.cleo), in: VentureFixture.founded()), proposalID: 1)).venture
-        venture = approved(.moveBusinessOut(businessID: 4, to: VentureFixture.cleo, price: 18_000), in: venture)
+        venture = approved(.moveBusinessOut(businessID: 4, to: VentureFixture.cleo, price: 20_000), in: venture)
         let outcome = unwrap(VentureDecisions.execute(venture: venture, proposalID: 2))
         XCTAssertTrue(outcome.venture.business(4).isEmpty)
-        XCTAssertEqual(outcome.venture.cash, venture.cash + 18_000)
+        XCTAssertEqual(outcome.venture.cash, venture.cash + 20_000)
         XCTAssertTrue(outcome.effects.contains(.assetsTransferred(VentureAssetTransfer(assets: [VentureFixture.machine], from: .venture(7), to: VentureFixture.cleo))))
     }
 

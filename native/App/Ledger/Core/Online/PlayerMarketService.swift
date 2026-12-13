@@ -36,4 +36,5 @@ extension SupabaseOnlineService: PlayerMarketService {
         if let kind { params["p_kind"] = kind }
         return try decode([ServerListingWire].self, try await rpcData("player_market_browse", params, read: true))
     }
+
 }

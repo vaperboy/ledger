@@ -305,6 +305,13 @@ final class OnlineSession {
         Task { await service.cancelSwitch() }
     }
 
+    func resetCloudSave(from engine: GameEngine?) async {
+        guard isLinked, status?.adultConfirmed == true else { return }
+        try? await service.resetSaveSlot(slot: 0, device: DeviceIdentity.current)
+        lastSaveRev = nil
+        await uploadGame(from: engine, force: true)
+    }
+
     func uploadGame(from engine: GameEngine?, force: Bool = false) async {
         guard isLinked, status?.adultConfirmed == true, let e = engine else { return }
         if !force, let last = lastGameUpload, Date().timeIntervalSince(last) < 180 { return }
@@ -609,7 +616,7 @@ final class OnlineSession {
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
-        try? await service.acknowledgeSettlements(done)
+        if (try? await service.acknowledgeSettlements(done)) != nil { store.act { (e: inout GameEngine) in e.releaseAcknowledgedSettlements(done) } }
         for id in store.engine?.failedCompanyPurchases ?? [] {
             if (try? await PlayerDealsStore.shared.service.reverse(offerID: id)) != nil { store.act { $0.clearFailedCompanyPurchase(id) } }
         }
