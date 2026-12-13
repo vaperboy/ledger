@@ -35,7 +35,7 @@ extension FeatureToursTests {
 
     func testL02_AddServiceSheet() {
         step("layout: Add a service locks only what is locked and says why") {
-            guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("no company Sales") }
+            guard openCompany("Fact"), tapID("company-tab-sales") else { return .skip("no company Sales") }
             guard tapID("sales-add-item", search: true), popupUp(3) else { return .skip("no Add sheet") }
             let locked: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "new-item-locked" }
             let options: Int = hits().filter { (h: Hit) -> Bool in h.id == "new-item-option" }.count
@@ -49,7 +49,7 @@ extension FeatureToursTests {
 
     func testL03_EquipmentCards() {
         step("layout: equipment cards show a readable condition and the full name") {
-            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-equipment", search: true) else { return .skip("no Equipment") }
+            guard openCompany("Fact"), tapID("company-tab-manage"), tapID("manage-equipment", search: true) else { return .skip("no Equipment") }
             let cards: [Hit] = hits().filter { (h: Hit) -> Bool in h.id.hasPrefix("equipment-unit-") || h.id.hasPrefix("equipment-vehicle-") }
             attachSettledScreen("layout-equipment")
             guard !cards.isEmpty else { return .skip("no equipment cards") }
