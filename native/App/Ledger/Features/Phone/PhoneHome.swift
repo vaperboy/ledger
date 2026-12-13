@@ -134,7 +134,8 @@ struct PhoneHome: View {
                 Text(app.title)
                     .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(width: fit.cell)
                     .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
             }
             .frame(width: fit.cell)
@@ -274,11 +275,14 @@ private struct PhoneWidgetRows: View {
             MBRow(title: "Bank balance", chevron: true) {
                 MBAppIcon(app: .bank, size: 28, badge: nil)
             } trailing: {
-                HStack(spacing: MB.Space.s) {
-                    MBSparkline(points: s.balanceSpark, tone: tone)
-                        .frame(width: 40, height: 20)
-                        .accessibilityHidden(true)
-                    MBRollingFigure(value: s.balance, currency: s.currency, role: .rowFigure, kind: .amount)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MB.Space.s) {
+                        MBSparkline(points: s.balanceSpark, tone: tone)
+                            .frame(width: 40, height: 20)
+                            .accessibilityHidden(true)
+                        MBRollingFigure(value: s.balance, currency: s.currency, role: .rowFigure, kind: .amount).fixedSize()
+                    }
+                    MBRollingFigure(value: s.balance, currency: s.currency, role: .rowFigure, kind: .amount).fixedSize()
                 }
             }
         }

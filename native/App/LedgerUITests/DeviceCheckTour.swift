@@ -28,6 +28,13 @@ final class DeviceCheckTour: LoopTourCase {
         _ = press("founder-next-country")
         pause(1.6)
         shot("step4-trade")
+        for i in 1...3 {
+            app.swipeUp(velocity: .slow)
+            pause(0.8)
+            shot("step4-trade-scroll\(i)")
+        }
+        for _ in 0..<4 { app.swipeDown(velocity: .fast) }
+        pause(0.6)
         _ = pressScrolling("trade-bakery")
         _ = press("trade-open")
         pause(1.6)
