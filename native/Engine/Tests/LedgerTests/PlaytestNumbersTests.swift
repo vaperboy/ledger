@@ -148,3 +148,15 @@ final class CurrencyTextScanTests: XCTestCase {
         XCTAssertTrue(hits.isEmpty, hits.joined(separator: "; "))
     }
 }
+
+final class BoardroomSoleOwnerTests: XCTestCase {
+    func testASoleOwnerHasNoBoard() throws {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Tester", seed: 4242)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, 5_000_000, why: "Test funds")
+            if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
+        }
+        XCTAssertFalse(e.hasBoard(companyID: id))
+    }
+}
