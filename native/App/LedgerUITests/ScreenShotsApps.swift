@@ -32,7 +32,7 @@ extension ScreenShotsTests {
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
             inApp("no board-kind selector") {
-                tapID("board-kind", wait: 3) && tapText("Trading result", wait: 2)
+                tapID("board-kind-tradingResult", wait: 3)
             }
         }
         screen("app-world") {

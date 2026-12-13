@@ -17,6 +17,7 @@ struct FakeSupabase: HTTPTransport {
 private actor FakeSupabaseModel {
     private let closing = ProcessInfo.processInfo.arguments.contains("-ui-sim-close")
     private let otherDevice = ProcessInfo.processInfo.arguments.contains("-ui-sim-other-device")
+    private let noFriends = ProcessInfo.processInfo.arguments.contains("-ui-no-friends")
     private let started = Date()
     private var price = 1515
     private var liveCalls = 0
@@ -70,6 +71,8 @@ private actor FakeSupabaseModel {
         case "server_now": return ("\(clock)", 200)
         case "account_status": return ("{\"signedIn\":true,\"banned\":false}", 200)
         case "view_profile": return (profile("sim-me", "You", "none"), 200)
+        case "my_friends" where noFriends:
+            return ("{\"friends\":[],\"incoming\":[],\"outgoing\":[]}", 200)
         case "my_friends":
             let incoming = accepted ? "[]" : "[{\"player\":" + profile("sim-req", "Ines Duarte", "incoming") + ",\"sentAt\":\"2026-01-01T10:00:00Z\"}]"
             let friends = [profile("sim-f1", "Ada Moreau", "friend", seen: clock), profile("sim-f2", "Kofi Mensah", "friend", seen: clock - 900)] + (accepted ? [profile("sim-req", "Ines Duarte", "friend")] : [])

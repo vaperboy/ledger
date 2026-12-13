@@ -70,9 +70,11 @@ struct RankingRecords: View {
     private func retired(_ s: RankingRecordsSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Retired from your companies").mbText(.cardTitle)
-            ForEach(s.retired) { (r: RankingRecordsSummary.Retired) in
-                MBRow(title: r.name) {
-                    Text(r.dateText).mbText(.caption, color: MB.inkSoft)
+            MBRowStack(inset: 0) {
+                ForEach(s.retired) { (r: RankingRecordsSummary.Retired) in
+                    MBRow(title: r.name) {
+                        Text(r.dateText).mbText(.caption, color: MB.inkSoft)
+                    }
                 }
             }
         }

@@ -130,21 +130,17 @@ extension FeatureToursTests {
             guard openBoard() else { return .skip("Rankings board not reachable") }
             var problems: [String] = []
             for scope in ["global", "city", "country"] {
-                guard tapID("board-scope", wait: 3), tapID("board-scope-\(scope)", wait: 3) else { problems.append("no \(scope) scope"); if popupUp() { closePopup() }; continue }
-                _ = waitPopupGone(3)
+                guard tapID("board-scope-\(scope)", wait: 3) else { problems.append("no \(scope) scope"); continue }
                 if seen("board-row-", wait: 5).isEmpty { problems.append("\(scope) lists nobody") }
             }
             return problems.isEmpty ? health("rankings scopes") : .fail(problems.joined(separator: "; "))
         }
         step("rankings: Net worth and Trading result both list the bots") {
             guard openBoard() else { return .skip("Rankings board not reachable") }
-            guard tapID("board-kind", wait: 3) else { return .fail("no board selector") }
             let kinds: [String] = ids(prefix: "board-kind-", wait: 3)
-            if popupUp(1) { closePopup(); _ = waitPopupGone(3) }
             guard kinds.count >= 2 else { return .fail("the board has \(kinds.count) boards to choose from") }
             for k in kinds {
-                guard tapID("board-kind", wait: 3), tapID(k, wait: 3) else { return .fail("cannot pick \(k)") }
-                _ = waitPopupGone(3)
+                guard tapID(k, wait: 3) else { return .fail("cannot pick \(k)") }
                 if seen("board-row-", wait: 5).isEmpty { return .fail("\(k) lists nobody") }
             }
             return .pass(kinds.joined(separator: ","))
@@ -155,6 +151,59 @@ extension FeatureToursTests {
             let h: R = health("bot profile")
             if !tapBack() { swipeBackFromEdge() }
             return has(rowID, wait: 4) ? h : .fail("Back did not return to the board: \(signature().text)")
+        }
+    }
+
+    func testT50_RankingsAndFriends() {
+        func openBoard() -> Bool { openPhoneApp("Rankings") && !seen("board-row-", wait: 6).isEmpty }
+        step("rankings board: net worth, world") {
+            guard openBoard() else { return .fail("no board: \(signature().text)") }
+            pause(1.5)
+            return health("rankings net worth")
+        }
+        step("rankings board: trading result") {
+            guard tapID("board-kind-tradingResult", wait: 3) else { return .fail("no trading result chip") }
+            pause(1.5)
+            return health("rankings trading result")
+        }
+        step("rankings board: country") {
+            guard tapID("board-scope-country", wait: 3) else { return .fail("no country chip") }
+            pause(1.5)
+            return health("rankings country")
+        }
+        step("rankings: another player's profile from the board") {
+            guard let rowID = seen("board-row-", wait: 3).first, tapID(rowID) else { return .skip("no board row") }
+            pause(2)
+            let r: R = health("board player profile")
+            if !tapBack() { swipeBackFromEdge() }
+            return r
+        }
+        step("rankings reviews") {
+            guard tapID("phone-tab-Reviews", wait: 3) else { return .fail("no Reviews tab") }
+            pause(1.5)
+            return health("rankings reviews")
+        }
+        step("friends: requests, search and friends") {
+            backToTabs()
+            guard openPhoneApp("Profile"), tapID("profile-add-friend", wait: 5) else { return .skip("no Friends row on Profile") }
+            pause(2)
+            return health("friends list")
+        }
+        step("friends: a friend's profile") {
+            guard let rowID = seen("friends-row-", wait: 4).first, tapID(rowID) else { return .skip("no friend row") }
+            pause(2)
+            let r: R = health("friend profile")
+            if !tapBack() { swipeBackFromEdge() }
+            return r
+        }
+    }
+
+    func testT51_FriendsEmpty() {
+        step("friends: nobody yet") {
+            guard openPhoneApp("Profile"), tapID("profile-add-friend", wait: 5) else { return .skip("no Friends row on Profile") }
+            pause(2)
+            guard has("empty-friends", wait: 4) else { return .fail("no empty state: \(signature().text)") }
+            return health("friends empty")
         }
     }
 }

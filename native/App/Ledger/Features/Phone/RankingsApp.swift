@@ -28,7 +28,6 @@ struct RankRowLine: Equatable, Identifiable {
     var name: String
     var value: Double
     var valueText: String
-    var fraction: Double
     var isYou: Bool
     var avatar: RankAvatar
     var showsFigure: Bool
@@ -36,7 +35,6 @@ struct RankRowLine: Equatable, Identifiable {
 
 struct RankBoardSummary: Equatable {
     var heroRank: Int?
-    var heroContext: String
     var count: Int
     var top: [RankRowLine]
     var around: [RankRowLine]
@@ -52,9 +50,7 @@ struct RankingsBoards: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.mbMotion) private var motion
-    enum Picking { case board, scope }
 
-    @State private var picking: Picking?
     @State private var kind: LeaderboardKind = .netWorth
     @State private var scope: LeaderboardScope = .global
     @State private var others: [LeaderboardSubmission] = []
@@ -64,11 +60,7 @@ struct RankingsBoards: View {
     @State private var replay: RankReplay?
     @State private var showBefore = false
     @State private var heroShown: Int?
-    @State private var sheenOn = false
-    @State private var sheenPhase: CGFloat = -0.4
-    @State private var youVisible = false
     @State private var profiles: [String: PlayerProfile] = [:]
-    @Namespace private var rowsNS
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -76,60 +68,31 @@ struct RankingsBoards: View {
     var body: some View {
         if let e = store.engine {
             content(e)
-            .mbSheet(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
-                     title: picking == .scope ? "Show" : "Board", detent: .fit) { pickerSheet }
-            .task(id: e.state.week) { await load(e) }
-            .onChange(of: kind) { _, _ in Task { await refresh(e) } }
-            .onChange(of: scope) { _, _ in
-                loaded = false
-                Task { await load(e) }
-            }
+                .task(id: e.state.week) { await load(e) }
+                .onChange(of: kind) { _, _ in Task { await refresh(e) } }
+                .onChange(of: scope) { _, _ in
+                    loaded = false
+                    Task { await load(e) }
+                }
         }
     }
 
     private var selectors: some View {
-        HStack(spacing: MB.Space.s) {
-            Button { picking = .board } label: { selectorLabel(Self.title(kind)) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("board-kind")
-            Button { picking = .scope } label: { selectorLabel(scope.title) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("board-scope")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private var pickerSheet: some View {
-        VStack(spacing: MB.Space.s) {
-            if picking == .board {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            WrapRow(spacing: MB.Space.s) {
                 ForEach(LeaderboardKind.allCases, id: \.self) { (k: LeaderboardKind) in
-                    MBChoiceRow(title: Self.title(k), selected: kind == k) {
-                        kind = k
-                        picking = nil
-                    }
-                    .accessibilityIdentifier("board-kind-\(k.rawValue)")
+                    MBChip(title: Self.title(k), isSelected: kind == k) { kind = k }
+                        .accessibilityIdentifier("board-kind-\(k.rawValue)")
                 }
-            } else {
+            }
+            WrapRow(spacing: MB.Space.s) {
                 ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
-                    MBChoiceRow(title: s.title, selected: scope == s) {
-                        scope = s
-                        picking = nil
-                    }
-                    .accessibilityIdentifier("board-scope-\(s.rawValue)")
+                    MBChip(title: s.title, isSelected: scope == s) { scope = s }
+                        .accessibilityIdentifier("board-scope-\(s.rawValue)")
                 }
             }
         }
-    }
-
-    private func selectorLabel(_ text: String) -> some View {
-        HStack(spacing: MB.Space.xs) {
-            Text(text).mbText(.name, color: MB.ink).lineLimit(1)
-            MBIconView(.chevronUpChevronDown, size: 12, color: MB.inkSoft)
-        }
-        .padding(.horizontal, MB.Space.m)
-        .frame(minHeight: MB.Space.touch)
-        .background(Capsule().fill(MB.well))
-        .contentShape(Capsule())
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private static func title(_ k: LeaderboardKind) -> String { k == .netWorth ? "Net worth" : "Trading result" }
@@ -153,30 +116,32 @@ struct RankingsBoards: View {
                 MBSkeletonCard(kind: .half)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if loaded, !youVisible, let y = board?.you { yourBar(y).transition(.move(edge: .bottom).combined(with: .opacity)) }
-        }
-        .animation(MBMotion.fade, value: youVisible)
     }
 
-    private var scopeSuffix: String {
+    private var scopeLine: String {
         switch scope {
-        case .global: return ""
-        case .city: return " in your city"
-        case .country: return " in your country"
+        case .global: return "In the whole world"
+        case .city: return "In your city"
+        case .country: return "In your country"
         }
     }
+
+    private func valueColor(_ l: RankRowLine) -> Color { kind == .tradingResult ? MB.change(l.value) : MB.ink }
 
     @ViewBuilder private var hero: some View {
         if loaded, let b = board {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(kind == .netWorth ? "Your place by net worth" : "Your place by trading result").mbText(.cardTitle)
+                Text(kind == .netWorth ? "Your place by net worth" : "Your place by trading result").mbText(.caption, color: MB.inkSoft)
                 if let r = heroShown {
-                    Text("#\(r)").mbText(.heroFigure, color: MB.brassHi).contentTransition(.numericText(value: Double(r)))
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        Text("#\(r)").mbText(.heroFigure, color: MB.brassHi).contentTransition(.numericText(value: Double(r)))
+                        Text(b.count == 1 ? "of 1 player" : "of \(b.count) players").mbText(.body, color: MB.inkSoft)
+                    }
+                    if let y = b.you { Text(y.valueText).mbText(.bigFigure, color: valueColor(y)) }
                 } else {
                     Text("Not placed").mbText(.bigFigure, color: MB.inkSoft)
                 }
-                if !b.heroContext.isEmpty { Text(b.heroContext).mbText(.caption, color: MB.inkSoft) }
+                Text(scopeLine).mbText(.caption, color: MB.inkSoft)
             }
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -189,88 +154,85 @@ struct RankingsBoards: View {
     }
 
     @ViewBuilder private func lists(_ b: RankBoardSummary) -> some View {
+        let lines: [RankRowLine] = showBefore ? (replay?.before ?? b.top) : b.top
         Group {
-            if showBefore, let r = replay {
-                card(title: "Top players", lines: r.before)
-            } else {
-                card(title: "Top players", lines: b.top)
-                if !b.around.isEmpty { card(title: "Around you", lines: b.around) }
+            if !lines.isEmpty {
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    ForEach(Array(lines.prefix(3))) { (l: RankRowLine) in podiumCard(l) }
+                }
             }
+            if lines.count > 3 { rowsCard(title: "Top players", lines: Array(lines.dropFirst(3))) }
+            if !showBefore, !b.around.isEmpty { rowsCard(title: "Around you", lines: b.around) }
         }
         .transition(.opacity)
     }
 
-    private func card(title: String, lines: [RankRowLine]) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+    private func rowsCard(title: String, lines: [RankRowLine]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(title).mbText(.cardTitle)
-            VStack(spacing: 0) {
+            MBRowStack(inset: 0) {
                 ForEach(lines) { (l: RankRowLine) in row(l) }
             }
         }
-        .padding(MB.Space.l)
+        .padding(.horizontal, MB.Space.l)
+        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
 
-    @ViewBuilder private func row(_ l: RankRowLine) -> some View {
-        let cell = rowBody(l)
-            .matchedGeometryEffect(id: l.id, in: rowsNS, isSource: true)
+    @ViewBuilder private func linked(_ l: RankRowLine, @ViewBuilder _ cell: () -> some View) -> some View {
         if l.isYou {
-            cell.onScrollVisibilityChange(threshold: 0.6) { (visible: Bool) in youVisible = visible }
+            cell()
         } else {
-            NavigationLink { PlayerProfileView(playerID: l.id, knownName: l.name) } label: { cell }
+            NavigationLink { PlayerProfileView(playerID: l.id, knownName: l.name) } label: { cell() }
                 .buttonStyle(MBPressStyle())
         }
     }
 
-    private func rowBody(_ l: RankRowLine) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
-        return HStack(spacing: MB.Space.m) {
-            Text("\(l.rank)").mbText(.rowFigure, color: l.isYou ? MB.brassHi : MB.inkSoft)
-                .contentTransition(.numericText(value: Double(l.rank)))
-                .frame(width: 36, alignment: .leading)
-            avatar(l.avatar, 36)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
-                    if let flair = flair(l) { FlairMark(reward: flair, size: 20, glows: false).alignmentGuide(.firstTextBaseline) { (d: ViewDimensions) -> CGFloat in d[VerticalAlignment.center] + 5 } }
-                    Spacer(minLength: MB.Space.s)
-                    if l.showsFigure {
-                        Text(l.valueText).mbText(.rowFigure, color: kind == .tradingResult ? MB.change(l.value) : MB.ink)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                }
+    private func podiumCard(_ l: RankRowLine) -> some View {
+        linked(l) {
+            VStack(spacing: MB.Space.s) {
+                Text("\(l.rank)").mbText(.cardFigure, color: l.rank == 1 || l.isYou ? MB.brassHi : MB.inkSoft)
+                avatar(l.avatar, 56)
+                Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 if l.showsFigure {
-                    Capsule().fill(MB.well).frame(height: 3)
-                        .overlay(alignment: .leading) {
-                            GeometryReader { (g: GeometryProxy) in
-                                Capsule().fill(l.isYou ? MB.brassHi : MB.inkFaint).frame(width: g.size.width * l.fraction)
-                            }
-                        }
+                    Text(l.valueText).mbText(.rowFigure, color: valueColor(l)).lineLimit(1).minimumScaleFactor(0.5)
                 }
             }
+            .padding(.horizontal, MB.Space.s)
+            .padding(.vertical, MB.Space.m)
+            .frame(maxWidth: .infinity)
+            .mbCard(lift: .flat, tint: l.isYou ? MB.brass : nil)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
         }
-        .padding(.vertical, MB.Space.s)
-        .padding(.horizontal, l.isYou ? MB.Space.s : 0)
-        .background {
-            if l.isYou { shape.fill(MB.selectedTop).overlay(shape.strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair)) }
-        }
-        .overlay {
-            if l.isYou, sheenOn { sheen(shape) }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
     }
 
-    private func sheen(_ shape: RoundedRectangle) -> some View {
-        GeometryReader { (g: GeometryProxy) in
-            LinearGradient(colors: [.clear, MB.sheen, .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: g.size.width * 0.4)
-                .offset(x: g.size.width * sheenPhase)
+    private func row(_ l: RankRowLine) -> some View {
+        linked(l) {
+            HStack(spacing: MB.Space.m) {
+                Text("\(l.rank)").mbText(.rowFigure, color: l.isYou ? MB.brassHi : MB.inkSoft)
+                    .contentTransition(.numericText(value: Double(l.rank)))
+                    .frame(width: 32, alignment: .leading)
+                avatar(l.avatar, 36)
+                HStack(spacing: MB.Space.xs) {
+                    Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let flair = flair(l) { FlairMark(reward: flair, size: 18, glows: false) }
+                }
+                Spacer(minLength: MB.Space.s)
+                if l.showsFigure {
+                    Text(l.valueText).mbText(.rowFigure, color: valueColor(l)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+            }
+            .padding(.vertical, MB.Space.s)
+            .frame(minHeight: MB.Space.row)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
         }
-        .clipShape(shape)
-        .allowsHitTesting(false)
     }
 
     private func flair(_ l: RankRowLine) -> SeasonReward? {
@@ -293,43 +255,25 @@ struct RankingsBoards: View {
         }
     }
 
-    private func yourBar(_ y: RankRowLine) -> some View {
-        HStack(spacing: MB.Space.m) {
-            Text("\(y.rank)").mbText(.rowFigure, color: MB.brassHi)
-            avatar(y.avatar, 32)
-            Text("You").mbText(.name, color: MB.brassHi)
-            Spacer(minLength: MB.Space.s)
-            Text(y.valueText).mbText(.rowFigure, color: MB.ink)
-        }
-        .padding(.horizontal, MB.Space.l).padding(.vertical, MB.Space.m)
-        .background { Capsule().fill(MB.ground).overlay(Capsule().fill(MB.chromeTop)).mbLift(.chrome) }
-        .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.s)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("board-your-row")
-    }
-
-    private func line(_ x: LeaderboardEntry, top: Double, cur: Currency, kind: LeaderboardKind, profiles: [String: PlayerProfile]) -> RankRowLine {
+    private func line(_ x: LeaderboardEntry, cur: Currency, kind: LeaderboardKind, profiles: [String: PlayerProfile]) -> RankRowLine {
         let privacy: PrivacyLevel = x.isYou ? .everyone : BoardProfiles.privacy(playerID: x.id)
         let avatar: RankAvatar
         if !x.isYou, let p = profiles[x.id] { avatar = .directory(p) } else { avatar = .name(x.name, isYou: x.isYou) }
         return RankRowLine(id: x.id, rank: x.rank, name: x.name, value: x.value,
                            valueText: kind == .netWorth ? cur.short(x.value) : MarketFormat.money(x.value, cur),
-                           fraction: max(0, min(1, x.value / top)), isYou: x.isYou, avatar: avatar,
+                           isYou: x.isYou, avatar: avatar,
                            showsFigure: ProfileVisibility.showsBoardFigure(privacy))
     }
 
     private func summarise(_ e: GameEngine, _ me: LeaderboardSubmission) -> RankBoardSummary {
         let cur: Currency = e.homeCurrency
         let view: LeaderboardView = Leaderboards.view(kind, me: me, others: others)
-        let top: Double = max(1, view.top.map { (x: LeaderboardEntry) -> Double in x.value }.max() ?? 1)
         let k: LeaderboardKind = kind
         let lines: (LeaderboardEntry) -> RankRowLine = { (x: LeaderboardEntry) -> RankRowLine in
-            line(x, top: top, cur: cur, kind: k, profiles: profiles)
+            line(x, cur: cur, kind: k, profiles: profiles)
         }
         let you: RankRowLine? = view.you.map(lines)
-        var context: String = ""
-        if let y = you { context = y.valueText + " \u{00B7} " + (view.count == 1 ? "1 player" : "\(view.count) players") + scopeSuffix }
-        return RankBoardSummary(heroRank: view.you?.rank, heroContext: context, count: view.count,
+        return RankBoardSummary(heroRank: view.you?.rank, count: view.count,
                                 top: view.top.map(lines), around: view.around.map(lines), you: you)
     }
 
@@ -357,8 +301,6 @@ struct RankingsBoards: View {
         let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
         let b: RankBoardSummary = summarise(e, me)
         board = b
-        youVisible = false
-        sheenOn = false
         if let r = climb(b, week: e.state.week) {
             replay = r
             heroShown = r.oldRank
@@ -387,14 +329,6 @@ struct RankingsBoards: View {
         try? await Task.sleep(for: .milliseconds(500))
         MBHaptics.play(.figureLand)
         MBSound.play(.figureLand)
-        if let rank, rank <= 3, !motion.reduceMotion {
-            try? await Task.sleep(for: .milliseconds(50))
-            sheenPhase = -0.4
-            sheenOn = true
-            withAnimation(MBMotion.timed(.easeOut, 0.6)) { sheenPhase = 1.0 }
-            try? await Task.sleep(for: .milliseconds(650))
-            sheenOn = false
-        }
         replay = nil
     }
 

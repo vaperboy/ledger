@@ -108,6 +108,15 @@ struct PlayerProfileView: View {
 
     @ViewBuilder private func detailGroups(_ p: PlayerProfile) -> some View {
         let data: PlayerCardData = PlayerCardData(profile: p)
+        if !data.figures.isEmpty {
+            MBRowStack {
+                ForEach(data.figures) { (f: PlayerCardFigure) in
+                    MBRow(title: f.title, leading: { EmptyView() }, trailing: { Text(f.value).mbText(.rowFigure, color: MB.ink).monospacedDigit() })
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .mbCard()
+        }
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
@@ -167,14 +176,28 @@ struct PlayerProfileView: View {
             case .you:
                 EmptyView()
             }
-            if p.relation != .blocked && p.relation != .you {
-                Button("Block") {
-                    pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
-                                                   button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { run(done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
-                }.buttonStyle(MBQuietButtonStyle(role: .cancel)).foregroundStyle(MB.loss)
-            }
-            if p.relation != .you && !reportSent {
-                Button("Report") { reporting = ReportTarget(id: p.id, name: p.displayName) }.buttonStyle(MBQuietButtonStyle())
+            if p.relation != .you {
+                MBRowStack {
+                    if p.relation != .blocked {
+                        Button {
+                            pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
+                                                           button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { run(done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
+                        } label: {
+                            MBRow(title: "Block player", subtitle: "They cannot find you or send requests", leading: { MBIconView(.cross, size: 22, color: MB.loss) })
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .accessibilityIdentifier("profile-block")
+                    }
+                    if !reportSent {
+                        Button { reporting = ReportTarget(id: p.id, name: p.displayName) } label: {
+                            MBRow(title: "Report player", subtitle: "Tell the moderators", chevron: true, leading: { MBIconView(.warning, size: 22, color: MB.brass) })
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .accessibilityIdentifier("profile-report")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .mbCard()
             }
             if let failure, profile != nil { Text(failure).mbText(.caption, color: MB.loss) }
         }
