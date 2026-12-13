@@ -10,13 +10,6 @@ enum DecisionPopupItem: Hashable, Sendable {
         if case .message(let id) = self { return id }
         return nil
     }
-
-    var key: String {
-        switch self {
-        case .offer: return "decision-offer"
-        case .message(let id): return "decision-\(id)"
-        }
-    }
 }
 
 extension GameStore {

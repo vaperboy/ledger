@@ -601,12 +601,7 @@ struct RewardUseBar: View {
         switch season.equip(id) {
         case .equipped:
             finish(name + " is in use.")
-        case .wornElsewhere:
-            pending = PendingAction(title: "Replace?", message: name + " is worn on another save of your account. Move it here?", button: "Move", alwaysAsk: true) {
-                SeasonModel.shared.equip(id, replacing: true)
-                finish(name + " is in use.")
-            }
-        case .notOwned:
+        case .notOwned, .wornElsewhere:
             store.tell("Not yours yet", name + " has not reached your collection.", tone: "warn")
         }
     }
@@ -618,12 +613,7 @@ struct RewardUseBar: View {
         switch season.equipProfileCard(id) {
         case .equipped:
             finish(name + " is on your player card.")
-        case .wornElsewhere:
-            pending = PendingAction(title: "Replace?", message: name + " is worn on another save of your account. Move it here?", button: "Move", alwaysAsk: true) {
-                SeasonModel.shared.equipProfileCard(id, replacing: true)
-                finish(name + " is on your player card.")
-            }
-        case .notOwned:
+        case .notOwned, .wornElsewhere:
             store.tell("Not yours yet", name + " is not on your shelf.", tone: "warn")
         }
     }

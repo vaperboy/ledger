@@ -19,6 +19,7 @@ testF25_QueueHidden 14 4
 testF26_SheetInOut 8 4
 testF27_ConfirmSpend 10 4
 testF28_TabKeepsPlace 10 4
+testF33_DecisionPopupClose 8 4
 testF29_GrowCompany 8 4
 testF30_GrowApp 8 4
 testF31_GrowReduced 6 4

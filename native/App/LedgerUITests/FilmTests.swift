@@ -202,6 +202,15 @@ final class FilmTests: XCTestCase {
         hold(5)
     }
 
+    func testF33_DecisionPopupClose() {
+        launch(["-ui-tour-decision-popup", "-ui-slow", "4"])
+        let later = app.buttons["popup-close"].firstMatch
+        expect(later, 60)
+        hold(2)
+        later.tap()
+        hold(4)
+    }
+
     func testF28_TabKeepsPlace() {
         launch(["-ui-slow", "4"])
         hold(1.5)

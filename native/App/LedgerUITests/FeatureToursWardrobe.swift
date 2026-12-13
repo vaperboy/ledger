@@ -62,6 +62,29 @@ extension FeatureToursTests {
             pause(0.8)
             return .pass(item.id)
         }
+        step("wardrobe: the preview shows a studio backdrop and a framed character, with a picture") {
+            guard openWardrobe() else { return .skip("no Wardrobe") }
+            pause(1)
+            attachSettledScreen("wardrobe-you-stage")
+            return health("wardrobe stage")
+        }
+        step("wardrobe: switching tabs keeps one grid, with a picture") {
+            guard openWardrobe(), tapID("wardrobe-tab-Hair", wait: 3), tapID("wardrobe-tab-Backdrop", wait: 3) else { return .skip("no tabs") }
+            pause(0.15)
+            attachSettledScreen("wardrobe-tab-switch")
+            let ids: [String] = wardrobeItems().map { (h: Hit) -> String in h.id }
+            return Set(ids).count == ids.count ? .pass("\(ids.count) tiles") : .fail("tiles twice: \(ids)")
+        }
+        step("wardrobe: using a backdrop equips it with no question about another save") {
+            guard openWardrobe(), tapID("wardrobe-tab-Backdrop", wait: 3) else { return .skip("no Backdrop tab") }
+            guard let item = wardrobeItems().first(where: { (h: Hit) -> Bool in !h.label.contains("in use") && !h.label.contains("locked") }) else { return .skip("no owned backdrop") }
+            _ = touch(item)
+            guard tapID("wardrobe-use", wait: 3) else { return .fail("no Use for \(item.id)") }
+            pause(0.8)
+            attachSettledScreen("wardrobe-backdrop-used")
+            if has("confirm-go", wait: 1) { return .fail("a question came up: \(signature().text)") }
+            return health("backdrop used")
+        }
         step("wardrobe: a locked item shows its price and a Buy button, or how it is earned") {
             guard openWardrobe() else { return .skip("no Wardrobe") }
             guard let locked = bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("wardrobe-item-") && h.label.contains("locked") }, wait: 3, search: true) else { return .skip("nothing locked on this tab") }

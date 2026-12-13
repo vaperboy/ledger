@@ -5,6 +5,7 @@ import enum Events.ConfirmRule
 private struct MBConfirmModifier: ViewModifier {
     @Binding var pending: PendingAction?
     @State private var asked: PendingAction?
+    @State private var last: PendingAction?
     @Environment(\.outcomeStore) private var outcomeStore
 
     func body(content: Content) -> some View {
@@ -15,7 +16,7 @@ private struct MBConfirmModifier: ViewModifier {
                                           active: current != nil, draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
                                           onClose: { if let p = current { answer(p, go: false) } }, onDismiss: nil,
                                           card: { () -> AnyView in
-                                              guard let p = current else { return AnyView(EmptyView()) }
+                                              guard let p = current ?? last else { return AnyView(EmptyView()) }
                                               return AnyView(MBConfirmCard(action: p, onConfirm: { answer(p, go: true) }, onCancel: { answer(p, go: false) }))
                                           }))
     }
@@ -27,10 +28,12 @@ private struct MBConfirmModifier: ViewModifier {
             run(p)
         } else {
             asked = p
+            last = p
         }
     }
 
     private func answer(_ p: PendingAction, go: Bool) {
+        guard asked?.id == p.id else { return }
         asked = nil
         pending = nil
         if go { DispatchQueue.main.async { run(p) } }

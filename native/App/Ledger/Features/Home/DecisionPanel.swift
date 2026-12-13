@@ -6,6 +6,7 @@ struct DecisionPanel: View {
     let summary: DecisionCardSummary
     let currencyCode: String
     var linksToInbox: Bool = true
+    var animatesIn: Bool = true
     var onResolved: () -> Void = {}
 
     @Environment(GameStore.self) private var store
@@ -32,7 +33,7 @@ struct DecisionPanel: View {
                            onOpenLink: { (r: NavRoute) in store.push(r) })
         }
         .mbConfirm($pending)
-        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+        .transition(animatesIn ? .opacity.combined(with: .scale(scale: 0.97)) : .identity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("decision-panel")
     }

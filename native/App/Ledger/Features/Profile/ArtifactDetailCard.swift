@@ -96,7 +96,7 @@ struct ArtifactDetailCard: View {
     }
 
     private func equipProfileCard() {
-        season.equipProfileCardAsking(item.id, pending: $pending)
+        _ = season.equipProfileCard(item.id)
         if season.pass.equipped[SeasonPass.profileCardKey] == item.id { MBHaptics.play(.press) }
     }
 

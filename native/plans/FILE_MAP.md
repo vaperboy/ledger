@@ -61,7 +61,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 19 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
-| Friends, player groups | system | 21 | 10 | 8 | 1 |
+| Friends, player groups | system | 21 | 10 | 8 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Cloud backups, the one saved game | system | 2 | 7 | 4 | 0 |
 | Account, delete account, export | system | 6 | 1 | 8 | 0 |
@@ -433,7 +433,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory
 - Server functions: invite/index.ts
 - Server SQL tests: chat_presence
-- Tours: FilmTests+Online
+- Tours: FeatureToursWorld, FilmTests+Online
 
 ### Deal chat (system)
 - Screens and app logic:
