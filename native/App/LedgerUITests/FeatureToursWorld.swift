@@ -155,46 +155,43 @@ extension FeatureToursTests {
     }
 
     func testT50_RankingsAndFriends() {
-        func top() { for _ in 0..<6 { dragPage(380) }; pause(0.8) }
-        func bottom() { for _ in 0..<6 { dragPage(-380) }; pause(1) }
         step("rankings board: net worth, world") {
             guard openPhoneApp("Rankings"), !seen("board-row-", wait: 6).isEmpty else { return .fail("no board: \(signature().text)") }
-            top()
-            pause(1.5)
+            pause(2)
             return health("rankings net worth")
         }
-        step("rankings board: bottom of the page") {
-            bottom()
-            return health("rankings bottom")
-        }
         step("rankings board: trading result") {
-            top()
             guard tapID("board-kind-tradingResult", wait: 3) else { return .fail("no trading result chip") }
-            pause(1.5)
-            top()
+            pause(2)
             return health("rankings trading result")
         }
         step("rankings board: country") {
             guard tapID("board-scope-country", wait: 3) else { return .fail("no country chip") }
-            pause(1.5)
-            top()
+            pause(2)
             return health("rankings country")
         }
         step("rankings: another player's profile from the board") {
             guard let rowID = seen("board-row-", wait: 3).first, tapID(rowID) else { return .skip("no board row") }
-            pause(2)
+            pause(2.5)
             return health("board player profile")
         }
         step("rankings reviews") {
             if !tapBack() { swipeBackFromEdge() }
             guard tapID("phone-tab-Reviews", wait: 5) else { return .fail("no Reviews tab") }
-            pause(1.5)
-            top()
+            pause(2)
             return health("rankings reviews")
         }
         step("rankings reviews: bottom of the page") {
-            bottom()
+            _ = bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("What customers say") }, wait: 2, search: true)
+            pause(1)
             return health("rankings reviews bottom")
+        }
+        step("rankings board: bottom of the page") {
+            guard tapID("phone-tab-Board", wait: 5) else { return .fail("no Board tab") }
+            pause(1.5)
+            _ = bringIn({ (h: Hit) -> Bool in h.id == "rankings-records" }, wait: 2, search: true)
+            pause(1)
+            return health("rankings board bottom")
         }
     }
 
@@ -210,24 +207,23 @@ extension FeatureToursTests {
     }
 
     func testT52_FriendsListed() {
-        func top() { for _ in 0..<6 { dragPage(380) }; pause(0.8) }
-        func bottom() { for _ in 0..<6 { dragPage(-380) }; pause(1) }
         step("friends: requests, search and friends") {
-            guard openPhoneApp("Profile") else { return .skip("no Profile") }
-            for _ in 0..<3 { dragPage(-300) }
-            guard tapID("profile-add-friend", wait: 5) else { return .skip("no Friends row on Profile") }
-            guard !seen("friends-row-", wait: 12).isEmpty else { return .fail("no friend rows: \(signature().text)") }
+            guard !seen("friends-row-", wait: 15).isEmpty else { return .fail("no friend rows: \(signature().text)") }
             pause(2)
-            top()
             return health("friends list")
         }
         step("friends: bottom of the page") {
-            bottom()
+            _ = bringIn({ (h: Hit) -> Bool in h.id == "friends-race" }, wait: 2, search: true)
+            pause(1)
             return health("friends bottom")
         }
         step("friends: a friend's profile") {
-            top()
-            guard let rowID = seen("friends-row-", wait: 4).first, tapID(rowID) else { return .skip("no friend row") }
+            var rows: [String] = seen("friends-row-", wait: 4)
+            if rows.isEmpty {
+                _ = bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("friends-row-") }, wait: 2, search: true)
+                rows = seen("friends-row-", wait: 3)
+            }
+            guard let rowID = rows.first, tapID(rowID) else { return .skip("no friend row") }
             pause(2.5)
             return health("friend profile")
         }
