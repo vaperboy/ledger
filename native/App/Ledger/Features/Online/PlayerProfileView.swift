@@ -31,6 +31,7 @@ struct PlayerProfileView: View {
             if profile == nil, let p = fallback {
                 card(p)
                 loadStatus
+                actions(p)
             } else if let p = profile {
                 card(p)
                 if p.relation == .blocked {
@@ -38,7 +39,7 @@ struct PlayerProfileView: View {
                 } else {
                     detailGroups(p)
                 }
-                if preset == nil { actions(p) }
+                actions(p)
             } else if failure != nil {
                 loadStatus
             } else {
@@ -48,7 +49,7 @@ struct PlayerProfileView: View {
         .animation(MBMotion.resolved(.fade), value: profile == nil)
         .animation(MBMotion.resolved(.fade), value: profile?.relation)
         .mbScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "", accent: PhoneApp.profile.mbAccent)
-        .task { if preset == nil { await load() } }
+        .task { await load() }
         .mbConfirm($pending)
         .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
             Text("If you add \(profile?.displayName ?? fallback?.displayName ?? "this player"), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
