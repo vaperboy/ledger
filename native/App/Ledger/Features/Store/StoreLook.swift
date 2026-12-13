@@ -141,8 +141,10 @@ struct StoreCard<Picture: View>: View {
             .mbCard(radius: radius, lift: flat ? .flat : .card)
             .mbRarityFrame(rarity, radius: radius)
             .overlay { if rarity == nil, let edge { shape.strokeBorder(edge, lineWidth: 1.5) } }
+            .contentShape(shape)
         }
         .buttonStyle(MBPressStyle())
+        .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(closed: closed))
         .accessibilityAddTraits(.isButton)
