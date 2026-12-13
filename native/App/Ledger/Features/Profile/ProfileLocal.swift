@@ -43,8 +43,10 @@ final class ProfileLocal: ObservableObject {
 
     var trophyCount = 0
 
+    var collectionIDs: [String] = []
+
     func shareCode(worn: [String: String]) -> String {
-        ProfileLookCode.encode(avatar: avatar, worn: worn, badges: [], shelf: ShelfPicks.defIDs(StoreSession.shared.state.cabinet, pinned: showcase), trophies: trophyCount)
+        ProfileLookCode.encode(avatar: avatar, worn: worn, badges: [], shelf: ShelfPicks.defIDs(StoreSession.shared.state.cabinet, pinned: showcase), trophies: trophyCount, collection: collectionIDs)
     }
 
     func setShowcase(_ ids: [String]) {

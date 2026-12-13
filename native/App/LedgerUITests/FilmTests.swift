@@ -816,7 +816,7 @@ final class FilmTests: XCTestCase {
         tapWhenShown("new-company-review")
         let pay = app.buttons["new-company-pay"]
         XCTAssertTrue(pay.waitForExistence(timeout: 10))
-        pay.press(forDuration: 1.3)
+        pay.tap()
         hold(8)
     }
 

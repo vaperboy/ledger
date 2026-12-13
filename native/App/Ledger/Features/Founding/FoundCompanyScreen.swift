@@ -379,8 +379,10 @@ struct FoundCompanyScreen: View {
                 .disabled(blockedReason != nil)
                 .accessibilityIdentifier("new-company-review")
         case .sign:
-            MBHoldButton(title: "Hold to found", doneTitle: "Founded", tone: .gold, duration: 1.1, identifier: "new-company-pay") { found() }
+            Button("Found") { found() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(blockedReason != nil || founding)
+                .accessibilityIdentifier("new-company-pay")
         }
     }
 

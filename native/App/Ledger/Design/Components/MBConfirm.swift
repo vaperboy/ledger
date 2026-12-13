@@ -12,7 +12,7 @@ private struct MBConfirmModifier: ViewModifier {
         return content
             .onChange(of: pending?.id) { _, _ in settle() }
             .modifier(MBPopupModifier(key: current.map { (p: PendingAction) -> String in "confirm-" + p.id.uuidString } ?? "confirm", priority: .confirm,
-                                          active: current != nil, draw: .drawer(title: "", detent: .fit, bleed: false, paper: true),
+                                          active: current != nil, draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
                                           onClose: { if let p = current { answer(p, go: false) } }, onDismiss: nil,
                                           card: { () -> AnyView in
                                               guard let p = current else { return AnyView(EmptyView()) }
@@ -138,7 +138,7 @@ struct MBConfirmCard: View {
         .mbSheetFooter {
             commit
             Button("Cancel", role: .cancel) { onCancel() }
-                .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .accessibilityIdentifier("confirm-cancel")
         }
     }
@@ -149,7 +149,11 @@ struct MBConfirmCard: View {
     }
 
     @ViewBuilder private var top: some View {
-        if let raw = action.icon, raw.hasPrefix("art:") {
+        if let picture = action.picture {
+            RewardPicture(item: picture, size: 72)
+                .frame(width: 88, height: 88)
+                .mbWell()
+        } else if let raw = action.icon, raw.hasPrefix("art:") {
             MBArt(.file(String(raw.dropFirst(4))))
                 .frame(width: 64, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
@@ -171,7 +175,7 @@ struct MBConfirmCard: View {
             MBHoldButton(title: "Hold to pay", doneTitle: "Paid", tone: .gold, duration: duration, identifier: "confirm-go", action: onConfirm)
         } else {
             Button(actionLabel) { onConfirm() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("confirm-go")
         }
     }
@@ -194,6 +198,7 @@ struct PendingAction: Identifiable {
     var risk = ""
     var tone: MBConfirmTone? = nil
     var icon: String? = nil
+    var picture: Unlockable? = nil
     var waitsForAnswer = false
     var plainConfirm = false
     var run: () -> Void

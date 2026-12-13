@@ -43,7 +43,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | App | Section | One line |
 |---|---|---|
 | Bank | Money | The one account. Tabs: Account, Loans, Tax, Statements. Opens on the account. |
-| Insurance (atlas) | Money | Cover for buildings, machines and cyber; the one home for insurance. Level 6. |
+| Insurance (atlas) | Money | One list of policies for all companies, each row names its company; insurer, law firm and cyber below. The one home for insurance. Level 6. |
 | Invest (market) | Invest | Tabs: Overview, Invest, Exchange, Prices, Players. Pitch and ventures live here. Level 1. |
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
 | Marketplace | Shops | Player to player. Sections: Trade, Buy, Auctions, Deals, Sell. Trade tabs: Goods, Machines & vehicles, Buildings, Plots, Businesses, My listings. Level 13 (Auctions level 7). |
@@ -51,9 +51,9 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
 | Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
 | Notebook (desk) | Daily | One small question a day. Level 15. |
-| Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, trophy shelf, who can see my profile. |
+| Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
 | Goals | You | Tabs: Day, Week, Season (Battle Pass), Ladder (levels). |
-| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, saved careers (save slots), account and sign out, terms and privacy, acknowledgements. |
+| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 
 Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
@@ -64,7 +64,6 @@ Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Revie
 - Settings: Phone > You > Settings. Sounds and haptics are in the Wardrobe.
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
-- Save slots: Settings (saved careers) and Store > Plans (row "Save slots").
 - Redeem code: Store > Plans, opens Apple's offer-code sheet.
 - Trophies: Profile (`NavRoute.trophies`).
 - Hiring: inside a business (Team), `hire` and `hireTalk` routes.
@@ -111,7 +110,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
 | Friends, player groups | Profile > Friends, Player groups; `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
 | Deal chat | Inside a deal; `DealChatHost` | `E:OnlineLogic` | chat_messages | 1 |
-| Save slots, cloud backups | Settings, Store > Plans | `E:SaveSystem` | save_blobs | 1 |
+| Cloud backups, the one saved game | Settings | `E:SaveSystem` | save_blobs | 1 |
 | Account, delete account, export | Settings | `E:OnlineLogic/AccountSnapshot` | player_accounts, apple_tokens | 1 |
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
@@ -136,7 +135,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 5. Store and progression
 
 - Gold: bought with real money in gold packs (existing Apple products only), earned from goals, missions and free packs (twice a day). Deals, bundles and limited items are paid with gold only. 1 gold is about 1 NOK.
-- Plans: Ledger Plus (monthly, yearly: no ads, premium pass track), Ledger Pro (once or yearly: 3 save slots, no ads), Founder's Edition (Season 1 only).
+- Plans: Ledger Plus (monthly, yearly: no ads, premium pass track), Ledger Pro (once or yearly: gold bundle, exclusive profile icon, no ads; save slots are removed), Founder's Edition (Season 1 only).
 - Battle Pass: seasons in `Content/season/season_N.json`, 30 tiers, free and premium tracks, daily, weekly and monthly missions give pass XP.
 - Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Odds are shown on the i sheet. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
 - X-ray boxes: Belgium and Netherlands only, paid boxes closed by device region (`xray_scans`).
@@ -147,7 +146,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 6. Look rules
 
 - One compact button size everywhere; a larger one only for the single main action on a screen.
-- Solid cards. Backgrounds dim so text always reads (contrast at least 4.5 to 1).
+- Solid cards. Buttons are glass tinted to the chosen wallpaper (`MBGlassTintTable`, made by `tools/art/glass_tints.py`; text 4.5 to 1 checked by `background-contrast.py`). Backgrounds dim so text always reads (contrast at least 4.5 to 1).
 - Plain words, not engine numbers or feelings. No notes, helper text or prompts inside code.
 - Real bubbles for coach hints and notifications (not clipped, over the button corner).
 - Bottom sheets close with X, swipe down or tap outside. Apps and submenus close only with the native Apple swipe back; no drag-down or diagonal closing.
@@ -175,6 +174,5 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 6. World has no player entry (admin only). Matches the plan, but the news Government tab is read-only.
 7. Today's shelf code (`A:Features/Store/StoreFeatured.swift`) and Admin "Bots" tab are still present; daily deals live on `engine/patch-store`, computer-player admin on `engine/patch-leftovers`.
 8. Insurance unlock text still says "cover your companies"; phone and Insurance app are the one home, but company pages may still show cover until `engine/patch-ux3` merges.
-9. Save slots have two entry points (Settings and Store > Plans).
 10. `OWNER_REQUESTS.md` exists only on the local `engine/player-company`, not on origin; this branch carries a copy.
 11. `FeatureUnlocks.startingFeatures` opens Invest, Exchange and Ventures at level 1, matching F12.

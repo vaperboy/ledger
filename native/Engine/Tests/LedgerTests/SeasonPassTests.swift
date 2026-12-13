@@ -91,11 +91,10 @@ final class SeasonPassTests: XCTestCase {
         }
     }
 
-    func testEquipAndBonusSlot() {
+    func testEquip() {
         var p = SeasonPass(today: day)
         p.earned = SeasonPass.maxXP
         _ = p.claimAll(isPlus: true, today: day)
-        XCTAssertEqual(p.bonusSaveSlots, 1)
         p.equip("backdrop.marble")
         XCTAssertEqual(p.equipped["backdrop"], "backdrop.marble")
         p.equip("outfit.s1.pennant")
