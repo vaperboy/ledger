@@ -1,7 +1,10 @@
 # Fresh world: steps for the owner
 
-You do not run anything. The helper on your PC (desktop app) runs each step and shows you the result. You say "go" at the marked points.
-Nothing here has been run against the live server. Everything was tested on a local copy only.
+## Where things stand (13 Dec, night)
+- The live server is old: its newest change is number 0088, from mid-November. About 55 newer changes are waiting, including everything for "the player is the company", the security work and the Store.
+- Nothing could be put on the live server tonight. The "Supabase migrate" workflow cannot sign in to the database (the saved database sign-in is rejected). Checked with a read-only status run; nothing was changed.
+- Everything is tested on a local copy: all changes apply, all server tests pass, the reset and the undo both work.
+- So the security go-live and the world reset wait for the owner. Claude sets out the choices in the morning report and runs the steps with the owner awake.
 
 ## What the reset does
 Starts a new world for everyone and keeps what people paid for or earned outside the game.
@@ -30,7 +33,7 @@ Starts a new world for everyone and keeps what people paid for or earned outside
 3. Pick a quiet time and tell the testers.
 
 ## The steps (in this order)
-1. **Apply the new database changes** (migrations 0108 to 0115). The helper starts the "Supabase migrate" workflow with apply = yes. It runs every test first and stops if one fails. From this moment the old fake players are retired. Players notice nothing else yet.
+1. **Apply the new database changes** (everything after 0088). The helper starts the "Supabase migrate" workflow with apply = yes. It runs every test first and stops if one fails. From this moment the old fake players are retired. Players notice nothing else yet.
 2. **Dry run.** The helper runs `native/tools/ops/world_reset.sh <database address>`. It saves a backup folder, runs the whole reset and every check, then rolls back. You read the preview: how many rows go, how many players stay, "ALL CHECKS PASSED".
 3. **You say go.**
 4. **Real run.** The helper runs the same command with `--commit`. It is one single step: if any check fails nothing changes. It prints the backup folder.
