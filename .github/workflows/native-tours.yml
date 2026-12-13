@@ -79,6 +79,7 @@ jobs:
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
           mkdir -p "$RUNNER_TEMP/video"
+          date +%s.%N > "$RUNNER_TEMP/video/record-start.txt"
           xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/video/tour-$SHARD.mp4" > "$RUNNER_TEMP/video/rec.log" 2>&1 &
           echo "REC_PID=$!" >> "$GITHUB_ENV"
           : > "$RUNNER_TEMP/tours.log"
@@ -121,12 +122,20 @@ jobs:
         if: always()
         run: |
           [ -n "$REC_PID" ] && kill -INT "$REC_PID" 2>/dev/null; sleep 5; cat "$RUNNER_TEMP/video/rec.log" 2>/dev/null | tail -3; ls -la "$RUNNER_TEMP/video" 2>/dev/null
+      - name: Export the performance metrics
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/video"
+          xcrun xcresulttool get test-results metrics --path "$RUNNER_TEMP/tours.xcresult" > "$RUNNER_TEMP/video/metrics.json" 2> "$RUNNER_TEMP/video/metrics.err" || true
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/tours.xcresult" > "$RUNNER_TEMP/video/tests.json" 2>/dev/null || true
+          cp "$RUNNER_TEMP/tour/result.txt" "$RUNNER_TEMP/video/result.txt" 2>/dev/null || true
       - name: Upload the tour video
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tour-video-${{ matrix.shard }}
-          path: ${{ runner.temp }}/video/*.mp4
+          path: ${{ runner.temp }}/video/*
           if-no-files-found: ignore
       - name: Upload the hang samples
         if: always()
