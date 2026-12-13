@@ -22,9 +22,12 @@ Builds: 38 = 5926dd4. 39 = d71c5c5f (app-server link, backer profit share, clean
 - Leftovers: gift codes (Admin maker, Settings redeem), Admin Computers tab, Support link, machine finance and lease on the server with buy-out and give-back, AirStay on Marketplace buildings, Game Mode (engine/patch-leftovers)
 - Balance: company value (assets only under 26 weeks, then 2.5x yearly profit), idle player bankrupt within 8 weeks with warnings, careless play fails fast (engine/stage10-balance)
 - Security: money on the server, market and rent checks, exploit findings (engine/secure-money); Sign in with Apple at first launch, App Attest, action limits, online only with no offline fallback (engine/secure-accounts). Merge and deploy together with the build that contains them.
+- Launch essentials: update-required screen, maintenance screen, crash reports, no-connection screen (engine/secure-accounts)
 - Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
 
 ## Not started
+- FEATURE FREEZE after this list (owner, 13 Dec): only fixes until launch
+- Film of the current first 15 minutes for the owner to judge
 - Other old screens from OLD_SCREENS_REVIEW.md (Rankings, Friends, Season pass screen, Goals, News, Founding, Day report, Settings, Invest, Competition, Start, Paywall, Atlas, Expand abroad, Stats, World): the owner picks from the picture sheet
 - App Store listing: description, keywords, screenshots, privacy, age rating (update for online only, no Startups)
 - Full engine suite in batches; full tours on the final build
