@@ -23,6 +23,7 @@ public extension GameEngine {
     @discardableResult
     mutating func setItemPrice(companyID: Int, itemID: String, price: Double) -> SettingResult {
         let data = self.data
+        defer { markOwnerAction(companyID) }
         let result = applySetting(refuse: { s in
             if let why = SalesItems.refusal(s, companyID: companyID, itemID: itemID, data: data) { return why }
             guard price.isFinite else { return "Enter a price." }
