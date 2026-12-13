@@ -70,6 +70,7 @@ enum TourWorld {
         seedLooks(store)
         if decisionsSeeded { seedDecisions(store) }
         if graceSeeded { seedGrace(store) }
+        if decisionPopupSeeded { await queueSeededDecision(store) }
     }
 
     @MainActor private static func seedGrace(_ store: GameStore) {
@@ -155,8 +156,14 @@ enum TourWorld {
                 if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
             }
         } }
-        if decisionPopupSeeded, let first = store.engine?.needsYou.first(where: { !$0.value("tour").isNull && $0.actionID != PersonalFinance.dueAction }) {
-            store.decisionQueue = [.message(first.id)]
+    }
+
+    @MainActor private static func queueSeededDecision(_ store: GameStore) async {
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let id = store.engine?.needsYou.first(where: { !$0.value("tour").isNull && $0.actionID != PersonalFinance.dueAction })?.id else { continue }
+            store.decisionQueue = [.message(id)]
+            if store.shownDecision != nil { return }
         }
     }
 
