@@ -1,0 +1,114 @@
+{
+ "about": "Themed boxes: 18 themes, each with a Basic, Premium and Elite box (box ids are the theme id plus the tier, such as autumnBasic; odds are in boxes.json, prices in pricing/prices.json). released: false keeps all 54 boxes, the new themed items and the exclusivity hidden; the server can switch it on (price book group themed, id released). tiers: the item ids each box can drop. A themed item is sold only through its themed boxes once released: it leaves the shop and the normal boxes. A roll whose items are all owned gives a normal-pool item of the same rarity.",
+ "released": false,
+ "themes": [
+  {"id": "autumn", "title": "Autumn Harvest", "art": "box.theme.autumn", "colors": ["D9731F", "5A2E12"],
+   "tiers": {
+    "basic": ["outfit.cableknit", "outfit.rainmac", "outfit.tweed", "gold.backdrop.orchardrow", "outfit.houndstooth"],
+    "premium": ["outfit.cableknit", "outfit.rainmac", "outfit.tweed", "gold.backdrop.orchardrow", "outfit.houndstooth", "backdrop.tb.autumn.pumpkinlane", "backdrop.tb.autumn.harvestmoonbarn"],
+    "elite": ["outfit.cableknit", "outfit.rainmac", "outfit.tweed", "gold.backdrop.orchardrow", "outfit.houndstooth", "backdrop.tb.autumn.pumpkinlane", "outfit.tb.autumn.harvestfestivalcoat", "backdrop.tb.autumn.harvestmoonbarn", "flair.tb.autumn.goldencornucopia"]
+   }},
+  {"id": "spring", "title": "Spring Market", "art": "box.theme.spring", "colors": ["F4A6C0", "6FA86B"],
+   "tiers": {
+    "basic": ["outfit.sunlinen", "gold.backdrop.greenhouse", "gold.backdrop.rooftopgarden", "outfit.tb.spring.blossomcardigan", "gold.backdrop.cherrygarden"],
+    "premium": ["outfit.sunlinen", "gold.backdrop.greenhouse", "gold.backdrop.rooftopgarden", "outfit.tb.spring.blossomcardigan", "gold.backdrop.cherrygarden", "backdrop.tb.spring.tulipterrace", "backdrop.tb.spring.cherryblossompavilion"],
+    "elite": ["outfit.sunlinen", "gold.backdrop.greenhouse", "gold.backdrop.rooftopgarden", "outfit.tb.spring.blossomcardigan", "gold.backdrop.cherrygarden", "backdrop.tb.spring.tulipterrace", "outfit.tb.spring.pasteltailoredsuit", "backdrop.tb.spring.cherryblossompavilion", "flair.tb.spring.eggcrown"]
+   }},
+  {"id": "forest", "title": "Enchanted Forest", "art": "box.theme.forest", "colors": ["3E7A4A", "1C2F22"],
+   "tiers": {
+    "basic": ["gold.backdrop.pine", "outfit.safari", "outfit.fieldcoat", "outfit.tb.forest.mosshoodedcloak", "backdrop.tb.forest.hollowtreegrove"],
+    "premium": ["gold.backdrop.pine", "outfit.safari", "outfit.fieldcoat", "outfit.tb.forest.mosshoodedcloak", "backdrop.tb.forest.hollowtreegrove", "outfit.tb.forest.druidrobe", "backdrop.tb.forest.ancientmushroomring"],
+    "elite": ["gold.backdrop.pine", "outfit.safari", "outfit.fieldcoat", "outfit.tb.forest.mosshoodedcloak", "backdrop.tb.forest.hollowtreegrove", "outfit.tb.forest.druidrobe", "flair.tb.forest.fireflyswarm", "backdrop.tb.forest.ancientmushroomring", "flair.tb.forest.forestspirit"]
+   }},
+  {"id": "ocean", "title": "Ocean Pearl", "art": "box.theme.ocean", "colors": ["2FA4A0", "12384A"],
+   "tiers": {
+    "basic": ["gold.backdrop.harbourdusk", "gold.backdrop.fog", "gold.backdrop.lighthouse", "outfit.peacoat", "gold.backdrop.marinasunset"],
+    "premium": ["gold.backdrop.harbourdusk", "gold.backdrop.fog", "gold.backdrop.lighthouse", "outfit.peacoat", "gold.backdrop.marinasunset", "backdrop.tb.ocean.pearlreef", "backdrop.tb.ocean.sunkenpalace"],
+    "elite": ["gold.backdrop.harbourdusk", "gold.backdrop.fog", "gold.backdrop.lighthouse", "outfit.peacoat", "gold.backdrop.marinasunset", "backdrop.tb.ocean.pearlreef", "flair.tb.ocean.pearlshell", "backdrop.tb.ocean.sunkenpalace", "outfit.tb.ocean.seasilkcoat"]
+   }},
+  {"id": "desert", "title": "Desert Relic", "art": "box.theme.desert", "colors": ["D9B26F", "7A4B22"],
+   "tiers": {
+    "basic": ["gold.backdrop.sandstone", "outfit.linensuit", "gold.backdrop.desert", "outfit.aviator", "backdrop.tb.desert.oasispalace"],
+    "premium": ["gold.backdrop.sandstone", "outfit.linensuit", "gold.backdrop.desert", "outfit.aviator", "backdrop.tb.desert.oasispalace", "outfit.tb.desert.pharaohcollarjacket", "backdrop.tb.desert.buriedtombhall"],
+    "elite": ["gold.backdrop.sandstone", "outfit.linensuit", "gold.backdrop.desert", "outfit.aviator", "backdrop.tb.desert.oasispalace", "outfit.tb.desert.pharaohcollarjacket", "flair.tb.desert.scarab", "backdrop.tb.desert.buriedtombhall", "flair.tb.desert.sundisc"]
+   }},
+  {"id": "frost", "title": "Frost", "art": "box.theme.frost", "colors": ["A8D8F0", "2D4A6B"],
+   "tiers": {
+    "basic": ["outfit.parka", "gold.backdrop.paperwhite", "gold.backdrop.snowpeaks", "outfit.skijacket", "gold.backdrop.aurora"],
+    "premium": ["outfit.parka", "gold.backdrop.paperwhite", "gold.backdrop.snowpeaks", "outfit.skijacket", "gold.backdrop.aurora", "backdrop.tb.frost.icepalace", "backdrop.tb.frost.frozenwaterfall"],
+    "elite": ["outfit.parka", "gold.backdrop.paperwhite", "gold.backdrop.snowpeaks", "outfit.skijacket", "gold.backdrop.aurora", "backdrop.tb.frost.icepalace", "outfit.tb.frost.frostweavecoat", "backdrop.tb.frost.frozenwaterfall", "flair.tb.frost.snowflakecrown"]
+   }},
+  {"id": "ember", "title": "Ember", "art": "box.theme.ember", "colors": ["FF6A1F", "2A1A18"],
+   "tiers": {
+    "basic": ["outfit.charcoal", "gold.backdrop.slate", "outfit.leather", "outfit.tb.ember.forgeapron", "gold.flair.ember"],
+    "premium": ["outfit.charcoal", "gold.backdrop.slate", "outfit.leather", "outfit.tb.ember.forgeapron", "gold.flair.ember", "backdrop.tb.ember.lavaforge", "gold.flair.phoenix"],
+    "elite": ["outfit.charcoal", "gold.backdrop.slate", "outfit.leather", "outfit.tb.ember.forgeapron", "gold.flair.ember", "backdrop.tb.ember.lavaforge", "outfit.tb.ember.cindercoat", "gold.flair.phoenix", "backdrop.tb.ember.volcanocore"]
+   }},
+  {"id": "emerald", "title": "Emerald Compass", "art": "box.theme.emerald", "colors": ["1F8A5B", "0F3A2A"],
+   "tiers": {
+    "basic": ["outfit.greyflannel", "flair.tb.emerald.compasspin", "gold.backdrop.vineyardhills", "outfit.pilotjk", "outfit.emeraldvelvet"],
+    "premium": ["outfit.greyflannel", "flair.tb.emerald.compasspin", "gold.backdrop.vineyardhills", "outfit.pilotjk", "outfit.emeraldvelvet", "backdrop.tb.emerald.explorerstudy", "backdrop.tb.emerald.emeraldvault"],
+    "elite": ["outfit.greyflannel", "flair.tb.emerald.compasspin", "gold.backdrop.vineyardhills", "outfit.pilotjk", "outfit.emeraldvelvet", "backdrop.tb.emerald.explorerstudy", "outfit.tb.emerald.expeditionjacket", "backdrop.tb.emerald.emeraldvault", "flair.tb.emerald.emeraldcompass"]
+   }},
+  {"id": "crimson", "title": "Crimson Seal", "art": "box.theme.crimson", "colors": ["B01E34", "3A0B16"],
+   "tiers": {
+    "basic": ["outfit.oxford", "flair.tb.crimson.sealingwax", "outfit.redpower", "gold.flair.quill", "outfit.dinnerrose"],
+    "premium": ["outfit.oxford", "flair.tb.crimson.sealingwax", "outfit.redpower", "gold.flair.quill", "outfit.dinnerrose", "backdrop.tb.crimson.letterroom", "backdrop.tb.crimson.sealchamber"],
+    "elite": ["outfit.oxford", "flair.tb.crimson.sealingwax", "outfit.redpower", "gold.flair.quill", "outfit.dinnerrose", "backdrop.tb.crimson.letterroom", "outfit.tb.crimson.couriercoat", "backdrop.tb.crimson.sealchamber", "flair.tb.crimson.royalwaxseal"]
+   }},
+  {"id": "crystal", "title": "Crystal", "art": "box.theme.crystal", "colors": ["9B6CE0", "2A1A4A"],
+   "tiers": {
+    "basic": ["outfit.tb.crystal.quartzknit", "backdrop.tb.crystal.prismwall", "gold.backdrop.rainwindow", "flair.tb.crystal.quartzshard", "gold.backdrop.operafoyer"],
+    "premium": ["outfit.tb.crystal.quartzknit", "backdrop.tb.crystal.prismwall", "gold.backdrop.rainwindow", "flair.tb.crystal.quartzshard", "gold.backdrop.operafoyer", "backdrop.tb.crystal.amethystgeode", "gold.backdrop.crystalcave"],
+    "elite": ["outfit.tb.crystal.quartzknit", "backdrop.tb.crystal.prismwall", "gold.backdrop.rainwindow", "flair.tb.crystal.quartzshard", "gold.backdrop.operafoyer", "backdrop.tb.crystal.amethystgeode", "outfit.tb.crystal.facetsuit", "gold.backdrop.crystalcave", "flair.tb.crystal.livingcrystal"]
+   }},
+  {"id": "steampunk", "title": "Steam and Brass", "art": "box.theme.steampunk", "colors": ["B8793A", "3A2A1E"],
+   "tiers": {
+    "basic": ["outfit.labcoat", "gold.backdrop.brickloft", "gold.flair.bull", "outfit.herringbone", "gold.flair.monocle"],
+    "premium": ["outfit.labcoat", "gold.backdrop.brickloft", "gold.flair.bull", "outfit.herringbone", "gold.flair.monocle", "backdrop.tb.steampunk.clockworkhall", "backdrop.tb.steampunk.airshipdock"],
+    "elite": ["outfit.labcoat", "gold.backdrop.brickloft", "gold.flair.bull", "outfit.herringbone", "gold.flair.monocle", "backdrop.tb.steampunk.clockworkhall", "outfit.tb.steampunk.engineercoat", "backdrop.tb.steampunk.airshipdock", "outfit.tb.steampunk.brassgearcoat"]
+   }},
+  {"id": "neon", "title": "Neon Circuit", "art": "box.theme.neon", "colors": ["FF3DAE", "1B0B3A"],
+   "tiers": {
+    "basic": ["outfit.trackjk", "outfit.bomberjk", "gold.backdrop.citynight", "flair.tb.neon.circuittrail", "gold.flair.lightning"],
+    "premium": ["outfit.trackjk", "outfit.bomberjk", "gold.backdrop.citynight", "flair.tb.neon.circuittrail", "gold.flair.lightning", "backdrop.tb.neon.arcadealley", "outfit.neonsuit"],
+    "elite": ["outfit.trackjk", "outfit.bomberjk", "gold.backdrop.citynight", "flair.tb.neon.circuittrail", "gold.flair.lightning", "backdrop.tb.neon.arcadealley", "outfit.tb.neon.lightstripjacket", "outfit.neonsuit", "gold.backdrop.neonstreet"]
+   }},
+  {"id": "ironbound", "title": "Ironbound", "art": "box.theme.ironbound", "colors": ["6B7078", "1E2024"],
+   "tiers": {
+    "basic": ["gold.backdrop.bookshelf", "outfit.tb.ironbound.ironstuddedvest", "outfit.navypin", "flair.tb.ironbound.chainlink", "gold.backdrop.vaultdoor"],
+    "premium": ["gold.backdrop.bookshelf", "outfit.tb.ironbound.ironstuddedvest", "outfit.navypin", "flair.tb.ironbound.chainlink", "gold.backdrop.vaultdoor", "backdrop.tb.ironbound.ironfoundry", "gold.flair.vault"],
+    "elite": ["gold.backdrop.bookshelf", "outfit.tb.ironbound.ironstuddedvest", "outfit.navypin", "flair.tb.ironbound.chainlink", "gold.backdrop.vaultdoor", "backdrop.tb.ironbound.ironfoundry", "outfit.tb.ironbound.ironcladcoat", "gold.flair.vault", "backdrop.tb.ironbound.fortressgate"]
+   }},
+  {"id": "jade", "title": "Jade Garden", "art": "box.theme.jade", "colors": ["7FC9A0", "2C5A48"],
+   "tiers": {
+    "basic": ["gold.backdrop.cafeterrace", "flair.tb.jade.jadefan", "outfit.kimono", "backdrop.tb.jade.bamboocourtyard", "outfit.silkwrap"],
+    "premium": ["gold.backdrop.cafeterrace", "flair.tb.jade.jadefan", "outfit.kimono", "backdrop.tb.jade.bamboocourtyard", "outfit.silkwrap", "backdrop.tb.jade.jadepavilion", "gold.flair.dragon"],
+    "elite": ["gold.backdrop.cafeterrace", "flair.tb.jade.jadefan", "outfit.kimono", "backdrop.tb.jade.bamboocourtyard", "outfit.silkwrap", "backdrop.tb.jade.jadepavilion", "outfit.tb.jade.jadesilkjacket", "gold.flair.dragon", "backdrop.tb.jade.dragonjadetemple"]
+   }},
+  {"id": "gilded", "title": "Gilded Hoard", "art": "box.theme.gilded", "colors": ["E3B23C", "5A3E0E"],
+   "tiers": {
+    "basic": ["outfit.tb.gilded.giltvest", "flair.tb.gilded.goldcoin", "gold.flair.laurel", "backdrop.tb.gilded.gildedstudy", "gold.flair.laurelgold"],
+    "premium": ["outfit.tb.gilded.giltvest", "flair.tb.gilded.goldcoin", "gold.flair.laurel", "backdrop.tb.gilded.gildedstudy", "gold.flair.laurelgold", "gold.flair.coinrain", "gold.backdrop.goldhall"],
+    "elite": ["outfit.tb.gilded.giltvest", "flair.tb.gilded.goldcoin", "gold.flair.laurel", "backdrop.tb.gilded.gildedstudy", "gold.flair.laurelgold", "gold.flair.coinrain", "backdrop.tb.gilded.gildedtrophyroom", "gold.backdrop.goldhall", "outfit.gildedmail"]
+   }},
+  {"id": "royal", "title": "Royal Velvet", "art": "box.theme.royal", "colors": ["7A3FA8", "2E1550"],
+   "tiers": {
+    "basic": ["outfit.tb.royal.velvetwaistcoat", "flair.tb.royal.velvetcushion", "gold.flair.pennant", "backdrop.tb.royal.throneantechamber", "outfit.smoking"],
+    "premium": ["outfit.tb.royal.velvetwaistcoat", "flair.tb.royal.velvetcushion", "gold.flair.pennant", "backdrop.tb.royal.throneantechamber", "outfit.smoking", "gold.backdrop.marbleatrium", "gold.backdrop.opera"],
+    "elite": ["outfit.tb.royal.velvetwaistcoat", "flair.tb.royal.velvetcushion", "gold.flair.pennant", "backdrop.tb.royal.throneantechamber", "outfit.smoking", "gold.backdrop.marbleatrium", "backdrop.tb.royal.throneroom", "gold.backdrop.opera", "outfit.minkcoat"]
+   }},
+  {"id": "celestial", "title": "Celestial Night", "art": "box.theme.celestial", "colors": ["3B4A9A", "0E1230"],
+   "tiers": {
+    "basic": ["flair.tb.celestial.crescentmoon", "outfit.tb.celestial.starryknit", "backdrop.tb.celestial.starchartwall", "outfit.tb.celestial.moonlitcoat", "gold.flair.comet"],
+    "premium": ["flair.tb.celestial.crescentmoon", "outfit.tb.celestial.starryknit", "backdrop.tb.celestial.starchartwall", "outfit.tb.celestial.moonlitcoat", "gold.flair.comet", "outfit.evening", "gold.backdrop.nebula"],
+    "elite": ["flair.tb.celestial.crescentmoon", "outfit.tb.celestial.starryknit", "backdrop.tb.celestial.starchartwall", "outfit.tb.celestial.moonlitcoat", "gold.flair.comet", "outfit.evening", "outfit.tb.celestial.zodiaccoat", "gold.backdrop.nebula", "gold.backdrop.observatory"]
+   }},
+  {"id": "pirate", "title": "Pirate Hoard", "art": "box.theme.pirate", "colors": ["8A6A44", "1F3A3A"],
+   "tiers": {
+    "basic": ["outfit.tb.pirate.bandanaandvest", "flair.tb.pirate.brasscompass", "outfit.captain", "gold.backdrop.yachtdeck", "outfit.pirate"],
+    "premium": ["outfit.tb.pirate.bandanaandvest", "flair.tb.pirate.brasscompass", "outfit.captain", "gold.backdrop.yachtdeck", "outfit.pirate", "backdrop.tb.pirate.treasurecove", "backdrop.tb.pirate.ghostship"],
+    "elite": ["outfit.tb.pirate.bandanaandvest", "flair.tb.pirate.brasscompass", "outfit.captain", "gold.backdrop.yachtdeck", "outfit.pirate", "backdrop.tb.pirate.treasurecove", "flair.tb.pirate.cutlass", "backdrop.tb.pirate.ghostship", "flair.tb.pirate.jollyroger"]
+   }}
+ ]
+}

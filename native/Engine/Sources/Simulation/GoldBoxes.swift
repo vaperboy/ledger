@@ -17,6 +17,24 @@ public enum BoxKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case cardPremium
     case cardElite
     case eventBasic, eventPremium, eventElite
+    case autumnBasic, autumnPremium, autumnElite
+    case springBasic, springPremium, springElite
+    case forestBasic, forestPremium, forestElite
+    case oceanBasic, oceanPremium, oceanElite
+    case desertBasic, desertPremium, desertElite
+    case frostBasic, frostPremium, frostElite
+    case emberBasic, emberPremium, emberElite
+    case emeraldBasic, emeraldPremium, emeraldElite
+    case crimsonBasic, crimsonPremium, crimsonElite
+    case crystalBasic, crystalPremium, crystalElite
+    case steampunkBasic, steampunkPremium, steampunkElite
+    case neonBasic, neonPremium, neonElite
+    case ironboundBasic, ironboundPremium, ironboundElite
+    case jadeBasic, jadePremium, jadeElite
+    case gildedBasic, gildedPremium, gildedElite
+    case royalBasic, royalPremium, royalElite
+    case celestialBasic, celestialPremium, celestialElite
+    case pirateBasic, piratePremium, pirateElite
     public var id: String { rawValue }
     public var title: String { EventBoxes.box(self)?.fullTitle ?? BoxCatalog.entries[rawValue]?.title ?? rawValue }
     public var price: Int { BoxCatalog.entries[rawValue] == nil ? 0 : GoldPrices.box(rawValue) }
@@ -32,7 +50,32 @@ public enum BoxKind: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
     public var isEvent: Bool { eventTier != nil }
-    public static var standard: [BoxKind] { allCases.filter { !$0.isCardPack && !$0.isEvent } }
+    public var themed: ThemedBox? { ThemedBoxes.byID[rawValue] }
+    public var isThemed: Bool { themed != nil }
+    public static let fixedCases: [BoxKind] = [.free, .cabinet, .grand, .elite, .cardBasic, .cardPremium, .cardElite, .eventBasic, .eventPremium, .eventElite]
+    public static let themedCases: [BoxKind] = [
+        .autumnBasic, .autumnPremium, .autumnElite,
+        .springBasic, .springPremium, .springElite,
+        .forestBasic, .forestPremium, .forestElite,
+        .oceanBasic, .oceanPremium, .oceanElite,
+        .desertBasic, .desertPremium, .desertElite,
+        .frostBasic, .frostPremium, .frostElite,
+        .emberBasic, .emberPremium, .emberElite,
+        .emeraldBasic, .emeraldPremium, .emeraldElite,
+        .crimsonBasic, .crimsonPremium, .crimsonElite,
+        .crystalBasic, .crystalPremium, .crystalElite,
+        .steampunkBasic, .steampunkPremium, .steampunkElite,
+        .neonBasic, .neonPremium, .neonElite,
+        .ironboundBasic, .ironboundPremium, .ironboundElite,
+        .jadeBasic, .jadePremium, .jadeElite,
+        .gildedBasic, .gildedPremium, .gildedElite,
+        .royalBasic, .royalPremium, .royalElite,
+        .celestialBasic, .celestialPremium, .celestialElite,
+        .pirateBasic, .piratePremium, .pirateElite
+    ]
+    public static var allCases: [BoxKind] { ThemedBoxes.released ? fixedCases + themedCases : fixedCases }
+    public static var standard: [BoxKind] { allCases.filter { !$0.isCardPack && !$0.isEvent && !$0.isThemed } }
+    public static var themedBoxes: [BoxKind] { allCases.filter { $0.isThemed } }
     public static var cardPacks: [BoxKind] { allCases.filter { $0.isCardPack } }
     public static var events: [BoxKind] { EventTier.allCases.map { $0.kind } }
 
@@ -261,7 +304,9 @@ public enum BoxOdds {
             content = .money(m)
         case .cosmetic:
             let exclusive: Bool = kind.isEvent && row.rarity >= .epic
-            let pool: [GoldCosmetic] = exclusive ? EventBoxes.pool(kind, row.rarity, owned: ownedCosmetics) : GoldCosmetics.boxPool(row.rarity, owned: ownedCosmetics)
+            var pool: [GoldCosmetic] = exclusive ? EventBoxes.pool(kind, row.rarity, owned: ownedCosmetics)
+                : kind.isThemed ? ThemedBoxes.pool(kind, row.rarity, owned: ownedCosmetics) : GoldCosmetics.boxPool(row.rarity, owned: ownedCosmetics)
+            if pool.isEmpty && kind.isThemed { pool = GoldCosmetics.boxPool(row.rarity, owned: ownedCosmetics) }
             if pool.isEmpty { content = .artifact(artifact(row.rarity, itemRoll, serialRoll)) }
             else { content = .cosmetic(pool[min(pool.count - 1, Int(itemRoll * Double(pool.count)))].id) }
         case .artifact:
