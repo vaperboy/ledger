@@ -43,13 +43,4 @@ extension GameState {
         for key in [LineKey.meta, LineKey.leased, LineKey.leaseMonthly] { companies[i].raw[key] = nil }
     }
 
-    mutating func moveEquipmentLines(from sourceID: Int, to targetID: Int) {
-        guard let source = companyIndex(sourceID), let target = companyIndex(targetID) else { return }
-        for key in [LineKey.meta, LineKey.leased, LineKey.leaseMonthly] {
-            var merged = companies[target].raw[key]?.object ?? [:]
-            for (line, value) in companies[source].raw[key]?.object ?? [:] where merged[line] == nil { merged[line] = value }
-            companies[target].raw[key] = merged.isEmpty ? nil : .object(merged)
-            companies[source].raw[key] = nil
-        }
-    }
 }

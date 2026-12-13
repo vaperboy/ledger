@@ -299,7 +299,6 @@
     "Core/MarketPayments.swift",
     "Core/MarketplaceBridge.swift",
     "Features/Phone/MarketCards.swift",
-    "Features/Phone/ShopKit.swift",
     "Features/Phone/BrandKit.swift",
     "Core/Online/*Marketplace*",
     "Core/Online/PlayerMarket*",
@@ -412,9 +411,8 @@
     "FeatureToursCompany.swift"
    ]
   },
-  "Save slots, cloud backups": {
+  "Cloud backups, the one saved game": {
    "app": [
-    "Features/Phone/SaveSlotsView.swift",
     "Core/SaveWriter.swift",
     "Core/Online/WriteQueueStore.swift"
    ],

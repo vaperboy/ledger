@@ -106,11 +106,6 @@ final class PopupShotsTests: CompanyBatchTourCase {
             guard openPhoneApp("Settings") else { return false }
             popup("settings-page"); return true
         }
-        site("save-slots") {
-            guard tapContaining("Save slots") else { return false }
-            popup("save-slots")
-            return true
-        }
         site("store-plans") {
             guard goTab("Store"), exists("plan-plus", 4) else { return false }
             popup("store-plans"); return true

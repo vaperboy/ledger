@@ -26,8 +26,6 @@ public extension Luxury {
 
     static func abroadFee(_ fee: Double, _ s: GameState) -> Double { perks(s).jet && fee > 0 ? roundTo(fee * 0.85, step: 1000) : fee }
 
-    static func offerBonus(_ s: GameState) -> Double { perks(s).serious ? 1.02 : 1 }
-
     static func wineFactor(_ co: Company, _ s: GameState) -> Double {
         ["restaurant", "cafe", "hotel", "nightclub", "casino"].contains(co.type) && co.countryCode == s.homeCountryCode
             && record(s).contains(where: { $0["k"].string == "e1" && $0["co"].int == 0 }) ? 1.015 : 1

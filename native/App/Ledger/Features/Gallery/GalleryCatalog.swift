@@ -534,8 +534,6 @@ enum GalleryCatalog {
                              }),
             ]),
             GallerySection(id: "skins", title: "Skins", entries: [
-                GalleryEntry(id: "gallery-skins-shelf", title: "Skin shelf", note: "The Store shelf with the skins sold for gold.", changesGame: false,
-                             run: { s, ent in GalleryViewPresenter.present(NavigationStack { StoreShelfView() }, store: s, ent: ent) }),
                 skinReveal("gallery-skins-reveal-card", "Card skin reveal", "card.alpine"),
                 skinReveal("gallery-skins-reveal-bg", "Background reveal", "screen.aurorapeaks"),
             ]),
