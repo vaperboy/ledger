@@ -247,7 +247,7 @@ extension FeatureToursTests {
         return open()
     }
 
-    func testT13_ProductsNeedEquipmentAndStaff() {
+    private func productRequirementSteps() {
         step("products: the dashboard lists top sellers") {
             guard openCompany("Caf") else { return .skip("no company") }
             guard has("company-products-all", wait: 4) else { return .fail("no top sellers list on the business page") }
@@ -369,6 +369,7 @@ extension FeatureToursTests {
             _ = tapBack()
             return before.same(signature(), strictText: false) ? h : .fail("Back did not return to Sales: \(signature().text)")
         }
+        productRequirementSteps()
     }
 
     func testT14_CompanyPopups() {
