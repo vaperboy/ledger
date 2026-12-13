@@ -10,6 +10,8 @@ public enum GoodsFlow {
 
     public static let openMarketMarkup = 1.5
     public static let restockHeadroom = 1.7
+    public static let reserveWeeks = 1.0
+    public static let lowCashShare = 0.25
 
     public static func plan(_ co: Company) -> GoodsUse.Plan? {
         if let plan = GoodsUse.plan(co.type) { return plan }
@@ -131,7 +133,8 @@ public enum GoodsFlow {
     public static func coverWeeks(_ co: Company) -> Double { [1.15, 1.4, 1.8][StockHandling.level(co)] }
 
     public static func restockBudget(_ s: GameState, _ co: Company, data: GameData) -> Double {
-        let room = s.cash - ManagerModel.weekCost(s, co, data: data) * 3
+        let reserve = ManagerModel.weekCost(s, co, data: data) * reserveWeeks
+        let room = max(s.cash - reserve, min(s.cash, reserve) * lowCashShare)
         guard co.managerID != nil else { return max(0, room) }
         return max(0, min(room, ManagerModel.spendLimit(of: co, s, data: data)))
     }

@@ -259,4 +259,30 @@ final class EconomyCircleTests: XCTestCase {
             XCTAssertEqual(ExternalSupply.replacedDemand(s, co, demand: 400), 70)
         }
     }
+
+    func testALowCashShopStillRestocksSomeAndSells() throws {
+        var (e, id) = try start("cafe")
+        var week = 0.0
+        var budgets: [Double] = []
+        var stock = 0.0
+        e.update { s, d, _ in
+            let co = s.company(id)!
+            week = ManagerModel.weekCost(s, co, data: d)
+            for cash in [0.0, week * 0.5, week, week * 1.2, week * 2, week * 4] {
+                s.cash = cash
+                budgets.append(GoodsFlow.restockBudget(s, s.company(id)!, data: d))
+            }
+            s.cash = week * 0.8
+            let inventoryBefore = s.company(id)!.inventory
+            _ = s.takeMarketGoods(owner: s.playerOwner, good: self.good("flour"), quantity: 1_000_000, countryCode: co.countryCode, forBusiness: id)
+            GoodsRestock.run(&s, companyIndex: s.companyIndex(id)!, data: d)
+            stock = s.company(id)!.inventory - inventoryBefore
+        }
+        XCTAssertGreaterThan(stock, 0)
+        XCTAssertEqual(budgets[0], 0)
+        for k in 1..<budgets.count { XCTAssertGreaterThanOrEqual(budgets[k], budgets[k - 1]) }
+        XCTAssertGreaterThan(budgets[1], 0)
+        XCTAssertLessThan(budgets[2] - budgets[1], week * 0.5)
+        XCTAssertGreaterThan(budgets[3] - budgets[2], -1)
+    }
 }
