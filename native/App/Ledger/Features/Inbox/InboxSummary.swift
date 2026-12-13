@@ -84,7 +84,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     private static let people: [String] = ["customer", "review", "complaint", "queue"]
 
     private static let talkActions: Set<String> = ["staffx", "mgrraise", "mgrpoach"]
-    private static let groupLabels: [String: String] = ["staffx": "Pay requests", "mgrraise": "Pay requests", "mgrpoach": "Job offers for your manager", "ctv": "Special orders"]
+    private static let groupLabels: [String: String] = ["staffx": "Pay requests", "mgrraise": "Pay requests", "mgrpoach": "Job offers for your manager", "ctv": "Special orders", "pvo": "Private orders"]
     private static let joiners: [String] = [" at ", " from ", " for ", " in "]
 
     static func shortTitle(_ raw: String, company: String) -> String {
@@ -99,7 +99,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         if ["staffx", "mgrraise", "mgrpoach"].contains(m.actionID) || team.contains(where: { words.contains($0) }) { return .team }
         if ["prop", "mprop"].contains(m.actionID) || home.contains(where: { words.contains($0) }) { return .home }
         if market.contains(where: { words.contains($0) }) { return .chartUp }
-        if m.actionID == "ctv" || m.actionID == "acct" || people.contains(where: { words.contains($0) }) { return .person }
+        if m.actionID == "ctv" || m.actionID == "pvo" || m.actionID == "acct" || people.contains(where: { words.contains($0) }) { return .person }
         return .newspaper
     }
 

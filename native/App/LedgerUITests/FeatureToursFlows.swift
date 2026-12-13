@@ -125,11 +125,11 @@ extension FeatureToursTests {
         step("home: health after the days played") { health("Home after days", title: false) }
     }
 
-    private func inboxSegment(_ seg: String) -> Bool {
+    func inboxSegment(_ seg: String) -> Bool {
         tapWhere(wait: 3) { $0.type == .button && ($0.id == "segment-\(seg)" || $0.label == seg || $0.label.hasPrefix(seg + ",") || $0.label.hasPrefix(seg + " ")) }
     }
 
-    private func inboxWithDecision() -> Int? {
+    func inboxWithDecision() -> Int? {
         guard openPhoneApp("Inbox"), let n = waitingNumber(), n > 0 else { return nil }
         return n
     }

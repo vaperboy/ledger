@@ -149,7 +149,16 @@ enum TourWorld {
             let handled: Int = s.addMessage(from: company.name, title: "A late delivery was sorted out",
                                             body: "The supplier delivered two days late. Stock was moved between shelves, so no sale was lost.",
                                             companyID: company.id, status: "done", handledBy: handler, route: .inbox)
-            for id in [due, handled] {
+            let order: Int = s.addMessage(kind: "ask", from: "Mia Haugen", title: "Mia Haugen asks about wedding cake order",
+                                          body: "Mia Haugen, a couple, wants 12 in week \(s.week + 4), about 4,800. You need room that week.",
+                                          companyID: company.id, tone: "n", status: "open",
+                                          options: [.option("Accept", "Take the order at your price."),
+                                                    .option("Ask for more", "Ask 15% more, about 5,520. They may walk away."),
+                                                    .option("Decline")],
+                                          action: PrivateDeals.action,
+                                          data: .object(["who": "Mia Haugen", "u": 12, "when": .number(Double(s.week + 4)), "way": "Wedding cake order"]),
+                                          expiresWeek: s.week + 2, route: .decision)
+            for id in [due, handled, order] {
                 if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
             }
         } }
