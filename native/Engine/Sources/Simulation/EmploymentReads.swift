@@ -60,7 +60,6 @@ public extension GameEngine {
 
     @discardableResult mutating func groupRaise(personID: Int, percent: Double) -> Bool { var r = false; update { s, d, _ in r = GroupPeople.raise(&s, personID: personID, percent: percent, data: d) }; return r }
     @discardableResult mutating func groupPromote(personID: Int) -> Bool { var r = false; update { s, d, _ in r = GroupPeople.promote(&s, personID: personID, data: d) }; return r }
-    @discardableResult mutating func groupSetLevel(personID: Int, level: Int) -> Bool { var r = false; update { s, _, _ in r = GroupPeople.setLevel(&s, personID: personID, level: level) }; return r }
     @discardableResult mutating func groupTrain(personID: Int) -> Bool { var r = false; update { s, d, _ in r = GroupPeople.train(&s, personID: personID, data: d) }; return r }
     @discardableResult mutating func groupSetExpense(personID: Int, item: String, on: Bool) -> Bool { var r = false; update { s, _, _ in r = GroupPeople.setExpense(&s, personID: personID, item: item, on: on) }; return r }
     @discardableResult mutating func groupSetPercent(personID: Int, percent: Double) -> Bool { var r = false; update { s, _, _ in r = GroupPeople.setPercent(&s, personID: personID, percent: percent) }; return r }
