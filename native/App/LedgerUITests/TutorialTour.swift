@@ -65,13 +65,14 @@ final class TutorialTour: LoopTourCase {
         return press(button, "back-button")
     }
 
-    private func playTheDay() -> Bool {
+    private func playTheDay(stopAtResult: Bool = false) -> Bool {
         if element("home-decision-option-0").exists, !answerDecision("tutorial day") { return false }
         let nextDay: XCUIElement = app.buttons["next-day"]
         guard waitFor("next day: the button is ready", within: Self.patience, { nextDay.exists && nextDay.isEnabled }) != nil else { return false }
         nextDay.tap()
         let card: XCUIElement = element("day-result")
         waitFor("next day: the result shows", within: LoopBudget.result) { card.exists }
+        if stopAtResult { return card.exists }
         return waitFor("next day: the result closes", within: LoopBudget.resultGone) {
             if element("day-event-skip").exists { app.buttons["day-event-skip"].tap() }
             return !card.exists
@@ -101,7 +102,7 @@ final class TutorialTour: LoopTourCase {
 
         _ = waitFor("after equipment: a tip shows", within: Self.patience, report: false) { !bubble().isEmpty }
         if bubble().localizedCaseInsensitiveContains("go home") { guard back() else { return } }
-        guard guide("next-day", says: "next day"), playTheDay() else { return }
+        guard guide("next-day", says: "next day"), playTheDay(stopAtResult: true) else { return }
 
         guard guide("result", says: "your day"), covered("result", element("day-result")), press("coach-next") else { return }
         let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil

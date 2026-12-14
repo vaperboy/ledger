@@ -146,6 +146,13 @@ enum CoachTours {
 }
 
 extension GameStore {
+    var onCompanyPage: Bool {
+        switch path(for: tab).last {
+        case .company?, .companyAt?, .companyPart?: return true
+        default: return false
+        }
+    }
+
     func showsCompanyPage(_ id: Int) -> Bool {
         switch path(for: tab).last {
         case .company(let c)?, .companyAt(let c, _)?, .companyPart(let c, _, _)?: return c == id

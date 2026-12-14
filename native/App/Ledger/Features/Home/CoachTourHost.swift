@@ -35,6 +35,8 @@ private struct CoachTourLayer: View {
     @State private var idleKey: String = ""
     @State private var markIndex: Int = 0
 
+    private static let companyPageStops: Set<CoachStop> = [.companyTabs, .manageEquipment, .teamHire, .firstItemRow]
+
     private var blocked: Bool {
         host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing || FoundingCenter.shared.isActive
     }
@@ -54,6 +56,7 @@ private struct CoachTourLayer: View {
 
     private func onScreen(_ m: CoachMark, _ geo: GeometryProxy) -> CGRect? {
         guard let a = m.anchor(in: anchors) else { return nil }
+        if Self.companyPageStops.contains(m.stop), !store.onCompanyPage { return nil }
         let full: CGRect = geo[a]
         let r: CGRect = full.intersection(CGRect(origin: .zero, size: geo.size))
         guard !r.isNull, r.width > 8, r.height > 8 else { return nil }
