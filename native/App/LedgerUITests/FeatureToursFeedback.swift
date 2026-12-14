@@ -88,7 +88,9 @@ extension FeatureToursTests {
             guard tapID("admin-feedback-row-mock-feedback-1", wait: 3) else { return .fail("could not open the item") }
             guard has("feedback-detail-text", wait: 5) else { return .fail("no text on the detail screen: \(signature().text)") }
             guard has("feedback-detail-shot", wait: 8) else { return .fail("no screenshot on the detail screen") }
-            guard onScreenText("Ines Duarte"), onScreenText("1.0 (52)") else { return .fail("player or build missing") }
+            guard bringIn({ $0.label.contains("Ines Duarte") }, wait: 3, search: true) != nil else { return .fail("player missing") }
+            guard bringIn({ $0.label.contains("1.0 (52)") || $0.value.contains("1.0 (52)") }, wait: 3, search: true) != nil else { return .fail("build missing") }
+            attachSettledScreen("feedback detail player and build")
             return has("tester-reward-button", wait: 3) || bringIn({ $0.id == "tester-reward-button" }, wait: 2, search: true) != nil ? .pass() : .fail("no Reward game tester button")
         }
         step("admin (stand-in server): Reward game tester asks first, then confirms once") {
