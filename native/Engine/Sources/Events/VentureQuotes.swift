@@ -116,7 +116,7 @@ public extension GroupDeals {
             switch self {
             case .noGroup: return "That group is not available."
             case .badFraction: return "Choose a share between 1% and 100%."
-            case .badMultiplier: return "Bid between 0.5 and 3 times fair value."
+            case .badMultiplier: return "Bid between 1 and 3 times fair value."
             case .notWorthAnything: return "The group is not worth anything right now."
             case .alreadyHold(let p): return "You already own \(Int(saturating: (p * 100).rounded()))% of this group."
             case .outbid: return "Another bidder won the stake."
@@ -136,7 +136,8 @@ public extension GroupDeals {
         public var refusal: StakeFailure?
     }
 
-    static func stakeQuote(_ s: GameState, groupID: String, fraction: Double, multiplier: Double, chance: Double) -> StakeQuote {
+    static func stakeQuote(_ s: GameState, groupID: String, fraction: Double, multiplier: Double, chance _: Double) -> StakeQuote {
+        let chance = winChance(multiplier: multiplier)
         let avail = Payments.liquid(s)
         guard let g = GroupStakes.group(s, id: groupID) else {
             return StakeQuote(groupID: groupID, name: "", groupValue: 0, fraction: fraction, multiplier: multiplier, chance: chance, price: 0, available: avail, canAfford: false, refusal: .noGroup)
@@ -144,8 +145,15 @@ public extension GroupDeals {
         let v = GroupStakes.value(of: g, s)
         let price = stakePrice(value: v, fraction: fraction, multiplier: multiplier)
         let held = (s.rest["st27"]?.array ?? []).filter { $0["g"].string == groupID }.reduce(0) { $0 + $1["pct"].double }
-        let refusal: StakeFailure? = !(fraction >= 0.01 && fraction <= 1) ? .badFraction : !(multiplier >= 0.5 && multiplier <= 3) ? .badMultiplier : v <= 0 ? .notWorthAnything : held + fraction > 1.0001 ? .alreadyHold(held) : nil
+        let refusal: StakeFailure? = !(fraction >= 0.01 && fraction <= 1) ? .badFraction : held + fraction > 1.0001 ? .alreadyHold(held) : !(multiplier >= stakeLowestMultiplier && multiplier <= stakeHighestMultiplier) ? .badMultiplier : v <= 0 ? .notWorthAnything : nil
         return StakeQuote(groupID: groupID, name: g["name"].string, groupValue: v, fraction: fraction, multiplier: multiplier, chance: chance, price: price, available: avail, canAfford: avail >= price, refusal: refusal)
+    }
+
+    static let stakeLowestMultiplier = 1.0, stakeHighestMultiplier = 3.0
+    static let stakeChanceAtFair = 0.425, stakeChancePerMultiple = 1.25
+
+    static func winChance(multiplier: Double) -> Double {
+        multiplier.isFinite ? min(1, max(0, stakeChanceAtFair + (multiplier - stakeLowestMultiplier) * stakeChancePerMultiple)) : 0
     }
 
     static func stakePrice(value v: Double, fraction: Double, multiplier: Double) -> Double { (v * fraction * multiplier / 1000).rounded() * 1000 }

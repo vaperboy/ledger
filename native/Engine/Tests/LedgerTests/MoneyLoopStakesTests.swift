@@ -101,4 +101,31 @@ final class MoneyLoopStakesTests: XCTestCase {
         XCTAssertNotEqual(r, .ok, "a commitment of a negative amount was accepted")
         MoneyLoop.noGain("negative fund commitment", from: a, to: MoneyLoop.book(e))
     }
+
+    func testGroupStakeBelowFairValueIsRefusedWhateverTheCallerChance() throws {
+        for multiplier in [0.5, 0.99, Double.nan, -Double.infinity] {
+            var e = try withGroup()
+            let a = MoneyLoop.book(e)
+            XCTAssertEqual(e.buyGroupStake(groupID: "g1", fraction: 0.1, multiplier: multiplier, chance: 1), .failure(.badMultiplier), "multiplier \(multiplier)")
+            XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+        }
+    }
+
+    func testGroupStakeChanceComesFromTheMultiplierNotTheCaller() throws {
+        let e = try withGroup()
+        let low = e.groupStakeQuote(groupID: "g1", fraction: 0.1, multiplier: 1, chance: 1)
+        XCTAssertLessThan(low.chance, 1)
+        let high = e.groupStakeQuote(groupID: "g1", fraction: 0.1, multiplier: 1.5, chance: 0)
+        XCTAssertEqual(high.chance, 1)
+    }
+
+    func testGroupStakeDirectBuyIgnoresTheCallerChanceAndMultiplierFloor() throws {
+        var e = try withGroup()
+        let a = MoneyLoop.book(e)
+        e.update { s, _, c in
+            XCTAssertEqual(GroupDeals.buyStake(&s, groupID: "g1", fraction: 0.1, multiplier: 0.5, chance: 1, context: c), .outbid)
+            XCTAssertEqual(GroupDeals.buyStake(&s, groupID: "g1", fraction: .nan, multiplier: 1.5, chance: 1, context: c), .outbid)
+        }
+        XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+    }
 }
