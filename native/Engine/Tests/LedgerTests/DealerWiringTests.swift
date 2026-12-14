@@ -61,7 +61,7 @@ final class DealerWiringTests: XCTestCase {
         ready(&e, id)
         let offers = e.carDealerOffers(companyID: id)
         for k in 0..<4 { let o = offers[(k * 7) % offers.count]; _ = e.carDealerOrder(companyID: id, brandID: o.brandID, modelID: o.modelID) }
-        days(&e, 7 * 30)
+        e.playDaysAttended(7 * 30)
         let t = try XCTUnwrap(e.dealerAddonTotals(companyID: id))
         XCTAssertGreaterThan(t.warrantiesSold + t.financedSales + t.policies + t.financeDeclined, 0, "add-ons were offered on the sales")
         balanced(e, "new car add-ons")
