@@ -344,6 +344,19 @@ final class GoldBoxesTests: XCTestCase {
         }
     }
 
+    func testEliteBoxesStillGiveItemsAtTheStatedRate() {
+        let rows: [BoxRow] = BoxOdds.rows(.elite)
+        let total: Double = Double(rows.reduce(0) { (sum: Int, r: BoxRow) -> Int in sum + r.weight })
+        let items: Double = Double(rows.filter { (r: BoxRow) -> Bool in
+            switch r.prize {
+            case .cosmetic, .artifact: return true
+            default: return false
+            }
+        }.reduce(0) { (sum: Int, r: BoxRow) -> Int in sum + r.weight })
+        XCTAssertEqual(items / total, 0.91, accuracy: 0.0001)
+        XCTAssertEqual(BoxOdds.moneyPercent(.elite), 2.0, accuracy: 0.0001)
+    }
+
     func testTheStoreSellsNoSaveSlot() {
         XCTAssertFalse(GoldCosmetics.everything.contains { $0.id.hasPrefix("gold.slot") || $0.item.title.lowercased().contains("save slot") })
         XCTAssertNil(GoldPrices.item("gold.slot.1"))
