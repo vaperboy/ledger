@@ -106,4 +106,26 @@ final class MoneyLoopPropertyTests: XCTestCase {
         XCTAssertGreaterThan(cycles, 0)
         MoneyLoop.noGain("\(cycles) buy and sell-to-tenant cycles of one listing in one week", from: a, to: MoneyLoop.book(e))
     }
+
+    func testABoughtListingDoesNotComeBackInTheSameWindow() throws {
+        let (base, id) = try landlord("comrent")
+        var e = base
+        let before = e.propertyListings(companyID: id)
+        XCTAssertEqual(e.buyProperty(companyID: id, listingIndex: 3, loanToValue: 0), .ok)
+        let after = e.propertyListings(companyID: id)
+        XCTAssertEqual(after.count, before.count - 1)
+        XCTAssertFalse(after.contains { $0.index == 3 })
+        XCTAssertEqual(e.buyProperty(companyID: id, listingIndex: 3, loanToValue: 0), .unknown)
+    }
+
+    func testTenantOfferPaysThePremiumOnlyAfterTheHoldingPeriod() throws {
+        let (base, id) = try landlord("comrent")
+        var e = base
+        XCTAssertEqual(e.buyProperty(companyID: id, listingIndex: 3, loanToValue: 0), .ok)
+        let row = try XCTUnwrap(e.propertyPortfolio(companyID: id)?.rows.last)
+        for offer in e.tenantOffers(companyID: id, propertyID: row.id) { XCTAssertLessThanOrEqual(offer.buyMultiple, 1) }
+        for _ in 0..<(7 * (RentalModel.tenantHoldWeeks + 1)) { e.nextDay() }
+        let later = e.tenantOffers(companyID: id, propertyID: row.id)
+        XCTAssertTrue(later.contains { $0.buyMultiple > 1 }, "no premium offer after the holding period")
+    }
 }

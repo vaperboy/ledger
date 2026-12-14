@@ -123,8 +123,9 @@ public extension GameEngine {
         update { s, data, _ in
             guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return }
             let ls = RentalModel.listings(co, bd, World(state: s, data: data))
-            guard ls.indices.contains(listingIndex) else { return }
-            r = RentalModel.buy(&s, companyID: companyID, listing: ls[listingIndex], loanToValue: loanToValue, data: data)
+            guard let listing = ls.first(where: { $0.index == listingIndex }) else { return }
+            r = RentalModel.buy(&s, companyID: companyID, listing: listing, loanToValue: loanToValue, data: data)
+            if r == .ok { RentalModel.markBought(&s, companyID: companyID, listing: listing) }
         }
         return r
     }

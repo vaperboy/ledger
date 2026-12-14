@@ -57,6 +57,11 @@ public struct TenantOffer: Identifiable, Equatable, Sendable {
 }
 
 public enum RentalModel {
+    static let tenantHoldWeeks = 26
+    static let saleProceedsRate = 0.975
+    static let listingSlots = 8
+
+    static func boughtListingKey(week: Int, index: Int) -> Int { (week >> 2) * listingSlots + index }
     public enum BuyResult: Equatable { case ok, notEnoughCash, loanDeclined, unknown }
 
     static func kind(_ bd: Trade) -> String { bd.traitText["kind"] ?? "res" }
@@ -80,6 +85,7 @@ public enum RentalModel {
             default: label = "\(Int(units)) " + r.pick(["parking spaces", "storage units", "spaces in a car park"])
             }
             let cond = r.range(0.55, 0.95)
+            if co.value("bl").array.contains(where: { $0.int == boughtListingKey(week: w.week, index: i) }) { continue }
             out.append(PropertyListing(index: i, name: label + ", " + city.name, units: units, pricePerUnit: per, price: per * units,
                                        rentPerUnit: rentU, condition: cond, grossYield: rentU * 52 / per))
         }
@@ -88,6 +94,12 @@ public enum RentalModel {
 
     static func homeCurrency(_ w: World) -> Currency {
         Currency(country: w.countries.resolve(w.state.homeCountryCode, orHome: w.state.homeCountryCode), rates: w.rates)
+    }
+
+    public static func markBought(_ s: inout GameState, companyID: Int, listing L: PropertyListing) {
+        guard let i = s.companyIndex(companyID) else { return }
+        let key = boughtListingKey(week: s.week, index: L.index)
+        s.companies[i].set("bl", .array(s.companies[i].value("bl").array.filter { $0.int >> 3 == key >> 3 } + [.number(Double(key))]))
     }
 
     @discardableResult
@@ -140,7 +152,7 @@ public enum RentalModel {
         guard s.companyIndex(companyID) != nil, let k = list.firstIndex(where: { $0.id == propertyID }) else { return 0 }
         let p = list.remove(at: k)
         s.setProperties(list, ofBusiness: companyID)
-        let net = jsRound(p.value * 0.975)
+        let net = jsRound(p.value * saleProceedsRate)
         settle(&s, companyID: companyID, property: p, net: net, label: "Property sold", gainBase: p.value)
         return net
     }
@@ -192,9 +204,13 @@ public enum RentalModel {
             let m2 = min(free, jsRound(bd.premisesM2 * r.range(0.7, 1.4) / 10) * 10)
             out.append(TenantOffer(index: i, name: surname + " " + (bd.name.split(separator: " ").first.map(String.init) ?? bd.name),
                                    squareMetres: m2 == 0 ? 20 : m2, weeklyRentPerM2: p.rentPerUnit * r.range(1.0, 1.12),
-                                   years: r.int(3, 8), buyMultiple: r.range(1.02, 1.12)))
+                                   years: r.int(3, 8), buyMultiple: premium(r.range(1.02, 1.12), property: p, week: w.week)))
         }
         return out
+    }
+
+    static func premium(_ offered: Double, property p: Property, week: Int) -> Double {
+        week - p.boughtWeek >= tenantHoldWeeks ? offered : saleProceedsRate
     }
 
     @discardableResult
