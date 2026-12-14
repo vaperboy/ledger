@@ -15,7 +15,7 @@ extension FeatureToursTests {
             guard opened else { return .skip("company not opened") }
             guard tapID("manage-suppliers", wait: 3, search: true) else { return .fail("no Suppliers card on Manage") }
             pause(1)
-            guard has("suppliers-pick-cheapest", wait: 3) || find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil else { return .fail("the Suppliers page did not open") }
+            guard has("empty-supply", wait: 3) || find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil else { return .fail("the Suppliers page did not open") }
             return health("suppliers page")
         }
         step("suppliers: Choose supplier opens the list") {

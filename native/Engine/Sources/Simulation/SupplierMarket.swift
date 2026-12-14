@@ -35,7 +35,7 @@ extension GameState {
         let w = World(state: self, data: data)
         let weeklyUnits = GoodsFlow.weeklyUnits(co, bd, w)
         let cover = GoodsFlow.coverWeeks(co)
-        return weeklyUnits.map { SupplierNeed(good: $0.good, weekly: $0.quantity, target: $0.quantity * cover) }.sorted { $0.good.rawValue < $1.good.rawValue }
+        return weeklyUnits.filter { $0.good != OverheadShape.powerGood }.map { SupplierNeed(good: $0.good, weekly: $0.quantity, target: $0.quantity * cover) }.sorted { $0.good.rawValue < $1.good.rawValue }
     }
 
     func supplierOfferListings(good: GoodID, countryCode: String, world: MarketWorld) -> [Listing] {

@@ -117,6 +117,29 @@ final class EconomyCircleTests: XCTestCase {
         XCTAssertEqual(used.open, unit * 10 * 1.5, accuracy: 0.01)
     }
 
+    func testPowerIsBoughtAtTheMarketPriceWithNoSurcharge() throws {
+        var (e, id) = try start("barber")
+        var unit = 0.0
+        var factor = 1.0
+        var used = GoodsFlow.Used()
+        e.update { s, d, _ in
+            let w = World(state: s, data: d)
+            let i = s.companyIndex(id)!
+            unit = GoodsUse.unitPrice(OverheadShape.powerGood, s.companies[i], w)
+            factor = EnergyMarket.costFactor(s)
+            used = GoodsFlow.consumeLine(&s, companyIndex: i, good: OverheadShape.powerGood, valueAtReference: unit * 10, priceFactor: factor, w)
+        }
+        XCTAssertEqual(used.stock, 0, accuracy: 0.0001)
+        XCTAssertEqual(used.open, unit * 10 * factor, accuracy: 0.01)
+    }
+
+    func testPowerIsNotASupplierGood() throws {
+        let (e, id) = try start("cons")
+        let goods = Set(e.supplierGoods(companyID: id).map(\.good.rawValue))
+        XCTAssertFalse(goods.contains("power"))
+        XCTAssertTrue(goods.contains("legal"))
+    }
+
     func testStockCoversNeedBeforeTheOpenMarket() throws {
         var (e, id) = try start("barber")
         var unit = 0.0
