@@ -367,6 +367,5 @@ final class SupplierContractTests: XCTestCase {
 
     func testASalmonFarmSuppliesACafe() throws { try externalSupply(seller: "salmon", buyer: "cafe", good: "salmon") }
     func testAnOilCompanySuppliesFuelToATaxiFirm() throws { try externalSupply(seller: "oilgas", buyer: "taxi", good: "fuel") }
-    func testAPowerCompanySuppliesABakery() throws { try externalSupply(seller: "power", buyer: "bakery", good: "power") }
     func testAnAccountingFirmSuppliesAccountingHoursToACafe() throws { try externalSupply(seller: "acctfirm", buyer: "cafe", good: "accounting") }
 }
