@@ -47,7 +47,7 @@ def worst(path, dim):
     return min(contrast(float(luminance(rgb(SOFT))), float(y)), contrast(float(luminance(rgb(FAINT))), float(y)))
 
 
-BUTTON_TEXT = {"ink": 0xF3F0E9, "brass": 0xD6B889, "loss": 0xF28D7C, "info": 0x8DB7F0}
+BUTTON_TEXT = {"white": 0xFFFFFF}
 GLASS_TABLE = ROOT / "Design" / "Surfaces" / "MBGlassTintTable.swift"
 GLASS_KIT = ROOT / "Design" / "Surfaces" / "MBButtonGlass.swift"
 AREAS = ROOT / "Design" / "Tokens" / "MBArea.swift"

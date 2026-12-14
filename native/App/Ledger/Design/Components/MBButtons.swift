@@ -216,11 +216,14 @@ private struct OutlineBody: View {
 
     private var outline: some View {
         let pressed = configuration.isPressed
-        let color = isEnabled ? (textColor ?? kind.text) : MB.inkFaint
+        let wallpaperLabel = !paper && isEnabled
+        let color = wallpaperLabel ? Color.white : (isEnabled ? (textColor ?? kind.text) : MB.inkFaint)
         return ZStack {
             configuration.label
                 .mbText(size.role, color: color)
-                .shadow(color: paper ? .clear : MB.shadowInk.opacity(0.45), radius: 1.5, y: 0.5)
+                .fontWeight(wallpaperLabel ? .bold : nil)
+                .shadow(color: wallpaperLabel ? MB.shadowInk.opacity(0.55) : .clear, radius: 3, y: 1)
+                .shadow(color: wallpaperLabel ? MB.shadowInk.opacity(0.35) : .clear, radius: 1, y: 0.5)
                 .lineLimit(1)
                 .opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
@@ -359,7 +362,8 @@ struct MBRoundButton: View {
                 } else {
                     MBButtonGlassSurface(shape: Circle(), tint: MBGlassTint.color(for: wallpaper?.id))
                 }
-                MBIconView(icon, size: size >= 40 ? MB.Icon.m : MB.Icon.s, color: lit ? MB.brass : MB.ink)
+                MBIconView(icon, size: size >= 40 ? MB.Icon.m : MB.Icon.s, color: lit ? MB.brass : Color.white)
+                    .shadow(color: lit ? .clear : MB.shadowInk.opacity(0.5), radius: 2, y: 0.5)
             }
             .frame(width: size, height: size)
         }
