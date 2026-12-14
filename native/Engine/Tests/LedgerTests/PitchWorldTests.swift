@@ -299,6 +299,7 @@ final class PitchWorldTests: XCTestCase {
         XCTAssertEqual(page.goal, goal, accuracy: 0.01)
         XCTAssertEqual(page.progress, 0.4, accuracy: 0.001)
         XCTAssertEqual(page.backers.map(\.isYou), [false, true])
+        XCTAssertEqual(page.backers.first?.name, "State fund")
         XCTAssertEqual(page.backers.map(\.percent).reduce(0, +), 100, accuracy: 0.01)
         XCTAssertTrue(page.youAreFounder)
         XCTAssertFalse(page.canConvert)

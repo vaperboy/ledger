@@ -6,6 +6,7 @@ import ComputerPlayers
 public enum ComputerLandlords {
     static let idMarker = 1 << 52
     static let slotBits = 20
+    public static let stateFundName = "State fund"
 
     public static func owners(countryCode: String, seed: Int) -> [OwnerRef] {
         ComputerPlayerSeeder.profiles(countryCodes: [countryCode], seed: seed).map(\.owner)

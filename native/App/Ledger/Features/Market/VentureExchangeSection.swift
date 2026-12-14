@@ -30,7 +30,7 @@ struct VentureExchangeSection: View {
                 }
                 if !s.pitches.isEmpty { pitchList(s) }
                 if s.rows.isEmpty {
-                    Text("No ventures yet. Pitch one, or back a pitch from another player.").mbText(.caption, color: MB.inkSoft)
+                    Text("No ventures yet. Pitch one, or back a pitch.").mbText(.caption, color: MB.inkSoft)
                 } else {
                     VStack(spacing: 0) {
                         ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: VentureRow)) in
