@@ -16,6 +16,13 @@ final class PerfHitchTests: XCTestCase {
         app.open(URL(string: "ledger://test/open?route=" + route)!)
     }
 
+    private func mark() {
+        for _ in 0..<2 {
+            app.open(URL(string: "ledger://test/frames")!)
+            usleep(300_000)
+        }
+    }
+
     private func closePopups() {
         for id in ["popup-close", "report-continue", "alert-continue", "outcome-ok", "moment-continue"] {
             let b = app.buttons[id]
@@ -41,13 +48,13 @@ final class PerfHitchTests: XCTestCase {
             open("home")
             usleep(800_000)
             closePopups()
-            app.open(URL(string: "ledger://test/frames")!)
+            mark()
             open(route)
             usleep(1_200_000)
             for _ in 0..<scrolls { app.swipeUp(velocity: .fast) }
             for _ in 0..<scrolls { app.swipeDown(velocity: .fast) }
             usleep(400_000)
-            app.open(URL(string: "ledger://test/frames")!)
+            mark()
             let summary = app.descendants(matching: .any)["frame-summary"]
             _ = summary.waitForExistence(timeout: 5)
             print("FRAMEMETRIC \(route) round=\(round) \(summary.label)")

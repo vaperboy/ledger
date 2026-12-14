@@ -15,7 +15,12 @@ final class HitchRecorder: NSObject {
 
     private var marks = 0
 
+    private var markedAt: CFTimeInterval = 0
+
     func mark() {
+        let now = CACurrentMediaTime()
+        guard now - markedAt > 1.2 else { return }
+        markedAt = now
         marks += 1
         if link != nil {
             let span = max(0.001, CACurrentMediaTime() - started)
