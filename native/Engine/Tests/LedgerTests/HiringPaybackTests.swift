@@ -65,7 +65,7 @@ final class HiringPaybackTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(gains.filter { $0 > 0 }.count, gains.count - 1, "\(trade): hiring lost money in a shop turning customers away: " + lines.joined(separator: "; "))
             XCTAssertGreaterThan(gains.sorted()[gains.count / 2], 0, "\(trade): " + lines.joined(separator: "; "))
             XCTAssertGreaterThanOrEqual(paybacks.count, gains.count - 1, "\(trade): " + lines.joined(separator: "; "))
-            XCTAssertTrue(paybackWeeks.contains(paybacks.sorted()[paybacks.count / 2]), "\(trade): a hire pays back in \(paybackWeeks.lowerBound) to \(paybackWeeks.upperBound) weeks: " + lines.joined(separator: "; "))
+            XCTAssertTrue(paybacks.sorted().dropFirst(paybacks.count / 2).first.map { paybackWeeks.contains($0) } ?? false, "\(trade): a hire pays back in \(paybackWeeks.lowerBound) to \(paybackWeeks.upperBound) weeks: " + lines.joined(separator: "; "))
         }
     }
 }
