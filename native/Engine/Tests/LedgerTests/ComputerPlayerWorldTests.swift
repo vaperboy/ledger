@@ -43,6 +43,37 @@ final class ComputerPlayerWorldTests: XCTestCase {
         }
     }
 
+    func testTheFillerSellerHasAShownNameAndIsNotMadeUpAsAPerson() throws {
+        var e = try MarketTestSupport.engine()
+        let cement = MarketTestSupport.cement
+        e.update { s, d, _ in
+            var world = s.marketWorld
+            world.market.listings.removeAll { $0.kind == .goods && $0.good == cement && $0.countryCode == "NO" }
+            s.marketWorld = world
+            s.fillMissingOffers(world: &world, catalog: MarketCatalog(state: s, data: d))
+            s.marketWorld = world
+        }
+        let offer = try XCTUnwrap(e.firstListing(of: cement, country: "NO"))
+        XCTAssertEqual(offer.seller, MarketFiller.owner)
+        let row = try XCTUnwrap(e.marketListings(kind: .goods, countryCode: "NO").first { $0.id == offer.id })
+        XCTAssertEqual(row.sellerName, "Open market")
+    }
+
+    func testEveryComputerSellerInTheMarketIsOnTheBoardWithTheSameName() throws {
+        let e = try MarketTestSupport.engine()
+        let rows = e.computerLeaderboardRows()
+        XCTAssertEqual(rows.count, 46)
+        XCTAssertFalse(rows.contains { $0.playerID == "cp-market" })
+        XCTAssertTrue(rows.allSatisfy { !$0.name.isEmpty && $0.netWorth > 0 })
+        let names = Set(rows.map(\.name))
+        for kind in [ListingKind.goods, .equipmentOrVehicle] {
+            for listing in e.marketListings(kind: kind) where !listing.isMine && listing.sellerName != "Open market" {
+                XCTAssertTrue(names.contains(listing.sellerName), listing.sellerName)
+            }
+        }
+        XCTAssertEqual(e.computerLeaderboardRows(countryCode: "NO").map(\.playerID), ["cp-NO-1", "cp-NO-2"])
+    }
+
     func testTheFillerOffersWhatEveryoneElseHasSoldOut() throws {
         var e = try MarketTestSupport.engine()
         let cement = MarketTestSupport.cement

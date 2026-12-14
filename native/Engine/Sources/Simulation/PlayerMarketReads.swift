@@ -81,6 +81,20 @@ public extension GameEngine {
         if case .player(let id) = record.owner, id.hasPrefix("cp-") { return id }
         return nil
     }).count }
+
+    func computerLeaderboardRows(countryCode: String? = nil) -> [LeaderboardSubmission] {
+        let world = state.marketWorld
+        return world.computerCash.keys.sorted().compactMap { id -> LeaderboardSubmission? in
+            let owner = OwnerRef.player(id)
+            guard ComputerLandlords.isComputerPlayer(owner), owner != MarketFiller.owner else { return nil }
+            if let countryCode, id.split(separator: "-").dropFirst().first.map(String.init) != countryCode { return nil }
+            let assets = state.holdings.assetValue(of: owner) { record in
+                record.ref.kind == .stockLot ? record.detail[MarketStockDetail.value]?.double ?? 0 : state.marketAssetValue(record.ref)
+            }
+            return LeaderboardSubmission(playerID: id, name: ComputerLandlords.displayName(owner, countries: data.countries), week: state.week,
+                                         netWorth: CentRounding.cents((world.computerCash[id] ?? 0) + assets), tradingResult: 0)
+        }
+    }
 }
 
 extension GameState {
@@ -118,6 +132,7 @@ extension GameState {
 
     func marketSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
         if owner == playerOwner { return player.name }
+        if owner == MarketFiller.owner { return "Open market" }
         return ComputerLandlords.displayName(owner, countries: catalog.data.countries)
     }
 }

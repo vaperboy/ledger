@@ -44,9 +44,11 @@ struct RankBoardSummary: Equatable {
 enum RankLooks {
     static func missing(rows: [RankRowLine], known: [String: PlayerProfile]) -> [String] {
         var seen: Set<String> = []
-        return rows.filter { (l: RankRowLine) -> Bool in !l.isYou }.map { (l: RankRowLine) -> String in l.id }
+        return rows.filter { (l: RankRowLine) -> Bool in !l.isYou && !isComputer(l.id) }.map { (l: RankRowLine) -> String in l.id }
             .filter { (id: String) -> Bool in known[id] == nil && seen.insert(id).inserted }
     }
+
+    static func isComputer(_ id: String) -> Bool { id.hasPrefix("cp-") }
 }
 
 struct RankOpened: Identifiable, Hashable {
@@ -199,7 +201,7 @@ struct RankingsBoards: View {
     }
 
     @ViewBuilder private func linked(_ l: RankRowLine, @ViewBuilder _ cell: () -> some View) -> some View {
-        if l.isYou {
+        if l.isYou || RankLooks.isComputer(l.id) {
             cell()
         } else {
             let target: RankOpened = RankOpened(id: l.id, name: l.name)
@@ -357,7 +359,8 @@ struct RankingsBoards: View {
         let wanted: LeaderboardScope = scope
         let real: [LeaderboardSubmission] = await Self.service.submissions(scope: wanted).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
         guard wanted == scope else { return }
-        others = real
+        let computers: [LeaderboardSubmission] = wanted == .global ? e.computerLeaderboardRows() : wanted == .country ? e.computerLeaderboardRows(countryCode: e.state.homeCountryCode) : []
+        others = real + computers
         realCount = real.count
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })
         loaded = true
