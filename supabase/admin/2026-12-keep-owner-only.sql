@@ -44,14 +44,21 @@ begin
   raise notice 'rows removed ahead of the accounts: %', total;
 end $$;
 
+create temp table prune_logged on commit drop as
+select distinct actor_id as id from public.admin_audit where actor_id in (select id from prune_doomed);
+select 'sign-ins kept only as closed and banned, because the admin log names them: ' || count(*) as logged from prune_logged;
 delete from public.profiles where id in (select id from prune_doomed);
-delete from auth.users where id in (select id from prune_doomed);
+delete from public.admins where user_id in (select id from prune_logged);
+delete from auth.identities where user_id in (select id from prune_logged);
+update auth.users set banned_until = 'infinity' where id in (select id from prune_logged);
+delete from auth.users where id in (select id from prune_doomed) and id not in (select id from prune_logged);
 delete from public.username_reservations where owner_id not in (select id from public.profiles);
 
 do $$
 begin
   if (select count(*) from public.profiles) <> 1 then raise exception 'check failed: % profiles left', (select count(*) from public.profiles); end if;
-  if (select count(*) from auth.users) <> 1 then raise exception 'check failed: % sign-ins left', (select count(*) from auth.users); end if;
+  if (select count(*) from auth.users where banned_until is distinct from 'infinity') <> 1 then raise exception 'check failed: % open sign-ins left', (select count(*) from auth.users where banned_until is distinct from 'infinity'); end if;
+  if exists (select 1 from public.admins where user_id not in (select id from prune_keep)) then raise exception 'check failed: another administrator is left'; end if;
   if not exists (select 1 from public.profiles where id in (select id from prune_keep)) then raise exception 'check failed: the kept account is gone'; end if;
 end $$;
 
