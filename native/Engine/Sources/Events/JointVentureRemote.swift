@@ -140,7 +140,8 @@ public extension JointVenture {
             return nil
         }
         var offers = st.buybacks ?? []
-        let amount = jsRound(max(0, price))
+        let fair = exitTerms(s, companyID: companyID, memberID: memberID, data: data, context: fc)?.price ?? 0
+        let amount = price.isFinite ? jsRound(max(price, fair)) : fair
         let offerID: Int
         if let k = offers.firstIndex(where: { $0.memberID == memberID && $0.status == "sent" }) {
             offers[k].price = amount

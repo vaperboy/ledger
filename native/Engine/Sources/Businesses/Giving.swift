@@ -102,7 +102,7 @@ public enum Giving {
     @discardableResult
     public static func startFoundation(_ s: inout GameState, amount: Double, data: GameData) -> Result {
         guard foundation(s) == nil else { return .alreadyDone }
-        if amount <= 0 { return .unknown }
+        if !amount.isFinite || amount <= 0 { return .unknown }
         if s.cash < amount { return .notEnoughCash }
         let sur = surname(s)
         Payments.playerPays(&s, amount, label: "Endowment: the \(sur) Foundation")
