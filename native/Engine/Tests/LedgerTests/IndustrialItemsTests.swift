@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 import Simulation
 
 private extension GameEngine {
@@ -36,9 +36,10 @@ final class IndustrialItemsTests: XCTestCase {
     }
 
     func traded(_ e: inout GameEngine, _ id: Int, units: Double) {
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id), let bd = d.catalog[s.companies[i].type] else { return }
             s.companies[i].set("lastW", .object(["units": .number(units), "rev": .number(0), "cogs": .number(0), "D": .number(units), "cap": .number(units * 2), "util": .number(0.5)]))
+            SalesItems.recordWeek(&s, companyIndex: i, bd, units: units, World(state: s, data: d))
         }
     }
 
