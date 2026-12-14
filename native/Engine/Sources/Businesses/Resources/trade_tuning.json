@@ -70,7 +70,8 @@
   "hardware": {
    "F": 155198.8962,
    "Dc": 819.3488,
-   "capD": 862.4724
+   "capD": 862.4724,
+   "cogs": 0.53
   },
   "brewery": {
    "F": 97476.5397,
@@ -108,14 +109,14 @@
   },
   "boutique": {
    "capD": 300,
-   "cogs": 0.535,
+   "cogs": 0.4,
    "fixed": 7500
   },
   "foodtruck": {
    "cogs": 0.36
   },
   "kiosk": {
-   "cogs": 0.85
+   "cogs": 0.58
   },
   "webdev": {
    "cogs": 0.05,
@@ -123,35 +124,44 @@
   },
   "handy": {
    "fixed": 350,
-   "ticket": 3600
+   "ticket": 3600,
+   "cogs": 0.36
   },
   "photo": {
    "fixed": 900,
-   "ticket": 7300
+   "ticket": 7300,
+   "cogs": 0.3
   },
   "carclean": {
    "fixed": 600,
-   "ticket": 950
+   "ticket": 950,
+   "cogs": 0.32
   },
   "cleaning": {
-   "ticket": 465,
+   "ticket": 455,
    "fixed": 1450
   },
   "barber": {
    "ticket": 480,
    "fixed": 1350
+  },
+  "grocery": {
+   "cogs": 0.57
+  },
+  "cardealer": {
+   "cogs": 0.72
   }
  },
  "demandLevel": {
-  "boutique": 3.2,
+  "boutique": 2.6,
   "brewery": 2.98,
   "cardealer": 3.1,
   "carrepair": 2.4,
   "factory": 2.3,
   "grocery": 1.9,
-  "hardware": 2.0,
+  "hardware": 2.05,
   "hotel": 2.3,
-  "kiosk": 1.45,
+  "kiosk": 1.4,
   "pcbang": 5.28,
   "dental": 5.4,
   "nightclub": 2.2,
@@ -170,8 +180,8 @@
   "finbroker": 2.3,
   "cafe": 0.7,
   "barber": 1.0,
-  "cleaning": 3.3,
-  "carclean": 2.35,
+  "cleaning": 3.45,
+  "carclean": 2.25,
   "foodtruck": 0.4,
   "webdev": 0.7,
   "bakery": 0.24,

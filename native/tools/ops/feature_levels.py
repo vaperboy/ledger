@@ -5,7 +5,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
 swift_table = root / "native/Engine/Sources/Businesses/Unlocks.swift"
-migration = root / "supabase/migrations/0116_feature_levels.sql"
+migrations = sorted((root / "supabase/migrations").glob("*feature_level*.sql"))
 row_pattern = re.compile(r"Row\(feature: \.(\w+), level: (\d+),")
 value_pattern = re.compile(r"^\s*\('(\w+)', (\d+)\),?\s*$")
 
@@ -21,16 +21,17 @@ def engine_levels():
 
 def server_levels():
     levels = {}
-    inside = False
-    for line in migration.read_text().splitlines():
-        if line.strip() == "-- feature_levels:end":
-            inside = False
-        if inside:
-            match = value_pattern.match(line)
-            if match:
-                levels[match.group(1)] = int(match.group(2))
-        if line.strip() == "-- feature_levels:begin":
-            inside = True
+    for migration in migrations:
+        inside = False
+        for line in migration.read_text().splitlines():
+            if line.strip() == "-- feature_levels:end":
+                inside = False
+            if inside:
+                match = value_pattern.match(line)
+                if match:
+                    levels[match.group(1)] = int(match.group(2))
+            if line.strip() == "-- feature_levels:begin":
+                inside = True
     return levels
 
 

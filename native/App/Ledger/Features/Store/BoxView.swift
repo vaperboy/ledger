@@ -44,7 +44,6 @@ struct BoxView: View {
     private var paidAllowed: Bool { StoreGate.paidBoxesAllowed }
     private var xray: Bool { kind.isPaid && !paidAllowed }
     private var scan: XRayScan? { session.scans[kind.rawValue] }
-    private var travelKey: String { "box." + kind.rawValue }
 
     private var subtitle: String {
         if xray { return "X-ray: see it, then buy it" }
@@ -95,7 +94,6 @@ struct BoxView: View {
                     .offset(y: -40)
                 Ellipse().fill(MB.shadowInk.opacity(0.45)).frame(width: 150, height: 18).offset(y: height / 2 + 4)
                 BoxPicture(kind: kind, size: height)
-                    .mbTravelTarget(id: "picture-" + travelKey)
                     .overlay { if working && xray && scan == nil { sweep(height: height) } }
                     .animation(MBMotion.enter, value: height)
             }

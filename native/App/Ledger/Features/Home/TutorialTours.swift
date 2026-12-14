@@ -13,7 +13,7 @@ enum FirstRunFlags {
 enum CoachStop: Hashable {
     case nextDay, homeCompany, dayResult
     case firstItemRow, itemPrice
-    case manageEquipment, teamHire
+    case manageEquipment, manageSuppliers, teamHire
     case tabBar, customTab, tabItem(String)
     case groupCard
     case companyTabs
@@ -51,6 +51,7 @@ struct CoachMark: Equatable {
 enum CoachTrigger: Equatable {
     case tab(AppTab)
     case app(PhoneApp)
+    case anywhere
 }
 
 struct CoachTour {
@@ -121,6 +122,7 @@ enum CoachTours {
     }
 
     private static let destinations: [(feature: LevelFeature, trigger: CoachTrigger, stop: CoachStop, fallback: CoachStop?)] = [
+        (.suppliers, .anywhere, .manageSuppliers, nil),
         (.phone, .tab(.phone), .tabItem(AppTab.phone.rawValue), nil),
         (.store, .tab(.custom), .customTab, .tabBar),
         (.newCompany, .tab(.group), .tabItem(AppTab.group.rawValue), nil),

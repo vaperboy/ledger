@@ -10,6 +10,11 @@ import Events
 public extension GameEngine {
     enum ActionResult: Equatable { case done, refused(String) }
 
+    mutating func markOwnerAction(_ companyID: Int) {
+        guard state.company(companyID) != nil else { return }
+        update { s, _, _ in OwnerAttention.stamp(&s, companyID: companyID) }
+    }
+
     mutating func startCompany(tradeID: String, cityID: String, size: Double? = nil, name: String? = nil, countryCode: String? = nil,
                                quickSetup: Bool = true, allowRetired: Bool = false) -> Result<Int, CompanySetup.StartError> {
         var result: Result<Int, CompanySetup.StartError> = .failure(.notAllowedHere)
@@ -28,14 +33,16 @@ public extension GameEngine {
 
     @discardableResult
     mutating func setPriceLevel(companyID: Int, level: Double) -> SettingResult {
-        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
-            if let i = s.companyIndex(companyID) { s.companies[i].priceLevel = clamp(level, -3, 3); s.companies[i].set("chose", 1) }
+        defer { markOwnerAction(companyID) }
+        return applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
+            if let i = s.companyIndex(companyID) { s.companies[i].priceLevel = clamp(level, -3, 3); s.companies[i].set("chose", 1)}
         }
     }
 
     @discardableResult
     mutating func setOwnerHours(companyID: Int, hours: Double) -> SettingResult {
-        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
+        defer { markOwnerAction(companyID) }
+        return applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
             guard let i = s.companyIndex(companyID) else { return }
             let others = CapacityModel.ownerHoursCommitted(s, except: companyID)
             s.companies[i].ownerHours = max(0, min(hours, 80 - others))
@@ -103,11 +110,13 @@ public extension GameEngine {
         update { s, data, _ in
             guard let co = s.company(companyID), let k = data.catalog[co.type]?.knobs.first(where: { $0.id == knob }), !k.isMulti else { return }
             out = KnobChange.apply(&s, data, companyID: companyID, knob: knob, value: option)
+            OwnerAttention.stamp(&s, companyID: companyID)
         }
         return out
     }
 
     mutating func setCampaign(companyID: Int, channel: String, weeklyBudget: Double, weeks: Int? = nil) -> ActionResult {
+        defer { markOwnerAction(companyID) }
         var result = ActionResult.done
         let channels = marketing.channels
         update { s, data, _ in

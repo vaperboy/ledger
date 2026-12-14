@@ -12,6 +12,10 @@ enum PlayerGameOver {
         }
         let floor = context.homeCurrency(s).scaledPrice(10000)
         let noBusinesses = !s.companies.contains { $0.status.isLive }
+        if noBusinesses && netWorth < 0 && s.week > 2 {
+            end(&s, reason: "insolvent", netWorth: netWorth)
+            return
+        }
         if noBusinesses && netWorth < floor && Payments.liquid(s) < floor && s.week > 2 {
             end(&s, reason: "broke", netWorth: netWorth)
         }

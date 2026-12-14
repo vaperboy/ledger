@@ -36,6 +36,9 @@ extension GameStore {
         case .marketing:
             guard let id = first else { return nil }
             return { self.openCompany(id, section: .marketing) }
+        case .suppliers:
+            guard let id = first else { return nil }
+            return { self.openCompany(id, section: .suppliers) }
         case .management:
             guard let id = first else { return nil }
             return { self.openCompany(id, section: .operations) }
