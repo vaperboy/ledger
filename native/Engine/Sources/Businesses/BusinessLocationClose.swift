@@ -21,7 +21,6 @@ extension BusinessLocations {
         public var depositBack: Double
         public var premisesSale: Double
         public var mortgageRepaid: Double
-        public var staffMovedToBusiness: Int
         public var net: Double { depositBack + premisesSale - mortgageRepaid - leaseExit }
     }
 
@@ -36,8 +35,7 @@ extension BusinessLocations {
                                     leaseExit: p.isRented ? PremisesLease.exitCost(s, businessID: businessID, building: building) : 0,
                                     depositBack: p.isRented ? p.deposit : 0,
                                     premisesSale: p.owned ? jsRound(p.value * 0.95) : 0,
-                                    mortgageRepaid: debt,
-                                    staffMovedToBusiness: s.staff(ofBusiness: businessID, atBuilding: building).count))
+                                    mortgageRepaid: debt))
     }
 
     public static func close(_ s: inout GameState, businessID: Int, building: AssetRef) -> Result<ClosurePlan, CloseRefusal> {
@@ -63,7 +61,7 @@ extension BusinessLocations {
         s.releaseLocation(building)
         if p.owned { ComputerLandlords.takeOver(&s, building: building, countryCode: s.countryCode(ofBuilding: record, fallback: countryCode)) }
         writeOffFitOut(&s, businessID: businessID, locationsBefore: remaining)
-        s.note("A location of \(s.companies[ci].name) was closed. \(plan.staffMovedToBusiness) staff now work for the business as a whole.", tone: "n", companyID: businessID)
+        s.note("A location of \(s.companies[ci].name) was closed.", tone: "n", companyID: businessID)
         return .success(plan)
     }
 

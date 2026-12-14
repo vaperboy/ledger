@@ -328,11 +328,9 @@ final class ContractTalkTests: XCTestCase {
         var (e, id) = try shop()
         let pid = hire(&e, id)
         let t = Dictionary(uniqueKeysWithValues: e.contractTopics(companyID: id, personID: pid).map { ($0.topic, $0) })
-        XCTAssertEqual(Set(t.keys), Set(ContractTalk.Topic.allCases))
+        XCTAssertEqual(Set(t.keys), Set(ContractTalk.Topic.allCases).subtracting([.move]))
         XCTAssertTrue(t[.payRise]!.available && t[.hours]!.available && t[.benefits]!.available && t[.notice]!.available)
         XCTAssertTrue(t[.bonus]!.available, "every worker can be put on a bonus plan (WorkerBonus)")
-        XCTAssertFalse(t[.move]!.available, "no other store")
-        XCTAssertFalse(t[.move]!.why.isEmpty)
     }
 
     func testPreviewIsADryRunWithCostRiskAndLabourRules() throws {

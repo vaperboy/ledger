@@ -36,8 +36,4 @@ public extension GameEngine {
         update { s, _, _ in r = BusinessLocations.close(&s, businessID: companyID, building: building) }
         return r
     }
-
-    mutating func assignStaff(companyID: Int, personID: Int, to building: AssetRef?) {
-        update { s, _, _ in BusinessLocations.assignStaff(&s, businessID: companyID, personID: personID, to: building) }
-    }
 }

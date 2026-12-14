@@ -20,7 +20,6 @@ public struct StaffMember: JSONRecord, Identifiable {
     public var commissionMode: String? { value("pay").isNull ? nil : value("pay")["m"].string }
     public var commissionRate: Double { value("pay")["rate"].double }
     public var happyUntilWeek: Int { get { int("happy") } set { set("happy", newValue) } }
-    public var locationBuildingID: Int? { get { value("loc").isNull ? nil : int("loc") } set { raw["loc"] = newValue.map { .number(Double($0)) } ?? .null } }
 }
 
 public struct Person: JSONRecord, Identifiable {
@@ -49,10 +48,6 @@ extension StaffMember {
     public static let managerRole = "manager"
     public var isManager: Bool { role == Self.managerRole }
     public var profitShare: Double { get { num("bonus") } set { set("bonus", newValue) } }
-}
-
-extension StaffMember {
-    public var placedByOwner: Bool { get { flag("own") } set { if newValue { set("own", true) } else { raw["own"] = nil } } }
 }
 
 extension StaffMember {

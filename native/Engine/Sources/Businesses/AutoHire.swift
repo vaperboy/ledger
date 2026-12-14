@@ -123,7 +123,6 @@ public enum AutoHire {
                             fair: { p, perceived in market * Hiring.askSpread(skill: perceived, experience: p.num("exp")) },
                             factor: { factors[$0.id] ?? 1 }, state: &s)
         guard let d = deal, Hiring.hire(d.person.id, into: companyID, monthlyWage: d.price, state: &s, data: data, terms: terms) == .ok else { return nil }
-        LocationStaffing.place(&s, businessID: companyID, personID: d.person.id, data: data)
         return s.people[d.person.id]
     }
 

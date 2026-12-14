@@ -34,7 +34,7 @@ struct BusinessLocationsSection: View {
             .mbCard()
             .accessibilityIdentifier("business-locations")
             .mbSheet(item: $picked, title: { (l: BusinessLocations.Line) -> String in l.title }, detent: .full) { (l: BusinessLocations.Line) in
-                LocationSheet(companyID: companyID, building: l.building)
+                LocationSheet(companyID: companyID, line: l)
                     .environment(store)
             }
             .mbSheet(isPresented: $adding, title: "Add a location", detent: .full) {
@@ -48,7 +48,7 @@ struct BusinessLocationsSection: View {
         let cur: Currency = e.homeCurrency
         let place: String = l.cityName.isEmpty ? "" : l.cityName + " \u{00B7} "
         let tenure: String = l.owned ? "owned" : cur.short(l.monthlyRent) + " / month"
-        return place + "\(Int(l.squareMetres.rounded())) m\u{00B2} \u{00B7} " + tenure + " \u{00B7} " + (l.staffCount == 0 ? "no staff named" : "\(l.staffCount) staff")
+        return place + "\(Int(l.squareMetres.rounded())) m\u{00B2} \u{00B7} " + tenure
     }
 
     @ViewBuilder private func addRow(_ e: GameEngine) -> some View {
@@ -71,34 +71,19 @@ struct BusinessLocationsSection: View {
 private struct LocationSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
-    var building: AssetRef
+    var line: BusinessLocations.Line
     @State private var confirming = false
+    private var building: AssetRef { line.building }
 
     var body: some View {
         if let e = store.engine {
-            let staff: [StaffMember] = e.state.staff(ofBusiness: companyID)
             let isLast: Bool = e.locationLines(companyID: companyID).count < 2
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                Text("Staff here").mbText(.cardTitle, color: MB.inkBright)
-                if e.state.company(companyID)?.managerID != nil {
-                    Text("The manager places staff across the locations. You can still move someone.").mbText(.caption, color: MB.inkSoft)
-                }
-                if staff.isEmpty {
-                    Text("Nobody is hired yet.").mbText(.caption, color: MB.inkSoft)
-                } else {
-                    MBRowStack {
-                        ForEach(staff) { (m: StaffMember) in
-                            let here: Bool = m.locationBuildingID == building.id
-                            Button { assign(m, here: here) } label: {
-                                MBRow(title: e.state.people[m.id]?.name ?? m.role, subtitle: m.role,
-                                      leading: { MBIconView(here ? .check : .person, size: 18, color: here ? MB.gain : MB.inkFaint) },
-                                      trailing: { Text(here ? "Here" : m.locationBuildingID == nil ? "Whole business" : "Elsewhere").mbText(.caption, color: MB.inkSoft) })
-                            }
-                            .buttonStyle(MBRowButtonStyle())
-                            .accessibilityIdentifier("location-staff-\(m.id)")
-                        }
-                    }
-                }
+                MBFigureList(rows: [
+                    MBFigureItem(label: "Place", value: line.cityName.isEmpty ? line.title : line.cityName),
+                    MBFigureItem(label: "Size", value: "\(Int(line.squareMetres.rounded())) m\u{00B2}"),
+                    MBFigureItem(label: line.owned ? "Premises" : "Rent", value: line.owned ? "Owned" : e.homeCurrency.short(line.monthlyRent) + " / month"),
+                ], identifier: "location-figures")
                 if !isLast { closing(e) }
             }
             .padding(MB.Space.l)
@@ -120,11 +105,6 @@ private struct LocationSheet: View {
                 MBConfirmButton(title: "Close", doneTitle: "Closed", tone: .danger, identifier: "location-close") { close() }
             }
         }
-    }
-
-    private func assign(_ m: StaffMember, here: Bool) {
-        MBHaptics.play(.tick)
-        store.act { (e: inout GameEngine) in e.assignStaff(companyID: companyID, personID: m.id, to: here ? nil : building) }
     }
 
     private func close() {

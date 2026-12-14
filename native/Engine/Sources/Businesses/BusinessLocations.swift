@@ -12,7 +12,6 @@ public enum BusinessLocations {
         public var squareMetres: Double
         public var owned: Bool
         public var monthlyRent: Double
-        public var staffCount: Int
         public var isFlagship: Bool
     }
 
@@ -25,7 +24,7 @@ public enum BusinessLocations {
             return Line(id: record.ref.id, building: record.ref, title: p.title, cityID: cityID,
                         cityName: data.countries.city(cityID, preferring: country)?.city.name ?? "",
                         squareMetres: p.squareMetres, owned: p.owned, monthlyRent: p.owned ? 0 : p.monthlyRent,
-                        staffCount: s.staff(ofBusiness: businessID, atBuilding: record.ref).count, isFlagship: index == 0)
+                        isFlagship: index == 0)
         }
     }
 
@@ -44,10 +43,5 @@ public enum BusinessLocations {
     public static func open(_ s: inout GameState, businessID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false, data: GameData) -> CompanySetup.PremisesResult {
         guard let co = s.company(businessID), co.status == .open || co.status == .setup else { return .bad }
         return CompanySetup.setPremises(&s, companyID: businessID, listing: listing, buy: buy, data: data, additionalLocationIn: cityID)
-    }
-
-    public static func assignStaff(_ s: inout GameState, businessID: Int, personID: Int, to building: AssetRef?) {
-        guard s.contractBusiness(ofPerson: personID) == businessID else { return }
-        s.assignStaff(personID: personID, toBuilding: building)
     }
 }

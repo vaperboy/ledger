@@ -187,4 +187,23 @@ final class StaffContractsTests: XCTestCase {
         XCTAssertTrue(e.state.staff(ofBusiness: id).isEmpty)
         XCTAssertLessThan(e.state.cash, before)
     }
+
+    func testAStaffMemberSavedWithTheOldLocationKeysStillLoads() throws {
+        var (e, id) = try game()
+        var pid = 0
+        e.update { s, _, _ in
+            let i = s.companyIndex(id)!
+            var m = member(&s, role: "waiter")
+            pid = m.id
+            m.raw["loc"] = .number(123)
+            m.raw["own"] = .bool(true)
+            var list = s[staffAt: i]
+            list.append(m)
+            s[staffAt: i] = list
+        }
+        let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        let loaded = try XCTUnwrap(back.staff(ofBusiness: id).first { $0.id == pid })
+        XCTAssertEqual(loaded.role, "waiter")
+        XCTAssertEqual(loaded.monthlyWage, 300_000)
+    }
 }
