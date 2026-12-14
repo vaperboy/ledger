@@ -619,13 +619,19 @@ final class GameStore {
     func commit(_ next: GameEngine) {
         guard !isAdvancing, let old = engine, next.state != old.state else { return }
         var e = next
+        TapTrace.mark("commit0")
         let taken: [Celebration] = e.takeCelebrations()
         let before: Double = old.dayHistory.netWorth.last ?? 0
         engine = e
+        TapTrace.mark("engineSet")
         drainJournal(.action, netWorthBefore: before)
+        TapTrace.mark("journal")
         postUnlocks()
+        TapTrace.mark("unlocks")
         postCelebrations(taken)
+        TapTrace.mark("celebr")
         refreshCashStage(posting: true)
+        TapTrace.mark("cash")
         deferBookkeeping()
     }
 
@@ -636,9 +642,13 @@ final class GameStore {
             guard let self else { return }
             self.bookkeepingQueued = false
             guard let e = self.engine else { return }
+            TapTrace.mark("book0")
             self.save()
+            TapTrace.mark("saved")
             SeasonModel.shared.observe(e.state)
+            TapTrace.mark("season")
             StoreSession.shared.receiveLevel(e.playerLevel.level)
+            TapTrace.mark("session")
         }
     }
 

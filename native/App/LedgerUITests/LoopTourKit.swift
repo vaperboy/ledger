@@ -237,6 +237,7 @@ class LoopTourCase: XCTestCase {
         }
         answeredMove = answer.label.components(separatedBy: ",")[0].trimmingCharacters(in: .whitespaces)
         tapWithFeedback("\(label): answer tap", tap: { answer.tap() }, feedback: { !answer.isHittable || !answer.exists })
+        record(true, "trace", (app.otherElements["trace-mark"].exists ? app.otherElements["trace-mark"].value as? String : app.buttons["trace-mark"].value as? String) ?? "none")
         return waitFor("\(label): the card takes the answer", within: LoopBudget.result, { element("next-day").exists && !element("home-decision-option-0").exists }) != nil
     }
 

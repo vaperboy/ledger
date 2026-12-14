@@ -48,10 +48,17 @@ struct DecisionPanel: View {
     }
 
     private func commit(_ option: DecisionOptionSummary) {
-        guard let a = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: option.id), a.applied else { return }
+        TapTrace.reset()
+        TapTrace.mark("tap")
+        let applied = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: option.id)
+        TapTrace.mark("applied")
+        DispatchQueue.main.async { TapTrace.mark("nextTurn") }
+        guard let a = applied, a.applied else { return }
         board.resolved[summary.id] = ResolvedLine(good: a.good, text: a.lines.first ?? option.title, amount: a.cashChange != 0 ? a.cashChange : nil,
                                                   currencyCode: currencyCode, link: a.link?.route, mood: MBManagerMood.forAnswer(good: a.good, cash: a.cashChange))
+        TapTrace.mark("resolvedSet")
         onResolved()
+        TapTrace.mark("onResolved")
     }
 
     private func openInbox() {
