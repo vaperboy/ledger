@@ -333,6 +333,8 @@ struct MBField: View {
 
 
 struct KeyboardDismiss: ViewModifier {
+    var showsDone: Bool = true
+
     static func hide() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
@@ -341,14 +343,16 @@ struct KeyboardDismiss: ViewModifier {
         content
             .background(Color.clear.contentShape(Rectangle()).onTapGesture { Self.hide() })
             .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { Self.hide() }.accessibilityIdentifier("keyboard-done")
+                if showsDone {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { Self.hide() }.accessibilityIdentifier("keyboard-done")
+                    }
                 }
             }
     }
 }
 
 extension View {
-    func keyboardDismissable() -> some View { modifier(KeyboardDismiss()) }
+    func keyboardDismissable(showsDone: Bool = true) -> some View { modifier(KeyboardDismiss(showsDone: showsDone)) }
 }

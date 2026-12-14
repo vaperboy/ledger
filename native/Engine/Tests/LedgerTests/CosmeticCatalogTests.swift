@@ -26,6 +26,19 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(count(.richListFlair, today: today), 20)
     }
 
+    func testTheTesterBadgeIsOnlyEverGivenByTheTeam() {
+        let badge: GoldCosmetic? = GoldCosmetics.cosmetic("gold.flair.tester")
+        XCTAssertEqual(badge?.source, .gift)
+        XCTAssertEqual(badge?.item.kind, .richListFlair)
+        XCTAssertEqual(badge?.item.title, "Tester badge")
+        XCTAssertEqual(badge?.item.accountBound, true)
+        XCTAssertNil(badge?.price)
+        XCTAssertFalse(GoldCosmetics.storeItems.contains { $0.id == "gold.flair.tester" })
+        for rarity in BoxRarity.allCases { XCTAssertFalse(GoldCosmetics.boxPool(rarity, owned: []).contains { $0.id == "gold.flair.tester" }, "\(rarity)") }
+        XCTAssertEqual(CosmeticCatalog.entries(today: start2).first { $0.id == "gold.flair.tester" }?.drop, "Given by the Ledger team")
+        XCTAssertFalse(CosmeticCatalog.earned(level: 99, bestRank: 99, goalRewards: []).contains("gold.flair.tester"))
+    }
+
     func testEveryEntryHasANameRarityArtSlotAndDescription() {
         let all: [CatalogEntry] = CosmeticCatalog.entries(today: start2)
         var seen: Set<String> = []
@@ -35,7 +48,7 @@ final class CosmeticCatalogTests: XCTestCase {
             XCTAssertFalse(e.detail.isEmpty, e.id)
             XCTAssertFalse(e.drop.isEmpty, e.id)
             let plainSkin: Bool = (e.kind == .bankCard || e.kind == .screenBackground) && e.drop == "Free"
-            if e.kind != .saveSlot && e.kind != .advisorLine && !plainSkin { XCTAssertFalse(e.art.isEmpty, "\(e.id) needs an art slot id") }
+            if e.kind != .advisorLine && !plainSkin { XCTAssertFalse(e.art.isEmpty, "\(e.id) needs an art slot id") }
         }
     }
 
@@ -99,7 +112,7 @@ final class CosmeticCatalogTests: XCTestCase {
         for rarity in BoxRarity.allCases {
             let pool: [GoldCosmetic] = GoldCosmetics.boxPool(rarity, owned: [])
             XCTAssertGreaterThanOrEqual(pool.count, 8, "\(rarity) needs a real pool")
-            XCTAssertTrue(pool.allSatisfy { $0.rarity == rarity && ($0.source == .box || $0.source == .store) && $0.item.kind != .saveSlot })
+            XCTAssertTrue(pool.allSatisfy { $0.rarity == rarity && ($0.source == .box || $0.source == .store) })
         }
     }
 

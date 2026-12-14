@@ -43,4 +43,58 @@ extension SalesItems {
         let entry = co.value(soldKey)["i"][itemID]
         return ItemSale(units: entry["u"].int, revenue: entry["r"].double, price: entry["p"].double)
     }
+
+    static let dayKey = "itemDays"
+    static let dayWindow = 7
+
+    static func recordDay(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, units: Double, week: Int, day: Int, _ w: World) {
+        let co = s.companies[i]
+        let stamp = week * 7 + day
+        let hidden = hiddenIDs(co)
+        let list = items(co, bd).filter { !hidden.contains($0.id) }
+        let n = Int(units.rounded())
+        var counts = Array(repeating: 0, count: list.count)
+        if n > 0, !list.isEmpty {
+            let market = marketTicket(co, bd, w)
+            let sh = shape(co, bd, w)
+            let weights = list.map { max(0, $0.unitShare * demandMultiplier(priceRatio: $0.effectiveMultiplier, shape: sh)) }
+            let total = weights.reduce(0, +)
+            if total > 0, n <= 400 {
+                var h = HashedRandom("\(s.seed):itemday:\(co.id):\(stamp)")
+                for _ in 0..<n {
+                    var x = h.next() * total
+                    var k = 0
+                    while k < weights.count - 1 { x -= weights[k]; if x > 0 { k += 1 } else { break } }
+                    counts[k] += 1
+                }
+            } else {
+                counts = allocateUnits(n, weights: weights)
+            }
+            var day: [String: JSONValue] = [:]
+            for (k, item) in list.enumerated() where counts[k] > 0 {
+                let price = CentRounding.cents(market * item.ratio * item.effectiveMultiplier)
+                day[item.id] = .object(["u": .number(Double(counts[k])), "r": .number(CentRounding.cents(Double(counts[k]) * price))])
+            }
+            store(&s, i, stamp: stamp, day: day)
+        } else {
+            store(&s, i, stamp: stamp, day: [:])
+        }
+    }
+
+    private static func store(_ s: inout GameState, _ i: Int, stamp: Int, day: [String: JSONValue]) {
+        var rows = s.companies[i].value(dayKey).array.filter { $0["s"].int != stamp && $0["s"].int > stamp - dayWindow }
+        rows.append(.object(["s": .number(Double(stamp)), "i": .object(day)]))
+        s.companies[i].set(dayKey, .array(rows))
+    }
+
+    public static func recentSale(_ co: Company, itemID: String) -> (units: Int, revenue: Double, counted: Bool) {
+        let rows = co.value(dayKey).array
+        guard !rows.isEmpty else {
+            let w = lastWeekSale(co, itemID: itemID)
+            return (w.units, w.revenue, false)
+        }
+        var u = 0.0, r = 0.0
+        for row in rows { u += row["i"][itemID]["u"].double; r += row["i"][itemID]["r"].double }
+        return (Int(u), r, true)
+    }
 }

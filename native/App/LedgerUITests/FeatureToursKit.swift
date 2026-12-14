@@ -208,12 +208,14 @@ class FeatureTourCase: XCTestCase {
     static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board"] + SeededGame.flags + ["-showcase-trades", "factory",
                                       "-ui-calm", "-ui-signed-in", "-ui-tour-world", "-ui-no-prompts"]
 
-    static let decisionTours: [String] = ["testT01_", "testT21_", "testT21c_", "testT40_"]
+    static let decisionTours: [String] = ["testT01_", "testT21_", "testT21c_", "testT40_", "testT42_"]
 
     var seedFlags: [String] {
         if name.contains("testT25_") { return ["-ui-tour-build", "-ui-tour-build-funds"] }
         if name.contains("testT26_") { return ["-ui-tour-build-funds"] }
         if name.contains("testT32_") { return ["-ui-tour-grace"] }
+        if name.contains("testL07_") { return ["-ui-tour-poor"] }
+        if name.contains("testL08_") { return ["-ui-tour-cafe-manager"] }
         if name.contains("testT41_") { return ["-showcase-gold"] }
         return Self.decisionTours.contains { name.contains($0) } ? ["-ui-tour-decisions"] : []
     }
@@ -860,7 +862,7 @@ class FeatureTourCase: XCTestCase {
     func openCompany(_ part: String, probe: (() -> Bool)? = nil) -> Bool {
         if Self.companyMisses >= 3 { return false }
         guard goTab("Home") else { return false }
-        if find(wait: 6, { $0.id.hasPrefix("home-company-") }) == nil { _ = scrollToFind({ (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) }
+        _ = bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }, wait: 6, search: true)
         var order: [String] = companyRows().map { (h: Hit) -> String in h.id }
         if let rank = Self.companyRank[part], !order.isEmpty {
             let want: String = rank < 0 ? order[order.count - 1] : order[min(rank, order.count - 1)]

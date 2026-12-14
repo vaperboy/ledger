@@ -144,10 +144,10 @@ struct CarBrandTermsView: View {
 
     @ViewBuilder private func signButton(_ t: CarBrandContract.Terms) -> some View {
         if t.allMet {
-            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) { sign(t) }
+            MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold) { sign(t) }
         } else {
             VStack(spacing: MB.Space.xs) {
-                MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) {}
+                MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold) {}
                     .disabled(true)
                     .overlay { Color.clear.contentShape(Rectangle()).onTapGesture { refuse() } }
                 Text("Standards not met").mbText(.caption, color: MB.loss)
@@ -198,7 +198,7 @@ struct CarContractView: View {
                 }
                 .padding(.bottom, MB.Space.xs)
                 MBRow(title: "Brand") { Text(a.brand.name).mbText(.rowFigure) }
-                MBRow(title: "Ends", subtitle: "\(a.weeksLeft) weeks left") { Text(GameCalendar.dateString(week: a.end, dayOffset: 0)).mbText(.rowFigure) }
+                MBRow(title: "Ends", subtitle: "\(a.weeksLeft.weeksText) left") { Text(GameCalendar.dateString(week: a.end, dayOffset: 0)).mbText(.rowFigure) }
                 MBRow(title: "Dealer margin") { Text(NumberStyle.home.percent(a.margin, decimals: 1)).mbText(.rowFigure) }
                 MBRow(title: "Volume bonus") { Text(NumberStyle.home.percent(a.bonus, decimals: 1)).mbText(.rowFigure) }
             }

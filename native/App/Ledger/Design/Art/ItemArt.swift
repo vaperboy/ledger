@@ -70,7 +70,6 @@ struct ItemArt: View {
         case .namePlate: return .namePlate
         case .backdrop, .screenBackground: return .backdrop
         case .bankCard: return .artifact
-        case .saveSlot: return .saveSlot
         case .advisorLine: return .advisor
         case .richListFlair: return .flair
         case .tradePlate: return .tradePlate

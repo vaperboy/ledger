@@ -11,6 +11,11 @@ public extension GameEngine {
     var groupOfficeMonthlyCost: Double { Headquarters.monthlyCost(state, data) }
 
     var boardKeys: [String] { ManagerModel.boardKeys(state) }
+    func hasBoard(companyID: Int) -> Bool {
+        guard let c = state.company(companyID) else { return false }
+        return CoOwnership.stakes(c, youName: state.player.name).contains { !$0.isYou && $0.shares > 0 }
+    }
+
     func boardKey(companyID: Int) -> String? { state.company(companyID).map { ManagerModel.boardKey(state, $0) } }
     func boardName(key: String) -> String { ManagerModel.boardName(state, key: key) }
     func boardIsActive(key: String) -> Bool { ManagerModel.boardActive(state, key: key) }

@@ -74,7 +74,7 @@ struct DayResultCard: View {
                 } else {
                     Text("\u{2013}").mbText(.caption, color: MB.inkSoft)
                 }
-                Text("customers").mbText(.caption, color: MB.inkSoft)
+                Text(player.customers.noun("customer")).mbText(.caption, color: MB.inkSoft)
             }
         }
         .accessibilityElement(children: .combine)

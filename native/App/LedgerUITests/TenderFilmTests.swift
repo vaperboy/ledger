@@ -47,7 +47,7 @@ final class TenderFilmTests: XCTestCase {
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: -60, dy: 0)))
         let send = app.buttons["chat-answer-0"]
         XCTAssertTrue(send.waitForExistence(timeout: 10))
-        send.press(forDuration: 1.2)
+        send.tapConfirming(app)
         hold(3)
     }
 }

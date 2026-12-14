@@ -18,7 +18,7 @@ extension FilmTests {
         app.buttons["team-layoff"].tap()
         hold(1)
         expect(app.buttons["team-layoff-hold"])
-        app.buttons["team-layoff-hold"].press(forDuration: 1.4)
+        app.buttons["team-layoff-hold"].tapConfirming(app)
         hold(3)
     }
 
@@ -30,7 +30,7 @@ extension FilmTests {
         app.buttons["team-layoff"].tap()
         hold(1)
         expect(app.buttons["team-layoff-hold"])
-        app.buttons["team-layoff-hold"].press(forDuration: 1.4)
+        app.buttons["team-layoff-hold"].tapConfirming(app)
         hold(3)
     }
 }

@@ -121,7 +121,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 - One account per player. Businesses hold no cash, no debts, no profit of their own. A business page may show sales and a read-only profit estimate, never a balance.
 - Every money movement has a clear reason that the player can read in the Bank statement.
 - Whole units: products and services sell in whole units (only goods sold by measure, litres or kilos, may be fractional). Money earned equals units sold times price charged.
-- Nothing sells unless the player switched it on. Products start off. Sales never exceed stock held. A business earns nothing while it is setting up.
+- A new business sells only its core product; the player turns on the rest, and each needs its equipment and staff (PRODUCT_REQUIREMENTS.md). Sales never exceed stock held. A business earns nothing while it is setting up.
 - The server holds the money. The phone sends decisions only, never amounts of money. Rent and leases run on real time on the server.
 - One loan book, one income tax at home-country rates on all player profit, wealth tax where the country has it. No corporate tax, no VAT.
 - Loans up to about 5 times yearly income; buildings and machines can be mortgaged to 70 percent; insurance is required on a building that secures a loan.

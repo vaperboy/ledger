@@ -241,7 +241,8 @@ struct ProfileView: View {
             local.nameTaken = false
         } else if ProfileRules.problem(with: name) == nil {
             let result: UsernameResult? = await online.claimUsername(name)
-            local.nameTaken = ProfileRules.showsTaken(result, name: name, profile: online.profile, chosen: !local.name.isEmpty)
+            local.nameTaken = ProfileRules.showsTaken(result, name: name, profile: online.profile, chosen: !local.name.isEmpty,
+                                                  checked: online.profile != nil && !online.pausedByPlayer && OnlineLink.shared.quality == .online)
         }
         await online.shareProgress(from: store.engine)
         LookSync.push(online)

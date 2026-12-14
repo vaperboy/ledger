@@ -252,6 +252,7 @@ final class GameStore {
         StoreSession.shared.holdHandler = { [weak self] (units: Int) -> Void in self?.whenIdle { self?.holdAuctionBids(units) } }
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.whenIdle { self?.applyAdminLevels(on) } }
         StoreSession.shared.grantHandler = { [weak self] (reward: ServerGiftReward) -> Void in self?.showRewards("Sent to you", reward.unlockables) }
+        StoreSession.shared.grantNoteHandler = { [weak self] (note: String) -> Void in self?.whenIdle { self?.addTeamNote(note) } }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
             if let found = Unlockable(itemID: id) { self?.showRewards("Mission find", [found]) }
             else { self?.tell("Mission find", "You found a new look with your mission reward. Wear it in Customise.", tone: "good") }
@@ -336,7 +337,7 @@ final class GameStore {
         }
         isLoadingSave = false
         syncPlayerCompanies()
-        refreshPending(); syncAdminLevels(); syncMissions()
+        refreshPending(); syncAdminLevels(); syncMissions(); deliverTeamNotes()
         showReturnRecap()
     }
 
@@ -896,6 +897,7 @@ final class GameStore {
         }
         let target: NavRoute = tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app)
         if pushIsRepeat(target) { return }
+        if app == .settings { FeedbackScreenMemory.shared.remember() }
         appRequest = request
         push(target, hereWhenLocked: forCompany)
     }
@@ -1015,7 +1017,8 @@ final class GameStore {
 extension Int {
     var weeksText: String { "\(self) \(self == 1 ? "week" : "weeks")" }
     var peopleText: String { "\(self) \(self == 1 ? "person" : "people")" }
-    func countText(_ singular: String, plural: String? = nil) -> String { "\(self) \(self == 1 ? singular : (plural ?? singular + "s"))" }
+    func noun(_ singular: String, plural: String? = nil) -> String { self == 1 ? singular : (plural ?? singular + "s") }
+    func countText(_ singular: String, plural: String? = nil) -> String { "\(self) " + noun(singular, plural: plural) }
 }
 
 @MainActor

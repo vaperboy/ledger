@@ -37,4 +37,15 @@ final class OnlineLinkTests: XCTestCase {
         XCTAssertTrue(link.skew.isOff)
         XCTAssertGreaterThan(link.serverNow.timeIntervalSince(now), 590)
     }
+
+    func testQuietLinkPostsNoConnectionNotes() async {
+        let center = MBEventCenter()
+        let link = OnlineLink(monitoring: false, holdSeconds: 0.01)
+        link.attach(center)
+        link.quiet = true
+        link.observe(.path(satisfied: false, constrained: false))
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(center.toasts.count, 0)
+        XCTAssertNil(link.notice)
+    }
 }

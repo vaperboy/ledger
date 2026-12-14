@@ -5,6 +5,10 @@ import Simulation
 
 enum AdminAccess {
     nonisolated(unsafe) static var isAdmin: Bool = false
+    static let feedbackPreview: Bool = {
+        let a: [String] = ProcessInfo.processInfo.arguments
+        return a.contains("-showcase") && a.contains("-ui-feedback-admin")
+    }()
 }
 
 extension GameStore {

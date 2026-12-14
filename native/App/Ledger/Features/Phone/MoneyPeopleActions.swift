@@ -258,7 +258,7 @@ extension MBTalkRouter {
         let pitch = MBChatMessage(id: "\(id).0", kind: .theirs, sender: party,
                                   text: "Hand me \(currency.short(amount)) under a \(mandate.title.lowercased()) mandate and I will invest it in the index for \(percentText(c.fee)) a year.")
         let figures = MBChatMessage(id: "\(id).1", kind: .figures, sender: party,
-                                    figures: [MBChatFigure(label: "Fee a year", value: amount * c.fee, currency: currency.country.currencyCode, tone: .loss)])
+                                    figures: [MBChatFigure(label: "Fee a year", value: amount * c.fee, currency: currency.country.currencySymbol, tone: .loss)])
         let offer = MBChatMessage(id: "\(id).2", kind: .offer, sender: party,
                                   offer: MBChatOffer(kindLine: "Money handed over", amount: amount,
                                                      details: [MBChatOffer.Detail(label: "Mandate", value: mandate.title), MBChatOffer.Detail(label: "Fee", value: percentText(c.fee) + " a year"), MBChatOffer.Detail(label: "Profile", value: c.line)]))

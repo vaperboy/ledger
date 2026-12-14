@@ -15,7 +15,7 @@ extension FilmTests {
         hold(1.5)
         app.buttons["luxury-hero"].tap()
         hold(1.5)
-        app.buttons["luxury-confirm"].press(forDuration: 1.3)
+        app.buttons["luxury-confirm"].tapConfirming(app)
         hold(9)
     }
 }

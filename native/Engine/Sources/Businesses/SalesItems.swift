@@ -93,9 +93,20 @@ public enum SalesItems {
         let pick = co.value(pickKey)
         var out = Set(pick["hide"].array.map(\.string))
         guard pick["only"].bool else { return out }
-        let chosen = Set(pick["keep"].array.map(\.string))
+        var chosen = Set(pick["keep"].array.map(\.string))
+        if let core = coreID(co) { chosen.insert(core) }
         for id in co.value(key).array.map({ $0["id"].string }) where !chosen.contains(id) && !isOwnerItemID(id) { out.insert(id) }
         return out
+    }
+
+    public static func coreID(_ co: Company) -> String? {
+        let first = co.value(key).array.first?["id"].string
+        return first?.isEmpty == false ? first : nil
+    }
+
+    public static func listedCount(_ co: Company, _ bd: Trade) -> Int {
+        let hidden = hiddenIDs(co)
+        return stored(co, bd).filter { !hidden.contains($0.id) }.count
     }
 
     static func rangeFactor(_ co: Company, _ bd: Trade) -> Double {
@@ -183,6 +194,25 @@ public enum SalesItems {
     }
 
     public static func items(_ co: Company, _ bd: Trade) -> [Item] { shaped(co, stored(co, bd)) }
+
+    static func isStarterList(_ co: Company, _ bd: Trade) -> Bool {
+        let now = stored(co, bd), starter = defaults(co, bd)
+        return now.count == starter.count && zip(now, starter).allSatisfy { $0.id == $1.id && $0.name == $1.name && $0.unitShare == $1.unitShare && $0.ratio == $1.ratio && $0.priceMultiplier == $1.priceMultiplier }
+    }
+
+    static func isPlaceholderID(_ id: String) -> Bool { id.count > 1 && id.hasPrefix("d") && id.dropFirst().allSatisfy(\.isNumber) }
+
+    static func carryingPrices(_ list: [Item], from old: [Item]) -> [Item] {
+        list.enumerated().map { k, it in
+            let sameSlot = old.indices.contains(k) && isPlaceholderID(old[k].id) ? old[k] : nil
+            guard let was = old.first(where: { $0.id == it.id }) ?? sameSlot else { return it }
+            var kept = it
+            kept.priceMultiplier = was.priceMultiplier
+            kept.discountPercent = was.discountPercent
+            kept.discountWeeks = was.discountWeeks
+            return kept
+        }
+    }
 
     public static func hasOwnPrices(_ co: Company) -> Bool {
         co.value(key).array.contains { (j: JSONValue) -> Bool in (!j["pm"].isNull && j["pm"].double != 1) || j["dp"].double > 0 }

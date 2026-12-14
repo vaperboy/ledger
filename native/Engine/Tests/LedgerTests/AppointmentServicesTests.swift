@@ -154,7 +154,14 @@ final class AppointmentServicesTests: XCTestCase {
         XCTAssertGreaterThan(products.stock, 0)
 
         var (c, cid) = try start("cleaning", weeks: 6)
-        c.update { s, d, _ in AppointmentServices.install(&s, companyID: cid, data: d) }
+        c.update { s, d, _ in
+            _ = CompanySetup.buyEquipment(&s, companyID: cid, equipmentID: "uni", quantity: 1, data: d)
+            AppointmentServices.install(&s, companyID: cid, data: d)
+            if let co = s.company(cid), let bd = d.catalog[co.type], let it = SalesItems.items(co, bd).first(where: { $0.name == "Office contract (per month)" }) {
+                SalesItems.setOffered(&s, companyID: cid, itemID: it.id, on: true)
+            }
+        }
+        c.w6week()
         let office = try facts("Office contract (per month)", c, cid)
         XCTAssertTrue(office.isContract)
         XCTAssertGreaterThan(office.members, 0, "sites on contract")

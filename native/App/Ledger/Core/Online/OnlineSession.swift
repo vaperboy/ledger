@@ -90,7 +90,7 @@ final class OnlineSession {
     private(set) var state: State = .guest
     var offline: Bool { OnlineLink.shared.quality == .offline }
     private(set) var isLinking = false
-    private(set) var pausedByPlayer = false
+    private(set) var pausedByPlayer = false { didSet { OnlineLink.shared.quiet = pausedByPlayer } }
     private(set) var profile: PlayerProfile?
     private(set) var status: AccountStatus?
     private(set) var isAdmin = false

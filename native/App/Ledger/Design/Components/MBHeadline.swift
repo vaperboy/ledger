@@ -61,7 +61,6 @@ struct MBFigureList: View {
                     HStack(spacing: MB.Space.s) {
                         Text(open ? "Fewer figures" : "More figures").mbText(.body, color: MB.brass)
                         Spacer(minLength: MB.Space.s)
-                        Text("\(more.count)").mbText(.rowFigure, color: MB.inkSoft)
                         MBIconView(.chevron, size: 13, color: MB.inkSoft)
                             .rotationEffect(.degrees(open ? 90 : 0))
                     }

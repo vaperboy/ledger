@@ -279,6 +279,30 @@ extension FeatureToursTests {
         return open()
     }
 
+    private func productRequirementSteps() {
+        step("products: the dashboard lists top sellers") {
+            guard openCompany("Caf") else { return .skip("no company") }
+            guard bringIn({ $0.id == "company-products-all" }, wait: 4, search: true) != nil else { return .fail("no top sellers list on the business page") }
+            attachSettledScreen("top sellers")
+            return health("top sellers")
+        }
+        step("products: the Sales list shows the core product on and the rest off") {
+            guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
+            let on: Int = hits().filter { (h: Hit) -> Bool in h.id.hasPrefix("offer-item-") && h.value == "On" }.count
+            attachSettledScreen("product list")
+            return on >= 1 ? health("product list") : .fail("no product is on")
+        }
+        step("products: switching on a product without its equipment or staff is blocked with a reason") {
+            guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
+            guard let sw = bringIn({ ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") && $0.value == "Off" }, wait: 4) else { return .skip("no product that is off") }
+            touch(sw)
+            pause(1)
+            attachSettledScreen("blocked product")
+            let reason: Bool = allTexts().contains { (t: (text: String, id: String)) -> Bool in t.text.hasPrefix("Needs ") || t.text.contains("Hire one more") }
+            return reason ? .pass() : .fail("no reason shown after switching on a product that needs more: " + signature().text)
+        }
+    }
+
     func testT13_SalesItemAndMarketing() {
         var onSales = false
         step("sales: section lists items") {
@@ -377,6 +401,7 @@ extension FeatureToursTests {
             _ = tapBack()
             return before.same(signature(), strictText: false) ? h : .fail("Back did not return to Sales: \(signature().text)")
         }
+        productRequirementSteps()
     }
 
     func testT14_CompanyPopups() {

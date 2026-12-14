@@ -46,7 +46,7 @@ struct BigMeetingOfferBlock: View {
                     .disabled(o.countered)
                     .accessibilityIdentifier("invest-group-counter")
                 if holds {
-                    MBHoldButton(title: "Buy for \(tidy(o.own))", doneTitle: "Bought", identifier: "invest-group-buy") { buy(o) }
+                    MBConfirmButton(title: "Buy for \(tidy(o.own))", doneTitle: "Bought", identifier: "invest-group-buy") { buy(o) }
                 } else {
                     Button("Buy for \(tidy(o.own))") { buy(o) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .regular))

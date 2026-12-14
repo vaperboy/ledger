@@ -172,7 +172,7 @@ struct ServerQuickSale: Decodable, Sendable {
 }
 struct ServerRedeem: Decodable, Sendable { var ok: Bool; var kind: String?; var reason: String; var gold: Int?; var reward: ServerGiftReward? }
 struct ServerGiftReward: Decodable, Sendable, Equatable { var gold: Int; var items: [String]; var boxes: [String: Int] }
-struct ServerGrantNotice: Decodable, Sendable { var gold: Int; var item: String?; var box: String?; var boxes: Int }
+struct ServerGrantNotice: Decodable, Sendable { var gold: Int; var item: String?; var box: String?; var boxes: Int; var note: String? }
 struct ServerGoldClaim: Decodable, Sendable { var ok: Bool; var gold: Int?; var reason: String?; var wait: Int?; var cosmetic: String? }
 struct ServerImport: Decodable, Sendable { var imported: Bool; var reason: String?; var gold: Int?; var items: Int? }
 struct ServerPurchase: Decodable, Sendable {

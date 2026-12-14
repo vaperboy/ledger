@@ -239,7 +239,7 @@ private struct GalleryComponentsPage: View {
                 Button("Neutral") {}.buttonStyle(MBQuietButtonStyle())
                 Button("Neutral disabled") {}.buttonStyle(MBQuietButtonStyle()).disabled(true)
                 Button("Neutral loading") {}.buttonStyle(MBQuietButtonStyle()).environment(\.mbButtonLoading, true)
-                MBHoldButton(title: "Hold to buy", doneTitle: "Bought") {}.accessibilityIdentifier("gallery-hold-gold")
+                MBConfirmButton(title: "Buy", doneTitle: "Bought") {}.accessibilityIdentifier("gallery-hold-gold")
             }
             section("gallery-comp-chips", "Chips and pills") {
                 HStack {
@@ -415,7 +415,7 @@ private enum GalleryNames {
         case .select: "A selection changes: tab, segmented thumb, switch, range"
         case .press: "A secondary button is released"
         case .pressMain: "A primary (lit) button is released"
-        case .holdClimb: "While an MBHoldButton is held (stopped when released)"
+        case .holdClimb: "While an MBConfirmButton is held (stopped when released)"
         case .holdLand: "The hold completes"
         case .holdCancel: "The hold is released early"
         case .detent: "A slider crosses a mark (cost, market price), a drag-dismiss passes its threshold"

@@ -23,6 +23,7 @@ final class IndustrialItemsTests: XCTestCase {
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.3)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
+            offerEveryProduct(&s, companyID: id, data: data)
         }
         guard id != 0 else { throw SetupFailure("could not start \(trade)") }
         for _ in 0..<weeks { e.w4week() }
@@ -130,6 +131,7 @@ final class IndustrialItemsTests: XCTestCase {
 
     func testTouchedListIsKeptAndOnlyGetsRecords() throws {
         var (e, id) = try start("furniture")
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         let first = try XCTUnwrap(e.salesItems(companyID: id).first)
         e.update { s, d, _ in SalesItems.setPrice(&s, companyID: id, itemID: first.id, price: first.price * 1.1, data: d) }
         let names = e.salesItems(companyID: id).map { $0.name }
@@ -279,6 +281,7 @@ final class IndustrialItemsTests: XCTestCase {
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.3)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
+            offerEveryProduct(&s, companyID: id, data: data)
             if let co = s.company(id), let bd = data.catalog[co.type], (bd.ownerFTE == 0 || bd.standardStaff.reduce(0, { $0 + $1.count }) >= 4), co.managerID == nil {
                 for _ in 0..<6 {
                     let c = ManagerModel.generateCandidate(company: s.company(id), type: bd.managerType, state: &s, data: data)

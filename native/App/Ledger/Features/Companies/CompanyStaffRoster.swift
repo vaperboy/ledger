@@ -399,7 +399,7 @@ struct LayoffSheet: View {
                 }
                 Text("The mood of the rest drops.").mbText(.caption, color: MB.caution)
             }
-            MBHoldButton(title: "Hold to lay off \(count)", doneTitle: "Laid off", tone: .danger, duration: 1.1, identifier: "team-layoff-hold") { layOff() }
+            MBConfirmButton(title: "Lay off \(count)", doneTitle: "Laid off", tone: .danger, identifier: "team-layoff-hold") { layOff() }
         }
         .task(id: count) { preview = store.engine?.layoffPreview(companyID: companyID, count: count) }
     }

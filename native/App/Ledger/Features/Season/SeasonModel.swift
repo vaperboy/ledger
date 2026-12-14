@@ -216,26 +216,11 @@ final class SeasonModel: ObservableObject {
     }
 
     @discardableResult
-    func equip(_ id: String, replacing: Bool = false) -> SeasonPass.EquipOutcome {
+    func equip(_ id: String, replacing: Bool = true) -> SeasonPass.EquipOutcome {
         var p: SeasonPass = pass
         let out: SeasonPass.EquipOutcome = p.equip(id, replacing: replacing)
         if p != pass { pass = p; persist() }
         return out
-    }
-
-    func equipAsking(_ id: String, pending: Binding<PendingAction?>) {
-        guard case .wornElsewhere = equip(id) else { return }
-        askReplace(SeasonRewards.item(id)?.title ?? "This item", pending: pending) { self.equip(id, replacing: true) }
-    }
-
-    func equipProfileCardAsking(_ itemID: String?, pending: Binding<PendingAction?>) {
-        guard case .wornElsewhere = equipProfileCard(itemID) else { return }
-        let name: String = itemID.flatMap { CardCatalog.def(forItem: $0)?.name } ?? "This card"
-        askReplace(name, pending: pending) { self.equipProfileCard(itemID, replacing: true) }
-    }
-
-    private func askReplace(_ item: String, pending: Binding<PendingAction?>, run: @escaping () -> Void) {
-        pending.wrappedValue = PendingAction(title: "Replace?", message: item + " is worn on another save of your account. Move it here?", button: "Move", alwaysAsk: true, run: run)
     }
 
     func activate(save: String) {
@@ -257,7 +242,7 @@ final class SeasonModel: ObservableObject {
     }
 
     @discardableResult
-    func equipProfileCard(_ itemID: String?, replacing: Bool = false) -> SeasonPass.EquipOutcome {
+    func equipProfileCard(_ itemID: String?, replacing: Bool = true) -> SeasonPass.EquipOutcome {
         var p: SeasonPass = pass
         let out: SeasonPass.EquipOutcome = p.equipProfileCard(itemID, replacing: replacing)
         if p != pass { pass = p; persist() }

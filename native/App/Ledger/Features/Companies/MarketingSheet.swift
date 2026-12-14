@@ -45,7 +45,9 @@ struct MarketingSummary {
             var effect: String?
             var gain = true
             if let est = estimates[n] {
-                let customers: String = "\u{2248} " + NumberStyle.home.percent(est.demandLift, decimals: 0, signed: true) + " customers"
+                let customers: String = est.demandLift > 1
+                    ? "\u{2248} " + NumberStyle.home.percent(1, decimals: 0, signed: true) + " customers or more"
+                    : "\u{2248} " + NumberStyle.home.percent(est.demandLift, decimals: 0, signed: true) + " customers"
                 if est.atCapacity {
                     effect = customers + " \u{00B7} no room to serve them"
                     gain = false

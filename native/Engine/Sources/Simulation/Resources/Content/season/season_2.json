@@ -4,7 +4,7 @@
  "theme": "spring",
  "founderEdition": false,
  "months": 6,
- "about": "Half-year pass that opens around Easter. It starts one season length after season 1 (see starts in season_1.json). Mixed rewards in spring colours: eggs, blossom, hares, pastel, a spring-market stall, plus cars, boats, fancy artifacts, XP boosts and small gold in several rarities. kind: outfit, namePlate, backdrop, saveSlot, advisorLine, richListFlair, tradePlate (colors for the look, rarity optional), card (card = id in cards.json), artifact (artifact = id in artifacts.json), xp or gold or box (amount). Image: <kind>.<id>.png in App/Ledger/Resources/Content/art.",
+ "about": "Half-year pass that opens around Easter. It starts one season length after season 1 (see starts in season_1.json). Mixed rewards in spring colours: eggs, blossom, hares, pastel, a spring-market stall, plus cars, boats, fancy artifacts, XP boosts and small gold in several rarities. kind: outfit, namePlate, backdrop, advisorLine, richListFlair, tradePlate (colors for the look, rarity optional), card (card = id in cards.json), artifact (artifact = id in artifacts.json), xp or gold or box (amount). Image: <kind>.<id>.png in App/Ledger/Resources/Content/art.",
  "rewards": [
   {"id": "outfit.s2.sprout", "tier": 1, "premium": false, "kind": "outfit", "title": "Sprout apron", "detail": "A green gardener's apron.", "colors": ["8FB98A", "F1EBDD"], "rarity": "common", "art": "avatar.body.s2.sprout"},
   {"id": "xp.s2.f2", "tier": 2, "premium": false, "kind": "xp", "amount": 60, "rarity": "common"},

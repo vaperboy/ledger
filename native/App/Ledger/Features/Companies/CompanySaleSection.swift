@@ -22,6 +22,7 @@ struct SaleSummary: ScreenSummary {
         var route: String
         var pct: Int
         var since: Int
+        var sinceDay: Int = 0
         var round: Int
         var reserveMine: Double
         var offers: [Rung]
@@ -55,7 +56,7 @@ struct SaleSummary: ScreenSummary {
             }.sorted { (a: Rung, b: Rung) -> Bool in a.priceMine < b.priceMine }
             let reserveMine: Double = l.reserve * (stake ? 1 : co.ownership / 100)
             let floor: Double = reserveMine > 0 ? reserveMine : worth * 0.8
-            return ListingLine(companyID: companyID, route: l.route, pct: l.pct, since: l.since, round: l.round, reserveMine: reserveMine,
+            return ListingLine(companyID: companyID, route: l.route, pct: l.pct, since: l.since, sinceDay: l.sinceDay, round: l.round, reserveMine: reserveMine,
                                offers: rungs, low: min(floor, rungs.first?.priceMine ?? floor), high: max(worth * 1.2, rungs.last?.priceMine ?? 0))
         }
         return SaleSummary(companyID: companyID, name: co.name, currencyCode: e.currency(for: co).country.currencyCode, ownership: co.ownership,
@@ -118,29 +119,44 @@ struct SaleBidLadder: View, Equatable {
     }
 
     var body: some View {
-        let places: [Int: CGFloat] = positions
         VStack(alignment: .leading, spacing: MB.Space.m) {
             header
-            ZStack(alignment: .topLeading) {
-                Capsule().fill(MB.well).frame(width: 4, height: Self.height - 16).offset(x: Self.trackX - 2, y: 8)
-                if let topY = places.values.min() {
-                    Capsule().fill(MB.litBrass).frame(width: 4, height: max(Self.height - 8 - topY, 0)).offset(x: Self.trackX - 2, y: topY)
-                }
-                worthLine
-                if isAuction && listing.reserveMine > 0 { reserveTick }
-                ForEach(listing.offers) { (r: SaleSummary.Rung) in
-                    rung(r, at: places[r.id])
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .topLeading)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(summaryLabel)
-            if listing.offers.isEmpty {
-                Text(isAuction ? "No bid has reached your reserve yet." : "No offers yet. Buyers show up over the coming weeks.")
-                    .mbText(.caption, color: MB.inkSoft)
-            }
+            if listing.offers.isEmpty { quiet } else { ladder }
         }
         .task(id: listing.offers) { await settle() }
+    }
+
+    private var quiet: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack {
+                Text("Worth about").mbText(.body, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text(currency.short(worth)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
+            }
+            Text(isAuction ? "No bid has reached your reserve yet." : "No offers yet. Buyers show up over the coming weeks.")
+                .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("sale-quiet")
+    }
+
+    private var ladder: some View {
+        let places: [Int: CGFloat] = positions
+        return ZStack(alignment: .topLeading) {
+            Capsule().fill(MB.well).frame(width: 4, height: Self.height - 16).offset(x: Self.trackX - 2, y: 8)
+            if let topY = places.values.min() {
+                Capsule().fill(MB.litBrass).frame(width: 4, height: max(Self.height - 8 - topY, 0)).offset(x: Self.trackX - 2, y: topY)
+            }
+            worthLine
+            if isAuction && listing.reserveMine > 0 { reserveTick }
+            ForEach(listing.offers) { (r: SaleSummary.Rung) in
+                rung(r, at: places[r.id])
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(summaryLabel)
     }
 
     private var header: some View {
@@ -151,7 +167,7 @@ struct SaleBidLadder: View, Equatable {
                 MBRingGauge(value: Double(min(3, listing.round)) / 3, label: "Round", tone: .brass, size: .s28, style: .segments(3))
                 Text("Round \(min(3, listing.round)) of 3").mbText(.caption, color: MB.inkSoft)
             } else {
-                Text("On the market since " + GameCalendar.dateString(week: listing.since)).mbText(.caption, color: MB.inkSoft)
+                Text("On the market since " + GameCalendar.dateString(week: listing.since, dayOffset: listing.sinceDay)).mbText(.caption, color: MB.inkSoft)
             }
         }
     }

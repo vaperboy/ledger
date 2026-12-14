@@ -94,8 +94,8 @@ struct CompanyDashboardSummary: ScreenSummary {
     struct Seller: Equatable, Sendable, Identifiable {
         var id: String
         var name: String
-        var weeklyUnits: Double
-        var weeklyRevenue: Double
+        var recentUnits: Double
+        var recentRevenue: Double
         var status: String
     }
 
@@ -138,11 +138,9 @@ struct CompanyDashboardSummary: ScreenSummary {
             held += Double(max(0, r.stock))
             pace += max(0, it.weeklyUnits)
         }
-        let sellers: [Seller] = items
-            .sorted { (a: SalesItem, b: SalesItem) -> Bool in a.weeklyRevenue > b.weeklyRevenue }
-            .prefix(3)
+        let sellers: [Seller] = e.topSellers(companyID: co.id, limit: 3)
             .map { (it: SalesItem) -> Seller in
-                Seller(id: it.id, name: it.name, weeklyUnits: it.weeklyUnits, weeklyRevenue: it.weeklyRevenue,
+                Seller(id: it.id, name: it.name, recentUnits: it.recentUnits, recentRevenue: it.recentRevenue,
                        status: ItemModels.statusWord(ItemModels.record(co, itemID: it.id), it))
             }
         let offer: Offer? = e.dayOffer.flatMap { (o: DayOffer) -> Offer? in
@@ -248,6 +246,10 @@ struct CompanyDashboard: View {
         MBMoneyFormat.parts(v, currency: cur, signed: true, short: false).spoken
     }
 
+    private func shown(_ v: Double, _ cur: Currency) -> String {
+        MBMoneyFormat.parts(v, currency: cur, signed: true, short: false).text
+    }
+
     private func verdictCard(_ text: String) -> some View {
         Text(text).mbText(.name, color: MB.inkSoft)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -268,7 +270,7 @@ struct CompanyDashboard: View {
                     let diff: Double = today - before
                     HStack(spacing: MB.Space.xs) {
                         MBIconView(diff >= 0 ? .chartUp : .chartDown, size: MB.Icon.s, color: tone(diff))
-                        Text(signed(diff, cur)).mbText(.smallFigure, color: tone(diff)).monospacedDigit()
+                        Text(shown(diff, cur)).mbText(.smallFigure, color: tone(diff)).monospacedDigit()
                         Text("vs yesterday").mbText(.caption, color: MB.inkSoft)
                     }
                 } else {
@@ -336,7 +338,7 @@ struct CompanyDashboard: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Last \(s.week.count) days").mbText(.overline, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                Text(signed(total, cur)).mbText(.rowFigure, color: tone(total)).monospacedDigit()
+                Text(shown(total, cur)).mbText(.rowFigure, color: tone(total)).monospacedDigit()
             }
             MBSparkline(points: s.week, tone: total >= 0 ? .gain : .loss, spoken: "Profit over the last \(s.week.count) days, " + signed(total, cur))
                 .frame(height: MB.Space.xxl)
@@ -425,14 +427,14 @@ struct CompanyDashboard: View {
     }
 
     private func sellerRow(_ n: Int, _ p: CompanyDashboardSummary.Seller, _ cur: Currency) -> some View {
-        let sold: String = p.weeklyUnits > 0 ? ItemPriceWords.units(p.weeklyUnits) + " sold" : "none sold yet"
+        let sold: String = p.recentUnits > 0 ? ItemPriceWords.units(p.recentUnits) + " sold" : "none sold yet"
         return Button { MBHaptics.play(.select); openTab(.sales) } label: {
             MBRow(title: p.name, subtitle: [sold, p.status].joined(separator: " \u{00B7} "), leading: {
                 CompanySlot { Text("\(n + 1)").mbText(.rowFigure, color: n == 0 ? accent : MB.inkSoft) }
             }, trailing: {
                 VStack(alignment: .trailing, spacing: 0) {
-                    MBMoney(amount: p.weeklyRevenue, currency: cur, role: .rowFigure)
-                    Text("last week").mbText(.micro, color: MB.inkFaint)
+                    MBMoney(amount: p.recentRevenue, currency: cur, role: .rowFigure)
+                    Text("last 7 days").mbText(.micro, color: MB.inkFaint)
                 }
             })
             .contentShape(Rectangle())

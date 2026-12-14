@@ -67,4 +67,10 @@ final class BoxOpeningSequenceTests: XCTestCase {
         XCTAssertNil(model.revealStart)
         model.cancelAll()
     }
+
+    func testHeaderStaysHiddenUntilTheResultIsShown() {
+        let model = BoxStageModel(request: .open(.free, count: 1))
+        XCTAssertEqual(model.phase, .waiting)
+        XCTAssertFalse(model.showsHeader)
+    }
 }

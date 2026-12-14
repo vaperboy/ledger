@@ -19,7 +19,9 @@ final class FoodRecipesTests: XCTestCase {
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)
         var waited = 0
         while e.state.company(id)?.status != .open, waited < 60 { e.week(); waited += 1 }
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         for _ in 0..<weeks { e.week() }
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         return (e, id)
     }
 
@@ -83,7 +85,7 @@ final class FoodRecipesTests: XCTestCase {
         XCTAssertTrue(page.statusWord.hasPrefix("In stock"))
         let wine = try XCTUnwrap(ItemModels.record(e.state.company(id)!, itemID: "w3-wine"))
         XCTAssertEqual(wine.model, .stk, "wine is bought in")
-        _ = e.addSalesItem(companyID: id, name: "Pop-up supper", isService: false)
+        e.update { s, d, _ in SalesItems.add(&s, companyID: id, name: "Pop-up supper", isService: false, data: d) }
         e.update { s, d, _ in FoodRecipes.apply(&s, companyID: id, data: d) }
         XCTAssertNotNil(FoodRecipes.card(e.state, companyID: id, itemID: "n1", data: e.data))
     }

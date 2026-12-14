@@ -221,7 +221,7 @@ extension ManagerModel {
         let raised = Set(boardDecisions(s, key: key, data: data).map { $0.id })
         let memo = board(s, key: key)["memo"]
         var out: [BoardDecision] = []
-        for c in boardCompanies(s, key: key) where c.status == .open {
+        for c in boardCompanies(s, key: key) where c.status == .open && !c.value("holders").array.isEmpty {
             let p3 = c.activityHistory.suffix(3).reduce(0.0) { $0 + $1.profit }
             let adviser = advisor(s, c)
             func add(_ kind: String, manager: String = "", recommends: Bool, reason: String) {

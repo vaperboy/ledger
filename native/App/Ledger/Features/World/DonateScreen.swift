@@ -101,7 +101,7 @@ struct DonateScreen: View {
                 Spacer(minLength: MB.Space.s)
                 MBRollingFigure(value: s.cash, currency: r.cur, role: .rowFigure)
             }
-            MBHoldButton(title: "Hold to give" + (a.map { " " + r.cur.display($0) } ?? ""), doneTitle: "Given", tone: .gold, identifier: "donate-give") {
+            MBConfirmButton(title: "Give" + (a.map { " " + r.cur.display($0) } ?? ""), doneTitle: "Given", tone: .gold, identifier: "donate-give") {
                 if let a { donate(a, s) }
             }
             .disabled(reason != nil)

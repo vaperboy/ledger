@@ -313,7 +313,7 @@ struct RankingsBoards: View {
 
     private func refresh(_ e: GameEngine) async {
         guard loaded else { return }
-        let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
+        let me: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
         let b: RankBoardSummary = summarise(e, me)
         board = b
         if let r = climb(b, week: e.state.week) {
@@ -378,7 +378,7 @@ struct RankingsBoards: View {
         }
         guard !found.isEmpty else { return }
         for p in found { profiles[p.id] = p }
-        let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
+        let me: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
         board = summarise(e, me)
     }
 }

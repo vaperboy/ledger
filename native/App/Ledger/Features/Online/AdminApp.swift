@@ -3,13 +3,16 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
+        case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
         var id: String { rawValue }
     }
 
     @Environment(\.mbMotion) private var motion
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
     @State private var model = AdminModel()
+    @State private var feedbackModel: AdminFeedbackModel?
+    private let feedbackAccess = FeedbackAccess.shared
     @State private var section: Section = .prices
     @State private var pending: PendingAction?
 
@@ -31,6 +34,10 @@ struct AdminApp: View {
             }
         }, trailing: { EmptyView() })
         .mbConfirm($pending)
+        .task {
+            if feedbackModel == nil { feedbackModel = AdminFeedbackModel(service: online.service) }
+            if StoreSession.shared.isAdmin || TestHooks.shared.feedbackPreview { await feedbackAccess.refresh(using: online.service) }
+        }
         .task { if StoreSession.shared.isAdmin { await model.load() } }
         .task { take(store.appRequest) }
         .onChange(of: store.appRequest) { _, r in take(r) }
@@ -44,7 +51,9 @@ struct AdminApp: View {
     private var adminScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                if !StoreSession.shared.isAdmin {
+                if TestHooks.shared.feedbackPreview {
+                    if let feedbackModel { AdminFeedbackSection(model: feedbackModel, pending: $pending) }
+                } else if !StoreSession.shared.isAdmin {
                     AdminCard {
                         HStack(spacing: MB.Space.m) {
                             MBGlyphView(glyph: MBGlyph.lock, size: MB.Icon.l, tint: MB.inkFaint)
@@ -86,7 +95,7 @@ struct AdminApp: View {
                     model.saved = nil
                     model.failure = nil
                 }),
-            items: Section.allCases,
+            items: Section.allCases.filter { (s: Section) -> Bool in s != .feedback || feedbackAccess.canRead },
             title: { (s: Section) -> String in s.rawValue },
             style: .tabs,
             label: "Section",
@@ -100,6 +109,7 @@ struct AdminApp: View {
         case .limits: AdminLimitsSection(model: model, pending: $pending)
         case .gifts: AdminGiftsSection(model: model, pending: $pending)
         case .grant: AdminGrantSection(model: model, pending: $pending)
+        case .feedback: if let feedbackModel { AdminFeedbackSection(model: feedbackModel, pending: $pending) }
         case .events: AdminEventsSection(model: model, pending: $pending)
         case .tools: AdminToolsSection(model: model, pending: $pending)
         case .rules: AdminRulesSection(model: model, pending: $pending)

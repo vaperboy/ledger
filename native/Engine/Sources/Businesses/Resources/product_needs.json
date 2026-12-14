@@ -1,0 +1,1394 @@
+{
+ "note": "Product requirements. A rule matches a product when any word in w is in its name (lower case). The first product of a company is its core and needs nothing. eq = equipment ids that must be owned, roles = staff roles that must be on the team (one each). perStaff = products one team member can run on top of the core. spreadPerExtra and spreadFloor = share of capacity each running product beyond the first takes, and the lowest it goes.",
+ "perStaff": 2,
+ "spreadPerExtra": 0.05,
+ "spreadFloor": 0.7,
+ "headcountFamilies": [
+  "svc",
+  "retail",
+  "venue",
+  "prod",
+  "project",
+  "logi"
+ ],
+ "trades": {
+  "cafe": [
+   {
+    "w": [
+     "lunch",
+     "toasti"
+    ],
+    "eq": [
+     "oven"
+    ],
+    "roles": [
+     "cook"
+    ]
+   },
+   {
+    "w": [
+     "cake",
+     "pastr"
+    ],
+    "eq": [
+     "disp"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "iced",
+     "cold brew"
+    ],
+    "eq": [
+     "grind"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "beans"
+    ],
+    "eq": [
+     "grind"
+    ],
+    "roles": []
+   }
+  ],
+  "bakery": [
+   {
+    "w": [
+     "croissant"
+    ],
+    "eq": [
+     "proof"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "cake"
+    ],
+    "eq": [
+     "mix"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "sandwich"
+    ],
+    "eq": [
+     "disp"
+    ],
+    "roles": [
+     "helper"
+    ]
+   },
+   {
+    "w": [
+     "cookie"
+    ],
+    "eq": [
+     "oven"
+    ],
+    "roles": []
+   }
+  ],
+  "restaurant": [
+   {
+    "w": [
+     "dessert",
+     "kids"
+    ],
+    "eq": [
+     "cool"
+    ],
+    "roles": [
+     "cook"
+    ]
+   },
+   {
+    "w": [
+     "main",
+     "roast"
+    ],
+    "eq": [
+     "range"
+    ],
+    "roles": [
+     "cook"
+    ]
+   },
+   {
+    "w": [
+     "tasting"
+    ],
+    "eq": [
+     "range"
+    ],
+    "roles": [
+     "chef"
+    ]
+   },
+   {
+    "w": [
+     "wine"
+    ],
+    "eq": [
+     "wine"
+    ],
+    "roles": [
+     "waiter"
+    ]
+   }
+  ],
+  "foodtruck": [
+   {
+    "w": [
+     "drink",
+     "soda"
+    ],
+    "eq": [
+     "fridge"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "dessert"
+    ],
+    "eq": [
+     "fridge"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "fries",
+     "vegan"
+    ],
+    "eq": [
+     "grill"
+    ],
+    "roles": []
+   }
+  ],
+  "brewery": [
+   {
+    "w": [
+     "keg",
+     "gift"
+    ],
+    "eq": [
+     "bot"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "seasonal"
+    ],
+    "eq": [
+     "fer"
+    ],
+    "roles": []
+   }
+  ],
+  "vineyard": [
+   {
+    "w": [
+     "sparkling",
+     "reserve"
+    ],
+    "eq": [
+     "tanks"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "ros"
+    ],
+    "eq": [
+     "press"
+    ],
+    "roles": []
+   }
+  ],
+  "farm": [
+   {
+    "w": [
+     "milk",
+     "beef",
+     "egg"
+    ],
+    "eq": [
+     "barn"
+    ],
+    "roles": []
+   }
+  ],
+  "nightclub": [
+   {
+    "w": [
+     "vip",
+     "bottle"
+    ],
+    "eq": [
+     "vip"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "bar drinks"
+    ],
+    "eq": [
+     "bar",
+     "glass"
+    ],
+    "roles": [
+     "bartender"
+    ]
+   },
+   {
+    "w": [
+     "private hire"
+    ],
+    "eq": [
+     "sound"
+    ],
+    "roles": []
+   }
+  ],
+  "gym": [
+   {
+    "w": [
+     "premium"
+    ],
+    "eq": [
+     "sauna"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "personal",
+     "class"
+    ],
+    "eq": [],
+    "roles": [
+     "trainer"
+    ]
+   },
+   {
+    "w": [
+     "supplement"
+    ],
+    "eq": [],
+    "roles": [
+     "recept"
+    ]
+   }
+  ],
+  "casino": [
+   {
+    "w": [
+     "poker",
+     "high-roller"
+    ],
+    "eq": [
+     "lounge"
+    ],
+    "roles": [
+     "dealer"
+    ]
+   },
+   {
+    "w": [
+     "restaurant"
+    ],
+    "eq": [
+     "lounge"
+    ],
+    "roles": [
+     "bartender"
+    ]
+   }
+  ],
+  "fun": [
+   {
+    "w": [
+     "food",
+     "birthday"
+    ],
+    "eq": [
+     "bar"
+    ],
+    "roles": [
+     "cashier"
+    ]
+   }
+  ],
+  "skires": [
+   {
+    "w": [
+     "ski school"
+    ],
+    "eq": [],
+    "roles": [
+     "skiinst"
+    ]
+   },
+   {
+    "w": [
+     "equipment hire"
+    ],
+    "eq": [
+     "rent"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "night"
+    ],
+    "eq": [
+     "snowm"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "restaurant"
+    ],
+    "eq": [
+     "kitch"
+    ],
+    "roles": [
+     "cook"
+    ]
+   }
+  ],
+  "indoorski": [
+   {
+    "w": [
+     "lessons"
+    ],
+    "eq": [],
+    "roles": [
+     "skiinst"
+    ]
+   },
+   {
+    "w": [
+     "equipment"
+    ],
+    "eq": [
+     "irent"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "apres"
+    ],
+    "eq": [
+     "ikitch"
+    ],
+    "roles": [
+     "cook"
+    ]
+   },
+   {
+    "w": [
+     "party"
+    ],
+    "eq": [
+     "ikitch"
+    ],
+    "roles": []
+   }
+  ],
+  "kiosk": [
+   {
+    "w": [
+     "coffee"
+    ],
+    "eq": [
+     "cof"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "top-up",
+     "parcel",
+     "lottery"
+    ],
+    "eq": [
+     "pos"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "soft drinks"
+    ],
+    "eq": [
+     "frz"
+    ],
+    "roles": []
+   }
+  ],
+  "boutique": [
+   {
+    "w": [
+     "alteration",
+     "made-to-measure",
+     "styling"
+    ],
+    "eq": [],
+    "roles": [
+     "cashier"
+    ]
+   }
+  ],
+  "webshop": [
+   {
+    "w": [
+     "subscription",
+     "express"
+    ],
+    "eq": [
+     "van"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "marketplace",
+     "dropship"
+    ],
+    "eq": [
+     "shop"
+    ],
+    "roles": [
+     "dev"
+    ]
+   }
+  ],
+  "grocery": [
+   {
+    "w": [
+     "bakery counter"
+    ],
+    "eq": [
+     "bake"
+    ],
+    "roles": [
+     "helper"
+    ]
+   },
+   {
+    "w": [
+     "meat"
+    ],
+    "eq": [
+     "ref"
+    ],
+    "roles": [
+     "butcher"
+    ]
+   },
+   {
+    "w": [
+     "ready meals",
+     "dairy"
+    ],
+    "eq": [
+     "ref"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "home delivery"
+    ],
+    "eq": [],
+    "roles": [
+     "helper"
+    ]
+   }
+  ],
+  "hardware": [
+   {
+    "w": [
+     "timber cutting"
+    ],
+    "eq": [
+     "saw"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "building supplies",
+     "timber and sheet"
+    ],
+    "eq": [
+     "fork"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "tool hire",
+     "kitchen fitting"
+    ],
+    "eq": [],
+    "roles": [
+     "sales"
+    ]
+   }
+  ],
+  "pets": [
+   {
+    "w": [
+     "grooming"
+    ],
+    "eq": [
+     "groom"
+    ],
+    "roles": [
+     "groom"
+    ]
+   },
+   {
+    "w": [
+     "boarding",
+     "daycare"
+    ],
+    "eq": [
+     "kennel"
+    ],
+    "roles": [
+     "helper"
+    ]
+   },
+   {
+    "w": [
+     "vet visit"
+    ],
+    "eq": [
+     "van"
+    ],
+    "roles": []
+   }
+  ],
+  "carrepair": [
+   {
+    "w": [
+     "mot"
+    ],
+    "eq": [
+     "inspect"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "brake",
+     "tyre"
+    ],
+    "eq": [
+     "tyre"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "air conditioning",
+     "diagnostics"
+    ],
+    "eq": [
+     "diag"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "bodywork"
+    ],
+    "eq": [
+     "tools"
+    ],
+    "roles": [
+     "mech"
+    ]
+   }
+  ],
+  "photo": [
+   {
+    "w": [
+     "drone"
+    ],
+    "eq": [
+     "drone"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "studio hire"
+    ],
+    "eq": [
+     "light"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "wedding"
+    ],
+    "eq": [
+     "lens"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "prints"
+    ],
+    "eq": [
+     "ed"
+    ],
+    "roles": []
+   }
+  ],
+  "carclean": [
+   {
+    "w": [
+     "ceramic"
+    ],
+    "eq": [
+     "ceram"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "polish"
+    ],
+    "eq": [
+     "pol"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "interior",
+     "valet"
+    ],
+    "eq": [
+     "steam"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "fleet"
+    ],
+    "eq": [
+     "van"
+    ],
+    "roles": []
+   }
+  ],
+  "handy": [
+   {
+    "w": [
+     "emergency"
+    ],
+    "eq": [
+     "van"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "painting"
+    ],
+    "eq": [
+     "lad"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "home check"
+    ],
+    "eq": [
+     "meas"
+    ],
+    "roles": []
+   }
+  ],
+  "cleaning": [
+   {
+    "w": [
+     "deep",
+     "tenancy",
+     "post-building"
+    ],
+    "eq": [
+     "scrub"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "office contract"
+    ],
+    "eq": [
+     "uni"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "carpet"
+    ],
+    "eq": [
+     "chem"
+    ],
+    "roles": []
+   }
+  ],
+  "webdev": [
+   {
+    "w": [
+     "hosting"
+    ],
+    "eq": [
+     "cloud"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "design system"
+    ],
+    "eq": [],
+    "roles": [
+     "designer"
+    ]
+   }
+  ],
+  "mktg": [
+   {
+    "w": [
+     "video"
+    ],
+    "eq": [
+     "studio"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "brand identity"
+    ],
+    "eq": [],
+    "roles": [
+     "designer"
+    ]
+   },
+   {
+    "w": [
+     "media buying"
+    ],
+    "eq": [
+     "tools"
+    ],
+    "roles": []
+   }
+  ],
+  "law": [
+   {
+    "w": [
+     "will",
+     "probate",
+     "conveyancing"
+    ],
+    "eq": [],
+    "roles": [
+     "paralegal"
+    ]
+   },
+   {
+    "w": [
+     "trademark"
+    ],
+    "eq": [
+     "lib"
+    ],
+    "roles": []
+   }
+  ],
+  "acctfirm": [
+   {
+    "w": [
+     "payroll"
+    ],
+    "eq": [
+     "sw"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "audit"
+    ],
+    "eq": [],
+    "roles": [
+     "acct"
+    ]
+   }
+  ],
+  "barber": [
+   {
+    "w": [
+     "colour"
+    ],
+    "eq": [
+     "wash"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "membership"
+    ],
+    "eq": [
+     "pos"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "styling products"
+    ],
+    "eq": [
+     "prod"
+    ],
+    "roles": []
+   }
+  ],
+  "drivsk": [
+   {
+    "w": [
+     "theory"
+    ],
+    "eq": [
+     "room"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "mock test"
+    ],
+    "eq": [
+     "sim"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "block",
+     "intensive"
+    ],
+    "eq": [
+     "book"
+    ],
+    "roles": []
+   }
+  ],
+  "physio": [
+   {
+    "w": [
+     "rehab",
+     "ergonomics"
+    ],
+    "eq": [
+     "ex"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "course of"
+    ],
+    "eq": [
+     "ehr"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "sports massage"
+    ],
+    "eq": [
+     "bench"
+    ],
+    "roles": []
+   }
+  ],
+  "dental": [
+   {
+    "w": [
+     "implant",
+     "crown"
+    ],
+    "eq": [
+     "cad"
+    ],
+    "roles": [
+     "dentist"
+    ]
+   },
+   {
+    "w": [
+     "hygienist"
+    ],
+    "eq": [],
+    "roles": [
+     "dentnurse"
+    ]
+   },
+   {
+    "w": [
+     "whitening"
+    ],
+    "eq": [
+     "unit"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "orthodontic"
+    ],
+    "eq": [
+     "xray"
+    ],
+    "roles": []
+   }
+  ],
+  "tutor": [
+   {
+    "w": [
+     "masterclass"
+    ],
+    "eq": [
+     "tab"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "study guides"
+    ],
+    "eq": [
+     "mat"
+    ],
+    "roles": []
+   }
+  ],
+  "gamestudio": [
+   {
+    "w": [
+     "port"
+    ],
+    "eq": [
+     "kits"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "in-game"
+    ],
+    "eq": [
+     "lic"
+    ],
+    "roles": []
+   }
+  ],
+  "security": [
+   {
+    "w": [
+     "alarm",
+     "cctv",
+     "monitoring"
+    ],
+    "eq": [
+     "alarm"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "patrol"
+    ],
+    "eq": [
+     "car"
+    ],
+    "roles": []
+   }
+  ],
+  "construction": [
+   {
+    "w": [
+     "extension",
+     "loft"
+    ],
+    "eq": [
+     "scaf"
+    ],
+    "roles": [
+     "carp"
+    ]
+   },
+   {
+    "w": [
+     "new-build"
+    ],
+    "eq": [
+     "exc"
+    ],
+    "roles": [
+     "foreman"
+    ]
+   },
+   {
+    "w": [
+     "commercial"
+    ],
+    "eq": [],
+    "roles": [
+     "pm"
+    ]
+   }
+  ],
+  "electrician": [
+   {
+    "w": [
+     "ev charger"
+    ],
+    "eq": [
+     "vans"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "rewire",
+     "fuse"
+    ],
+    "eq": [],
+    "roles": [
+     "helper"
+    ]
+   }
+  ],
+  "plumber": [
+   {
+    "w": [
+     "bathroom",
+     "replacement"
+    ],
+    "eq": [],
+    "roles": [
+     "helper"
+    ]
+   },
+   {
+    "w": [
+     "leak"
+    ],
+    "eq": [
+     "cam"
+    ],
+    "roles": []
+   }
+  ],
+  "engcons": [
+   {
+    "w": [
+     "design"
+    ],
+    "eq": [],
+    "roles": [
+     "architect"
+    ]
+   },
+   {
+    "w": [
+     "permit"
+    ],
+    "eq": [
+     "cad"
+    ],
+    "roles": []
+   }
+  ],
+  "furniture": [
+   {
+    "w": [
+     "kitchen",
+     "wardrobe",
+     "fit-out"
+    ],
+    "eq": [
+     "paint"
+    ],
+    "roles": [
+     "sales"
+    ]
+   },
+   {
+    "w": [
+     "restoration"
+    ],
+    "eq": [
+     "paint"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "flat-pack"
+    ],
+    "eq": [
+     "saw"
+    ],
+    "roles": []
+   }
+  ],
+  "salmon": [
+   {
+    "w": [
+     "smoked",
+     "roe",
+     "ready meals"
+    ],
+    "eq": [],
+    "roles": [
+     "operator"
+    ]
+   },
+   {
+    "w": [
+     "farm visits"
+    ],
+    "eq": [
+     "boat"
+    ],
+    "roles": []
+   }
+  ],
+  "factory": [
+   {
+    "w": [
+     "prototype"
+    ],
+    "eq": [],
+    "roles": [
+     "engineer"
+    ]
+   },
+   {
+    "w": [
+     "quality inspection"
+    ],
+    "eq": [
+     "lab"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "assembly",
+     "packaging"
+    ],
+    "eq": [
+     "robot"
+    ],
+    "roles": []
+   }
+  ],
+  "taxi": [
+   {
+    "w": [
+     "airport",
+     "tourist",
+     "school"
+    ],
+    "eq": [
+     "car"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "corporate"
+    ],
+    "eq": [
+     "mdt"
+    ],
+    "roles": []
+   }
+  ],
+  "courier": [
+   {
+    "w": [
+     "bulk",
+     "returns"
+    ],
+    "eq": [
+     "sort"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "signature"
+    ],
+    "eq": [
+     "sw"
+    ],
+    "roles": []
+   }
+  ],
+  "trucking": [
+   {
+    "w": [
+     "hazardous"
+    ],
+    "eq": [
+     "tms"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "groupage"
+    ],
+    "eq": [
+     "trail"
+    ],
+    "roles": []
+   }
+  ],
+  "shipping": [
+   {
+    "w": [
+     "reefer"
+    ],
+    "eq": [
+     "nav"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "port handling"
+    ],
+    "eq": [
+     "dock"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "time charter"
+    ],
+    "eq": [],
+    "roles": [
+     "eng"
+    ]
+   }
+  ],
+  "airline": [
+   {
+    "w": [
+     "business cabin"
+    ],
+    "eq": [],
+    "roles": [
+     "cabin"
+    ]
+   },
+   {
+    "w": [
+     "charter"
+    ],
+    "eq": [
+     "sim"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "ancillar"
+    ],
+    "eq": [
+     "ops"
+    ],
+    "roles": []
+   }
+  ],
+  "wh3pl": [
+   {
+    "w": [
+     "pick and pack",
+     "returns"
+    ],
+    "eq": [
+     "pack"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "cross-dock"
+    ],
+    "eq": [
+     "fork"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "kitting"
+    ],
+    "eq": [
+     "scan"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "inventory reporting"
+    ],
+    "eq": [
+     "wms"
+    ],
+    "roles": []
+   }
+  ]
+ }
+}

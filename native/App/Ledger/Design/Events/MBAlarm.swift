@@ -267,7 +267,7 @@ struct MBAlarmCard: View {
         let identifier = choice.action == .dismiss ? "alert-continue" : "alarm-choice-\(index)"
         switch choice.style {
         case .hold:
-            MBHoldButton(title: "Hold to " + choice.title.lowercased(), doneTitle: choice.title, tone: .danger, identifier: identifier) {
+            MBConfirmButton(title: choice.title, doneTitle: choice.title, tone: .danger, identifier: identifier) {
                 run(choice.action)
             }
         case .primary:

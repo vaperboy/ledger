@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Finance
 import Businesses
 
 public struct DayAccrualMark: Sendable {
@@ -79,8 +80,9 @@ public enum DayAccrual {
         s.companies[i].set(key, st.json)
     }
 
-    static func close(_ s: inout GameState, mark: DayAccrualMark, dailyGross: [Int: Double], data: GameData) -> Double {
+    static func close(_ s: inout GameState, mark: DayAccrualMark, dailyGross: [Int: Double], data: GameData, context: FinanceContext) -> Double {
         let today: Int = s.week * 7 + s.day
+        let homeRate: Double = max(context.homeCurrency(s).rate, 0.000001)
         var total = 0.0
         for i in s.companies.indices where s.companies[i].status.isLive {
             let co = s.companies[i]
@@ -102,7 +104,7 @@ public enum DayAccrual {
             let made: Double = profit(s.companies[i]) - p0 + st.unbooked - u0
             st.days = Array((st.days + [jsRound(made)]).suffix(daysKept))
             s.companies[i].set(key, st.json)
-            total += made
+            total += jsRound(made) * context.currency(co.countryCode, s).rate / homeRate
         }
         return jsRound(total)
     }

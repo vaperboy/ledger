@@ -22,6 +22,7 @@ final class TestHooks {
     let firstLaunch: Bool
     var forceTitle = false
     let net: NetMode?
+    let feedbackPreview: Bool
     let netFor: Double
 
     static var galleryAllowed: Bool {
@@ -67,6 +68,7 @@ final class TestHooks {
         gallerySection = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
+        feedbackPreview = a.contains("-showcase") && a.contains("-ui-feedback-admin")
         net = a.contains("-showcase") ? value("-ui-net").flatMap { NetMode(rawValue: $0) } : nil
         netFor = value("-ui-net-for").flatMap { Double($0) } ?? 0
     }

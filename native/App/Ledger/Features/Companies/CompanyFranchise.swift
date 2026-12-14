@@ -53,7 +53,7 @@ struct FranchiseeCard: View {
                 }
             }
             Text("Leaving costs \(cur.short(buyout)), including any royalties you owe. You lose much of the brand awareness.").mbText(.caption, color: MB.inkSoft)
-            MBHoldButton(title: "Hold to leave", doneTitle: "Left", tone: .danger) { leave() }
+            MBConfirmButton(title: "Leave", doneTitle: "Left", tone: .danger) { leave() }
         }
         .padding(MB.Space.l)
         .mbCard()
@@ -213,7 +213,7 @@ struct FranchisingScreen: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Others open units under your name for an entry fee and a royalty on their sales. You agree the terms with each applicant.")
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBHoldButton(title: "Hold to franchise", doneTitle: "Franchised", tone: .gold, identifier: "franchise-launch") { launch(co) }
+                MBConfirmButton(title: "Franchise", doneTitle: "Franchised", tone: .gold, identifier: "franchise-launch") { launch(co) }
             }
             .padding(MB.Space.l)
             .mbCard()
@@ -510,7 +510,7 @@ struct FranchiseTalkSummary: ScreenSummary {
     var profileCode: String
     var opening: String
     var feeBase: Double
-    var currencyCode: String
+    var currencySymbol: String
     var patienceTotal: Int
     var patience: Int
     var terms: Franchising.TalkTerms
@@ -525,7 +525,7 @@ struct FranchiseTalkSummary: ScreenSummary {
         let history: String = a.experience > 0 ? "I have \(a.experience) \(a.experience == 1 ? "year" : "years") in \(trade)" : "I am new to \(trade), but I learn fast"
         let opening: String = "Hello. \(history) and would like to open a \(co.name) in \(city). I have \(cur.short(a.capital)) of my own; the setup is about \(cur.short(setup))."
         return FranchiseTalkSummary(companyID: companyID, applicantID: applicantID, name: a.name, cityName: city, isPlayer: a.isPlayer, profileCode: a.profileCode,
-                                    opening: opening, feeBase: co.value("fr")["fee"].double, currencyCode: cur.country.currencyCode,
+                                    opening: opening, feeBase: co.value("fr")["fee"].double, currencySymbol: cur.country.currencySymbol,
                                     patienceTotal: Franchising.patienceDots(for: a.personality), patience: a.patience, terms: standard)
     }
 }
@@ -626,7 +626,7 @@ private final class FranchiseTalkSession {
 
     private func figures(_ e: GameEngine) -> MBChatMessage? {
         guard let s = e.talkSums(companyID: summary.companyID, applicantID: summary.applicantID, terms: terms) else { return nil }
-        let code: String = summary.currencyCode
+        let code: String = summary.currencySymbol
         let list: [MBChatFigure] = [
             MBChatFigure(label: "They need", value: max(0, s.need), currency: code, tone: .neutral),
             MBChatFigure(label: "Their profit", value: s.theirs, currency: code, tone: s.theirs < 0 ? .loss : .neutral),
