@@ -99,6 +99,8 @@ final class TutorialTour: LoopTourCase {
         shot("tutorial-equipment-screen")
         guard back() else { return }
 
+        _ = waitFor("after equipment: a tip shows", within: Self.patience, report: false) { !bubble().isEmpty }
+        if bubble().localizedCaseInsensitiveContains("go home") { guard back() else { return } }
         guard guide("next-day", says: "next day"), playTheDay() else { return }
         guard guide("back-home", says: "go back home"), back() else { return }
 

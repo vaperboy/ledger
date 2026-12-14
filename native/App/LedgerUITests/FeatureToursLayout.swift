@@ -137,7 +137,11 @@ extension FeatureToursTests {
             let rows: [String] = companyRows().map { (h: Hit) -> String in h.id }
             var reached = false
             for id in rows {
-                guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }), tapID("company-tab-team", wait: 4) else { _ = tapBack(); _ = goTab("Home"); continue }
+                guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }) else { log.note("pay talk: \(id) not tappable"); continue }
+                if !tapID("company-tab-team", wait: 4) {
+                    log.note("pay talk: \(id) has no Team tab: \(signature().text)")
+                    attachSettledScreen("layout-no-team-\(id)")
+                }
                 let hasRow: Bool = tapID("manager-row", wait: 2)
                 let up: Bool = hasRow && popupUp(3)
                 if up, tapID("manager-pay-talk", wait: 3, search: true) { reached = true; break }
