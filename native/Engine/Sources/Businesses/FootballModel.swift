@@ -362,8 +362,14 @@ public enum FootballModel {
         return PurchasePlan(price: price, clubCash: jsRound(club["val"].double * 0.03), debt: debt, monthlyDebtPayment: pay, liquidBefore: liquid, liquidAfter: liquid - price)
     }
 
+    static func lowestPrice(_ club: JSONValue, seed: Int) -> Double {
+        let val = club["val"].double
+        return max(round100k(val * min(1.0, 1.1 - club["rel"].double / 400) - clubDebt(club, seed: seed)), round100k(val * 0.1))
+    }
+
     public static func buy(_ s: inout GameState, clubID: String, price: Double, data: GameData, context fc: FinanceContext) -> BuyResult {
         guard let club = findClub(s, id: clubID), club["owner"].string == "ai", let country = data.countries[club["country"].string] else { return .notAvailable }
+        guard price.isFinite, price >= lowestPrice(club, seed: s.seed) else { return .notAvailable }
         if Payments.liquid(s) < price { return .notEnoughCash }
         let debt = clubDebt(club, seed: s.seed)
         if debt > 0 && LoanChecks.lendingBlocked(s) { return .notAvailable }

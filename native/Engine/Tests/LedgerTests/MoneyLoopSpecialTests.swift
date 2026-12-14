@@ -67,4 +67,14 @@ final class MoneyLoopSpecialTests: XCTestCase {
         let b = MoneyLoop.book(e)
         XCTAssertLessThanOrEqual(b.cash, a.cash + MoneyLoop.tolerance, "toggling policies paid cash \(MoneyLoop.money(b.cash - a.cash))")
     }
+
+    func testClubBoughtForAPriceThatIsNotANumberIsRefused() throws {
+        var e = try SpecialTradesTests.engine("NO")
+        let club = try XCTUnwrap(e.clubsForSale(countryCode: "NO").first { !$0.isFixed && $0.owner != "you" })
+        let a = MoneyLoop.book(e)
+        for price in [Double.nan, -1_000_000, -Double.infinity] {
+            guard case .notAvailable = e.buyClub(clubID: club.id, price: price, allowRetired: true) else { return XCTFail("club bought for \(price)") }
+        }
+        XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+    }
 }
