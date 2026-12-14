@@ -41,6 +41,7 @@ extension GameState {
         for contract in staffContractRecords(ofBusiness: businessID) where contract.detail["loc"]?.int == ref.id {
             var d = contract.detail
             d["loc"] = nil
+            d["own"] = nil
             try? holdings.setDetail(contract.ref, d)
         }
         if r.owner != playerOwner { endLease(on: ref) }

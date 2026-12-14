@@ -9,6 +9,7 @@ extension ManagerModel {
         for i in s.companies.indices where s.companies[i].status.isLive {
             s.companies[i].set("drift56", attentionDrift(s.companies[i], week: s.week))
             managerRentsPlace(&s, companyIndex: i, data: data)
+            LocationStaffing.spread(&s, businessID: s.companies[i].id, data: data)
         }
         assistantCoursesWeekly(&s, data: data)
         openingWait(&s, data: data)

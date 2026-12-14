@@ -80,6 +80,9 @@ private struct LocationSheet: View {
             let isLast: Bool = e.locationLines(companyID: companyID).count < 2
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 Text("Staff here").mbText(.cardTitle, color: MB.inkBright)
+                if e.state.company(companyID)?.managerID != nil {
+                    Text("The manager places staff across the locations. You can still move someone.").mbText(.caption, color: MB.inkSoft)
+                }
                 if staff.isEmpty {
                     Text("Nobody is hired yet.").mbText(.caption, color: MB.inkSoft)
                 } else {

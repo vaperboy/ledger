@@ -52,6 +52,10 @@ extension StaffMember {
 }
 
 extension StaffMember {
+    public var placedByOwner: Bool { get { flag("own") } set { if newValue { set("own", true) } else { raw["own"] = nil } } }
+}
+
+extension StaffMember {
     public static let builderRole = "builder"
     public var isBuilder: Bool { role == Self.builderRole }
 }

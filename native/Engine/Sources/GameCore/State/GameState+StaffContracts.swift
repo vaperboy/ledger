@@ -12,12 +12,13 @@ extension GameState {
         staff(ofBusiness: businessID).filter { $0.locationBuildingID == building.id }
     }
 
-    public mutating func assignStaff(personID: Int, toBuilding building: AssetRef?) {
+    public mutating func assignStaff(personID: Int, toBuilding building: AssetRef?, byOwner: Bool = true) {
         let ref = AssetRef(kind: .employmentContract, id: personID)
         guard let r = holdings.record(ref), let businessID = r.usedBy else { return }
         if let building, holdings.record(building)?.usedBy != businessID { return }
         var m = member(r)
         m.locationBuildingID = building?.id
+        m.placedByOwner = byOwner && building != nil
         writeContract(m, businessID: businessID)
     }
 
