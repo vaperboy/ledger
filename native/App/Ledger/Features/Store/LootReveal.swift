@@ -116,7 +116,7 @@ struct LootCardFront: View {
             .background(shape.fill(MB.cardBottom))
             .overlay(shape.strokeBorder(rarity.vivid, lineWidth: 1.5).opacity(lit ? 1 : 0))
             .overlay {
-                if rarity == .legendary {
+                if rarity >= .legendary {
                     LinearGradient(colors: [.clear, MB.glint.opacity(0.4), .clear], startPoint: .leading, endPoint: .trailing)
                         .frame(width: width * 0.4)
                         .rotationEffect(.degrees(20))
@@ -128,7 +128,7 @@ struct LootCardFront: View {
             .mbGlow(rarity.vivid.opacity(lit ? rarity.glowOpacity * 1.5 : 0), radius: rarity.glowRadius)
             .animation(MBMotion.timed(.easeOut, 0.25), value: lit)
             .onChange(of: lit) { _, now in
-                guard now, rarity == .legendary else { return }
+                guard now, rarity >= .legendary else { return }
                 withAnimation(MBMotion.timed(.easeInOut, 0.8)) { sheen = true }
             }
     }

@@ -109,7 +109,7 @@ final class CosmeticCatalogTests: XCTestCase {
             XCTAssertEqual(BoxOdds.disclosure(kind).reduce(0) { $0 + $1.percent }, 100, accuracy: 0.0001)
             XCTAssertTrue(BoxOdds.isFair(kind), "\(kind)")
         }
-        for rarity in BoxRarity.allCases {
+        for rarity in BoxRarity.ordinary {
             let pool: [GoldCosmetic] = GoldCosmetics.boxPool(rarity, owned: [])
             XCTAssertGreaterThanOrEqual(pool.count, 8, "\(rarity) needs a real pool")
             XCTAssertTrue(pool.allSatisfy { $0.rarity == rarity && ($0.source == .box || $0.source == .store) })
@@ -227,10 +227,10 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertFalse(GoldCosmetics.visible(today: before).contains { $0.id == "gold.coll.spring" })
         XCTAssertTrue(CardCatalog.visible(today: before).allSatisfy { $0.theme != "spring" })
         for kind in [CardDef.Kind.profile, .company] {
-            for rarity in BoxRarity.allCases { XCTAssertFalse(CardCatalog.defs(kind, rarity, today: before).isEmpty, "\(kind) \(rarity)") }
+            for rarity in BoxRarity.ordinary { XCTAssertFalse(CardCatalog.defs(kind, rarity, today: before).isEmpty, "\(kind) \(rarity)") }
         }
         XCTAssertTrue(ArtifactCatalog.visibleCollections(today: before).allSatisfy { $0.id != "spring" })
-        for rarity in BoxRarity.allCases {
+        for rarity in BoxRarity.ordinary {
             XCTAssertFalse(ArtifactCatalog.defs(of: rarity, today: before).isEmpty, "\(rarity)")
             XCTAssertTrue(ArtifactCatalog.defs(of: rarity, today: before).allSatisfy { $0.theme != "spring" })
         }

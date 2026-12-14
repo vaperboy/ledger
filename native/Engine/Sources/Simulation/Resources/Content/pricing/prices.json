@@ -11,7 +11,7 @@
    {"kind": "grand", "count": 3, "price": 200},
    {"kind": "elite", "count": 3, "price": 540}
   ],
-  "artifactValue": {"common": 2, "rare": 6, "epic": 20, "legendary": 75},
+  "artifactValue": {"common": 2, "rare": 6, "epic": 20, "legendary": 75, "mythic": 300},
   "cosmetics": {"common": 20, "rare": 60, "epic": 260, "legendary": 600},
   "items": {"card.forest": 15, "card.burgundy": 15, "card.copper": 35, "screen.fog": 15, "screen.citynight": 35},
   "services": {"usernameChange": 20, "companyNameSkip": 15},

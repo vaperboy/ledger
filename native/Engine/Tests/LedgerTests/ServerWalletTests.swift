@@ -120,8 +120,9 @@ final class ServerCatalogTests: XCTestCase {
     func testBoxOddsAndPricesMatchTheServer() throws {
         let sql: String = try catalog()
         let kinds: [[String]] = rows("store_box_kinds", in: sql)
-        XCTAssertEqual(kinds.count, BoxKind.allCases.count)
-        for k in BoxKind.allCases {
+        let everyBox: [BoxKind] = BoxKind.fixedCases + BoxKind.themedCases
+        XCTAssertEqual(kinds.count, everyBox.count)
+        for k in everyBox {
             let row: [String]? = kinds.first { $0.first == k.rawValue }
             XCTAssertEqual(row?[1], String(k.price), "price of \(k)")
             let server: [[String]] = rows("store_box_rows", in: sql).filter { $0.first == k.rawValue }

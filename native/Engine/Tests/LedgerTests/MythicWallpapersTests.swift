@@ -21,6 +21,7 @@ final class MythicWallpapersTests: XCTestCase {
         XCTAssertEqual(all.count, 6)
         for c in all {
             XCTAssertEqual(c.item.kind, .screenBackground)
+            XCTAssertEqual(c.rarity, .mythic)
             XCTAssertTrue(exists(c.art), "still " + c.art)
             XCTAssertTrue(exists(c.art + ".loop"), "loop " + c.art)
         }
@@ -50,7 +51,10 @@ final class MythicWallpapersTests: XCTestCase {
             var hits = 0
             for i in 0..<trials {
                 let r = BoxOdds.open(kind, pity: BoxPity(), ownedCosmetics: [], seed: "m\(kind.rawValue)\(i)").result
-                if case .cosmetic(let id) = r.content, id.hasPrefix("screen.mythic.") { hits += 1 }
+                if case .cosmetic(let id) = r.content, id.hasPrefix("screen.mythic.") {
+                    hits += 1
+                    XCTAssertEqual(r.rarity, .mythic)
+                }
             }
             let share: Double = Double(hits) / Double(trials) * 100
             XCTAssertEqual(share, MythicWallpapers.percent, accuracy: 0.2, kind.rawValue)
@@ -83,5 +87,19 @@ final class MythicWallpapersTests: XCTestCase {
         XCTAssertTrue(GoldCosmetics.storeItems.filter { ids.contains($0.id) }.isEmpty)
         release(false)
         XCTAssertTrue(GoldCosmetics.visible().filter { ids.contains($0.id) }.isEmpty)
+    }
+
+    func testMythicSitsAboveLegendaryAndNoNormalBoxRowIsMythic() {
+        XCTAssertGreaterThan(BoxRarity.mythic, .legendary)
+        XCTAssertEqual(BoxRarity.allCases.last, .mythic)
+        for kind in BoxKind.fixedCases + BoxKind.themedCases {
+            XCTAssertFalse(BoxOdds.rows(kind).contains { $0.rarity == .mythic }, kind.rawValue)
+        }
+    }
+
+    func testEliteBoxesNeverGiveCommon() {
+        for kind in BoxKind.fixedCases + BoxKind.themedCases where kind.rawValue.hasSuffix("Elite") || kind == .elite {
+            XCTAssertFalse(BoxOdds.rows(kind).contains { $0.rarity == .common }, kind.rawValue)
+        }
     }
 }

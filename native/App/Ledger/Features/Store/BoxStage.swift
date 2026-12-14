@@ -348,6 +348,10 @@ final class BoxStageModel {
         case .legendary:
             MBSound.play(.reward)
             later(0.15) { MBSound.play(.momentRise) }
+        case .mythic:
+            MBSound.play(.reward)
+            later(0.15) { MBSound.play(.momentRise) }
+            later(0.45) { MBSound.play(.figureLand) }
         }
     }
 

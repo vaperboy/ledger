@@ -177,7 +177,7 @@ final class ThemedBoxesTests: XCTestCase {
 
     func testTheNormalBoxesAndTheShopStillHaveEnoughItemsAfterTheMove() {
         release(true)
-        for rarity in BoxRarity.allCases {
+        for rarity in BoxRarity.ordinary {
             XCTAssertGreaterThanOrEqual(GoldCosmetics.boxPool(rarity, owned: []).count, 15, "normal boxes \(rarity)")
         }
         let shop: [GoldCosmetic] = StoreRotation.eligible()

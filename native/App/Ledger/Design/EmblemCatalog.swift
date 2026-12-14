@@ -187,6 +187,7 @@ extension EmblemFrame {
         case .some(.rare): self = .rare
         case .some(.epic): self = .epic
         case .some(.legendary): self = .legendary
+        case .some(.mythic): self = .mythic
         }
     }
 }

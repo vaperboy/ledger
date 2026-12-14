@@ -61,7 +61,7 @@ struct BoxOddsTable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            let rarities: [(rarity: BoxRarity, percent: Double)] = BoxOdds.rarityPercent(kind)
+            let rarities: [(rarity: BoxRarity, percent: Double)] = BoxOdds.rarityPercent(kind).filter { (row: (rarity: BoxRarity, percent: Double)) -> Bool in row.percent > 0 }
             MBRowStack(inset: 0) {
                 ForEach(0..<rarities.count, id: \.self) { (i: Int) in
                     let tone: MBRarity = MBRarity(rarities[i].rarity)

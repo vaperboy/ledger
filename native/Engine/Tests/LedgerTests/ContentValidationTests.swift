@@ -6,7 +6,8 @@ final class ContentValidationTests: XCTestCase {
     private static let native: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     private static let hexDigits: Set<Character> = Set("0123456789abcdefABCDEF")
-    private static let rarities: Set<String> = ["common", "rare", "epic", "legendary"]
+    private static let rarities: Set<String> = ["common", "rare", "epic", "legendary", "mythic"]
+    private static let dropRarities: Set<String> = ["common", "rare", "epic", "legendary"]
     private static let motifs: Set<String> = ["rays", "rings", "dots", "stripes", "waves", "grid", "hills", "stars"]
 
     private func contentFiles() -> [URL] {
@@ -59,7 +60,7 @@ final class ContentValidationTests: XCTestCase {
     }
 
     private func checkRarity(_ e: JSONValue, _ field: String, _ file: String, _ label: String, _ problems: inout [String]) {
-        if !Self.rarities.contains(e[field].string) { problems.append("\(file): \(label) has \(field) \"\(e[field].string)\"; use common, rare, epic or legendary") }
+        if !Self.rarities.contains(e[field].string) { problems.append("\(file): \(label) has \(field) \"\(e[field].string)\"; use common, rare, epic, legendary or mythic") }
     }
 
     private func finish(_ problems: [String]) {
@@ -121,7 +122,7 @@ final class ContentValidationTests: XCTestCase {
             if !colIDs.contains(a["collection"].string) { p.append("\(file): \(label) is in collection \"\(a["collection"].string)\", which does not exist") }
             if CardCatalog.def(a["id"].string) != nil { p.append("\(file): \(label) has the same id as a card") }
         }
-        for r in Self.rarities where !arts.contains(where: { (a: JSONValue) -> Bool in a["rarity"].string == r }) {
+        for r in Self.dropRarities where !arts.contains(where: { (a: JSONValue) -> Bool in a["rarity"].string == r }) {
             p.append("\(file): there must be at least one \(r) artifact because boxes drop them")
         }
         XCTAssertEqual(artIDs.count, ArtifactCatalog.defs.count, "the engine loaded a different number of artifacts than the file holds")
@@ -155,7 +156,7 @@ final class ContentValidationTests: XCTestCase {
             }
         }
         for kind in ["profile", "company"] {
-            for r in Self.rarities where !cards.contains(where: { (c: JSONValue) -> Bool in c["kind"].string == kind && c["rarity"].string == r }) {
+            for r in Self.dropRarities where !cards.contains(where: { (c: JSONValue) -> Bool in c["kind"].string == kind && c["rarity"].string == r }) {
                 p.append("\(file): there must be at least one \(r) \(kind) card because card packs drop them")
             }
         }
@@ -184,13 +185,13 @@ final class ContentValidationTests: XCTestCase {
             checkRarity(c, "rarity", file, label, &p)
             checkHex(c["colors"].array, file, label, &p)
             if !kinds.contains(c["kind"].string) { p.append("\(file): \(label) has kind \"\(c["kind"].string)\"; use outfit, face, hair, skin, namePlate, backdrop, tradePlate, richListFlair, bankCard or screenBackground") }
-            if !["store", "box", "collection", "plan", "gift", "free", "level", "rank", "mission"].contains(c["source"].string) { p.append("\(file): \(label) has source \"\(c["source"].string)\"; use store, box, collection, plan, gift, free, level, rank or mission") }
+            if !["store", "box", "collection", "plan", "gift", "free", "level", "rank", "mission", "themed", "mythic"].contains(c["source"].string) { p.append("\(file): \(label) has source \"\(c["source"].string)\"; use store, box, collection, plan, gift, free, level, rank, mission, themed or mythic") }
             let plainSkin: Bool = ["bankCard", "screenBackground"].contains(c["kind"].string) && c["source"].string == "free"
             if c["art"].string.isEmpty && !plainSkin { p.append("\(file): \(label) needs an art slot name") }
             if c["source"].string == "collection" && !colRewards.contains(c["id"].string) { p.append("\(file): \(label) is a collection reward but no collection in artifacts.json names it") }
             if c["source"].string == "store" && GoldPrices.item(c["id"].string) == nil && GoldCosmetics.storePrice(ContentFile.rarity(c["rarity"].string)) == nil { p.append("\(file): \(label) is a legendary store item and needs a price in pricing/prices.json") }
         }
-        for r in Self.rarities where r != "legendary" && !list.contains(where: { (c: JSONValue) -> Bool in c["rarity"].string == r && c["source"].string != "collection" }) {
+        for r in Self.dropRarities where r != "legendary" && !list.contains(where: { (c: JSONValue) -> Bool in c["rarity"].string == r && c["source"].string != "collection" }) {
             p.append("\(file): box drops need at least one \(r) cosmetic")
         }
 
@@ -310,7 +311,7 @@ final class ContentValidationTests: XCTestCase {
         let j: JSONValue = load(file, &p)
         let boxes: [JSONValue] = j["boxes"].array
         let ids: Set<String> = uniqueIDs(boxes, file, &p)
-        XCTAssertEqual(ids, Set(BoxKind.allCases.map { $0.rawValue }), "boxes.json must hold exactly the box ids the game knows")
+        XCTAssertEqual(ids, Set((BoxKind.fixedCases + BoxKind.themedCases).map { $0.rawValue }), "boxes.json must hold exactly the box ids the game knows")
         let prizes: Set<String> = ["cosmetic", "artifact", "gold", "money", "profileCard", "companyCard"]
         for box in boxes {
             let label: String = "box \"\(box["id"].string)\""
@@ -328,7 +329,7 @@ final class ContentValidationTests: XCTestCase {
                 if r["prize"].string == "companyCard" && CardCatalog.defs(.company, rarity).isEmpty { p.append("\(file): \(label) drops \(rarity.rawValue) company cards but none exist") }
             }
         }
-        for kind in BoxKind.allCases where !BoxOdds.isFair(kind) {
+        for kind in BoxKind.fixedCases + BoxKind.themedCases where !BoxOdds.isFair(kind) {
             p.append("\(file): box \"\(kind.rawValue)\" breaks the fairness rules (weights, cash share, gold against price)")
         }
 

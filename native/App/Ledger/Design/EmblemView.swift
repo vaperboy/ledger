@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum EmblemFrame: Int, Comparable {
-    case plain, common, rare, epic, legendary
+    case plain, common, rare, epic, legendary, mythic
     static func < (a: EmblemFrame, b: EmblemFrame) -> Bool { a.rawValue < b.rawValue }
 }
 
@@ -221,7 +221,7 @@ struct EmblemView: View {
                 if let badge = spec.badge { badgeLayer(badge) }
             }
             frameLayer(outline: outline, line: line)
-            if frame == .legendary && size >= 28 {
+            if (frame == .legendary || frame == .mythic) && size >= 28 {
                 MBSymbolView("sparkle", size: size * 0.2, weight: .bold)
                     .foregroundStyle(MB.brassSpark)
                     .padding(size * 0.1)
@@ -237,11 +237,12 @@ struct EmblemView: View {
         }
     }
 
-    private var glows: Bool { size >= 28 && (frame == .legendary || frame == .epic) }
+    private var glows: Bool { size >= 28 && (frame == .legendary || frame == .mythic || frame == .epic) }
 
     private var glow: Color {
         switch frame {
         case .legendary: return MBRarity.legendary.color.opacity(0.5)
+        case .mythic: return MBRarity.mythic.vivid.opacity(0.55)
         case .epic: return MBRarity.epic.color.opacity(0.32)
         default: return Color.clear
         }
@@ -292,6 +293,10 @@ struct EmblemView: View {
             outline.stroke(LinearGradient(colors: [MBRarity.legendary.color, MBRarity.legendary.color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing),
                            lineWidth: line * 2.3).padding(line * 1.15)
             outline.scale(0.86).stroke(MBRarity.legendary.color.opacity(0.45), lineWidth: line * 0.8)
+        case .mythic:
+            outline.stroke(LinearGradient(colors: [MBRarity.mythic.color, MBRarity.mythic.vivid], startPoint: .topLeading, endPoint: .bottomTrailing),
+                           lineWidth: line * 2.5).padding(line * 1.25)
+            outline.scale(0.86).stroke(MBRarity.mythic.color.opacity(0.5), lineWidth: line * 0.8)
         }
     }
 }

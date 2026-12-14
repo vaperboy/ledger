@@ -249,6 +249,7 @@ enum MBFeel: Hashable {
             case .rare: return [t(0, 0.8, 0.7)]
             case .epic: return [t(0, 0.8, 0.7), t(0.08, 0.9, 0.8)]
             case .legendary: return [t(0, 0.8, 0.7), t(0.08, 0.9, 0.8), c(0.12, 0.30, 0.8, 0.4), t(0.44, 1.0, 0.9)]
+            case .mythic: return [t(0, 0.9, 0.8), t(0.08, 1.0, 0.9), c(0.12, 0.45, 0.9, 0.5), t(0.44, 1.0, 1.0), t(0.60, 1.0, 0.7)]
             }
         }
     }

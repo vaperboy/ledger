@@ -2,9 +2,10 @@ import Foundation
 import GameCore
 
 public enum BoxRarity: String, Codable, CaseIterable, Sendable, Comparable {
-    case common, rare, epic, legendary
+    case common, rare, epic, legendary, mythic
     public var rank: Int { Self.allCases.firstIndex(of: self) ?? 0 }
     public var title: String { rawValue.capitalized }
+    public static var ordinary: [BoxRarity] { allCases.filter { $0 != .mythic } }
     public static func < (a: BoxRarity, b: BoxRarity) -> Bool { a.rank < b.rank }
 }
 
@@ -278,8 +279,8 @@ public enum BoxOdds {
         let guaranteed: Bool = kind.isPaid && pity.nextIsGuaranteed
         if let wallpaper = MythicWallpapers.roll(kind, owned: ownedCosmetics, seed: seed) {
             var next: BoxPity = pity
-            if kind.isPaid { next.record(.legendary) }
-            return (BoxResult(rarity: .legendary, content: .cosmetic(wallpaper.id), guaranteed: false), next)
+            if kind.isPaid { next.record(.mythic) }
+            return (BoxResult(rarity: .mythic, content: .cosmetic(wallpaper.id), guaranteed: false), next)
         }
         var table: [BoxRow] = rows(kind)
         if guaranteed {

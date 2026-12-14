@@ -2,7 +2,7 @@ import SwiftUI
 import Simulation
 
 enum MBRarity: Int, Comparable, CaseIterable {
-    case common, rare, epic, legendary
+    case common, rare, epic, legendary, mythic
 
     static func < (a: MBRarity, b: MBRarity) -> Bool { a.rawValue < b.rawValue }
 
@@ -12,6 +12,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: self = .rare
         case .epic: self = .epic
         case .legendary: self = .legendary
+        case .mythic: self = .mythic
         }
     }
 
@@ -21,6 +22,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: self = .rare
         case .epic: self = .epic
         case .legendary: self = .legendary
+        case .mythic: self = .mythic
         }
     }
 
@@ -30,6 +32,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: return Color(hex: 0x6FA8E8)
         case .epic: return Color(hex: 0xB58CF0)
         case .legendary: return Color(hex: 0xFFA94D)
+        case .mythic: return Color(hex: 0x45D0CC)
         }
     }
 
@@ -39,6 +42,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: return Color(hex: 0x3E8BFF)
         case .epic: return Color(hex: 0xA855FF)
         case .legendary: return Color(hex: 0xFF8A1F)
+        case .mythic: return Color(hex: 0x8F63FF)
         }
     }
 
@@ -48,6 +52,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: return Color(hex: 0x061426)
         case .epic: return Color(hex: 0x150A26)
         case .legendary: return Color(hex: 0x2A1400)
+        case .mythic: return Color(hex: 0x06141C)
         }
     }
 
@@ -57,6 +62,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: return 0.35
         case .epic: return 0.40
         case .legendary: return 0.50
+        case .mythic: return 0.60
         }
     }
 
@@ -66,6 +72,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: return 8
         case .epic: return 10
         case .legendary: return 14
+        case .mythic: return 16
         }
     }
 
@@ -74,6 +81,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .common: return 1
         case .rare: return 1.5
         case .epic, .legendary: return 2
+        case .mythic: return 2.5
         }
     }
 
@@ -83,6 +91,7 @@ enum MBRarity: Int, Comparable, CaseIterable {
         case .rare: return "Rare"
         case .epic: return "Epic"
         case .legendary: return "Legendary"
+        case .mythic: return "Mythic"
         }
     }
 }

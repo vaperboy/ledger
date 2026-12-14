@@ -41,6 +41,18 @@ struct RarityFrame: View {
                 }
                 .mbGlow(rarity.vivid.opacity(0.6), radius: 14)
                 .mbSheen(cornerRadius: radius, period: 3.2)
+            case .mythic:
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !ambient.isRunning)) { (ctx: TimelineViewDefaultContext) in
+                    let turn: Double = ambient.isRunning ? ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) / 5 : 0
+                    ZStack {
+                        shape.strokeBorder(AngularGradient(colors: Self.mythicStops, center: .center, angle: .degrees(360 * turn)), lineWidth: 2.5)
+                        RoundedRectangle(cornerRadius: max(0, radius - 5), style: .continuous)
+                            .strokeBorder(Color(hex: 0xBFF5F0).opacity(0.4), lineWidth: 0.75)
+                            .padding(5)
+                    }
+                }
+                .mbGlow(rarity.vivid.opacity(0.65), radius: 16)
+                .mbSheen(cornerRadius: radius, period: 2.8)
             }
         }
         .allowsHitTesting(false)
@@ -48,6 +60,7 @@ struct RarityFrame: View {
     }
 
     static let epicStops: [Color] = [Color(hex: 0xA855FF), Color(hex: 0xF06CFF), Color(hex: 0x7B3CFF), Color(hex: 0xD58BFF), Color(hex: 0xA855FF)]
+    static let mythicStops: [Color] = [Color(hex: 0x45D0CC), Color(hex: 0x8F63FF), Color(hex: 0xBFF5F0), Color(hex: 0x5B3FD0), Color(hex: 0x45D0CC)]
     static let legendStops: [Color] = [Color(hex: 0xFFD27A), Color(hex: 0xFF8A1F), Color(hex: 0xFFF1C9), Color(hex: 0xE0631A), Color(hex: 0xFFD27A)]
 }
 
@@ -60,7 +73,7 @@ struct RarityTag: View {
             .padding(.horizontal, MB.Space.s)
             .frame(height: 20)
             .background {
-                Capsule().fill(rarity == .legendary ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFD27A), Color(hex: 0xFF8A1F)], startPoint: .leading, endPoint: .trailing))
+                Capsule().fill(rarity == .mythic ? AnyShapeStyle(LinearGradient(colors: [rarity.color, rarity.vivid], startPoint: .leading, endPoint: .trailing)) : rarity == .legendary ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFD27A), Color(hex: 0xFF8A1F)], startPoint: .leading, endPoint: .trailing))
                                                     : AnyShapeStyle(rarity == .common ? rarity.color : rarity.vivid))
             }
             .fixedSize()

@@ -89,7 +89,7 @@ struct NicheCell: View {
                 if let edge { shape.strokeBorder(edge.color, lineWidth: 1.5) }
             }
             .mbGlow(edge?.color.opacity(edge?.glowOpacity ?? 0) ?? .clear, radius: edge?.glowRadius ?? 0)
-            .modifier(LegendarySheen(on: edge == .legendary, radius: radius))
+            .modifier(LegendarySheen(on: edge == .legendary || edge == .mythic, radius: radius))
             .padding(.bottom, MB.Space.s)
     }
 

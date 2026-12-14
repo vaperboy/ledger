@@ -84,6 +84,7 @@ public enum ArtifactCatalog {
         case .rare: return 1_500
         case .epic: return 500
         case .legendary: return 100
+        case .mythic: return 25
         }
     }
 

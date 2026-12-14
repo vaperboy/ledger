@@ -129,7 +129,8 @@ struct ServerBoxRoll: Decodable, Sendable {
     var content: Content
 
     var result: BoxResult {
-        let r: BoxRarity = BoxRarity(rawValue: rarity) ?? .common
+        var r: BoxRarity = BoxRarity(rawValue: rarity) ?? .common
+        if content.type == "cosmetic", let id = content.id, GoldCosmetics.cosmetic(id)?.rarity == .mythic { r = .mythic }
         let c: BoxResult.Content
         switch content.type {
         case "gold": c = .gold(content.amount ?? 0, doubled: content.doubled ?? false)

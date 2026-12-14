@@ -71,6 +71,7 @@ struct CardFace: View {
         case .rare: return 0.16
         case .epic: return 0.26
         case .legendary: return 0.38
+        case .mythic: return 0.46
         }
     }
 
