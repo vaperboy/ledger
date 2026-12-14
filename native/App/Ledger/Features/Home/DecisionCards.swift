@@ -42,6 +42,7 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var waiting: Int
     var isStrategic: Bool
     var look: MBDecisionLook
+    var facts: String = ""
 
     @MainActor
     static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
@@ -59,7 +60,14 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
             options: options, waiting: e.pendingDecisionCount,
             isStrategic: m.sev >= 3 && m.kind == "decision",
-            look: look)
+            look: look,
+            facts: facts(m, in: e, company: company))
+    }
+
+    @MainActor
+    private static func facts(_ m: Message, in e: GameEngine, company: String) -> String {
+        let text: String = withoutCompany(e.displayText(m.body, companyID: m.companyID), company: company)
+        return text == m.title ? "" : text
     }
 
     private static func withoutCompany(_ text: String, company: String) -> String {

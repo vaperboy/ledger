@@ -87,7 +87,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 
 ## Skipped or lost (found in review 13 Dec 17:10)
 - Navigation: screens close with the Apple swipe-back only (asked several times, never built)
-- Big customer deals for private customers (decided 02:25, never started)
+- Big customer deals for private customers (decided 02:25): built on engine/private-deals, engine tests pass, waiting for compile and tour
 - Film of the first 15 minutes (never done)
 - Every-screen photo check of a full build + large text and VoiceOver check (runs stalled or were cancelled; never completed)
 - Full engine test suite (never completed; old failures on main: ProfessionalServicesTests catalogue order, SaveVersionTests v15 fixture clash)
