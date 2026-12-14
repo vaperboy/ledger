@@ -135,8 +135,12 @@ extension FeatureToursTests {
             guard goTab("Home") else { return .skip("no Home") }
             _ = find(wait: 6) { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }
             let rows: [String] = companyRows().map { (h: Hit) -> String in h.id }
+            log.note("pay talk: company rows \(rows)")
             var reached = false
             for id in rows {
+                var closes = 0
+                while closes < 4 && popupUp(1) { closePopup(); _ = waitPopupGone(2); closes += 1 }
+                _ = goTab("Home")
                 guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }) else { log.note("pay talk: \(id) not tappable"); continue }
                 if !tapID("company-tab-team", wait: 4) {
                     log.note("pay talk: \(id) has no Team tab: \(signature().text)")

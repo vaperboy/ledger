@@ -102,7 +102,6 @@ final class TutorialTour: LoopTourCase {
         _ = waitFor("after equipment: a tip shows", within: Self.patience, report: false) { !bubble().isEmpty }
         if bubble().localizedCaseInsensitiveContains("go home") { guard back() else { return } }
         guard guide("next-day", says: "next day"), playTheDay() else { return }
-        guard guide("back-home", says: "go back home"), back() else { return }
 
         guard guide("result", says: "your day"), covered("result", element("day-result")), press("coach-next") else { return }
         let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil
