@@ -116,4 +116,32 @@ extension FeatureToursTests {
             return .skip("no boardroom review chat")
         }
     }
+
+    func testL07_AbroadCannotAfford() {
+        step("layout: with no cash Register is disabled and says why") {
+            guard openEntityTab(groupEntity(), "Overview"), tapID("group-grow", wait: 4, search: true) else { return .skip("no Grow button") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "grow-abroad" }, wait: 3, search: true) != nil, tapID("grow-abroad", wait: 3) else { return .skip("no abroad entry") }
+            guard let row = find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("abroad-country-") }) else { return .fail("no country list") }
+            touch(row)
+            guard let reg = bringIn({ (h: Hit) -> Bool in h.id == "abroad-register" }, wait: 4, search: true) else { return .fail("no register button") }
+            attachSettledScreen("layout-abroad-poor")
+            guard !reg.enabled else { return .fail("Register is enabled with no cash") }
+            return has("abroad-blocked", wait: 2) ? .pass("disabled with a reason") : .fail("disabled but no reason shown")
+        }
+    }
+
+    func testL08_ManagerPayTalk() {
+        step("layout: the Manager pay talk has full-width notices and nothing over the answers") {
+            guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4), popupUp(3) else { return .skip("no Manager sheet") }
+            guard tapID("manager-pay-talk", wait: 4, search: true) else { closePopup(); return .skip("no pay talk (no manager)") }
+            pause(4)
+            attachSettledScreen("layout-pay-talk")
+            let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
+            let narrow: [Hit] = lines.filter { (h: Hit) -> Bool in h.frame.width < win().width * 0.6 && h.label.count > 40 }
+            let panel: Hit? = find { (h: Hit) -> Bool in h.label == "Choose your response" }
+            closePopup()
+            if !narrow.isEmpty { return .fail("a notice is only \(Int(narrow[0].frame.width)) pt wide") }
+            return panel != nil ? .pass("\(lines.count) notices, answers shown") : .fail("no answer panel")
+        }
+    }
 }

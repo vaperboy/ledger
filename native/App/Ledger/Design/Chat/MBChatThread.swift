@@ -64,6 +64,7 @@ struct MBChatThread: View {
                     LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 16)
                 }
             }
+            .clipped()
             .simultaneousGesture(TapGesture().onEnded { onTap() })
             .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in g.containerSize.height } action: { (_: CGFloat, _: CGFloat) in follow(proxy) }
             .onChange(of: messages.count) { follow(proxy) }
