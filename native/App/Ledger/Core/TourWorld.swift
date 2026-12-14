@@ -25,6 +25,8 @@ enum TourWorld {
 
     static let decisionsSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decisions")
 
+    static let decisionConfirmSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decision-confirm")
+
     static let decisionPopupSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decision-popup")
 
     static let graceSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-grace")
@@ -73,6 +75,7 @@ enum TourWorld {
         if buildSeeded { seedBuilding(store) }
         seedLooks(store)
         if decisionsSeeded { seedDecisions(store) }
+        if decisionConfirmSeeded { seedLargeDecision(store) }
         if graceSeeded { seedGrace(store) }
         if poorSeeded { seedPoor(store) }
         if cafeManagerSeeded { seedCafeManager(store) }
@@ -183,6 +186,23 @@ enum TourWorld {
             let order: Int = PrivateDeals.announce(&s, company: company, who: "Nora Lund", wayName: "Wedding cake order", units: 12, when: s.week + 4, worth: 4_800, data: d)
             for id in [due, handled, order] {
                 if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
+            }
+        } }
+    }
+
+    @MainActor private static func seedLargeDecision(_ store: GameStore) {
+        guard let e = store.engine, let event = e.events["g_it"],
+              let company = e.state.companies.filter({ $0.status == .open }).min(by: { $0.id < $1.id }) else { return }
+        _ = store.act { $0.update { s, _, _ in
+            let options: [JSONValue] = event.options.enumerated().map { (i: Int, o: GameEvent.Option) -> JSONValue in
+                .object(["l": .string(o.label), "d": .string(o.detail), "fx": i == 0 ? .object(["cash": .number(-60_000)]) : o.effects])
+            }
+            let id: Int = s.addMessage(kind: "decision", from: company.name, title: event.text.replacingOccurrences(of: "{n}", with: company.name), body: "",
+                                       companyID: company.id, tone: event.tone, status: "open", options: options, expiresWeek: s.week + 3, route: .decision)
+            if let k = s.inbox.firstIndex(where: { $0.id == id }) {
+                s.inbox[k].set("ev", event.id)
+                s.inbox[k].set("cat", event.category)
+                s.inbox[k].set("tour", true)
             }
         } }
     }

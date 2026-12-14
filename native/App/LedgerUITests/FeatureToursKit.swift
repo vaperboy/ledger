@@ -1013,6 +1013,7 @@ class FeatureTourCase: XCTestCase {
                 guard h.type == .staticText || h.type == .button || h.type == .textField || h.type == .switch || h.type == .slider else { continue }
                 let r: CGRect = h.frame
                 guard !h.label.isEmpty, r.minY >= w.minY, r.minY < w.maxY - 1 else { continue }
+                if !h.clip.isInfinite && r.intersection(h.clip).isNull { continue }
                 if r.minY >= barTop - 1 { hidden.append(String(h.label.prefix(30))); continue }
                 if r.maxY > lowestMax { lowestMax = r.maxY; lowestLabel = h.label }
             }

@@ -59,6 +59,7 @@ struct ManagerSheet: View {
     @State private var tab: ManagerTab = .orders
 
     @State private var talkRequest: HireRequest?
+    @Environment(\.sheetBodyHeight) private var sheetBodyHeight
 
     enum Page: Equatable { case orders, pay, staffing, candidate(Int), hireTalk(Int) }
 
@@ -151,11 +152,16 @@ struct ManagerSheet: View {
             subpage {
                 ContractDiscussionHost(companyID: companyID, personID: mid, startTopic: nil)
                     .environment(\.popupClose, { page = .orders })
+                    .frame(height: talkHeight)
             }
         } else {
             Color.clear.frame(width: 0, height: 0).onAppear { page = .orders }
         }
     }
+
+    private var talkHeight: CGFloat { max(360, (sheetBodyHeight ?? 640) - Self.backRowHeight) }
+
+    private static let backRowHeight: CGFloat = 56
 
     private func subpage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -405,7 +411,7 @@ struct ManagerSheet: View {
         if let r = talkRequest, r.personID == id {
             subpage {
                 HireTalkHost(companyID: companyID, personID: id, onHired: { (_: Int) -> Void in candidates = []; page = .orders }, request: r)
-                    .frame(minHeight: 520)
+                    .frame(height: talkHeight)
             }
         } else {
             Color.clear.frame(width: 0, height: 0).onAppear { page = .orders }

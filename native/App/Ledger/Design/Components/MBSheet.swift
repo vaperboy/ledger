@@ -21,6 +21,14 @@ enum MBSheetEdge {
     }
 }
 
+private struct SheetBodyHeightKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
+extension EnvironmentValues {
+    var sheetBodyHeight: CGFloat? {
+        get { self[SheetBodyHeightKey.self] }
+        set { self[SheetBodyHeightKey.self] = newValue }
+    }
+}
+
 struct MBSheetLockKey: PreferenceKey {
     static var defaultValue: Bool = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
@@ -120,6 +128,7 @@ struct MBSheet<Content: View>: View {
         .frame(maxWidth: .infinity)
         .frame(height: fixed)
         .environment(\.popupClose, onClose)
+        .environment(\.sheetBodyHeight, fixed != nil ? bodyMax - bottomInset - MB.Space.page : nil)
         .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
         .background { surface }
         .clipShape(topShape)

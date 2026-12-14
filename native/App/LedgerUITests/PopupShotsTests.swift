@@ -3,7 +3,7 @@ import XCTest
 final class PopupShotsTests: FeatureTourCase {
 
     override var seedFlags: [String] {
-        name.contains("testPopupsDecisions") ? ["-ui-tour-decisions"] : []
+        name.contains("testPopupsDecisions") ? ["-ui-tour-decisions", "-ui-tour-decision-confirm"] : []
     }
 
     private var triedPieces: Set<String> = []
@@ -140,7 +140,11 @@ final class PopupShotsTests: FeatureTourCase {
             guard self.goTab("Store") else { return false }
             return self.tapWhere(wait: 6, search: true, { $0.type == .button && $0.id.hasPrefix("store-box-") })
         }
-        popupStep("store-box-confirm", clearFirst: false) { self.tapID("box-open", wait: 4) }
+        step("popup store-box-reveal") {
+            guard self.tapID("box-open", wait: 4) else { return .fail("no open button on the box screen: \(self.signature().text)") }
+            self.pause(2.5)
+            return self.health("store-box-reveal", title: false)
+        }
         popupStep("store-plan") {
             guard self.goTab("Store") else { return false }
             return self.tapWhere(wait: 6, search: true, { $0.id == "plan-plus" })
@@ -152,9 +156,10 @@ final class PopupShotsTests: FeatureTourCase {
         step("popup luxury-moment") {
             guard let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no confirm button on the item sheet: \(self.signature().text)") }
             _ = self.hold(buy, 1.8)
-            guard self.has("moment-continue", wait: 12) || self.popupUp(4) else { return .fail("buying showed no moment: \(self.signature().text)") }
-            self.pause(3.0)
-            return self.health("luxury-moment", title: false)
+            guard self.has("receipt", wait: 12) else { return .fail("buying showed no receipt: \(self.signature().text)") }
+            self.pause(1.3)
+            guard self.has("receipt") else { return .fail("the receipt left before the picture: \(self.signature().text)") }
+            return self.health("luxury-receipt", title: false)
         }
         popupStep("luxury-inspect") {
             self.clearPopups()

@@ -162,18 +162,14 @@ struct HomeProfitCard: View {
                     toggle.fixedSize()
                 }
             }
-            HStack(alignment: .center, spacing: MB.Space.m) {
-                MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change)
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                if series.points.count >= 2 {
-                    MBGlowLine(points: series.points, label: "Profit by " + range.rawValue, spoken: series.spoken,
-                               height: Self.chartHeight)
-                        .id(range)
-                } else {
-                    Text(range.emptyText).mbText(.caption, color: MB.inkFaint).lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: MB.Space.m) {
+                    profitFigure
+                    profitChart
+                }
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    profitFigure
+                    profitChart
                 }
             }
         }
@@ -181,6 +177,23 @@ struct HomeProfitCard: View {
         .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-profit")
+    }
+
+    private var profitFigure: some View {
+        MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change, shrinksToFit: true)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder private var profitChart: some View {
+        if series.points.count >= 2 {
+            MBGlowLine(points: series.points, label: "Profit by " + range.rawValue, spoken: series.spoken,
+                       height: Self.chartHeight)
+                .id(range)
+        } else {
+            Text(range.emptyText).mbText(.caption, color: MB.inkFaint).lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
+        }
     }
 
     private var profitTitle: some View {

@@ -12,6 +12,7 @@ struct MBMoney: View {
     var kind: Kind = .amount
     var symbolColor: Color? = nil
     var countsUp = false
+    var shrinksToFit = false
     @Environment(\.dynamicTypeSize) private var type
 
     private func parts(_ value: Double) -> MBMoneyParts {
@@ -88,7 +89,7 @@ struct MBMoney: View {
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.6)
+        .minimumScaleFactor(type.isAccessibilitySize && !shrinksToFit ? 1 : 0.5)
     }
 
     @ViewBuilder
@@ -106,7 +107,7 @@ struct MBMoney: View {
             Text(Self.tightened(digits, em: 0.055 * role.size))
                 .mbText(role, color: figureColor)
         } else {
-            Text(digits).mbText(role, color: figureColor)
+            Text(digits).mbText(role, color: figureColor).lineLimit(1).minimumScaleFactor(type.isAccessibilitySize && !shrinksToFit ? 1 : 0.5)
         }
     }
 

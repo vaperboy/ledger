@@ -11,9 +11,12 @@ final class FilmTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ScreenShotsTests.showcaseArguments + ["-ui-calm"] + extra
         app.launch()
+        let opensGallery: Bool = extra.contains { $0.hasPrefix("gallery:") }
+        let galleryEntry: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'gallery-'")).firstMatch
         let deadline = Date().addingTimeInterval(420)
         while Date() < deadline {
             if app.buttons["next-day"].exists || app.staticTexts["Net worth"].exists || app.otherElements["popup-card"].exists { return }
+            if opensGallery && galleryEntry.exists { return }
             Thread.sleep(forTimeInterval: 1)
         }
         XCTFail("Home not shown")
