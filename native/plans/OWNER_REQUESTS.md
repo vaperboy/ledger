@@ -318,3 +318,11 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## Staff per location removed (14 Dec, not compiled yet)
 - Owner decision: staff belong to the business, the manager spreads them. Placing staff per location is gone (Staff here lists, move buttons, manager auto-placement, per-location staff counts, the staff-move contract talk, old LocationStaffing and its tests); old saves with a building id or "own" on a staff member load and the value is ignored (engine tests only, app not compiled)
+
+## 14 Dec evening
+- OWNER: build 60 "barely any difference". Build 60 was mostly rule fixes; the visible changes are in the next build.
+- OWNER: balancing waits for patch 1.0.1 (next week). The base game first: buttons and tabs must look good, ready for public testing. Make the video and poster ready to post to Reddit.
+- Engine rule tests: 64 failing before, 16 after (all balance or open questions, numbers untouched); list in the 1.0.1 balance pass: hands-off player bankrupt in year 1 in 42 of 46 runs, active player bust in NO and LT, tending a shop scores below leaving it, grocery/hardware/carrepair/wh3pl/boutique return -29% to -56%, courier +142%, handy and photo best price 1.9x list, barber hiring payback negative, guard does not pay for himself. Open: KnobPreview ignores owner attention, franchisor gets no applicant in 150 weeks, carrental start net worth, commission-only pay refused, spring.lux legendary has no animation.
+- Every-screen pictures of build 60: run 49342751301. Seen: content collides with the tab bar and its centre button, Bank chart labels cut off, Phone app labels touch, Marketplace lists identical machines one row each (not grouped), setup and tutorial pictures were skipped by the job.
+- In work (not compiled): tab bar fade, Bank chart labels, Phone labels; Reddit poster 4:5 and 1:1 and a short film from real screenshots.
+
