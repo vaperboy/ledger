@@ -23,6 +23,32 @@ final class PriceCeilingTests: XCTestCase {
         return (e, start)
     }
 
+    private func moneyEarned(_ e: GameEngine) -> Double {
+        let step = e.state.companies.reduce(0.0) { $0 + Valuation.earningsValue($1, state: e.state, trades: e.data.catalog) * $1.ownership / 100 }
+        return e.netWorth.total - step
+    }
+
+    func testTheValueStepAtWeek26IsTheProfitRecordTimesTheMultiple() throws {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Sim", seed: 1, story: .fresh, tradeID: "barber", companyName: "Sim", tutorial: false)
+        var tending = ShopTending(levers: "pask")
+        for day in 0..<(26 * 7 + 7) {
+            if day % 7 == 0, day > 0 { tending.week(&e) }
+            e.ensureDayCard()
+            if let card = e.pendingDecision, !card.options.isEmpty { e.deferDecision(messageID: card.id) }
+            if e.dayOffer != nil { e.answerDayOffer(take: false) }
+            e.nextDay()
+            if let co = e.state.companies.first, co.status == .open, e.state.week - (co.openedWeek ?? co.foundedWeek) < Valuation.trackRecordWeeks {
+                XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), 0, "week \(e.state.week): no profit record counts before week 26")
+            }
+        }
+        let co = try XCTUnwrap(e.state.companies.first)
+        let profit = Valuation.tradingProfit(co, week: e.state.week)
+        let multiple = ServerValuationRules.profitMultiple
+        XCTAssertGreaterThan(profit, 0)
+        XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), (profit * multiple).rounded(), accuracy: 1)
+        XCTAssertEqual(ServerValuationRules.profitMultiple, 2.5)
+    }
+
     func testTheMostProfitablePriceSitsNearTheListPrice() throws {
         for trade in trades {
             let e = try play(trade, "UK", seed: 1, weeks: 8, levers: "").engine
@@ -41,7 +67,7 @@ final class PriceCeilingTests: XCTestCase {
             for country in ["UK", "NO", "US", "DE", "JP"] {
                 for seed in 1...2 {
                     let r = try play(trade, country, seed: seed, weeks: 52, levers: "pask")
-                    changes.append((r.engine.netWorth.total - r.start) / abs(r.start))
+                    changes.append((moneyEarned(r.engine) - r.start) / abs(r.start))
                 }
             }
             let sorted = changes.sorted()

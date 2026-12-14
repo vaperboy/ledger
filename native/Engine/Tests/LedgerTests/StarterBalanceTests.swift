@@ -13,6 +13,7 @@ final class StarterBalanceTests: XCTestCase {
         var own = 0.0, grant = 0.0
         var nw: [Int: Double] = [:]
         var bust = false
+        var bustWeek: Int?
         var trophyWeeks: [Int] = []
     }
 
@@ -27,6 +28,7 @@ final class StarterBalanceTests: XCTestCase {
         r.nw[0] = e.netWorth.total
         for w in 1...(checkWeeks.last ?? 0) {
             for _ in 0..<7 { _ = e.nextDay() }
+            if r.bustWeek == nil, e.state.isGameOver || e.state.companies.contains(where: { $0.status == .bust }) { r.bustWeek = e.state.week }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
         }
         r.bust = e.state.isGameOver || e.state.companies.contains { $0.status == .bust }
@@ -74,8 +76,10 @@ final class StarterBalanceTests: XCTestCase {
             for r in rows {
                 XCTAssertLessThanOrEqual(r.grant, r.own * cap + 100, "\(code) \(r.trade) seed \(r.seed): the grant stays a small share of the savings")
                 XCTAssertTrue(r.trophyWeeks.allSatisfy { $0 >= Trophies.quietWeeks }, "\(code) \(r.trade) seed \(r.seed): a trophy in the first weeks \(r.trophyWeeks)")
-                XCTAssertFalse(r.bust, "\(code) \(r.trade) seed \(r.seed): bankrupt inside the first half year")
+                XCTAssertGreaterThanOrEqual(r.bustWeek ?? Int.max, 8, "\(code) \(r.trade) seed \(r.seed): bankrupt in week \(r.bustWeek ?? 0), before the warnings could come")
             }
+            let untouchedBust = rows.filter { $0.bust }.count
+            XCTAssertGreaterThan(untouchedBust, rows.count / 5, "\(code): a shop nobody tends is not a free income, \(untouchedBust) of \(rows.count) went under")
         }
     }
 
