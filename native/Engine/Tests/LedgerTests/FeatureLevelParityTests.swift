@@ -4,13 +4,17 @@ import Businesses
 final class FeatureLevelParityTests: XCTestCase {
     private func serverLevels() throws -> [String: Int] {
         let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let migration = repository.appendingPathComponent("supabase/migrations/0116_feature_levels.sql")
-        let text = try String(contentsOf: migration, encoding: .utf8)
-        let block = try XCTUnwrap(text.components(separatedBy: "-- feature_levels:begin\n").last?.components(separatedBy: "-- feature_levels:end").first)
+        let directory = repository.appendingPathComponent("supabase/migrations")
+        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
         var levels: [String: Int] = [:]
-        for line in block.split(separator: "\n") {
-            let parts = line.split(whereSeparator: { "(),' ".contains($0) })
-            if parts.count == 2, let level = Int(parts[1]) { levels[String(parts[0])] = level }
+        for file in files where file.hasSuffix(".sql") {
+            let text = try String(contentsOf: directory.appendingPathComponent(file), encoding: .utf8)
+            let sections = text.components(separatedBy: "-- feature_levels:begin\n")
+            guard sections.count > 1, let block = sections.last?.components(separatedBy: "-- feature_levels:end").first else { continue }
+            for line in block.split(separator: "\n") {
+                let parts = line.split(whereSeparator: { "(),' ".contains($0) })
+                if parts.count == 2, let level = Int(parts[1]) { levels[String(parts[0])] = level }
+            }
         }
         return levels
     }
