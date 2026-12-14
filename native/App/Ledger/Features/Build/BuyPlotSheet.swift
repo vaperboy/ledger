@@ -48,7 +48,7 @@ struct BuyPlotSheet: View {
             }
         }
         .mbSheetFooter {
-            BuildHoldFooter(title: "Hold to buy \(offer.map { store.short($0.price) } ?? "")", doneTitle: "Bought", whyNot: why?.message) {
+            BuildHoldFooter(title: "Buy \(offer.map { store.short($0.price) } ?? "")", doneTitle: "Bought", whyNot: why?.message) {
                 buy(city)
             }
         }

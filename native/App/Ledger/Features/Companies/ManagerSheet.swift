@@ -275,7 +275,7 @@ struct ManagerSheet: View {
         let name: String = s.managerName
         let cname: String = s.companyName
         if s.advisory {
-            MBHoldButton(title: "Hold to dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
+            MBConfirmButton(title: "Dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
                 let sev: Double = store.act { $0.dismissManager(companyID: cid) } ?? 0
                 if let gone = s.managerID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }
                 store.show("\(name) has gone. Paid \(cur.display(sev)) in notice and severance. You run \(cname) yourself again.", tone: "n")
@@ -283,7 +283,7 @@ struct ManagerSheet: View {
             }
         } else {
             Text("Somebody else owns part of \(cname), so replacing the manager is a vote by shares.").mbText(.caption).fixedSize(horizontal: false, vertical: true)
-            MBHoldButton(title: "Hold to put it to the vote", doneTitle: "Put to the vote", tone: .gold, identifier: "manager-replace") {
+            MBConfirmButton(title: "Put it to the vote", doneTitle: "Put to the vote", tone: .gold, identifier: "manager-replace") {
                 let r: ManagerModel.CEOChange? = store.act { $0.proposeCEOChange(companyID: cid) }
                 switch r {
                 case .dismissed?:

@@ -113,7 +113,7 @@ final class DeviceCheckTour: LoopTourCase {
         pause(0.8)
         shot("05-sign")
         let sign: XCUIElement = app.buttons["setup-start"]
-        if sign.waitForExistence(timeout: 8) { sign.press(forDuration: 1.6) }
+        if sign.waitForExistence(timeout: 8) { sign.tapConfirming(app) }
         for (i, wait) in [1.0, 1.5, 2.0].enumerated() {
             pause(wait)
             shot("06-founding-\(i)")

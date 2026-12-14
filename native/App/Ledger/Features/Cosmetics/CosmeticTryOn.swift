@@ -51,7 +51,7 @@ struct CosmeticTryOn: View {
     var close: () -> Void
     var onShort: (Int) -> Void
 
-    private enum Step: Equatable { case look, confirm, busy, move, failed }
+    private enum Step: Equatable { case look, confirm, busy, failed }
 
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
@@ -156,14 +156,6 @@ struct CosmeticTryOn: View {
             }
         case .busy:
             Text("Buying…").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity)
-        case .move:
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(r.title + " is worn on another save of your account.").mbText(.caption, color: MB.inkSoft)
-                HStack(spacing: MB.Space.s) {
-                    Button("Keep it there") { step = .look }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    Button("Move it here") { _ = season.equip(r.id, replacing: true); equipped() }.buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                }
-            }
         case .failed:
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("The purchase did not go through. No gold was taken.").mbText(.caption, color: MB.loss)
@@ -229,7 +221,7 @@ struct CosmeticTryOn: View {
             equipped()
             return
         }
-        if case .wornElsewhere = season.equip(r.id) { step = .move; return }
+        _ = season.equip(r.id)
         if r.kind == .backdrop { season.equipProfileCard(nil) }
         equipped()
     }

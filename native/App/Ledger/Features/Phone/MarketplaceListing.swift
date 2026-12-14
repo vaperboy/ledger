@@ -127,7 +127,7 @@ struct MarketplaceListingPage: View {
     private var buyBar: some View {
         let why: String? = reason
         return VStack(spacing: MB.Space.s) {
-            MBHoldButton(title: "Hold to buy \u{00B7} " + cur.short(listing.askingPrice), doneTitle: "Bought", identifier: "mk-buy", action: buy)
+            MBConfirmButton(title: "Buy \u{00B7} " + cur.short(listing.askingPrice), doneTitle: "Bought", identifier: "mk-buy", action: buy)
                 .disabled(why != nil)
                 .guarded(why, store: store)
             if why == nil, let quote = store.machineQuote(listing: listing) { termsButtons(quote) }

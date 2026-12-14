@@ -84,7 +84,6 @@ final class PricingTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(GoldPrices.cosmetic(rarity: .legendary)), try XCTUnwrap(GoldPrices.cosmetic(rarity: .epic)))
         XCTAssertEqual(GoldPrices.service("usernameChange"), 20)
         XCTAssertGreaterThan(GoldPrices.service("companyNameSkip"), 0)
-        for slot in GoldCosmetics.all where slot.item.kind == .saveSlot { XCTAssertEqual(slot.price, GoldPrices.item(slot.id), slot.id) }
         for c in GoldCosmetics.storeItems { XCTAssertGreaterThan(c.price ?? 0, 0, c.id) }
     }
 

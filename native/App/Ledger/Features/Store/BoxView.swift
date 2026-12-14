@@ -32,7 +32,6 @@ struct BoxCounterSummary: ScreenSummary {
 struct BoxView: View {
     var kind: BoxKind
     @Environment(GameStore.self) var store
-    @Environment(\.mbZoomNamespace) private var zoomNS
     private let session = StoreSession.shared
     @State private var stageRequest: BoxStageRequest?
     @State private var shortOfGold = false
@@ -71,7 +70,6 @@ struct BoxView: View {
                 MBGoldPill(id: "boxScreen", showsPlus: false)
             }
         }
-        .mbZoomTransition(travelKey, in: zoomNS)
         .task {
             await session.load()
             if xray { await session.loadScans() }
@@ -141,7 +139,7 @@ struct BoxView: View {
     @ViewBuilder private func buttons(one: BoxPlan, ten: BoxPlan, stock: Int) -> some View {
         if xray {
             if scan != nil {
-                MBHoldButton(title: "Hold to buy · \(StoreText.gold(kind.price))", doneTitle: "Bought", tone: .gold, duration: 0.8) {
+                MBConfirmButton(title: "Buy · \(StoreText.gold(kind.price))", doneTitle: "Bought", tone: .gold) {
                     if session.available < kind.price { ask(gold: kind.price) } else { present(.scanned(kind)) }
                 }
                 .accessibilityIdentifier("box-xray-buy")

@@ -26,7 +26,7 @@ struct MBOrderTicket<Extra: View>: View {
     var lines: [Line]
     var holdTitle: String
     var doneTitle: String
-    var tone: MBHoldButton.Tone
+    var tone: MBConfirmButton.Tone
     @Binding var phase: Phase
     var onHold: () async -> Phase
     var onFilled: ((String) -> Void)?
@@ -40,7 +40,7 @@ struct MBOrderTicket<Extra: View>: View {
 
     init(subject: String, crest: MBArtKey? = nil, caption: String, amount: Binding<Double>, range: ClosedRange<Double>?, step: Double,
          marks: [(Double, String)] = [], currencyCode: String, lines: [Line], holdTitle: String, doneTitle: String,
-         tone: MBHoldButton.Tone, phase: Binding<Phase>, onHold: @escaping () async -> Phase, onFilled: ((String) -> Void)? = nil,
+         tone: MBConfirmButton.Tone, phase: Binding<Phase>, onHold: @escaping () async -> Phase, onFilled: ((String) -> Void)? = nil,
          figureFormat: ((Double) -> String)? = nil, figureKind: MBMoney.Kind = .cost, sealText: String? = "Filled",
          blockedReason: String? = nil, @ViewBuilder extra: @escaping () -> Extra) {
         self.subject = subject
@@ -155,7 +155,7 @@ struct MBOrderTicket<Extra: View>: View {
                 .environment(\.mbButtonLoading, true)
                 .disabled(true)
         } else {
-            MBHoldButton(title: holdTitle, doneTitle: doneTitle, tone: tone, action: land)
+            MBConfirmButton(title: holdTitle, doneTitle: doneTitle, tone: tone, action: land)
                 .disabled(blockedReason != nil || filled)
         }
     }
@@ -176,7 +176,7 @@ struct MBOrderTicket<Extra: View>: View {
 extension MBOrderTicket where Extra == EmptyView {
     init(subject: String, crest: MBArtKey? = nil, caption: String, amount: Binding<Double>, range: ClosedRange<Double>?, step: Double,
          marks: [(Double, String)] = [], currencyCode: String, lines: [Line], holdTitle: String, doneTitle: String,
-         tone: MBHoldButton.Tone, phase: Binding<Phase>, onFilled: ((String) -> Void)? = nil, onHold: @escaping () async -> Phase) {
+         tone: MBConfirmButton.Tone, phase: Binding<Phase>, onFilled: ((String) -> Void)? = nil, onHold: @escaping () async -> Phase) {
         self.init(subject: subject, crest: crest, caption: caption, amount: amount, range: range, step: step, marks: marks,
                   currencyCode: currencyCode, lines: lines, holdTitle: holdTitle, doneTitle: doneTitle, tone: tone, phase: phase,
                   onHold: onHold, onFilled: onFilled) { EmptyView() }

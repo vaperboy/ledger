@@ -12,6 +12,6 @@ extension FilmTests {
         apply.tap()
         hold(1)
         expect(app.buttons["licence-sign"])
-        app.buttons["licence-sign"].press(forDuration: 1.1)
+        app.buttons["licence-sign"].tapConfirming(app)
     }
 }

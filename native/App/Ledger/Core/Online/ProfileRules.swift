@@ -27,8 +27,8 @@ enum ProfileRules {
         return clean(p.displayName).lowercased() == key
     }
 
-    static func showsTaken(_ result: UsernameResult?, name: String, profile: PlayerProfile?, chosen: Bool) -> Bool {
-        chosen && result == .taken && !isOwnName(name, profile: profile)
+    static func showsTaken(_ result: UsernameResult?, name: String, profile: PlayerProfile?, chosen: Bool, checked: Bool = true) -> Bool {
+        checked && chosen && result == .taken && !isOwnName(name, profile: profile)
     }
 
     private static func isLetter(_ s: Unicode.Scalar) -> Bool { (s.value >= 65 && s.value <= 90) || (s.value >= 97 && s.value <= 122) }

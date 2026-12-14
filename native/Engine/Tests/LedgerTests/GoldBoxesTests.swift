@@ -268,9 +268,6 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.fog", "the first is kept")
         p.equip("gold.backdrop.slate")
         XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.slate")
-        p.grantOwned("gold.slot.1")
-        XCTAssertTrue(p.owned.contains("gold.slot.1"))
-        XCTAssertNil(p.equipped["saveSlot"])
         p.grantOwned("nonsense")
         XCTAssertFalse(p.owned.contains("nonsense"))
     }
@@ -338,5 +335,18 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertNotNil(big.suggestedPack(firstPurchase: true))
         XCTAssertLessThanOrEqual(try XCTUnwrap(big.suggestedPack(firstPurchase: true)).priceCents, pack.priceCents, "the bonus can only make a smaller pack enough")
         XCTAssertNil(GoldWallet(balance: 0).shortfall(for: 1_000_000, purpose: .box)?.suggestedPack(firstPurchase: true), "no pack covers a huge gap")
+    }
+
+    func testEliteBoxesNeverGiveCommon() {
+        for kind in [BoxKind.elite, .cardElite, .eventElite] {
+            let common: Double = BoxOdds.rarityPercent(kind).first { $0.rarity == .common }?.percent ?? 0
+            XCTAssertEqual(common, 0, accuracy: 0.0001, "\(kind)")
+        }
+    }
+
+    func testTheStoreSellsNoSaveSlot() {
+        XCTAssertFalse(GoldCosmetics.everything.contains { $0.id.hasPrefix("gold.slot") || $0.item.title.lowercased().contains("save slot") })
+        XCTAssertNil(GoldPrices.item("gold.slot.1"))
+        XCTAssertFalse(GoldCosmetics.storeItems.contains { $0.id.hasPrefix("gold.slot") })
     }
 }

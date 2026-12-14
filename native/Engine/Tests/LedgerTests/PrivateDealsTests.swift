@@ -287,4 +287,31 @@ final class PrivateDealsTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cashBefore)
         XCTAssertTrue(PrivateDeals.bookings(after, from: 0).isEmpty)
     }
+
+    func testCustomerNamesNeverUseTheMentorsFirstName() throws {
+        let (data, _, _) = try GameEngine.loadResources()
+        var checked = 0
+        for country in data.countries.countries {
+            for n in 0..<300 {
+                let p = Personas.customer("pvo:\(n)", country: country)
+                XCTAssertFalse(Personas.reservedFirstNames.contains(String(p.name.split(separator: " ").first ?? "")), "\(country.code): \(p.name)")
+                checked += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, 300)
+    }
+
+    func testTheOrderBodyStatesTheFactsAndTheCounterTheMoney() throws {
+        var e = try ScenarioTests.engine()
+        let id = try openCompany(&e, "bakery")
+        let m = try firstOffer(&e, id)
+        let when = m.value("data")["when"].int
+        XCTAssertTrue(m.body.contains("deliver week \(when)"), m.body)
+        XCTAssertTrue(m.body.hasPrefix("\(Int(m.value("data")["u"].double))"), m.body)
+        XCTAssertFalse(m.body.contains("\(m.value("data")["who"].string)"))
+        e.answer(messageID: m.id, option: 1)
+        let counter = try XCTUnwrap(pvoMessages(e, id).first { $0.status == "open" && $0.value("data")["counter"].bool })
+        XCTAssertTrue(counter.body.hasPrefix("+7%: "), counter.body)
+        XCTAssertTrue(counter.body.contains(" instead of "), counter.body)
+    }
 }

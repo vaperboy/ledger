@@ -34,7 +34,6 @@ struct AtlasSummary: ScreenSummary {
     var deductible: Double
     var cash: Double
     var currencyCode: String
-    var askBelow: Double
     var dateText: String
     var hasOverview: Bool
 
@@ -60,7 +59,7 @@ struct AtlasSummary: ScreenSummary {
         }
         return AtlasSummary(companies: companies, policies: policies, activeCount: active, count: policies.count, yearlyTotal: weekly * 52,
                             deductible: cur.scaledPrice(10000), cash: e.state.cash, currencyCode: cur.country.currencyCode,
-                            askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur), dateText: date,
+                            dateText: date,
                             hasOverview: companies.contains { (c: AtlasCompany) -> Bool in c.hasOverview })
     }
 }
@@ -234,8 +233,8 @@ struct AtlasApp: View {
             }
             if let s, insurer != nil {
                 BrandPayBar(total: p.yearly, currencyCode: s.currencyCode, caption: "a year, paid weekly from " + company,
-                            holdTitle: "Hold to buy policy", blockedReason: nil,
-                            askBelow: s.askBelow, identifier: "atlas-confirm") { buy(p, s, company) }
+                            holdTitle: "Buy policy", blockedReason: nil,
+                            identifier: "atlas-confirm") { buy(p, s, company) }
             }
         }
         .padding(.horizontal, MB.Space.page)
@@ -259,7 +258,7 @@ struct AtlasApp: View {
             }
             Text("In force since " + (s?.dateText ?? "")).mbText(.body)
             if let cur { MBMoney(amount: p.yearly, currency: cur, role: .bigFigure, kind: .cost) }
-            MBHoldButton(title: "Hold to cancel", doneTitle: "Cancelled", tone: .danger, identifier: "atlas-cancel") {
+            MBConfirmButton(title: "Cancel", doneTitle: "Cancelled", tone: .danger, identifier: "atlas-cancel") {
                 cancel(p, month: month)
             }
         }

@@ -176,28 +176,28 @@ final class ContentValidationTests: XCTestCase {
         let j: JSONValue = load(file, &p)
         let list: [JSONValue] = j["cosmetics"].array
         let ids: Set<String> = uniqueIDs(list, file, &p)
-        let kinds: Set<String> = ["outfit", "face", "hair", "skin", "namePlate", "backdrop", "tradePlate", "richListFlair", "saveSlot", "bankCard", "screenBackground"]
+        let kinds: Set<String> = ["outfit", "face", "hair", "skin", "namePlate", "backdrop", "tradePlate", "richListFlair", "bankCard", "screenBackground"]
         let colRewards: Set<String> = Set(ArtifactCatalog.everyCollection.map { $0.rewardID })
         for c in list {
             let label: String = "cosmetic \"\(c["id"].string)\""
             need(c, ["id", "kind", "title", "detail", "rarity", "source", "colors"], file, label, &p)
             checkRarity(c, "rarity", file, label, &p)
             checkHex(c["colors"].array, file, label, &p)
-            if !kinds.contains(c["kind"].string) { p.append("\(file): \(label) has kind \"\(c["kind"].string)\"; use outfit, face, hair, skin, namePlate, backdrop, tradePlate, richListFlair, saveSlot, bankCard or screenBackground") }
+            if !kinds.contains(c["kind"].string) { p.append("\(file): \(label) has kind \"\(c["kind"].string)\"; use outfit, face, hair, skin, namePlate, backdrop, tradePlate, richListFlair, bankCard or screenBackground") }
             if !["store", "box", "collection", "plan", "free", "level", "rank", "mission"].contains(c["source"].string) { p.append("\(file): \(label) has source \"\(c["source"].string)\"; use store, box, collection, plan, free, level, rank or mission") }
             let plainSkin: Bool = ["bankCard", "screenBackground"].contains(c["kind"].string) && c["source"].string == "free"
-            if c["art"].string.isEmpty && c["kind"].string != "saveSlot" && !plainSkin { p.append("\(file): \(label) needs an art slot name") }
+            if c["art"].string.isEmpty && !plainSkin { p.append("\(file): \(label) needs an art slot name") }
             if c["source"].string == "collection" && !colRewards.contains(c["id"].string) { p.append("\(file): \(label) is a collection reward but no collection in artifacts.json names it") }
             if c["source"].string == "store" && GoldPrices.item(c["id"].string) == nil && GoldCosmetics.storePrice(ContentFile.rarity(c["rarity"].string)) == nil { p.append("\(file): \(label) is a legendary store item and needs a price in pricing/prices.json") }
         }
-        for r in Self.rarities where r != "legendary" && !list.contains(where: { (c: JSONValue) -> Bool in c["rarity"].string == r && c["source"].string != "collection" && c["kind"].string != "saveSlot" }) {
+        for r in Self.rarities where r != "legendary" && !list.contains(where: { (c: JSONValue) -> Bool in c["rarity"].string == r && c["source"].string != "collection" }) {
             p.append("\(file): box drops need at least one \(r) cosmetic")
         }
 
         var sids: Set<String> = []
         let cardIDs: Set<String> = Set(CardCatalog.everything.map { $0.id })
         let artifactIDs: Set<String> = Set(ArtifactCatalog.defs.map { $0.id })
-        let sKinds: Set<String> = ["outfit", "badge", "theme", "namePlate", "backdrop", "saveSlot", "advisorLine", "richListFlair", "tradePlate", "card", "artifact", "xp", "box", "gold", "bankCard", "screenBackground"]
+        let sKinds: Set<String> = ["outfit", "badge", "theme", "namePlate", "backdrop", "advisorLine", "richListFlair", "tradePlate", "card", "artifact", "xp", "box", "gold", "bankCard", "screenBackground"]
         XCTAssertFalse(SeasonCatalog.all.isEmpty)
         for n in SeasonCatalog.all.map({ (d: SeasonDef) -> Int in d.number }) {
         let sfile: String = "Engine/Sources/Simulation/Resources/Content/season/season_\(n).json"

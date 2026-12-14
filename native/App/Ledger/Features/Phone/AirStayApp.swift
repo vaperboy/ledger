@@ -164,7 +164,6 @@ struct AirStayListingSummary: ScreenSummary {
     var payers: [BrandPayer] = []
     var payerID = 0
     var blockedReason: String?
-    var askBelow: Double = 0
     var photo: ArtSource?
     var dateText = ""
 
@@ -213,7 +212,6 @@ struct AirStayListingSummary: ScreenSummary {
                                      rentCaption: "Then " + cur.short(rent) + " a month",
                                      saleCaption: "One payment from your account", ownSpaceNote: own, about: about, payers: payers,
                                      payerID: chosenID, blockedReason: blocked,
-                                     askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur),
                                      photo: StayPhotos.source(o),
                                      dateText: BrandMoney.dateText(week: e.state.week, day: 0))
     }
@@ -312,7 +310,6 @@ struct AirStayApp: View {
     @State private var afterSheet: (() -> Void)?
     @State private var pending: PendingAction?
     @State private var landing = false
-    @Namespace private var photos
 
     var body: some View {
         content
@@ -486,7 +483,6 @@ struct AirStayApp: View {
             }
         }
         .buttonStyle(MBPressStyle())
-        .matchedTransitionSource(id: c.id, in: photos)
         .accessibilityIdentifier("stay-listing-\(c.id)")
     }
 
@@ -500,7 +496,6 @@ struct AirStayApp: View {
         listingPage(id)
             .mbScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
                       subtitle: "AirStay", accent: PhoneApp.airStay.mbAccent)
-            .navigationTransition(.zoom(sourceID: id, in: photos))
     }
 
     @ViewBuilder private func listingPage(_ id: String) -> some View {
@@ -522,7 +517,7 @@ struct AirStayApp: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BrandPayBar(total: s.upfront, currencyCode: s.currency.country.currencyCode, caption: s.isSale ? s.saleCaption : s.rentCaption,
-                        holdTitle: s.isSale ? "Hold to buy" : "Hold to rent", blockedReason: s.blockedReason, askBelow: s.askBelow,
+                        holdTitle: s.isSale ? "Buy" : "Rent", blockedReason: s.blockedReason,
                         identifier: "stay-rent", pay: { place(s) })
         }
         .onChange(of: s.payerID, initial: true) { _, new in

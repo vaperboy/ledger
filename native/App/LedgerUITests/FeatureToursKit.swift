@@ -352,6 +352,10 @@ class FeatureTourCase: XCTestCase {
         guard !r.isNull, r.width >= 1, r.height >= 1 else { return false }
         screenPoint(r.midX, r.midY).press(forDuration: seconds)
         pause(0.5)
+        if has("confirm-cancel", wait: 0.8), let go = hits().last(where: { (x: Hit) -> Bool in x.id == "confirm-go" }) {
+            tapCenter(go)
+            pause(0.5)
+        }
         return true
     }
 
@@ -720,7 +724,7 @@ class FeatureTourCase: XCTestCase {
             let hs: [Hit] = hits()
             for id in ids {
                 guard let h = hs.first(where: { $0.id == id && $0.type == .button }) else { continue }
-                if id == "confirm-go" { hold(h, 1.5) } else { tapCenter(h) }
+                tapCenter(h)
                 return true
             }
             return false
@@ -860,7 +864,7 @@ class FeatureTourCase: XCTestCase {
     func openCompany(_ part: String, probe: (() -> Bool)? = nil) -> Bool {
         if Self.companyMisses >= 3 { return false }
         guard goTab("Home") else { return false }
-        _ = find(wait: 6) { $0.id.hasPrefix("home-company-") }
+        _ = bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }, wait: 6, search: true)
         var order: [String] = companyRows().map { (h: Hit) -> String in h.id }
         if let rank = Self.companyRank[part], !order.isEmpty {
             let want: String = rank < 0 ? order[order.count - 1] : order[min(rank, order.count - 1)]

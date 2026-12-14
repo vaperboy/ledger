@@ -33,6 +33,8 @@ struct BoxPrizeBar: View {
     @State private var placed: String?
     @State private var pending: PendingAction?
 
+    private static let swap: AnyTransition = .asymmetric(insertion: .opacity, removal: .identity)
+
     private var companies: [Company] { store.engine?.state.companies.filter { (c: Company) -> Bool in c.status.isLive } ?? [] }
 
     var body: some View {
@@ -40,13 +42,13 @@ struct BoxPrizeBar: View {
         let choice: BoxPrizeChoice = BoxPrizeChoice.of(use, companies: companies.count)
         VStack(spacing: MB.Space.s) {
             if let placed {
-                MBStatusPill(text: placed, state: .ok)
+                MBStatusPill(text: placed, state: .ok).transition(Self.swap)
             } else if worn(use) {
-                MBStatusPill(text: "Equipped", state: .ok)
+                MBStatusPill(text: "Equipped", state: .ok).transition(Self.swap)
             } else if choosing {
-                companyList(use)
+                companyList(use).transition(Self.swap)
             } else if kept || choice == .keptOnly {
-                keptLine(use)
+                keptLine(use).transition(Self.swap)
             } else {
                 HStack(spacing: MB.Space.s) {
                     Button { equip(use, choice) } label: { Text(choice == .equip ? "Equip" : "Use on a company").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity) }
@@ -56,6 +58,7 @@ struct BoxPrizeBar: View {
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .accessibilityIdentifier("box-keep")
                 }
+                .transition(Self.swap)
             }
             if let piece { PieceActions(item: piece, desk: desk) }
         }
@@ -122,14 +125,14 @@ struct BoxPrizeBar: View {
         }
         switch use {
         case .wear(let r):
-            season.equipAsking(r.id, pending: $pending)
+            _ = season.equip(r.id)
             done(r.title + " is equipped.")
         case .character(let r, let look):
             local.setAvatar(look)
             done(r.title + " is on your character.")
         case .profileCard(let i):
             season.unequip(.backdrop)
-            season.equipProfileCardAsking(i.id, pending: $pending)
+            _ = season.equipProfileCard(i.id)
             done(item.title + " is on your player card.")
         case .companyCard, .kept, .later:
             break

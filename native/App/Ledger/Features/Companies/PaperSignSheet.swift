@@ -26,8 +26,8 @@ struct SignPopup: View {
                 MBRow(title: "Answer expected") { Text(wait).mbText(.bodyStrong) }
             }
             if !caption.isEmpty { Text(caption).mbText(.caption) }
-            MBHoldButton(title: button.hasPrefix("Hold") ? button : "Hold to " + button.prefix(1).lowercased() + String(button.dropFirst()),
-                         doneTitle: "Sent", tone: .gold, duration: 0.8, identifier: "licence-sign") { send() }
+            MBConfirmButton(title: button,
+                         doneTitle: "Sent", tone: .gold, identifier: "licence-sign") { send() }
         }
         .mbSheetTitle(title)
         .mbSheetLocked()

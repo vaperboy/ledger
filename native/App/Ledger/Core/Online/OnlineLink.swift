@@ -23,6 +23,7 @@ final class OnlineLink {
     private(set) var notice: LinkNotice?
     private(set) var lowPower = MBMotionContext.shared.lowPower
     var probeAllowed = false
+    var quiet = false
 
     @ObservationIgnored private var machine = LinkMachine()
     @ObservationIgnored private var events: MBEventCenter?
@@ -142,6 +143,7 @@ final class OnlineLink {
     }
 
     private func emit(id: String, text: String, tone: MBEvent.Tone, limited: Bool = true) {
+        guard !quiet else { return }
         let now = Date()
         if limited, let last = lastToast, now.timeIntervalSince(last) < 20 { return }
         if limited { lastToast = now }

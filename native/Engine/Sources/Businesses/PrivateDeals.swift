@@ -71,7 +71,7 @@ public enum PrivateDeals {
         let real = max(0.5, min(dc, max(lw.demand, lw.units, dc * 0.15)))
         let units = max(1, jsRound(real * (0.1 + 0.2 * h.next())))
         let when = s.week + 3 + Int(h.next() * 3)
-        let buyer = Personas.person("pvo:\(s.seed):\(s.week):\(co.id)", country: w.country(co), trade: "Customer")
+        let buyer = Personas.customer("pvo:\(s.seed):\(s.week):\(co.id)", country: w.country(co), trade: "Customer")
         let who = buyer.name
         let tk = Pricing.ticket(co, bd, w)
         let worth = w.currency(co).display(units * tk)
@@ -86,10 +86,10 @@ public enum PrivateDeals {
         }
         let asking = w.currency(co).display(units * tk * (1 + askPremium))
         s.addMessage(kind: "ask", from: who, title: "\(who) asks about \(way.name.lowercased())",
-                     body: "\(who), \(way.client), wants \(Int(units)) in week \(when), about \(worth). You need room that week.",
+                     body: "\(Int(units)) \u{00B7} deliver week \(when) \u{00B7} \(worth)",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at your price."),
-                               .option("Ask for more", "Ask \(Int(askPremium * 100))% more, about \(asking). They offer a counter halfway."),
+                               .option("Ask for more", "Ask \(Int(askPremium * 100))% more, about \(asking). They counter halfway."),
                                .option("Decline")],
                      action: action,
                      data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "way": .string(way.name), "worth": .number(units * tk)]),
@@ -115,12 +115,13 @@ public enum PrivateDeals {
         }
         let co = s.companies[i]
         let cur = World(state: s, data: data).currency(co)
-        let asked = cur.display(d["worth"].double * (1 + counterPremium))
+        let base = d["worth"].double
+        let asked = cur.display(base * (1 + counterPremium))
         s.addMessage(kind: "ask", from: who, title: "\(who) counters at \(Int(counterPremium * 100))% more",
-                     body: "\(who) will pay \(Int(counterPremium * 100))% more, about \(asked), for \(Int(units)) in week \(when).",
+                     body: "+\(Int(counterPremium * 100))%: \(asked) instead of \(cur.display(base))",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at the counter-offer."), .option("Decline", "Turn the order down.")],
-                     action: action, data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "counter": true]),
+                     action: action, data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "worth": .number(base), "counter": true]),
                      expiresWeek: s.week + 2)
     }
 

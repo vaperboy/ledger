@@ -10,13 +10,6 @@ enum MarketplaceRoute: Hashable {
     case playerListing(String)
     case item(String)
 
-    var zoomID: String? {
-        switch self {
-        case .listing(let id), .playerListing(let id): return id
-        case .item: return nil
-        }
-    }
-
     var title: String {
         switch self {
         case .listing, .playerListing: return "Listing"
@@ -242,7 +235,6 @@ struct MarketplaceApp: View {
     @State private var filtering = false
     @State private var landing = false
     @State private var playersGrid = PlayersGridSummary()
-    @Namespace private var photos
     private let storeSession = StoreSession.shared
 
     private var mode: MarketMode { selection.marketMode }
@@ -333,7 +325,7 @@ struct MarketplaceApp: View {
     }
 
     @ViewBuilder private func destination(_ r: MarketplaceRoute) -> some View {
-        let page = Group {
+        Group {
             switch r {
             case .listing(let id): listingDetail(id)
             case .playerListing(let id): PlayerListingPage(model: players, listingID: id)
@@ -341,11 +333,6 @@ struct MarketplaceApp: View {
             }
         }
         .mbScreen(title: r.title, subtitle: "Marketplace", accent: PhoneApp.marketplace.mbAccent)
-        if let zoom = r.zoomID {
-            page.navigationTransition(.zoom(sourceID: zoom, in: photos))
-        } else {
-            page
-        }
     }
 
     @ViewBuilder private func listingDetail(_ id: String) -> some View {
@@ -464,7 +451,6 @@ struct MarketplaceApp: View {
             ForEach(tiles) { (t: MarketTile) in
                 Button { open(target(t.id)) } label: { MarketCard(tile: t) }
                     .buttonStyle(MBPressStyle())
-                    .matchedTransitionSource(id: t.id, in: photos)
                     .accessibilityIdentifier(prefix + t.id)
             }
         }
