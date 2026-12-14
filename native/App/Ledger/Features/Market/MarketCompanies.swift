@@ -77,7 +77,6 @@ struct CompanyInMarketPage: View {
                         .mbText(.heroFigure, color: MB.inkBright)
                     HStack(spacing: MB.Space.s) {
                         if let t = l.trend { MBPill(text: MarketFormat.points(t), direction: t > 0.05 ? .up : (t < -0.05 ? .down : .flat)) }
-                        if let r = l.rank { Text("#\(r) of \(l.players)").mbText(.caption, color: MB.inkSoft) }
                     }
                 }
                 .padding(MB.Space.m)

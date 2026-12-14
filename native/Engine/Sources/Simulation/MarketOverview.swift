@@ -57,8 +57,6 @@ public struct MarketOverview: Equatable {
     public var combinedShare: Double?
     public var markets: Int
     public var marketsLed: Int
-    public var groupRank: Int?
-    public var groupRankOf: Int?
     public var invested: PortfolioTotals
     public var investedHistory: [Double]
     public var movers: [MarketMover]
@@ -109,8 +107,7 @@ public extension GameEngine {
             if !p.national { mine += p.competitors.filter { $0.isYours }.reduce(0) { $0 + $1.revenue }; total += p.marketSales }
             if p.competitors.first?.isYours == true { led += 1 }
         }
-        let rank = yourRanking(scope: .country, metric: .revenue)
-        return MarketOverview(combinedShare: total > 0 ? mine / total : nil, markets: seenMarkets.count, marketsLed: led, groupRank: rank?.rank, groupRankOf: rank?.of,
+        return MarketOverview(combinedShare: total > 0 ? mine / total : nil, markets: seenMarkets.count, marketsLed: led,
                               invested: pf.totals, investedHistory: pf.history, movers: marketMovers(positions: positions, portfolio: pf),
                               opportunities: marketOpportunities(), threats: marketThreats(positions: positions))
     }
@@ -260,6 +257,5 @@ public extension GameEngine {
         }
     }
 
-    var richListStanding: RichList.Standing { RichList.standing(state, data: data, context: context) }
     var awardYears: [Awards.Year] { Awards.years(state) }
 }

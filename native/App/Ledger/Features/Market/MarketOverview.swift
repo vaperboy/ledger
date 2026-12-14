@@ -9,7 +9,6 @@ enum MarketSignalTone: Hashable { case threat, opportunity, neutral }
 struct MarketOverviewSummary: ScreenSummary {
     var share: Double?
     var lines: [MarketUI.CompanyLine]
-    var bestRank: String
     var movers: [MarketUI.Mover]
     var opportunities: [MarketUI.Signal]
     var threats: [MarketUI.Signal]
@@ -19,12 +18,9 @@ struct MarketOverviewSummary: ScreenSummary {
 
     static func make(_ e: GameEngine) -> MarketOverviewSummary {
         let lines: [MarketUI.CompanyLine] = MarketData.companyLines(e)
-        let best: MarketUI.CompanyLine? = lines.filter { (l: MarketUI.CompanyLine) -> Bool in l.rank != nil }
-            .min { (a: MarketUI.CompanyLine, b: MarketUI.CompanyLine) -> Bool in (a.rank ?? 99) < (b.rank ?? 99) }
-        let ranked: String = best.map { (l: MarketUI.CompanyLine) -> String in "#\(l.rank ?? 0) of \(l.players) in \(l.trade.lowercased()), \(l.city)" } ?? ""
         var types: [Int: String] = [:]
         for l in lines { types[l.id] = e.state.company(l.id)?.type ?? "" }
-        return MarketOverviewSummary(share: MarketData.combinedShare(e), lines: lines, bestRank: ranked, movers: MarketData.movers(e),
+        return MarketOverviewSummary(share: MarketData.combinedShare(e), lines: lines, movers: MarketData.movers(e),
                                      opportunities: MarketData.opportunities(e), threats: MarketData.threats(e), markets: CompetitorMarket.mine(e),
                                      analyst: AnalystSummary.make(e), companyTypes: types)
     }
@@ -80,7 +76,6 @@ struct MarketOverviewPage: View {
                     .animation(MBMotion.resolved(.gauge), value: s.share)
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text(s.share == nil ? "Your markets" : "Your share of your markets").mbText(.cardTitle, color: MB.ink)
-                    if !s.bestRank.isEmpty { Text(s.bestRank).mbText(.caption, color: MB.inkSoft) }
                     if s.share == nil {
                         Text("Your share shows once your companies have sold something.").mbText(.caption, color: MB.inkSoft)
                     }
@@ -121,11 +116,10 @@ struct MarketOverviewPage: View {
     }
 
     private func companyRow(_ l: MarketUI.CompanyLine, type: String) -> some View {
-        let rank: String = l.rank.map { (r: Int) -> String in "#\(r) of \(l.players)" } ?? "\(l.players) in the market"
         var notes: [String] = []
         if let g = l.priceGap { notes.append(abs(g) < 0.03 ? "price as market" : "price " + MarketFormat.percent(g, decimals: 0)) }
         if let r = l.ratingGap { notes.append("\u{2605} " + NumberStyle.home.number(r, decimals: 1, signed: true)) }
-        let subtitle: String = ["\(l.trade) \u{00B7} \(l.city) \u{00B7} \(rank)", notes.joined(separator: " \u{00B7} ")].filter { !$0.isEmpty }.joined(separator: "\n")
+        let subtitle: String = ["\(l.trade) \u{00B7} \(l.city)", notes.joined(separator: " \u{00B7} ")].filter { !$0.isEmpty }.joined(separator: "\n")
         return MBRow(title: l.name, subtitle: subtitle, chevron: true, leading: {
             MBArt(.file("trade." + type))
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
