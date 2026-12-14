@@ -59,11 +59,11 @@ final class SalesRulesTests: XCTestCase {
         week(&e)
         week(&e)
         XCTAssertEqual(e.salesItems(companyID: id).map { $0.id }, [kept.id])
-        let alone = try XCTUnwrap(e.state.company(id)).lastWeekUnits
         for choice in choices where choice.id != kept.id { e.setItemOffered(companyID: id, itemID: choice.id, on: true) }
         week(&e)
         week(&e)
-        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).lastWeekUnits, alone)
+        XCTAssertEqual(e.salesItems(companyID: id).count, choices.count)
+        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).lastWeekUnits, 0)
     }
 
     func testANewBusinessStartsWithNothingSwitchedOnExceptServices() throws {

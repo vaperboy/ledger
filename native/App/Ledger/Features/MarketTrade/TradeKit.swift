@@ -4,7 +4,6 @@ import PlayerMarket
 import Simulation
 
 enum TradeTab: String, CaseIterable, Hashable {
-    case goods = "Goods"
     case machines = "Machines & vehicles"
     case buildings = "Buildings"
     case plots = "Plots"
@@ -13,7 +12,6 @@ enum TradeTab: String, CaseIterable, Hashable {
 
     var slug: String {
         switch self {
-        case .goods: return "goods"
         case .machines: return "machines"
         case .buildings: return "buildings"
         case .plots: return "plots"

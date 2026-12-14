@@ -67,6 +67,7 @@ extension ProductionMachineKind {
     var title: String {
         switch self {
         case .wireDrawer: return "Wire drawer"
+        case .assemblyLine: return "Assembly line"
         default: return rawValue.capitalized
         }
     }

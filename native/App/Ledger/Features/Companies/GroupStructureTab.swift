@@ -207,7 +207,6 @@ struct GroupStructureTab: View {
         .padding(.leading, CGFloat(r.depth) * 16)
         .overlay { if r.depth > 0 { connector(depth: r.depth) } }
         .modifier(StaggerIf(index: r.depth > 0 ? r.index : nil))
-        .modifier(GrowSourceIf(route: target.map { (g: GroupEntity) -> NavRoute in .entity(g.id, .overview) }))
     }
 
     private func connector(depth: Int) -> some View {
@@ -252,14 +251,6 @@ struct GroupStructureTab: View {
         .mbCard()
     }
 
-}
-
-private struct GrowSourceIf: ViewModifier {
-    var route: NavRoute?
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if let route { content.mbGrowSource(route) } else { content }
-    }
 }
 
 private struct StaggerIf: ViewModifier {

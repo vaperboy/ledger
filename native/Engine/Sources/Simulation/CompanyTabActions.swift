@@ -58,27 +58,27 @@ public extension GameEngine {
     @discardableResult
     mutating func sendOnCourse(companyID: Int, staffID: Int?, courseID: String) -> StaffProfile.CourseResult {
         var r = StaffProfile.CourseResult.none
-        update { s, d, _ in r = StaffProfile.takeCourse(&s, companyID: companyID, staffID: staffID, courseID: courseID, data: d) }
+        update { s, d, _ in r = StaffProfile.takeCourse(&s, companyID: companyID, staffID: staffID, courseID: courseID, data: d); OwnerAttention.stamp(&s, companyID: companyID) }
         return r
     }
     @discardableResult mutating func talkToStaff(companyID: Int, staffID: Int) -> Bool? {
         var r: Bool?
-        update { s, _, _ in r = StaffProfile.talk(&s, companyID: companyID, staffID: staffID) }
+        update { s, _, _ in r = StaffProfile.talk(&s, companyID: companyID, staffID: staffID); OwnerAttention.stamp(&s, companyID: companyID) }
         return r
     }
     @discardableResult mutating func warnStaff(companyID: Int, staffID: Int) -> Bool? {
         var r: Bool?
-        update { s, _, _ in r = StaffProfile.warn(&s, companyID: companyID, staffID: staffID) }
+        update { s, _, _ in r = StaffProfile.warn(&s, companyID: companyID, staffID: staffID); OwnerAttention.stamp(&s, companyID: companyID) }
         return r
     }
     @discardableResult mutating func dismissStaff(companyID: Int, staffID: Int) -> StaffProfile.DismissResult? {
         var r: StaffProfile.DismissResult?
-        update { s, d, _ in r = StaffProfile.dismiss(&s, companyID: companyID, staffID: staffID, data: d) }
+        update { s, d, _ in r = StaffProfile.dismiss(&s, companyID: companyID, staffID: staffID, data: d); OwnerAttention.stamp(&s, companyID: companyID) }
         return r
     }
     @discardableResult mutating func layOffStaff(companyID: Int, count: Int) -> [Int] {
         var r: [Int] = []
-        update { s, d, _ in r = StaffProfile.layOff(&s, companyID: companyID, count: count, data: d) }
+        update { s, d, _ in r = StaffProfile.layOff(&s, companyID: companyID, count: count, data: d); OwnerAttention.stamp(&s, companyID: companyID) }
         return r
     }
 }

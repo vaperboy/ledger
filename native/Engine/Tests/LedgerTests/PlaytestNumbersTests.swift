@@ -39,6 +39,16 @@ final class PlaytestNumbersTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(e.netWorthSeries(days: 30).last), live, accuracy: 0.01)
     }
 
+    func testAfterABankruptcyRestartNetWorthIsLiveAndTheLoanStoryStartsAtCashMinusItsLoan() throws {
+        let heir = try BankruptcyRestart.restart(from: try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .heir))
+        XCTAssertGreaterThan(heir.netWorth.total, heir.state.cash)
+        XCTAssertEqual(try XCTUnwrap(heir.netWorthSeries(days: 30).last), heir.netWorth.total, accuracy: 0.01)
+        let loan = try BankruptcyRestart.restart(from: try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .loan))
+        let owed = loan.state.loans.reduce(0) { $0 + $1.balance }
+        XCTAssertEqual(loan.netWorth.total, loan.state.cash - owed, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(loan.netWorthSeries(days: 30).last), loan.netWorth.total, accuracy: 0.01)
+    }
+
     func testRankingsOwnRowUsesTheSameNetWorthAsEverywhereElse() throws {
         var (e, _) = try playerEngine()
         for _ in 0..<3 { e.nextDay() }

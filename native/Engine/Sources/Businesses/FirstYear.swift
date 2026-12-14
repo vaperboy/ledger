@@ -7,9 +7,6 @@ public struct FirstYear: Sendable, Equatable {
     public var demandMult: [Double] = [1.25, 1.15, 1.05, 1.0]
     public var competitionAuthorityEnabled = false
     public var competitionAuthorityWeek = 52
-    public var bankruptcyEnabled = false
-    public var bankruptcyWeek = 27
-    public var frozenAfterWeeks = 4
     public var noOverdraftWeeks = 12
     public var startRunwayWeeks = 4
     public var startSavings = 100_000.0
@@ -23,9 +20,6 @@ public struct FirstYear: Sendable, Equatable {
         if !j["demandMult"].array.isEmpty { demandMult = j["demandMult"].array.map { $0.double } }
         if !j["competitionAuthorityEnabled"].isNull { competitionAuthorityEnabled = j["competitionAuthorityEnabled"].bool }
         if !j["competitionAuthorityWeek"].isNull { competitionAuthorityWeek = j["competitionAuthorityWeek"].int }
-        if !j["bankruptcyEnabled"].isNull { bankruptcyEnabled = j["bankruptcyEnabled"].bool }
-        if !j["bankruptcyWeek"].isNull { bankruptcyWeek = j["bankruptcyWeek"].int }
-        if !j["frozenAfterWeeks"].isNull { frozenAfterWeeks = j["frozenAfterWeeks"].int }
         if !j["noOverdraftWeeks"].isNull { noOverdraftWeeks = j["noOverdraftWeeks"].int }
         if !j["startRunwayWeeks"].isNull { startRunwayWeeks = j["startRunwayWeeks"].int }
         if !j["startSavings"].isNull { startSavings = j["startSavings"].double }
@@ -40,29 +34,11 @@ public struct FirstYear: Sendable, Equatable {
         return demandMult[min(demandMult.count - 1, week / 13)]
     }
     public func noOverdraftActive(_ s: GameState) -> Bool { Gates.ladderOn(s) && s.week < noOverdraftWeeks }
-    public func bankruptcyActive(week: Int) -> Bool { bankruptcyEnabled || week >= bankruptcyWeek }
-    public func heldStrikes(_ strikes: Int, week: Int, cap: Int) -> Int { bankruptcyActive(week: week) ? strikes : min(strikes, cap) }
-    public static let heldBillMonths = 2
     public func competitionAuthorityActive(_ s: GameState) -> Bool {
         competitionAuthorityEnabled || s.week >= competitionAuthorityWeek
     }
 
     public static let frozenAction = "bankfrz"
-    public static let frozenText = "The bank has frozen your account until the balance is back above zero."
-
-    public static func freezeSweep(_ s: inout GameState, balance: Balance) {
-        let f = balance.firstYear
-        noticeSweep(&s, balance: balance)
-        guard !f.bankruptcyActive(week: s.week) else { return }
-        for i in s.companies.indices where s.companies[i].status == .open {
-            let c = s.companies[i]
-            if s.cash >= 0 { if c.raw["frz"] != nil { s.companies[i].raw.removeValue(forKey: "frz") }; continue }
-            guard s.bills.weeksNegative >= f.frozenAfterWeeks, c.raw["frz"] == nil else { continue }
-            s.companies[i].set("frz", 1)
-            s.addMessage(kind: "ask", from: "Your bank", title: "Account frozen: \(c.name) on hold", body: frozenText, companyID: c.id, tone: "bad", status: "open",
-                         options: [.option("Understood", "")], action: frozenAction)
-        }
-    }
 
     public static func companyAge(_ co: Company, week: Int) -> Int { week - (co.openedWeek ?? co.foundedWeek) }
 
@@ -78,11 +54,6 @@ public struct FirstYear: Sendable, Equatable {
             s.addMessage(from: "Your bank", title: "Overdraft protection has ended",
                          body: "Until now the bank held back any bill your cash could not cover. From now on an account can go into overdraft, and that costs interest. Keep some cash in reserve.",
                          tone: "n")
-        }
-        if !f.bankruptcyEnabled, due("week27", week: f.bankruptcyWeek) {
-            s.addMessage(from: "Your accountant", title: "The first-year safety nets are off",
-                         body: "A company in the red can now go bankrupt instead of being frozen. Pay bills on time and watch your cash.",
-                         tone: "bad")
         }
         if !f.competitionAuthorityEnabled, done["authority"].isNull, s.week >= f.competitionAuthorityWeek {
             done["authority"] = .number(1)

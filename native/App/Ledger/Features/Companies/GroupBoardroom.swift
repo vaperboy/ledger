@@ -73,7 +73,7 @@ struct BoardReviewSummary: ScreenSummary {
         var out: [ReviewRow] = []
         for id in companyIDs {
             guard let c = e.state.company(id) else { continue }
-            for p in e.ownerCounterparts(companyID: id) where p.position == "ceo" {
+            for p in e.ownerCounterparts(companyID: id) where p.position == "manager" {
                 var parts: [String] = []
                 if companyIDs.count > 1 { parts.append(c.name) }
                 parts.append(p.title)

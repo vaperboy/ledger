@@ -1,6 +1,12 @@
 {
- "about": "Per trade: share of the cost of sales that is goods bought on the market, and the weights of the goods used. Weights add up to 1.",
+ "about": "Per trade: share of the cost of sales that is goods bought on the market, and the weights of the goods used. Weights add up to 1. Goods can also be bought by project, transport and energy trades. Weights add up to 1.",
  "trades": {
+  "airline": {
+   "goods": {
+    "fuel": 1.0
+   },
+   "share": 0.8
+  },
   "bakery": {
    "goods": {
     "chocolate": 0.1,
@@ -12,8 +18,8 @@
   },
   "barber": {
    "goods": {
-    "fabric": 0.5,
-    "oliveOil": 0.5
+    "fabric": 0.3,
+    "soap": 0.7
    },
    "share": 1
   },
@@ -34,21 +40,31 @@
   },
   "cafe": {
    "goods": {
-    "bread": 0.3833,
-    "cheese": 0.11,
-    "chocolate": 0.08,
-    "flour": 0.14,
-    "grain": 0.0133,
-    "milk": 0.2,
-    "oliveOil": 0.0733
+    "bread": 0.3373,
+    "cheese": 0.0968,
+    "chocolate": 0.0704,
+    "flour": 0.1232,
+    "grain": 0.0117,
+    "meat": 0.08,
+    "milk": 0.176,
+    "oliveOil": 0.0645,
+    "salmon": 0.04
    },
    "share": 1
   },
   "carclean": {
    "goods": {
-    "fabric": 1
+    "fabric": 0.2,
+    "soap": 0.8
    },
    "share": 1
+  },
+  "cardealer": {
+   "goods": {
+    "car": 0.85,
+    "van": 0.15
+   },
+   "share": 0.02
   },
   "carrepair": {
    "goods": {
@@ -62,27 +78,73 @@
   },
   "casino": {
    "goods": {
-    "bread": 0.2375,
-    "cheese": 0.1425,
-    "chocolate": 0.095,
-    "flour": 0.1425,
-    "milk": 0.2375,
-    "oliveOil": 0.095,
-    "wine": 0.05
+    "bread": 0.2209,
+    "cheese": 0.1325,
+    "chocolate": 0.0883,
+    "flour": 0.1325,
+    "meat": 0.05,
+    "milk": 0.2209,
+    "oliveOil": 0.0883,
+    "salmon": 0.02,
+    "wine": 0.0465
    },
    "share": 1
   },
   "cleaning": {
    "goods": {
-    "fabric": 0.5,
-    "oliveOil": 0.5
+    "fabric": 0.25,
+    "soap": 0.75
    },
    "share": 1
   },
+  "construction": {
+   "goods": {
+    "bricks": 0.18,
+    "cement": 0.22,
+    "glass": 0.06,
+    "pipes": 0.06,
+    "steel": 0.18,
+    "timber": 0.14,
+    "windows": 0.1,
+    "wiring": 0.06
+   },
+   "share": 0.7
+  },
+  "courier": {
+   "goods": {
+    "fuel": 1.0
+   },
+   "share": 0.95
+  },
   "dental": {
    "goods": {
-    "fabric": 0.5,
-    "oliveOil": 0.5
+    "fabric": 0.1,
+    "medsupplies": 0.7,
+    "soap": 0.2
+   },
+   "share": 1
+  },
+  "drivsk": {
+   "goods": {
+    "fuel": 1.0
+   },
+   "share": 0.9
+  },
+  "electrician": {
+   "goods": {
+    "pipes": 0.15,
+    "steel": 0.15,
+    "wiring": 0.7
+   },
+   "share": 1
+  },
+  "event": {
+   "goods": {
+    "furniture": 0.25,
+    "glass": 0.1,
+    "paper": 0.15,
+    "timber": 0.3,
+    "wiring": 0.2
    },
    "share": 1
   },
@@ -105,36 +167,41 @@
   },
   "foodtruck": {
    "goods": {
-    "bread": 0.2941,
-    "cheese": 0.1235,
-    "chocolate": 0.0912,
-    "flour": 0.1632,
-    "grain": 0.0176,
-    "milk": 0.2279,
-    "oliveOil": 0.0824
+    "bread": 0.25,
+    "cheese": 0.105,
+    "chocolate": 0.0775,
+    "flour": 0.1387,
+    "grain": 0.015,
+    "meat": 0.1,
+    "milk": 0.1937,
+    "oliveOil": 0.07,
+    "salmon": 0.05
    },
    "share": 1
   },
   "fuelstation": {
    "goods": {
-    "bread": 0.25,
-    "cheese": 0.15,
-    "chocolate": 0.1,
-    "flour": 0.15,
-    "milk": 0.25,
-    "oliveOil": 0.1
+    "bread": 0.03,
+    "cheese": 0.018,
+    "chocolate": 0.012,
+    "flour": 0.018,
+    "fuel": 0.88,
+    "milk": 0.03,
+    "oliveOil": 0.012
    },
-   "share": 0.12
+   "share": 0.97
   },
   "fun": {
    "goods": {
-    "beer": 0.1111,
-    "bread": 0.2222,
-    "cheese": 0.1333,
-    "chocolate": 0.0889,
-    "flour": 0.1333,
-    "milk": 0.2222,
-    "oliveOil": 0.0889
+    "beer": 0.1033,
+    "bread": 0.2066,
+    "cheese": 0.124,
+    "chocolate": 0.0827,
+    "flour": 0.124,
+    "meat": 0.05,
+    "milk": 0.2066,
+    "oliveOil": 0.0827,
+    "salmon": 0.02
    },
    "share": 1
   },
@@ -148,59 +215,75 @@
   },
   "grocery": {
    "goods": {
-    "beer": 0.0215,
-    "bread": 0.2483,
-    "cheese": 0.1317,
-    "chocolate": 0.0935,
-    "flour": 0.1575,
-    "grain": 0.0115,
-    "milk": 0.2339,
-    "oliveOil": 0.0878,
-    "wine": 0.0143
+    "beer": 0.0183,
+    "bread": 0.2111,
+    "cheese": 0.1119,
+    "chocolate": 0.0795,
+    "flour": 0.1339,
+    "grain": 0.0098,
+    "meat": 0.1,
+    "milk": 0.1988,
+    "oliveOil": 0.0746,
+    "salmon": 0.05,
+    "wine": 0.0122
    },
    "share": 0.9293
   },
   "gym": {
    "goods": {
-    "bread": 0.25,
-    "cheese": 0.15,
-    "chocolate": 0.1,
-    "flour": 0.15,
-    "milk": 0.25,
-    "oliveOil": 0.1
+    "bread": 0.2125,
+    "cheese": 0.1275,
+    "chocolate": 0.085,
+    "flour": 0.1275,
+    "milk": 0.2125,
+    "oliveOil": 0.085,
+    "paper": 0.05,
+    "soap": 0.1
    },
    "share": 1
   },
   "handy": {
    "goods": {
-    "bricks": 0.25,
-    "cement": 0.25,
-    "glass": 0.075,
-    "pipes": 0.075,
-    "steel": 0.15,
-    "timber": 0.2
+    "bricks": 0.22,
+    "cement": 0.22,
+    "glass": 0.06,
+    "pipes": 0.07,
+    "steel": 0.14,
+    "timber": 0.18,
+    "windows": 0.05,
+    "wiring": 0.06
    },
    "share": 1
   },
   "hardware": {
    "goods": {
-    "clothes": 0.4,
-    "fabric": 0.3,
-    "furniture": 0.3
+    "bricks": 0.13,
+    "cement": 0.13,
+    "furniture": 0.11,
+    "glass": 0.07,
+    "pipes": 0.1,
+    "steel": 0.12,
+    "timber": 0.14,
+    "windows": 0.1,
+    "wiring": 0.1
    },
    "share": 0.9142
   },
   "hotel": {
    "goods": {
-    "beer": 0.1001,
-    "bread": 0.2467,
-    "cheese": 0.088,
-    "chocolate": 0.072,
-    "flour": 0.148,
-    "grain": 0.0267,
-    "milk": 0.18,
-    "oliveOil": 0.0587,
-    "wine": 0.08
+    "beer": 0.0671,
+    "bread": 0.1653,
+    "cheese": 0.059,
+    "chocolate": 0.0482,
+    "fabric": 0.06,
+    "flour": 0.0992,
+    "grain": 0.0179,
+    "meat": 0.15,
+    "milk": 0.1206,
+    "oliveOil": 0.0393,
+    "salmon": 0.08,
+    "soap": 0.04,
+    "wine": 0.0536
    },
    "share": 0.9375
   },
@@ -217,34 +300,38 @@
   },
   "kiosk": {
    "goods": {
-    "beer": 0.0135,
-    "bread": 0.2753,
-    "cheese": 0.1409,
-    "chocolate": 0.0939,
-    "flour": 0.1409,
-    "milk": 0.2348,
-    "oliveOil": 0.0939,
-    "wine": 0.0068
+    "beer": 0.0115,
+    "bread": 0.234,
+    "cheese": 0.1198,
+    "chocolate": 0.0798,
+    "flour": 0.1198,
+    "meat": 0.1,
+    "milk": 0.1996,
+    "oliveOil": 0.0798,
+    "salmon": 0.05,
+    "wine": 0.0058
    },
    "share": 1
   },
   "laundry": {
    "goods": {
-    "fabric": 0.5,
-    "oliveOil": 0.5
+    "fabric": 0.4,
+    "soap": 0.6
    },
    "share": 1
   },
   "nightclub": {
    "goods": {
-    "beer": 0.3,
-    "bread": 0.1437,
-    "cheese": 0.0862,
-    "chocolate": 0.0575,
-    "flour": 0.0862,
-    "milk": 0.1437,
-    "oliveOil": 0.0575,
-    "wine": 0.125
+    "beer": 0.279,
+    "bread": 0.1336,
+    "cheese": 0.0802,
+    "chocolate": 0.0535,
+    "flour": 0.0802,
+    "meat": 0.05,
+    "milk": 0.1336,
+    "oliveOil": 0.0535,
+    "salmon": 0.02,
+    "wine": 0.1162
    },
    "share": 1
   },
@@ -261,43 +348,75 @@
   },
   "pets": {
    "goods": {
-    "bread": 0.25,
-    "cheese": 0.15,
-    "chocolate": 0.1,
-    "flour": 0.15,
-    "milk": 0.25,
-    "oliveOil": 0.1
+    "bread": 0.225,
+    "cheese": 0.135,
+    "chocolate": 0.09,
+    "flour": 0.135,
+    "milk": 0.225,
+    "oliveOil": 0.09,
+    "soap": 0.1
    },
    "share": 0.95
   },
   "photo": {
    "goods": {
-    "clothes": 0.4,
-    "fabric": 0.3,
-    "furniture": 0.3
+    "clothes": 0.2,
+    "furniture": 0.2,
+    "paper": 0.6
    },
    "share": 1
   },
   "physio": {
    "goods": {
-    "fabric": 0.5,
-    "oliveOil": 0.5
+    "fabric": 0.2,
+    "medsupplies": 0.5,
+    "soap": 0.3
    },
    "share": 1
   },
+  "plumber": {
+   "goods": {
+    "cement": 0.05,
+    "pipes": 0.75,
+    "steel": 0.15,
+    "wiring": 0.05
+   },
+   "share": 1
+  },
+  "realdev": {
+   "goods": {
+    "bricks": 0.18,
+    "cement": 0.22,
+    "glass": 0.06,
+    "pipes": 0.06,
+    "steel": 0.18,
+    "timber": 0.14,
+    "windows": 0.1,
+    "wiring": 0.06
+   },
+   "share": 0.7
+  },
   "restaurant": {
    "goods": {
-    "beer": 0.1072,
-    "bread": 0.2232,
-    "cheese": 0.0911,
-    "chocolate": 0.075,
-    "flour": 0.1553,
-    "grain": 0.0286,
-    "milk": 0.1875,
-    "oliveOil": 0.0607,
-    "wine": 0.0714
+    "beer": 0.0729,
+    "bread": 0.1518,
+    "cheese": 0.0619,
+    "chocolate": 0.051,
+    "flour": 0.1056,
+    "grain": 0.0194,
+    "meat": 0.2,
+    "milk": 0.1275,
+    "oliveOil": 0.0413,
+    "salmon": 0.12,
+    "wine": 0.0486
    },
    "share": 0.9032
+  },
+  "shipping": {
+   "goods": {
+    "fuel": 1.0
+   },
+   "share": 0.85
   },
   "skires": {
    "goods": {
@@ -310,11 +429,22 @@
    },
    "share": 1
   },
+  "taxi": {
+   "goods": {
+    "fuel": 1.0
+   },
+   "share": 0.95
+  },
+  "trucking": {
+   "goods": {
+    "fuel": 1.0
+   },
+   "share": 0.98
+  },
   "tutor": {
    "goods": {
-    "clothes": 0.4,
-    "fabric": 0.3,
-    "furniture": 0.3
+    "furniture": 0.2,
+    "paper": 0.8
    },
    "share": 1
   },
@@ -328,27 +458,28 @@
   "webshop": {
    "goods": {
     "clothes": 0.4,
-    "fabric": 0.3,
-    "furniture": 0.3
+    "furniture": 0.3,
+    "paper": 0.3
    },
    "share": 0.6596
   },
   "wh3pl": {
    "goods": {
-    "clothes": 0.4,
-    "fabric": 0.3,
-    "furniture": 0.3
+    "paper": 0.7,
+    "timber": 0.3
    },
    "share": 1
   },
   "wholesale": {
    "goods": {
-    "bread": 0.15,
-    "clothes": 0.2,
-    "flour": 0.15,
-    "furniture": 0.2,
-    "milk": 0.15,
-    "steel": 0.15
+    "bread": 0.12,
+    "bricks": 0.08,
+    "cement": 0.08,
+    "clothes": 0.18,
+    "flour": 0.12,
+    "furniture": 0.18,
+    "milk": 0.12,
+    "steel": 0.12
    },
    "share": 0.85
   }
