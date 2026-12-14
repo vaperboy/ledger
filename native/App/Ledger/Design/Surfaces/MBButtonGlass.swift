@@ -34,14 +34,10 @@ struct MBButtonGlassSurface<S: InsettableShape>: View {
         .overlay { shape.strokeBorder(rim, lineWidth: 1).allowsHitTesting(false) }
     }
 
-    @ViewBuilder private var glass: some View {
-        if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.regular.tint(tint.opacity(MBGlassTint.tintStrength)), in: shape)
-        } else {
-            ZStack {
-                shape.fill(.ultraThinMaterial)
-                shape.fill(tint.opacity(MBGlassTint.tintStrength))
-            }
+    private var glass: some View {
+        ZStack {
+            shape.fill(.ultraThinMaterial)
+            shape.fill(tint.opacity(MBGlassTint.tintStrength))
         }
     }
 }

@@ -9,19 +9,10 @@ struct MBDockBackdrop: View {
     }
 
     var body: some View {
-        ZStack {
-            glass
-            MBFrost(shape: shape)
-        }
-        .overlay(alignment: .top) { shape.strokeBorder(MBCardGlass.rim, lineWidth: MB.Stroke.hair) }
-        .frame(height: height)
-        .frame(maxWidth: .infinity)
-        .allowsHitTesting(false)
-    }
-
-    @ViewBuilder private var glass: some View {
-        if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.regular, in: shape)
-        }
+        MBFrost(shape: shape)
+            .overlay(alignment: .top) { shape.strokeBorder(MBCardGlass.rim, lineWidth: MB.Stroke.hair) }
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .allowsHitTesting(false)
     }
 }

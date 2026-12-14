@@ -52,7 +52,7 @@ struct MBTabBar<Center: View>: View {
         }
         .padding(.horizontal, 6)
         .frame(height: MBTabBarMetrics.barHeight)
-        .mbLiquidGlass(shape, fallback: MB.tabBarFill, real: true)
+        .mbLiquidGlass(shape, fallback: MB.tabBarFill)
         .overlay(alignment: .top) {
             center.offset(y: -MBOrb.raise)
         }

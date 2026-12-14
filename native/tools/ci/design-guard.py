@@ -22,6 +22,7 @@ RULES = [
     ("shadow", r"\.shadow\(", ["Design/"]),
     ("blur", r"\.blur\(", ["Design/"]),
     ("material", r"\.(ultraThin|thin|regular|thick|ultraThick|bar)Material\b|\bMaterial\.", []),
+    ("glass-layer", r"\.glassEffect\(|\bGlassEffectContainer\b", []),
     ("glass-effect", r"\.glassEffect\(|GlassEffectContainer", ["Design/Surfaces/", "Design/Components/"]),
     ("sf-symbol", r"\bImage\(systemName:|UIImage\(systemName:|systemImage:", ["Design/Icons/MBIcon.swift"]),
     ("image-load", r"UIImage\(named:|UIImage\(contentsOfFile:|preparingForDisplay\(\)", ["Design/Art/"]),
