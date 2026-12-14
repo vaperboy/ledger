@@ -161,7 +161,7 @@ enum TourWorld {
                                                     .option("Ask for more", "Ask 15% more, about 5,520. They may walk away."),
                                                     .option("Decline")],
                                           action: PrivateDeals.action,
-                                          data: .object(["who": "Nora Lund", "u": 12, "when": .number(Double(s.week + 4)), "way": "Wedding cake order"]),
+                                          data: .object(["who": "Nora Lund", "u": 12, "when": .number(Double(s.week + 4)), "way": "Wedding cake order", "worth": 4800]),
                                           expiresWeek: s.week + 2, route: .decision)
             for id in [due, handled, order] {
                 if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
