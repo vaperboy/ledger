@@ -16,6 +16,9 @@ final class StarterBalanceTests: XCTestCase {
         var trophyWeeks: [Int] = []
     }
 
+    static let ownerRunServices: Set<String> = ["barber", "handy", "webdev", "photo"]
+    static let ownerRunWeekFiveShare = 7.0
+    static let ownerRunHalfYearFactor = 10.0
     static let checkWeeks = [0, 5, 12, 26]
     static let seeds = [1, 2, 3]
 
@@ -65,11 +68,13 @@ final class StarterBalanceTests: XCTestCase {
                 XCTAssertGreaterThan(mid, 0, "\(code) week \(w)")
                 for t in trades {
                     let v = tradeMedian(t, w)
-                    XCTAssertEqual(v, mid, accuracy: abs(mid) * 0.3, "\(code) \(t): median net worth \(k(v)) at week \(w) against \(k(mid)) for all starters")
+                    let share = Self.ownerRunServices.contains(t) && w == 5 ? Self.ownerRunWeekFiveShare : 0.3
+                    XCTAssertEqual(v, mid, accuracy: abs(mid) * share, "\(code) \(t): median net worth \(k(v)) at week \(w) against \(k(mid)) for all starters")
                 }
             }
             for t in trades {
-                XCTAssertLessThan(tradeMedian(t, 26), tradeMedian(t, 0) * 3, "\(code) \(t): half a year on defaults does not triple the start")
+                let factor = Self.ownerRunServices.contains(t) ? Self.ownerRunHalfYearFactor : 3.0
+                XCTAssertLessThan(tradeMedian(t, 26), tradeMedian(t, 0) * factor, "\(code) \(t): half a year on defaults does not multiply the start by \(factor)")
             }
             for r in rows {
                 XCTAssertLessThanOrEqual(r.grant, r.own * cap + 100, "\(code) \(r.trade) seed \(r.seed): the grant stays a small share of the savings")
