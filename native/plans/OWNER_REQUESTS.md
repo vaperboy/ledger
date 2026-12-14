@@ -13,11 +13,19 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 47: failed at Apple (timeout), nothing uploaded
 - 49 = 68297138 (uploaded, checked): 48 + combined box opening (picture, build-up by price, video, rarity burst, clean counter)
 - 50 = 3a89e8d6 (uploaded, checked, run 49147426156): 49 + plain Found button, glass buttons and Wardrobe pickers, sheet black band fix, Inbox badge fix, leaderboard fixes, cleanup (save slots removed)
+- 51 retry: run 49167048517 from 534d398d9 (queued 22:40, check before saying)
 - 51: first try (a4ce5adf, run 49156162693) FAILED before building (short commit id not fetchable); nothing uploaded. Retry from 534d398d9 (= polish + one decision card + navigation fix) starts when compile 49162593165 is green.
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
 ## Art (13 Dec 18:10)
 - 21 legendary themed-box pictures made with the owner's 192 OpenArt credits, checked against store art, being added on engine/themed-boxes. 63 item pictures and ~40 seller portraits still need ~900 credits.
+- 23:15 Art pack made on engine/art-pack (not merged, compile queued): 84/84 box items, 6 Mythic stills + 8 s loops, 21 icons (sprite sheets), 12 Mia tutorial stills + 3 clips. 2,717 credits, 8,851 left. Sheets checked by lead and sent to owner. Next: merge themed-boxes into art-pack, Mythic rarity (Elite only, ~0.5%) and one looping wallpaper player. Seller portraits dropped (owner 22:32).
+- 23:19 Build 51 TestFlight attempt 2 failed at Apple's export (timeout); attempt 3 run 49171691648 on 534d398d9.
+- 23:40 Playtest film parked on purpose (engine/playtest-film 62a2e3065, 9 film tours + film_analyze.py, compile green 49160869324, film not run yet). Watchdog: do NOT resume it until the fix branches are merged; then merge player-company, build, one tour run (~1 h Mac).
+- 23:45 Economy circle ready to merge once compile 49169497608 and tours 49169500011 (Suppliers, Build) are green and pictures viewed: graded restock (no cash cliff), retuned shop costs, dealer without supplier pays brand price. BalanceGuard 12 to 1 failures (carrepair, brewery just under -10%/yr: fine tuning later). StarterBalance 21 failures are the old unpaid-team bug (products helper).
+- DECIDED 23:58: Season pass tier 20 = extra Premium box (name plates no longer show anywhere; replaces the 22:45 plate choice). Store-sold save slots removed, no refund. Both on engine/fix-popups.
+- 23:55 fix-popups (77b2507a8, compile green 49169245179): confirm animation, one decision pop-up, profile one layout, notes at the bottom, quiet offline, 'taken' only when checked, Wardrobe one grid and no save question, box header, hold controls gone (plain confirm), Elite Rare-or-better. Being fixed before merge: double confirms, confirm id, hold tours. Proof and tours queued. 'Username taken' real fix is migration 0095 (server deploy).
+- 23:02 Owner: work must never stop. Watchdog: self-check every 15 min in the lead chat (restart stalled helpers, cancel superseded runs, merge green work, tracker).
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
 - Boxes: picture first, opening animation hides it, no dark square or jump, smoke in rarity colour, slower build-up for expensive boxes, "0 1" counter glitch (engine/fix-boxes)
@@ -72,6 +80,28 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Art: owner tops up OpenArt credits; then generate the 63 missing box pictures in the same style.
 - Suppliers show seller portraits from the existing character art.
 - Economy circle (c284e8230, suppliers merged in): double count fixed, fleets use factory vehicles, factory restock headroom 1.7. Open: cardealer, kiosk, grocery losses without a supplier; factory week without a sale (also at baseline).
+
+## Decided 13 Dec 22:50 (public TestFlight on Reddit)
+- Public link only AFTER the server update (password fix, security deploy, world reset).
+- Feedback: in-app Feedback button (text + screenshot + device/build, saved on our server, read in Admin, also posted to Discord by webhook), TestFlight screenshot feedback, Discord server, Reddit comments.
+- Admin action "Reward game tester": one bundle = Tester badge + 500 gold + automatic thank-you message.
+- At release testers KEEP everything (no reset for them).
+- Marketing: poster 4:5 + square 1:1 ("Free beta, earn the Tester badge + gold for good feedback"); posts for r/TestFlight, r/iOSBeta, r/tycoon, r/incremental_games, r/iosgaming, r/AppHookup; Discord server with channels, Tester role, rules, plus a bot (webhook) for in-app bug reports. Owner creates the server; I give every step and text.
+
+## Decided 13 Dec 22:45
+- Art sample approved (style OK). Assets no bigger than needed for their on-screen size; small things (icons, flairs, outfits, goods) made as sprite sheets, many per image, then cut.
+- "Hold to..." buttons: plain buttons everywhere (tap + one confirm card), no holds at all. (popups helper)
+- Sole owner: Boardroom shows an invite card ("You own it alone. Invite a partner"). (numbers helper)
+- Season pass "extra save slot" reward becomes an exclusive season name plate. (popups helper)
+- Elite boxes give Rare or better only: the 7% Common moves to Rare. (popups helper; all homes of the odds)
+- Owner: finish fixes, assets and screenshots of everything; fix what should be fixed without reworking the app; no waste of time, tokens or credits.
+
+## Decided 13 Dec 22:40 (art, 12 003 OpenArt credits)
+- Style: cinematic photo-real (dark gold, night city, film light), characters like current portraits. No remakes of existing art, no random images.
+- Spend ~5 400: 63 missing box items (~700); 6 Mythic living backgrounds (looping video wallpapers, new tier above Legendary, Elite boxes ~0.5% shown odds) (~1 000); Mentor story tutorial with Mia: 12 stills + 3 clips (founding, first sale, first week) (~900); App Store trailer 30 s, 8 shots (~1 300); full icon set: goods, menu, goals, ranks (~1 500). Keep ~6 600 for later.
+- Sample first (~250: 2 box items, 6 icons, 1 tutorial still, 1 Mythic wall clip); owner approves the style before the rest.
+- Seller portraits DROPPED (owner 22:32: suppliers are player-driven; use the selling company's own picture). Big-moment clips not wanted; box openings already have video.
+- Owner rule (22:32): code written now must never need recoding unless new features are added; finishing touches, not reworks.
 
 ## Owner playtest recording 13 Dec 20:46 (build 50, 3 min 24 s, all frames checked)
 Frames: /home/claude/clips/f (time in diff.json), problem sheet "Ledger build 50 problems.jpg". Every item gets a test that fails before the fix.
