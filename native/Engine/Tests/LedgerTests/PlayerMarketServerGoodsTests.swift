@@ -136,20 +136,16 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertNil(e.state.marketWorld.computerCash["Paula78"])
     }
 
-    func testMyOwnServerListingIsMine() throws {
+    func testMyOwnServerGoodsListingIsTakenDownAndTheStockStaysWithMe() throws {
         var e = try engine()
-        e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: GoodID(rawValue: "flour"), quantity: 50, unitCost: 8, countryCode: "NO") }
-        let made = e.listGoodsForSale(good: GoodID(rawValue: "flour"), quantity: 20, unitPrice: 1, countryCode: "NO")
-        let localID = try XCTUnwrap(made.listingID)
+        let flour = GoodID(rawValue: "flour")
+        e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: flour, quantity: 50, unitCost: 8, countryCode: "NO") }
+        let localID = try XCTUnwrap(e.listGoodsForSale(good: flour, quantity: 20, unitPrice: 1, countryCode: "NO").listingID)
         e.attachServerListing(localID: localID, serverID: "mine-1")
         e.mirrorServerGoods([listing("mine-1", seller: "T", mine: true, quantity: 20, price: 1)])
-        XCTAssertEqual(e.localListingID(forServer: "mine-1"), localID)
-        XCTAssertTrue(e.myMarketListings().contains { $0.id == localID })
-        let parts = try XCTUnwrap(e.goodsListingParts(localID))
-        XCTAssertEqual(parts.good, "flour")
-        XCTAssertEqual(parts.quantity, 20)
-        e.mirrorServerGoods([])
-        XCTAssertNil(e.state.marketWorld.market.listing(localID))
+        XCTAssertNil(e.localListingID(forServer: "mine-1"))
+        XCTAssertFalse(e.myMarketListings().contains { $0.kind == .goods })
+        XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: flour, countryCode: "NO"), 50, accuracy: 0.001)
     }
 
     func testASaleSettlementPaysTheNetAmountAndTakesTheGoodsOnce() throws {

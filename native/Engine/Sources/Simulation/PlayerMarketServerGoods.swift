@@ -81,7 +81,7 @@ public extension GameEngine {
             s.removeShadowStock(sellers: mirror.shadowSellers)
             for name in mirror.shadowSellers { world.computerCash[name] = nil }
             var shadowSellers: [String] = []
-            for item in listings where item.quantity > 0 && item.unitPrice > 0 {
+            for item in listings where item.quantity > 0 && item.unitPrice > 0 && !item.mine {
                 let seller: OwnerRef = item.mine ? s.playerOwner : .player(item.sellerName)
                 let expires = today + max(1, item.daysLeft)
                 let good = GoodID(rawValue: item.good)
@@ -100,6 +100,9 @@ public extension GameEngine {
                 }
             }
             mirror.shadowSellers = shadowSellers
+            s.serverGoodsMirror = mirror
+            s.takeDownOwnGoodsListings(world: &world)
+            mirror = s.serverGoodsMirror
             s.marketWorld = world
             s.serverGoodsMirror = mirror
         }

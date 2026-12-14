@@ -19,7 +19,7 @@ struct TradeListingCard: View {
     private var detailLine: String {
         switch row.kind {
         case .goods: return TradeWords.quantity(row.quantity, unit: row.unitName) + " available"
-        case .equipmentOrVehicle: return TradeWords.age(row.ageYears)
+        case .equipmentOrVehicle: return TradeWords.age(row.ageYears) + (row.quantity > 1 ? " \u{00B7} \(row.quantity) available" : "")
         case .buildingForRent: return "Lease of " + TradeWords.months(row.leaseTermMonths ?? 12)
         default: return TradeWords.daysLeft(row.daysLeft)
         }

@@ -135,6 +135,10 @@ public extension GameEngine {
         }.sorted { ($0.stateOrder, $0.name, $0.id) < ($1.stateOrder, $1.name, $1.id) }
     }
 
+    func spareMachines(forCompany companyID: Int) -> [MarketOwnedMachine] {
+        marketOwnedMachines().filter { $0.state == .idle && $0.attachTargets.contains { $0.id == companyID } }
+    }
+
     func marketSellableProperties() -> [MarketSellableProperty] {
         let records = (state.holdings.held(by: state.playerOwner, kind: .building) + state.holdings.held(by: state.playerOwner, kind: .plot)).sorted { $0.ref.id < $1.ref.id }
         return records.compactMap { record -> MarketSellableProperty? in

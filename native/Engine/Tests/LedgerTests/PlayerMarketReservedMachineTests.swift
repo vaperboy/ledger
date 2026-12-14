@@ -80,3 +80,28 @@ final class PlayerMarketReservedMachineTests: XCTestCase {
         XCTAssertEqual(after.units.count, before.units.count)
     }
 }
+
+final class SpareEquipmentTests: XCTestCase {
+    private func engineWithCafe() throws -> (GameEngine, Int) {
+        var e = try MarketTestSupport.engine(country: "UK", seed: 7)
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
+        e.update { s, d, _ in _ = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions(optionalEquipment: true)) }
+        return (e, id)
+    }
+
+    func testTakingAUnitOutOfUseMakesItSpareForThatCompanyAndOffersItForSale() throws {
+        var (e, id) = try engineWithCafe()
+        let machine = try XCTUnwrap(e.state.holdings.used(by: id, kind: .equipment).first { $0.detail["line"]?.string != "fit" && $0.detail["u"] != nil })
+        let line = try XCTUnwrap(machine.detail["line"]?.string)
+        let unit = try XCTUnwrap(machine.detail["u"]?.int)
+        XCTAssertTrue(e.spareMachines(forCompany: id).isEmpty)
+        let before = Int(e.state.equipmentRecords(of: id)[line]["n"].double)
+        XCTAssertFalse(e.takeEquipmentUnitOutOfUse(companyID: id, equipmentID: line, unitID: unit).isRefused)
+        XCTAssertEqual(Int(e.state.equipmentRecords(of: id)[line]["n"].double), before - 1)
+        XCTAssertEqual(e.spareMachines(forCompany: id).map(\.ref), [machine.ref])
+        XCTAssertTrue(e.takeEquipmentUnitOutOfUse(companyID: id, equipmentID: line, unitID: unit).isRefused)
+        let band = try XCTUnwrap(e.spareMachines(forCompany: id).first?.band)
+        XCTAssertFalse(e.listMachineForSale(asset: machine.ref, unitPrice: band.referencePrice).isRefused)
+        XCTAssertTrue(e.spareMachines(forCompany: id).isEmpty)
+    }
+}

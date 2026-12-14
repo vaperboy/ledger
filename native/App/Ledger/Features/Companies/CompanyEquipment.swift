@@ -24,6 +24,14 @@ struct EquipmentSummary {
         var state: MBStatusPill.State
     }
 
+    struct Spare: Identifiable {
+        var id: Int
+        var ref: AssetRef
+        var name: String
+        var detail: String
+        var canSell: Bool
+    }
+
     struct Missing: Identifiable {
         var id: String
         var equipmentID: String
@@ -46,6 +54,7 @@ struct EquipmentSummary {
     var machinePlans: [Plan]
     var vehicleItems: [Item]
     var softwarePlans: [Plan]
+    var spare: [Spare]
     var users: Int
     var running: String
     var runningPeriod: String
@@ -112,6 +121,9 @@ struct EquipmentSummary {
             if let o = owned.first(where: { $0.equipmentID == x.equipmentID }) { return plan(o) }
             return Plan(id: "soft-" + x.equipmentID, equipmentID: x.equipmentID, name: x.name, detail: price(x), status: "Not owned", state: .closed)
         }
+        let spare: [Spare] = e.spareMachines(forCompany: co.id).map { (m: MarketOwnedMachine) -> Spare in
+            Spare(id: m.id, ref: m.ref, name: m.name, detail: TradeWords.age(m.ageYears), canSell: m.band != nil)
+        }
         let worn: Int = (machineItems + vehicleItems).filter { $0.down > 0 || $0.seen < 0.48 }.count
         let run = e.fleetRunningCosts(companyID: co.id)
         return EquipmentSummary(
@@ -127,7 +139,7 @@ struct EquipmentSummary {
             },
             machineItems: machineItems,
             machinePlans: machineOwned.filter { $0.subscription != nil || $0.licence != nil || $0.leasedCount > 0 }.map { plan($0) },
-            vehicleItems: vehicleItems, softwarePlans: softwarePlans, users: EquipmentMarket.users(e.state, co),
+            vehicleItems: vehicleItems, softwarePlans: softwarePlans, spare: spare, users: EquipmentMarket.users(e.state, co),
             running: run.total > 0 ? cur.short(run.total) : "", runningPeriod: "a week")
     }
 }
@@ -138,6 +150,12 @@ struct CompanyEquipmentScreen: View {
     var companyID: Int
     @State private var detail: EquipmentTarget? = nil
     @State private var summary: EquipmentSummary? = nil
+    @State private var selling: SpareSale? = nil
+
+    private struct SpareSale: Identifiable {
+        var ref: AssetRef
+        var id: Int { ref.id }
+    }
 
     private let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)]
 
@@ -155,6 +173,7 @@ struct CompanyEquipmentScreen: View {
                         missing(s)
                         if s.machines { grid(title: "Machines", items: s.machineItems, plans: s.machinePlans, s) }
                         if s.vehicles { grid(title: "Vehicles", items: s.vehicleItems, plans: [], s) }
+                        spareSection(s)
                         if s.software { software(s) }
                         if !s.running.isEmpty { runningCosts(s) }
                     }
@@ -167,6 +186,9 @@ struct CompanyEquipmentScreen: View {
             }
         }
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
+        .mbSheet(item: $selling, title: { (_: SpareSale) -> String in "Put it up for sale" }, detent: .full) { (item: SpareSale) in
+            TradeListingEditor(target: .machine(item.ref), listed: {})
+        }
         .navigationDestination(item: $detail) { (t: EquipmentTarget) in
             EquipmentDetailScreen(companyID: companyID, target: t)
         }
@@ -258,6 +280,27 @@ struct CompanyEquipmentScreen: View {
         case .machine(let e, let u): return "equipment-unit-\(e)-\(u)"
         case .vehicle(_, let v): return "equipment-vehicle-\(v)"
         case .plan(let e): return "equipment-plan-\(e)"
+        }
+    }
+
+    @ViewBuilder private func spareSection(_ s: EquipmentSummary) -> some View {
+        if !s.spare.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Spare equipment").mbText(.cardTitle, color: MB.ink)
+                MBRowStack {
+                    ForEach(s.spare) { (x: EquipmentSummary.Spare) in
+                        MBRow(title: x.name, subtitle: x.detail, trailing: {
+                            Button("Sell") { selling = SpareSale(ref: x.ref) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                                .disabled(!x.canSell)
+                                .accessibilityIdentifier("equipment-spare-sell-\(x.id)")
+                        })
+                    }
+                }
+                .mbCard()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("equipment-spare")
         }
     }
 

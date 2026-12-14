@@ -186,7 +186,7 @@ struct MarketGridSummary: ScreenSummary {
         let tiles: [MarketTile] = sorted.map { (l: MarketListing) -> MarketTile in
             let ago: Int = l.daysListed
             let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
-            return MarketTile(id: l.id, title: l.title, kindLine: l.kind == .goods ? "\(l.quantity) for sale" : (l.ageYears == 0 ? "New" : "Used"), amount: l.askingPrice, currencyCode: code, detailLine: "\(l.sellerName) \u{00B7} \(agoText)",
+            return MarketTile(id: l.id, title: l.title, kindLine: l.kind == .goods ? "\(l.quantity) for sale" : ((l.ageYears == 0 ? "New" : "Used") + (l.quantity > 1 ? " \u{00B7} \(l.quantity) available" : "")), amount: l.askingPrice, currencyCode: code, detailLine: "\(l.sellerName) \u{00B7} \(agoText)",
                               seller: l.sellerName, initials: ArtLibrary.initials(l.sellerName), colour: AvatarCatalog.colour(for: l.sellerName), isGovernment: l.sellerKind == .government,
                               fresh: ago == 0, note: "",
                               photo: MarketPhoto.source(listing: l))

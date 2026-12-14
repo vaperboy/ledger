@@ -83,6 +83,21 @@ public extension GameEngine {
     }
 
     @discardableResult
+    mutating func takeEquipmentUnitOutOfUse(companyID: Int, equipmentID: String, unitID: Int) -> MarketActionResult {
+        guard let ref = state.machines(ofBusiness: companyID, line: equipmentID).first(where: { $0.detail[MachineDetail.unit]?.int == unitID })?.ref else { return .refused("That machine is gone.") }
+        return detachFromBusiness(ref)
+    }
+
+    @discardableResult
+    mutating func takeVehicleOutOfUse(companyID: Int, vehicleID: Int) -> MarketActionResult {
+        let ref = AssetRef(kind: .vehicle, id: vehicleID)
+        guard let record = state.holdings.record(ref), record.usedBy == companyID else { return .refused("That vehicle is gone.") }
+        if record.detail["mode"]?.string == "lease" { return .refused("A leased vehicle goes back to the lessor.") }
+        if record.detail["perk"] != nil { return .refused("A company car perk stays with the company.") }
+        return detachFromBusiness(ref)
+    }
+
+    @discardableResult
     mutating func sellAllEquipment(companyID: Int, equipmentID: String) -> MarketActionResult {
         var result = MarketActionResult.refused("That machine is gone.")
         for record in state.machines(ofBusiness: companyID, line: equipmentID) {

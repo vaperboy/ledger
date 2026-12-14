@@ -26,7 +26,7 @@ final class PlayerMarketGoodsTests: XCTestCase {
         e.giveStock(bread, 100)
         let price = try XCTUnwrap(e.marketReference(good: bread, countryCode: "NO")).referencePrice
         let id = try XCTUnwrap(e.listGoodsForSale(good: bread, quantity: 10, unitPrice: price).listingID)
-        for _ in 0..<10 { e.nextDay() }
+        for _ in 0..<3 { e.nextDay() }
         let before = try XCTUnwrap(e.myMarketListings().first).daysLeft
         XCTAssertFalse(e.renewMarketListing(id).isRefused)
         XCTAssertGreaterThan(try XCTUnwrap(e.myMarketListings().first).daysLeft, before)

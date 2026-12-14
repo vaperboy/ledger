@@ -48,10 +48,11 @@ public extension GameEngine {
         let world = state.marketWorld
         let today = state.marketToday
         let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
-        return world.market.listings
+        let rows = world.market.listings
             .filter { $0.kind == kind && $0.isLive(on: today) && (countryCode == nil || $0.countryCode == countryCode) }
             .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
             .sorted { ($0.sellerKind == .government ? 1 : 0, $0.unitPrice, $0.id) < ($1.sellerKind == .government ? 1 : 0, $1.unitPrice, $1.id) }
+        return MarketListingGrouping.group(rows)
     }
 
     func myMarketListings() -> [MarketListingRow] {

@@ -267,6 +267,7 @@ struct EquipmentDetailScreen: View {
             let canService: Bool = f.canService && f.inRepairDays == 0
             let worn: Bool = (f.condition ?? 1) < 0.48
             var quiet: [Act] = [Act(id: "equipment-sell", title: "List for sale") { askSellUnit(eq, uid, f) }]
+            quiet.append(Act(id: "equipment-out-of-use", title: "Take out of use") { takeOutOfUse(f) })
             if f.count > 1 { quiet.append(Act(id: "equipment-sell-all", title: "Sell all \(f.count)") { askSellAll(eq, f) }) }
             var secondary: [Act] = []
             if canService && worn { secondary.append(replace) } else if canService { secondary.append(serviceAct) }
@@ -277,7 +278,8 @@ struct EquipmentDetailScreen: View {
             var secondary: [Act] = []
             if f.garageID != nil, (f.condition ?? 1) < 0.8, f.inRepairDays == 0 { secondary.append(Act(id: "equipment-repair", title: "Repair") { repairOpen = true }) }
             if f.saleProblem == nil { secondary.append(market) }
-            let quiet: [Act] = f.inRepairDays == 0 || f.leased ? [Act(id: "equipment-sell", title: f.leased ? "Return" : "List for sale") { askSellVehicle(vid, f) }] : []
+            var quiet: [Act] = f.inRepairDays == 0 || f.leased ? [Act(id: "equipment-sell", title: f.leased ? "Return" : "List for sale") { askSellVehicle(vid, f) }] : []
+            if !f.leased { quiet.append(Act(id: "equipment-out-of-use", title: "Take out of use") { takeOutOfUse(f) }) }
             return (primary: replace, secondary: secondary, quiet: quiet)
         case .plan(let eq):
             var quiet: [Act] = []
@@ -349,6 +351,30 @@ struct EquipmentDetailScreen: View {
         pending = PendingAction(title: "Sell this \(f.name.lowercased())?", message: "It goes on the Marketplace at the going price for its age. The money arrives when someone buys it.", button: "Sell", destructive: true, tone: .danger, icon: artIcon()) {
             leaving = true
             finishSale(store.act { $0.sellEquipmentUnit(companyID: cid, equipmentID: eq, unitID: uid) })
+        }
+    }
+
+    private func takeOutOfUse(_ f: EquipmentDetailSummary) {
+        let t: EquipmentTarget = target
+        let cid: Int = companyID
+        let result: MarketActionResult? = store.act { (g: inout GameEngine) -> MarketActionResult in
+            switch t {
+            case .machine(let eq, let uid): return g.takeEquipmentUnitOutOfUse(companyID: cid, equipmentID: eq, unitID: uid)
+            case .vehicle(_, let vid): return g.takeVehicleOutOfUse(companyID: cid, vehicleID: vid)
+            case .plan: return .refused("This cannot be taken out of use.")
+            }
+        }
+        switch result {
+        case .done?:
+            MBHaptics.play(.outcomeGood)
+            store.show("\(f.name) is spare now. Find it under Spare equipment.", tone: "n")
+            leaving = true
+            dismiss()
+        case .refused(let why)?:
+            MBHaptics.play(.refuse)
+            store.show(why, tone: "warn")
+        case nil:
+            break
         }
     }
 
