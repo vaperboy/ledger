@@ -72,6 +72,7 @@ jobs:
           psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select left(row_to_json(u)::text, 300) from private.ledger_updates u limit 5"
           psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select 'used by ' || n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosrc ilike '%ledger_updates%'"
           psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select 'constraint ' || conname || ' ' || pg_get_constraintdef(oid) from pg_constraint where conrelid = 'private.ledger_updates'::regclass"
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select 'live auction ' || def_id || ' ends ' || ends_at || ' bids ' || (select count(*) from public.auction_bids b where b.auction_id = a.id) from public.auctions a where status = 'live' order by ends_at" || psql "$DATABASE" -At -c "select 'live auction ' || def_id || ' ends ' || ends_at from public.auctions where status = 'live' order by ends_at"
 
   reset:
     if: inputs.reset == 'dry' || inputs.reset == 'commit' || inputs.reset == 'restore'
