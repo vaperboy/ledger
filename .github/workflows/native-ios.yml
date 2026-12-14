@@ -13,7 +13,7 @@ on:
         description: 'proof only: LedgerTests classes to run, separated by spaces (empty runs every unit test and the accessibility audit)'
         default: ''
   push:
-    branches: [ native-swiftui ]
+    branches: [ main ]
     paths: [ 'native/**' ]
   pull_request:
     paths: [ 'native/**', '.github/workflows/native-ios.yml' ]

@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
 if [ "${1:-}" = "--all" ]; then
   FILES=$(git ls-files 'native/App/*.swift' | sort -u)
 else
-  BASE=${1:-origin/claude/sleepy-albattani-bibb6n}
+  BASE=${1:-origin/main}
   FILES=$( { git diff --name-only --diff-filter=d "$BASE"...HEAD; git diff --name-only --diff-filter=d; git diff --name-only --cached --diff-filter=d; } | grep -E '^native/App/.*\.swift$' | sort -u)
 fi
 # Files that use syntax newer than this toolchain are listed in parse-skip.txt and left out.

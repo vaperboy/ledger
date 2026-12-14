@@ -5,6 +5,11 @@
 - Architecture: engine (pure Swift, double-entry ledger, all rules) + thin SwiftUI views over `GameStore`.
 - Live state, decisions, test levels and agent rules: `context/` (start with `context/PROJECT_CONTEXT.md`). Read only the files a task needs.
 
+# Branches (three only)
+- `main` is the live game: the state that is on TestFlight. Every session starts here. Only compiled, reviewed work is merged into it.
+- Work happens on one session branch cut from `main` and goes back into `main`.
+- `backup` holds every older branch as a parent of one commit (names and commits are in its message). The old `engine/*`, `night/*`, `ui-*` and other branches are history: never build on them or push to them. To reuse old work, take the commit from `backup`.
+
 # Working rules
 - Short answers, verified results only. Say a thing works only after a test or CI run showed it.
 - Code only: no comments, helper text or prompts inside code; names carry the meaning.
