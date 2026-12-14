@@ -129,7 +129,7 @@ enum TourWorld {
             e.events[p.0].map { (event: $0, weeks: p.1) }
         }
         let handler: String = company.managerID.flatMap { e.state.people[$0]?.name } ?? "Your manager"
-        _ = store.act { $0.update { s, _, _ in
+        _ = store.act { $0.update { s, d, _ in
             for a in asks {
                 let options: [JSONValue] = a.event.options.map { (o: GameEvent.Option) -> JSONValue in
                     .object(["l": .string(o.label), "d": .string(o.detail), "fx": o.effects])
@@ -154,15 +154,7 @@ enum TourWorld {
             let handled: Int = s.addMessage(from: company.name, title: "A late delivery was sorted out",
                                             body: "The supplier delivered two days late. Stock was moved between shelves, so no sale was lost.",
                                             companyID: company.id, status: "done", handledBy: handler, route: .inbox)
-            let order: Int = s.addMessage(kind: "ask", from: "Nora Lund", title: "Nora Lund asks about wedding cake order",
-                                          body: "12 \u{00B7} deliver week \(s.week + 4) \u{00B7} £4,800",
-                                          companyID: company.id, tone: "n", status: "open",
-                                          options: [.option("Accept", "Take the order at your price."),
-                                                    .option("Ask for more", "Ask 15% more, about 5,520. They may walk away."),
-                                                    .option("Decline")],
-                                          action: PrivateDeals.action,
-                                          data: .object(["who": "Nora Lund", "u": 12, "when": .number(Double(s.week + 4)), "way": "Wedding cake order", "worth": 4800]),
-                                          expiresWeek: s.week + 2, route: .decision)
+            let order: Int = PrivateDeals.announce(&s, company: company, who: "Nora Lund", wayName: "Wedding cake order", units: 12, when: s.week + 4, worth: 4_800, data: d)
             for id in [due, handled, order] {
                 if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
             }

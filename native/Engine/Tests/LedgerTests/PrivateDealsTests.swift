@@ -314,4 +314,29 @@ final class PrivateDealsTests: XCTestCase {
         XCTAssertTrue(counter.body.hasPrefix("+7%: "), counter.body)
         XCTAssertTrue(counter.body.contains(" instead of "), counter.body)
     }
+
+    func testTheCounterPriceIsTheOrderPriceTimesOnePointZeroSevenInTheSameCurrency() throws {
+        for home in ["NO", "GB"] {
+            for abroad in ["NO", "GB", "US", "DE"] {
+                var e = try ScenarioTests.engine(home)
+                let id = try openCompany(&e, "bakery")
+                e.update { s, data, _ in
+                    guard let i = s.companyIndex(id) else { return }
+                    s.companies[i].countryCode = abroad
+                    PrivateDeals.announce(&s, company: s.companies[i], who: "Nora Lund", wayName: "Wedding cake order", units: 12, when: s.week + 4, worth: 4_800, data: data)
+                }
+                let order = try XCTUnwrap(pvoMessages(e, id).first)
+                e.answer(messageID: order.id, option: 1)
+                let counter = try XCTUnwrap(pvoMessages(e, id).first { $0.value("data")["counter"].bool })
+                let price = try XCTUnwrap(Double(order.body.components(separatedBy: " \u{00B7} ").last?.filter { "0123456789.".contains($0) } ?? ""), order.body)
+                let instead = try XCTUnwrap(counter.body.components(separatedBy: " instead of ").last)
+                let before = try XCTUnwrap(Double(instead.filter { "0123456789.".contains($0) }), counter.body)
+                let after = try XCTUnwrap(Double(counter.body.components(separatedBy: ":").last?.components(separatedBy: " instead").first?.filter { "0123456789.".contains($0) } ?? ""), counter.body)
+                XCTAssertEqual(before, price, "\(home)/\(abroad): \(order.body) | \(counter.body)")
+                XCTAssertEqual(after, price * 1.07, accuracy: max(1, price * 0.005), "\(home)/\(abroad): \(order.body) | \(counter.body)")
+                let symbol = order.body.components(separatedBy: " \u{00B7} ").last?.filter { !"0123456789., ".contains($0) }
+                XCTAssertEqual(counter.body.filter { !"0123456789., +%:".contains($0) }.replacingOccurrences(of: "insteadof", with: ""), symbol.map { $0 + $0 } ?? "", counter.body)
+            }
+        }
+    }
 }

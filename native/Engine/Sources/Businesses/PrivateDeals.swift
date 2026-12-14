@@ -74,7 +74,6 @@ public enum PrivateDeals {
         let buyer = Personas.customer("pvo:\(s.seed):\(s.week):\(co.id)", country: w.country(co), trade: "Customer")
         let who = buyer.name
         let tk = Pricing.ticket(co, bd, w)
-        let worth = w.currency(co).display(units * tk)
         if let manager = co.managerID.flatMap({ s.people[$0]?.name }) {
             if lw.utilization < acceptRoomUtilization {
                 book(&s, companyID: co.id, customer: who, units: units, week: when, premium: 0)
@@ -84,16 +83,21 @@ public enum PrivateDeals {
             }
             return
         }
-        let asking = w.currency(co).display(units * tk * (1 + askPremium))
-        s.addMessage(kind: "ask", from: who, title: "\(who) asks about \(way.name.lowercased())",
-                     body: "\(Int(units)) \u{00B7} deliver week \(when) \u{00B7} \(worth)",
+        announce(&s, company: co, who: who, wayName: way.name, units: units, when: when, worth: units * tk, data: data)
+    }
+
+    @discardableResult
+    public static func announce(_ s: inout GameState, company co: Company, who: String, wayName: String, units: Double, when: Int, worth: Double, data: GameData) -> Int {
+        let cur = World(state: s, data: data).currency(co)
+        return s.addMessage(kind: "ask", from: who, title: "\(who) asks about \(wayName.lowercased())",
+                     body: "\(Int(units)) \u{00B7} deliver week \(when) \u{00B7} \(cur.display(worth))",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at your price."),
-                               .option("Ask for more", "Ask \(Int(askPremium * 100))% more, about \(asking). They counter halfway."),
+                               .option("Ask for more", "Ask \(Int(askPremium * 100))% more, about \(cur.display(worth * (1 + askPremium))). They counter halfway."),
                                .option("Decline")],
                      action: action,
-                     data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "way": .string(way.name), "worth": .number(units * tk)]),
-                     expiresWeek: s.week + 2)
+                     data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "way": .string(wayName), "worth": .number(worth)]),
+                     expiresWeek: s.week + 2, route: .decision)
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option: Int, data: GameData) {
@@ -122,7 +126,7 @@ public enum PrivateDeals {
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at the counter-offer."), .option("Decline", "Turn the order down.")],
                      action: action, data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "worth": .number(base), "counter": true]),
-                     expiresWeek: s.week + 2)
+                     expiresWeek: s.week + 2, route: .decision)
     }
 
     static func settle(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {
