@@ -33,7 +33,7 @@ struct BrandPayBar: View {
                     MBMoney(amount: total, currency: currency, role: .cardFigure, kind: .cost)
                 }
             }
-            MBConfirmButton(title: holdTitle, doneTitle: doneTitle, tone: .gold, identifier: identifier, action: run)
+            MBConfirmButton(title: holdTitle, doneTitle: doneTitle, tone: .gold, identifier: identifier, action: run).direct()
                 .id(resetToken)
                 .disabled(busy || blockedReason != nil)
                 .overlay {

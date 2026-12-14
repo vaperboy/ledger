@@ -119,7 +119,7 @@ struct BuildHoldFooter: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("build-why-not")
             }
-            MBConfirmButton(title: title, doneTitle: doneTitle, action: action)
+            MBConfirmButton(title: title, doneTitle: doneTitle, action: action).direct()
                 .disabled(whyNot != nil)
         }
     }

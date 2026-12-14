@@ -155,7 +155,7 @@ struct MBOrderTicket<Extra: View>: View {
                 .environment(\.mbButtonLoading, true)
                 .disabled(true)
         } else {
-            MBConfirmButton(title: holdTitle, doneTitle: doneTitle, tone: tone, action: land)
+            MBConfirmButton(title: holdTitle, doneTitle: doneTitle, tone: tone, action: land).direct()
                 .disabled(blockedReason != nil || filled)
         }
     }

@@ -673,7 +673,7 @@ struct MarketOrderTicket: View {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
                     Text("The buyer offers \(cu.short(c)) instead, the most they will pay this week.")
                         .mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    MBConfirmButton(title: "Sell for \(cu.short(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }
+                    MBConfirmButton(title: "Sell for \(cu.short(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }.direct()
                 }
                 .padding(MB.Space.l)
                 .mbCard(lift: .flat)
@@ -864,7 +864,7 @@ struct ExchangeListingSheet: View {
             if let cur = currency {
                 MBMoney(amount: value * cur.rate, currency: cur, role: .bigFigure, kind: .amount)
             }
-            MBConfirmButton(title: "List", doneTitle: "Listed", tone: .gold, identifier: "exchange-list-confirm") { list() }
+            MBConfirmButton(title: "List", doneTitle: "Listed", tone: .gold, identifier: "exchange-list-confirm") { list() }.direct()
                 .disabled(busy)
         }
         .padding(.horizontal, MB.Space.page)

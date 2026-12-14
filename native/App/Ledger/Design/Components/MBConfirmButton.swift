@@ -8,6 +8,7 @@ struct MBConfirmButton: View {
     var tone: Tone = .gold
     var identifier = "confirm-open"
     var awaits = false
+    var asks = true
     var asyncAction: (() async -> Bool)? = nil
     let action: () -> Void
 
@@ -52,7 +53,14 @@ struct MBConfirmButton: View {
         }
     }
 
+    func direct() -> MBConfirmButton {
+        var copy: MBConfirmButton = self
+        copy.asks = false
+        return copy
+    }
+
     private func ask() {
+        guard asks else { run(); return }
         pending = PendingAction(title: title, message: "", button: title, destructive: tone == .danger, alwaysAsk: true, run: { run() })
     }
 

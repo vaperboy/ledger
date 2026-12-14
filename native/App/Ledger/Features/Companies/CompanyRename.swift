@@ -66,11 +66,7 @@ struct CompanyRenameHost: ViewModifier {
 
     private func confirmRename(_ name: String, _ cost: Double, _ cur: Currency) {
         isPresented = false
-        StorePurchase.afterPopup {
-            pending = PendingAction(title: "Rename to \u{201C}\(name)\u{201D}?", message: "Costs \(cur.display(cost)) and some awareness: customers have to learn the new name.", button: "Rename", amount: cost, currency: cur, tone: .info, icon: "pencil") {
-                rename(name, skip: false)
-            }
-        }
+        rename(name, skip: false)
     }
 
     private func skipAndRename(_ name: String) {

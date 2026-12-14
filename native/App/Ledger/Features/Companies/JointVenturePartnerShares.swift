@@ -348,7 +348,7 @@ struct PartnerOfferSheet: View {
                     Color.clear.frame(height: 0)
                         .mbSheetFooter {
                             VStack(spacing: MB.Space.s) {
-                                MBConfirmButton(title: "Accept", doneTitle: "Accepted", tone: .gold, awaits: true) { await accept(o) }
+                                MBConfirmButton(title: "Accept", doneTitle: "Accepted", tone: .gold, awaits: true) { await accept(o) }.direct()
                                     .disabled(model.busy || sealed)
                                 Button("Decline") { decline(o) }
                                     .buttonStyle(MBQuietButtonStyle())

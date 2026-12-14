@@ -218,7 +218,7 @@ struct LoanDetailSheet: View {
             }
             .scaleEffect(settled ? 1 : 0.985)
             Text("\(s.currency.display(s.instalment)) is taken today. It is not taken again at month end, and the loan keeps its schedule.").mbText(.caption)
-            MBConfirmButton(title: "Pay " + s.currency.short(s.instalment), doneTitle: "Paid", tone: .gold, action: payInstalment)
+            MBConfirmButton(title: "Pay " + s.currency.short(s.instalment), doneTitle: "Paid", tone: .gold, action: payInstalment).direct()
         }
     }
 
@@ -259,7 +259,7 @@ struct LoanDetailSheet: View {
                 tile("Left after", max(0, s.balance - pay), s, kind: .cost, feedback: false)
                 tile("Balance", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
             }
-            MBConfirmButton(title: pay > 0 ? "Pay back " + s.currency.short(pay) : "Choose an amount", doneTitle: "Paid", tone: .gold, action: repayPart)
+            MBConfirmButton(title: pay > 0 ? "Pay back " + s.currency.short(pay) : "Choose an amount", doneTitle: "Paid", tone: .gold, action: repayPart).direct()
                 .disabled(pay <= 0 || short)
             if short { Text("Not enough in your account.").mbText(.caption, color: MB.loss) }
         }
@@ -299,7 +299,7 @@ struct LoanDetailSheet: View {
             }
             Text("There is no early repayment fee, the interest still to come is saved and the loan ends today.").mbText(.caption)
             tile("Balance", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
-            MBConfirmButton(title: "Pay off " + s.currency.short(q.total), doneTitle: "Paid off", tone: .gold, action: payOff)
+            MBConfirmButton(title: "Pay off " + s.currency.short(q.total), doneTitle: "Paid off", tone: .gold, action: payOff).direct()
                 .disabled(short)
         }
     }

@@ -27,7 +27,7 @@ struct SignPopup: View {
             }
             if !caption.isEmpty { Text(caption).mbText(.caption) }
             MBConfirmButton(title: button,
-                         doneTitle: "Sent", tone: .gold, identifier: "licence-sign") { send() }
+                         doneTitle: "Sent", tone: .gold, identifier: "licence-sign") { send() }.direct()
         }
         .mbSheetTitle(title)
         .mbSheetLocked()

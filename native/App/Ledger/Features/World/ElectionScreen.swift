@@ -637,7 +637,7 @@ struct StandForm: View {
                     .environment(\.mbButtonLoading, true)
                     .disabled(true)
             } else if !filed {
-                MBConfirmButton(title: "Stand", doneTitle: "Filed", tone: .gold, identifier: "stand-confirm") { submit() }
+                MBConfirmButton(title: "Stand", doneTitle: "Filed", tone: .gold, identifier: "stand-confirm") { submit() }.direct()
                 Button("Back to the form") { withAnimation(MBMotion.enter) { confirming = false } }
                     .buttonStyle(MBQuietButtonStyle())
             }

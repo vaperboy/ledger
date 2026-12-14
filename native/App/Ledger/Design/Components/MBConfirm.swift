@@ -132,7 +132,7 @@ struct MBConfirmCard: View {
         .mbSheetFooter {
             commit
             Button("Cancel", role: .cancel) { onCancel() }
-                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .buttonStyle(MBSecondaryButtonStyle(size: MBConfirmButtonSizes.cancel))
                 .accessibilityIdentifier("confirm-cancel")
         }
     }
@@ -165,14 +165,19 @@ struct MBConfirmCard: View {
     @ViewBuilder private var commit: some View {
         if action.destructive {
             Button(actionLabel) { onConfirm() }
-                .buttonStyle(MBNegativeButtonStyle(size: .regular))
+                .buttonStyle(MBNegativeButtonStyle(size: MBConfirmButtonSizes.commit))
                 .accessibilityIdentifier("confirm-go")
         } else {
             Button(actionLabel) { onConfirm() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .buttonStyle(MBPrimaryButtonStyle(size: MBConfirmButtonSizes.commit))
                 .accessibilityIdentifier("confirm-go")
         }
     }
+}
+
+enum MBConfirmButtonSizes {
+    static let commit = MBButtonSize.large
+    static let cancel = MBButtonSize.regular
 }
 
 enum MBConfirmTone {
