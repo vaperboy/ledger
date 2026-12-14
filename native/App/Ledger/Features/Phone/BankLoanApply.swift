@@ -171,7 +171,7 @@ struct BankLoanApplyFlow: View {
     }
 
     private func figures(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatMessage {
-        let code: String = cur.country.currencyCode
+        let code: String = cur.country.currencySymbol
         seq += 1
         return MBChatMessage(id: "loan.m\(seq)", kind: .figures, figures: [
             MBChatFigure(label: "Each month", value: q.monthlyPayment / cur.rate, currency: code),

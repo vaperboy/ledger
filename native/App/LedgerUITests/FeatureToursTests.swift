@@ -217,6 +217,16 @@ final class FeatureToursTests: FeatureTourCase {
         roundTrip("group owners: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Owners") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
         roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add", search: true) }
         var board: String = ""
+        step("boardroom: a company owned alone shows the invite card and no board meeting") {
+            guard goGroup("Overview") else { return .fail("no Group overview") }
+            for id in ids(prefix: "group-entity-", wait: 4) where openEntityTab(id, "Boardroom") {
+                if bringIn({ (h: Hit) -> Bool in (h.id == "jv-invite" || h.label == "Invite a friend") && h.type == .button }, wait: 3, search: true) != nil {
+                    if has("board-call-meeting") { return .fail("a company owned alone offers a board meeting: \(signature().text)") }
+                    return health("boardroom owned alone", title: false)
+                }
+            }
+            return .skip("no company owned alone in this world")
+        }
         step("boardroom: the quarterly review opens and Back returns to the Boardroom") {
             board = boardroomEntity()
             guard openEntityTab(board, "Boardroom"), tapWhere(wait: 4, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("boardroom-review-") && h.type == .button }) else { return .fail("no one to review with on the Boardroom: \(signature().text)") }

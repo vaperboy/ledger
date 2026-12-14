@@ -22,6 +22,12 @@ public extension GameEngine {
         Leaderboards.submission(state, trades: data.catalog, currency: homeCurrency, playerID: playerID)
     }
 
+    func shownLeaderboardRow(playerID: String) -> LeaderboardSubmission {
+        var row = leaderboardSubmission(playerID: playerID)
+        row.netWorth = netWorth.total
+        return row
+    }
+
     @discardableResult
     mutating func placeExchangeOrder(instrument: String, side: ExchangeSide, shares: Int, limit: Double) -> OrderResult {
         var r = OrderResult.refused(.unknown)

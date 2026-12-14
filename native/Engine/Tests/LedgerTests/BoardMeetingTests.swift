@@ -144,27 +144,14 @@ final class BoardMeetingTests: XCTestCase {
         XCTAssertGreaterThan(happy, unhappy)
     }
 
-    func testAloneTheAgendaIsDecidedByYourVoteAndExecutesAtOnce() throws {
+    func testAloneThereIsNoBoardAndNoCloseProposal() throws {
         var (e, id, key) = try table(seed: 61, ownership: 100, holders: [])
         let point = "close:\(id)"
-        XCTAssertTrue(e.boardMeetingAgenda(keys: [key]).contains { $0.id == point })
-        XCTAssertTrue(e.boardMeetingGuests(e.boardMeetingAgenda(keys: [key])).isEmpty)
-        let r = try XCTUnwrap(e.voteOnBoardPoint(key: key, id: point, yes: true))
-        XCTAssertEqual(r.kind, .carried)
-        XCTAssertTrue(r.line.contains("approved by you"), r.line)
-        XCTAssertFalse(try XCTUnwrap(e.state.company(id)).status.isLive)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        XCTAssertNil(e.voteOnBoardPoint(key: key, id: point, yes: true), "an executed point is gone")
-    }
-
-    func testAloneVotingNoLeavesTheCompanyAndTakesThePointOffTheTable() throws {
-        var (e, id, key) = try table(seed: 67, ownership: 100, holders: [])
-        let point = "close:\(id)"
-        let r = try XCTUnwrap(e.voteOnBoardPoint(key: key, id: point, yes: false))
-        XCTAssertEqual(r.kind, .votedDown)
-        XCTAssertTrue(r.line.contains("you voted no"), r.line)
-        XCTAssertTrue(try XCTUnwrap(e.state.company(id)).status.isLive)
         XCTAssertFalse(e.boardMeetingAgenda(keys: [key]).contains { $0.id == point })
+        XCTAssertTrue(e.boardMeetingAgenda(keys: [key]).isEmpty)
+        XCTAssertTrue(e.boardMeetingGuests(e.boardMeetingAgenda(keys: [key])).isEmpty)
+        XCTAssertNil(e.voteOnBoardPoint(key: key, id: point, yes: true))
+        XCTAssertTrue(try XCTUnwrap(e.state.company(id)).status.isLive)
     }
 
     func testNothingToSellMeansNoSaleOnTheAgenda() throws {

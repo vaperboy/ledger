@@ -107,15 +107,15 @@ struct GroupOverviewTab: View {
                 MBFigureItem(label: "Estimated profit this month", value: currency.short(summary.profit, signed: true), tint: MB.change(summary.profit)),
                 MBFigureItem(label: "Companies", value: "\(summary.companies)"),
             ], more: more(currency), identifier: "group-figures")
-            if trend.count >= 2 { valueChart(currency) }
+            if (summary.trend.min() ?? 0) < (summary.trend.max() ?? 0) { valueChart(currency) }
         }
     }
 
     private func more(_ currency: Currency) -> [MBFigureItem] {
         var out: [MBFigureItem] = [MBFigureItem(label: "Staff", value: "\(summary.staff)")]
         if let low = summary.trend.min(), let high = summary.trend.max(), summary.trend.count >= 2 {
-            out.append(MBFigureItem(label: "Lowest in 30 days", value: currency.short(low)))
-            out.append(MBFigureItem(label: "Highest in 30 days", value: currency.short(high)))
+            out.append(MBFigureItem(label: "Lowest in \(summary.trend.count) days", value: currency.short(low)))
+            out.append(MBFigureItem(label: "Highest in \(summary.trend.count) days", value: currency.short(high)))
         }
         return out
     }
@@ -124,7 +124,7 @@ struct GroupOverviewTab: View {
         let low: Double = summary.trend.min() ?? 0
         let high: Double = summary.trend.max() ?? 0
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Group value, 30 days").mbText(.cardTitle, color: MB.inkBright)
+            Text("Group value, last \(summary.trend.count) days").mbText(.cardTitle, color: MB.inkBright)
             MBSparkline(points: summary.trend, tone: (summary.trend.last ?? 0) >= (summary.trend.first ?? 0) ? .gain : .loss,
                         spoken: "Low \(currency.short(low)), high \(currency.short(high))")
                 .frame(height: 44)

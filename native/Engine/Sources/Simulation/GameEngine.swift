@@ -217,7 +217,7 @@ public struct GameEngine: Sendable {
         runWeekday()
         var gross: [Int: Double] = [:]
         if !state.isGameOver { gross = tradeAndPay(day: state.day) }
-        DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data))
+        DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
         recordDay()
         sweepLadder()
         sweepLevel()

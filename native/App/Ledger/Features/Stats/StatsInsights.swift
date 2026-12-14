@@ -72,7 +72,7 @@ struct StatsInsightsCards: View {
         let days: Int? = summary.runwayDays
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Cash runway").mbText(.cardTitle, color: MB.ink)
-            Text(days.map { (d: Int) -> String in "\(d) days of cash" } ?? "Cash is holding steady")
+            Text(days.map { (d: Int) -> String in "\(d.countText("day")) of cash" } ?? "Cash is holding steady")
                 .mbText(.cardFigure, color: (days ?? 99) < 30 ? MB.caution : MB.inkBright)
             MBSparkline(points: summary.cash, tone: .neutral, spoken: "Cash over the last 30 days")
                 .frame(width: 120, height: 40)

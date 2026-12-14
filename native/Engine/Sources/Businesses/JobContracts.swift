@@ -136,7 +136,7 @@ public enum JobContracts {
 
     static func isUntouched(_ co: Company, _ bd: Trade) -> Bool {
         let raw = co.value("items27")
-        return raw.isNull || SalesItems.items(co, bd) == SalesItems.defaults(co, bd)
+        return raw.isNull || SalesItems.isStarterList(co, bd)
     }
 
     static func weeklyCustomers(_ co: Company, _ bd: Trade, _ w: World) -> Double {
@@ -178,7 +178,7 @@ public enum JobContracts {
                 SalesItems.Item(id: "d\(k)", name: t.items[k].name, isService: svc && !t.items[k].isStock, unitShare: m.q[k], ratio: m.ratio[k],
                                 priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             }
-            SalesItems.store(&s, i, list)
+            SalesItems.store(&s, i, SalesItems.carryingPrices(list, from: SalesItems.stored(s.companies[i], bd)))
         }
         let co = s.companies[i]
         let list = SalesItems.items(co, bd)

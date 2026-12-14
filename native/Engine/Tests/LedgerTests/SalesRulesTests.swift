@@ -50,17 +50,19 @@ final class SalesRulesTests: XCTestCase {
     func testAProductNotSwitchedOnSellsNothing() throws {
         var e = try engine()
         let id = ScenarioTests.start(&e, "cafe")
-        for choice in e.salesItemChoices(companyID: id) { e.setItemOffered(companyID: id, itemID: choice.id, on: false) }
         _ = e.openCompany(companyID: id)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         week(&e)
-        week(&e)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).lastWeekUnits, 0)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).lastWeek.revenue, 0)
-        let first = try XCTUnwrap(e.salesItemChoices(companyID: id).first)
-        e.setItemOffered(companyID: id, itemID: first.id, on: true)
+        let choices = e.salesItemChoices(companyID: id)
+        let kept = try XCTUnwrap(choices.first)
+        for choice in choices where choice.id != kept.id { e.setItemOffered(companyID: id, itemID: choice.id, on: false) }
         week(&e)
         week(&e)
+        XCTAssertEqual(e.salesItems(companyID: id).map { $0.id }, [kept.id])
+        for choice in choices where choice.id != kept.id { e.setItemOffered(companyID: id, itemID: choice.id, on: true) }
+        week(&e)
+        week(&e)
+        XCTAssertEqual(e.salesItems(companyID: id).count, choices.count)
         XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).lastWeekUnits, 0)
     }
 

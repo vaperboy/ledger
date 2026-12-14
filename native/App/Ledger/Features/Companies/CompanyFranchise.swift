@@ -510,7 +510,7 @@ struct FranchiseTalkSummary: ScreenSummary {
     var profileCode: String
     var opening: String
     var feeBase: Double
-    var currencyCode: String
+    var currencySymbol: String
     var patienceTotal: Int
     var patience: Int
     var terms: Franchising.TalkTerms
@@ -525,7 +525,7 @@ struct FranchiseTalkSummary: ScreenSummary {
         let history: String = a.experience > 0 ? "I have \(a.experience) \(a.experience == 1 ? "year" : "years") in \(trade)" : "I am new to \(trade), but I learn fast"
         let opening: String = "Hello. \(history) and would like to open a \(co.name) in \(city). I have \(cur.short(a.capital)) of my own; the setup is about \(cur.short(setup))."
         return FranchiseTalkSummary(companyID: companyID, applicantID: applicantID, name: a.name, cityName: city, isPlayer: a.isPlayer, profileCode: a.profileCode,
-                                    opening: opening, feeBase: co.value("fr")["fee"].double, currencyCode: cur.country.currencyCode,
+                                    opening: opening, feeBase: co.value("fr")["fee"].double, currencySymbol: cur.country.currencySymbol,
                                     patienceTotal: Franchising.patienceDots(for: a.personality), patience: a.patience, terms: standard)
     }
 }
@@ -626,7 +626,7 @@ private final class FranchiseTalkSession {
 
     private func figures(_ e: GameEngine) -> MBChatMessage? {
         guard let s = e.talkSums(companyID: summary.companyID, applicantID: summary.applicantID, terms: terms) else { return nil }
-        let code: String = summary.currencyCode
+        let code: String = summary.currencySymbol
         let list: [MBChatFigure] = [
             MBChatFigure(label: "They need", value: max(0, s.need), currency: code, tone: .neutral),
             MBChatFigure(label: "Their profit", value: s.theirs, currency: code, tone: s.theirs < 0 ? .loss : .neutral),

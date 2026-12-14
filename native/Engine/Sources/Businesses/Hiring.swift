@@ -194,8 +194,17 @@ public enum Hiring {
                               state s: inout GameState) -> Negotiation.Response {
         guard var n = s.people[personID] else { return Negotiation.Response(.refuse) }
         var talk = Negotiation.State.resume(n, party: employer, week: s.week)
-        let r = Negotiation.respond(offer: offer, position: position(for: n, factor: factor * n.num("tf", 1)), temperament: temperament(of: n), rank: rank, state: &talk,
-                                    week: s.week, step: currency.stepSize(about: about), random: &s.random)
+        let standing = position(for: n, factor: factor * n.num("tf", 1))
+        let step = currency.stepSize(about: about)
+        var r = Negotiation.respond(offer: offer, position: standing, temperament: temperament(of: n), rank: rank, state: &talk,
+                                    week: s.week, step: step, random: &s.random)
+        if case .counter(let c) = r.answer {
+            let shownAsk = step > 0 ? (standing.opening / step).rounded(.up) * step : standing.opening
+            if c.amount > shownAsk {
+                talk.counter = shownAsk
+                r = Negotiation.Response(.counter(Negotiation.Counter(amount: shownAsk, isFinal: c.isFinal)))
+            }
+        }
         switch r.answer {
         case .accept: Negotiation.State().store(in: &n)
         case .walkAway:

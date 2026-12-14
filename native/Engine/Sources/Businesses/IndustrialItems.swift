@@ -139,7 +139,7 @@ public enum IndustrialItems {
 
     static func isUntouched(_ co: Company, _ bd: Trade) -> Bool {
         let raw = co.value("items27")
-        return raw.isNull || SalesItems.items(co, bd) == SalesItems.defaults(co, bd)
+        return raw.isNull || SalesItems.isStarterList(co, bd)
     }
 
     static func holdsFinishedStock(_ sp: Spec) -> Bool { sp.model == .made && !sp.isDigital && !sp.madeToOrder }
@@ -167,7 +167,7 @@ public enum IndustrialItems {
                 SalesItems.Item(id: "d\(k)", name: t.items[k].name, isService: svc || t.items[k].model == .svc || t.items[k].model == .sub,
                                 unitShare: m.q[k], ratio: m.ratio[k], priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             }
-            SalesItems.store(&s, i, list)
+            SalesItems.store(&s, i, SalesItems.carryingPrices(list, from: SalesItems.stored(s.companies[i], bd)))
         }
         let co = s.companies[i]
         let list = SalesItems.items(co, bd)

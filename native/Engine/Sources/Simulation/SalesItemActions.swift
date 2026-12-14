@@ -107,7 +107,9 @@ public extension GameEngine {
         let data = self.data
         return applySetting(refuse: { s in
             guard let co = s.company(companyID), let bd = data.catalog[co.type], co.status.isLive else { return "That company no longer exists." }
-            guard SalesItems.choices(co, bd).contains(where: { $0.id == itemID }) else { return "That item no longer exists." }
+            let choices = SalesItems.choices(co, bd)
+            guard choices.contains(where: { $0.id == itemID }) else { return "That item no longer exists." }
+            if !on, !choices.contains(where: { $0.id != itemID && $0.isOffered }) { return "Keep at least one item on sale." }
             return nil
         }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
             SalesItems.setOffered(&s, companyID: companyID, itemID: itemID, on: on)

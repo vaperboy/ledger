@@ -1003,7 +1003,8 @@ final class GameStore {
 extension Int {
     var weeksText: String { "\(self) \(self == 1 ? "week" : "weeks")" }
     var peopleText: String { "\(self) \(self == 1 ? "person" : "people")" }
-    func countText(_ singular: String, plural: String? = nil) -> String { "\(self) \(self == 1 ? singular : (plural ?? singular + "s"))" }
+    func noun(_ singular: String, plural: String? = nil) -> String { self == 1 ? singular : (plural ?? singular + "s") }
+    func countText(_ singular: String, plural: String? = nil) -> String { "\(self) " + noun(singular, plural: plural) }
 }
 
 @MainActor

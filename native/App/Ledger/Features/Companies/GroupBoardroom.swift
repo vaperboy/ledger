@@ -32,13 +32,24 @@ struct BoardroomContent: View {
     var key: String
     var keys: [String]
     var companies: [Company]
+    @Environment(GameStore.self) private var store
     @State private var meetingOpen = false
+
+    private var soleOwned: Company? {
+        guard companies.count == 1, let c = companies.first, !engine.hasBoard(companyID: c.id) else { return nil }
+        return c
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xl) {
-            if !key.isEmpty { BoardTable(engine: engine, key: key) }
-            BoardDecisions(engine: engine, keys: keys, meetingOpen: $meetingOpen)
-            BoardReviews(engine: engine, companies: companies)
+            if let alone = soleOwned {
+                if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: engine, company: alone) } else { LevelLockCard(feature: .jointVentures) }
+                BoardReviews(engine: engine, companies: companies, showsEmpty: false)
+            } else {
+                if !key.isEmpty { BoardTable(engine: engine, key: key) }
+                BoardDecisions(engine: engine, keys: keys, meetingOpen: $meetingOpen)
+                BoardReviews(engine: engine, companies: companies)
+            }
         }
         .navigationDestination(isPresented: $meetingOpen) { BoardMeetingScreen(keys: keys) }
     }
@@ -62,7 +73,7 @@ struct BoardReviewSummary: ScreenSummary {
         var out: [ReviewRow] = []
         for id in companyIDs {
             guard let c = e.state.company(id) else { continue }
-            for p in e.ownerCounterparts(companyID: id) where p.position == "ceo" {
+            for p in e.ownerCounterparts(companyID: id) where p.position == "manager" {
                 var parts: [String] = []
                 if companyIDs.count > 1 { parts.append(c.name) }
                 parts.append(p.title)
@@ -82,17 +93,20 @@ struct BoardReviews: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var companies: [Company]
+    var showsEmpty = true
 
     var body: some View {
         let ids: [Int] = companies.map { (c: Company) -> Int in c.id }
         if let s = store.summary("boardReviews." + ids.map { String($0) }.joined(separator: ","), { (e: GameEngine) -> BoardReviewSummary in BoardReviewSummary.make(e, companyIDs: ids) }) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
+                if showsEmpty || !s.rows.isEmpty { Text("Quarterly review").mbText(.cardTitle, color: MB.ink) }
                 if s.rows.isEmpty {
+                    if showsEmpty {
                     MBEmptyState(drawing: .emptyBoardroom, title: s.coOwners == 0 ? "Nobody runs it but you. A board forms when you sell shares."
                                                                                                   : "Nobody runs it but you and your \(s.coOwners == 1 ? "co-owner" : "co-owners"). Hire a manager and they report here.")
                         .mbCard()
                         .accessibilityIdentifier("empty-boardroom")
+                    }
                 } else {
                     VStack(spacing: 0) {
                         ForEach(s.rows) { (r: BoardReviewSummary.ReviewRow) in row(r) }

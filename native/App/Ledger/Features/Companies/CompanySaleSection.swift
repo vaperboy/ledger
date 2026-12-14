@@ -22,6 +22,7 @@ struct SaleSummary: ScreenSummary {
         var route: String
         var pct: Int
         var since: Int
+        var sinceDay: Int = 0
         var round: Int
         var reserveMine: Double
         var offers: [Rung]
@@ -55,7 +56,7 @@ struct SaleSummary: ScreenSummary {
             }.sorted { (a: Rung, b: Rung) -> Bool in a.priceMine < b.priceMine }
             let reserveMine: Double = l.reserve * (stake ? 1 : co.ownership / 100)
             let floor: Double = reserveMine > 0 ? reserveMine : worth * 0.8
-            return ListingLine(companyID: companyID, route: l.route, pct: l.pct, since: l.since, round: l.round, reserveMine: reserveMine,
+            return ListingLine(companyID: companyID, route: l.route, pct: l.pct, since: l.since, sinceDay: l.sinceDay, round: l.round, reserveMine: reserveMine,
                                offers: rungs, low: min(floor, rungs.first?.priceMine ?? floor), high: max(worth * 1.2, rungs.last?.priceMine ?? 0))
         }
         return SaleSummary(companyID: companyID, name: co.name, currencyCode: e.currency(for: co).country.currencyCode, ownership: co.ownership,
@@ -166,7 +167,7 @@ struct SaleBidLadder: View, Equatable {
                 MBRingGauge(value: Double(min(3, listing.round)) / 3, label: "Round", tone: .brass, size: .s28, style: .segments(3))
                 Text("Round \(min(3, listing.round)) of 3").mbText(.caption, color: MB.inkSoft)
             } else {
-                Text("On the market since " + GameCalendar.dateString(week: listing.since)).mbText(.caption, color: MB.inkSoft)
+                Text("On the market since " + GameCalendar.dateString(week: listing.since, dayOffset: listing.sinceDay)).mbText(.caption, color: MB.inkSoft)
             }
         }
     }

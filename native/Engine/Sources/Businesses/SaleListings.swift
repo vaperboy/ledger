@@ -32,7 +32,7 @@ public enum SaleListings {
     @discardableResult
     public static func start(_ s: inout GameState, companyID: Int, route: String, pct: Int = 100, extra: [String: JSONValue] = [:]) -> Bool {
         guard routeProblem(s, companyID: companyID, route: route, pct: pct, board: extra["jv"] != nil) == nil else { return false }
-        var rec: [String: JSONValue] = ["co": .number(Double(companyID)), "m": .string(route), "w0": .number(Double(s.week)), "pct": .number(Double(pct)), "offers": .array([])]
+        var rec: [String: JSONValue] = ["co": .number(Double(companyID)), "m": .string(route), "w0": .number(Double(s.week)), "d0": .number(Double(s.day)), "pct": .number(Double(pct)), "offers": .array([])]
         for (k, v) in extra { rec[k] = v }
         s.rest[StateKey.saleListings] = .array((s.rest[StateKey.saleListings]?.array ?? []) + [.object(rec)])
         return true

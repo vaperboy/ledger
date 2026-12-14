@@ -16,7 +16,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
 | Build | tab | 8 | 0 | 0 | 1 |
-| Group | tab | 12 | 0 | 0 | 1 |
+| Group | tab | 12 | 0 | 0 | 2 |
 | Home | tab | 45 | 0 | 1 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 39 | 0 | 4 | 5 |
@@ -80,7 +80,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Group (tab)
 - Screens and app logic:
   - `A:Features/Companies/`: GroupAddMenu, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupStructureTab, GroupTabs, GroupView
-- Tours: FeatureToursLayout
+- Tours: FeatureToursLayout, FeatureToursTests
 
 ### Home (tab)
 - Screens and app logic:

@@ -196,15 +196,14 @@ public enum FoodRecipes {
         guard let i = s.companyIndex(companyID), set.contains(s.companies[i].type), let bd = data.catalog[s.companies[i].type],
               let spec = specs[s.companies[i].type] else { return 0 }
         let type = s.companies[i].type
-        let before = SalesItems.items(s.companies[i], bd)
-        if before == SalesItems.defaults(s.companies[i], bd) {
+        if SalesItems.isStarterList(s.companies[i], bd) {
             let sq = spec.products.reduce(0.0) { $0 + $1.customers }
             let norm = spec.products.reduce(0.0) { $0 + $1.customers / sq * $1.ratio }
             let list = spec.products.map { p in
                 SalesItems.Item(id: prefix + p.id, name: p.name, isService: false, unitShare: p.customers / sq, ratio: p.ratio / norm,
                                 priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             }
-            SalesItems.store(&s, i, list)
+            SalesItems.store(&s, i, SalesItems.carryingPrices(list, from: SalesItems.stored(s.companies[i], bd)))
             dropRecords(&s, i, except: Set(list.map { $0.id }))
         }
         let rows = SalesItems.rows(s, companyID: companyID, data: data)

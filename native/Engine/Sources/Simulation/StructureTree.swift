@@ -7,6 +7,7 @@ public struct StructureNode: Identifiable, Equatable, Sendable {
     public enum Health: String, Equatable, Sendable {
         case thriving, healthy, tight, struggling
         case setup
+        case fresh
 
         public var title: String {
             switch self {
@@ -15,10 +16,11 @@ public struct StructureNode: Identifiable, Equatable, Sendable {
             case .tight: return "Tight"
             case .struggling: return "Struggling"
             case .setup: return "Setting up"
+            case .fresh: return "New"
             }
         }
         fileprivate var severity: Int {
-            switch self { case .thriving: return 0; case .healthy: return 1; case .tight: return 2; case .struggling: return 3; case .setup: return -1 }
+            switch self { case .thriving: return 0; case .healthy: return 1; case .tight: return 2; case .struggling: return 3; case .setup, .fresh: return -1 }
         }
     }
     public enum Action: Equatable, Sendable {
@@ -76,6 +78,7 @@ public extension GameEngine {
             case "Healthy": return .healthy
             case "Tight": return .tight
             case "Struggling": return .struggling
+            case "New": return .fresh
             default: return .setup
             }
         }
