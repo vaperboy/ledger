@@ -104,6 +104,18 @@ struct ManageSummary: ScreenSummary {
                                       name: CompanySection.club.rawValue, detail: "The football club", gauge: MBObjectGauge(value: fill, label: "Stadium full", tone: .brass),
                                       statusText: nil, statusState: nil, target: nil, sheet: false, leaf: .club))
         }
+        let goods: [SupplierGoodRow] = e.supplierGoods(companyID: companyID)
+        if !goods.isEmpty {
+            let covered: Int = goods.filter { (r: SupplierGoodRow) -> Bool in r.isCovered }.count
+            let open: Bool = e.suppliersOpen
+            let missing: Int = goods.count - covered
+            out.append(StationSummary(id: "manage-suppliers", picture: nil, icon: .truck, name: CompanySection.suppliers.rawValue,
+                                      detail: open ? "Who sells you goods" : "Opens later",
+                                      gauge: open ? MBObjectGauge(value: Double(covered) / Double(goods.count), label: "Supplied", tone: missing > 0 ? .caution : .brass) : nil,
+                                      statusText: open ? (missing > 0 ? "\(missing) missing" : "All supplied") : nil,
+                                      statusState: open ? (missing > 0 ? .bad : .ok) : nil,
+                                      target: nil, sheet: false, leaf: .suppliers, lock: open ? nil : .suppliers))
+        }
         return ManageSummary(stations: out)
     }
 }
@@ -153,7 +165,7 @@ struct CompanyOperations: View {
             .coachAnchor(Self.anchors[st.id] ?? .manageEquipment, enabled: Self.anchors[st.id] != nil)
     }
 
-    private static let anchors: [String: CoachStop] = ["manage-equipment": .manageEquipment]
+    private static let anchors: [String: CoachStop] = ["manage-equipment": .manageEquipment, "manage-suppliers": .manageSuppliers]
 
     private func open(_ st: StationSummary) {
         if let lock = st.lock {

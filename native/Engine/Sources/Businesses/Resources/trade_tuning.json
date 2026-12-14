@@ -70,7 +70,8 @@
   "hardware": {
    "F": 155198.8962,
    "Dc": 819.3488,
-   "capD": 862.4724
+   "capD": 862.4724,
+   "cogs": 0.53
   },
   "brewery": {
    "F": 97476.5397,
@@ -108,14 +109,14 @@
   },
   "boutique": {
    "capD": 300,
-   "cogs": 0.535,
+   "cogs": 0.4,
    "fixed": 7500
   },
   "foodtruck": {
    "cogs": 0.36
   },
   "kiosk": {
-   "cogs": 0.85
+   "cogs": 0.58
   },
   "webdev": {
    "cogs": 0.05,
@@ -123,15 +124,18 @@
   },
   "handy": {
    "fixed": 350,
-   "ticket": 3600
+   "ticket": 3600,
+   "cogs": 0.36
   },
   "photo": {
    "fixed": 900,
-   "ticket": 7300
+   "ticket": 7300,
+   "cogs": 0.3
   },
   "carclean": {
    "fixed": 600,
-   "ticket": 950
+   "ticket": 950,
+   "cogs": 0.32
   },
   "cleaning": {
    "ticket": 465,
@@ -140,6 +144,12 @@
   "barber": {
    "ticket": 480,
    "fixed": 1350
+  },
+  "grocery": {
+   "cogs": 0.57
+  },
+  "cardealer": {
+   "cogs": 0.72
   }
  },
  "demandLevel": {

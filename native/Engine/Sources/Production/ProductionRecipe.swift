@@ -20,8 +20,10 @@ public struct ProductionRecipe: Codable, Sendable, Equatable {
     public var workers: Int
     public var hoursPerBatch: Double
     public var seasonalYield: [Double]?
+    public var external: Bool?
 
-    public var isExtraction: Bool { inputs.isEmpty }
+    public var isExternal: Bool { external == true }
+    public var isExtraction: Bool { inputs.isEmpty && !isExternal }
 
     public func yieldFactor(in season: ProductionSeason) -> Double {
         guard let table = seasonalYield, table.count == ProductionSeason.allCases.count else { return 1 }

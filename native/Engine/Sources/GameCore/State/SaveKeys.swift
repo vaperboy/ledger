@@ -34,6 +34,7 @@ public enum StateKey {
     public static let ownFranchiseBrands = "pfb"
     public static let heldMoney = "pend"
     public static let playerSupply = "psup"
+    public static let supplierBook = "supb"
     public static let playerMarket = "pmk"
     public static let computerPlayerScope = "pmks"
     public static let playerMarketNextDelivery = "pmkd"
