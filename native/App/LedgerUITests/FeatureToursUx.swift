@@ -128,6 +128,11 @@ extension FeatureToursTests {
         let small: [Hit] = cards.filter { $0.frame.height < 44 }
         if !tall.isEmpty { return .fail("\(tall.count) answer card(s) taller than 72 points") }
         if !small.isEmpty { return .fail("\(small.count) answer card(s) under the 44 point touch size") }
+        let w: CGRect = win()
+        let top: CGFloat = cards.map { $0.frame.minY }.min() ?? w.maxY
+        if top < w.minY + w.height * 0.6 { return .fail("the answers start at \(Int(top)) of \(Int(w.height)) points: they cover more than a third of the screen") }
+        let said: [Hit] = hits().filter { $0.label.contains(" says: ") && $0.frame.height > 0 }
+        if let last = said.max(by: { $0.frame.maxY < $1.frame.maxY }), last.frame.maxY > top { return .fail("the last message ends at \(Int(last.frame.maxY)) under the answers at \(Int(top))") }
         return .pass("\(cards.count) compact answers")
     }
 

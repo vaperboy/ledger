@@ -5,6 +5,7 @@ struct MBChatThread: View {
     var channel = "SECURE CHAT"
     var typing = false
     var animatesVote = true
+    var trayUp = false
     var onPayChange: (String, Double) -> Void = { _, _ in }
     var onTap: () -> Void = {}
 
@@ -69,6 +70,10 @@ struct MBChatThread: View {
             .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in g.containerSize.height } action: { (_: CGFloat, _: CGFloat) in follow(proxy) }
             .onChange(of: messages.count) { follow(proxy) }
             .onChange(of: typing) { follow(proxy) }
+            .onChange(of: trayUp) {
+                awayFromEnd = false
+                follow(proxy)
+            }
             .onAppear { proxy.scrollTo(endID, anchor: .bottom) }
         }
     }

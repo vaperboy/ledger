@@ -20,6 +20,7 @@ struct MBChatScreen: View {
     @State private var playing = false
     @State private var afterPick = false
     @State private var draft = ""
+    @State private var areaHeight: CGFloat = 0
     private let instant: Bool
 
     init(talk: MBTalk, seen: Int = 0, onAnswer: @escaping (MBChatOption) -> MBTalkStep? = { _ in nil },
@@ -53,15 +54,19 @@ struct MBChatScreen: View {
         VStack(spacing: 0) {
             MBChatHeader(party: talk.party, status: shownStatus, title: talk.title, fallbackIcon: talk.kind.icon, trade: talk.kind.isTrade)
             MBChatThread(messages: Array(talk.messages.prefix(shown)), channel: talk.kind.channel, typing: typing,
-                         animatesVote: !instant, onPayChange: { (id: String, v: Double) -> Void in onPayChange?(id, v) }, onTap: { skip = true })
+                         animatesVote: !instant, trayUp: trayUp, onPayChange: { (id: String, v: Double) -> Void in onPayChange?(id, v) }, onTap: { skip = true })
             if trayUp {
-                MBChatAnswerCards(options: talk.options, limit: limit, note: talk.kind.isTrade ? nil : "Your decision will change next week's cash.", onPick: pick)
+                MBChatAnswerCards(options: talk.options, limit: limit, note: talk.kind.isTrade ? nil : "Your decision will change next week's cash.",
+                                  maxHeight: areaHeight > 0 ? MBChatAnswerCards.cap(forScreen: areaHeight) : nil, onPick: pick)
                     .id(talk.messages.count)
                     .transition(.mbSheet)
                     .zIndex(1)
             } else if showsComposer {
                 MBChatComposer(text: $draft, chips: [], onSend: send)
             }
+        }
+        .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+            if abs(h - areaHeight) > 0.5 { areaHeight = h }
         }
         .mbScreen(title: talk.party.name, subtitle: talk.party.role)
         .mbBack(onBack)

@@ -1,9 +1,14 @@
 import SwiftUI
 
 struct MBChatAnswerCards: View {
-    static let visibleLimit = 4
+    static func cap(forScreen height: CGFloat) -> CGFloat { height / 3 }
 
-    static func visibleCount(for options: Int) -> Int { min(options, visibleLimit) }
+    static func scrollHeight(content: CGFloat, pinned: CGFloat, cap: CGFloat?) -> CGFloat? {
+        guard let cap else { return content > 0 ? content : nil }
+        let chrome: CGFloat = MB.Space.l * 2 + (pinned > 0 ? MB.Space.gutter + pinned : 0)
+        let room: CGFloat = max(MB.Space.touch, cap - chrome)
+        return content > 0 ? min(content, room) : room
+    }
 
     static func pinned(_ options: [MBChatOption]) -> MBChatOption? {
         guard options.count > 2, let last = options.last, last.role == .positive else { return nil }
@@ -14,10 +19,13 @@ struct MBChatAnswerCards: View {
     var limit: Double? = nil
     var note: String? = nil
     var loading = false
+    var maxHeight: CGFloat? = nil
     let onPick: (MBChatOption) -> Void
 
     @State private var chosen: String?
     @State private var pending: PendingAction?
+    @State private var contentHeight: CGFloat = 0
+    @State private var pinnedHeight: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private let cardHeight: CGFloat = MB.Space.touch
@@ -30,38 +38,32 @@ struct MBChatAnswerCards: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Choose your response").mbText(.cardTitle, color: MB.ink)
-                if let note { Text(note).mbText(.caption, color: MB.inkSoft) }
-            }
-            .accessibilityAddTraits(.isHeader)
-            Group {
-                let pinned: MBChatOption? = Self.pinned(options)
-                let listed: [MBChatOption] = options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }
-                if options.count <= Self.visibleLimit {
+        let pinned: MBChatOption? = Self.pinned(options)
+        let listed: [MBChatOption] = options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }
+        return VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MB.Space.gutter) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Choose your response").mbText(.cardTitle, color: MB.ink)
+                        if let note { Text(note).mbText(.caption, color: MB.inkSoft) }
+                    }
+                    .accessibilityAddTraits(.isHeader)
                     VStack(spacing: MB.Space.gutter) {
-                        ForEach(options) { (o: MBChatOption) in card(o) }
+                        ForEach(listed) { (o: MBChatOption) in card(o) }
                     }
-                } else {
-                ZStack(alignment: .top) {
-                    if pinned != nil {
-                        VStack(spacing: MB.Space.gutter) {
-                            ForEach(listed.prefix(2)) { (o: MBChatOption) in face(o) }
-                        }
-                        .hidden()
-                        .accessibilityHidden(true)
-                    }
-                    ScrollView {
-                        VStack(spacing: MB.Space.gutter) {
-                            ForEach(listed) { (o: MBChatOption) in card(o) }
-                        }
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
                 }
-                if let pinned { card(pinned) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+                    if abs(h - contentHeight) > 0.5 { contentHeight = h }
                 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: Self.scrollHeight(content: contentHeight, pinned: pinned == nil ? 0 : pinnedHeight, cap: maxHeight))
+            if let pinned {
+                card(pinned)
+                    .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+                        if abs(h - pinnedHeight) > 0.5 { pinnedHeight = h }
+                    }
             }
         }
         .padding(MB.Space.l)

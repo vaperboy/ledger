@@ -64,9 +64,25 @@ final class MBTalkTests: XCTestCase {
         XCTAssertNotNil(archive.talk(id: "open.new"))
     }
 
-    func testAnswerCardsAtMostFour() {
-        XCTAssertEqual(MBChatAnswerCards.visibleCount(for: 6), 4)
-        XCTAssertEqual(MBChatAnswerCards.visibleCount(for: 2), 2)
+    func testAnswerAreaNeverPassesOneThirdOfTheScreen() {
+        for screen: CGFloat in [667, 852, 932] {
+            let cap: CGFloat = MBChatAnswerCards.cap(forScreen: screen)
+            XCTAssertEqual(cap, screen / 3, accuracy: 0.001)
+            for pinned: CGFloat in [0, 56, 140] {
+                let content: CGFloat = 12 * (MB.Space.touch * 3 + MB.Space.gutter)
+                let scroll: CGFloat? = MBChatAnswerCards.scrollHeight(content: content, pinned: pinned, cap: cap)
+                let chrome: CGFloat = MB.Space.l * 2 + (pinned > 0 ? MB.Space.gutter + pinned : 0)
+                XCTAssertNotNil(scroll)
+                XCTAssertLessThanOrEqual((scroll ?? .infinity) + chrome, cap + 0.001)
+                XCTAssertGreaterThanOrEqual(scroll ?? 0, MB.Space.touch)
+            }
+        }
+    }
+
+    func testShortAnswersTakeOnlyTheirOwnHeight() {
+        XCTAssertEqual(MBChatAnswerCards.scrollHeight(content: 100, pinned: 0, cap: 300), 100)
+        XCTAssertEqual(MBChatAnswerCards.scrollHeight(content: 100, pinned: 0, cap: nil), 100)
+        XCTAssertNil(MBChatAnswerCards.scrollHeight(content: 0, pinned: 0, cap: nil))
     }
 
     func testContinueStaysOutsideTheScrollingAnswers() {
