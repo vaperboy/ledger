@@ -130,7 +130,6 @@ enum TestHookRunner {
         let arg: String? = parts.count > 1 ? parts[1] : nil
         let extra: String? = parts.count > 2 ? parts[2] : nil
         switch head {
-        case "frames": HitchRecorder.shared.mark()
         case "home": store.selectTab(.company)
         case "store": store.selectTab(.custom)
         case "group": store.selectTab(.group)
@@ -240,6 +239,7 @@ enum TestHookRunner {
         let hooks: TestHooks = TestHooks.shared
         guard hooks.urlsAllowed else { return }
         hooks.applyWindowSpeed()
+        if ProcessInfo.processInfo.arguments.contains("-hitch") { HitchRecorder.shared.install() }
         if hooks.calm {
             store.calmDown()
             await MBMotion.sleep(3 / hooks.slow)

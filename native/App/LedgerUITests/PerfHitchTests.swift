@@ -7,7 +7,7 @@ final class PerfHitchTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-showcase", "-showcase-rich", "-ui-no-tracking"]
+        app.launchArguments = ["-showcase", "-showcase-rich", "-ui-no-tracking", "-hitch"]
         app.launch()
         XCTAssertTrue(app.buttons["next-day"].waitForExistence(timeout: 40))
     }
@@ -17,10 +17,8 @@ final class PerfHitchTests: XCTestCase {
     }
 
     private func mark() {
-        for _ in 0..<2 {
-            open("frames")
-            usleep(300_000)
-        }
+        let b = app.buttons["hitch-mark"]
+        if b.waitForExistence(timeout: 5) { b.tap() }
     }
 
     private func closePopups() {
@@ -55,9 +53,7 @@ final class PerfHitchTests: XCTestCase {
             for _ in 0..<scrolls { app.swipeDown(velocity: .fast) }
             usleep(400_000)
             mark()
-            let summary = app.descendants(matching: .any)["frame-summary"]
-            _ = summary.waitForExistence(timeout: 5)
-            print("FRAMEMETRIC \(route) round=\(round) \(summary.label)")
+            print("FRAMEMETRIC \(route) round=\(round) \(app.buttons["hitch-mark"].value as? String ?? "none")")
             leave()
         }
     }

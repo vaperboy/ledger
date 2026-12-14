@@ -11,7 +11,6 @@ final class HitchRecorder: NSObject {
     private var hitchSeconds: Double = 0
     private var worst: Double = 0
     private var over25 = 0
-    private var readout: UILabel?
 
     private var marks = 0
 
@@ -19,7 +18,7 @@ final class HitchRecorder: NSObject {
 
     func mark() {
         let now = CACurrentMediaTime()
-        guard now - markedAt > 1.2 else { return }
+        guard now - markedAt > 0.5 else { return }
         markedAt = now
         marks += 1
         let span = max(0.001, now - started)
@@ -55,16 +54,27 @@ final class HitchRecorder: NSObject {
         last = now
     }
 
-    private func show(_ text: String) {
+    private var button: UIButton?
+
+    func install() {
+        guard button == nil else { return }
         let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows }.flatMap { $0 }
         guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first else { return }
-        readout?.removeFromSuperview()
-        let label = UILabel(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
-        label.isAccessibilityElement = true
-        label.accessibilityIdentifier = "frame-summary"
-        label.accessibilityLabel = text
-        label.alpha = 0.02
-        window.addSubview(label)
-        readout = label
+        let b = UIButton(type: .custom)
+        b.frame = CGRect(x: window.bounds.midX - 40, y: 1, width: 80, height: 14)
+        b.alpha = 0.02
+        b.backgroundColor = .white
+        b.accessibilityIdentifier = "hitch-mark"
+        b.accessibilityLabel = "hitch"
+        b.addTarget(self, action: #selector(tapped), for: .touchUpInside)
+        window.addSubview(b)
+        button = b
+        mark()
+    }
+
+    @objc private func tapped() { mark() }
+
+    private func show(_ text: String) {
+        button?.accessibilityValue = text
     }
 }
