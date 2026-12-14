@@ -128,7 +128,7 @@ struct PhoneHome: View {
                 Text(app.title)
                     .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
                     .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .minimumScaleFactor(0.8)
                     .frame(width: fit.cell)
             }
             .frame(width: fit.cell)
