@@ -1,0 +1,7 @@
+{
+  "about": "Supplier contracts (SupplierRules.swift). Every number is a share or a count, never a money amount.",
+  "orderMargin": 1.3,
+  "termWeeks": 13,
+  "nearlyFullShare": 0.85,
+  "silentWeeksLimit": 3
+}

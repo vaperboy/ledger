@@ -12,6 +12,7 @@ enum CompanySection: String, CaseIterable, Hashable {
     case properties = "Properties"
     case energy = "Plant", salmon = "Fish", club = "Club"
     case growth = "Growth"
+    case suppliers = "Suppliers"
 }
 
 extension CompanySection {
@@ -283,7 +284,7 @@ struct CompanyDetailView: View {
 
     static func isLeaf(_ s: CompanySection) -> Bool {
         switch s {
-        case .market, .setup, .energy, .salmon, .club, .growth: return true
+        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers: return true
         default: return false
         }
     }
@@ -331,7 +332,7 @@ struct CompanyDetailView: View {
         }
         if co.status == .setup { return own + [.setup, .overview, .results] }
         if co.type == "club" { return [.overview] + own + [.results] }
-        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket]
+        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket, .suppliers]
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }
         if !own.isEmpty { list.insert(contentsOf: own, at: 1) }
         return list

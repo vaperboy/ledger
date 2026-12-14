@@ -64,7 +64,10 @@ struct ShopTending {
         let now = contribution(e, co, bd, level: co.priceLevel)
         let options = [co.priceLevel - priceStep, co.priceLevel + priceStep].filter { priceRoom.contains($0) }
         guard let best = options.max(by: { contribution(e, co, bd, level: $0) < contribution(e, co, bd, level: $1) }),
-              contribution(e, co, bd, level: best) > now * 1.02 else { return }
+              contribution(e, co, bd, level: best) > now * 1.02 else {
+            _ = e.setPriceLevel(companyID: co.id, level: co.priceLevel)
+            return
+        }
         _ = e.setPriceLevel(companyID: co.id, level: best)
     }
 

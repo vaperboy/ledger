@@ -25,7 +25,7 @@ public extension GameState {
 }
 
 public enum Valuation {
-    public static let standardMultiple: Double = 4
+    public static let standardMultiple: Double = ServerValuationRules.profitMultiple
 
     public static func companyValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
         worth(co, state: s, trades: trades, loans: s.debt(onAssetsOf: co.id))
@@ -43,13 +43,9 @@ public enum Valuation {
         switch bd.family {
         case "rent": return 0
         case "fin": return 1
-        case "energy": return 5
-        default: return bd.margin > 0.2 ? 5 : standardMultiple
+        case "energy": return standardMultiple
+        default: return standardMultiple
         }
-    }
-
-    public static func multiple(trade: Double, reputation: Double) -> Double {
-        trade * (0.6 + clamp(reputation, 0, 100) / 200)
     }
 
     public static func recentYearlyProfit(_ co: Company, week: Int) -> Double {
@@ -64,10 +60,15 @@ public enum Valuation {
 
     public static func earningsValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
         guard let bd = trades.facts(for: co.type) else { return 0 }
-        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: 0, debts: 0)
+        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: tradeMultiple(bd), assets: 0, debts: 0)
     }
 
-    public static func tradingProfit(_ co: Company, week: Int) -> Double { co.status == .open ? recentYearlyProfit(co, week: week) : 0 }
+    public static let trackRecordWeeks = ServerValuationRules.minAgeWeeks
+
+    public static func tradingProfit(_ co: Company, week: Int) -> Double {
+        guard co.status == .open, week - (co.openedWeek ?? co.foundedWeek) >= trackRecordWeeks else { return 0 }
+        return recentYearlyProfit(co, week: week)
+    }
 
     static func worth(_ co: Company, state s: GameState, trades: any TradeCatalogProviding, loans: Double) -> Double {
         if !co.status.isLive { return 0 }
@@ -77,7 +78,7 @@ public enum Valuation {
             return max(0, jsRound(jsRound(fm["val"].double) - loans + fm["book"].double * 0.8))
         }
         let assets = CompanyFigures.assets(co, in: s), debts = CompanyFigures.billsOwed(co, bills: s.bills) + loans
-        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: assets, debts: debts)
+        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: tradeMultiple(bd), assets: assets, debts: debts)
     }
 
     public static func totalCompanyWorth(_ s: GameState, trades: any TradeCatalogProviding) -> Double {

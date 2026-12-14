@@ -186,7 +186,7 @@ public enum PlayerDeals {
     }
 
     public static func value(_ l: CompanyListing) -> Double {
-        Valuation.worth(yearlyProfit: l.yearlyProfit, multiple: Valuation.multiple(trade: l.tradeMultiple, reputation: l.reputation),
+        Valuation.worth(yearlyProfit: l.yearlyProfit, multiple: l.tradeMultiple,
                         assets: max(0, l.netAssets), debts: max(0, l.debt))
     }
 
