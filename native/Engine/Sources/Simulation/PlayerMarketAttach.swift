@@ -52,6 +52,7 @@ public extension GameEngine {
     @discardableResult
     mutating func attachToBusiness(_ asset: AssetRef, companyID: Int) -> MarketActionResult {
         var result = MarketActionResult.done(listingID: nil)
+        if state.marketWorld.market.isListed(asset) { return .refused(MarketError.alreadyListed.refusalText) }
         update { s, d, _ in
             if let error = s.attachMarketAsset(asset, toBusiness: companyID, data: d) { result = .refused(error.refusalText) }
         }

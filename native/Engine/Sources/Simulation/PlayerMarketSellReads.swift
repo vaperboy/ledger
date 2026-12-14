@@ -9,6 +9,14 @@ public enum MarketMachineState: Equatable, Sendable {
     case working(companyID: Int, companyName: String)
 }
 
+public enum MarketMachineRule {
+    public static func isOffered(state: MarketMachineState, isListed: Bool) -> Bool {
+        if isListed { return false }
+        if case .working = state { return false }
+        return true
+    }
+}
+
 public struct MarketAttachTarget: Equatable, Sendable, Identifiable {
     public var id: Int
     public var name: String
@@ -101,6 +109,7 @@ public extension GameEngine {
     func marketOwnedMachines() -> [MarketOwnedMachine] {
         let catalog = MarketCatalog(state: state, data: data)
         let today = state.marketToday
+        let market = state.marketWorld.market
         let records = state.holdings.held(by: state.playerOwner, kind: .equipment) + state.holdings.held(by: state.playerOwner, kind: .vehicle)
         return records.compactMap { record -> MarketOwnedMachine? in
             guard let key = state.marketMachineKey(record.ref) else { return nil }
@@ -113,6 +122,7 @@ public extension GameEngine {
             } else {
                 machineState = .idle
             }
+            guard MarketMachineRule.isOffered(state: machineState, isListed: market.isListed(record.ref)) else { return nil }
             let age = state.marketAgeYears(record.ref)
             let band = marketReference(machineModel: key.rawValue, ageYears: age, countryCode: state.homeCountryCode)
             var block: String?

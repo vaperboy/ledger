@@ -29,7 +29,7 @@ extension GameState {
         for ref in request.assets + (request.bundle?.movingAssets ?? []) {
             guard let record = holdings.record(ref), record.owner == seller, !record.isLeased else { return .notOwned }
             if (record.detail[MarketHoldingDetail.arrival]?.int ?? 0) > today { return .inTransit }
-            if request.bundle == nil, request.kind != .equipmentOrVehicle, record.usedBy != nil, ref.kind != .employmentContract { return .assetNotIdle }
+            if request.bundle == nil, record.usedBy != nil, ref.kind != .employmentContract, request.kind != .equipmentOrVehicle || seller == playerOwner { return .assetNotIdle }
             if request.bundle == nil, securedBalance(on: ref) > 0 { return .securedAsset }
         }
         return nil

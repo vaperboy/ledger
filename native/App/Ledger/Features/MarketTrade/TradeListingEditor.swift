@@ -24,6 +24,7 @@ struct TradeListingEditor: View {
     @State private var quantity: Double?
     @State private var term = 12
     @State private var refusal: String?
+    @State private var sending = false
 
     private static let terms: [Int] = [6, 12, 24, 36]
 
@@ -104,9 +105,9 @@ struct TradeListingEditor: View {
             if let reason { Text(reason).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("trade-why-not") }
         }
         .mbSheetFooter {
-            Button(spec.isRent ? "List for \(store.priced(each)) a month" : "List for \(store.priced(total))") { submit(spec, each: each, count: count) }
+            Button(sending ? "Listing..." : (spec.isRent ? "List for \(store.priced(each)) a month" : "List for \(store.priced(total))")) { submit(spec, each: each, count: count) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .disabled(spec.block != nil)
+                .disabled(spec.block != nil || sending)
                 .accessibilityIdentifier("trade-list")
         }
     }
@@ -145,6 +146,16 @@ struct TradeListingEditor: View {
     }
 
     private func submit(_ spec: TradeEditorSpec, each: Double, count: Int) {
+        guard !sending else { return }
+        sending = true
+        Task { @MainActor in
+            await Task.yield()
+            await perform(spec, each: each, count: count)
+            sending = false
+        }
+    }
+
+    private func perform(_ spec: TradeEditorSpec, each: Double, count: Int) async {
         let chosen: TradeSellTarget = target
         let months: Int = term
         let sellable: MarketSellableGood? = {
@@ -153,12 +164,10 @@ struct TradeListingEditor: View {
         }()
         if case .good = chosen {
             guard let sellable else { store.show("That is gone.", tone: "warn"); return }
-            Task {
-                refusal = await store.tradeActOnline("Listed.", { await PlayerMarketGateway.shared.listGoods(store: store, good: sellable.good, quantity: count, unitPrice: each, countryCode: sellable.countryCode) }, then: { (_: MarketActionResult) in
-                    popupClose?()
-                    listed()
-                })
-            }
+            refusal = await store.tradeActOnline("Listed.", { await PlayerMarketGateway.shared.listGoods(store: store, good: sellable.good, quantity: count, unitPrice: each, countryCode: sellable.countryCode) }, then: { (_: MarketActionResult) in
+                popupClose?()
+                listed()
+            })
             return
         }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in

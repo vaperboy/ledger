@@ -33,7 +33,29 @@ public extension GameEngine {
         needsMemo.set(companyID, key, list)
         return list
     }
-    func ownedEquipment(companyID: Int) -> [EquipmentMarket.Owned] { EquipmentMarket.owned(state, companyID: companyID, data: data) }
+    func ownedEquipment(companyID: Int) -> [EquipmentMarket.Owned] {
+        let owned = EquipmentMarket.owned(state, companyID: companyID, data: data)
+        let market = state.marketWorld.market
+        let reserved = state.holdings.used(by: companyID).filter { ($0.ref.kind == .equipment || $0.ref.kind == .vehicle) && market.isListed($0.ref) }
+        guard !reserved.isEmpty else { return owned }
+        return owned.compactMap { line -> EquipmentMarket.Owned? in
+            var line = line
+            for record in reserved {
+                if record.ref.kind == .vehicle {
+                    guard let index = line.vehicles.firstIndex(where: { $0.id == record.ref.id }) else { continue }
+                    line.bookValue -= line.vehicles[index].bookValue
+                    line.vehicles.remove(at: index)
+                    line.count -= 1
+                } else if record.detail[MachineDetail.line]?.string == line.equipmentID {
+                    let unit = record.detail[MachineDetail.unit]?.int ?? record.ref.id
+                    line.units.removeAll { $0.id == unit }
+                    line.bookValue -= record.detail[MachineDetail.bookValue]?.double ?? 0
+                    line.count -= 1
+                }
+            }
+            return line.count + line.leasedCount > 0 ? line : nil
+        }
+    }
     func fleetRunningCosts(companyID: Int) -> VehicleRunning.FleetCosts { VehicleRunning.fleetCosts(state, companyID: companyID, data: data) }
     func equipmentPrice(companyID: Int, equipmentID: String) -> Double {
         guard let co = state.company(companyID), let e = data.catalog[co.type]?.allEquipment.first(where: { $0.id == equipmentID }) else { return 0 }

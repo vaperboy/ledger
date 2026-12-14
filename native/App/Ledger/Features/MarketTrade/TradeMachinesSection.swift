@@ -16,7 +16,7 @@ struct TradeMachinesSection: View {
     var body: some View {
         let summary = store.summary("trade.machines") { TradeMachinesSummary.make($0) }
         if let summary, !summary.machines.isEmpty {
-            TradePanel(title: "Your machines and vehicles") {
+            TradePanel(title: "Spare machines and vehicles") {
                 ForEach(summary.machines) { (m: MarketOwnedMachine) in
                     machineRow(m)
                     if m.id != summary.machines.last?.id { MBHairline() }
@@ -49,11 +49,6 @@ struct TradeMachinesSection: View {
                             .accessibilityIdentifier("trade-machine-attach-\(m.id)-\(t.id)")
                     }
                 }
-                if case .working = m.state {
-                    Button("Take out of work") { detach(m) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("trade-machine-detach-\(m.id)")
-                }
                 if m.band != nil {
                     Button("Sell") { sell(m.ref) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -68,10 +63,5 @@ struct TradeMachinesSection: View {
     private func attach(_ m: MarketOwnedMachine, _ companyID: Int) {
         let ref: AssetRef = m.ref
         refusals[m.id] = store.tradeAct("Put to work.", { (e: inout GameEngine) -> MarketActionResult in e.attachToBusiness(ref, companyID: companyID) })
-    }
-
-    private func detach(_ m: MarketOwnedMachine) {
-        let ref: AssetRef = m.ref
-        refusals[m.id] = store.tradeAct("Taken out of work.", { (e: inout GameEngine) -> MarketActionResult in e.detachFromBusiness(ref) })
     }
 }

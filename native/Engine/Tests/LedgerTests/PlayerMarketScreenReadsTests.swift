@@ -58,15 +58,17 @@ final class PlayerMarketScreenReadsTests: XCTestCase {
         XCTAssertEqual(e.marketSellableGoods().first?.quantity, 60)
     }
 
-    func testOwnedMachinesShowStateAndAttachTargets() throws {
+    func testOwnedMachinesShowOnlyMachinesNotInUseWithAttachTargets() throws {
         var (e, id) = try engineWithCafe()
-        let machines = e.marketOwnedMachines()
-        let machine = try XCTUnwrap(machines.first { $0.name.lowercased().contains("espresso") } ?? machines.first)
-        XCTAssertEqual(machine.state, .working(companyID: id, companyName: e.state.company(id)?.name ?? ""))
+        XCTAssertTrue(e.marketOwnedMachines().isEmpty)
+        let installed = try XCTUnwrap(e.state.holdings.used(by: id, kind: .equipment).first { $0.detail["line"]?.string != "fit" && $0.detail["u"] != nil })
+        XCTAssertFalse(e.detachFromBusiness(installed.ref).isRefused)
+        let machine = try XCTUnwrap(e.marketOwnedMachines().first { $0.ref == installed.ref })
+        XCTAssertEqual(machine.state, .idle)
         XCTAssertNotNil(machine.band)
         XCTAssertTrue(machine.attachTargets.contains { $0.id == id })
-        XCTAssertFalse(e.detachFromBusiness(machine.ref).isRefused)
-        XCTAssertEqual(e.marketOwnedMachines().first { $0.ref == machine.ref }?.state, .idle)
+        XCTAssertFalse(e.attachToBusiness(machine.ref, companyID: id).isRefused)
+        XCTAssertNil(e.marketOwnedMachines().first { $0.ref == installed.ref })
     }
 
     func testBoughtMachineArrivesBeforeItCanBePutToWork() throws {

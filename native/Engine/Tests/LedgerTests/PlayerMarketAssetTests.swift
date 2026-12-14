@@ -41,6 +41,8 @@ final class PlayerMarketAssetTests: XCTestCase {
         let countBefore = Int(e.state.equipmentRecords(of: id)[line]["n"].double)
         let key = ModelKey.equipment(trade: "cafe", equipmentID: line)
         let band = try XCTUnwrap(e.marketReference(machineModel: key, ageYears: e.state.marketAgeYears(machine.ref), countryCode: "UK"))
+        XCTAssertTrue(e.listMachineForSale(asset: machine.ref, unitPrice: band.referencePrice).isRefused, "in use")
+        XCTAssertFalse(e.detachFromBusiness(machine.ref).isRefused)
         XCTAssertTrue(e.listMachineForSale(asset: machine.ref, unitPrice: band.highestPrice * 1.2).isRefused)
         let listing = try XCTUnwrap(e.listMachineForSale(asset: machine.ref, unitPrice: band.referencePrice).listingID)
         XCTAssertTrue(e.listMachineForSale(asset: machine.ref, unitPrice: band.referencePrice).isRefused, "already for sale")
