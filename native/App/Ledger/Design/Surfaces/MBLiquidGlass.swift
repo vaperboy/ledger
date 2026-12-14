@@ -6,10 +6,18 @@ private struct MBLiquidGlassModifier<S: InsettableShape>: ViewModifier {
     @Environment(\.mbPaper) private var paper
 
     @ViewBuilder private var base: some View {
-        if let fallback {
-            shape.fill(fallback)
-        } else if paper {
-            shape.fill(MB.glassPanelBase)
+        if paper {
+            shape.fill(fallback ?? MB.glassPanelBase)
+        } else if fallback != nil {
+            control
+        } else {
+            MBFrost(shape: shape)
+        }
+    }
+
+    @ViewBuilder private var control: some View {
+        if #available(iOS 26.0, *) {
+            Color.clear.glassEffect(.regular, in: shape)
         } else {
             MBFrost(shape: shape)
         }
