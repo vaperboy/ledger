@@ -1,3 +1,4 @@
+import PlayerMarket
 import Foundation
 import GameCore
 import Countries
@@ -78,9 +79,20 @@ public extension GameEngine {
 
     @discardableResult
     mutating func addPlayerSaleOffer(companyID: Int, buyer: CompanySale.PlayerBuyer, price: Double) -> Bool {
+        guard price.isFinite, price > 0, let ceiling = playerOfferCeiling(companyID: companyID), price <= ceiling else { return false }
         var ok = false
         update { s, _, ctx in ok = CompanySale.addPlayerOffer(&s, companyID: companyID, buyer: buyer, price: price, context: ctx) }
         return ok
+    }
+
+    private func playerOfferCeiling(companyID: Int) -> Double? {
+        guard let company = state.company(companyID) else { return nil }
+        let catalog = MarketCatalog(state: state, data: data)
+        let base = state.marketBusinessValue(state.businessBundle(companyID), catalog: catalog, countryCode: company.countryCode)
+        let reference = state.referenceBand(.kind(.wholeBusiness), countryCode: company.countryCode, base: base, ageYears: 0).referencePrice
+        let wholeCeiling = PriceBand.upperFactor * max(reference, CompanySale.estimatedValue(state, companyID: companyID, data: data))
+        guard let listing = CompanySale.listing(state, companyID: companyID), listing.pct < 100 else { return wholeCeiling }
+        return wholeCeiling * Double(listing.pct) / 100 * company.ownership / 100
     }
 
     var liquidCash: Double { Payments.liquid(state) }

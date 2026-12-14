@@ -13,7 +13,7 @@ extension CompanySale {
 
     @discardableResult
     public static func completeServerSale(_ s: inout GameState, companyID: Int, price: Double, buyer: String, data: GameData, context fc: FinanceContext) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive,
+        guard price.isFinite, price >= 0, let i = s.companyIndex(companyID), s.companies[i].status.isLive,
               complete(&s, companyIndex: i, buyer: buyer, price: price, data: data, context: fc) != nil else { return false }
         withdraw(&s, companyID: companyID)
         return true
@@ -21,7 +21,7 @@ extension CompanySale {
 
     @discardableResult
     public static func completeServerStakeSale(_ s: inout GameState, companyID: Int, price: Double, buyer: String, data: GameData, context fc: FinanceContext) -> Bool {
-        guard price > 0, let l = listing(s, companyID: companyID), l.pct < 100, let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
+        guard price.isFinite, price > 0, let l = listing(s, companyID: companyID), l.pct < 100, let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
         sellPart(&s, companyIndex: i, pct: Double(l.pct), amount: price, buyer: buyer, data: data, context: fc)
         withdraw(&s, companyID: companyID)
         return true
