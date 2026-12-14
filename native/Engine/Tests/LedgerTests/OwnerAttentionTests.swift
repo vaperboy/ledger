@@ -24,7 +24,8 @@ final class OwnerAttentionTests: XCTestCase {
 
     private func customers(_ e: GameEngine) -> Double {
         guard let co = e.state.companies.first, let bd = e.data.catalog[co.type] else { return 0 }
-        return DemandModel.compute(co, bd, World(state: e.state, data: e.data)).customers
+        let demand = DemandModel.compute(co, bd, World(state: e.state, data: e.data))
+        return demand.customers - demand.realUnits
     }
 
     private func run(_ e: inout GameEngine, weeks: Int, tend: Bool) -> (red: Int?, over: Int?) {
