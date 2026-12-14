@@ -26,8 +26,6 @@ public enum ExternalSupply {
 
     public static func good(of tradeID: String) -> GoodID? { sells[tradeID].map { GoodID(rawValue: $0.good) } }
 
-    public static func sellerTrades(of good: GoodID) -> [String] { sells.filter { $0.value.good == good.rawValue }.map(\.key).sorted() }
-
     public static func offer(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Offer? {
         guard co.status == .open, let line = sells[bd.id] else { return nil }
         let ticket = Pricing.ticket(co, bd, w)

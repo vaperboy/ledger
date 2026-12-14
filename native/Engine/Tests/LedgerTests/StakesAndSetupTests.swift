@@ -22,17 +22,6 @@ final class StakesAndSetupTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(e.state.cash, -1)
     }
 
-    func testClubPurchasePlanShowsDebtAndCashLeft() throws {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 2)
-        guard let country = e.leagueCountries().first else { return }
-        e.update { s, d, _ in FootballModel.ensureClubs(&s, country) }
-        guard let club = e.clubsForSale(countryCode: country.code).first(where: { $0.owner != "you" }) else { return }
-        let plan = try XCTUnwrap(e.clubPurchasePlan(clubID: club.id, price: club.value))
-        XCTAssertEqual(plan.liquidAfter, plan.liquidBefore - club.value, accuracy: 1)
-        XCTAssertGreaterThan(plan.clubCash, 0)
-        XCTAssertEqual(plan.affordable, plan.liquidAfter >= 0)
-    }
-
     private func holderGame() throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 6)
         var id = 0
@@ -76,5 +65,4 @@ final class StakesAndSetupTests: XCTestCase {
         XCTAssertEqual(after.holders.first?.shares, before.holders.first?.shares)
         XCTAssertEqual(e.state.cash, cash0, accuracy: 0.5, "neither you nor the company is paid")
     }
-
 }

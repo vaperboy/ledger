@@ -49,14 +49,6 @@ public extension GameEngine {
 
     func receipts(companyID: Int) -> [Receipts.Row] { state.company(companyID).map { Receipts.rows($0) } ?? [] }
 
-    func bankPaymentDetails(companyID: Int) -> BankPaymentDetails? {
-        guard let co = state.company(companyID), co.status.isLive else { return nil }
-        var r = HashedRandom("\(state.seed):account:\(co.id)")
-        let a: String = (0..<4).map { _ in String(Int(saturating: (r.next() * 10).rounded(.down))) }.joined()
-        let b: String = (0..<4).map { _ in String(Int(saturating: (r.next() * 10).rounded(.down))) }.joined()
-        return BankPaymentDetails(holder: co.name, accountName: "Your account \u{00B7} " + co.name, accountNumber: a + " " + b, bankName: "Ledger Business Bank")
-    }
-
     @discardableResult
     mutating func buyInsurance(companyID: Int, product: String, receiptCompanyID: Int) -> InsuranceOutcome {
         var out = InsuranceOutcome(result: .unknown, number: "", startText: "", yearlyCost: 0)

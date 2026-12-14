@@ -227,18 +227,6 @@ public enum MarketMap {
         return out
     }
 
-    public struct HireVerdict: Equatable { public var ok: Bool, title: String, text: String }
-
-    public static func analystHireVerdict(_ s: GameState, companyID: Int, data: GameData) -> HireVerdict {
-        guard let co = s.company(companyID) else { return HireVerdict(ok: false, title: "Nothing to measure here", text: "") }
-        let m = market(of: co, s, data: data)
-        let has = s.staff(of: co).contains { $0.role == "mktan" }
-        return HireVerdict(ok: m != nil && !has,
-                           title: has ? "You already have a market analyst here" : m == nil ? "Nothing to measure here" : "Measures where you stand",
-                           text: has ? "A second one adds cost, not insight." : m == nil ? "This kind of business has no market share to track."
-                               : "Monthly reports on your market share; close numbers on the Market map. Sales stay the same.")
-    }
-
     public static let dataAnalystRole = "ana"
     static func dataAnalystBase(_ data: GameData) -> Double {
         let v = data.catalog.tables.raw["HQ_ROLES"]["ana"][1].double

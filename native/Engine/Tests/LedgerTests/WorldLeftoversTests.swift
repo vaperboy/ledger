@@ -21,9 +21,8 @@ final class WorldLeftoversTests: XCTestCase {
         return (e, id)
     }
 
-    func testAnalystsRankingWeightAndForecast() throws {
+    func testADataAnalystRaisesKnowledgeAndRanking() throws {
         var (e, id) = try engineWith(trade: "cafe", weeks: 12)
-        XCTAssertTrue(e.marketAnalystVerdict(companyID: id).ok)
         let cands = e.dataAnalystCandidates()
         XCTAssertEqual(cands.count, 4)
         let best = Hiring.bestValue(cands)
@@ -36,12 +35,6 @@ final class WorldLeftoversTests: XCTestCase {
         let you = try XCTUnwrap(board.you)
         XCTAssertGreaterThan(you.rank, 1)
         XCTAssertGreaterThan(board.total, 100)
-        XCTAssertNotNil(e.yourRanking(scope: .world, metric: .growth))
-        XCTAssertFalse(e.economyWeight().attention.isEmpty)
-        let f = try XCTUnwrap(e.priceForecast(companyID: id, byShare: 0.1))
-        XCTAssertTrue(f.text.byAnalyst)
-        XCTAssertTrue(f.text.customers.contains("to"), f.text.customers)
-        XCTAssertLessThanOrEqual(f.forecast.customersLater, 0.02)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

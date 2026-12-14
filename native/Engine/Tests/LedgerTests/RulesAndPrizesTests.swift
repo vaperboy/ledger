@@ -96,23 +96,6 @@ final class RulesAndPrizesTests: XCTestCase {
         XCTAssertNil(WorldRules.limits["nonsense"])
     }
 
-    func testEngineReadsAnAdminSnapshot() throws {
-        var e = try game()
-        XCTAssertEqual(e.state.worldRules, WorldRules.defaults)
-        e.applyWorldRules(snapshot: ["band.exchange_low": 0.9])
-        XCTAssertNotEqual(e.state.worldRules, WorldRules.defaults)
-        XCTAssertEqual(e.state.worldRules.exchangeBand.lowerBound, 0.9, accuracy: 0.0001)
-    }
-
-    func testPreviewsLeaveTheGameAlone() throws {
-        let e = try game()
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let saved = try? encoder.encode(e.state)
-        _ = e.previewOrder(instrument: "none", side: .buy, shares: 1, limit: 1)
-        XCTAssertEqual(saved, try? encoder.encode(e.state))
-    }
-
     func testLeaderboardInitialisersAreUsable() {
         let s = LeaderboardSubmission(playerID: "p", name: "N", week: 3, netWorth: 10, tradingResult: 1)
         XCTAssertEqual(s.name, "N")

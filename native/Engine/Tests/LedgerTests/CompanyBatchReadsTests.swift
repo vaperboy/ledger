@@ -29,14 +29,6 @@ final class CompanyBatchReadsTests: XCTestCase {
         XCTAssertEqual(StandingWords.reputation(100), "Excellent")
     }
 
-    func testStarsOutOfFive() {
-        XCTAssertEqual(StandingWords.starGlyphs(4.2), "\u{2605}\u{2605}\u{2605}\u{2605}\u{2606}")
-        XCTAssertEqual(StandingWords.starGlyphs(4.6), "\u{2605}\u{2605}\u{2605}\u{2605}\u{2605}")
-        XCTAssertEqual(StandingWords.starGlyphs(0.2), "\u{2606}\u{2606}\u{2606}\u{2606}\u{2606}")
-        XCTAssertEqual(StandingWords.starGlyphs(9), "\u{2605}\u{2605}\u{2605}\u{2605}\u{2605}")
-        XCTAssertEqual(StandingWords.ratingText(4.2), "\u{2605}\u{2605}\u{2605}\u{2605}\u{2606} 4.2 / 5")
-    }
-
     func testShareGraphNeedsNoAnalyst() {
         XCTAssertTrue(MarketMap.Knowledge.Level.dataAnalyst.canDrawShareGraph)
         XCTAssertTrue(MarketMap.Knowledge.Level.marketAnalyst.canDrawShareGraph)

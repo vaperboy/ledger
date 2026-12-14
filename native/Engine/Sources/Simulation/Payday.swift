@@ -218,29 +218,6 @@ public enum Payday {
         return (jsRound(paid), jsRound(short))
     }
 
-    static func payBillsEarly(_ s: inout GameState, _ i: Int, today t: Int, context: FinanceContext) -> Double? {
-        var co = s.companies[i]
-        let owed = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
-        guard owed > 0, s.cash + context.overdraftRoom(co, s) >= owed else { return nil }
-        var cfg = config(co, today: t)
-        var paid = 0.0
-        for k in ["rent", "other"] {
-            let due = s.bills.owed(k, by: co.id)
-            if due <= 0 { continue }
-            s.companies[i] = co
-            AccountingLedger.note(category: k == "rent" ? "rent" : "cogs", label: k == "rent" ? "Rent" : "Supplier and monthly bills")
-            Ledger.moveRaw(&s, -due, businessID: co.id)
-            co = s.companies[i]
-            if k == "rent" { s.companies[i] = co; PremisesLease.settled(&s, businessID: co.id, due: due, paid: due); co = s.companies[i] }
-            cfg.arrears[k] = nil
-            s.bills.set(k, by: co.id, 0)
-            paid += due
-        }
-        co.set(CompanyKey.payroll, cfg.json)
-        s.companies[i] = co
-        return jsRound(paid)
-    }
-
     static func lateDay(_ s: inout GameState, _ i: Int, today t: Int, data: GameData, context: FinanceContext) {
         var co = s.companies[i]
         var cfg = config(co, today: t)

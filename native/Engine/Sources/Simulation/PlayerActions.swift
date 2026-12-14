@@ -88,18 +88,8 @@ public extension GameEngine {
         return KnobChange.quote(state, data, companyID: companyID, knob: knob, value: Knobs.mask(KnobChange.currentValue(co, k), option: option, on: on))
     }
 
-    func knobOptionMonthlyCost(companyID: Int, knob: String, option: Int) -> Double? {
-        guard let co = state.company(companyID), let k = data.catalog[co.type]?.knobs.first(where: { $0.id == knob }), k.options.indices.contains(option) else { return nil }
-        return KnobChange.monthlyRunningCost(state, data, option: k.options[option])
-    }
-
     func knobChangePreview(companyID: Int, knob: String, option: Int) -> KnobPreview? {
         KnobChange.preview(state, data, companyID: companyID, knob: knob, value: option)
-    }
-
-    func knobTogglePreview(companyID: Int, knob: String, option: Int, on: Bool) -> KnobPreview? {
-        guard let co = state.company(companyID), let k = data.catalog[co.type]?.knobs.first(where: { $0.id == knob }), k.isMulti else { return nil }
-        return knobChangePreview(companyID: companyID, knob: knob, option: Knobs.mask(KnobChange.currentValue(co, k), option: option, on: on))
     }
 
     func knobGovernedBy(companyID: Int, knob: String) -> String? { state.company(companyID).flatMap { KnobChange.governedBy(state, $0, knob: knob) } }
@@ -221,7 +211,6 @@ public extension GameEngine {
         update { s, _, _ in ok = Brokerage.openDeposit(&s, amount: amount, weeks: weeks) }
         return ok
     }
-
 }
 
 public extension Banking {

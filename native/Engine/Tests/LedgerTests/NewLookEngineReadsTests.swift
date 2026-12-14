@@ -103,15 +103,6 @@ final class NewLookEngineReadsTests: XCTestCase {
         let found = e.searchWorkers(companyID: id, role: "barista", mode: .ads)
         XCTAssertEqual(e.state.cash, cashBefore)
         XCTAssertTrue(Hiring.applicantsFound(.ads).contains(found.count))
-        let board = e.hiringBoard(companyID: id, role: "barista", personIDs: found.map(\.id))
-        XCTAssertEqual(board.applicants.count, found.count)
-        XCTAssertEqual(board.marketMonthly, e.marketWage(role: "barista", companyID: id))
-        for (a, p) in zip(board.applicants, found) {
-            XCTAssertFalse(a.cvImpression.isEmpty, "the CV in words, never a number")
-            XCTAssertEqual(a.claimedExperienceYears, e.claimedExperienceYears(personID: p.id))
-            XCTAssertTrue(a.trialObservations.isEmpty)
-            XCTAssertTrue(["Seasoned", "Eager", "Steady"].contains(a.seems))
-        }
         XCTAssertNil(e.applicant(personID: -1, companyID: id))
     }
 

@@ -118,14 +118,4 @@ public enum ConflictVoice {
             return Voice(text: "You are signed out. Sign in to continue.", rollBack: true, refetch: false, retry: false, tone: .warn)
         }
     }
-
-    public static func queuedFailure(label: String, reason: String) -> String {
-        let lowered = reason.prefix(1).lowercased() + reason.dropFirst()
-        let trimmed = lowered.hasSuffix(".") ? String(lowered.dropLast()) : lowered
-        return "\(label) was not sent: \(trimmed)."
-    }
-
-    public static func queuedExpired(label: String) -> String {
-        "\(label) was not sent. It waited too long offline."
-    }
 }

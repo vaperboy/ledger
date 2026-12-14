@@ -27,13 +27,4 @@ final class HoldingsSaveTests: XCTestCase {
         XCTAssertEqual(loaded.holdings.record(contract)?.owner, .venture(3))
         XCTAssertEqual(Set([plot.id, building.id, contract.id]).count, 3)
     }
-
-    func testPlayerNetWorthUsesCashAndLoans() throws {
-        var state = try freshState()
-        let ref = state.addHolding(.building, owner: state.playerOwner)
-        state.addHolding(.vehicle, owner: .player("Someone else"))
-        let loanBalance = state.loans.reduce(0) { $0 + $1.balance }
-        let worth = state.playerNetWorth(valuation: { $0.ref == ref ? 1000 : 5000 }, otherDebts: 10)
-        XCTAssertEqual(worth, 1000 + state.cash - loanBalance - 10, accuracy: 0.001)
-    }
 }

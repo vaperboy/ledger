@@ -34,9 +34,6 @@ public struct FirstYear: Sendable, Equatable {
         return demandMult[min(demandMult.count - 1, week / 13)]
     }
     public func noOverdraftActive(_ s: GameState) -> Bool { Gates.ladderOn(s) && s.week < noOverdraftWeeks }
-    public func competitionAuthorityActive(_ s: GameState) -> Bool {
-        competitionAuthorityEnabled || s.week >= competitionAuthorityWeek
-    }
 
     public static let frozenAction = "bankfrz"
 

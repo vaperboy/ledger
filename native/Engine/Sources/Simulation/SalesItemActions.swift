@@ -17,11 +17,6 @@ public extension GameEngine {
         SalesItems.forecast(state, companyID: companyID, itemID: itemID, price: price, discountPercent: discountPercent, data: data)
     }
 
-    func suggestedItemName(companyID: Int, isService: Bool) -> String {
-        guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return "" }
-        return SalesItems.suggestedName(co, bd, isService: isService, seed: state.seed)
-    }
-
     @discardableResult
     mutating func setItemPrice(companyID: Int, itemID: String, price: Double) -> SettingResult {
         let data = self.data

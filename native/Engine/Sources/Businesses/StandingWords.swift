@@ -40,15 +40,6 @@ public enum StandingWords {
     public static func pressImage(trust: Double, bold: Double, care: Double) -> [(axis: String, word: String)] {
         [("Trust", pressImage("trust", trust)), ("Boldness", pressImage("bold", bold)), ("Care", pressImage("care", care))]
     }
-
-    public static func starGlyphs(_ rating: Double) -> String {
-        let filled: Int = min(5, max(0, Int(saturating: rating.rounded())))
-        return String(repeating: "★", count: filled) + String(repeating: "☆", count: 5 - filled)
-    }
-
-    public static func ratingText(_ rating: Double) -> String {
-        starGlyphs(rating) + String(format: " %.1f / 5", rating)
-    }
 }
 
 public extension MarketMap.Knowledge.Level {

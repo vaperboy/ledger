@@ -38,19 +38,6 @@ final class DemandWiringTests: XCTestCase {
         }
     }
 
-    func testHoldingPricesLetsThePriceGapGrowAndSwitchingOffResets() throws {
-        var (e, id) = try engineWithCafe(weeks: 2)
-        XCTAssertEqual(e.state.company(id)?.num("ig", 1), 1)
-        e.setInflationHold(companyID: id, hold: true)
-        for _ in 0..<(8 * 7) { e.nextDay() }
-        let ig = try XCTUnwrap(e.state.company(id)).num("ig", 1)
-        XCTAssertGreaterThan(ig, 1, "a held price falls behind the market")
-        e.setInflationHold(companyID: id, hold: false)
-        XCTAssertEqual(e.state.company(id)?.num("ig", 1), 1)
-        for _ in 0..<(3 * 7) { e.nextDay() }
-        XCTAssertEqual(e.state.company(id)?.num("ig", 1), 1, "without a hold the price follows the market")
-    }
-
     func testCampaignIsPaidForAndStoresNoCustomerPromise() throws {
         var (e, id) = try engineWithCafe(weeks: 2)
         XCTAssertEqual(e.setCampaign(companyID: id, channel: "flyer", weeklyBudget: 20_000), .done)

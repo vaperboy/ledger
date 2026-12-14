@@ -28,7 +28,6 @@ final class PerkTests: XCTestCase {
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "lunch"), true)
         XCTAssertNil(e.toggleStaffPerk(companyID: id, perk: "nope"))
         XCTAssertGreaterThan(e.staffPerksMonthlyTotal(companyID: id), 0)
-        XCTAssertGreaterThan(e.staffPerksFewerLeavePercent(companyID: id), 5)
         let co0 = try XCTUnwrap(e.state.company(id))
         let worker = e.state.staff(of: co0)[0]
         XCTAssertEqual(StaffPerks.quitFactor(co0, worker), 0.95 * 0.94, accuracy: 1e-9)

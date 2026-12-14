@@ -43,13 +43,6 @@ public enum PlayerNewsFilter: String, CaseIterable, Sendable {
 }
 
 public enum PlayerNewsRules {
-    public static func canSee(_ e: PlayerEvent, viewerIsFriend: Bool, viewerIsOwner: Bool = false) -> Bool {
-        if viewerIsOwner { return true }
-        switch e.audience {
-        case .everyone: return true
-        case .friends: return viewerIsFriend
-        }
-    }
 
     public static func matches(_ e: PlayerEvent, filter: PlayerNewsFilter, viewerIsFriend: Bool, viewerTrades: Set<String>, viewerCountry: String) -> Bool {
         switch filter {
@@ -102,9 +95,5 @@ public enum PlayerNewsRules {
             guard let club = e.club else { return nil }
             return "\(who) joined \(club)."
         }
-    }
-
-    public static func numbersIn(_ text: String) -> [Int] {
-        text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
     }
 }

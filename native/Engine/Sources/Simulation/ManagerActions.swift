@@ -61,14 +61,6 @@ public extension GameEngine {
         return setManagerBudget(companyID: companyID, budget: Budget(rawValue: min(2, max(0, level))) ?? .normal)
     }
 
-    @discardableResult
-    mutating func askManager(companyID: Int, key: String) -> String? {
-        var say: String?
-        let m = marketing
-        update { s, data, _ in say = ManagerModel.ask(&s, companyID: companyID, key: key, data: data, marketing: m) }
-        return say
-    }
-
     mutating func searchAssistants(companyID: Int) -> [Person]? {
         var out: [Person]?
         update { s, data, _ in out = ManagerModel.searchAssistants(&s, companyID: companyID, data: data) }

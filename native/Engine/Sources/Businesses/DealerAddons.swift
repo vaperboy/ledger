@@ -109,16 +109,6 @@ public enum DealerSetupResult: Sendable, Equatable {
     case refused(String)
 }
 
-public struct DealerWarrantyRecord: Sendable, Equatable, Identifiable {
-    public var id: Int
-    public var car: String
-    public var soldWeek: Int
-    public var untilWeek: Int
-    public var months: Int
-    public var extraPrice: Double
-    public var reserveLeft: Double
-}
-
 public struct DealerPolicyRecord: Sendable, Equatable, Identifiable {
     public var id: Int
     public var number: String
@@ -332,9 +322,6 @@ public enum DealerAddons {
         r.reserveReleased = t["rl"].double; r.financedSales = t["fn"].int; r.financedAmount = t["fa"].double; r.financeCommission = t["fc"].double
         r.financeDeclined = t["fd"].int; r.policies = t["pn"].int; r.insuranceCommission = t["pc"].double
         return r
-    }
-    public static func warranties(_ co: Company) -> [DealerWarrantyRecord] {
-        co.value(CompanyKey.dealerAddons)["wty"].array.map { DealerWarrantyRecord(id: $0["id"].int, car: $0["car"].string, soldWeek: $0["wk"].int, untilWeek: $0["until"].int, months: $0["m"].int, extraPrice: $0["xp"].double, reserveLeft: $0["left"].double) }
     }
     public static func policies(_ co: Company) -> [DealerPolicyRecord] {
         co.value(CompanyKey.dealerAddons)["pol"].array.map { DealerPolicyRecord(id: $0["id"].int, number: $0["no"].string, car: $0["car"].string, week: $0["wk"].int, untilWeek: $0["until"].int, premium: $0["prem"].double, commission: $0["com"].double, yearlySaving: $0["sav"].double) }

@@ -79,20 +79,6 @@ final class MarketEventsTests: XCTestCase {
         XCTAssertEqual(e.marketEvents(limit: 100).filter { $0.kind == .newCountry }.count, 0, "your own start is not news; a rival group entering is (RivalGroups)")
     }
 
-    func testMajorContractThreshold() throws {
-        var (e, id) = try engineWithCafe()
-        e.update { s, _, _ in
-            s.rest.removeValue(forKey: "mev")
-            let i = s.companyIndex(id)!
-            s.companies[i].set("rv26", .array([.number(1000), .number(1000)]))
-            let co = s.companies[i]
-            MarketEvents.noteContractOffer(&s, company: co, customer: "Acme", worth: 2000)
-            XCTAssertTrue(MarketEvents.events(s, limit: 10).filter { $0.kind == .majorContract }.isEmpty, "a small offer is not logged")
-            MarketEvents.noteContractOffer(&s, company: co, customer: "Acme", worth: 3000)
-        }
-        XCTAssertEqual(e.marketEvents(limit: 10).filter { $0.kind == .majorContract }.count, 1)
-    }
-
     func testCompetitorLaunchAndRecognitionAreLoggedByTheirHelperOnly() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         e.update { s, _, _ in

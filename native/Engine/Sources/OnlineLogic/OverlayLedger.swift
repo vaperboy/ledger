@@ -52,17 +52,6 @@ public struct OverlayLedger: Equatable, Sendable {
         return RollbackNote(scope: o.scope, reason: reason, id: o.id)
     }
 
-    public func overlays(scope: String) -> [Overlay] {
-        all.filter { $0.scope == scope }
-    }
-
-    public func figureDelta(scope: String) -> Double {
-        overlays(scope: scope).reduce(0) { total, o in
-            if case .figure(let d) = o.kind { return total + d }
-            return total
-        }
-    }
-
     public func isPending(scope: String) -> Bool {
         all.contains { $0.scope == scope }
     }

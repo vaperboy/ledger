@@ -28,9 +28,4 @@ final class OnlineLogicConflictTests: XCTestCase {
         let ended = ConflictVoice.voice(serverKey: "not_live", amount: "", context: .auction(endedSoldToOther: false))
         XCTAssertNotEqual(sold.text, ended.text)
     }
-
-    func testQueuedTexts() {
-        XCTAssertEqual(ConflictVoice.queuedFailure(label: "Gift", reason: "You already lead this auction."), "Gift was not sent: you already lead this auction.")
-        XCTAssertEqual(ConflictVoice.queuedExpired(label: "Gift"), "Gift was not sent. It waited too long offline.")
-    }
 }

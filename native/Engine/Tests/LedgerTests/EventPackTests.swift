@@ -223,18 +223,6 @@ final class EventPackTests: XCTestCase {
         XCTAssertEqual(a.inbox.filter { $0.value("pk").bool }.count, b.inbox.filter { $0.value("pk").bool }.count)
     }
 
-    func testExpectedEventsPerYearStayInBounds() throws {
-        let (data, _, _) = try GameEngine.loadResources()
-        for (id, bd) in data.catalog.trades where bd.family != "hold" {
-            for cc in ["UK", "NO", "US", "AU"] {
-                let n = EventPack.expectedPerYear(trade: bd, country: cc)
-                XCTAssertTrue(n >= 1.5 && n <= 14, "\(id) in \(cc): \(n) events a year")
-                let weeks = EventPack.expectedOutflowWeeksPerYear(trade: bd, country: cc)
-                XCTAssertLessThan(weeks, 2.0, "\(id) in \(cc): events alone cost \(weeks) weeks of sales a year")
-            }
-        }
-    }
-
     func testEventsPerFiftyTwoWeeksAndTheGapBetweenThem() throws {
         var (e, id) = try engineWithCompany(seed: 99)
         for round in 0..<4 {

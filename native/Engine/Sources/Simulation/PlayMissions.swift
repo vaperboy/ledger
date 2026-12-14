@@ -50,7 +50,6 @@ public enum PlayMissions {
     }()
 
     static func pool(_ p: Period) -> [Def] { pools[p] ?? [] }
-    public static func poolSize(_ p: Period) -> Int { pool(p).count }
 
     public static func rewardXP(_ p: Period, _ tier: Tier) -> Int {
         switch (p, tier) {

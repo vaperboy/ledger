@@ -284,12 +284,6 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         activeSave = new
     }
 
-    public mutating func retire(save: String) {
-        if save == currentSave { equipped = [:]; return }
-        otherLooks?[save] = nil
-        if otherLooks?.isEmpty == true { otherLooks = nil }
-    }
-
     public func wornElsewhere(_ itemID: String) -> String? {
         (otherLooks ?? [:]).sorted { $0.key < $1.key }.first { $0.value.values.contains(itemID) }?.key
     }
@@ -348,5 +342,4 @@ public struct SeasonPass: Codable, Equatable, Sendable {
             if case .cosmetic(let id) = r.content { own(id) }
         }
     }
-
 }

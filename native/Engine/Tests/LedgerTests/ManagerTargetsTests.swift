@@ -37,7 +37,6 @@ final class ManagerTargetsTests: XCTestCase {
         XCTAssertEqual(log.last?["of"].int, 3)
         XCTAssertTrue(log.allSatisfy { $0["bonus"].isNull }, "no bonus is paid on targets: the profit share is the only pay on results")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        XCTAssertNotNil(e.runManagerScorecards().first { $0.id == id })
     }
 
     func testTheOwnersDirectionTiltsTheTargets() throws {

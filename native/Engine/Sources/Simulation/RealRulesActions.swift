@@ -14,10 +14,6 @@ public extension GameEngine {
         return ok
     }
 
-    func franchiseeRequirements(_ brand: FranchiseBrands.Brand, country: String) -> [Franchising.Requirement] {
-        FranchiseBrands.requirements(brand, state, World(state: state, data: data), country: country)
-    }
-
     func franchiseeSteps(_ brand: FranchiseBrands.Brand, country: String? = nil) -> [FranchiseBrands.Step] {
         let cc = FranchiseBrands.application(state, brand.id)["country"].string
         return FranchiseBrands.steps(brand, state, World(state: state, data: data), country: country ?? (cc.isEmpty ? state.homeCountryCode : cc))

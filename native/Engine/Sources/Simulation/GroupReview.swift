@@ -270,8 +270,6 @@ public extension GameEngine {
     var reviewTargets: [ReviewTarget] { GroupReview.load(state).act?.targets ?? [] }
     var reviewTargetsLabel: String { GroupReview.load(state).act?.label ?? "" }
 
-    func reviewYearGrade(_ year: Int) -> ReviewGrade? { GroupReview.yearGrade(GroupReview.load(state).hist, year: year) }
-
     var reviewStanding: (words: String, trend: Int)? {
         let h = reviewHistory.filter { $0.score != nil }
         guard !h.isEmpty else { return nil }

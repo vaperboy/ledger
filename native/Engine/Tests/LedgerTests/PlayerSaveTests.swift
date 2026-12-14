@@ -12,7 +12,6 @@ final class PlayerSaveTests: XCTestCase {
         for day in 0..<35 {
             _ = e.structureTree()
             _ = e.taxEstimate()
-            _ = e.playingPanel()
             _ = e.sinceYouLeft(lastSeenDay: lastSeen)
             _ = e.unlockRoadmap()
             _ = e.dailyDigest(fresh: [])
@@ -20,7 +19,6 @@ final class PlayerSaveTests: XCTestCase {
             for c in e.state.companies {
                 _ = e.managerOrders(companyID: c.id)
                 _ = e.staffingPlan(companyID: c.id)
-                _ = e.companyWeekCompare(companyID: c.id)
                 _ = e.equipmentRelevance(companyID: c.id)
             }
             for days in [7, 30, 90] { XCTAssertTrue(e.netWorthSeries(days: days).allSatisfy { $0.isFinite }, "day \(day)") }

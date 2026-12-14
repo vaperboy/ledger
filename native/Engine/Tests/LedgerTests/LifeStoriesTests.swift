@@ -47,16 +47,6 @@ final class LifeStoriesTests: XCTestCase {
         XCTAssertEqual(e.state.player.cityID, other.id)
     }
 
-    func testPreviewComesFromTheEngine() throws {
-        let loan = try XCTUnwrap(GameEngine.storyPreview(.loan, countryCode: "UK"))
-        let ref = try GameEngine.newTestGame(countryCode: "UK", playerName: "x", seed: 1)
-        XCTAssertEqual(loan.cash, ref.state.cash); XCTAssertEqual(loan.debt, ref.state.loans[0].balance)
-        XCTAssertGreaterThan(loan.monthlyRepayment, 0); XCTAssertNil(loan.companyName)
-        let heir = try XCTUnwrap(GameEngine.storyPreview(.heir, countryCode: "UK"))
-        XCTAssertEqual(heir.debt, 0); XCTAssertNotNil(heir.companyName); XCTAssertGreaterThan(heir.companyValue, 0)
-        XCTAssertLessThan(heir.cash, loan.cash)
-    }
-
     func testSaveRoundTripAndPlayingOn() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .heir)
         let data = try JSONEncoder().encode(e.state)

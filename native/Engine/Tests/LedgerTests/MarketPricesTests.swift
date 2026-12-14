@@ -34,9 +34,6 @@ final class MarketPricesTests: XCTestCase {
         e.setOutsideSuppliers(countryCode: co.countryCode, players: 5, companies: ["cafe": 200])
         weeks(&e, 30)
         XCTAssertLessThan(MarketPrices.index(e.state, country: co.countryCode, trade: "cafe"), 0.98)
-        let info = try XCTUnwrap(e.marketPriceInfo(tradeID: "cafe", countryCode: co.countryCode))
-        XCTAssertEqual(info.balanceWord, "Plentiful")
-        XCTAssertEqual(info.outsideCompanies, 200)
     }
 
     func testTheTradePriceFollowsTheGoingPrice() throws {

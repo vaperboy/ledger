@@ -17,9 +17,6 @@ public struct BrandValue: Equatable, Sendable {
 public enum BrandValues {
     public static func salePremium(_ score: Double) -> Double { 1 + 0.10 * clamp(score, 0, 100) / 100 }
     public static func feeFactor(_ score: Double) -> Double { 1 + 0.15 * clamp(score, 0, 100) / 100 }
-    public static func openingAwareness(flagshipAwareness: Double, score: Double) -> Double {
-        clamp(max(10, flagshipAwareness * 0.4 + score * 0.15), 10, 45)
-    }
 
     static func awardsPoints(_ s: GameState) -> Double {
         let won = Double(s.rest["aw56"]?["won"].array.count ?? 0)

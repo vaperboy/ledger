@@ -319,14 +319,6 @@ final class SupplierContractTests: XCTestCase {
         XCTAssertEqual(e.supplierGoods(companyID: ids[1]).first { $0.good == shared }?.onHand, 0)
     }
 
-    func testTheOpeningStepIsDoneOnceEveryGoodHasASupplier() throws {
-        var (e, ids) = try game()
-        XCTAssertFalse(e.supplierStepDone(companyID: ids[0]))
-        XCTAssertGreaterThan(e.supplierPickCheapest(companyID: ids[0]), 0)
-        XCTAssertTrue(e.supplierStepDone(companyID: ids[0]))
-        XCTAssertEqual(e.supplierPickCheapest(companyID: ids[0]), 0)
-    }
-
     func testABusinessWithoutASupplierIsToldOnceInAWhile() throws {
         var (e, ids) = try game()
         emptyStock(&e)

@@ -118,7 +118,6 @@ final class CardCatalogTests: XCTestCase {
         XCTAssertNil(CompanyCards.apply(&s, itemID: a.id, companyID: second, cabinet: c))
         XCTAssertNil(CompanyCards.itemID(for: first, in: s), "applying it elsewhere moves it")
         XCTAssertEqual(CompanyCards.itemID(for: second, in: s), a.id)
-        XCTAssertEqual(CompanyCards.companyUsing(a.id, in: s), second)
         XCTAssertNil(CompanyCards.apply(&s, itemID: b.id, companyID: first, cabinet: c))
         XCTAssertEqual(CompanyCards.assignments(s), [first: b.id, second: a.id])
         XCTAssertNil(CompanyCards.apply(&s, itemID: b.id, companyID: first, cabinet: c), "reapplying to the same company is harmless")
@@ -129,9 +128,6 @@ final class CardCatalogTests: XCTestCase {
         XCTAssertNil(CompanyCards.card(for: first, in: s, cabinet: c), "a card that was sold stops showing")
         CompanyCards.clear(&s, companyID: second)
         XCTAssertNil(CompanyCards.itemID(for: second, in: s))
-        let kept: GameState = s
-        e.update { st, _, _ in st = kept }
-        XCTAssertEqual(e.companyCardAssignments(), [first: b.id])
     }
 
     func testCompanyCardsRefuseWhatIsNotYoursOrNotACompanyCard() throws {

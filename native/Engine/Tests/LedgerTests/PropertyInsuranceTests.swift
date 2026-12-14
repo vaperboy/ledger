@@ -87,8 +87,6 @@ final class PropertyInsuranceTests: XCTestCase {
     }
 
     func testBuildingSecuringALoanMustBeInsured() {
-        XCTAssertFalse(PropertyLoanRule.canSecureLoan(hotel(insured: false)))
-        XCTAssertTrue(PropertyLoanRule.canSecureLoan(hotel(insured: true)))
         XCTAssertNil(PropertyLoanRule.setInsured(hotel(insured: true), to: false, securingLoan: true))
         XCTAssertEqual(PropertyLoanRule.setInsured(hotel(insured: true), to: false, securingLoan: false)?.insured, false)
         XCTAssertEqual(PropertyLoanRule.setInsured(hotel(insured: false), to: true, securingLoan: true)?.insured, true)

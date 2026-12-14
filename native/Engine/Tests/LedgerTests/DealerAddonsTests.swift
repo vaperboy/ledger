@@ -108,7 +108,6 @@ final class DealerAddonsTests: XCTestCase {
         XCTAssertGreaterThan(extra, 0)
         var co = e.state.company(id)!
         XCTAssertEqual(DealerAddons.reserve(co, bills: e.state.bills), reserve, accuracy: 1)
-        XCTAssertEqual(DealerAddons.warranties(co).reduce(0) { $0 + $1.reserveLeft }, DealerAddons.reserve(co, bills: e.state.bills), accuracy: 1)
         XCTAssertEqual(e.state.bills.owed(DealerAddons.reserveKey, by: co.id), reserve, accuracy: 1)
         let booked = co.activity.total["oth"] ?? 0
         XCTAssertGreaterThan(booked, reserve - 1, "the reserve is an expense in the accounts")
@@ -118,7 +117,6 @@ final class DealerAddonsTests: XCTestCase {
         let t = DealerAddons.totals(co)
         XCTAssertGreaterThan(t.claimCount, 5)
         XCTAssertEqual(DealerAddons.reserve(co, bills: e.state.bills), 0, accuracy: 1)
-        XCTAssertTrue(DealerAddons.warranties(co).isEmpty)
         XCTAssertGreaterThan(t.claimsPaid, reserve * 0.4, "claims follow the expected cost: \(t.claimsPaid) against reserve \(reserve)")
         XCTAssertLessThan(t.claimsPaid, reserve * 1.8)
         balanced(e, "after expiry")

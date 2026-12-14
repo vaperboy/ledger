@@ -65,7 +65,6 @@ final class OtherActionsTests: XCTestCase {
         var (e, _) = try cafe()
         XCTAssertTrue(e.chooseAmbition(path: "dynasty"))
         XCTAssertEqual(e.currentAmbition, "dynasty")
-        XCTAssertFalse(e.ambitionMilestones(path: "dynasty").isEmpty)
     }
 
     func testComplaintAnswerAndAccountant() throws {

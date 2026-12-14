@@ -89,10 +89,6 @@ public enum Valuation {
         max(0, -s.accountBalance) + s.loans.reduce(0) { $0 + $1.balance } + s.companies.filter { $0.status.isLive }.reduce(0) { $0 + CompanyFigures.billsOwed($1, bills: s.bills) }
     }
 
-    public static func canCoverDebts(_ s: GameState, trades: any TradeCatalogProviding) -> Bool {
-        totalCompanyWorth(s, trades: trades) > totalOwed(s)
-    }
-
     public static let youngCompanyWeeks = 8
 
     public static func startGrant(_ s: GameState) -> Double { s.rest[StateKey.startingStory]?["grant"].double ?? 0 }

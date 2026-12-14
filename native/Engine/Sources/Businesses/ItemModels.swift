@@ -221,11 +221,6 @@ public enum ItemModels {
         return sold
     }
 
-    public static func addPlan(_ s: inout GameState, companyID: Int, itemID: String, kind: String, text: String) {
-        let week = s.week
-        mutate(&s, companyID: companyID, itemID: itemID) { $0.plans.append(Plan(kind: kind, text: text, week: week)) }
-    }
-
     static func log(_ r: inout Record, week: Int, units: Double, revenue: Double, profit: Double) {
         r.history.append(Week(week: week, units: units, revenue: revenue, profit: profit))
         if r.history.count > historyWeeks { r.history.removeFirst(r.history.count - historyWeeks) }

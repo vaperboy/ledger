@@ -18,12 +18,6 @@ public struct LoanQuote: Equatable, Sendable {
     public var withinLimit: Bool { amount <= maximum }
 }
 
-public struct DepositQuote: Equatable, Sendable {
-    public var weeks: Int
-    public var yearlyRate: Double
-    public var interest: Double
-}
-
 public struct LoanPayoff: Equatable, Sendable {
     public var monthsLeft: Int?
     public var interestLeft: Double
@@ -46,11 +40,6 @@ public extension GameEngine {
                          tooSmall: amount < cur.scaledPrice(5000))
     }
 
-    func depositQuote(amount: Double, weeks: Int) -> DepositQuote {
-        let rate = max(0.01, state.economy.policyRate - 0.002 + Double(weeks) / 52 * 0.004)
-        return DepositQuote(weeks: weeks, yearlyRate: rate, interest: max(0, amount) * rate * Double(weeks) / 52)
-    }
-
     func loanPayoff(loanID: Int) -> LoanPayoff? {
         guard let l = state.loans.first(where: { $0.id == loanID }) else { return nil }
         let rate = Banking.rate(of: l, state: state)
@@ -66,5 +55,4 @@ public extension GameEngine {
         let months = Int(saturating: (n - 0.01).rounded(.up))
         return LoanPayoff(monthsLeft: months, interestLeft: max(0, p * n - b), yearlyRate: rate)
     }
-
 }

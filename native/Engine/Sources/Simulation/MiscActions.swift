@@ -133,14 +133,6 @@ public extension GameEngine {
         return done
     }
 
-    mutating func setInflationHold(companyID: Int, hold: Bool) {
-        update { s, _, _ in
-            guard let i = s.companyIndex(companyID) else { return }
-            s.companies[i].set("inflHold", hold ? 1 : 0)
-            if !hold { s.companies[i].set("ig", 1) }
-        }
-    }
-
     @discardableResult
     mutating func hire(personID: Int, companyID: Int, monthlyWage: Double, terms: Hiring.Terms = Hiring.Terms()) -> Hiring.HireResult {
         var r = Hiring.HireResult.refused

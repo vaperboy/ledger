@@ -37,29 +37,3 @@ public struct VentureIncomeTax: Sendable {
         }
     }
 }
-
-public enum VentureTax {
-    public static func settleYear(venture: Venture, yearlyProfit: Double, rule: VentureIncomeTax) -> Result<VentureOutcome, VentureError> {
-        guard venture.status != .closed else { return .failure(.notActive) }
-        var updated = venture
-        let taxable = max(0, yearlyProfit - venture.lossCarriedForward)
-        updated.lossCarriedForward = yearlyProfit < 0 ? venture.lossCarriedForward - yearlyProfit : max(0, venture.lossCarriedForward - yearlyProfit)
-        let due = VentureCents.rounded(rule.taxOnProfit(taxable))
-        guard due > 0 else { return .success(VentureOutcome(venture: updated, effects: [])) }
-        let paid = min(due, venture.cash)
-        let arrears = VentureCents.rounded(due - paid)
-        updated.cash -= paid
-        updated.debts += arrears
-        var effects: [VentureEffect] = []
-        if paid > 0 {
-            effects.append(.money(VentureMove(from: venture.owner, to: nil, amount: paid, category: .incomeTax)))
-        }
-        if let board = venture.board {
-            effects.append(.notice(VentureNotice(recipient: board, venture: venture.id, kind: .taxSettled, amount: paid)))
-            if arrears > 0 {
-                effects.append(.notice(VentureNotice(recipient: board, venture: venture.id, kind: .taxArrears, amount: arrears)))
-            }
-        }
-        return .success(VentureOutcome(venture: updated, effects: effects))
-    }
-}

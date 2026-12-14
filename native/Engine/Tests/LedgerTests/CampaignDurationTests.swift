@@ -56,7 +56,6 @@ final class CampaignDurationTests: XCTestCase {
         if case .refused = e.setCampaign(companyID: id, channel: ch, weeklyBudget: 40_000, weeks: mw - 1) {} else { XCTFail("shorter than the channel minimum") }
         XCTAssertEqual(e.state.company(id)?.value("mkt"), before)
         XCTAssertEqual(e.setCampaign(companyID: id, channel: ch, weeklyBudget: 40_000, weeks: mw), .done)
-        XCTAssertTrue(Marketing.lengthChoices(try XCTUnwrap(e.marketing.channels[ch])).allSatisfy { $0 >= mw })
     }
 
     func testTheLockStillBlocksCuttingEarlyAndCancelRemovesTheDate() throws {
@@ -88,6 +87,5 @@ final class CampaignDurationTests: XCTestCase {
         XCTAssertEqual(e.setCampaign(companyID: id, channel: ch, weeklyBudget: 40_000), .done)
         XCTAssertTrue(try XCTUnwrap(e.state.company(id)).value("mktEnd")[ch].isNull, "a new open-ended campaign drops any old date")
     }
-
 
 }

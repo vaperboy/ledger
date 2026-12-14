@@ -31,31 +31,6 @@ public enum Cosmetics {
 
     public static func badge(_ id: String) -> Badge { badges.first { $0.id == id } ?? badges[0] }
     public static func theme(_ id: String) -> Palette { themes.first { $0.id == id } ?? themes[0] }
-
-    public static func isBadgeUnlocked(_ id: String, earned: [String], pro: Bool) -> Bool {
-        guard let b = badges.first(where: { $0.id == id }) else { return false }
-        if id == defaultBadgeID { return true }
-        return b.premium ? pro : earned.contains(id)
-    }
-
-    public static func isThemeUnlocked(_ id: String, pro: Bool) -> Bool {
-        guard let t = themes.first(where: { $0.id == id }) else { return false }
-        return !t.premium || pro
-    }
-
-    public static func resolvedBadge(_ selected: String?, earned: [String], pro: Bool) -> Badge {
-        guard let s = selected, isBadgeUnlocked(s, earned: earned, pro: pro) else { return badges[0] }
-        return badge(s)
-    }
-
-    public static func resolvedTheme(_ selected: String?, pro: Bool) -> Palette {
-        guard let s = selected, isThemeUnlocked(s, pro: pro) else { return themes[0] }
-        return theme(s)
-    }
-
-    public static func careerBadgesLeft(earned: [String]) -> Int {
-        badges.filter { !$0.premium && $0.id != defaultBadgeID && !earned.contains($0.id) }.count
-    }
 }
 
 public enum HomeProgress {

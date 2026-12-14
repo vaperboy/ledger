@@ -57,10 +57,6 @@ public extension GameEngine {
         recordDay()
     }
 
-    func companyValueChange(companyID: Int, days: Int) -> (amount: Double, share: Double?)? {
-        DayHistory.change(dayHistory.perCompany[companyID] ?? [], days: days)
-    }
-
     func netWorthSeries(days: Int) -> [Double] {
         let h = dayHistory
         var series: [Double]

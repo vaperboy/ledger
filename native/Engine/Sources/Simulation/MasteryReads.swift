@@ -4,14 +4,6 @@ import Countries
 import Finance
 import Businesses
 
-public struct PlayingRow: Identifiable, Equatable, Sendable {
-    public var id: String
-    public var title: String
-    public var value: String
-    public var tone: String
-    public var why: String
-}
-
 public struct ReturnRecap: Equatable, Sendable {
     public var title: String
     public var lines: [String]
@@ -30,51 +22,6 @@ public extension GameEngine {
         let c = delegationCounts(firstWeek: firstWeek, lastWeek: lastWeek)
         guard c.total > 0 else { return "" }
         return "Decisions \(period): \(c.total). Handled by your team: \(c.team). Escalated to you: \(c.you)."
-    }
-
-    func playingPanel() -> [PlayingRow] {
-        let s = state
-        var rows: [PlayingRow] = []
-
-        let c = delegationCounts(firstWeek: max(0, s.week - 12), lastWeek: s.week)
-        let hasTeam = s.companies.contains { $0.status == .open && $0.managerID != nil }
-        if c.total == 0 {
-            rows.append(PlayingRow(id: "delegation", title: "Delegation coverage", value: hasTeam ? "Nothing to hand over yet" : "No team yet", tone: hasTeam ? "ok" : "weak",
-                                   why: "Managers who take routine decisions leave you the few that only you can make."))
-        } else {
-            let share = Double(c.team) / Double(c.total)
-            rows.append(PlayingRow(id: "delegation", title: "Delegation coverage", value: "\(c.team) of \(c.total) decisions by your team", tone: share >= 0.6 ? "good" : share >= 0.25 ? "ok" : "weak",
-                                   why: "Managers who take routine decisions leave you the few that only you can make."))
-        }
-
-        let mgr = s.companies.filter { $0.status == .open && $0.managerID != nil }
-        let qs: [Double] = mgr.compactMap { co in data.catalog[co.type].map { ManagerModel.quality(co, $0, people: s.people) } }
-        if qs.isEmpty {
-            rows.append(PlayingRow(id: "managers", title: "Manager quality", value: "No managers yet", tone: "weak", why: "A good manager decides as you would, so delegating costs little."))
-        } else {
-            let q = qs.reduce(0, +) / Double(qs.count)
-            rows.append(PlayingRow(id: "managers", title: "Manager quality", value: q >= 0.7 ? "Strong" : q >= 0.5 ? "Solid" : "Weak", tone: q >= 0.7 ? "good" : q >= 0.5 ? "ok" : "weak",
-                                   why: "A good manager decides as you would, so delegating costs little."))
-        }
-
-        let brand = BrandValues.group(s).score
-        rows.append(PlayingRow(id: "brand", title: "Brand value", value: brand < 20 ? "Unknown" : brand < 40 ? "Known locally" : brand < 60 ? "Respected" : brand < 80 ? "Trusted" : "A household name",
-                               tone: brand >= 60 ? "good" : brand >= 30 ? "ok" : "weak", why: "A name people trust lifts prices, sale value and franchise fees."))
-
-        let band = Banking.creditBand(s.credit)
-        let bandWord: [String: String] = ["A": "A: lenders compete", "B": "B: good terms", "C": "C: fair terms", "D": "D: dear credit", "E": "E: lenders hesitate"]
-        rows.append(PlayingRow(id: "credit", title: "Credit band", value: bandWord[band] ?? band, tone: band <= "B" ? "good" : band == "C" ? "ok" : "weak",
-                               why: "Pay on time and borrowing gets cheaper; a late payment is remembered."))
-
-        let open = s.companies.filter { $0.status == .open }.flatMap { Satisfaction.openComplaints($0) }
-        if open.isEmpty {
-            rows.append(PlayingRow(id: "complaints", title: "Complaint answers", value: "Nothing waiting", tone: "good", why: "A complaint answered fast usually turns into a customer who stays."))
-        } else {
-            let age = Double(open.reduce(0) { $0 + max(0, s.week - $1["w"].int) }) / Double(open.count)
-            rows.append(PlayingRow(id: "complaints", title: "Complaint answers", value: age <= 1 ? "Answered within days" : age <= 3 ? "Slowing down" : "Piling up", tone: age <= 1 ? "good" : age <= 3 ? "ok" : "weak",
-                                   why: "A complaint answered fast usually turns into a customer who stays."))
-        }
-        return rows
     }
 
     var seedLine: String { "Seed \(state.seed). Start a new game with this number to play the same world." }

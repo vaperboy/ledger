@@ -14,9 +14,4 @@ public extension GameEngine {
         guard let co = state.company(companyID), let m = state.staff(of: co).first(where: { $0.id == personID }) else { return nil }
         return EmployerCosts.staff(m, company: co, state: state, data: data)
     }
-
-    func companyEmployerCost(companyID: Int) -> EmployerCosts.CompanyCost? {
-        state.company(companyID).map { EmployerCosts.company($0, state: state, data: data) }
-    }
-
 }

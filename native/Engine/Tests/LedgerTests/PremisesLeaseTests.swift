@@ -206,37 +206,6 @@ final class PremisesLeaseTests: XCTestCase {
         XCTAssertEqual(Lease(json: lease.json), lease)
     }
 
-    func testMovingIntoAnotherBuildingThePlayerOwnsWorksAndFreesTheRentedOne() throws {
-        var e = try game()
-        let id = try leasedCafe(&e)
-        let rented = try XCTUnwrap(e.state.premises(ofBusiness: id).building)
-        let owned = AssetRef(kind: .building, id: (1 << 50) + 1)
-        e.update { s, _, _ in
-            var detail = (s.holdings.record(rented)?.detail ?? [:])
-            detail[BuildingDetail.squareMetres] = .number(300)
-            detail[BuildingDetail.deposit] = nil
-            try? s.holdings.add(HoldingRecord(ref: owned, owner: s.playerOwner, usedBy: nil, detail: detail))
-        }
-        e.update { s, _, _ in
-            CompanySetup.returnDeposit(&s, companyID: id)
-            XCTAssertTrue(s.moveBusiness(id, toBuilding: owned))
-        }
-        let p = e.state.premises(ofBusiness: id)
-        XCTAssertEqual(p.building, owned)
-        XCTAssertTrue(p.owned)
-        XCTAssertEqual(p.squareMetres, 300)
-        XCTAssertNil(e.state.holdings.record(rented)?.usedBy)
-    }
-
-    func testAnotherBusinessCannotMoveIntoABuildingInUse() throws {
-        var e = try game()
-        let first = try leasedCafe(&e)
-        let second = try leasedCafe(&e)
-        let building = try XCTUnwrap(e.state.premises(ofBusiness: first).building)
-        e.update { s, _, _ in XCTAssertFalse(s.moveBusiness(second, toBuilding: building)) }
-        XCTAssertEqual(e.state.holdings.record(building)?.usedBy, first)
-    }
-
     func testCapacityReadsTheBuildingTheBusinessUses() throws {
         var e = try game()
         let id = try leasedCafe(&e)

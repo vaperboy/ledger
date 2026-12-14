@@ -68,21 +68,6 @@ final class NegotiationTests: XCTestCase {
         XCTAssertGreaterThan(Negotiation.patience(rank: "manager", temperament: flex), Negotiation.patience(rank: "manager", temperament: stub))
     }
 
-    func testUnrealisticCountersOccurAtTheDataRate() {
-        for id in Negotiation.temperamentIDs {
-            let t = Negotiation.temperament(id: id)!
-            let p = Negotiation.Position(opening: 1000, reservation: 900, direction: .higher)
-            var r = DeterministicRandom(seed: 99)
-            var counters = 0, odd = 0
-            for _ in 0..<4000 {
-                var st = Negotiation.State()
-                let reply = respond(850, p, t, state: &st, random: &r)
-                if case .counter = reply.answer { counters += 1; if reply.unrealistic { odd += 1 } }
-            }
-            XCTAssertEqual(Double(odd) / Double(counters), Negotiation.overreachChance(of: t), accuracy: 0.03, id)
-        }
-    }
-
     func testDeterministicFromTheSameSeed() {
         func run() -> [Negotiation.Answer] {
             var r = DeterministicRandom(seed: 77), st = Negotiation.State(), out: [Negotiation.Answer] = []
@@ -181,8 +166,6 @@ final class NegotiationTests: XCTestCase {
         guard let a = e.searchAssistants(companyID: id)?.first else { return XCTFail("assistants") }
         if case .countered = e.hireAssistant(personID: a.id, companyID: id, monthlyWage: a.askingMonthlyWage * 0.8) {} else { XCTFail("assistant counter") }
         XCTAssertEqual(e.rentOffice(tier: "small"), .ok)
-        guard let o = e.searchOffice(role: "pa", mode: .agency)?.first else { return XCTFail("office") }
-        if case .countered = e.hireOffice(role: "pa", personID: o.id, monthlyWage: o.askingMonthlyWage * 0.8) {} else { XCTFail("office counter") }
         let an = e.dataAnalystCandidates()
         if let c = an.first, case .countered = e.hireDataAnalyst(personID: c.id, monthlyWage: c.askingMonthlyWage * 0.8) {} else { XCTFail("analyst counter") }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

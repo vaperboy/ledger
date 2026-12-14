@@ -45,16 +45,6 @@ final class RealRulesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testFranchiseeRowsAreApplicationAgreementAndFinancing() throws {
-        let (e, _) = try game()
-        let w = World(state: e.state, data: e.data)
-        let brand = try XCTUnwrap(["cafe", "gym", "barber", "bakery"].lazy.compactMap { FranchiseBrands.brands($0, country: "UK", w).first { $0.openness == "open" } }.first)
-        let rows = e.franchiseeRequirements(brand, country: "UK")
-        XCTAssertEqual(rows.map { $0.key }, ["review", "agreement", "financing"])
-        XCTAssertEqual(rows[0].status, .missing)
-        XCTAssertTrue(FranchiseBrands.status(brand, e.state, w).ok, "no reputation or experience gate")
-    }
-
     private func setWarranty(_ e: inout GameEngine, _ id: Int, until: Int) {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }

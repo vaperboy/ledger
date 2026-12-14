@@ -57,7 +57,6 @@ final class StaffPerkCatalogueTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         let cur = World(state: e.state, data: e.data).currency(co)
         XCTAssertEqual(StaffPerks.headcount(e.state, co), 4)
-        XCTAssertEqual(StaffPerks.keyPeople(e.state, co), 2)
         let carCost = CompanyCarPerk.monthlyCost(e.state, co, data: e.data)
         XCTAssertEqual(e.companyCarRecipients(companyID: id).compactMap { $0.carName }.count, 2)
         XCTAssertGreaterThan(carCost, 0)
@@ -68,7 +67,6 @@ final class StaffPerkCatalogueTests: XCTestCase {
         let monthly = Self.golden.filter { $0.0 != "car" }.reduce(0.0) { $0 + cur.scaledPrice($1.2) * ($1.5 ? 2 : 4) }
         XCTAssertEqual(e.staffPerksMonthlyTotal(companyID: id), monthly + carCost, accuracy: 1e-6)
         let all = Self.golden.reduce(1.0) { $0 * $1.3 }
-        XCTAssertEqual(e.staffPerksFewerLeavePercent(companyID: id), (1 - all) * 100, accuracy: 1e-9)
         let lead = e.state.staff(of: co)[1], waiter = e.state.staff(of: co)[0]
         XCTAssertEqual(StaffPerks.quitFactor(co, lead), all, accuracy: 1e-12)
         XCTAssertEqual(StaffPerks.quitFactor(co, waiter), all / 0.82, accuracy: 1e-12, "the car is for the keys only")
@@ -102,14 +100,12 @@ final class StaffPerkCatalogueTests: XCTestCase {
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "lunch", group: "crew"), true)
         let co = try XCTUnwrap(e.state.company(id))
         let cur = World(state: e.state, data: e.data).currency(co)
-        XCTAssertEqual(e.staffPerkPeople(companyID: id, group: "crew"), 2)
         XCTAssertEqual(e.staffPerkMonthlyCost(companyID: id, perk: "lunch"), cur.scaledPrice(1500) * 2, accuracy: 1e-6)
         XCTAssertEqual(StaffPerks.quitFactor(co, e.state.staff(of: co)[0]), 0.94, accuracy: 1e-12)
         XCTAssertEqual(StaffPerks.quitFactor(co, e.state.staff(of: co)[1]), 1, accuracy: 1e-12, "the lead is not covered")
         XCTAssertEqual(StaffPerks.pull(co, role: "waiter"), 0.25, accuracy: 1e-12)
         XCTAssertEqual(StaffPerks.pull(co, role: "lead"), 0, accuracy: 1e-12)
         XCTAssertTrue(StaffPerks.isOn(co, "lunch"))
-        XCTAssertFalse(StaffPerks.isOnForAll(co, "lunch"))
         e.update { s, d, _ in StaffPerks.weekly(&s, data: d) }
         let after = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(e.state.staff(of: after)[0].tiredness, 20 - 0.5, accuracy: 1e-9)

@@ -69,7 +69,6 @@ public extension GameEngine {
         update { s, d, c in r = FootballModel.propose(&s, clubID: clubID, multiple: multiple, currency: c.currency(code, s)) }
         return r
     }
-    func clubPurchasePlan(clubID: String, price: Double) -> FootballModel.PurchasePlan? { FootballModel.purchasePlan(state, clubID: clubID, price: price) }
     mutating func buyClub(clubID: String, price: Double, allowRetired: Bool = false) -> FootballModel.BuyResult {
         var r = FootballModel.BuyResult.notAvailable
         guard allowRetired || !SpecialFamilies.retiredTrades.contains("club") else { return r }

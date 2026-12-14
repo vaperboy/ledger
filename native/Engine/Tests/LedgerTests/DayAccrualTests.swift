@@ -58,16 +58,13 @@ final class DayAccrualTests: XCTestCase {
         for (a, b) in zip(kept, shown.suffix(DayAccrual.daysKept)) { XCTAssertEqual(a, b, accuracy: 1) }
     }
 
-    func testEachCompanyKeepsTodayAndYesterdaysResult() throws {
+    func testEachCompanyKeepsTodaysResult() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "cafe", companyName: "C", tutorial: false)
         let id = try XCTUnwrap(e.state.companies.first?.id)
-        var before = 0.0
         for _ in 0..<10 {
             e.nextDay()
             let co = try XCTUnwrap(e.state.company(id))
             XCTAssertEqual(DayAccrual.profitToday(co), e.dayResult?.profit ?? 0, accuracy: 0.5)
-            XCTAssertEqual(DayAccrual.profitYesterday(co), before, accuracy: 0.5)
-            before = DayAccrual.profitToday(co)
         }
     }
 }

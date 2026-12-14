@@ -131,19 +131,6 @@ final class IntegrationBalanceTests: XCTestCase {
         _ = id
     }
 
-    func testMajorContractOfferIsReallyThere() throws {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
-        e.update { s, _, _ in
-            var co = Company(raw: [:]); co.set("rv26", .array([.number(1000), .number(1000)])); co.set("id", 9); co.set("name", "Test Co")
-            MarketEvents.noteContractOffer(&s, company: co, customer: "Acme", worth: 3000)
-            s.week += 1
-            MarketEvents.noteContractOffer(&s, company: co, customer: "Beta", worth: 3000, outcome: "Sam signed it.")
-        }
-        let ev = e.marketEvents(limit: 5)
-        XCTAssertEqual(ev.first?.consequence, "Sam signed it.")
-        XCTAssertTrue(ev.last?.consequence.contains("inbox") ?? false)
-    }
-
     func testBrandValueGrowsWithEachPartAndIsUsedInPrices() throws {
         var (e, id) = try engine()
         let base = e.brandValue(companyID: id)
@@ -170,8 +157,6 @@ final class IntegrationBalanceTests: XCTestCase {
         XCTAssertEqual(BrandValues.salePremium(0), 1)
         XCTAssertLessThanOrEqual(BrandValues.salePremium(100), 1.1 + 1e-12)
         XCTAssertGreaterThan(BrandValues.feeFactor(100), 1)
-        XCTAssertGreaterThan(BrandValues.openingAwareness(flagshipAwareness: 80, score: 70), BrandValues.openingAwareness(flagshipAwareness: 20, score: 10))
-        XCTAssertGreaterThanOrEqual(BrandValues.openingAwareness(flagshipAwareness: 0, score: 0), 10)
     }
 
 

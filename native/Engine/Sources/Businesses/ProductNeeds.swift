@@ -46,10 +46,6 @@ public enum ProductNeeds {
         return Need(equipment: eq, roles: roles)
     }
 
-    public static func tradeRules(_ trade: String) -> [(words: [String], need: Need)] {
-        (table.rules[trade] ?? []).map { ($0.words, Need(equipment: $0.equipment, roles: $0.roles)) }
-    }
-
     public static var perStaff: Int { table.perStaff }
 
     static func staffCount(_ s: GameState, _ co: Company) -> Int { s.staff(of: co).count }

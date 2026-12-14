@@ -97,7 +97,7 @@ final class ItemModelsTests: XCTestCase {
         XCTAssertEqual(old.amount, new.amount, accuracy: 1e-6)
     }
 
-    func testStockHistoryAndPlans() throws {
+    func testStockHistory() throws {
         var (e, id) = try engine()
         let itemID = e.salesItems(companyID: id)[0].id
         e.update { s, d, _ in
@@ -105,10 +105,9 @@ final class ItemModelsTests: XCTestCase {
             ItemModels.receive(&s, companyID: id, itemID: itemID, units: 5)
             XCTAssertEqual(ItemModels.take(&s, companyID: id, itemID: itemID, units: 9), 5)
             ItemModels.receive(&s, companyID: id, itemID: itemID, units: 3)
-            ItemModels.addPlan(&s, companyID: id, itemID: itemID, kind: "reserve", text: "Held for a customer")
         }
         var r = ItemModels.record(e.state.company(id)!, itemID: itemID)!
-        XCTAssertEqual(r.stock, 3); XCTAssertEqual(r.plans.count, 1); XCTAssertNotNil(r.since)
+        XCTAssertEqual(r.stock, 3); XCTAssertNotNil(r.since)
         for _ in 0..<3 { e.week() }
         r = ItemModels.record(e.state.company(id)!, itemID: itemID)!
         XCTAssertEqual(r.history.count, 3)

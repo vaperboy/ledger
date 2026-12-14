@@ -240,7 +240,6 @@ final class GroupReviewTests: XCTestCase {
         XCTAssertNotNil(r.profitBefore)
         XCTAssertEqual(r.quarters.count, 4)
         XCTAssertNotNil(r.yearGrade)
-        XCTAssertEqual(r.yearGrade, e.reviewYearGrade(2028))
         XCTAssertEqual(r.profitBefore!, list[1].profit, accuracy: 0.001, "last year's profit is last year's report")
         assertLetterHonest(r)
         assertLetterHonest(list[1])

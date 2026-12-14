@@ -25,15 +25,6 @@ public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var packName: String
 }
 
-public struct SupplierPromisedRow: Equatable, Sendable, Identifiable {
-    public var id: String { good.rawValue }
-    public var good: GoodID
-    public var name: String
-    public var capacity: Int
-    public var promised: Int
-    public var customers: Int
-}
-
 public enum SupplierPack {
     public static func units(_ unit: GoodUnit) -> Int {
         switch unit {
@@ -112,11 +103,6 @@ public extension GameEngine {
         }
     }
 
-    func supplierStepDone(companyID: Int) -> Bool {
-        let rows = supplierGoods(companyID: companyID)
-        return !rows.isEmpty && rows.allSatisfy(\.isCovered)
-    }
-
     func supplierOffers(companyID: Int, good: GoodID) -> [SupplierOffer] {
         guard let co = state.company(companyID) else { return [] }
         let catalog = MarketCatalog(state: state, data: data)
@@ -131,14 +117,6 @@ public extension GameEngine {
             ($0.sellerKind == .government ? 1 : 0, $0.sellerID == MarketFiller.owner.computerID ? 1 : 0, $0.listedPrice, $0.sellerID)
                 < ($1.sellerKind == .government ? 1 : 0, $1.sellerID == MarketFiller.owner.computerID ? 1 : 0, $1.listedPrice, $1.sellerID)
         }
-    }
-
-    func supplierPromised(good: GoodID) -> SupplierPromisedRow? {
-        let held = Int(state.stockHeld(of: good).rounded(.down))
-        let own = SupplierBook.contracts(state).filter { $0.isOwn && $0.good == good }
-        guard held > 0 || !own.isEmpty else { return nil }
-        let catalog = MarketCatalog(state: state, data: data)
-        return SupplierPromisedRow(good: good, name: catalog.production.good(good)?.name ?? good.rawValue, capacity: held, promised: own.reduce(0) { $0 + $1.unitsPerWeek }, customers: own.count)
     }
 
     @discardableResult

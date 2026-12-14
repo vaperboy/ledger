@@ -119,14 +119,13 @@ final class ProductionRunTests: XCTestCase {
 
     func testWagesSplitAcrossAssignedWorkers() {
         var l = line("bake-bread", machines: 1, workers: 0, kind: .oven)
-        l = l.assigning(ProductionWorker(id: 1, hourlyWage: 10)).assigning(ProductionWorker(id: 2, hourlyWage: 20)).assigning(ProductionWorker(id: 3, hourlyWage: 30)).assigning(ProductionWorker(id: 3, hourlyWage: 99))
+        l.workers = [ProductionWorker(id: 1, hourlyWage: 10), ProductionWorker(id: 2, hourlyWage: 20), ProductionWorker(id: 3, hourlyWage: 30)]
         XCTAssertEqual(l.workers.count, 3)
         let result = ProductionRun.week(line: l, warehouse: stocked([("flour", 1000, 0.5)]), week: 0, catalogue: catalogue)
         XCTAssertEqual(result.batches, 1)
         XCTAssertEqual(result.effects.wagesOwed.map(\.workerID), [1, 2, 3])
         let expectedWages: Double = 80 + 160 + 240
         XCTAssertEqual(result.effects.totalWages, expectedWages, accuracy: 0.001)
-        XCTAssertEqual(l.releasing(workerID: 2).workers.count, 2)
     }
 
     func testFullChainMarginsAreProfitable() {

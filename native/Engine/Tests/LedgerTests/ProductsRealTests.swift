@@ -92,9 +92,9 @@ final class ProductsRealTests: XCTestCase {
     func testEveryRuleNamesRealEquipmentAndRoles() throws {
         let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         for (id, bd) in e.data.catalog.trades {
-            for rule in ProductNeeds.tradeRules(id) {
-                for q in rule.need.equipment { XCTAssertTrue(bd.allEquipment.contains { $0.id == q }, "\(id): equipment \(q)") }
-                for r in rule.need.roles { XCTAssertTrue(bd.standardStaff.contains { $0.role == r }, "\(id): role \(r)") }
+            for rule in ProductNeeds.table.rules[id] ?? [] {
+                for q in rule.equipment { XCTAssertTrue(bd.allEquipment.contains { $0.id == q }, "\(id): equipment \(q)") }
+                for r in rule.roles { XCTAssertTrue(bd.standardStaff.contains { $0.role == r }, "\(id): role \(r)") }
             }
         }
     }

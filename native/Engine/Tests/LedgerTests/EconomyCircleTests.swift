@@ -219,8 +219,6 @@ final class EconomyCircleTests: XCTestCase {
         let offer = ExternalSupply.offer(e.state, co, bd, w)
         XCTAssertEqual(offer?.good, good("legal"))
         XCTAssertLessThanOrEqual(offer?.unitsPerWeek ?? 0, max(0, co.lastWeek.capacity - co.lastWeek.units))
-        XCTAssertEqual(ExternalSupply.sellerTrades(of: good("power")), ["power"])
-        XCTAssertEqual(ExternalSupply.sellerTrades(of: good("fuel")), ["oilgas"])
         XCTAssertEqual(ExternalSupply.good(of: "salmon"), good("salmon"))
     }
 

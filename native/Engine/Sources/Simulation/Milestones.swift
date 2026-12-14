@@ -49,12 +49,4 @@ public extension GameEngine {
     internal mutating func checkMilestones(weekClosed: Bool) {
         update { s, d, ctx in Milestones.check(&s, data: d, currency: ctx.homeCurrency(s), weekClosed: weekClosed) }
     }
-
-    mutating func markCelebrationShown(_ id: String) {
-        guard let n = Int(id) else { return }
-        update { s, _, _ in
-            let rest = (s.rest["cele"]?.array ?? []).filter { $0["id"].int != n }
-            s.rest["cele"] = rest.isEmpty ? nil : .array(rest)
-        }
-    }
 }

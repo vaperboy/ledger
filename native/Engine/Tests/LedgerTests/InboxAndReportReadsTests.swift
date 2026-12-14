@@ -35,12 +35,10 @@ final class InboxAndReportReadsTests: XCTestCase {
                               action: "ctv", data: .object(["k": "offer", "u": 1, "who": "Y", "when": 3]), expiresWeek: s.week + 2)
         }
         let m = e.state.inbox.first { $0.id == id }!
-        XCTAssertEqual(e.expiryOutcome(m), "If you leave it, the offer lapses and nothing changes.")
         XCTAssertNil(e.answeredOutcome(m))
         XCTAssertTrue(e.answer(messageID: id, option: 1))
         let done = e.state.inbox.first { $0.id == id }!
         XCTAssertEqual(e.answeredOutcome(done), "You chose: Decline")
-        XCTAssertNil(e.expiryOutcome(done))
     }
 
     func testYachtDinnerQuoteMatchesWhatIsCharged() throws {

@@ -112,15 +112,6 @@ final class KnobPreviewTests: XCTestCase {
         }
     }
 
-    func testALicenceOptionIsPreviewedAsIfApprovedAndSaysSo() throws {
-        var e = try ScenarioTests.engine()
-        let id = open(&e, "cafe")
-        let k = try XCTUnwrap(e.data.catalog["cafe"]?.knobs.first { $0.id == "alc" })
-        let pv = try XCTUnwrap(e.knobTogglePreview(companyID: id, knob: k.id, option: 0, on: true))
-        XCTAssertFalse(pv.waitingForLicence.isEmpty)
-        XCTAssertTrue(pv.notes.contains { $0.contains("licence") })
-    }
-
     func testTradesWithoutAnOrdinaryWeeklySalesModelGetNoPreview() throws {
         var e = try ScenarioTests.engine()
         let trade = try XCTUnwrap(e.data.catalog.trades.values.first { RentalFinance.handles($0) && !$0.knobs.isEmpty })

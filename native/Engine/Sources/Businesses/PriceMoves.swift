@@ -142,32 +142,11 @@ public enum PriceMoves {
         return Forecast(customersAtFirst: u0 > 0 ? D1 / D0 - 1 : 0, customersLater: u0 > 0 ? D2 / D0 - 1 : 0, marginNow: m0, marginAfter: m1, full: D0 > cap * 1.02)
     }
 
-    static func gutWord(_ c: Double) -> String {
-        c < -0.25 ? "Many fewer" : c < -0.08 ? "Fewer" : c < -0.02 ? "A few fewer" : c <= 0.02 ? "Same" : c < 0.08 ? "A few more" : c < 0.25 ? "More" : "Many more"
-    }
-
     static func guess(_ v: Double, key: String, analyst k: MarketMap.Knowledge, unit: Double, sign: Bool, seed: Int, week: Int) -> String {
         var h = HashedRandom("\(seed):g16:\(key):\(k.id):\(week / 4)")
         let a = h.next(), b = h.next()
         let off = (a - 0.5) * 2 * (1 - k.skill) * unit * 2.2 * (b < k.skill ? 0.4 : 1), w = unit * (0.35 + (1 - k.skill) * 2)
         func f(_ x: Double) -> String { (sign && x > 0 ? "+" : x < 0 ? "−" : "") + "\(Int(saturating: jsRound(abs(x) * 100)))%" }
         return f(v + off - w / 2) + " to " + f(v + off + w / 2)
-    }
-
-    public struct ForecastText: Equatable { public var customers: String, margin: String, byAnalyst: Bool }
-
-    public static func forecastText(_ f: Forecast, _ s: GameState, key: String, campaign: Bool = false) -> ForecastText {
-        let cv = campaign ? f.customersAtFirst : f.customersLater
-        if let an = MarketMap.dataAnalyst(s) {
-            return ForecastText(customers: guess(cv, key: key + "c", analyst: an, unit: 0.08, sign: true, seed: s.seed, week: s.week),
-                                margin: f.marginAfter.map { guess($0, key: key + "m", analyst: an, unit: 0.06, sign: false, seed: s.seed, week: s.week) } ?? "?", byAnalyst: true)
-        }
-        var m = "?"
-        if let m1 = f.marginAfter, let m0 = f.marginNow {
-            var h = HashedRandom("\(s.seed):gm16:\(key):\(s.week / 4)")
-            let dm = m1 - m0 + (h.next() - 0.5) * 0.12
-            m = abs(dm) < 0.02 ? "Hard to say" : dm > 0 ? "Better?" : "Worse?"
-        }
-        return ForecastText(customers: gutWord(cv), margin: m, byAnalyst: false)
     }
 }

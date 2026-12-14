@@ -58,13 +58,9 @@ final class UnlockGatesTests: XCTestCase {
         XCTAssertEqual(f.demandMultiplier(week: 52), 1.0)
     }
 
-    func testFirstYearDemandIsHigherEarlyOnAndTheAuthorityWaitsForAYear() throws {
+    func testFirstYearDemandIsHigherEarlyOn() throws {
         var e = try ScenarioTests.engine(ladder: true)
         let id = ScenarioTests.start(&e, "cafe")
-        let f = e.data.balance.firstYear
-        XCTAssertFalse(f.competitionAuthorityActive(e.state))
-        e.update { s, _, _ in s.week = 52 }
-        XCTAssertTrue(f.competitionAuthorityActive(e.state))
         e.update { s, _, _ in s.week = 0 }
         let w = World(state: e.state, data: e.data)
         let co = try XCTUnwrap(e.state.company(id))

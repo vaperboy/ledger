@@ -344,24 +344,6 @@ public enum FootballModel {
 
     public enum BuyResult: Equatable { case ok(Int), notEnoughCash, notAvailable }
 
-    public struct PurchasePlan: Equatable, Sendable {
-        public var price: Double
-        public var clubCash: Double
-        public var debt: Double
-        public var monthlyDebtPayment: Double
-        public var liquidBefore: Double
-        public var liquidAfter: Double
-        public var affordable: Bool { liquidAfter >= 0 }
-    }
-    public static func purchasePlan(_ s: GameState, clubID: String, price: Double) -> PurchasePlan? {
-        guard let club = findClub(s, id: clubID) else { return nil }
-        let debt = clubDebt(club, seed: s.seed)
-        let rate = s.economy.policyRate + Banking.creditMargin(s.credit) + 0.015
-        let pay = debt > 0 ? Loans.annuity(principal: debt, yearlyRate: rate, months: 240) : 0
-        let liquid = Payments.liquid(s)
-        return PurchasePlan(price: price, clubCash: jsRound(club["val"].double * 0.03), debt: debt, monthlyDebtPayment: pay, liquidBefore: liquid, liquidAfter: liquid - price)
-    }
-
     static func lowestPrice(_ club: JSONValue, seed: Int) -> Double {
         let val = club["val"].double
         return max(round100k(val * min(1.0, 1.1 - club["rel"].double / 400) - clubDebt(club, seed: seed)), round100k(val * 0.1))

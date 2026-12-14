@@ -69,10 +69,6 @@ final class ProductArtTests: XCTestCase {
         let base = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         for tid in base.data.catalog.trades.keys.sorted() {
             let bd = try XCTUnwrap(base.data.catalog[tid])
-            for noun in ProductArt.defaultNouns(tradeID: tid, family: bd.family) {
-                checked += 1
-                if picture(ProductArt.keys(tradeID: tid, name: noun, brand: ""), m) == nil { missing.insert(tid + ": " + noun) }
-            }
             var e = base
             e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: tid, cityID: e.state.player.cityID, allowRetired: true), let co = e.state.company(id) else { continue }

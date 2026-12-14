@@ -146,12 +146,6 @@ final class TradeAssociationTests: XCTestCase {
         XCTAssertEqual(PlayerNewsRules.sentence(ev(.acquisition, other: "Dahl Print"), namesVisible: true), "Sofie Lund's Lund Bakery acquired Dahl Print.")
         XCTAssertNil(PlayerNewsRules.sentence(ev(.acquisition), namesVisible: true))
         XCTAssertEqual(PlayerNewsRules.sentence(ev(.newAssociation, club: "NO Bakery Association"), namesVisible: false), "Sofie Lund joined NO Bakery Association.")
-        for n in [3, 12, 5000] {
-            for k in [PlayerEventKind.supplierMilestone] {
-                XCTAssertEqual(PlayerNewsRules.numbersIn(PlayerNewsRules.sentence(ev(k, count: n), namesVisible: false) ?? ""), [n])
-            }
-        }
-        XCTAssertEqual(PlayerNewsRules.numbersIn(PlayerNewsRules.sentence(ev(.branchMilestone, count: 42), namesVisible: false) ?? ""), [42])
         XCTAssertTrue(PlayerNewsRules.sentence(ev(.branchMilestone, count: 42), namesVisible: false)?.contains("42nd") == true)
         XCTAssertEqual(PlayerNewsRules.ordinal(21), "21st")
         XCTAssertEqual(PlayerNewsRules.ordinal(112), "112th")
@@ -182,9 +176,6 @@ final class TradeAssociationTests: XCTestCase {
 
     func testPrivacyAndFilters() {
         let open = ev(.wentViral, audience: .everyone), friendsOnly = ev(.wentViral, audience: .friends)
-        XCTAssertTrue(PlayerNewsRules.canSee(open, viewerIsFriend: false))
-        XCTAssertFalse(PlayerNewsRules.canSee(friendsOnly, viewerIsFriend: false))
-        XCTAssertTrue(PlayerNewsRules.canSee(friendsOnly, viewerIsFriend: true))
         XCTAssertTrue(PlayerNewsRules.matches(open, filter: .everyone, viewerIsFriend: false, viewerTrades: [], viewerCountry: "UK"))
         XCTAssertFalse(PlayerNewsRules.matches(open, filter: .friends, viewerIsFriend: false, viewerTrades: [], viewerCountry: "UK"))
         XCTAssertTrue(PlayerNewsRules.matches(open, filter: .myTrade, viewerIsFriend: false, viewerTrades: ["bakery"], viewerCountry: "UK"))

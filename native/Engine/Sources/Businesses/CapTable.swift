@@ -204,20 +204,6 @@ public enum CapTable {
         public var holdersAfter: [Line]
     }
 
-    public static func issueTerms(_ co: Company, preMoney: Double, amount: Double, buyer: String, conditions: [String] = []) -> DealTerms {
-        let t = table(co)
-        let price = pricePerShare(valuation: preMoney, total: t.total)
-        let n = price > 0 ? Int(saturating: (amount / price).rounded()) : 0
-        let after = t.total + n
-        let buyerPct = after > 0 ? Double(n) / Double(after) * 100 : 0
-        var hs = t.holders.map { l -> Line in var x = l; x.pct = Double(l.shares) / Double(after) * 100; return x }
-        hs.append(Line(name: buyer, shares: n, pct: buyerPct, paid: amount))
-        return DealTerms(kind: .newIssue, buyer: buyer, valuationBefore: preMoney, valuationAfter: preMoney + amount, pricePerShare: price,
-                         sharesInIssueBefore: t.total, sharesInIssueAfter: after, sharesIssued: n, sharesSold: 0,
-                         yourSharesBefore: t.you, yourSharesAfter: t.you, yourPctBefore: t.youPct, yourPctAfter: Double(t.you) / Double(max(1, after)) * 100,
-                         buyerPctAfter: buyerPct, dilutionPercent: buyerPct, amount: amount, companyProceeds: amount, personalProceeds: 0, conditions: conditions, holdersAfter: hs)
-    }
-
     public static func exitTerms(_ co: Company, price: Double, buyer: String) -> DealTerms {
         let t = table(co)
         let mine = price * t.youPct / 100

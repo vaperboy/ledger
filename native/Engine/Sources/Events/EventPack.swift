@@ -85,19 +85,6 @@ public enum EventPack {
 
     static let weatherShare: [String: Double] = ["heat": 0.06, "cold": 0.07, "snow": 0.05, "rain": 0.25, "storm": 0.04, "sun": 0.25]
 
-    public static func expectedPerYear(trade bd: Trade, country cc: String) -> Double {
-        var total = 0.0
-        for e in events where appliesTo(e, trade: bd, country: cc) {
-            var p = e.weight
-            if !e.weather.isEmpty { p *= e.weather.reduce(0) { $0 + (weatherShare[$1] ?? 0) } }
-            var weeks = 52.0
-            if !e.months.isEmpty { weeks = 52.0 * Double(e.months.count) / 12.0 }
-            if e.needsInvoices || e.needsLoan { p *= 0.5 }
-            total += min(p * weeks, 52.0 / Double(e.cooldown))
-        }
-        return total
-    }
-
     static func amount(_ v: JSONValue, _ vars: [String: Double]) -> Double {
         if case .object(let o) = v, let e = o["expr"] { return Formula(e.string).evaluate(vars) }
         return v.double
@@ -115,24 +102,6 @@ public enum EventPack {
             out += worst ? max(ok, bad) : chance * ok + (1 - chance) * bad
         }
         return out
-    }
-
-    public static func expectedOutflowWeeksPerYear(trade bd: Trade, country cc: String) -> Double {
-        let vars: [String: Double] = typicalSituation.merging(["wk": 1, "pay": 0.5, "eqv": 20, "k": 1]) { (_: Double, b: Double) -> Double in b }
-        var total = 0.0
-        for e in events where appliesTo(e, trade: bd, country: cc) && e.tone != "good" {
-            var p = e.weight
-            if !e.weather.isEmpty { p *= e.weather.reduce(0) { $0 + (weatherShare[$1] ?? 0) } }
-            var weeks = 52.0
-            if !e.months.isEmpty { weeks = 52.0 * Double(e.months.count) / 12.0 }
-            if e.needsInvoices || e.needsLoan { p *= 0.5 }
-            let n = min(p * weeks, 52.0 / Double(e.cooldown))
-            let cost = e.hasOptions
-                ? e.event.options.reduce(0.0) { $0 + outflow($1.effects, vars, worst: false) } / Double(e.event.options.count)
-                : outflow(e.event.automaticEffects, vars, worst: false)
-            total += n * cost
-        }
-        return total
     }
 
     public static let typicalSituation: [String: Double] = ["co.eqc": 0.8, "co.q": 55, "co.mgrQ": 0.5, "co.payGap": 0, "co.books": 0.5, "co.rep": 50,

@@ -90,11 +90,6 @@ final class CapTableTests: XCTestCase {
         let co = e.state.company(id)!
         XCTAssertEqual(total(co), 100, accuracy: 1e-6)
         XCTAssertEqual(co.value("holders").array.count, 4)
-        let terms = CapTable.issueTerms(co, preMoney: 8_000_000, amount: 2_000_000, buyer: "New")
-        XCTAssertEqual(terms.buyerPctAfter, 20, accuracy: 0.01)
-        XCTAssertEqual(terms.companyProceeds, 2_000_000)
-        XCTAssertEqual(terms.personalProceeds, 0)
-        XCTAssertEqual(terms.pricePerShare * Double(terms.sharesInIssueBefore), 8_000_000, accuracy: 1)
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(CapTable.table(back.company(id)!), CapTable.table(co))

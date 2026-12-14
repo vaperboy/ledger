@@ -83,7 +83,6 @@ public enum Negotiation {
     public static var insultLine: Double { tables.insult }
     public static var memoryWeeks: Int { tables.memoryWeeks }
     public static func temperament(id: String) -> Temperament? { tables.temperaments[id] }
-    public static func overreachChance(of t: Temperament) -> Double { t.overreach }
 
     public static func level(of rank: String) -> Int { tables.ranks[rank] ?? 0 }
 

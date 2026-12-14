@@ -73,16 +73,11 @@ public enum StaffPerks {
         if case .object(let o) = f { return o[group]?.double ?? 0 != 0 }
         return f.double != 0
     }
-    public static func isOnForAll(_ co: Company, _ id: String) -> Bool {
-        guard let p = perk(id) else { return false }
-        return p.groups.allSatisfy { covers(co, p, group: $0) }
-    }
     public static func covers(_ co: Company, _ p: Perk, member m: StaffMember) -> Bool { covers(co, p, group: group(ofRole: m.role)) }
     public static func coversManager(_ co: Company, _ p: Perk) -> Bool { co.managerID != nil && covers(co, p, group: group(ofRole: "", isManager: true)) }
 
     public static func perks(for m: StaffMember, in co: Company) -> [Perk] { all.filter { covers(co, $0, member: m) } }
 
-    public static func keyPeople(_ state: GameState, _ co: Company) -> Int { (co.managerID != nil ? 1 : 0) + state.staff(of: co).filter { $0.role == "lead" }.count }
     public static func headcount(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).count + (co.managerID != nil ? 1 : 0) }
     public static func people(_ state: GameState, _ co: Company, group: String) -> Int {
         state.staff(of: co).filter { self.group(ofRole: $0.role) == group }.count + (coversManagerGroup(group) && co.managerID != nil ? 1 : 0)
@@ -125,7 +120,6 @@ public enum StaffPerks {
         for p in perks(for: m, in: co) { f *= p.quitFactor }
         return f
     }
-    public static func fewerLeavePercent(_ co: Company) -> Double { (1 - onPerks(co).reduce(1) { $0 * $1.quitFactor }) * 100 }
 
     @discardableResult
     public static func set(_ s: inout GameState, companyID: Int, perk id: String, on: Bool, group g: String? = nil) -> Bool {

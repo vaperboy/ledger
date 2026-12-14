@@ -30,10 +30,6 @@ public extension GameEngine {
         state.staff(ofBusiness: companyID).first { $0.id == personID }.map { ContractHistory.entries($0) } ?? []
     }
 
-    func performanceFeedback(companyID: Int, personID: Int) -> WorkLog.Feedback? {
-        state.staff(ofBusiness: companyID).first { $0.id == personID }.map { WorkLog.feedback($0, week: state.week) }
-    }
-
     func promises(companyID: Int) -> [PromiseRow] {
         StaffPromises.promises(state, companyID: companyID).map { p in
             PromiseRow(id: p.id, personID: p.personID, employee: state.people[p.personID]?.name ?? "Former employee", kind: p.kind, kindTitle: p.kind.title, promise: p.text,

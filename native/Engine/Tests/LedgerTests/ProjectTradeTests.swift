@@ -145,8 +145,7 @@ final class ProjectTradeTests: XCTestCase {
                 }
             }
             let paysItsWay = (e.state.company(id)?.activityHistory.suffix(6).map { $0.profit }.reduce(0, +) ?? 0) > 0
-            let covered = Valuation.canCoverDebts(e.state, trades: e.data.catalog)
-            XCTAssertTrue(e.state.company(id)?.status == .bust || e.state.company(id)?.status == .sold || paysItsWay || covered, "\(t): status \(e.state.company(id)?.status.rawValue ?? "-"), started \(started), cash \(Int(e.state.cash ?? 0)), last profits \(e.state.company(id)?.activityHistory.suffix(6).map { Int($0.profit) } ?? [])")
+            XCTAssertTrue(e.state.company(id)?.status == .bust || e.state.company(id)?.status == .sold || paysItsWay, "\(t): status \(e.state.company(id)?.status.rawValue ?? "-"), started \(started), cash \(Int(e.state.cash ?? 0)), last profits \(e.state.company(id)?.activityHistory.suffix(6).map { Int($0.profit) } ?? [])")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t): \(Ledger.gaps(e.state))")
         }
     }

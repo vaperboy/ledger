@@ -48,14 +48,11 @@ final class MilestonesTests: XCTestCase {
         XCTAssertEqual(back.pendingCelebrations, e.pendingCelebrations)
     }
 
-    func testDeterminismAndMarkShown() throws {
+    func testDeterminism() throws {
         var a = try game(9), b = try game(9)
         for _ in 0..<2 { give(&a, 300_000); give(&b, 300_000); week(&a); week(&b) }
         XCTAssertEqual(a.milestoneProgress, b.milestoneProgress)
         XCTAssertEqual(a.pendingCelebrations, b.pendingCelebrations)
         XCTAssertEqual(a.state, b.state)
-        let first = try XCTUnwrap(a.pendingCelebrations.first)
-        a.markCelebrationShown(String(first.id))
-        XCTAssertFalse(a.pendingCelebrations.contains { $0.id == first.id })
     }
 }

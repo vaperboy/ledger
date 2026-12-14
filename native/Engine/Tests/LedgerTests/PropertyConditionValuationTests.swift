@@ -49,9 +49,7 @@ final class PropertyConditionValuationTests: XCTestCase {
 
     func testConditionFactorsRiseWithCondition() {
         XCTAssertLessThan(BuildingCondition.rentFactor(20, tuning: tuning), BuildingCondition.rentFactor(90, tuning: tuning))
-        XCTAssertLessThan(BuildingCondition.guestFactor(20, tuning: tuning), BuildingCondition.guestFactor(90, tuning: tuning))
         XCTAssertLessThan(BuildingCondition.valueFactor(20, tuning: tuning), BuildingCondition.valueFactor(90, tuning: tuning))
-        XCTAssertEqual(BuildingCondition.guestFactor(100, tuning: tuning), 1, accuracy: 1e-9)
     }
 
     func testValueFallsWithConditionAndRisesWithLuxuryAndDistrict() {

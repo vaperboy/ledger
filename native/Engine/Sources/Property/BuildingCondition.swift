@@ -22,10 +22,6 @@ public enum BuildingCondition {
         tuning.condition.rentBase + tuning.condition.rentSpan * clamped(condition)
     }
 
-    public static func guestFactor(_ condition: Double, tuning: PropertyTuning = .bundled) -> Double {
-        tuning.condition.guestBase + tuning.condition.guestSpan * clamped(condition)
-    }
-
     public static func valueFactor(_ condition: Double, tuning: PropertyTuning = .bundled) -> Double {
         tuning.condition.valueBase + tuning.condition.valueSpan * clamped(condition)
     }

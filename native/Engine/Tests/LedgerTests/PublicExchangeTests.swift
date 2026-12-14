@@ -54,8 +54,6 @@ final class ExchangeRulesTests: XCTestCase {
         XCTAssertEqual(ExchangeRules.ownerFloor(total: 101), 52)
         XCTAssertEqual(ExchangeRules.ownerSellable(owned: CapTable.initialShares, openSells: 100_000, total: CapTable.initialShares), 390_000)
         XCTAssertEqual(ExchangeRules.ownerSellable(owned: 500_000, openSells: 0, total: CapTable.initialShares), 0)
-        XCTAssertEqual(ExchangeRules.holderBuyable(owned: 150_000, openBuys: 20_000, total: CapTable.initialShares), 30_000)
-        XCTAssertEqual(ExchangeRules.holderBuyable(owned: 250_000, openBuys: 0, total: CapTable.initialShares), 0)
     }
 
     func testCloseBoundsFollowThePreviousCloseAndStayInTheBand() {
@@ -63,12 +61,6 @@ final class ExchangeRulesTests: XCTestCase {
         XCTAssertEqual(b.low, 90); XCTAssertEqual(b.high, 110)
         let f = ExchangeRules.closeBounds(previous: 100, nav: 50)
         XCTAssertEqual(f.low, 62.5); XCTAssertEqual(f.high, 62.5)
-    }
-
-    func testListingNeedsAgeAndValue() {
-        XCTAssertEqual(ExchangeRules.listingCheck(value: 40, minimum: 30, ageWeeks: 10), .tooYoung(weeksLeft: 16))
-        XCTAssertEqual(ExchangeRules.listingCheck(value: 20, minimum: 30, ageWeeks: 30), .tooSmall(needed: 30))
-        XCTAssertEqual(ExchangeRules.listingCheck(value: 40, minimum: 30, ageWeeks: 30), .ok)
     }
 
     func testTheInsiderWindow() {

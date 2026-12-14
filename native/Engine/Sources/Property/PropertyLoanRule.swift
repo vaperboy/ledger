@@ -1,5 +1,4 @@
 public enum PropertyLoanRule {
-    public static func canSecureLoan(_ building: Building) -> Bool { building.insured }
 
     public static func mustStayInsured(securingLoan: Bool) -> Bool { securingLoan }
 

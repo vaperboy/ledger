@@ -101,7 +101,6 @@ public struct CampaignPlan: Equatable, Sendable {
 }
 
 public enum Marketing {
-    public static func lengthChoices(_ c: MarketingChannel) -> [Int] { [4, 12, 26, 52].filter { $0 >= c.minimumWeeks } }
 
     public static func decay(_ co: Company) -> Double {
         let core = clamp(0.955 - max(0, 55 - co.reputation) * 0.0015 - max(0, 55 - co.quality) * 0.001 + clamp((co.reputation - 60) * 0.0004, 0, 0.012), 0.9, 0.968)
@@ -330,5 +329,4 @@ public enum Marketing {
         }
         s.addMessage(from: "Market", title: "\(co.name) is suddenly everywhere", body: "A post about \(co.name) is spreading fast. The buzz brings people in. Whether it lasts depends on how you deliver.", companyID: co.id, tone: "good")
     }
-
 }

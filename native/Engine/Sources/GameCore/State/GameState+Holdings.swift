@@ -7,9 +7,4 @@ extension GameState {
         try? holdings.add(HoldingRecord(ref: ref, owner: owner, usedBy: usedBy, detail: detail))
         return ref
     }
-
-    public func playerNetWorth(valuation: (HoldingRecord) -> Double, otherDebts: Double = 0) -> Double {
-        let loanDebts = loans.reduce(0) { $0 + $1.balance }
-        return holdings.netWorth(of: playerOwner, cash: cash, debts: loanDebts + otherDebts, valuation: valuation)
-    }
 }

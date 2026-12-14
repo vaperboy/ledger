@@ -50,12 +50,6 @@ public struct ProductRow: Identifiable, Equatable, Sendable {
     public var verifiedSellers: Double
 }
 
-public struct SalespersonRow: Identifiable, Equatable, Sendable {
-    public var id: Int
-    public var name: String
-    public var verified: [String: Int]
-}
-
 public extension GameEngine {
 
     func propertyPortfolio(companyID: Int) -> PropertyPortfolio? {
@@ -106,15 +100,6 @@ public extension GameEngine {
             let fee = Documents.cost(p.documentID, company: co, bd, w)
             return ProductRow(id: p.id, name: p.name, isOffered: on, status: status, approvalFee: fee,
                               verifiedSellers: on ? FinanceModel.verifiedAgents(state, co, product: p.id, week: state.week, people: state.people, salesRoles: tables.salesRoles) : 0)
-        }
-    }
-
-    func salespeople(companyID: Int) -> [SalespersonRow] {
-        guard let co = state.company(companyID) else { return [] }
-        return state.staff(of: co).filter { $0.role == "agent" }.map { m in
-            var v: [String: Int] = [:]
-            for (k, x) in m.value("ver").object { v[k] = x["done"].int }
-            return SalespersonRow(id: m.id, name: state.people[m.id]?.name ?? "Salesperson", verified: v)
         }
     }
 
@@ -172,20 +157,6 @@ public extension GameEngine {
             net = RentalModel.sell(&s, companyID: companyID, propertyID: propertyID, to: offers[offerIndex])
         }
         return net
-    }
-
-    @discardableResult
-    mutating func setInsuranceProduct(companyID: Int, product: String, offered: Bool) -> FinanceModel.ProductResult {
-        var r = FinanceModel.ProductResult.unknown
-        update { s, data, _ in r = FinanceModel.setProduct(&s, companyID: companyID, product: product, on: offered, data: data) }
-        return r
-    }
-
-    @discardableResult
-    mutating func verifySalesperson(companyID: Int, personID: Int, product: String) -> FinanceModel.ProductResult {
-        var r = FinanceModel.ProductResult.unknown
-        update { s, data, _ in r = FinanceModel.verifyAgent(&s, companyID: companyID, staffID: personID, product: product, data: data) }
-        return r
     }
 
     func rentalFinanceInsights(for co: Company) -> [Insight] {

@@ -20,26 +20,7 @@ public enum LifeStory: String, CaseIterable, Sendable {
     public var needsCity: Bool { self == .heir }
 }
 
-public struct StoryPreview: Equatable, Sendable {
-    public var story: LifeStory
-    public var cash: Double
-    public var debt: Double
-    public var monthlyRepayment: Double
-    public var credit: Double
-    public var netWorth: Double
-    public var companyName: String?
-    public var companyValue: Double
-}
-
 public extension GameEngine {
-    static func storyPreview(_ story: LifeStory, countryCode: String, cityID: String? = nil) -> StoryPreview? {
-        guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", cityID: cityID, seed: 1, story: story) else { return nil }
-        let own = e.state.companies.first
-        let value = own.map { Valuation.companyValue($0, state: e.state, trades: e.data.catalog) } ?? 0
-        return StoryPreview(story: story, cash: e.state.cash, debt: e.state.loans.reduce(0) { $0 + $1.balance },
-                            monthlyRepayment: e.state.loans.reduce(0) { $0 + $1.monthlyPayment }, credit: e.state.credit, netWorth: e.netWorth.total,
-                            companyName: own?.name, companyValue: value)
-    }
 
     var lifeStory: LifeStory { LifeStory(rawValue: state.rest[StateKey.startingStory]?["story"].string ?? "") ?? .loan }
 }

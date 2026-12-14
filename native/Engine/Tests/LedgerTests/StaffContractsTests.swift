@@ -118,26 +118,6 @@ final class StaffContractsTests: XCTestCase {
         XCTAssertEqual(withOffice, business + office, accuracy: 0.01)
     }
 
-    func testSellingABusinessHandsItsContractsToTheBuyer() throws {
-        var (e, id) = try game()
-        var pid = 0
-        e.update { s, _, _ in
-            let m = member(&s, role: "waiter")
-            pid = m.id
-            s[staffAt: s.companyIndex(id)!].append(m)
-            s.appointManager(personID: 8200, ofBusiness: id, monthlyWage: 700_000)
-            s.handContractsToBuyer(ofBusiness: id, buyer: .venture(77))
-        }
-        for ref in [AssetRef(kind: .employmentContract, id: pid), AssetRef(kind: .employmentContract, id: 8200)] {
-            let record = try XCTUnwrap(e.state.holdings.record(ref))
-            XCTAssertEqual(record.owner, .venture(77))
-            XCTAssertNil(record.usedBy)
-        }
-        XCTAssertTrue(e.state.staff(ofBusiness: id).isEmpty)
-        XCTAssertNil(e.state.company(id)?.managerID)
-        XCTAssertTrue(e.state.allStaffContracts.isEmpty)
-    }
-
     func testSellingACompanyEndsItsContractsOnThePlayersPayroll() throws {
         var (e, id) = try game()
         var pid = 0
@@ -151,24 +131,6 @@ final class StaffContractsTests: XCTestCase {
         XCTAssertTrue(e.state.staff(ofBusiness: id).isEmpty)
         XCTAssertFalse(e.state.holdings.contains(AssetRef(kind: .employmentContract, id: pid)))
         XCTAssertEqual(e.state.people[pid]?.employerID, 0)
-    }
-
-    func testMovingContractsBetweenBusinessesKeepsTheManagerOut() throws {
-        var (e, id) = try game()
-        var other = 0
-        e.update { s, _, _ in
-            var co = s.companies[s.companyIndex(id)!]
-            co.id = s.makeID()
-            other = co.id
-            s.companies.append(co)
-            let m = member(&s, role: "waiter")
-            s[staffAt: s.companyIndex(id)!].append(m)
-            s.appointManager(personID: 8300, ofBusiness: id, monthlyWage: 700_000)
-            s.moveContracts(from: id, to: other)
-        }
-        XCTAssertEqual(e.state.staff(ofBusiness: other).count, 1)
-        XCTAssertEqual(e.state.managerContract(ofBusiness: id)?.id, 8300)
-        XCTAssertNil(e.state.managerContract(ofBusiness: other))
     }
 
     func testClosingABusinessPaysNoticeAndSeveranceAsBefore() throws {

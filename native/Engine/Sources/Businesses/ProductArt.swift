@@ -31,8 +31,4 @@ public enum ProductArt {
     public static func keys(_ co: Company, name: String) -> [String] {
         keys(tradeID: co.type, name: name, brand: SalesItems.shortName(co))
     }
-
-    public static func defaultNouns(tradeID: String, family: String) -> [String] {
-        (SalesItems.tradeNouns[tradeID] ?? SalesItems.familyNouns[family] ?? [("standard", 1, 1)]).map(\.0)
-    }
 }

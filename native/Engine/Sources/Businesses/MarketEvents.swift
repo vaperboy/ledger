@@ -68,13 +68,6 @@ public enum MarketEvents {
         }
     }
 
-    public static func noteContractOffer(_ s: inout GameState, company co: Company, customer: String, worth: Double, outcome: String? = nil) {
-        let yearly = MarketMap.annualRevenue(co)
-        guard yearly > 0, worth >= yearly * 0.05 else { return }
-        log(&s, .majorContract, title: "\(customer) offers a contract", detail: "Worth \(Int(saturating: (worth / yearly * 100).rounded()))% of a year's sales at \(co.name).", companyID: co.id, amount: worth, tone: "good",
-            consequence: outcome ?? "The offer is in your inbox: accept or decline it there.")
-    }
-
     public static func notePayment(_ s: inout GameState, companyID: Int, amount: Double, from: String) {
         guard amount > 0 else { return }
         var m = s.rest[StateKey.marketEvents] ?? .object([:])

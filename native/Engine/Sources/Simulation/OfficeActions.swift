@@ -93,15 +93,7 @@ public extension GameEngine {
     mutating func rentOffice(tier: String, cityID: String? = nil) -> Headquarters.RentResult {
         var r = Headquarters.RentResult.bad; update { s, d, _ in r = Headquarters.rentOffice(&s, tier: tier, cityID: cityID, data: d) }; return r
     }
-    mutating func searchOffice(role: String, mode: Headquarters.SearchMode) -> [Person]? {
-        var r: [Person]?; update { s, d, _ in r = Headquarters.search(&s, role: role, mode: mode, data: d) }; return r
-    }
-    mutating func hireOffice(role: String, personID: Int, monthlyWage: Double) -> Headquarters.HireResult {
-        var r = Headquarters.HireResult.refuse; update { s, d, _ in r = Headquarters.hire(&s, role: role, personID: personID, monthlyWage: monthlyWage, data: d) }; return r
-    }
     func managerScorecard(companyID: Int) -> Headquarters.Scorecard? { Headquarters.review(state, companyID: companyID) }
-    @discardableResult
-    mutating func runManagerScorecards() -> [Headquarters.Scorecard] { var r: [Headquarters.Scorecard] = []; update { s, d, _ in r = Headquarters.managerScorecards(&s, data: d) }; return r }
     @discardableResult
     mutating func meetForProposals(companyID: Int) -> Int? { var r: Int?; update { s, d, _ in r = ManagerModel.meetForProposals(&s, companyID: companyID, data: d) }; return r }
     var managersDueMeeting: [Company] { ManagerModel.managersDueMeeting(state) }
@@ -114,5 +106,4 @@ public extension GameEngine {
     mutating func sendOnCourse(companyID: Int, staffID: Int, courseID: String) -> Academy.Outcome {
         var r = Academy.Outcome.unavailable; update { s, d, _ in r = Academy.send(&s, companyID: companyID, staffID: staffID, course: courseID, data: d) }; return r
     }
-
 }

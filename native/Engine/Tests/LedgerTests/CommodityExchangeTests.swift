@@ -16,7 +16,6 @@ final class CommodityExchangeTests: XCTestCase {
         let e = try ScenarioTests.engine()
         let oil = try XCTUnwrap(CommodityMarket.def("oil"))
         let expected = oil.quote * e.state.economy.oil * e.state.economy.inflationIndex
-        XCTAssertEqual(try XCTUnwrap(e.commodityPrice("oil")), expected, accuracy: 1e-9)
         XCTAssertEqual(try XCTUnwrap(PublicExchange.fair(e.state, "com:oil")), expected, accuracy: 1e-9)
     }
 

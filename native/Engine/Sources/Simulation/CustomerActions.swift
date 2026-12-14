@@ -177,7 +177,6 @@ public extension GameEngine {
 }
 
 public extension GameEngine {
-    func marketAnalystVerdict(companyID: Int) -> MarketMap.HireVerdict { MarketMap.analystHireVerdict(state, companyID: companyID, data: data) }
     var hasDataAnalyst: Bool { MarketMap.hasDataAnalyst(state) }
     mutating func dataAnalystCandidates() -> [Person] {
         var r: [Person] = []
@@ -191,7 +190,6 @@ public extension GameEngine {
     }
     @discardableResult
     mutating func fireDataAnalyst() -> Bool { var ok = false; update { s, _, _ in ok = MarketMap.fireDataAnalyst(&s) }; return ok }
-    func economyWeight() -> MarketMap.Weight { MarketMap.weight(state, data: data) }
     mutating func orderMarketReport(marketKey: String) -> ActionResult {
         var msg: String?
         update { s, d, _ in msg = MarketMap.orderMarketReport(&s, marketKey: marketKey, data: d) }
@@ -201,15 +199,6 @@ public extension GameEngine {
         var msg: String?
         update { s, d, _ in msg = MarketMap.dataAnalystReport(&s, companyID: companyID, data: d) }
         return msg.map { .refused($0) } ?? .done
-    }
-
-    func priceForecast(companyID: Int, byShare d: Double, campaignPercent cp: Int = 0) -> (forecast: PriceMoves.Forecast, text: PriceMoves.ForecastText)? {
-        guard let f = PriceMoves.forecast(state, companyID: companyID, byShare: d, campaignPercent: cp, data: data) else { return nil }
-        return (f, PriceMoves.forecastText(f, state, key: "p\(companyID):\(Int(saturating: jsRound(d * 100))):\(cp)", campaign: cp > 0))
-    }
-
-    func yourRanking(scope: CompanyRanking.Scope = .country, metric: CompanyRanking.Metric = .revenue) -> (rank: Int, of: Int)? {
-        CompanyRanking.yourRank(state, data: data, scope: scope, metric: metric)
     }
 
     mutating func leaveCyberToManager(companyID: Int) { update { s, _, _ in Cyber.leaveToManager(&s, companyID: companyID) } }

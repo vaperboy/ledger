@@ -25,6 +25,4 @@ public enum VehicleCatalog {
 
     public static var allModelIDs: [String] { Array(book["models"].object.keys).sorted() }
     public static var allArtKeys: [String] { Array(book["names"].object.keys).sorted() }
-
-    public static func isPlaceholder(_ artKey: String) -> Bool { artKey.hasPrefix("vehicle.") }
 }

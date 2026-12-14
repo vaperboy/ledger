@@ -83,27 +83,6 @@ final class RentalFinanceTests: XCTestCase {
         XCTAssertTrue(e.propertyPortfolio(companyID: id)!.rows.isEmpty)
     }
 
-    func testInsurerNeedsProductsAndVerifiedSellers() throws {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
-        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "insco", cityID: e.state.player.cityID, allowRetired: true) else { return XCTFail() }
-        let products = e.insuranceProducts(companyID: id)
-        XCTAssertEqual(products.count, 6)
-        XCTAssertEqual(Set(products.filter { $0.isOffered }.map { $0.id }), ["motor", "home", "property"], "the standard set-up offers the starter products")
-        XCTAssertEqual(e.setInsuranceProduct(companyID: id, product: "travel", offered: true), .ok)
-        XCTAssertTrue(e.insuranceProducts(companyID: id).first { $0.id == "travel" }!.isOffered)
-        XCTAssertEqual(e.setInsuranceProduct(companyID: id, product: "travel", offered: false), .ok)
-        if let agent = e.salespeople(companyID: id).first {
-            XCTAssertEqual(e.verifySalesperson(companyID: id, personID: agent.id, product: "travel"), .ok)
-        }
-        for _ in 0..<(60 * 7) { e.nextDay() }
-        let b = try XCTUnwrap(e.financeBook(companyID: id))
-        XCTAssertEqual(b.kind, .insurer)
-        XCTAssertGreaterThan(b.policies, 0)
-        XCTAssertGreaterThan(b.weeklyPremium, 0)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
     func testBankRunDrawsOnCentralBankAndRepays() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 10)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }

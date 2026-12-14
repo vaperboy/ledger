@@ -18,7 +18,7 @@ final class CompanyTabsTests: XCTestCase {
         XCTAssertEqual(e.give(giftID: "food", countryCode: e.state.homeCountryCode, cityID: e.state.player.cityID), .ok)
         XCTAssertTrue(e.chooseAmbition(path: "dynasty"))
         for _ in 0..<(7 * 30) { e.nextDay() }
-        _ = e.frontPages; _ = e.monthlyResults(companyID: id); _ = e.weatherForecast(countryCode: e.state.homeCountryCode)
+        _ = e.frontPages; _ = e.weatherForecast(countryCode: e.state.homeCountryCode)
         _ = e.staffProfile(companyID: id, staffID: 0); _ = e.complaints(companyID: id)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }

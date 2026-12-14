@@ -6,7 +6,7 @@ import Events
 import Simulation
 
 final class AmbitionPerksAndSuccessorTests: XCTestCase {
-    func testFinancierPerkCutsTheLoanMarginAndRanksAreReal() throws {
+    func testFinancierPerkCutsTheLoanMargin() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 21)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000, why: "Test funds") }
         guard case .success = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
@@ -18,10 +18,6 @@ final class AmbitionPerksAndSuccessorTests: XCTestCase {
         XCTAssertEqual(Ambitions.loanMarginCut(e.state, e.data), 0.003, accuracy: 1e-9)
         let perked = Banking.offer(kind: "cons", amount: 1000, state: e.state, netWorth: 1_000_000, context: e.context).margin
         XCTAssertEqual(plain - perked, 0.003, accuracy: 1e-9, "the engine's lending hook applies the perk")
-        e.update { s, _, _ in for i in s.companies.indices { s.companies[i].status = .open } }
-        let rank = try XCTUnwrap(e.yourRanking(scope: .country, metric: .revenue))
-        XCTAssertGreaterThanOrEqual(rank.rank, 1)
-        XCTAssertLessThanOrEqual(rank.rank, rank.of)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

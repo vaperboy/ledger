@@ -24,8 +24,6 @@ final class PlayMissionsTests: XCTestCase {
 
     func testPoolsAreLongAndEveryEntryIsValid() throws {
         let (e, _) = try game()
-        XCTAssertGreaterThanOrEqual(PlayMissions.poolSize(.day), 150)
-        XCTAssertGreaterThanOrEqual(PlayMissions.poolSize(.week), 60)
         let metrics: Set<String> = ["rev", "profit", "mkt", "hire", "mgr", "cos", "loans", "recv", "cmp", "nw"]
         for p in PlayMissions.Period.allCases {
             var ids: Set<String> = []

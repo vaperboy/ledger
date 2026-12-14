@@ -334,11 +334,6 @@ final class CosmeticCatalogTests: XCTestCase {
         for id in tables["VEH"].object.keys { XCTAssertFalse(VehicleCatalog.artKeys(id).isEmpty, "\(id) has no picture") }
     }
 
-    func testPlaceholderSlotsAreOnlyForModelsWithoutAPicture() {
-        let placeholders: [String] = VehicleCatalog.allArtKeys.filter { VehicleCatalog.isPlaceholder($0) }
-        XCTAssertEqual(placeholders, [], "every fleet vehicle has a picture")
-    }
-
     func testEveryLuxuryCarYachtAndJetHasItsOwnPicture() throws {
         var used: [String: String] = [:]
         for cat in Luxury.categories where Luxury.pictureCategories.contains(cat.id) {
@@ -361,7 +356,7 @@ final class CosmeticCatalogTests: XCTestCase {
     func testVehicleArtKeysAreCellsOfTheItemsSheet() throws {
         let url: URL = Self.native.appendingPathComponent("App/Ledger/Resources/art/cells/items/manifest.json")
         let manifest: JSONValue = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
-        for k in VehicleCatalog.allArtKeys where !VehicleCatalog.isPlaceholder(k) { XCTAssertFalse(manifest["cells"][k].isNull, "\(k) is not a cell of the items sheet") }
+        for k in VehicleCatalog.allArtKeys { XCTAssertFalse(manifest["cells"][k].isNull, "\(k) is not a cell of the items sheet") }
     }
 
     private var everyBackdrop: [SeasonReward] {

@@ -25,7 +25,6 @@ public extension GameEngine {
     var ambitionPaths: [Ambitions.Path] { Ambitions.paths }
     var currentAmbition: String? { Ambitions.currentPath(state) }
     var legacyScore: Double { Ambitions.legacyScore(state) }
-    func ambitionMilestones(path: String) -> [Ambitions.Milestone] { Ambitions.milestones(state, data, path: path, tier: Ambitions.tier(state, path)) }
     var legacyHistory: [(week: Int, text: String, pathName: String, points: Double)] { Ambitions.history(state) }
     var ambitionChangeIsFree: Bool { Ambitions.changeIsFree(state) }
     var cashIsTight: Bool { state.rest["tight"] != nil }
@@ -48,8 +47,6 @@ public extension GameEngine {
     func bigWeatherWarnings() -> [WeatherEvents.BigWarning] { WeatherEvents.bigWarnings(state, data) }
     func touristEvents(countryCode: String) -> [(text: String, factor: Double, from: Int, until: Int, city: String?)] { WeatherEvents.touristEvents(state, country: countryCode) }
     func weatherLine(companyID: Int) -> (weather: Double, tourists: Double, workingTime: Double, kind: String)? { WeatherEvents.companyLine(state, data, companyID: companyID) }
-
-    func monthlyResults(companyID: Int) -> MonthView.Summary? { MonthView.summary(state, companyID: companyID) }
 
     var tirednessWord: String { Luxury.tirednessWord(state) }
     @discardableResult mutating func hostYachtDinner() -> Luxury.DinnerResult {

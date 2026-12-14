@@ -17,14 +17,12 @@ public extension GameEngine {
         return StaffPerks.onPerks(co).reduce(0) { $0 + staffPerkMonthlyCost(companyID: companyID, perk: $1.id) }
     }
     func companyCarRecipients(companyID: Int) -> [CompanyCarPerk.Recipient] { CompanyCarPerk.recipients(state, companyID: companyID) }
-    func staffPerksFewerLeavePercent(companyID: Int) -> Double { state.company(companyID).map { StaffPerks.fewerLeavePercent($0) } ?? 0 }
     @discardableResult mutating func toggleStaffPerk(companyID: Int, perk: String) -> Bool? {
         var r: Bool?
         update { s, d, _ in r = StaffPerks.toggle(&s, companyID: companyID, perk: perk, data: d) }
         return r
     }
 
-    func staffPerkPeople(companyID: Int, group: String) -> Int { state.company(companyID).map { StaffPerks.people(state, $0, group: group) } ?? 0 }
     func staffPerkMonthlyCost(companyID: Int, perk: String, group: String) -> Double {
         guard let co = state.company(companyID), let p = StaffPerks.perk(perk) else { return 0 }
         var only = p

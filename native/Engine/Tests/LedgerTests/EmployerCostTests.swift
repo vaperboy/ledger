@@ -32,7 +32,6 @@ final class EmployerCostTests: XCTestCase {
             let m = try XCTUnwrap(e.teamMetrics(companyID: id))
             XCTAssertEqual(m.workers, (e.state.staff(ofBusiness: id).count ?? 0) + (e.state.company(id)?.managerID == nil ? 0 : 1))
             XCTAssertGreaterThan(m.averageHourlyRate, 0)
-            XCTAssertEqual(m.totalMonthlyCost, e.companyEmployerCost(companyID: id)?.totalMonthly ?? -1, accuracy: 0.5)
         }
     }
 }

@@ -36,8 +36,6 @@ final class SalesItemsTests: XCTestCase {
         XCTAssertEqual(items.map { $0.name }, e.salesItems(companyID: id).map { $0.name })
         XCTAssertEqual(items.reduce(0.0) { $0 + $1.revenueWeight }, 1, accuracy: 1e-9)
         XCTAssertFalse(items[0].isService)
-        XCTAssertFalse(e.suggestedItemName(companyID: id, isService: false).isEmpty)
-        XCTAssertEqual(e.suggestedItemName(companyID: id, isService: false), e.suggestedItemName(companyID: id, isService: false))
     }
 
     func testDefaultsAreRevenueNeutral() throws {
@@ -200,5 +198,4 @@ final class SalesItemsTests: XCTestCase {
         let wild = b.itemForecast(companyID: id, itemID: it.id, price: it.marketPrice * 9, discountPercent: 0)
         XCTAssertEqual(wild.units, top.units, accuracy: 1e-9)
     }
-
 }

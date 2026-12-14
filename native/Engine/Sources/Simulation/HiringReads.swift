@@ -30,16 +30,6 @@ public struct Applicant: Identifiable, Equatable, Sendable {
     public var marketYearly: Double { marketMonthly * 12 }
 }
 
-public struct HiringBoard: Equatable, Sendable {
-    public var companyID: Int
-    public var role: String
-    public var roleName: String
-    public var marketMonthly: Double
-    public var searches: [HiringSearchOption]
-    public var applicants: [Applicant]
-    public var marketYearly: Double { marketMonthly * 12 }
-}
-
 public extension GameEngine {
     func hiringSearchOptions() -> [HiringSearchOption] {
         func option(_ m: Hiring.SearchMode, _ title: String, _ note: String) -> HiringSearchOption {
@@ -57,11 +47,6 @@ public extension GameEngine {
         return Applicant(personID: p.id, name: p.name, age: p.age, role: p.role, cvImpression: Self.cvImpression(claimed: p.claimedSkill, experience: exp), claimedExperienceYears: exp,
                          resume: p.str("resume"), marketMonthly: market, seems: Self.firstImpression(experience: exp),
                          referencesChecked: p.flag("checked"), trialObservations: p.value("trialObs").array.map { $0.string }, faceKey: p.faceKey)
-    }
-
-    func hiringBoard(companyID: Int, role: String, personIDs: [Int]) -> HiringBoard {
-        HiringBoard(companyID: companyID, role: role, roleName: data.catalog.tables.roles[role]?.name ?? role, marketMonthly: marketWage(role: role, companyID: companyID),
-                    searches: hiringSearchOptions(), applicants: personIDs.compactMap { applicant(personID: $0, companyID: companyID) })
     }
 
     private static func firstImpression(experience: Double?) -> String {

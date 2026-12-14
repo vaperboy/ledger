@@ -39,17 +39,6 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertEqual(back.company(id)?.value("rcpt"), e.state.company(id)?.value("rcpt"))
     }
 
-    func testBankDetailsAreRealAndStable() throws {
-        var e = try game()
-        let id = try cafe(&e)
-        let a = try XCTUnwrap(e.bankPaymentDetails(companyID: id))
-        let b = try XCTUnwrap(e.bankPaymentDetails(companyID: id))
-        XCTAssertEqual(a, b)
-        XCTAssertEqual(a.holder, e.state.company(id)?.name)
-        XCTAssertEqual(a.accountNumber.count, 9, "two groups of four digits")
-        XCTAssertNil(e.bankPaymentDetails(companyID: 999_999))
-    }
-
     func testPlaceFeedHasListingsAndCandidatesAreSameKindAndCity() throws {
         var (e, id) = try marketCafe()
         let offers = e.placeOffers()

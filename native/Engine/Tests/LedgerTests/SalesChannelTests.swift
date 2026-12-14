@@ -40,8 +40,6 @@ final class SalesChannelTests: XCTestCase {
         var e = try ScenarioTests.engine()
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "brewery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil, choices: SetupChoices(channel: .business)) else { return XCTFail("start") }
         XCTAssertEqual(e.state.company(out.companyID)?.chosenChannel, .business)
-        guard case .refused = e.chooseSalesChannel(companyID: out.companyID, channel: .consumers) else { return XCTFail("a chosen channel cannot change") }
-        guard case .refused = e.chooseSalesChannel(companyID: out.companyID, channel: .business) else { return XCTFail("a chosen channel cannot be chosen again") }
         XCTAssertEqual(e.state.company(out.companyID)?.chosenChannel, .business)
     }
 
@@ -50,7 +48,6 @@ final class SalesChannelTests: XCTestCase {
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "brewery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { return XCTFail("start") }
         XCTAssertNil(e.state.company(out.companyID)?.chosenChannel)
         e.update { s, _, _ in if let i = s.companyIndex(out.companyID) { s.companies[i].status = .open } }
-        guard case .refused = e.chooseSalesChannel(companyID: out.companyID, channel: .business) else { return XCTFail("it is chosen once, at the start") }
     }
 
     func testABusinessChoiceIsRefusedForATradeWithNothingToSupply() throws {

@@ -96,10 +96,6 @@ public enum CompanyCards {
 
     public static func itemID(for companyID: Int, in s: GameState) -> String? { assignments(s)[companyID] }
 
-    public static func companyUsing(_ itemID: String, in s: GameState) -> Int? {
-        assignments(s).first { $0.value == itemID }?.key
-    }
-
     public static func card(for companyID: Int, in s: GameState, cabinet: Cabinet) -> CardDef? {
         guard let item = itemID(for: companyID, in: s), cabinet.contains(item), let d = CardCatalog.def(forItem: item), d.kind == .company else { return nil }
         return d
@@ -134,5 +130,4 @@ public extension GameEngine {
     }
 
     func companyCard(_ companyID: Int, cabinet: Cabinet) -> CardDef? { CompanyCards.card(for: companyID, in: state, cabinet: cabinet) }
-    func companyCardAssignments() -> [Int: String] { CompanyCards.assignments(state) }
 }

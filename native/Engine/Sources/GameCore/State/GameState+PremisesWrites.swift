@@ -58,12 +58,6 @@ extension GameState {
         try? holdings.unassign(r.ref)
     }
 
-    public mutating func moveBusiness(_ businessID: Int, toBuilding ref: AssetRef) -> Bool {
-        guard let r = holdings.record(ref), r.owner == playerOwner || lease(on: ref)?.tenant == playerOwner else { return false }
-        if let user = r.usedBy, user != businessID { return false }
-        return useBuilding(ref, forBusiness: businessID)
-    }
-
     public mutating func idleOwnedBuildings(of businessID: Int) {
         for r in holdings.used(by: businessID, kind: .building) where r.owner == playerOwner { try? holdings.unassign(r.ref) }
     }

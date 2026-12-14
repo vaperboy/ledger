@@ -111,20 +111,6 @@ public extension GameEngine {
         return out.enumerated().sorted { a, b in a.element.week != b.element.week ? a.element.week > b.element.week : a.offset < b.offset }.map { $0.element }
     }
 
-    func expiryOutcome(_ m: Message) -> String? {
-        guard m.status == "open", m.expiresWeek != nil else { return nil }
-        if m.actionID == PersonalFinance.dueAction { return "If you leave it, the tax office takes the balance from your account and the overdraft rules apply." }
-        if m.kind == "decision" {
-            let pick = EventEngine.passiveOption(of: m, state, data: data, context: context)
-            let label = m.options.indices.contains(pick) ? localized(m.options[pick]["l"].string, companyID: m.companyID) : ""
-            return label.isEmpty ? "If you leave it, nothing is done and it plays out." : "If you leave it, nothing is done: \(label)."
-        }
-        if m.actionID == StrategicDecisions.action { return "If you leave it, the default answer is taken." }
-        if m.actionID == Shareholders.action { return "If you leave it, it counts as a refusal." }
-        if !m.actionID.isEmpty { return "If you leave it, the offer lapses and nothing changes." }
-        return nil
-    }
-
     func answeredOutcome(_ m: Message) -> String? {
         guard m.status != "open", !m.value("pick").isNull, !m.options.isEmpty else { return nil }
         let pick = m.int("pick", -1)

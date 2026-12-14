@@ -73,18 +73,10 @@ public enum ExchangeRules {
     public static func ownerFloor(total: Int) -> Int { (total * ownerFloorPercent + 99) / 100 }
     public static func ownerSellable(owned: Int, openSells: Int, total: Int) -> Int { max(0, owned - openSells - ownerFloor(total: total)) }
     public static func holderSellable(owned: Int, openSells: Int) -> Int { max(0, owned - openSells) }
-    public static func holderBuyable(owned: Int, openBuys: Int, total: Int) -> Int { max(0, total * holderCapPercent / 100 - owned - openBuys) }
     public static func serverPositionLimit(_ currency: Currency?) -> Double { currency?.scaledPrice(serverPositionCap) ?? serverPositionCap }
 
     public static func fee(_ amount: Double, currency: Currency?) -> Double { max(currency?.scaledPrice(29) ?? 29, amount * 0.001) }
     public static func minimumOrder(_ currency: Currency?) -> Double { currency?.scaledPrice(100) ?? 100 }
-
-    public enum ListingCheck: Equatable, Sendable { case ok, tooSmall(needed: Double), tooYoung(weeksLeft: Int) }
-    public static func listingCheck(value: Double, minimum: Double, ageWeeks: Int) -> ListingCheck {
-        if ageWeeks < minimumAgeWeeks { return .tooYoung(weeksLeft: minimumAgeWeeks - ageWeeks) }
-        if value < minimum { return .tooSmall(needed: minimum) }
-        return .ok
-    }
 
     public static func insiderBlock(listedDay: Int, disclosureDay: Int, today: Int) -> String? {
         let n = today - listedDay

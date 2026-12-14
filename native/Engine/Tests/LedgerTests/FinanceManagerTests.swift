@@ -27,10 +27,4 @@ final class FinanceManagerTests: XCTestCase {
         XCTAssertEqual(e.state.people[cands[0].id]?.employerID, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
-
-    func testLayoffCountForAnUnknownCompany() throws {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 12)
-        XCTAssertEqual(e.layoffCount(companyID: 99, preset: "10"), 1)
-        XCTAssertEqual(e.layoffCount(companyID: 99, preset: "3"), 0, "no such company: nobody to lay off")
-    }
 }

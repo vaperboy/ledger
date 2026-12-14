@@ -36,17 +36,6 @@ final class MoneyProjectsReadModelTests: XCTestCase {
         XCTAssertTrue(e.loanQuote(kind: "cons", amount: 10, termMonths: 60).tooSmall)
     }
 
-    func testDepositQuoteMatchesTheDepositOpened() throws {
-        var e = try rich()
-        for w in GameEngine.depositTermChoices {
-            let q = e.depositQuote(amount: 100_000, weeks: w)
-            XCTAssertTrue(e.openDeposit(amount: 100_000, weeks: w))
-            let d = try XCTUnwrap(e.deposits.last)
-            XCTAssertEqual(q.yearlyRate, d.rate, accuracy: 1e-12)
-            XCTAssertEqual(q.interest, 100_000 * d.rate * Double(w) / 52, accuracy: 1e-6)
-        }
-    }
-
     func testLoanPayoffRunsToTheEndOfTheTerm() throws {
         var e = try rich()
         let room = e.loanQuote(kind: "cons", amount: 0, termMonths: 60).maximum

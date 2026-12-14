@@ -239,18 +239,6 @@ public enum Rivals {
         x < 22 ? "Hostile" : x < 36 ? "Cool" : x < 50 ? "Neutral" : x < 64 ? "Cordial" : x < 80 ? "Friendly" : "Close"
     }
 
-    public static func nextMove(_ r: Rival) -> String {
-        let m = mood(r).word, t = temperament(r).name
-        if !r.known { return "They do not know you yet. That changes when you take a real share of their customers, or cross them." }
-        switch m {
-        case "Bitter": return t == "Calculating" ? "Likely waiting for a weak moment: a bad review week or a staff crisis." : "Likely to hit back: a price cut, poaching your people, or a bid for your customers."
-        case "Wary": return t == "Hot-headed" ? "Could start a price war over a small thing." : "Watching you closely. One more push and it turns personal."
-        case "Respectful": return t == "Old-school" || t == "Calm" ? "Might suggest working together, or selling to you one day." : "Competes hard but fair."
-        case "Friendly": return "Open to deals: shared suppliers, referrals, maybe a sale."
-        default: return "Getting to know you. What you do next decides how this goes."
-        }
-    }
-
     public static func weekly(_ s: inout GameState, data: GameData) {
         WorldAround.weekly(&s, data: data)
         Threat.weekly(&s, data: data)
@@ -455,5 +443,4 @@ public enum Rivals {
         }
         return res == .ok ? .ok : res == .wait ? .wait : .cash
     }
-
 }

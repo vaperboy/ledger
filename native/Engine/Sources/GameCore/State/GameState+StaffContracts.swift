@@ -118,25 +118,6 @@ extension GameState {
         }
         if let ci = companyIndex(businessID) { companies[ci].managerID = nil }
     }
-
-    public mutating func moveContracts(from sourceID: Int, to targetID: Int) {
-        for r in contracts(ofBusiness: sourceID) where !member(r).isManager {
-            if var p = people[r.ref.id] { p.employerID = targetID; people[r.ref.id] = p }
-            try? holdings.assign(r.ref, toBusiness: targetID)
-        }
-    }
-
-    public mutating func handContractsToBuyer(ofBusiness businessID: Int, buyer: OwnerRef) {
-        for r in contracts(ofBusiness: businessID) {
-            if var p = people[r.ref.id] { p.employerID = 0; people[r.ref.id] = p }
-            try? holdings.transfer(r.ref, to: buyer)
-        }
-        if let ci = companyIndex(businessID) { companies[ci].managerID = nil }
-    }
-
-    public mutating func moveHeadOfficeStaff(toBusiness businessID: Int) {
-        for r in contracts(ofBusiness: nil) { try? holdings.assign(r.ref, toBusiness: businessID) }
-    }
 }
 
 extension GameState {

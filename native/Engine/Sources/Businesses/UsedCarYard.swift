@@ -183,7 +183,6 @@ extension UsedCarDealer {
         co.set("ucb", b)
     }
 
-    struct SaleResult { var price: Double; var cost: Double; var gross: Double }
     static func logSale(_ co: inout Company, car c: JSONValue, price: Double, week: Int, forced: String) {
         var log = co.value("ucs").array
         log.append(.array([.string(c["name"].string), .number(price), .number(c["cost"].double), .number(c["rep"].double), .number(c["hold"].double), .number(Double(week)), .string(forced)]))
