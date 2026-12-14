@@ -141,7 +141,7 @@ final class PopupShotsTests: FeatureTourCase {
     func testPopupsLuxury() {
         popupStep("luxury-item") { self.openAffordablePiece() }
         step("popup luxury-moment") {
-            guard let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no Hold to buy on the item sheet: \(self.signature().text)") }
+            guard let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no confirm button on the item sheet: \(self.signature().text)") }
             _ = self.hold(buy, 1.8)
             guard self.has("moment-continue", wait: 12) || self.popupUp(4) else { return .fail("buying showed no moment: \(self.signature().text)") }
             self.pause(3.0)
