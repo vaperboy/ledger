@@ -20,6 +20,7 @@ create temp table reset_before on commit drop as select
 
 create temp table reset_kept(t text primary key) on commit drop;
 insert into reset_kept values
+  ('private.ledger_updates'),
   ('private.ad_views'),
   ('private.apple_links'),
   ('private.attest_challenges'),

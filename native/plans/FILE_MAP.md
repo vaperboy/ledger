@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
 - Features with no files: 0.
-- Files read: app 655, engine 827, tours 77, migrations 131, server functions 11, SQL tests 63.
+- Files read: app 656, engine 827, tours 77, migrations 132, server functions 11, SQL tests 63.
 - Shared infrastructure files (design system, core, test kits; not a feature): 272.
-- Orphans (match no feature and no shared group): 24.
+- Orphans (match no feature and no shared group): 25.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -558,8 +558,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (8)**
-- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql
+**Server migrations (9)**
+- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql
 
 **Server functions (3)**
 - `supabase/functions/_shared/`: app_attest.ts, app_attest_test.ts
