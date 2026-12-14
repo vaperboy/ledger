@@ -75,7 +75,7 @@ public enum Payments {
     public enum DividendResult: Equatable, Sendable { case ok, notEnoughCash }
 
     public static func payDividend(_ s: inout GameState, companyID: Int, amount: Double) -> DividendResult {
-        guard let i = s.companyIndex(companyID) else { return .notEnoughCash }
+        guard amount.isFinite, let i = s.companyIndex(companyID) else { return .notEnoughCash }
         let co = s.companies[i]
         let outside = jsRound(amount * (1 - co.ownership / 100))
         if outside <= 0 { return .ok }

@@ -8,6 +8,7 @@ public enum Ledger {
     nonisolated(unsafe) package static var cause: String?
 
     package static func moveRaw(_ s: inout GameState, _ amount: Double, businessID: Int? = nil) {
+        guard amount.isFinite else { return }
         if let o = observer { o(amount, businessID); cause = nil }
         s.cash += amount
         s.cashFlow["me", default: 0] += amount
