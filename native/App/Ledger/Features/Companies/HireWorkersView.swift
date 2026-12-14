@@ -93,7 +93,6 @@ struct HireWorkersView: View {
     @State private var pending: PendingAction?
     @State private var talk: WorkerRef?
     @State private var typedFee: Double?
-    @Namespace private var cardNS
 
     init(companyID: Int, startRole: String? = nil, onHired: ((Int) -> Void)? = nil) {
         self.companyID = companyID
@@ -155,7 +154,7 @@ struct HireWorkersView: View {
         .mbScreen(title: "Hire", subtitle: s.companyName)
         .mbConfirm($pending)
         .navigationDestination(item: $talk) { (w: WorkerRef) in
-            HireTalkHost(companyID: companyID, personID: w.id, onHired: onHired).navigationTransition(.zoom(sourceID: w.id, in: cardNS))
+            HireTalkHost(companyID: companyID, personID: w.id, onHired: onHired)
         }
         .task(id: custom) {
             guard typing else { typedFee = nil; return }
@@ -229,7 +228,6 @@ struct HireWorkersView: View {
                                   onToggle: { openID = openID == a.id ? nil : a.id },
                                   onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
                                   onTalk: { talk = WorkerRef(id: a.id) })
-                        .matchedTransitionSource(id: a.id, in: cardNS) { $0.clipShape(.rect(cornerRadius: MB.Radius.control)).background(MB.cardBottom) }
                         .mbStagger(min(n, 12))
                 }
             }
