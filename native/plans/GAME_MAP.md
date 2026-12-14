@@ -64,7 +64,6 @@ Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Revie
 - Settings: Phone > You > Settings. Sounds and haptics are in the Wardrobe.
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
-- Redeem code: Store > Plans, opens Apple's offer-code sheet.
 - Trophies: Profile (`NavRoute.trophies`).
 - Hiring: inside a business (Team), `hire` and `hireTalk` routes.
 - World (elections, donate, president): Admin app only [plan: stays admin-only].
@@ -141,7 +140,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 - Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Odds are shown on the i sheet. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
 - X-ray boxes: Belgium and Netherlands only, paid boxes closed by device region (`xray_scans`).
 - Daily deals (countdown), season picks, item sets and the starter pack replace Today's shelf [plan; the shelf code is still on this branch].
-- Gift codes: players redeem in Settings > Redeem code and Store > Plans opens Apple's offer-code sheet; the admin code maker is an owner decision [plan] (`gift_codes`, `redeem_code` on the server).
+- Gift codes: removed from the app (App Review 3.1.1, 6 Dec); players cannot type a code for gold or items; the admin code maker is an owner decision [plan].
 - Content is JSON under `E:Simulation/Resources/Content`; see `native/README.md` for how to add things.
 
 ## 6. Look rules

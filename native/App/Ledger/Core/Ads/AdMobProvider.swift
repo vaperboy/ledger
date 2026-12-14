@@ -20,17 +20,27 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         return v
     }
 
+    private var trackingStatus: TrackingStatus {
+        switch ATTrackingManager.trackingAuthorizationStatus {
+        case .notDetermined: return .notDetermined
+        case .restricted: return .restricted
+        case .denied: return .denied
+        case .authorized: return .authorized
+        @unknown default: return .denied
+        }
+    }
+
     func askTracking() async -> Bool {
         guard isAvailable else { return false }
         var asked = 0
-        while ATTrackingManager.trackingAuthorizationStatus == .notDetermined && asked < 3 && !Task.isCancelled {
+        while trackingStatus == .notDetermined && asked < 3 && !Task.isCancelled {
             await untilActive()
             try? await Task.sleep(for: .seconds(1))
-            guard UIApplication.shared.applicationState == .active else { continue }
+            guard TrackingPolicy.shouldAsk(status: trackingStatus, appActive: UIApplication.shared.applicationState == .active, consentStepDone: true) else { continue }
             _ = await ATTrackingManager.requestTrackingAuthorization()
             asked += 1
         }
-        return ATTrackingManager.trackingAuthorizationStatus == .authorized
+        return trackingStatus == .authorized
     }
 
     private func untilActive() async {

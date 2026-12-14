@@ -387,19 +387,6 @@
     "0021_leaderboard_news_rules.sql"
    ]
   },
-  "Redeem code": {
-   "app": [
-    "Features/Store/StoreRedeem.swift"
-   ],
-   "migrations": [
-    "0037_gift_codes.sql",
-    "0140_redeem_gift_only.sql"
-   ],
-   "sqltests": [
-    "gift_codes.sql",
-    "redeem_gift_only.sql"
-   ]
-  },
   "Run a business (sales, prices, products, customers, marketing)": {
    "app": [
     "Features/Companies/CompaniesView.swift",

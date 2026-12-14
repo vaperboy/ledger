@@ -186,11 +186,6 @@ final class PurchaseManager {
         }
     }
 
-    func codeRedeemed() async {
-        await drainUnfinished()
-        await refreshEntitlements()
-    }
-
     func refreshEntitlements() async {
         var owned: Set<LedgerProduct> = []
         var receipts: [LedgerProduct: PurchaseReceipt] = [:]

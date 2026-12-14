@@ -7,11 +7,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 54 (tabs 5, phone apps 13, systems 35, screens 1).
+- Features mapped: 53 (tabs 5, phone apps 13, systems 35, screens 0).
 - Features with no files: 0.
 - Files read: app 649, engine 825, tours 76, migrations 118, server functions 8, SQL tests 52.
 - Shared infrastructure files (design system, core, test kits; not a feature): 270.
-- Orphans (match no feature and no shared group): 2.
+- Orphans (match no feature and no shared group): 6.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -66,9 +66,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Cloud backups, the one saved game | system | 2 | 7 | 4 | 0 |
 | Account, delete account, export | system | 6 | 1 | 8 | 0 |
-| Ads (rewarded, one a week) | system | 4 | 0 | 4 | 0 |
+| Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
 | World: elections, president | system | 13 | 0 | 3 | 0 |
-| Redeem code | screen | 1 | 0 | 2 | 0 |
 
 ## Features
 
@@ -476,7 +475,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Ads (rewarded, one a week) (system)
 - Screens and app logic:
-  - `A:Core/Ads/`: AdCoordinator, AdMobProvider, AdProvider, AdUnits
+  - `A:Core/Ads/`: AdCoordinator, AdMobProvider, AdProvider, AdUnits, TrackingPolicy
 - Server migrations: 0035_store_admin, 0087_supporter_ads
 - Server functions: _shared/admob_ssv.ts, admob-ssv/index.ts
 
@@ -486,12 +485,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/World/`: CivicModels, DonateScreen, ElectionScreen, GovernmentNewsSection, OnlineWorldScreens, PresidentScreen, RecordScreen, ShadowScreen, WorldApp, WorldCountries, WorldKit
 - Server migrations: 0011_elections, 0012_convictions, 0059_world_auto
 - Server SQL tests: world_reset, world_reset_rollback
-
-### Redeem code (screen)
-- Screens and app logic:
-  - `A:Features/Store/`: StoreRedeem
-- Server migrations: 0037_gift_codes, 0140_redeem_gift_only
-- Server SQL tests: gift_codes, redeem_gift_only
 
 ## Features with no files
 
@@ -546,11 +539,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (1)**
-- `S:./`: 0160_supplier_feature_level.sql
+**Server migrations (3)**
+- `S:./`: 0037_gift_codes.sql, 0140_redeem_gift_only.sql, 0160_supplier_feature_level.sql
 
-**Server SQL tests (1)**
-- `supabase/tests/./`: supplier_feature_level.sql
+**Server SQL tests (3)**
+- `supabase/tests/./`: gift_codes.sql, redeem_gift_only.sql, supplier_feature_level.sql
 
 ## Duplicates and dead code
 

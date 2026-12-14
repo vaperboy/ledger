@@ -170,7 +170,6 @@ struct ServerQuickSale: Decodable, Sendable {
     struct Sold: Decodable, Sendable { var defID: String; var serial: Int; var rarity: String? }
     var sold: [Sold]
 }
-struct ServerRedeem: Decodable, Sendable { var ok: Bool; var kind: String?; var reason: String; var gold: Int?; var reward: ServerGiftReward? }
 struct ServerGiftReward: Decodable, Sendable, Equatable { var gold: Int; var items: [String]; var boxes: [String: Int] }
 struct ServerGrantNotice: Decodable, Sendable { var gold: Int; var item: String?; var box: String?; var boxes: Int; var note: String? }
 struct ServerGoldClaim: Decodable, Sendable { var ok: Bool; var gold: Int?; var reason: String?; var wait: Int?; var cosmetic: String? }
@@ -237,7 +236,6 @@ extension SupabaseOnlineService {
         let body: Any = try JSONSerialization.jsonObject(with: payload)
         return try await rpcData("import_local_store", ["p_device": device, "p_store": body])
     }
-    func storeRedeem(code: String) async throws -> Data { try await rpcData("redeem_code", ["p_code": code]) }
     func storeClaimAd(claim: String) async throws -> Data { try await rpcData("claim_ad_gold", ["p_claim": claim]) }
     func storeClaimMission(id: String, period: String, gold: Int) async throws -> Data {
         try await rpcData("claim_mission_gold", ["mission_id": id, "period_key": period, "gold": gold])

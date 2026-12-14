@@ -13,7 +13,6 @@ struct SettingsView: View {
     @State private var askStep = ConfirmThreshold.step
     @State private var pending: PendingAction?
     @State private var showAdmin = false
-    @State private var showRedeem = false
     @State private var feedback: FeedbackModel?
     private let feedbackAccess = FeedbackAccess.shared
     @Environment(\.openURL) private var openURL
@@ -40,12 +39,6 @@ struct SettingsView: View {
         }
         .mbConfirm($pending)
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
-        .mbSheet(isPresented: $showRedeem, title: "Redeem code", detent: .fit) {
-            RedeemCodeCard(onGift: { (reward: ServerGiftReward) in
-                showRedeem = false
-                StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) }
-            })
-        }
         .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .full) { (m: FeedbackModel) in
             FeedbackSheet(model: m, onSent: { store.tell("", "Feedback sent. Thank you.", tone: "good") })
         }
@@ -70,7 +63,6 @@ struct SettingsView: View {
         alertsCard.mbStagger(5)
         if hasGame { tutorialCard.mbStagger(6) }
         proCard.mbStagger(8)
-        redeemCard.mbStagger(9)
         supportCard.mbStagger(10)
         if feedbackAccess.canSend { feedbackCard.mbStagger(10) }
         acknowledgementsCard.mbStagger(11)
@@ -222,21 +214,6 @@ struct SettingsView: View {
         ent.setDebug(all[next])
     }
     #endif
-
-    private var redeemCard: some View {
-        Button { showRedeem = true } label: {
-            HStack(spacing: MB.Space.m) {
-                head(.gift, "Redeem code", "A gift code adds in-game gold, boxes or items.")
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
-            }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("settings-redeem")
-    }
 
     private var supportCard: some View {
         Button { openURL(LedgerLinks.support) } label: {
