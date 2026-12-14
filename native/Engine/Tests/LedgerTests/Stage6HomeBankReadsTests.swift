@@ -48,7 +48,7 @@ final class Stage6HomeBankReadsTests: XCTestCase {
     func testLoanOffersShowBothLimitsAndPauseDuringGrace() throws {
         var e = try player()
         e.update { s, _, _ in
-            s.addHolding(.equipment, owner: s.playerOwner, detail: ["rec": .object(["bv": .number(100_000)])])
+            s.addHolding(.equipment, owner: s.playerOwner, detail: ["mbv": .number(100_000)])
         }
         let open = e.loanOffers
         XCTAssertNil(open.pausedReason)
