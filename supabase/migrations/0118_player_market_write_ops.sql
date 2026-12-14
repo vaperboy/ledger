@@ -12,6 +12,8 @@ $a$;
         ops text := pg_get_functiondef('private.money_ops()'::regprocedure);
         ops_marker text := $a$array['market_buy',$a$;
 begin
+  def := replace(def, E'\r', '');
+  ops := replace(ops, E'\r', '');
   if position(marker in def) = 0 then raise exception 'dispatch has changed: its closing branch was not found'; end if;
   if position(ops_marker in ops) = 0 then raise exception 'money_ops has changed: its first entry was not found'; end if;
   execute replace(def, marker, added || marker);
