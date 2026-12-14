@@ -98,7 +98,11 @@ extension FeatureToursTests {
             guard find(wait: 12, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the box did not land its prize: \(signature().text)") }
             snap("box-free-landed")
             if has("box-again", wait: 1) { return .fail("Open another is offered with no free box left") }
-            if let keep = hit("box-keep") { touch(keep); pause(0.15); snap("box-kept-mid"); pause(0.6); snap("box-kept") }
+            guard tapID("box-keep", wait: 4) else { return .fail("the prize has no Keep button: \(signature().text)") }
+            pause(0.15)
+            snap("box-kept-mid")
+            pause(0.6)
+            snap("box-kept")
             return tapID("box-done", wait: 3) ? .pass("free box opened") : .fail("Done did not close the box stage")
         }
         step("store: Open all opens at a tap, reveals and ends on the summary") {

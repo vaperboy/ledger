@@ -465,6 +465,8 @@ extension FeatureToursTests {
             guard let half = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("50%") }, wait: 4), touch(half) else { return failed("no 50% answer on the amount step") }
             stage = "Continue on the amount step"
             guard let next = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Continue") }, wait: 4), touch(next) else { return failed("no Continue on the amount step") }
+            pause(1.0)
+            attachSettledScreen("chat-offer-card")
             stage = "agreement: Use the name"
             guard answerWith("Use ", wait: 25) else { return failed("the agreement asks for no name") }
             let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
