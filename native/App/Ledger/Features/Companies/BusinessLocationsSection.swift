@@ -114,7 +114,7 @@ private struct LocationSheet: View {
                     MBFigureItem(label: "Lease exit cost", value: cur.short(plan.leaseExit)),
                     MBFigureItem(label: "Net", value: cur.short(plan.net, signed: true), tint: MB.change(plan.net)),
                 ], identifier: "location-close-figures")
-                MBHoldButton(title: "Hold to close", doneTitle: "Closed", tone: .danger, identifier: "location-close") { close() }
+                MBConfirmButton(title: "Close", doneTitle: "Closed", tone: .danger, identifier: "location-close") { close() }
             }
         }
     }
@@ -184,7 +184,7 @@ private struct AddLocationSheet: View {
             MBFigureItem(label: buy ? "Price" : "Rent a month", value: cur.short(buy ? t.purchasePrice : t.monthlyRent)),
             MBFigureItem(label: "Needed now", value: cur.short(upfront)),
         ], identifier: "location-terms")
-        MBHoldButton(title: "Hold to open", doneTitle: "Opening", tone: .gold, identifier: "location-open") { open(listing, city) }
+        MBConfirmButton(title: "Open", doneTitle: "Opening", tone: .gold, identifier: "location-open") { open(listing, city) }
             .disabled(Payments.liquid(e.state) < upfront)
     }
 

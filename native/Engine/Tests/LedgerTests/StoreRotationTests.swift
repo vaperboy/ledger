@@ -28,7 +28,6 @@ final class StoreRotationTests: XCTestCase {
     func testEveryShelfItemHasAPriceAndSlotsStayOff() {
         for c in StoreRotation.eligible() {
             XCTAssertGreaterThan(StoreRotation.price(c) ?? 0, 0, c.id)
-            XCTAssertNotEqual(c.item.kind, .saveSlot)
             XCTAssertNotEqual(c.item.kind, .tradePlate)
             XCTAssertNotEqual(c.rarity, .legendary, "legendary items stay box-only")
         }

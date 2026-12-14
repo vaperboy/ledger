@@ -709,7 +709,7 @@ struct AuctionPopup: View {
         if let a = auction, a.isLive(at: now) {
             if a.seller == GoldVault.meID {
                 if a.bids.isEmpty {
-                    MBHoldButton(title: "Take it off sale", doneTitle: "Taken back", tone: .danger, identifier: "auction-cancel") {
+                    MBConfirmButton(title: "Take it off sale", doneTitle: "Taken back", tone: .danger, identifier: "auction-cancel") {
                         Task { _ = await session.cancel(a.id); onDone() }
                     }
                     .padding(.horizontal, MB.Space.page)
@@ -750,8 +750,8 @@ struct AuctionPopup: View {
         let total: Double = Double(price) * currency.rate
         let title: String = AuctionLook.title(a.item)
         let code: String = currency.country.currencyCode
-        return BrandPayBar(total: total, currencyCode: code, caption: "Ends the auction now", holdTitle: "Hold to buy now", blockedReason: nil,
-                           askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency), identifier: "auction-buy-now", doneTitle: "Paying") {
+        return BrandPayBar(total: total, currencyCode: code, caption: "Ends the auction now", holdTitle: "Buy now", blockedReason: nil,
+                           identifier: "auction-buy-now", doneTitle: "Paying") {
             buying = true
             let bought: Bool = await session.buyNow(a.id)
             buying = false

@@ -61,7 +61,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 19 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
-| Friends, player groups | system | 21 | 10 | 8 | 1 |
+| Friends, player groups | system | 21 | 10 | 8 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Cloud backups, the one saved game | system | 2 | 7 | 4 | 0 |
 | Account, delete account, export | system | 6 | 1 | 8 | 0 |
@@ -434,7 +434,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory
 - Server functions: invite/index.ts
 - Server SQL tests: chat_presence
-- Tours: FilmTests+Online
+- Tours: FeatureToursWorld, FilmTests+Online
 
 ### Deal chat (system)
 - Screens and app logic:
@@ -498,7 +498,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, ProductPicture, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDonut, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatAnswerCards, MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatHeader, MBChatMessage, MBChatOfferCard, MBChatScreen, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: MBActionCircle, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBBusinessCrest, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBControls, MBCrestWell, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBHoldButton, MBInfoButton, MBLevelAvatar, MBLinkMark, MBManagerFigure, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, MBWelcomeBack, WrapRow
+  - `A:Design/Components/`: MBActionCircle, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBBusinessCrest, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBCrestWell, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBManagerFigure, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, MBWelcomeBack, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBRecap, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBWeatherEvents

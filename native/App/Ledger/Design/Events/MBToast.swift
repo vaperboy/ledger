@@ -53,7 +53,7 @@ struct MBToast: View {
         .gesture(
             DragGesture(minimumDistance: 8)
                 .onEnded { v in
-                    if v.translation.height < -20 { center.dismissToast(event.id) }
+                    if v.translation.height > 20 { center.dismissToast(event.id) }
                 }
         )
         .accessibilityIdentifier("event-toast")
@@ -120,7 +120,7 @@ struct MBToastHost: View {
             }
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, MBHeader.height + MB.Space.s)
+        .padding(.bottom, MBTabBarMetrics.height + MB.Space.s)
         .frame(maxWidth: .infinity)
         .animation(MBMotion.enter, value: center.toasts.map(\.id))
     }

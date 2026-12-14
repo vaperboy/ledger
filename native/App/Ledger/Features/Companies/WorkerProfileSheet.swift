@@ -562,7 +562,7 @@ struct WorkerProfileBody: View {
             Text("Notice and severance of \(cur.display(s.severance)) is paid. \(risk)")
                 .mbText(.caption, color: s.documented ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
-            MBHoldButton(title: "Hold to let \(s.firstName) go", doneTitle: "Let go", tone: .danger, duration: 1.1, identifier: "worker-letgo") { dismissStaff(s, cur) }
+            MBConfirmButton(title: "Let \(s.firstName) go", doneTitle: "Let go", tone: .danger, identifier: "worker-letgo") { dismissStaff(s, cur) }
         }
         .frame(maxWidth: .infinity)
     }

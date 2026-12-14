@@ -281,7 +281,7 @@ private struct DevelopmentList: View {
             quote = store.engine?.developmentQuote(companyID: company.id, size: size, financed: financed)
         }
         .mbSheetFooter {
-            MBHoldButton(title: "Hold to buy the land · \(cashNow)", doneTitle: "Started", tone: .gold, duration: 1.1) { start() }
+            MBConfirmButton(title: "Buy the land · \(cashNow)", doneTitle: "Started", tone: .gold) { start() }
         }
     }
 

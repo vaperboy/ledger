@@ -352,8 +352,8 @@ struct MarketAcceptBar: View {
         if let e = store.engine {
             let special: Double = deal.specialPrice ?? deal.price
             let total: Double = e.internalAmount(special, currency: deal.currency)
-            BrandPayBar(total: total, currencyCode: deal.currency, caption: deal.otherName + " made you a price", holdTitle: "Hold to buy",
-                        blockedReason: nil, askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: e.homeCurrency),
+            BrandPayBar(total: total, currencyCode: deal.currency, caption: deal.otherName + " made you a price", holdTitle: "Buy",
+                        blockedReason: nil,
                         identifier: identifier, doneTitle: "Paying", pay: { await accept(deal, total) })
         }
     }

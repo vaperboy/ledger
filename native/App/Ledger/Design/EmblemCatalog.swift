@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 enum ArtCategory: String, CaseIterable {
-    case trade, artifact, theme, backdrop, namePlate, tradePlate, flair, box, badge, advisor, saveSlot, gold, avatar, outfit, face, hair, skin
+    case trade, artifact, theme, backdrop, namePlate, tradePlate, flair, box, badge, advisor, gold, avatar, outfit, face, hair, skin
 }
 
 enum AppContent {
@@ -57,7 +57,6 @@ enum EmblemCatalog {
         case .box: return box(id)
         case .badge: return badge(id, colors)
         case .advisor: return EmblemSpec(symbol: "quote.bubble.fill", top: 0x4A4F63, bottom: 0x23263A, ink: 0xD7DBF2, motif: .dots, shape: .tile)
-        case .saveSlot: return EmblemSpec(symbol: "externaldrive.fill", badge: "plus", top: 0x55606B, bottom: 0x262C33, ink: 0xDCE4EC, motif: .grid, shape: .tile)
         case .gold: return EmblemSpec(symbol: "dollarsign.circle.fill", top: 0xE0BC5E, bottom: 0x7A5A1C, ink: 0xFFF4CF, motif: .rings, shape: .round)
         case .avatar: return AvatarCatalog.def(id)?.spec
         case .outfit: return costume(colors, symbol: "tshirt.fill")

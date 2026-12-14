@@ -38,7 +38,7 @@ struct StockSection: View {
             if building.isCold {
                 Text("Cold storage installed. Food keeps.").mbText(.caption, color: MB.gain)
             } else {
-                MBHoldButton(title: "Hold to add cold storage \u{00B7} \(store.short(building.coldStorageFee))", doneTitle: "Installed") { installCold() }
+                MBConfirmButton(title: "Add cold storage \u{00B7} \(store.short(building.coldStorageFee))", doneTitle: "Installed") { installCold() }
                     .disabled((store.engine?.state.cash ?? 0) < building.coldStorageFee)
             }
         }

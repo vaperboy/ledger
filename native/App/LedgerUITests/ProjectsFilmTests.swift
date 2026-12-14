@@ -49,6 +49,6 @@ final class ProjectsFilmTests: XCTestCase {
         hold(1.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tender-bid-open-'")).firstMatch.tap()
         hold(4)
-        app.buttons["chat-answer-0"].press(forDuration: 1.2)
+        app.buttons["chat-answer-0"].tapConfirming(app)
     }
 }

@@ -103,9 +103,9 @@ struct CompanySellSheet: View {
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("sell-go")
             case .bidding:
-                MBHoldButton(title: "Hold to start bidding", doneTitle: "Started", tone: .danger, identifier: "sell-go") { start(q, co) }
+                MBConfirmButton(title: "Start bidding", doneTitle: "Started", tone: .danger, identifier: "sell-go") { start(q, co) }
             case .ipo:
-                MBHoldButton(title: "Hold to go public", doneTitle: "Listed", tone: .danger, identifier: "sell-go") { start(q, co) }
+                MBConfirmButton(title: "Go public", doneTitle: "Listed", tone: .danger, identifier: "sell-go") { start(q, co) }
             }
         }
         .disabled(q.problem != nil)

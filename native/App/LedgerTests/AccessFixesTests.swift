@@ -32,6 +32,7 @@ final class AccessFixesTests: XCTestCase {
         XCTAssertFalse(ProfileRules.showsTaken(nil, name: "Odd", profile: me, chosen: true))
         XCTAssertFalse(ProfileRules.showsTaken(.taken, name: "Odd", profile: me, chosen: false))
         XCTAssertTrue(ProfileRules.showsTaken(.taken, name: "Odd", profile: me, chosen: true))
+        XCTAssertFalse(ProfileRules.showsTaken(.taken, name: "Odd", profile: me, chosen: true, checked: false))
     }
 
     func testAdminPowersGiveProAndPlusButNeverTheFounderSeal() {

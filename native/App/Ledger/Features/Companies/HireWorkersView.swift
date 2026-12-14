@@ -208,7 +208,7 @@ struct HireWorkersView: View {
     private func askMove() {
         let cid = companyID
         pending = PendingAction(title: "Move to bigger premises?", message: "Cost: the move is paid now. Benefit: there is room to hire. Risk: the company needs the cash.",
-                                button: "Move", tone: .info, icon: "house", plainConfirm: true) {
+                                button: "Move", tone: .info, icon: "house") {
             switch store.act({ $0.moveForRoom(companyID: cid) }) {
             case .ok?: store.show("Moved to bigger premises. There is room to hire.", tone: "good")
             case .notEnoughCash?: store.show("Not enough cash to move to bigger premises.", tone: "warn")
@@ -295,7 +295,7 @@ struct HireWorkersView: View {
     private func askAd(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency, _ who: String) {
         let cid = companyID, role = chosen.id, name = chosen.name.lowercased()
         pending = PendingAction(title: "Post a job ad for a \(name)?", message: "Cost: \(cur.short(fee)), paid now. Benefit: applicants answer over four weeks. Risk: none may suit." + who,
-                                button: "Pay \(cur.short(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone", plainConfirm: true) {
+                                button: "Pay \(cur.short(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
             let r: JobAds.PostResult? = store.act { $0.postJobAd(companyID: cid, role: role) }
             switch r {
             case .posted(_, let n)?: store.show("Ad running. About \(n) \(n == 1 ? "person" : "people") should answer over the next weeks.", tone: "good")
@@ -311,7 +311,7 @@ struct HireWorkersView: View {
         let cid = companyID, role = chosen.id, name = chosen.name.lowercased()
         let share: Int = Int(saturating: (Agency.salaryShare * 100).rounded())
         pending = PendingAction(title: "Engage an agency for a \(name)?", message: "Cost: \(cur.short(fee)) now, then \(share) percent of the hired person's salary for \(Agency.months) months. Benefit: suggestions at once and better ones over weeks. Risk: it is the dearest way.",
-                                button: "Pay \(cur.short(fee))", amount: fee, currency: cur, tone: .info, icon: "person.badge.plus", plainConfirm: true) {
+                                button: "Pay \(cur.short(fee))", amount: fee, currency: cur, tone: .info, icon: "person.badge.plus") {
             let r: Agency.EngageResult? = store.act { $0.engageAgency(companyID: cid, role: role) }
             switch r {
             case .engaged(_, let ids)?: store.show("The agency has \(ids.count) suggestions for you now, more to follow.", tone: "good")

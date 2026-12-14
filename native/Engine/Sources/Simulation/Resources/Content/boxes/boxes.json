@@ -73,8 +73,8 @@
    "title": "Elite box",
    "cardPack": false,
    "rows": [
-    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
-    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 700},
     {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
     {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
     {"rarity": "rare", "prize": "artifact", "weight": 1400},
@@ -129,8 +129,8 @@
    "title": "Elite card pack",
    "cardPack": true,
    "rows": [
-    {"rarity": "common", "prize": "profileCard", "weight": 500},
-    {"rarity": "common", "prize": "companyCard", "weight": 500},
+    {"rarity": "rare", "prize": "profileCard", "weight": 500},
+    {"rarity": "rare", "prize": "companyCard", "weight": 500},
     {"rarity": "rare", "prize": "profileCard", "weight": 1700},
     {"rarity": "rare", "prize": "companyCard", "weight": 1700},
     {"rarity": "epic", "prize": "profileCard", "weight": 1600},
@@ -174,8 +174,8 @@
    "cardPack": false,
    "event": true,
    "rows": [
-    {"rarity": "common", "prize": "gold", "weight": 300, "amount": 10},
-    {"rarity": "common", "prize": "cosmetic", "weight": 700},
+    {"rarity": "rare", "prize": "gold", "weight": 300, "amount": 10},
+    {"rarity": "rare", "prize": "cosmetic", "weight": 700},
     {"rarity": "rare", "prize": "money", "weight": 200, "amount": 5000},
     {"rarity": "rare", "prize": "gold", "weight": 400, "amount": 20},
     {"rarity": "rare", "prize": "cosmetic", "weight": 3400},
