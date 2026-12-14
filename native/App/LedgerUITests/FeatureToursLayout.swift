@@ -132,8 +132,18 @@ extension FeatureToursTests {
 
     func testL08_ManagerPayTalk() {
         step("layout: the Manager pay talk has full-width notices and nothing over the answers") {
-            guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4), popupUp(3) else { return .skip("no Manager sheet") }
-            guard tapID("manager-pay-talk", wait: 4, search: true) else { closePopup(); return .skip("no pay talk (no manager)") }
+            guard goTab("Home") else { return .skip("no Home") }
+            _ = find(wait: 6) { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }
+            let rows: [String] = companyRows().map { (h: Hit) -> String in h.id }
+            var reached = false
+            for id in rows {
+                guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }), tapID("company-tab-team", wait: 4) else { _ = tapBack(); _ = goTab("Home"); continue }
+                if tapID("manager-row", wait: 2), popupUp(3), tapID("manager-pay-talk", wait: 3, search: true) { reached = true; break }
+                if popupUp(1) { closePopup(); _ = waitPopupGone(2) }
+                _ = tapBack()
+                _ = goTab("Home")
+            }
+            guard reached else { return .skip("no company with a manager and a pay talk") }
             pause(4)
             attachSettledScreen("layout-pay-talk")
             let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
