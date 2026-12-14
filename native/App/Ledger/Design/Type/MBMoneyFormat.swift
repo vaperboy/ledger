@@ -26,13 +26,24 @@ enum MBMoneyFormat {
         guard priceDecimals(value, cur) == 2 else { return p }
         let local = value / cur.rate
         let symbol = cur.country.currencySymbol
-        let behind = (symbol.count == 3 && symbol.allSatisfy { $0.isUppercase && $0.isASCII }) || symbol == "kr" || symbol == "z\u{0142}"
+        let behind = symbolTrails(symbol)
         p.sign = local < -0.004 ? "\u{2212}" : ""
         p.symbol = behind ? "\u{00A0}" + symbol : symbol
         p.digits = NumberStyle.home.number(abs(local), decimals: 2)
         p.suffix = ""
         p.symbolTrails = behind
         return p
+    }
+
+    static func symbolTrails(_ symbol: String) -> Bool {
+        (symbol.count == 3 && symbol.allSatisfy { $0.isUppercase && $0.isASCII }) || symbol == "kr" || symbol == "z\u{0142}"
+    }
+
+    static func placed(_ number: String, symbol: String) -> String {
+        if symbol.isEmpty { return number }
+        let sign: String = number.hasPrefix("\u{2212}") ? "\u{2212}" : ""
+        let body: String = sign.isEmpty ? number : String(number.dropFirst())
+        return symbolTrails(symbol) ? sign + body + "\u{00A0}" + symbol : sign + symbol + body
     }
 
     static let words: [String: String] = [

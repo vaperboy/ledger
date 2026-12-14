@@ -77,6 +77,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 |---|---|---|---|---|
 | Found a business, trades (72) | Home > Start a business; `A:Features/Founding` | `E:Businesses` (CompanySetup, trades.json) | player_accounts, save_blobs | 1 |
 | Run a business (sales, prices, products, customers, marketing) | `A:Features/Companies` | `E:Businesses`, `E:Simulation` | - | 1 (Marketing 2) |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | Business > Manage > Suppliers (CompanySuppliers), pick list with Choose; `A:Features/Companies/Supplier*`, `A:Features/Companies/CompanySuppliers.swift` | `E:Businesses/Supplier*`, `E:Simulation/Supplier*` | none yet (stage 4: contract offers between players) | 6 |
 | Hiring, staff, wages | Business > Team; `A:Features/Companies/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
 | Managers | Business > Manage; `A:Features/Companies/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
 | Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
@@ -86,7 +87,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 9 |
 | Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
 | Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 10 |
-| Marketplace (goods, machines, buildings, plots, businesses) | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
+| Marketplace (machines, buildings, plots, businesses; goods now sell through Suppliers) | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
 | Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Store/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
 | AirStay | Phone > AirStay | `E:Businesses/PlaceMarket` | market_listings | 20 |
@@ -120,7 +121,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 - One account per player. Businesses hold no cash, no debts, no profit of their own. A business page may show sales and a read-only profit estimate, never a balance.
 - Every money movement has a clear reason that the player can read in the Bank statement.
 - Whole units: products and services sell in whole units (only goods sold by measure, litres or kilos, may be fractional). Money earned equals units sold times price charged.
-- Nothing sells unless the player switched it on. Products start off. Sales never exceed stock held. A business earns nothing while it is setting up.
+- A new business sells only its core product; the player turns on the rest, and each needs its equipment and staff (PRODUCT_REQUIREMENTS.md). Sales never exceed stock held. A business earns nothing while it is setting up.
 - The server holds the money. The phone sends decisions only, never amounts of money. Rent and leases run on real time on the server.
 - One loan book, one income tax at home-country rates on all player profit, wealth tax where the country has it. No corporate tax, no VAT.
 - Loans up to about 5 times yearly income; buildings and machines can be mortgaged to 70 percent; insurance is required on a building that secures a loan.
@@ -176,3 +177,4 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 8. Insurance unlock text still says "cover your companies"; phone and Insurance app are the one home, but company pages may still show cover until `engine/patch-ux3` merges.
 10. `OWNER_REQUESTS.md` exists only on the local `engine/player-company`, not on origin; this branch carries a copy.
 11. `FeatureUnlocks.startingFeatures` opens Invest, Exchange and Ventures at level 1, matching F12.
+12. Suppliers: the Suppliers page is in the app with one supplier per good, chosen from a list (seller, price per pack, share of the weekly need covered, Choose; full sellers greyed). No talk, no Sell goods button, no separate supplier price; selling is automatic. The Marketplace Goods tab is gone. Contracts renew on the same terms when their term runs, with an Inbox note; goods are paid when ordered. A contract buy is held inside the market price band. Below level 6 a business still tops up on the open market by itself; from level 6 goods arrive only through a supplier contract or a one-off order. Level 6 opens two features (Insurance and Suppliers). Not built yet: real-player sellers (stage 4), the farm and factory product-list price, computer players picking suppliers for their own businesses.

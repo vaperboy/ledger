@@ -309,7 +309,7 @@ struct CompanyClub: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(t.name).mbText(.name, color: MB.ink)
             Text("\(cur.short(fee)) fee, written off over three years · \(strength) boost to the squad").mbText(.caption, color: MB.inkFaint)
-            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) { sign(i, fee, cur) }
+            MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold) { sign(i, fee, cur) }
                 .disabled(!windowOpen)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -358,7 +358,7 @@ struct CompanyClub: View {
         let plural: String = o.years == 1 ? "" : "s"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MBRow(title: o.name, subtitle: "\(cur.short(o.weekly)) a week · \(o.years) year\(plural)")
-            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) {
+            MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold) {
                 if store.act({ $0.signSponsor(companyID: company.id, slot: key, offerID: o.id) }) == .ok {
                     MBHaptics.play(.stamp)
                     MBSound.play(.stamp)

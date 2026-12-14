@@ -84,11 +84,12 @@ public extension GameEngine {
             entry.cost += quantity * unit
             held[id] = entry
         }
+        let inputsOnly: Set<GoodID> = Set(state.companies.filter { $0.status.isLive }.flatMap { GoodsUse.plan($0.type)?.weights.map { $0.good } ?? [] })
         let live = state.marketWorld.market.listings.filter { $0.seller == state.playerOwner && $0.kind == .goods && $0.isLive(on: state.marketToday) }
         return held.values.compactMap { entry -> MarketSellableGood? in
             let listed = live.filter { $0.good == entry.good && $0.countryCode == entry.country }.reduce(0) { $0 + $1.quantity }
             let free = Int(entry.quantity) - listed
-            guard free > 0, let info = catalog.production.good(entry.good), let band = marketReference(good: entry.good, countryCode: entry.country) else { return nil }
+            guard free > 0, !inputsOnly.contains(entry.good), let info = catalog.production.good(entry.good), let band = marketReference(good: entry.good, countryCode: entry.country) else { return nil }
             var trial = self
             var block: String?
             if case .refused(let text) = trial.listGoodsForSale(good: entry.good, quantity: 1, unitPrice: band.referencePrice, countryCode: entry.country) { block = text }

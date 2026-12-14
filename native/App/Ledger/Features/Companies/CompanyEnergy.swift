@@ -74,7 +74,6 @@ struct CompanyEnergy: View {
     var company: Company
     @State private var blocks = 2.0
     @State private var stakeKbbl = 2000.0
-    @State private var pending: PendingAction?
     @State private var knownFields: Set<Int>?
 
     var body: some View {
@@ -101,11 +100,6 @@ struct CompanyEnergy: View {
                 }
             }
         }
-        .mbConfirm($pending)
-    }
-
-    private func isLarge(_ cost: Double, _ cur: Currency) -> Bool {
-        cost > 10 * ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur)
     }
 
     private func order(_ mw: Double, cost: Double, _ cur: Currency) {
@@ -177,16 +171,7 @@ struct CompanyEnergy: View {
                 Text("\(cur.short(perMW)) per MW. New capacity takes \(buildWeeks) weeks to build and only then produces. Output follows the weather and the season.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                if isLarge(cost, cur) {
-                    MBHoldButton(title: "Hold to order \(Int(mw)) MW", doneTitle: "Ordered") { order(mw, cost: cost, cur) }
-                } else {
-                    Button("Order \(Int(mw)) MW") {
-                        pending = PendingAction(title: "Order \(Int(mw)) MW?", message: "About \(cur.display(cost)) is paid from your account (it has \(cur.short(engine.state.cash))). Nothing is produced for \(buildWeeks) weeks, and output then follows the weather and the power price.", button: "Order", amount: cost, currency: cur, tone: .investment, icon: "bolt") {
-                            order(mw, cost: cost, cur)
-                        }
-                    }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                }
+                MBConfirmButton(title: "Order \(Int(mw)) MW", doneTitle: "Ordered") { order(mw, cost: cost, cur) }
             }
             .energyCard()
             .id("buildMore")
@@ -282,17 +267,7 @@ struct CompanyEnergy: View {
                         MBChip(title: "\(Int(k / 1000)) M bbl · " + cur.short(engine.oilStakePrice(thousandBarrels: k)), isSelected: stakeKbbl == k) { stakeKbbl = k }
                     }
                 }
-                if isLarge(stakeCost, cur) {
-                    MBHoldButton(title: "Hold to buy a stake", doneTitle: "Bought") { buyStake(stakeKbbl, cost: stakeCost, cur) }
-                } else {
-                    Button("Buy stake") {
-                        let k = stakeKbbl
-                        pending = PendingAction(title: "Buy a stake with \(Int(k / 1000)) M barrels left?", message: "\(cur.display(stakeCost)) from your account (it has \(cur.short(engine.state.cash))). The field produces right away, and the barrels run out over time.", button: "Buy stake", amount: stakeCost, currency: cur, tone: .investment, icon: "drop") {
-                            buyStake(k, cost: stakeCost, cur)
-                        }
-                    }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                }
+                MBConfirmButton(title: "Buy a stake", doneTitle: "Bought") { buyStake(stakeKbbl, cost: stakeCost, cur) }
             }
             .energyCard()
             VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -303,7 +278,7 @@ struct CompanyEnergy: View {
                 MBMoney(amount: drillCost, currency: cur, role: .bigFigure, kind: .cost)
                 Text("Most wells find nothing; a hit takes about three years to produce.")
                     .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBHoldButton(title: "Hold to drill", doneTitle: "Drilled", duration: 1.6) { drill() }
+                MBConfirmButton(title: "Drill", doneTitle: "Drilled") { drill() }
             }
             .energyCard()
         }

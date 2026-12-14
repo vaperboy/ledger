@@ -304,7 +304,7 @@ struct ElectionScreen: View {
                     Text(s.cannotVoteLine).mbText(.caption, color: MB.inkSoft)
                 } else {
                     Text("Mark one box.").mbText(.cardTitle)
-                    Text("Tap a candidate, then hold to vote. You vote once.").mbText(.caption, color: MB.inkSoft)
+                    Text("Tap a candidate, then vote. You vote once.").mbText(.caption, color: MB.inkSoft)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -373,7 +373,7 @@ struct ElectionScreen: View {
                         .environment(\.mbButtonLoading, true)
                         .disabled(true)
                 } else {
-                    MBHoldButton(title: "Hold to vote for \(c.name)", doneTitle: "Voted", tone: .gold, identifier: "election-cast") { vote(c, s) }
+                    MBConfirmButton(title: "Vote for \(c.name)", doneTitle: "Voted", tone: .gold, identifier: "election-cast") { vote(c, s) }
                 }
             }
             .padding(.horizontal, MB.Space.page)
@@ -637,7 +637,7 @@ struct StandForm: View {
                     .environment(\.mbButtonLoading, true)
                     .disabled(true)
             } else if !filed {
-                MBHoldButton(title: "Hold to stand", doneTitle: "Filed", tone: .gold, identifier: "stand-confirm") { submit() }
+                MBConfirmButton(title: "Stand", doneTitle: "Filed", tone: .gold, identifier: "stand-confirm") { submit() }
                 Button("Back to the form") { withAnimation(MBMotion.enter) { confirming = false } }
                     .buttonStyle(MBQuietButtonStyle())
             }

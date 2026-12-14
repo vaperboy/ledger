@@ -39,14 +39,13 @@ struct StructureSummary: ScreenSummary {
                 parents.insert(p)
             }
         }
-        let hist: DayHistory = e.dayHistory
         func weekChange(_ ids: [Int]) -> Double? {
             var amount: Double = 0
             var any = false
             for i in ids {
-                guard let c = DayHistory.change(hist.perCompany[i] ?? [], days: 7) else { continue }
+                guard let results = e.businessResults(companyID: i) else { continue }
                 any = true
-                amount += c.amount
+                amount += results.week.estimatedProfit
             }
             return any ? amount : nil
         }
@@ -166,6 +165,7 @@ struct GroupStructureTab: View {
         case .tight: return ("Tight", .tight)
         case .struggling: return ("Losing", .bad)
         case .setup: return ("Setting up", .live)
+        case .fresh: return ("New", .ok)
         }
     }
 
@@ -207,7 +207,6 @@ struct GroupStructureTab: View {
         .padding(.leading, CGFloat(r.depth) * 16)
         .overlay { if r.depth > 0 { connector(depth: r.depth) } }
         .modifier(StaggerIf(index: r.depth > 0 ? r.index : nil))
-        .modifier(GrowSourceIf(route: target.map { (g: GroupEntity) -> NavRoute in .entity(g.id, .overview) }))
     }
 
     private func connector(depth: Int) -> some View {
@@ -252,14 +251,6 @@ struct GroupStructureTab: View {
         .mbCard()
     }
 
-}
-
-private struct GrowSourceIf: ViewModifier {
-    var route: NavRoute?
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if let route { content.mbGrowSource(route) } else { content }
-    }
 }
 
 private struct StaggerIf: ViewModifier {

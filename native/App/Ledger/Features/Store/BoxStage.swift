@@ -93,6 +93,7 @@ final class BoxStageModel {
     var best: BoxRarity { results.map(\.rarity).max() ?? .common }
     var moving: Bool { phase == .reveal || (phase == .waiting && waitStart != nil) }
     var canClose: Bool { phase == .shown || phase == .failed }
+    var showsHeader: Bool { canClose }
     var isAll: Bool { if case .all = request { return true } else { return false } }
 
     var again: BoxAgain {
@@ -486,9 +487,14 @@ struct BoxStage: View {
                 .accessibilityHidden(!model.canClose)
             Spacer()
             Text(headerLine).mbText(.micro, color: MB.inkFaint)
+                .opacity(model.showsHeader ? 1 : 0)
             Spacer()
             MBGoldPill(id: "box", showsPlus: false)
+                .opacity(model.showsHeader ? 1 : 0)
+                .allowsHitTesting(model.showsHeader)
+                .accessibilityHidden(!model.showsHeader)
         }
+        .animation(MBMotion.timed(.easeOut, 0.25), value: model.showsHeader)
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.snug)
     }
@@ -571,7 +577,6 @@ struct BoxStage: View {
                 .padding(.top, MB.Space.xs)
             if r.guaranteed { Text("This was your guaranteed rare.").mbText(.caption, color: MB.brass) }
         }
-        .accessibilityIdentifier("box-prize")
     }
 
     @ViewBuilder private func figure(_ r: BoxResult) -> some View {

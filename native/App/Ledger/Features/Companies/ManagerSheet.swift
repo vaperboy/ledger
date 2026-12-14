@@ -58,7 +58,9 @@ struct ManagerSheet: View {
     @State private var page: Page = .orders
     @State private var tab: ManagerTab = .orders
 
-    enum Page: Equatable { case orders, pay, staffing, candidate(Int) }
+    @State private var talkRequest: HireRequest?
+
+    enum Page: Equatable { case orders, pay, staffing, candidate(Int), hireTalk(Int) }
 
     enum ManagerTab: String, CaseIterable, Hashable { case orders = "Orders", results = "Results" }
 
@@ -69,8 +71,13 @@ struct ManagerSheet: View {
             case .pay: payPage
             case .staffing: subpage { StaffingPlanView(companyID: companyID) }
             case .candidate(let id): candidatePage(id)
+            case .hireTalk(let id): hireTalkPage(id)
             }
         }
+        .environment(\.openHire, { (r: HireRequest) -> Void in
+            talkRequest = r
+            page = .hireTalk(r.personID)
+        })
         .animation(MBMotion.fade, value: page)
         .mbSheetTitle("Manager")
     }
@@ -155,7 +162,7 @@ struct ManagerSheet: View {
             Button { page = .orders } label: { Text("\u{2039} Manager") }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityLabel("Back to the manager")
-            content()
+            content().environment(\.mbHidesBack, true)
         }
         .transition(.opacity)
     }
@@ -275,7 +282,7 @@ struct ManagerSheet: View {
         let name: String = s.managerName
         let cname: String = s.companyName
         if s.advisory {
-            MBHoldButton(title: "Hold to dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
+            MBConfirmButton(title: "Dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
                 let sev: Double = store.act { $0.dismissManager(companyID: cid) } ?? 0
                 if let gone = s.managerID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }
                 store.show("\(name) has gone. Paid \(cur.display(sev)) in notice and severance. You run \(cname) yourself again.", tone: "n")
@@ -283,7 +290,7 @@ struct ManagerSheet: View {
             }
         } else {
             Text("Somebody else owns part of \(cname), so replacing the manager is a vote by shares.").mbText(.caption).fixedSize(horizontal: false, vertical: true)
-            MBHoldButton(title: "Hold to put it to the vote", doneTitle: "Put to the vote", tone: .gold, identifier: "manager-replace") {
+            MBConfirmButton(title: "Put it to the vote", doneTitle: "Put to the vote", tone: .gold, identifier: "manager-replace") {
                 let r: ManagerModel.CEOChange? = store.act { $0.proposeCEOChange(companyID: cid) }
                 switch r {
                 case .dismissed?:
@@ -324,10 +331,12 @@ struct ManagerSheet: View {
                     Text("\u{201C}\(vc.verdict)\u{201D}").mbText(.body, color: MB.inkSoft)
                 }
             }
-            MBRow(title: "Overall results") { Text(Words.level(s.quality * 100, scale: .quality)).mbText(.rowFigure) }
+            MBRow(title: "Overall results") {
+                Text(s.score.map { (c: ManagerSheetSummary.Score) -> String in Self.scoreWord(Int(c.score)).capitalized } ?? Words.level(s.quality * 100, scale: .quality))
+                    .mbText(.rowFigure, color: s.score.map { (c: ManagerSheetSummary.Score) -> Color in c.score < 35 ? MB.loss : c.score >= 65 ? MB.gain : MB.ink } ?? MB.ink)
+            }
             if let card = s.score {
                 let tiles: [(String, String, Color)] = [
-                    ("Scorecard", Self.scoreWord(Int(card.score)).capitalized, card.score < 35 ? MB.loss : card.score >= 65 ? MB.gain : MB.ink),
                     ("Margin, 3 months", NumberStyle.home.percentPoints(card.margin * 100, decimals: 0), MB.change(card.margin)),
                     ("Reputation", StandingWords.reputation(Double(card.reputation)), MB.ink),
                     ("Quality", StandingWords.reputation(Double(card.quality)), MB.ink),
@@ -362,7 +371,7 @@ struct ManagerSheet: View {
         Button(candidates.isEmpty ? "Search \u{00B7} \(fee)" : "Search again \u{00B7} \(fee)") {
             if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
                 candidates = list.map { $0.id }
-                store.show("\(list.count) candidates found. Search paid: \(fee).", tone: "n")
+                store.show("\(list.count.countText("candidate")) found. Search paid: \(fee).", tone: "n")
             } else {
                 MBHaptics.play(.refuse)
                 store.show("Not enough cash for the search (\(fee)).", tone: "warn")
@@ -390,6 +399,17 @@ struct ManagerSheet: View {
         let request = HireRequest(post: .manager, companyID: cid, personID: p.id, roleTitle: s.role, joinsInPlace: true, onHired: { candidates = []; page = .orders })
         return CandidateFacts(role: ManagerModel.typeTitles[p.str("mtype")] ?? s.role, presents: impression.prefix(1).uppercased() + String(impression.dropFirst()),
                               ask: p.value("ask").isNull ? market : p.num("ask"), request: request)
+    }
+
+    @ViewBuilder private func hireTalkPage(_ id: Int) -> some View {
+        if let r = talkRequest, r.personID == id {
+            subpage {
+                HireTalkHost(companyID: companyID, personID: id, onHired: { (_: Int) -> Void in candidates = []; page = .orders }, request: r)
+                    .frame(minHeight: 520)
+            }
+        } else {
+            Color.clear.frame(width: 0, height: 0).onAppear { page = .orders }
+        }
     }
 
     @ViewBuilder private func candidatePage(_ id: Int) -> some View {

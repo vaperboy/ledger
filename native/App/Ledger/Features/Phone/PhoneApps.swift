@@ -182,7 +182,7 @@ extension PhoneApp {
     }
 
     func visibility(_ e: GameEngine) -> GateVisibility {
-        if self == .admin { return AdminAccess.isAdmin ? .open : .hidden }
+        if self == .admin { return AdminAccess.isAdmin || AdminAccess.feedbackPreview ? .open : .hidden }
         if !tabs.isEmpty { return tabs.map { (t: PhoneTab) -> GateVisibility in t.visibility(e) }.reduce(GateVisibility.hidden) { (a: GateVisibility, b: GateVisibility) -> GateVisibility in a.or(b) } }
         return feature.map { (f: LevelFeature) -> GateVisibility in FeatureUnlocks.visibility(f, e.state) } ?? .open
     }

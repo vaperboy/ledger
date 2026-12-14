@@ -147,10 +147,8 @@ struct MBTradeHero: View, Equatable {
                     Text(summary.name)
                         .mbText(.screenTitle)
                         .textRenderer(NameRevealRenderer(elapsed: nameReveal, letterDelay: reduceMotion ? 0 : 0.03, window: reduceMotion ? 0.15 : 0.12))
-                        .mbTravelTarget(id: "name-" + summary.routeKey)
                     if let currency {
                         MBRollingFigure(value: summary.worth, currency: currency, role: .heroFigure, kind: .amount, feedback: false)
-                            .mbTravelTarget(id: "figure-" + summary.routeKey)
                     }
                     Text("What you could sell it for").mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                 }

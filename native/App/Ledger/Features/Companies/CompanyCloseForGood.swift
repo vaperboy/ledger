@@ -106,8 +106,8 @@ struct CompanyCloseSheet: View {
         .frame(maxWidth: .infinity)
         .padding(.top, MB.Space.s)
         .mbSheetFooter {
-            MBHoldButton(title: "Hold to close", doneTitle: "Closed",
-                         tone: .danger, duration: 2.0, identifier: "company-close-hold") { land() }
+            MBConfirmButton(title: "Close", doneTitle: "Closed",
+                         tone: .danger, identifier: "company-close-hold") { land() }
             Button("Cancel", role: .cancel) { cancel() }
                 .buttonStyle(MBQuietButtonStyle(role: .cancel))
                 .accessibilityIdentifier("confirm-cancel")

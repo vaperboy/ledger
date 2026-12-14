@@ -52,13 +52,12 @@ struct RootView: View {
         .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
         .overlay { PopupLayer() }
-        .overlay { MBTravelLayer() }
         .overlay { MBPopupLayer(host: popups) }
         .overlay { MBRewardFlightHost() }
         .overlay { MBMomentStage() }
         .overlay { MBAlarmStage() }
         .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
-        .overlay(alignment: .top) { MBToastHost() }
+        .overlay(alignment: .bottom) { MBToastHost() }
         .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.mbPopupHost, popups)
@@ -80,6 +79,7 @@ struct RootView: View {
         .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
         .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
+        .allowsHitTesting(!MBInputGate.shared.locked)
     }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !FoundingCenter.shared.isActive }

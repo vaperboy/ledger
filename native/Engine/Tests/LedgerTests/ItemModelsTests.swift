@@ -15,6 +15,7 @@ final class ItemModelsTests: XCTestCase {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         for _ in 0..<weeks { e.week() }
         XCTAssertEqual(e.state.company(id)?.status, .open, "the throwaway trade must be open for these tests")
         return (e, id)

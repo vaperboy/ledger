@@ -4,6 +4,38 @@ extension FeatureToursTests {
 
     private var sections: [String] { ["dashboard", "team", "manage", "sales", "results"] }
 
+    func testT10b_Suppliers() {
+        var opened = false
+        step("suppliers: open the cafe Manage tab") {
+            guard openCompany("Caf") else { return .skip("no Cafe on Home") }
+            opened = true
+            return tapID("company-tab-manage") ? .pass() : .fail("no company-tab-manage button")
+        }
+        step("suppliers: the Suppliers card opens the page or says why it is locked") {
+            guard opened else { return .skip("company not opened") }
+            guard tapID("manage-suppliers", wait: 3, search: true) else { return .fail("no Suppliers card on Manage") }
+            pause(1)
+            guard has("suppliers-pick-cheapest", wait: 3) || find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil else { return .fail("the Suppliers page did not open") }
+            return health("suppliers page")
+        }
+        step("suppliers: Choose supplier opens the list") {
+            guard opened else { return .skip("company not opened") }
+            guard let choose = find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) ?? scrollToFind({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) else { return .fail("no Choose supplier button on the Suppliers page") }
+            _ = tapCenter(choose)
+            guard has("popup-card", wait: 4) else { return .fail("the supplier list did not open") }
+            return health("suppliers list")
+        }
+        step("suppliers: choosing a seller makes it the supplier") {
+            guard opened else { return .skip("company not opened") }
+            guard has("popup-card", wait: 2), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("supplier-offer-") }) != nil else { return .fail("no supplier row in the list") }
+            guard tapPrefix("supplier-choose-", wait: 4) else { return .fail("no Choose button in the list") }
+            pause(1.5)
+            guard has("popup-card", wait: 1) == false else { return .fail("the list stayed open after Choose") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-end-") }) != nil else { return .fail("no supplier line with End after Choose") }
+            return health("supplier chosen")
+        }
+    }
+
     func testT10_CompanySections() {
         for (part, label) in [("Caf", "Cafe"), ("Gym", "Gym")] {
             var opened = false
@@ -247,6 +279,30 @@ extension FeatureToursTests {
         return open()
     }
 
+    private func productRequirementSteps() {
+        step("products: the dashboard lists top sellers") {
+            guard openCompany("Caf") else { return .skip("no company") }
+            guard bringIn({ $0.id == "company-products-all" }, wait: 4, search: true) != nil else { return .fail("no top sellers list on the business page") }
+            attachSettledScreen("top sellers")
+            return health("top sellers")
+        }
+        step("products: the Sales list shows the core product on and the rest off") {
+            guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
+            let on: Int = hits().filter { (h: Hit) -> Bool in h.id.hasPrefix("offer-item-") && h.value == "On" }.count
+            attachSettledScreen("product list")
+            return on >= 1 ? health("product list") : .fail("no product is on")
+        }
+        step("products: switching on a product without its equipment or staff is blocked with a reason") {
+            guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
+            guard let sw = bringIn({ ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") && $0.value == "Off" }, wait: 4) else { return .skip("no product that is off") }
+            touch(sw)
+            pause(1)
+            attachSettledScreen("blocked product")
+            let reason: Bool = allTexts().contains { (t: (text: String, id: String)) -> Bool in t.text.hasPrefix("Needs ") || t.text.contains("Hire one more") }
+            return reason ? .pass() : .fail("no reason shown after switching on a product that needs more: " + signature().text)
+        }
+    }
+
     func testT13_SalesItemAndMarketing() {
         var onSales = false
         step("sales: section lists items") {
@@ -345,6 +401,7 @@ extension FeatureToursTests {
             _ = tapBack()
             return before.same(signature(), strictText: false) ? h : .fail("Back did not return to Sales: \(signature().text)")
         }
+        productRequirementSteps()
     }
 
     func testT14_CompanyPopups() {

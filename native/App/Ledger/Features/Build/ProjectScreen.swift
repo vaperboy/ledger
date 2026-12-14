@@ -81,7 +81,7 @@ struct ProjectScreen: View {
             }
             if !missing.isEmpty {
                 Text("Buy from the town at its price now, or from other players on the market. Materials in your yard are delivered to the site every week.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBHoldButton(title: "Hold to buy the rest \u{00B7} \(store.short(cost))", doneTitle: "Bought") { buy(missing) }
+                MBConfirmButton(title: "Buy the rest \u{00B7} \(store.short(cost))", doneTitle: "Bought") { buy(missing) }
                     .disabled(cost > cash)
                 if cost > cash { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
             }

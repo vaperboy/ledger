@@ -147,7 +147,7 @@ struct AbroadOptionsView: View {
             MBHaptics.play(.select)
             MBSound.play(.select)
         } label: {
-            MBRow(title: o.name, subtitle: "\(o.weeks) weeks to register" + (o.note.isEmpty ? "" : " · " + o.note)) {
+            MBRow(title: o.name, subtitle: "\(o.weeks.weeksText) to register" + (o.note.isEmpty ? "" : " · " + o.note)) {
                 Text(o.costText).mbText(.rowFigure, color: o.affordable ? MB.ink : MB.caution)
             }
             .padding(MB.Space.s)
@@ -173,16 +173,20 @@ struct AbroadOptionsView: View {
                   subtitle: o.hasDesk ? "Your head-office desk there speeds registration up." : "Slower without a head-office desk there.") {
                 MBIconView(.hourglass, size: 20, color: MB.inkSoft)
             }
-            MBRow(title: o.affordable ? "Covered by cash and savings" : "More than your cash and savings today",
-                  subtitle: o.affordable ? nil : "Registration would fail until you have the money.") {
+            MBRow(title: "Cost about \(o.costText)",
+                  subtitle: o.affordable ? "Covered by your cash and savings." : "More than your cash and savings today.") {
                 MBIconView(o.affordable ? .check : .warning, size: 20, color: o.affordable ? MB.gain : MB.caution)
             }
-            Button("Register in \(o.name) for about \(o.costText)") { register(s, e, o) }
+            Button("Register in \(o.name)") { register(s, e, o) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .disabled(s.weakBrand)
+                .disabled(s.weakBrand || !o.affordable)
                 .accessibilityIdentifier("abroad-register")
             if s.weakBrand {
                 Text("Build the brand's reputation at home first.").mbText(.caption, color: MB.inkSoft)
+            } else if !o.affordable {
+                Text("Not enough cash and savings yet. Registration needs about \(o.costText).")
+                    .mbText(.caption, color: MB.caution)
+                    .accessibilityIdentifier("abroad-blocked")
             }
         }
         .padding(MB.Space.m)

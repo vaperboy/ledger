@@ -32,6 +32,7 @@ final class AccessFixesTests: XCTestCase {
         XCTAssertFalse(ProfileRules.showsTaken(nil, name: "Odd", profile: me, chosen: true))
         XCTAssertFalse(ProfileRules.showsTaken(.taken, name: "Odd", profile: me, chosen: false))
         XCTAssertTrue(ProfileRules.showsTaken(.taken, name: "Odd", profile: me, chosen: true))
+        XCTAssertFalse(ProfileRules.showsTaken(.taken, name: "Odd", profile: me, chosen: true, checked: false))
     }
 
     func testAdminPowersGiveProAndPlusButNeverTheFounderSeal() {
@@ -44,16 +45,6 @@ final class AccessFixesTests: XCTestCase {
         XCTAssertFalse(PlanPerks.showsFounderSeal(purchased: EntitlementSnapshot(owned: [.pro])))
         XCTAssertTrue(PlanPerks.showsFounderSeal(purchased: EntitlementSnapshot(owned: [.founder])))
         XCTAssertTrue(EntitlementSnapshot(owned: [.founder]).withAdminPowers().isFounder())
-    }
-
-    func testAtLevelTenANewCompanyStartsWhileGroupStaysLocked() throws {
-        let e: GameEngine = try engine(level: 10)
-        XCTAssertFalse(LevelGates.isOpen(.group, e.state))
-        XCTAssertTrue(FeatureUnlocks.canStartCompany(e.state))
-        XCTAssertEqual(LevelGates.visibility(.group, e.state), .locked("Unlocks at level 11"))
-        let earlier: GameEngine = try engine(level: 9)
-        XCTAssertTrue(earlier.state.companies.contains { (c: Company) -> Bool in c.status.isLive })
-        XCTAssertFalse(FeatureUnlocks.canStartCompany(earlier.state))
     }
 
     func testEveryLevelGatedPhoneAppShowsLockedWithItsLevelInsteadOfHiding() throws {

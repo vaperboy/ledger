@@ -66,7 +66,7 @@ extension FeatureToursTests {
             guard openTeamHiring() else { return .skip("hiring screen not reachable") }
             if has("hire-talk-terms", wait: 2) { return .pass("applicants already waiting") }
             guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), pickRole(), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
-            if let go = find(wait: 3, { $0.id == "confirm-go" }) { _ = hold(go, 1.8) }
+            if let go = find(wait: 3, { $0.id == "confirm-open" }) { _ = hold(go, 0.1) }
             var n = 0
             while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
             return has("hire-talk-terms", wait: 4) ? .pass() : .waiting("no applicant after the agency")
@@ -136,7 +136,7 @@ extension FeatureToursTests {
             guard openTeamHiring() else { return .skip("hiring screen not reachable") }
             if !has("hire-talk-terms", wait: 2) {
                 guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), pickRole(), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
-                if let go = find(wait: 3, { $0.id == "confirm-go" }) { _ = hold(go, 1.8) }
+                if let go = find(wait: 3, { $0.id == "confirm-open" }) { _ = hold(go, 0.1) }
                 var n = 0
                 while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
             }

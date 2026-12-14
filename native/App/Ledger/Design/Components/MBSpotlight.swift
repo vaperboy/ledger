@@ -11,7 +11,6 @@ struct MBSpotlight: View {
     var primary: MBSpotlightStep?
     var skip: MBSpotlightStep?
     var idle: Bool
-    var docked: Bool
 
     @Environment(\.mbMotion) private var motion
     @State private var shown = false
@@ -19,16 +18,17 @@ struct MBSpotlight: View {
 
     private let grow: CGFloat = 6
     private let halo: CGFloat = 16
-    private let gap: CGFloat = 10
-    private let bubbleHeight: CGFloat = 72
+    private let bubbleHeight: CGFloat = 96
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
             let bounds: CGRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: MB.Space.xs, dy: MB.Space.xs)
-            let upper: Bool = hole.midY < geo.size.height / 2
             let lit: CGRect = scaled(hole.insetBy(dx: -grow, dy: -grow)).intersection(bounds)
-            let dockInset: CGFloat = MBTabBarMetrics.height + MB.Space.s
-            let atDock: Bool = docked && lit.maxY < geo.size.height - dockInset - bubbleHeight
+            let topEdge: CGFloat = geo.safeAreaInsets.top + MB.Space.xs
+            let bottomEdge: CGFloat = geo.size.height - MBTabBarMetrics.height - MB.Space.s
+            let roomBelow: CGFloat = bottomEdge - (lit.maxY + halo)
+            let roomAbove: CGFloat = (lit.minY - halo) - topEdge
+            let atBottom: Bool = roomBelow >= bubbleHeight || roomBelow >= roomAbove
             ZStack {
                 SpotlightHalo(hole: lit, spread: halo, radius: MB.Radius.card)
                     .fill(MB.scrim.opacity(0.5), style: FillStyle(eoFill: true))
@@ -45,9 +45,8 @@ struct MBSpotlight: View {
                     .opacity(shown ? 1 : 0)
                     .allowsHitTesting(false)
                 bubble
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: upper && !atDock ? .top : .bottom)
-                    .padding(upper && !atDock ? .top : .bottom,
-                             atDock ? dockInset : (upper ? lit.maxY + gap : geo.size.height - lit.minY + gap))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: atBottom ? .bottom : .top)
+                    .padding(atBottom ? .bottom : .top, atBottom ? geo.size.height - bottomEdge : topEdge)
                     .opacity(shown ? 1 : 0)
             }
             .animation(MBMotion.enter, value: hole)
@@ -75,7 +74,6 @@ struct MBSpotlight: View {
         HStack(spacing: MB.Space.m) {
             Text(advice)
                 .mbText(.bodyStrong, color: MB.ink)
-                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .id(advice)

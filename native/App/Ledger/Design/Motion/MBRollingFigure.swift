@@ -220,8 +220,10 @@ struct MBRollingFigure: View {
         let motion: Animation? = duration == 0 ? nil : MBMotion.roll
         withAnimation(motion) { shown = new }
 
-        let toneForChange: Color = change > 0 ? MB.gain : MB.loss
-        let toned: Color = (tint == MB.gain || tint == MB.loss) ? MB.inkBright : toneForChange
+        var isChangeFigure = false
+        if case .money(_, _, .change) = face { isChangeFigure = true }
+        let toneForChange: Color = isChangeFigure ? MB.change(new) : (change > 0 ? MB.gain : MB.loss)
+        let toned: Color = !isChangeFigure && (tint == MB.gain || tint == MB.loss) ? MB.inkBright : toneForChange
         withAnimation(MBMotion.flashIn) { flash = toned }
         flashToken += 1
         let token = flashToken

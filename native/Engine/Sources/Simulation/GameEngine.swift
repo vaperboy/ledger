@@ -59,7 +59,7 @@ public struct GameEngine: Sendable {
         let startCash = story == .loan ? loan : 0
         json["cash"] = .number(startCash); json["cash0"] = .number(startCash); json["flow"] = .object([:])
         json["loans"] = .array([]); json["credit"] = 62; json["overdraft"] = 0
-        json["overdraftLimit"] = .number(currency.scaledPrice(25000))
+        json["overdraftLimit"] = .number(currency.scaledPrice(10000))
         json["inv"] = .object(["crypto": .object([:]), "funds": .object([:]), "deposits": .array([])])
         json["mk"] = .object([:]); json["rivals"] = .object([:]); json["cos"] = .array([]); json["npcs"] = .object([:])
         json["inbox"] = .array([]); json["news"] = .array([]); json["rep"] = .null
@@ -138,6 +138,7 @@ public struct GameEngine: Sendable {
     @discardableResult
     public mutating func answer(messageID: Int, option: Int) -> Bool {
         let d = data, c = context, mk = marketing
+        let answeredCompany = state.inbox.first { $0.id == messageID }?.companyID
         let ok = EventEngine.answer(&state, messageID: messageID, option: option, data: d, context: c) { s, m, idx in
             if m.actionID == StrategicDecisions.action { StrategicDecisions.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if ManagerModel.handlesAnswer(m.actionID) { ManagerModel.answerGroup(&s, message: m, option: idx, data: d, context: c, marketing: mk); return true }
@@ -156,6 +157,7 @@ public struct GameEngine: Sendable {
             if m.actionID == UsedCarDealer.offerAction { UsedCarDealer.answerOffer(&s, message: m, option: idx); return true }
             if m.actionID == "acct" { KeyAccounts.answer(&s, message: m, option: idx); return true }
             if m.actionID == VolumeContracts.action { VolumeContracts.answer(&s, message: m, option: idx); return true }
+            if m.actionID == PrivateDeals.action { PrivateDeals.answer(&s, message: m, option: idx, data: d); return true }
             if m.actionID == "g27poach" { RivalGroups.answerPoach(&s, message: m, option: idx, data: d); return true }
             if m.actionID == WeeklyFocus.action { WeeklyFocus.answer(&s, message: m, option: idx, data: d); return true }
             if RivalStories.handlesAnswer(m.actionID) { RivalStories.answer(&s, message: m, option: idx, data: d, context: c); return true }
@@ -174,6 +176,7 @@ public struct GameEngine: Sendable {
         }
         if ok {
             ReportCounters.add(&state, ReportCounters.Key.answered, 1)
+            if let id = answeredCompany { OwnerAttention.stamp(&state, companyID: id) }
         }
         return ok
     }
@@ -214,7 +217,7 @@ public struct GameEngine: Sendable {
         runWeekday()
         var gross: [Int: Double] = [:]
         if !state.isGameOver { gross = tradeAndPay(day: state.day) }
-        DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data))
+        DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
         recordDay()
         sweepLadder()
         sweepLevel()
@@ -270,11 +273,11 @@ public struct GameEngine: Sendable {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
-            if GoodsFlow.weeklyValue(state.companies[i]) == 0 { GoodsRestock.run(&state, companyIndex: i, data: data) }
+            if GoodsFlow.weeklyValue(state.companies[i]) == 0 { SupplierRestock.run(&state, companyIndex: i, data: data) }
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
             VentureBackerPayoutWeek.settle(&state, companyIndex: i, data: data)
-            GoodsRestock.run(&state, companyIndex: i, data: data)
+            SupplierRestock.run(&state, companyIndex: i, data: data)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {
                 EventEngine.spawn(&state, companyIndex: i, library: events, data: data, context: context)
             }
@@ -338,7 +341,7 @@ public struct GameEngine: Sendable {
     }
 
     mutating func runFailureChecks() {
-        FirstYear.freezeSweep(&state, balance: data.balance)
+        FirstYear.noticeSweep(&state, balance: data.balance)
         FaceBook.sweep(&state, data: data)
         snapshot()
         PlayerDebt.weekly(&state, data: data, context: context)

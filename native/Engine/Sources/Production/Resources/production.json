@@ -304,6 +304,170 @@
    "basePrice": 360,
    "volume": 0.004,
    "construction": true
+  },
+  {
+   "id": "livestock",
+   "name": "Livestock",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 2.5,
+   "volume": 0.004,
+   "construction": false,
+   "shelfLifeWeeks": 4,
+   "weeklySpoilage": 0.05
+  },
+  {
+   "id": "meat",
+   "name": "Meat",
+   "kind": "finished",
+   "unit": "kilogram",
+   "basePrice": 6.5,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 2,
+   "weeklySpoilage": 0.15
+  },
+  {
+   "id": "salmon",
+   "name": "Salmon",
+   "kind": "finished",
+   "unit": "kilogram",
+   "basePrice": 84,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 2,
+   "weeklySpoilage": 0.12
+  },
+  {
+   "id": "soap",
+   "name": "Care and cleaning products",
+   "kind": "finished",
+   "unit": "kilogram",
+   "basePrice": 5.0,
+   "volume": 0.002,
+   "construction": false
+  },
+  {
+   "id": "medsupplies",
+   "name": "Medical supplies",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 2.5,
+   "volume": 0.001,
+   "construction": false
+  },
+  {
+   "id": "paper",
+   "name": "Paper and office goods",
+   "kind": "finished",
+   "unit": "kilogram",
+   "basePrice": 1.8,
+   "volume": 0.003,
+   "construction": false
+  },
+  {
+   "id": "fuel",
+   "name": "Fuel",
+   "kind": "finished",
+   "unit": "litre",
+   "basePrice": 18,
+   "volume": 0.001,
+   "construction": false,
+   "shelfLifeWeeks": 52,
+   "weeklySpoilage": 0.0
+  },
+  {
+   "id": "car",
+   "name": "Car",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 350000,
+   "volume": 10,
+   "construction": false
+  },
+  {
+   "id": "van",
+   "name": "Van",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 450000,
+   "volume": 14,
+   "construction": false
+  },
+  {
+   "id": "truck",
+   "name": "Truck",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 1400000,
+   "volume": 40,
+   "construction": false
+  },
+  {
+   "id": "legal",
+   "name": "Legal hours",
+   "kind": "service",
+   "unit": "hour",
+   "basePrice": 1700,
+   "volume": 0,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 1.0
+  },
+  {
+   "id": "accounting",
+   "name": "Accounting hours",
+   "kind": "service",
+   "unit": "hour",
+   "basePrice": 760,
+   "volume": 0,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 1.0
+  },
+  {
+   "id": "marketing",
+   "name": "Marketing hours",
+   "kind": "service",
+   "unit": "hour",
+   "basePrice": 840,
+   "volume": 0,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 1.0
+  },
+  {
+   "id": "tempstaff",
+   "name": "Temp staff hours",
+   "kind": "service",
+   "unit": "hour",
+   "basePrice": 300,
+   "volume": 0,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 1.0
+  },
+  {
+   "id": "guards",
+   "name": "Guard hours",
+   "kind": "service",
+   "unit": "hour",
+   "basePrice": 420,
+   "volume": 0,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 1.0
+  },
+  {
+   "id": "power",
+   "name": "Power",
+   "kind": "service",
+   "unit": "megawattHour",
+   "basePrice": 700,
+   "volume": 0,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 1.0
   }
  ],
  "recipes": [
@@ -914,6 +1078,335 @@
    "machine": "oven",
    "workers": 3,
    "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-livestock",
+   "chain": "meat",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "livestock",
+     "quantity": 2000
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    1.1,
+    1.0,
+    0.9,
+    1.0
+   ]
+  },
+  {
+   "id": "slaughter-meat",
+   "chain": "meat",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "livestock",
+     "quantity": 1000
+    }
+   ],
+   "outputs": [
+    {
+     "good": "meat",
+     "quantity": 500
+    }
+   ],
+   "machine": "dairy",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "make-soap",
+   "chain": "oliveOil",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "oliveOil",
+     "quantity": 100
+    }
+   ],
+   "outputs": [
+    {
+     "good": "soap",
+     "quantity": 400
+    }
+   ],
+   "machine": "still",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "make-medsupplies",
+   "chain": "clothes",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "fabric",
+     "quantity": 600
+    },
+    {
+     "good": "soap",
+     "quantity": 100
+    }
+   ],
+   "outputs": [
+    {
+     "good": "medsupplies",
+     "quantity": 1000
+    }
+   ],
+   "machine": "workshop",
+   "workers": 3,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "make-paper",
+   "chain": "furniture",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "logs",
+     "quantity": 30
+    }
+   ],
+   "outputs": [
+    {
+     "good": "paper",
+     "quantity": 3000
+    }
+   ],
+   "machine": "press",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "assemble-car",
+   "chain": "pipes",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "steel",
+     "quantity": 450
+    },
+    {
+     "good": "glass",
+     "quantity": 200
+    },
+    {
+     "good": "wiring",
+     "quantity": 750
+    },
+    {
+     "good": "pipes",
+     "quantity": 500
+    }
+   ],
+   "outputs": [
+    {
+     "good": "car",
+     "quantity": 10
+    }
+   ],
+   "machine": "assemblyLine",
+   "workers": 6,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "assemble-van",
+   "chain": "pipes",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "steel",
+     "quantity": 500
+    },
+    {
+     "good": "glass",
+     "quantity": 100
+    },
+    {
+     "good": "wiring",
+     "quantity": 600
+    },
+    {
+     "good": "pipes",
+     "quantity": 400
+    }
+   ],
+   "outputs": [
+    {
+     "good": "van",
+     "quantity": 10
+    }
+   ],
+   "machine": "assemblyLine",
+   "workers": 6,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "assemble-truck",
+   "chain": "pipes",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "steel",
+     "quantity": 700
+    },
+    {
+     "good": "glass",
+     "quantity": 60
+    },
+    {
+     "good": "wiring",
+     "quantity": 300
+    },
+    {
+     "good": "pipes",
+     "quantity": 400
+    }
+   ],
+   "outputs": [
+    {
+     "good": "truck",
+     "quantity": 4
+    }
+   ],
+   "machine": "assemblyLine",
+   "workers": 6,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "salmon-harvest",
+   "chain": "salmon",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "salmon",
+     "quantity": 1000
+    }
+   ],
+   "machine": "office",
+   "workers": 3,
+   "hoursPerBatch": 40,
+   "external": true
+  },
+  {
+   "id": "lift-fuel",
+   "chain": "fuel",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "fuel",
+     "quantity": 20000
+    }
+   ],
+   "machine": "office",
+   "workers": 4,
+   "hoursPerBatch": 40,
+   "external": true
+  },
+  {
+   "id": "svc-legal",
+   "chain": "legal",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "legal",
+     "quantity": 160
+    }
+   ],
+   "machine": "office",
+   "workers": 4,
+   "hoursPerBatch": 40,
+   "external": true
+  },
+  {
+   "id": "svc-accounting",
+   "chain": "accounting",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "accounting",
+     "quantity": 160
+    }
+   ],
+   "machine": "office",
+   "workers": 4,
+   "hoursPerBatch": 40,
+   "external": true
+  },
+  {
+   "id": "svc-marketing",
+   "chain": "marketing",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "marketing",
+     "quantity": 160
+    }
+   ],
+   "machine": "office",
+   "workers": 4,
+   "hoursPerBatch": 40,
+   "external": true
+  },
+  {
+   "id": "svc-tempstaff",
+   "chain": "tempstaff",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "tempstaff",
+     "quantity": 160
+    }
+   ],
+   "machine": "office",
+   "workers": 4,
+   "hoursPerBatch": 40,
+   "external": true
+  },
+  {
+   "id": "svc-guards",
+   "chain": "guards",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "guards",
+     "quantity": 160
+    }
+   ],
+   "machine": "office",
+   "workers": 4,
+   "hoursPerBatch": 40,
+   "external": true
+  },
+  {
+   "id": "svc-power",
+   "chain": "power",
+   "step": 1,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "power",
+     "quantity": 100
+    }
+   ],
+   "machine": "office",
+   "workers": 2,
+   "hoursPerBatch": 40,
+   "external": true
   }
  ],
  "machines": [
@@ -975,6 +1468,16 @@
   {
    "kind": "wireDrawer",
    "purchasePrice": 85000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "assemblyLine",
+   "purchasePrice": 150000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "office",
+   "purchasePrice": 20000,
    "lifeBatches": 1500
   }
  ],

@@ -60,3 +60,11 @@ extension XCUIApplication {
         }
     }
 }
+
+extension XCUIElement {
+    func tapConfirming(_ app: XCUIApplication) {
+        tap()
+        let go: XCUIElement = app.buttons["confirm-go"]
+        if go.waitForExistence(timeout: 3) { go.tap() }
+    }
+}

@@ -278,7 +278,7 @@ struct ShadowScreen: View {
             Text("If you do this").mbText(.cardTitle, color: MB.ink)
             consequenceCard("What you gain", lines.filter { $0.1 }.map { $0.0 }, MB.gain)
             consequenceCard("What you risk", lines.filter { !$0.1 }.map { $0.0 }, MB.loss)
-            MBHoldButton(title: holdTitle(a), doneTitle: "Done", tone: .danger, identifier: "shadow-confirm") { go(co, a) }
+            MBConfirmButton(title: holdTitle(a), doneTitle: "Done", tone: .danger, identifier: "shadow-confirm") { go(co, a) }
             Button("Never mind") { step = .list; act = nil; warningText = "" }
                 .buttonStyle(MBQuietButtonStyle())
             Text("The warning is valid for one week, once.").mbText(.caption, color: MB.inkFaint)
@@ -300,7 +300,7 @@ struct ShadowScreen: View {
     }
 
     private func holdTitle(_ a: Act) -> String {
-        switch a { case .route: return "Hold to start it"; case .trick: return "Hold to do it" }
+        switch a { case .route: return "Start it"; case .trick: return "Do it" }
     }
 
     private func consequences(_ co: ShadowCompany, _ a: Act) -> [(String, Bool)] {

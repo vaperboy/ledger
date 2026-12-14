@@ -9,7 +9,7 @@ extension BuildRules {
         guard let building = s.building(buildingRef) else { return .failure(.buildingNotOwned) }
         guard [.factory, .farm].contains(building.kind) else { return .failure(.notAProductionBuilding) }
         guard s.businessUsing(buildingRef) != nil else { return .failure(.needsBusiness) }
-        guard let recipe = production.recipe(recipeID) else { return .failure(.unknownRecipe) }
+        guard let recipe = production.recipe(recipeID), !recipe.isExternal else { return .failure(.unknownRecipe) }
         guard !recipe.isExtraction || building.kind == .farm else { return .failure(.notAllowedHere) }
         let id = s.makeID()
         s.productionLines += [ProductionLineRecord(id: id, building: buildingRef.id, recipeID: recipeID, lastBatches: 0, lastLimit: .noMachines, workerCount: 0)]

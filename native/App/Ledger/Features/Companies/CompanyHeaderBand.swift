@@ -21,7 +21,6 @@ struct CompanyHeaderBand: View, Equatable {
                     .mbText(.screenTitle, color: MB.inkBright)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
-                    .mbTravelTarget(id: "name-" + header.routeKey)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityValue("In " + MBArea.company.title)
                     .accessibilityIdentifier("area-" + MBArea.company.rawValue)

@@ -432,13 +432,25 @@
     "Core/PushAlerts.swift",
     "Core/RatingRequest.swift",
     "Core/RememberedDetails.swift",
-    "Features/Home/ReminderPromptSheet.swift"
+    "Features/Home/ReminderPromptSheet.swift",
+    "Core/Feedback/*",
+    "Core/Online/*Feedback*",
+    "Features/Phone/FeedbackSheet.swift",
+    "Core/GameStore+TeamNotes.swift"
    ],
    "functions": [
     "send-push/*"
    ],
    "migrations": [
-    "0025_device_tokens.sql"
+    "0025_device_tokens.sql",
+    "0170_feedback.sql",
+    "0171_tester_reward.sql"
+   ],
+   "sqltests": [
+    "feedback.sql"
+   ],
+   "tours": [
+    "FeatureToursFeedback.swift"
    ]
   },
   "Stock exchange, funds, prices": {

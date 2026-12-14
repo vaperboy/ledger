@@ -39,7 +39,7 @@ struct AssociationConsequencePopup: View {
                             .disabled(working)
                             .accessibilityIdentifier("assoc-confirm")
                     } else {
-                        MBHoldButton(title: "Hold to leave", doneTitle: "Left", tone: .danger, awaits: true) { await leaveNow(e, co) }
+                        MBConfirmButton(title: "Leave", doneTitle: "Left", tone: .danger, awaits: true) { await leaveNow(e, co) }
                     }
                     Button("Not now") { done(nil) }
                         .buttonStyle(MBQuietButtonStyle(role: .cancel, textOnly: true))

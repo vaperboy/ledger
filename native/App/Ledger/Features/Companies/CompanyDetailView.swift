@@ -12,6 +12,7 @@ enum CompanySection: String, CaseIterable, Hashable {
     case properties = "Properties"
     case energy = "Plant", salmon = "Fish", club = "Club"
     case growth = "Growth"
+    case suppliers = "Suppliers"
 }
 
 extension CompanySection {
@@ -130,7 +131,7 @@ struct CompanyDetailView: View {
     private func tabStrip(_ tabs: [CompanyTab], _ selection: Binding<CompanyTab>) -> some View {
         MBSegmented(selection: selection, items: tabs, title: { (t: CompanyTab) -> String in t.rawValue }, style: .tabs,
                            label: "Company sections", identifier: { (t: CompanyTab) -> String in "company-tab-\(t.id)" })
-            .coachAnchor(.companyTabs)
+            .coachAnchor(.companyTabs, enabled: store.showsCompanyPage(companyID))
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity)
     }
@@ -283,7 +284,7 @@ struct CompanyDetailView: View {
 
     static func isLeaf(_ s: CompanySection) -> Bool {
         switch s {
-        case .market, .setup, .energy, .salmon, .club, .growth: return true
+        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers: return true
         default: return false
         }
     }
@@ -331,7 +332,7 @@ struct CompanyDetailView: View {
         }
         if co.status == .setup { return own + [.setup, .overview, .results] }
         if co.type == "club" { return [.overview] + own + [.results] }
-        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket]
+        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket, .suppliers]
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }
         if !own.isEmpty { list.insert(contentsOf: own, at: 1) }
         return list

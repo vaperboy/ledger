@@ -162,7 +162,7 @@ public enum CarDealer {
         var rnd = HashedRandom("cdeal:\(s.seed):\(s.week):\(id)")
         CarBrandContract.week(&s, i, bd, data)
         if co.status == .open, hasBuyer(s, s.companies[i]) { autoOrder(&s, i, bd, data, demand: D, random: &rnd) }
-        deliver(&s, i)
+        deliver(&s, i, data: data)
         co = s.companies[i]
         var dd = co.value(CompanyKey.carDealer)
         var list = dd["cars"].array
@@ -225,27 +225,43 @@ public enum CarDealer {
         return ctx
     }
 
-    static func deliver(_ s: inout GameState, _ i: Int) {
+    static func vehicleGood(modelID: String, brandID: String) -> GoodID {
+        let body = CarBrands.brand(brandID)?.models.first { $0.id == modelID }?.body ?? ""
+        return GoodID(rawValue: body == "truck" ? "van" : "car")
+    }
+
+    static func deliver(_ s: inout GameState, _ i: Int, data: GameData) {
         let id = s.companies[i].id
         var cd = s.companies[i].value(CompanyKey.carDealer)
         var orders = cd["orders"].array
         var cars = cd["cars"].array
         var k = 0
+        var delivered = 0.0
         while k < orders.count {
             let o = orders[k]
-            if o["due"].int <= s.week, s.cash >= o["cost"].double {
+            let good = vehicleGood(modelID: o["m"].string, brandID: o["b"].string)
+            let factor = min(1, GoodsFlow.supplyFactor(s, s.companies[i], good: good, World(state: s, data: data)))
+            let cost = jsRound(o["cost"].double * factor)
+            if o["due"].int <= s.week, s.cash >= cost {
                 AccountingLedger.note(category: "cogs", label: "New car delivered: \(o["name"].string)")
-                Ledger.moveRaw(&s, -o["cost"].double, businessID: id)
-                s.companies[i].inventory += o["cost"].double
-                var car: [String: JSONValue] = ["id": o["id"], "b": o["b"], "m": o["m"], "name": o["name"], "list": o["list"], "cost": o["cost"], "wk": .number(Double(s.week)), "fair": o["list"]]
+                let fromSupplier = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: GoodsUse.unitPrice(good, s.companies[i], World(state: s, data: data)), World(state: s, data: data))
+                Ledger.moveRaw(&s, -max(0, cost - fromSupplier.stock), businessID: id)
+                s.companies[i].inventory += cost
+                var car: [String: JSONValue] = ["id": o["id"], "b": o["b"], "m": o["m"], "name": o["name"], "list": o["list"], "cost": .number(cost), "wk": .number(Double(s.week)), "fair": o["list"]]
                 if o["res"].bool { car["rsv"] = .bool(true) }
                 cars.append(.object(car))
+                delivered += 1
                 orders.remove(at: k)
             } else { k += 1 }
         }
         cd["orders"] = .array(orders)
         cd["cars"] = .array(cars)
         s.companies[i].set(CompanyKey.carDealer, cd)
+        if delivered > 0 {
+            let w = World(state: s, data: data)
+            let known = s.companies[i].num(GoodsFlow.weeklyValueKey) * 0.85
+            s.companies[i].set(GoodsFlow.weeklyValueKey, .number(max(known, delivered * GoodsUse.unitPrice(GoodID(rawValue: "car"), s.companies[i], w))))
+        }
     }
 
     static func autoOrder(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData, demand D: Double, random rnd: inout HashedRandom) {

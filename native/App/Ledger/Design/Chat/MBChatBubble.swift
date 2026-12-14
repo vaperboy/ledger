@@ -108,13 +108,19 @@ struct MBChatBubble: View {
     }
 
     private var system: some View {
-        HStack(spacing: 10) {
-            MBHairline()
-            Text(message.text).mbText(.caption, color: MB.inkFaint).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            MBHairline()
+        let short: Bool = message.text.count <= 28
+        return HStack(spacing: 10) {
+            if short { MBHairline() }
+            Text(message.text)
+                .mbText(.caption, color: MB.inkFaint)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+            if short { MBHairline() }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Notice: \(message.text)")
+        .accessibilityIdentifier("chat-system-line")
     }
 }

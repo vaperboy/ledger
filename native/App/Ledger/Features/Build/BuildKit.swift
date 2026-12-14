@@ -67,6 +67,7 @@ extension ProductionMachineKind {
     var title: String {
         switch self {
         case .wireDrawer: return "Wire drawer"
+        case .assemblyLine: return "Assembly line"
         default: return rawValue.capitalized
         }
     }
@@ -118,7 +119,7 @@ struct BuildHoldFooter: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("build-why-not")
             }
-            MBHoldButton(title: title, doneTitle: doneTitle, action: action)
+            MBConfirmButton(title: title, doneTitle: doneTitle, action: action)
                 .disabled(whyNot != nil)
         }
     }

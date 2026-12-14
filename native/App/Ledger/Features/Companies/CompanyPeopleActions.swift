@@ -171,7 +171,7 @@ struct SuccessorSection: View {
     private func search(_ fee: String) {
         let id = company.id
         if let list = store.act({ $0.findSuccessor(companyID: id) }) ?? nil, !list.isEmpty {
-            store.show("\(list.count) candidates found. Search paid: \(fee).", tone: "good")
+            store.show("\(list.count.countText("candidate")) found. Search paid: \(fee).", tone: "good")
         } else {
             MBHaptics.play(.refuse)
             store.show("The search found no one, or the company cannot pay \(fee).", tone: "warn")

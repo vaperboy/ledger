@@ -14,6 +14,9 @@ final class SalesItemsTests: XCTestCase {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
+        e.update { s, d, _ in
+            if let i = s.companyIndex(id), let bd = d.catalog[s.companies[i].type] { SalesItems.offerEverything(&s, companyIndex: i, bd) }
+        }
         for _ in 0..<weeks { e.week() }
         if opened {
             var extra = 0

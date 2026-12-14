@@ -39,6 +39,7 @@ public enum CompanyWeek {
             KeyAccounts.weekly(&s, i, bd, data: data)
             SalesWays.weekly(&s, i, bd, data: data)
             VolumeContracts.weekly(&s, i, bd, data: data)
+            PrivateDeals.weekly(&s, i, bd, data: data)
             CustomerMix.closeWeek(&s, i, bd)
             if bd.family == "project" { ProjectWeek.afterWeek(&s, i, bd, data: data) }
         }
@@ -119,6 +120,7 @@ public enum CompanyWeek {
             return (DemandModel.compute(co, bd, w), CapacityModel.compute(co, bd, w), Pricing.ticket(co, bd, w), GoodsFlow.availability(s, co, bd, w))
         }()
         var D = dm.customers * availability
+        D -= ExternalSupply.replacedDemand(s, s.companies[i], demand: D)
         let potential = dm.potential * availability
         let cap = cp.capacity
         var price = ticketPrice
@@ -162,10 +164,10 @@ public enum CompanyWeek {
         }
         let goodsValue = cogs * (GoodsFlow.plan(co)?.share ?? 0)
         cogs -= goodsValue
-        let goodsCost = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: goodsValue, availability: availability, w)
+        let goodsUsed = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: goodsValue, availability: availability, w)
+        let goodsCost = goodsUsed.stock
         s.companies[i].inventory = max(0, s.companies[i].inventory - goodsCost)
-        let goodsFill = GoodsFlow.lastFill(s.companies[i])
-        if goodsFill < 1 { units *= goodsFill; rev *= goodsFill; walkInRev *= goodsFill; cogs *= goodsFill; util *= goodsFill; ctx0Util *= goodsFill }
+        cogs += goodsUsed.open
         if !WholeUnits.isMeasured(bd) {
             let whole = WholeUnits.settle(&s.companies[i], units: units)
             let scale = units > 0 ? whole / units : 0
@@ -186,6 +188,7 @@ public enum CompanyWeek {
         if bd.hasTrait("excise") { cogs += units * 8.5 * w.country(co).costIndex * w.inflationIndex }
         var ctx = WeekContext(units: units, rev: rev, cogs: cogs, D: D, cap: cap, util: util, price: price, paidDuringWeek: paidDuringWeek)
         ctx.goodsCost = goodsCost
+        ctx.goodsHandled = true
         ctx.bottleneck = cp.bottleneck?.label
         ctx.outage = cp.outage?.note
         ctx.acct = acctOrders.perAccount.filter { $0.units > 0 }.map { (id: $0.id, rev: $0.units * price * $0.pm) }
@@ -230,6 +233,7 @@ public enum CompanyWeek {
         var cogsIsAccounting = false
         var stockChange = 0.0
         var goodsCost = 0.0
+        var goodsHandled = false
         var retentionHeld: [Int: Double] = [:]
         var retentionReleased: [Int] = []
         var acct: [(id: Int, rev: Double)] = []
@@ -291,7 +295,9 @@ public enum CompanyWeek {
         }
     }
 
-    static func book(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: WeekContext, data: GameData) {
+    static func book(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx0: WeekContext, data: GameData) {
+        var ctx = ctx0
+        if !ctx.goodsHandled, !ctx.cogsIsAccounting { CircleBuying.apply(&s, i, bd, &ctx, data: data) }
         var co = s.companies[i]
         let rev = jsRound(ctx.rev), cogs = jsRound(ctx.cogs)
         var books = co.activity
@@ -401,7 +407,7 @@ public enum CompanyWeek {
         CompanyCosts.rent(&s, companyIndex: i, data: data)
         let w = World(state: s, data: data)
         co = s.companies[i]
-        let fixed = OverheadShape.settle(&s, i, bd, base: CompanyCosts.fixedOverhead(co, bd, w), util: ctx.util)
+        let fixed = OverheadShape.settle(&s, i, bd, base: CompanyCosts.fixedOverhead(co, bd, w), util: ctx.util, w)
         Vat.input(&s, companyIndex: i, net: fixed, data: data)
         adviserFees(&s, i, data: data)
         let w2 = World(state: s, data: data)

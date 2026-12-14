@@ -171,7 +171,7 @@ struct BankLoanApplyFlow: View {
     }
 
     private func figures(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatMessage {
-        let code: String = cur.country.currencyCode
+        let code: String = cur.country.currencySymbol
         seq += 1
         return MBChatMessage(id: "loan.m\(seq)", kind: .figures, figures: [
             MBChatFigure(label: "Each month", value: q.monthlyPayment / cur.rate, currency: code),
@@ -294,7 +294,7 @@ struct BankLoanApplyFlow: View {
         case .final:
             var options: [MBChatOption] = []
             if !showSchedule { options.append(MBChatOption(id: "schedule", title: "Show the repayment schedule")) }
-            options.append(MBChatOption(id: "sign", title: "Sign the loan", consequence: "Holding to sign accepts the loan agreement.", role: .positive, holds: true))
+            options.append(MBChatOption(id: "sign", title: "Sign the loan", consequence: "Signing accepts the loan agreement.", role: .positive, holds: true))
             return options
         }
     }

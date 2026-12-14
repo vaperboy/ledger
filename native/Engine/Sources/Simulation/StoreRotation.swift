@@ -9,7 +9,7 @@ public enum StoreRotation {
     public static func eligible(today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
         let pass: Set<String> = Set(SeasonRewards.everything.map { (r: SeasonReward) -> String in r.id })
         return GoldCosmetics.visible(today: today).filter { (c: GoldCosmetic) -> Bool in
-            (c.source == .box || c.source == .store) && c.item.kind != .saveSlot && c.item.kind != .tradePlate && c.rarity != .legendary
+            (c.source == .box || c.source == .store) && c.item.kind != .tradePlate && c.rarity != .legendary
                 && !pass.contains(c.id) && (price(c) ?? 0) > 0 && !ThemedBoxes.isExclusive(c.id)
         }
     }

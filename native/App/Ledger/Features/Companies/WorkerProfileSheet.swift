@@ -112,7 +112,7 @@ struct WorkerProfileSummary: ScreenSummary {
         r.firstName = HireWords.first(p.name)
         r.face = e.state.people[employeeID]?.faceKey.map { MBArtKey.face($0) }
         r.roleName = p.roleName
-        r.tenureText = weeks >= 52 ? String(format: "%.1f years here", Double(weeks) / 52) : "\(weeks) weeks here"
+        r.tenureText = weeks >= 52 ? String(format: "%.1f years here", Double(weeks) / 52) : "\(weeks.weeksText) here"
         r.dutyID = p.duty
         r.dutyName = p.duty.map { id in roles.first { $0.id == id }?.name ?? id }
         r.mood = MoodScale.value(word)
@@ -562,7 +562,7 @@ struct WorkerProfileBody: View {
             Text("Notice and severance of \(cur.display(s.severance)) is paid. \(risk)")
                 .mbText(.caption, color: s.documented ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
-            MBHoldButton(title: "Hold to let \(s.firstName) go", doneTitle: "Let go", tone: .danger, duration: 1.1, identifier: "worker-letgo") { dismissStaff(s, cur) }
+            MBConfirmButton(title: "Let \(s.firstName) go", doneTitle: "Let go", tone: .danger, identifier: "worker-letgo") { dismissStaff(s, cur) }
         }
         .frame(maxWidth: .infinity)
     }

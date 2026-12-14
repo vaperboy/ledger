@@ -21,7 +21,7 @@ final class CompanyScreensTests: XCTestCase {
             XCTAssertLessThanOrEqual(s.week.count, 7, co.name)
             XCTAssertEqual(s.week, Array(kept.suffix(7)), co.name)
             XCTAssertLessThanOrEqual(s.sellers.count, 3, co.name)
-            XCTAssertEqual(s.sellers.map(\.weeklyRevenue), s.sellers.map(\.weeklyRevenue).sorted(by: >), co.name)
+            XCTAssertEqual(s.sellers.map(\.recentRevenue), s.sellers.map(\.recentRevenue).sorted(by: >), co.name)
         }
     }
 

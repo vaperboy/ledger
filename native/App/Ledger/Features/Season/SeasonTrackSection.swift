@@ -188,7 +188,7 @@ struct SeasonTrackSection: View {
                         if on {
                             MBStatusPill(text: "In use", state: .ok)
                         } else if r.kind.isEquippable {
-                            MBChip(title: "Use") { model.equipAsking(r.id, pending: $pending) }
+                            MBChip(title: "Use") { _ = model.equip(r.id) }
                         }
                     })
                 }

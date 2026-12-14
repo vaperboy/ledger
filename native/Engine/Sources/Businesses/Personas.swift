@@ -19,6 +19,17 @@ public struct Persona: Identifiable, Equatable, Hashable, Sendable {
 
 public enum Personas {
     public static let localPrefix = "npc-"
+    public static let reservedFirstNames: Set<String> = ["Mia"]
+
+    public static func customer(_ seed: String, country: Country, trade: String = "") -> Persona {
+        var p = person(seed, country: country, trade: trade)
+        var attempt = 0
+        while reservedFirstNames.contains(String(p.name.split(separator: " ").first ?? "")) && attempt < 50 {
+            attempt += 1
+            p = person(seed + ":" + String(attempt), country: country, trade: trade)
+        }
+        return p
+    }
 
     public static func person(_ seed: String, country: Country, family: String = "svc", trade: String = "") -> Persona {
         var h = HashedRandom("persona:" + seed)

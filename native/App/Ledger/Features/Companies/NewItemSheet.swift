@@ -55,11 +55,10 @@ struct NewItemSheet: View {
 
     private func optionRow(_ o: NewItemOption, _ advisor: Bool, _ cur: Currency, _ co: Company) -> some View {
         Button { ask(o) } label: {
-            MBRow(title: o.name, subtitle: advisor ? figures(o, cur) : nil, leading: { ProductPicture(keys: ProductArt.keys(co, name: o.name), name: o.name) }, trailing: {
-                if !advisor { MBIconView(.lock, size: 14, color: MB.inkFaint) }
-            })
+            MBRow(title: o.name, subtitle: advisor ? figures(o, cur) : nil, leading: { ProductPicture(keys: ProductArt.keys(co, name: o.name), name: o.name) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("new-item-option")
     }
 
     private func figures(_ o: NewItemOption, _ cur: Currency) -> String {
@@ -77,9 +76,10 @@ struct NewItemSheet: View {
 
     private var lockedRow: some View {
         Button { onHireAdvisor() } label: {
-            MBRow(title: "Hire a market advisor to see this", leading: { well(.lock) }, trailing: { EmptyView() })
+            MBRow(title: "Profit and market figures", subtitle: "Locked. Hire a market advisor to see them.", leading: { well(.lock) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("new-item-locked")
     }
 
     private var ownName: some View {

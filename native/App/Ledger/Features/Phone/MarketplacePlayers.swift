@@ -352,8 +352,8 @@ struct MarketAcceptBar: View {
         if let e = store.engine {
             let special: Double = deal.specialPrice ?? deal.price
             let total: Double = e.internalAmount(special, currency: deal.currency)
-            BrandPayBar(total: total, currencyCode: deal.currency, caption: deal.otherName + " made you a price", holdTitle: "Hold to buy",
-                        blockedReason: nil, askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: e.homeCurrency),
+            BrandPayBar(total: total, currencyCode: deal.currency, caption: deal.otherName + " made you a price", holdTitle: "Buy",
+                        blockedReason: nil,
                         identifier: identifier, doneTitle: "Paying", pay: { await accept(deal, total) })
         }
     }
@@ -1071,7 +1071,7 @@ struct InventoryItemPage: View {
                     VStack(spacing: MB.Space.xs) {
                         ForEach(offers) { (o: InventoryRepairOffer) in
                             Button { askRepair(i, o) } label: {
-                                MBRow(title: o.shopName, subtitle: "\(o.weeks) weeks \u{00B7} worth \(store.short(o.valueGain)) more") {
+                                MBRow(title: o.shopName, subtitle: "\(o.weeks.weeksText) \u{00B7} worth \(store.short(o.valueGain)) more") {
                                     MBMoney(amount: o.price, currency: e.homeCurrency, role: .rowFigure, kind: .cost)
                                 }
                             }

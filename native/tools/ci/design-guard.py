@@ -27,12 +27,13 @@ RULES = [
     ("image-load", r"UIImage\(named:|UIImage\(contentsOfFile:|preparingForDisplay\(\)", ["Design/Art/"]),
     ("animation-literal", r"withAnimation\(\s*\.|\.animation\(\s*\.(easeIn|easeOut|easeInOut|linear|spring|bouncy|smooth|snappy|interactiveSpring|interpolatingSpring|default)\b|\bAnimation\.(easeIn|easeOut|easeInOut|linear|spring|bouncy|smooth|snappy)\(", ["Design/Motion/"]),
     ("haptic-api", r"UI(Impact|Notification|Selection)FeedbackGenerator|\.sensoryFeedback\(|CHHapticEngine", ["Design/Feel/"]),
+    ("hold-control", r"MBHoldButton|MBHoldPhase|plainConfirm|askBelow(?!Step)|\"Hold to |Press and hold", []),
     ("sound-api", r"AudioServicesPlaySystemSound|AVAudioPlayer\(|AVAudioEngine\(", ["Design/Sound/"]),
     ("stock-control", r"\bToggle\(|\bPicker\(|\bMenu\s*[({]|\bStepper\(|\bSlider\(|\bProgressView\b|\bList\s*[({]|\.sheet\(|confirmationDialog\(|\bPasteButton\b|\bDisclosureGroup\b|\.swipeActions\(", []),
     ("motion-read", r"accessibilityReduceMotion|isReduceMotionEnabled|isLowPowerModeEnabled", ["Design/Motion/MBMotion.swift", "Design/ReduceMotionSource.swift"]),
     ("store-object", r"@EnvironmentObject\s+(private\s+)?var\s+store\b|\.environmentObject\(\s*store\s*\)", []),
     ("store-heading", r"\.(tell|show)\(\s*\"(Done|Problem)\"", []),
-    ("drag-dismiss", r"navigationTransition\(|matchedTransitionSource\(|interactiveDismissDisabled\(false|UIPanGestureRecognizer\(", ["Design/Navigation/SwipeBack.swift"]),
+    ("drag-dismiss", r"navigationTransition\(|matchedTransitionSource\(|\bmbGrow\w*|\bmbTravel\w*|\bMBTravel\w*|\bMBGrow\w*|mbZoomNamespace|\.zoom\(sourceID|interactiveDismissDisabled\(false|UIPanGestureRecognizer\(", ["Design/Navigation/SwipeBack.swift"]),
     ("legacy-name", r"\bTheme\.|\bTextStep\b|\.textStyle\(|\.capsLabel\(|\.popupText\(|\bHaptics\.|\bSoundCues?\b|\bOutsidePalette\b|\.outsideScreen\(|\.appScreen\(|\.ledgerBackground\(|\.centerSheet\(|\.confirmAction\(|\bPressableStyle\b|\bCountedFigure\b|\bLedgerGlyph\b|\bGlyphView\b|\bGlyph\.|\bEmptyState\(|\bLoadingState\(|\bNoteCard\(|\bAcctNotice\(|\bLockedBlock\b|\bLedgerField\(|\.glassSurface\(|\.elevation\(|\bMotion\.", []),
 ]
 GONE = [

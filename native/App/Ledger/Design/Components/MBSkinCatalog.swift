@@ -107,7 +107,7 @@ enum MBSkinCatalog {
         case .store: return .store(gold: c.price ?? 0)
         case .box, .themed, .mythic: return .chest(MBRarity(c.rarity))
         case .event: return .eventChest(theme: r.theme)
-        case .season, .collection, .plan, .rank, .mission: return .free
+        case .season, .collection, .plan, .gift, .rank, .mission: return .free
         }
     }
 }
