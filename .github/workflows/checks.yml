@@ -36,8 +36,8 @@ jobs:
           run_one() { timeout 5400 .build/x86_64-unknown-linux-gnu/debug/LedgerEnginePackageTests.xctest LedgerTests.$1 > logs/$1.log 2>&1; echo "exit=$?" >> logs/$1.log; }
           export -f run_one
           xargs -P4 -I{} bash -c "run_one {}" < logs/classes.txt
-          grep -h "error: -\[" logs/*.log | sed -E 's/.*error: -\[LedgerTests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\].*/\1.\2/' | sort -u > logs/failed.txt
-          for f in logs/*.log; do grep -q "exit=0" "$f" || grep -q "error: -\[" "$f" || echo "$(basename "$f" .log).crashed"; done >> logs/failed.txt
+          grep -hoE "error: [A-Za-z0-9_]+\.[A-Za-z0-9_]+ : " logs/*.log | sed -E 's/error: ([A-Za-z0-9_]+\.[A-Za-z0-9_]+) : /\1/' | sort -u > logs/failed.txt
+          for f in logs/*.log; do c=$(basename "$f" .log); grep -q "exit=0" "$f" || grep -q "error: $c\." "$f" || echo "$c.crashed"; done >> logs/failed.txt
           sort -u -o logs/failed.txt logs/failed.txt
           sort -u ../tools/ci/known-balance-failures.txt > logs/known.txt
           echo "failures: $(wc -l < logs/failed.txt) (known balance failures parked for 1.0.1: $(wc -l < logs/known.txt))"
@@ -45,7 +45,7 @@ jobs:
           NEW=$(comm -23 logs/failed.txt logs/known.txt)
           if [ -n "$NEW" ]; then
             echo "NEW failures:"; echo "$NEW"
-            for t in $NEW; do c=${t%%.*}; grep -h -A6 "error: -\[LedgerTests\.$c" logs/$c.log | cut -c1-400 | head -n 30; done
+            for t in $NEW; do c=${t%%.*}; grep -h -A6 "error: $c\." logs/$c.log | cut -c1-400 | head -n 30; done
             exit 1
           fi
 
