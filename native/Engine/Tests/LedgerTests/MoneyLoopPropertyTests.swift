@@ -1,0 +1,109 @@
+import XCTest
+import GameCore
+import Countries
+import Finance
+@testable import Businesses
+@testable import Simulation
+
+final class MoneyLoopPropertyTests: XCTestCase {
+    private let trades = ["resrent", "comrent", "parking"]
+
+    private func landlord(_ trade: String, seed: Int = 6) throws -> (GameEngine, Int) {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
+        e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, allowRetired: true) else { throw SetupFailure("no \(trade)") }
+        return (e, id)
+    }
+
+    func testPropertyBoughtThenSoldTheSameWeekLosesMoney() throws {
+        for trade in trades {
+            let (base, id) = try landlord(trade)
+            for index in 0..<4 {
+                var e = base
+                let a = MoneyLoop.book(e)
+                guard e.buyProperty(companyID: id, listingIndex: index, loanToValue: 0) == .ok, let row = e.propertyPortfolio(companyID: id)?.rows.last else { continue }
+                MoneyLoop.noGain("\(trade) listing \(index) after buying", from: a, to: MoneyLoop.book(e))
+                _ = e.sellProperty(companyID: id, propertyID: row.id)
+                MoneyLoop.noGain("\(trade) listing \(index) bought and sold", from: a, to: MoneyLoop.book(e))
+            }
+        }
+    }
+
+    func testPropertyBoughtThenSoldToATenantOfferLosesMoney() throws {
+        var offered = 0
+        for trade in trades {
+            let (base, id) = try landlord(trade)
+            for index in 0..<4 {
+                var e = base
+                let a = MoneyLoop.book(e)
+                guard e.buyProperty(companyID: id, listingIndex: index, loanToValue: 0) == .ok, let row = e.propertyPortfolio(companyID: id)?.rows.last else { continue }
+                let offers = e.tenantOffers(companyID: id, propertyID: row.id)
+                for k in offers.indices {
+                    var c = e
+                    let net = c.sellBuilding(companyID: id, propertyID: row.id, offerIndex: k)
+                    guard net > 0 else { continue }
+                    offered += 1
+                    MoneyLoop.noGain("\(trade) listing \(index) bought, sold to tenant offer \(k) (multiple \(offers[k].buyMultiple))", from: a, to: MoneyLoop.book(c))
+                }
+            }
+        }
+        XCTAssertGreaterThan(offered, 0, "no tenant offers were produced, probe did not run")
+    }
+
+    func testPropertyLoanToValueExtremesNeverPayTheBuyer() throws {
+        for trade in trades {
+            let (base, id) = try landlord(trade)
+            for ltv in [-1.0, 0.6, 0.9, 1.0, 1.5, 5.0, 100.0, Double.infinity] {
+                var e = base
+                let a = MoneyLoop.book(e)
+                guard e.buyProperty(companyID: id, listingIndex: 0, loanToValue: ltv) == .ok else { continue }
+                MoneyLoop.noGain("\(trade) property bought with loan to value \(ltv)", from: a, to: MoneyLoop.book(e))
+            }
+        }
+    }
+
+    func testPropertyRenovatedRepeatedlyNeverRaisesNetWorth() throws {
+        let (base, id) = try landlord("comrent")
+        var e = base
+        XCTAssertEqual(e.buyProperty(companyID: id, listingIndex: 0, loanToValue: 0), .ok)
+        let pid = try XCTUnwrap(e.propertyPortfolio(companyID: id)?.rows.last?.id)
+        let a = MoneyLoop.book(e)
+        for _ in 0..<12 { _ = e.renovateProperty(companyID: id, propertyID: pid) }
+        let b = MoneyLoop.book(e)
+        XCTAssertLessThanOrEqual(b.worth, a.worth + MoneyLoop.tolerance, "twelve renovations cost \(MoneyLoop.money(a.cash - b.cash)) and raised net worth by \(MoneyLoop.money(b.worth - a.worth))")
+    }
+
+    func testSellingAPropertyTwiceInTheSameWeekPaysOnce() throws {
+        let (base, id) = try landlord("comrent")
+        var e = base
+        XCTAssertEqual(e.buyProperty(companyID: id, listingIndex: 0, loanToValue: 0), .ok)
+        let pid = try XCTUnwrap(e.propertyPortfolio(companyID: id)?.rows.last?.id)
+        _ = e.sellProperty(companyID: id, propertyID: pid)
+        let a = MoneyLoop.book(e)
+        XCTAssertEqual(e.sellProperty(companyID: id, propertyID: pid), 0)
+        MoneyLoop.noGain("selling the same property again", from: a, to: MoneyLoop.book(e))
+    }
+
+    func testPropertyListingIndexOutsideTheShelfBuysNothing() throws {
+        let (base, id) = try landlord("comrent")
+        var e = base
+        let a = MoneyLoop.book(e)
+        for index in [-1, 4, 99, Int.max] { _ = e.buyProperty(companyID: id, listingIndex: index, loanToValue: 0) }
+        XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+    }
+
+    func testBuyingAndSellingToTenantOffersFiveTimesInOneWeekNeverNetsMoney() throws {
+        let (base, id) = try landlord("comrent")
+        var e = base
+        let a = MoneyLoop.book(e)
+        var cycles = 0
+        for _ in 0..<5 {
+            guard e.buyProperty(companyID: id, listingIndex: 3, loanToValue: 0) == .ok, let row = e.propertyPortfolio(companyID: id)?.rows.last else { break }
+            let offers = e.tenantOffers(companyID: id, propertyID: row.id)
+            guard let best = offers.indices.max(by: { offers[$0].buyMultiple < offers[$1].buyMultiple }), e.sellBuilding(companyID: id, propertyID: row.id, offerIndex: best) > 0 else { break }
+            cycles += 1
+        }
+        XCTAssertGreaterThan(cycles, 0)
+        MoneyLoop.noGain("\(cycles) buy and sell-to-tenant cycles of one listing in one week", from: a, to: MoneyLoop.book(e))
+    }
+}
