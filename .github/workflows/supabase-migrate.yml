@@ -43,6 +43,18 @@ jobs:
           for row in rows[-25:]:
               print(row.get("version"), row.get("name"))
           PY
+      - name: Show the live dispatcher's closing lines
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+        run: |
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select pg_get_functiondef('private.dispatch(text, jsonb, text)'::regprocedure)" > dispatch.txt
+          wc -l dispatch.txt
+          grep -n "unknown_action" dispatch.txt | cat -A | cut -c1-200
+          tail -n 14 dispatch.txt | cat -A | cut -c1-200
+          grep -c "^    when '" dispatch.txt
+          grep -n "player_market\|supply" dispatch.txt | cut -c1-120
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select pg_get_functiondef('private.money_ops()'::regprocedure)" | cat -A | cut -c1-400
 
   reset:
     if: inputs.reset == 'dry' || inputs.reset == 'commit' || inputs.reset == 'restore'
