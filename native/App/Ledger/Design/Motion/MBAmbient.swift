@@ -4,6 +4,11 @@ import SwiftUI
 @MainActor @Observable
 final class MBAmbient {
     static let shared = MBAmbient()
+    static let parked: MBAmbient = {
+        let a = MBAmbient()
+        a.sceneActive = false
+        return a
+    }()
 
     var covered: Bool = false
     var dayTurning: Bool = false

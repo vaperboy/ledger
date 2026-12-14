@@ -4,7 +4,7 @@ import Observation
 @MainActor @Observable
 final class MBInputGate {
     static let shared = MBInputGate()
-    static let settle: TimeInterval = 0.4
+    static let settle: TimeInterval = 0.25
 
     private(set) var locked = false
     @ObservationIgnored private var until = Date.distantPast
@@ -28,6 +28,16 @@ final class MBInputGate {
         until = .distantPast
         locked = false
     }
+}
+
+struct MBInputGateModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content.allowsHitTesting(!MBInputGate.shared.locked)
+    }
+}
+
+extension View {
+    func mbInputGated() -> some View { modifier(MBInputGateModifier()) }
 }
 
 @MainActor @Observable

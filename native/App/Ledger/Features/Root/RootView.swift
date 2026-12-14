@@ -85,7 +85,7 @@ struct RootView: View {
             await CrashReporter.shared.flush(service: online.service)
         }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
-        .allowsHitTesting(!MBInputGate.shared.locked)
+        .mbInputGated()
     }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !FoundingCenter.shared.isActive }

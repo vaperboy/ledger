@@ -110,6 +110,7 @@ struct MBTabHost<Content: View>: View {
                         view.offset(x: active ? 0 : -proxy.size.width * 2)
                     }
                     .environment(\.mbTabActive, active)
+                    .environment(\.mbAmbient, active ? MBAmbient.shared : MBAmbient.parked)
                     .mbTabLive()
                     .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
                         if !active { value = [:] }
