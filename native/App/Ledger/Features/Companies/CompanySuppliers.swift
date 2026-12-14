@@ -189,7 +189,11 @@ struct SupplierPickSheet: View {
     private func offerRow(_ o: SupplierOffer, good: GoodID, name: String, cur: Currency, isCurrent: Bool) -> some View {
         let word = SupplierWords.priceWord(price: o.listedPrice, reference: o.referencePrice)
         return HStack(spacing: MB.Space.m) {
-            MBPortrait(face: nil, name: o.sellerName, mood: nil, size: .m, label: o.sellerName, ring: .none)
+            if o.sellerKind == .government {
+                MBIconView(.building, size: 28, color: MB.brass).frame(width: 48, height: 48)
+            } else {
+                MBPortrait(face: nil, name: o.sellerName, mood: nil, size: .m, label: o.sellerName, ring: .none)
+            }
             SupplierGoodPicture(good: good, name: name)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(o.sellerName).mbText(.name)

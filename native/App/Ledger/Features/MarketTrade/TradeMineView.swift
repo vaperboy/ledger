@@ -72,7 +72,7 @@ struct TradeMineView: View {
             ForEach(rows) { (l: MarketLeaseRow) in
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     TradeFigure(label: l.title, value: store.priced(l.monthlyRent) + " a month")
-                    Text((l.iAmTenant ? "You rent from " : "You let to ") + l.counterpartName + ". " + leaseState(l)).mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
+                    Text((l.iAmTenant ? "You rent from " : "You let to ") + (l.counterpartKind == .government ? "the government" : l.counterpartName) + ". " + leaseState(l)).mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     if !l.noticeGiven {
                         Button("Give notice") { giveNotice(l) }

@@ -13,6 +13,7 @@ struct MarketTile: Equatable, Identifiable, Sendable {
     var seller: String
     var initials: String
     var colour: Int
+    var isGovernment = false
     var fresh = false
     var note = ""
     var photo: ArtSource? = nil
@@ -81,7 +82,11 @@ struct MarketCard: View {
                     Text(tile.detailLine).mbText(.caption).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(alignment: .top, spacing: MB.Space.xs) {
-                    PlayerAvatar(colour: tile.colour, size: 24, seed: tile.initials)
+                    if tile.isGovernment {
+                        MBIconView(.building, size: 20, color: MB.brass).frame(width: 24, height: 24)
+                    } else {
+                        PlayerAvatar(colour: tile.colour, size: 24, seed: tile.initials)
+                    }
                     Text(tile.seller).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 if !tile.note.isEmpty {

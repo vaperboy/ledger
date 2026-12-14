@@ -12,6 +12,7 @@ struct MarketListing: Equatable, Sendable, Identifiable {
     var tradeID: String
     var title: String
     var sellerName: String
+    var sellerKind: SellerKind
     var quantity: Int
     var unitPrice: Double
     var askingPrice: Double
@@ -35,6 +36,7 @@ struct MarketListing: Equatable, Sendable, Identifiable {
         }
         title = row.title
         sellerName = row.sellerName
+        sellerKind = row.sellerKind
         quantity = row.quantity
         unitPrice = row.unitPrice
         askingPrice = row.totalPrice
