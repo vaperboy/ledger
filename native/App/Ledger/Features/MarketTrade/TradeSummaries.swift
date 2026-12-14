@@ -7,7 +7,7 @@ struct TradeBrowseSummary: ScreenSummary {
     var countryName = ""
 
     static func make(_ e: GameEngine, kind: ListingKind, countryCode: String) -> TradeBrowseSummary {
-        TradeBrowseSummary(rows: e.marketListings(kind: kind, countryCode: countryCode).filter { !$0.isMine }, countryName: e.marketCountryName(countryCode))
+        TradeBrowseSummary(rows: MarketplaceBridge.isListedInMarketplace(kind) ? e.marketListings(kind: kind, countryCode: countryCode).filter { !$0.isMine } : [], countryName: e.marketCountryName(countryCode))
     }
 }
 
@@ -39,6 +39,6 @@ struct TradeSellSummary: ScreenSummary {
     var businesses: [MarketSellableBusiness] = []
 
     static func make(_ e: GameEngine) -> TradeSellSummary {
-        TradeSellSummary(goods: e.marketSellableGoods(), machines: e.marketOwnedMachines(), properties: e.marketSellableProperties(), businesses: e.marketSellableBusinesses())
+        TradeSellSummary(goods: [], machines: e.marketOwnedMachines(), properties: e.marketSellableProperties(), businesses: e.marketSellableBusinesses())
     }
 }

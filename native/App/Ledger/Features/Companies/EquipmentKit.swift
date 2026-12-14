@@ -4,7 +4,7 @@ import Businesses
 
 extension GameStore {
     func openMachineMarket(companyID: Int, equipmentID: String) {
-        openApp(.marketplace)
+        openApp(.marketplace, request: .marketEquipment(companyID: companyID, equipmentID: equipmentID))
     }
 
     func openAirStay(companyID: Int) {

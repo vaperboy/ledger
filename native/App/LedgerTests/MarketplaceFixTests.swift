@@ -1,0 +1,74 @@
+import XCTest
+import PlayerMarket
+@testable import Ledger
+
+final class MarketSectionSwipeTests: XCTestCase {
+    func testForwardFromBuyGoesToAuctionsWhenShown() {
+        let shown = MarketSection.shown(auctionsOpen: true)
+        XCTAssertEqual(MarketSection.step(from: .buy, forward: true, shown: shown), .auctions)
+    }
+
+    func testForwardFromBuyGoesToDealsWhenAuctionsHidden() {
+        let shown = MarketSection.shown(auctionsOpen: false)
+        XCTAssertEqual(MarketSection.step(from: .buy, forward: true, shown: shown), .deals)
+    }
+
+    func testAuctionsMovesToDealsForwardAndBuyBack() {
+        let shown = MarketSection.shown(auctionsOpen: true)
+        XCTAssertEqual(MarketSection.step(from: .auctions, forward: true, shown: shown), .deals)
+        XCTAssertEqual(MarketSection.step(from: .auctions, forward: false, shown: shown), .buy)
+    }
+
+    func testEdgesStop() {
+        let shown = MarketSection.shown(auctionsOpen: true)
+        XCTAssertNil(MarketSection.step(from: .trade, forward: false, shown: shown))
+        XCTAssertNil(MarketSection.step(from: .sell, forward: true, shown: shown))
+    }
+
+    func testShownKeepsBarOrder() {
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.trade, .buy, .auctions, .deals, .sell])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.trade, .buy, .deals, .sell])
+    }
+}
+
+final class MarketplaceGoodsRuleTests: XCTestCase {
+    func testGoodsAreNotListed() {
+        XCTAssertFalse(MarketplaceBridge.isListedInMarketplace(.goods))
+    }
+
+    func testEquipmentBuildingsAndPlotsAreListed() {
+        let kinds: [ListingKind] = [.equipmentOrVehicle, .buildingForSale, .buildingForRent, .plot]
+        for kind in kinds {
+            XCTAssertTrue(MarketplaceBridge.isListedInMarketplace(kind))
+        }
+    }
+
+    func testBuyListsNoGoodsKind() {
+        XCTAssertFalse(MarketplaceBridge.shownKinds.contains(.goods))
+        XCTAssertTrue(MarketplaceBridge.shownKinds.contains(.equipmentOrVehicle))
+    }
+}
+
+final class MarketLandingTests: XCTestCase {
+    func testOneListingOpensItsPage() {
+        XCTAssertEqual(MarketLanding.decide(matchingListingIDs: ["42"]), .listing("42"))
+    }
+
+    func testSeveralOrNoneFilterTheList() {
+        XCTAssertEqual(MarketLanding.decide(matchingListingIDs: ["1", "2"]), .filtered)
+        XCTAssertEqual(MarketLanding.decide(matchingListingIDs: []), .filtered)
+    }
+
+    func testFocusMatchesExactEquipmentOnly() {
+        let focus = MarketEquipmentFocus(equipmentID: "oven", tradeID: "bakery", vehicleModels: [], name: "Oven")
+        XCTAssertTrue(focus.matches(family: "oven", listingTradeID: "bakery"))
+        XCTAssertFalse(focus.matches(family: "mixer", listingTradeID: "bakery"))
+        XCTAssertFalse(focus.matches(family: "oven", listingTradeID: "cafe"))
+    }
+
+    func testFocusMatchesVehicleModels() {
+        let focus = MarketEquipmentFocus(equipmentID: "van", tradeID: "bakery", vehicleModels: ["van_a", "van_b"], name: "Van")
+        XCTAssertTrue(focus.matches(family: "van_b", listingTradeID: ""))
+        XCTAssertFalse(focus.matches(family: "truck", listingTradeID: ""))
+    }
+}

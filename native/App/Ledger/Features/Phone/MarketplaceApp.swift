@@ -57,8 +57,7 @@ struct MarketplaceBar: View {
 
     private var items: [MarketSection] {
         guard let e = store.engine else { return MarketSection.allCases }
-        let auctionsOpen: Bool = PhoneTab.auctions.visibility(e) == .open || selection.tab == .auctions
-        return MarketSection.allCases.filter { (m: MarketSection) -> Bool in m != .auctions || auctionsOpen }
+        return MarketSection.shown(auctionsOpen: PhoneTab.auctions.visibility(e) == .open || selection.tab == .auctions)
     }
 
     private var current: MarketSection { selection.tab == .auctions ? .auctions : selection.marketMode.section }
@@ -90,6 +89,40 @@ struct MarketplaceBar: View {
             selection.tab = .auctions
         }
     }
+}
+
+struct MarketSectionSwipe: ViewModifier {
+    @Environment(GameStore.self) private var store
+    @Environment(PhoneTabSelection.self) private var selection
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { (drag: DragGesture.Value) in
+                    let across: CGFloat = drag.translation.width
+                    guard abs(across) > 60, abs(across) > abs(drag.translation.height) * 2 else { return }
+                    go(forward: across < 0)
+                }
+        )
+    }
+
+    private func go(forward: Bool) {
+        guard let e = store.engine else { return }
+        let current: MarketSection = selection.tab == .auctions ? .auctions : selection.marketMode.section
+        let shown: [MarketSection] = MarketSection.shown(auctionsOpen: PhoneTab.auctions.visibility(e) == .open || selection.tab == .auctions)
+        guard let target = MarketSection.step(from: current, forward: forward, shown: shown) else { return }
+        MBHaptics.play(.select)
+        if let mode = target.mode {
+            selection.marketMode = mode
+            selection.tab = .buy
+        } else {
+            selection.tab = .auctions
+        }
+    }
+}
+
+extension View {
+    func marketSectionSwipe() -> some View { modifier(MarketSectionSwipe()) }
 }
 
 struct MarketCashSummary: ScreenSummary {
@@ -126,13 +159,14 @@ struct MarketGridSummary: ScreenSummary {
     var lotTight = false
 
     static func make(_ e: GameEngine, companyID: Int, filter: MarketplaceApp.Filter, sort: MarketplaceApp.Sort, query: String,
-                     recentOnly: Bool) -> MarketGridSummary {
+                     recentOnly: Bool, focus: MarketEquipmentFocus? = nil) -> MarketGridSummary {
         guard let co = MarketplaceApp.shopper(e, companyID) else { return MarketGridSummary() }
         let cur: Currency = e.currency(for: co)
         var kept: [(listing: MarketListing, category: MarketplaceApp.Filter)] = MarketplaceBridge.listings(e, companyID: co.id).map {
             (l: MarketListing) -> (listing: MarketListing, category: MarketplaceApp.Filter) in (listing: l, category: MarketplaceApp.category(l.family))
         }
         if filter != .all { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in x.category == filter } }
+        if let focus { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in focus.matches(family: x.listing.family, listingTradeID: x.listing.tradeID) } }
         if recentOnly { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in x.listing.daysListed <= 3 } }
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
         if !q.isEmpty {
@@ -234,6 +268,7 @@ struct MarketplaceApp: View {
     @State private var sorting = false
     @State private var filtering = false
     @State private var landing = false
+    @State private var focus: MarketEquipmentFocus?
     @State private var playersGrid = PlayersGridSummary()
     private let storeSession = StoreSession.shared
 
@@ -258,6 +293,7 @@ struct MarketplaceApp: View {
             .task(id: mode) { if (mode == .deals || mode == .sell) && !players.loaded { await players.refresh(online) } }
             .task(id: source) { if source == .players && !players.loaded { await players.refresh(online) } }
             .task { if !storeSession.loaded { await storeSession.load() } }
+            .task { landOnEquipment() }
             .onAppear { recomputePlayers() }
             .onChange(of: players.listings) { _, _ in recomputePlayers() }
             .onChange(of: playerKind) { _, _ in recomputePlayers() }
@@ -280,6 +316,23 @@ struct MarketplaceApp: View {
         MBHaptics.play(.tick)
         opened = target
         after(0.38) { MBHaptics.play(.open) }
+    }
+
+    private func landOnEquipment() {
+        guard let request = store.takeMarketEquipmentRequest(), let e = store.engine,
+              let co = e.state.company(request.companyID), let spec = e.data.catalog[co.type]?.allEquipment.first(where: { (s: EquipmentSpec) -> Bool in s.id == request.equipmentID }) else { return }
+        let wanted = MarketEquipmentFocus(equipmentID: spec.id, tradeID: co.type, vehicleModels: spec.vehicleModels ?? [], name: spec.name)
+        let matching: [String] = MarketplaceBridge.listings(e, companyID: co.id).filter { (l: MarketListing) -> Bool in
+            wanted.matches(family: l.family, listingTradeID: l.tradeID)
+        }.map { (l: MarketListing) -> String in l.id }
+        companyID = co.id
+        source = .nearby
+        filter = .all
+        query = ""
+        recentOnly = false
+        focus = wanted
+        selection.marketMode = .buy
+        if case .listing(let id) = MarketLanding.decide(matchingListingIDs: matching) { open(.listing(id)) }
     }
 
     private func recomputePlayers() {
@@ -309,9 +362,10 @@ struct MarketplaceApp: View {
     }
 
     @ViewBuilder private var content: some View {
-        if store.engine != nil {
-            MBPager(items: MarketMode.allCases, selection: Binding(get: { selection.marketMode }, set: { selection.marketMode = $0 })) { (m: MarketMode) in
-                modePage(m)
+        if let e = store.engine {
+            MBPager(items: MarketSection.shown(auctionsOpen: PhoneTab.auctions.visibility(e) == .open),
+                    selection: Binding(get: { selection.marketMode.section }, set: { (m: MarketSection) in openSection(m) })) { (m: MarketSection) in
+                sectionPage(m)
             }
         } else {
             skeleton
@@ -360,6 +414,18 @@ struct MarketplaceApp: View {
         if mode == .buy && source == .nearby, let s = store.summary("mk.cash.\(cid)", { MarketCashSummary.make($0, companyID: cid) }), s.payers.count > 1 {
             BrandPayerMenu(choices: s.payers, selected: s.companyID) { (id: Int) in companyID = id }
         }
+    }
+
+    private func openSection(_ section: MarketSection) {
+        if let mode = section.mode {
+            selection.marketMode = mode
+        } else {
+            selection.tab = .auctions
+        }
+    }
+
+    @ViewBuilder private func sectionPage(_ section: MarketSection) -> some View {
+        if let mode = section.mode { modePage(mode) } else { Color.clear }
     }
 
     @ViewBuilder private func modePage(_ m: MarketMode) -> some View {
@@ -469,13 +535,19 @@ struct MarketplaceApp: View {
         let so: Sort = sort
         let q: String = query
         let r: Bool = recentOnly
-        let key: String = "mk.grid.\(cid).\(f.rawValue).\(so.rawValue).\(q).\(r)"
-        let s = store.summary(key) { MarketGridSummary.make($0, companyID: cid, filter: f, sort: so, query: q, recentOnly: r) }
+        let fo: MarketEquipmentFocus? = focus
+        let key: String = "mk.grid.\(cid).\(f.rawValue).\(so.rawValue).\(q).\(r).\(fo?.equipmentID ?? "")"
+        let s = store.summary(key) { MarketGridSummary.make($0, companyID: cid, filter: f, sort: so, query: q, recentOnly: r, focus: fo) }
         if let s {
             if s.hasCompany {
                 MBScroll {
                     buyingFor
                     tools
+                    if let focus {
+                        MBChip(title: focus.name, icon: .close, isSelected: true) { self.focus = nil }
+                            .accessibilityLabel("Showing " + focus.name + ". Show all listings")
+                            .accessibilityIdentifier("mk-focus")
+                    }
                     sourceBar(s.tiles.count, lot: s.lotText.map { (text: $0, tight: s.lotTight) })
                     if s.tiles.isEmpty {
                         MBEmptyState.nothingFound(title: "Nothing matches. New listings appear as the days go by.",

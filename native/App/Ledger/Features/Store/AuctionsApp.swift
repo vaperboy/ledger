@@ -87,6 +87,7 @@ struct AuctionsApp: View {
                 content
             }
         }
+        .marketSectionSwipe()
         .environment(\.mbAccent, accent)
         .mbScreen(title: "Marketplace", accent: accent, pinned: { MarketplaceBar() }, trailing: {
             if let currency {

@@ -51,7 +51,14 @@ struct MarketListing: Equatable, Sendable, Identifiable {
 }
 
 enum MarketplaceBridge {
-    static let shownKinds: [ListingKind] = [.goods, .equipmentOrVehicle]
+    static func isListedInMarketplace(_ kind: ListingKind) -> Bool {
+        switch kind {
+        case .goods: return false
+        case .equipmentOrVehicle, .buildingForSale, .buildingForRent, .plot, .wholeBusiness: return true
+        }
+    }
+
+    static let shownKinds: [ListingKind] = [.equipmentOrVehicle]
 
     static func listings(_ e: GameEngine, companyID: Int) -> [MarketListing] {
         guard let co = e.state.company(companyID) else { return [] }
