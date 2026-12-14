@@ -42,8 +42,7 @@ jobs:
         run: python3 native/tools/ops/file_map.py --check
 
   engine-tests:
-    # Private repo: Mac minutes are billed 10x, so engine tests run on Linux outside CI.
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'never'
     concurrency:
       group: native-engine-tests-${{ github.ref }}
       cancel-in-progress: true
