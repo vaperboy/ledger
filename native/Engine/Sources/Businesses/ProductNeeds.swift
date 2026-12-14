@@ -110,10 +110,6 @@ public enum ProductNeeds {
         for it in live where it.id != core {
             if let why = stopReason(s, companyID: co.id, itemName: it.name, isCore: false, data: data) { stopped.append((it.id, it.name, why)) }
         }
-        let kept = live.filter { l in !stopped.contains { $0.id == l.id } }
-        if let cap = limit(s, co, bd), kept.count > cap {
-            for it in kept.reversed().prefix(kept.count - cap) where it.id != core { stopped.append((it.id, it.name, teamLimitReason(cap))) }
-        }
         for x in stopped {
             SalesItems.setOffered(&s, companyID: co.id, itemID: x.id, on: false)
             s.note("\(x.name) stopped selling. \(x.why)", tone: "bad", companyID: co.id)
