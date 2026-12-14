@@ -233,7 +233,7 @@ struct MBPopupLayer: View {
                     .zIndex(covered ? Double(n) : depth)
             }
         }
-        .animation(nil, value: top)
+        .animation(MBMotion.enter, value: drawn.map { (e: MBPopupEntry) -> String in e.key })
         .onChange(of: top) { (_: String?, new: String?) in
             MBInputGate.shared.lock()
             if let e = all.first(where: { (x: MBPopupEntry) -> Bool in x.key == new }) { Self.feel(for: e) }
@@ -256,7 +256,7 @@ struct MBPopupLayer: View {
         if k == "error" { MBHaptics.play(.refuse) }
         else if k.hasPrefix("alert-") { MBHaptics.play(.alarm) }
         else if k.hasPrefix("home-alert-") { MBHaptics.play(.cardLand) }
-        else if k.hasPrefix("decision-") || k.hasPrefix("home-decision-") || k.hasPrefix("review-") { MBHaptics.play(.cardLand) }
+        else if k == "decision" || k.hasPrefix("decision-") || k.hasPrefix("home-decision-") || k.hasPrefix("review-") { MBHaptics.play(.cardLand) }
         else if k.hasPrefix("outcome-") { MBHaptics.play(.outcomeGood) }
         else if k.hasPrefix("celebration-") || k.hasPrefix("unlock-") { MBHaptics.play(.rewardRise) }
         else if k.hasPrefix("confirm-") { opens() }

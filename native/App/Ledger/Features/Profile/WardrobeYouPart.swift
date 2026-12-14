@@ -58,8 +58,11 @@ struct WardrobeYouPart: View {
                 MBEmptyState.nothingYet(title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
             } else {
                 WardrobeGrid(items: items, pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i) })
+                    .id(tab)
+                    .transition(.identity)
             }
             }
+            .transaction(value: tab) { (t: inout Transaction) in t.animation = nil }
         }
         .task {
             await session.load()
@@ -170,15 +173,15 @@ struct WardrobeYouPart: View {
         case .backdrop:
             trial[backdropKey] = nil
             trial[cardKey] = nil
-            season.equipAsking(item.id, pending: $pending)
+            _ = season.equip(item.id)
         case .card:
             trial[backdropKey] = nil
             trial[cardKey] = nil
             season.unequip(.backdrop)
-            season.equipProfileCardAsking(item.id, pending: $pending)
+            _ = season.equipProfileCard(item.id)
         case .flair:
             trial[flairKey] = nil
-            season.equipAsking(item.id, pending: $pending)
+            _ = season.equip(item.id)
         default:
             break
         }
@@ -189,7 +192,7 @@ struct WardrobeYouPart: View {
         guard let item = picked else { return }
         switch item.art {
         case .backdrop: season.unequip(.backdrop)
-        case .card: season.equipProfileCardAsking(nil, pending: $pending)
+        case .card: _ = season.equipProfileCard(nil)
         case .flair: season.unequip(.richListFlair)
         default: break
         }

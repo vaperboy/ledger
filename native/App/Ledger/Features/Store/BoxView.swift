@@ -137,7 +137,7 @@ struct BoxView: View {
     @ViewBuilder private func buttons(one: BoxPlan, ten: BoxPlan, stock: Int) -> some View {
         if xray {
             if scan != nil {
-                MBHoldButton(title: "Hold to buy · \(StoreText.gold(kind.price))", doneTitle: "Bought", tone: .gold, duration: 0.8) {
+                MBConfirmButton(title: "Buy · \(StoreText.gold(kind.price))", doneTitle: "Bought", tone: .gold) {
                     if session.available < kind.price { ask(gold: kind.price) } else { present(.scanned(kind)) }
                 }
                 .accessibilityIdentifier("box-xray-buy")

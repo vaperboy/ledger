@@ -3,7 +3,7 @@ import GameCore
 
 public struct SeasonReward: Equatable, Sendable, Identifiable {
     public enum Kind: String, Sendable {
-        case badge, theme, namePlate, backdrop, saveSlot, advisorLine, richListFlair, tradePlate
+        case badge, theme, namePlate, backdrop, advisorLine, richListFlair, tradePlate
         case box, gold
         case outfit, face, hair, skin
         case profileCard, companyCard
@@ -16,7 +16,6 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
             case .theme: return "App theme"
             case .namePlate: return "Name plate"
             case .backdrop: return "Backdrop"
-            case .saveSlot: return "Save slot"
             case .advisorLine: return "Advisor line"
             case .richListFlair: return "Rich-list flair"
             case .tradePlate: return "Trade-name plate"

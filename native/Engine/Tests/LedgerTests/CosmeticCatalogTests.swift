@@ -35,7 +35,7 @@ final class CosmeticCatalogTests: XCTestCase {
             XCTAssertFalse(e.detail.isEmpty, e.id)
             XCTAssertFalse(e.drop.isEmpty, e.id)
             let plainSkin: Bool = (e.kind == .bankCard || e.kind == .screenBackground) && e.drop == "Free"
-            if e.kind != .saveSlot && e.kind != .advisorLine && !plainSkin { XCTAssertFalse(e.art.isEmpty, "\(e.id) needs an art slot id") }
+            if e.kind != .advisorLine && !plainSkin { XCTAssertFalse(e.art.isEmpty, "\(e.id) needs an art slot id") }
         }
     }
 
@@ -99,7 +99,7 @@ final class CosmeticCatalogTests: XCTestCase {
         for rarity in BoxRarity.allCases {
             let pool: [GoldCosmetic] = GoldCosmetics.boxPool(rarity, owned: [])
             XCTAssertGreaterThanOrEqual(pool.count, 8, "\(rarity) needs a real pool")
-            XCTAssertTrue(pool.allSatisfy { $0.rarity == rarity && ($0.source == .box || $0.source == .store) && $0.item.kind != .saveSlot })
+            XCTAssertTrue(pool.allSatisfy { $0.rarity == rarity && ($0.source == .box || $0.source == .store) })
         }
     }
 

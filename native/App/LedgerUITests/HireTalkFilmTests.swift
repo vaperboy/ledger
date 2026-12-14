@@ -15,7 +15,7 @@ extension FilmTests {
         expect(app.buttons["chat-answer-0"])
         app.buttons["chat-answer-0"].tap()
         expect(app.buttons["chat-answer-0"])
-        app.buttons["chat-answer-0"].press(forDuration: 1.4)
+        app.buttons["chat-answer-0"].tapConfirming(app)
         hold(3)
     }
 

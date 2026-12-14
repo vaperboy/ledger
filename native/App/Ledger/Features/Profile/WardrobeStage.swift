@@ -37,7 +37,7 @@ struct WardrobeStage: View {
             ZStack(alignment: .bottom) {
                 ground
                 if !backdropOnly {
-                    HalfBodyAvatar(look: look, width: h * 0.62)
+                    HalfBodyAvatar(look: look, width: min(h / AvatarArt.aspect, g.size.width * 0.6))
                         .id(changeKey)
                         .transition(avatarTransition)
                 }
@@ -66,7 +66,11 @@ struct WardrobeStage: View {
 
     @ViewBuilder private var ground: some View {
         ZStack {
-            RadialGradient(colors: [MB.cardGlow, Color.clear], center: .bottom, startRadius: 0, endRadius: 320)
+            if backdrop == nil && card == nil {
+                WardrobeStudio().transition(.opacity)
+            } else {
+                RadialGradient(colors: [MB.cardGlow, Color.clear], center: .bottom, startRadius: 0, endRadius: 320)
+            }
             if let backdrop {
                 BackdropFill(reward: backdrop, scrim: 0.12).transition(.opacity)
             } else if let card {
@@ -74,5 +78,19 @@ struct WardrobeStage: View {
             }
         }
         .animation(MBMotion.enter, value: backdrop?.id ?? card?.id ?? "")
+    }
+}
+
+struct WardrobeStudio: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [MB.brass.opacity(0.10), MB.well], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [MB.brassHi.opacity(0.30), Color.clear], center: .init(x: 0.5, y: 0.95), startRadius: 0, endRadius: 200)
+            VStack(spacing: 0) {
+                Spacer()
+                Rectangle().fill(MB.ink.opacity(0.08)).frame(height: 1)
+                Rectangle().fill(MB.shadowInk.opacity(0.25)).frame(height: 22)
+            }
+        }
     }
 }

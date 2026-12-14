@@ -23,8 +23,8 @@ struct GalleryControls: View {
             .accessibilityIdentifier("gallery-control-primary")
             MBRoundButton(icon: .plus, label: "Add") {}
                 .accessibilityIdentifier("gallery-control-round")
-            MBHoldButton(title: "Hold to buy", doneTitle: "Bought", tone: .gold, identifier: "gallery-control-holdGold") {}
-            MBHoldButton(title: "Hold to sell", doneTitle: "Sold", tone: .danger, identifier: "gallery-control-holdDanger") {}
+            MBConfirmButton(title: "Buy", doneTitle: "Bought", tone: .gold, identifier: "gallery-control-holdGold") {}
+            MBConfirmButton(title: "Sell", doneTitle: "Sold", tone: .danger, identifier: "gallery-control-holdDanger") {}
             MBSegmented(selection: $range, items: [0, 1, 2, 3], title: { (i: Int) -> String in ["1D", "1W", "1M", "1Y"][i] }, style: .range, label: "Range")
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("gallery-control-segRange")

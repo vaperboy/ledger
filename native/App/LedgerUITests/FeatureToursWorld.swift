@@ -98,8 +98,24 @@ extension FeatureToursTests {
             guard find(wait: 12, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the box did not land its prize: \(signature().text)") }
             snap("box-free-landed")
             if has("box-again", wait: 1) { return .fail("Open another is offered with no free box left") }
-            if let keep = hit("box-keep") { touch(keep); pause(0.6) }
             return tapID("box-done", wait: 3) ? .pass("free box opened") : .fail("Done did not close the box stage")
+        }
+        step("store: keeping an item prize shows the Kept line over no buttons") {
+            for kind in ["grand", "elite", "grand", "elite", "grand", "elite", "grand", "elite"] {
+                guard goTab("Store"), tapID("store-stock-" + kind, wait: 4, search: true), tapEnabled("box-open", wait: 4) else { continue }
+                guard find(wait: 14, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the \(kind) box did not land its prize: \(signature().text)") }
+                if tapID("box-keep", wait: 2) {
+                    pause(0.15)
+                    snap("box-kept-mid")
+                    pause(0.6)
+                    snap("box-kept")
+                    if has("box-equip", wait: 0.5) || has("box-keep", wait: 0.1) { return .fail("Equip or Keep is still on screen after Keep") }
+                    return tapID("box-done", wait: 3) ? .pass("kept from the \(kind) box") : .fail("Done did not close the box stage")
+                }
+                snap("box-prize-\(kind)")
+                _ = tapID("box-done", wait: 3)
+            }
+            return .fail("eight boxes gave no item prize to keep")
         }
         step("store: Open all opens at a tap, reveals and ends on the summary") {
             guard goTab("Store"), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
@@ -153,6 +169,10 @@ extension FeatureToursTests {
         step("rankings: a bot row opens its profile and Back returns to the board") {
             guard openBoard(), let rowID = seen("board-row-", wait: 3).first, tapID(rowID) else { return .skip("no bot row") }
             guard find(wait: 4, { (h: Hit) -> Bool in h.id != rowID && h.label.localizedCaseInsensitiveContains("Mara Ito") }) != nil || !has(rowID, wait: 1) else { return .fail("the profile did not open: \(signature().text)") }
+            let adds: Int = hits().filter { (h: Hit) -> Bool in h.id == "profile-add-friend" }.count
+            let blocks: Int = hits().filter { (h: Hit) -> Bool in h.id == "profile-block" }.count
+            guard adds <= 1, blocks <= 1 else { return .fail("profile actions twice: add \(adds), block \(blocks)") }
+            attachSettledScreen("bot-profile")
             let h: R = health("bot profile")
             if !tapBack() { swipeBackFromEdge() }
             return has(rowID, wait: 4) ? h : .fail("Back did not return to the board: \(signature().text)")

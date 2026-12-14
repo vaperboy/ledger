@@ -44,7 +44,7 @@ enum TourWorld {
         Bot(id: "bot-8", name: "Owen Hale", worth: 3_600_000, trading: -12_000)
     ]
 
-    static let boxes: [BoxKind: Int] = [.free: 1, .grand: 1, .elite: 1]
+    static let boxes: [BoxKind: Int] = [.free: 1, .grand: 6, .elite: 6]
 
     @MainActor static var boxesSeeded = false
 
@@ -111,6 +111,8 @@ enum TourWorld {
     @MainActor private static func seedLooks(_ store: GameStore) {
         SeasonModel.shared.grantOwned("screen.citynight")
         SeasonModel.shared.grantOwned("screen.sand")
+        SeasonModel.shared.grantOwned("backdrop.marble")
+        SeasonModel.shared.own("gold.backdrop.slate")
         SeasonModel.shared.equip("screen.sand", replacing: true)
         guard let e = store.engine, let gym = e.state.companies.first(where: { $0.type == "gym" && $0.status.isLive }), e.companyBackdrop(companyID: gym.id).isEmpty else { return }
         SeasonModel.shared.own("gold.backdrop.brickloft")

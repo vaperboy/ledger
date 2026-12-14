@@ -51,7 +51,7 @@ private struct MBToastShift: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(p)
-            .offset(y: -24 * (1 - p))
+            .offset(y: 24 * (1 - p))
             .scaleEffect(0.96 + 0.04 * p)
     }
 }
@@ -62,7 +62,7 @@ private struct MBToastExit: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(p)
-            .offset(y: -16 * (1 - p))
+            .offset(y: 16 * (1 - p))
     }
 }
 

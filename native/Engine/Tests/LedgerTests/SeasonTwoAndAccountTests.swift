@@ -249,4 +249,9 @@ final class SeasonTwoAndAccountTests: XCTestCase {
         XCTAssertNil(p.wornElsewhere("plate.marble"))
         XCTAssertEqual(p.equip("plate.marble"), .equipped)
     }
+
+    func testSeasonOneTierTwentyGivesAnExtraBox() throws {
+        let reward: SeasonReward = try XCTUnwrap(SeasonCatalog.def(1)?.rewards.first { $0.tier == 20 && $0.premium })
+        XCTAssertEqual(reward.kind, .box)
+    }
 }

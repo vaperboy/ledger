@@ -28,13 +28,11 @@ struct PlayerProfileView: View {
 
     var body: some View {
         MBScroll {
-            if profile == nil, let p = fallback {
+            if let p = profile ?? fallback {
                 card(p)
-                loadStatus
-                actions(p)
-            } else if let p = profile {
-                card(p)
-                if p.relation == .blocked {
+                if profile == nil {
+                    loadStatus
+                } else if p.relation == .blocked {
                     Text("You blocked this player. They cannot send you requests.").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 } else {
                     detailGroups(p)
@@ -46,8 +44,6 @@ struct PlayerProfileView: View {
                 MBSkeletonCard(kind: .hero)
             }
         }
-        .animation(MBMotion.resolved(.fade), value: profile == nil)
-        .animation(MBMotion.resolved(.fade), value: profile?.relation)
         .mbScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "", accent: PhoneApp.profile.mbAccent)
         .task(id: playerID) { await load() }
         .mbConfirm($pending)

@@ -318,7 +318,7 @@ struct LuxuryInspectSheet: View {
 
     @ViewBuilder private func footer(_ s: LuxuryInspectSummary) -> some View {
         if let quote = s.sellQuote {
-            MBHoldButton(title: "Hold to sell for " + store.short(quote), doneTitle: "Sold", tone: .danger, identifier: "luxury-sell", action: { sell(s) })
+            MBConfirmButton(title: "Sell for " + store.short(quote), doneTitle: "Sold", tone: .danger, identifier: "luxury-sell", action: { sell(s) })
         } else {
             Text("Not for sale now.").mbText(.caption, color: MB.inkFaint)
         }

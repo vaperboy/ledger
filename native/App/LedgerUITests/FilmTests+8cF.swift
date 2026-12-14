@@ -32,7 +32,7 @@ extension FilmTests {
         commit.tap()
         hold(2)
         let go = app.buttons["confirm-go"]
-        if go.waitForExistence(timeout: 5) { go.press(forDuration: 3) }
+        if go.waitForExistence(timeout: 5) { go.tap() }
         hold(6)
     }
 }

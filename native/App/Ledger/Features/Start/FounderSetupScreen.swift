@@ -218,7 +218,7 @@ struct FounderSetupScreen: View {
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("setup-next")
         case .sign:
-            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold, duration: 1.1, identifier: "setup-start") { sign() }
+            MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold, identifier: "setup-start") { sign() }
                 .disabled(signing)
         }
     }

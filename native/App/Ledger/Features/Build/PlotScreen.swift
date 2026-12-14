@@ -100,7 +100,7 @@ struct StartBuildSheet: View {
             if let quote { quoteCard(quote) }
         }
         .mbSheetFooter {
-            BuildHoldFooter(title: "Hold to start \u{00B7} \(store.short(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: why?.message) {
+            BuildHoldFooter(title: "Start \u{00B7} \(store.short(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: why?.message) {
                 start(chosen, floorCount)
             }
         }

@@ -9,7 +9,7 @@ extension FilmTests {
         policy.tap()
         hold(1)
         expect(app.buttons["atlas-confirm"])
-        app.buttons["atlas-confirm"].press(forDuration: 1.3)
+        app.buttons["atlas-confirm"].tapConfirming(app)
         hold(9)
     }
 
@@ -21,7 +21,7 @@ extension FilmTests {
         policy.tap()
         hold(1)
         expect(app.buttons["atlas-confirm"])
-        app.buttons["atlas-confirm"].press(forDuration: 1.3)
+        app.buttons["atlas-confirm"].tapConfirming(app)
         hold(6)
     }
 }
