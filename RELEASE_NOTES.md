@@ -1,4 +1,12 @@
 # What's new
+- New look: cards and panels are frosted glass with the wallpaper showing through, coloured cards are tinted glass, and the tab bar is glass.
+- Pages fade out before the tab bar instead of running under it.
+- Bank chart labels are no longer cut off, and app names on the Phone screen stay inside their own tile.
+- Computer sellers, suppliers and landlords are now the government ("Government imports", "Government", "State fund"). Real players are listed first.
+- Land is limited in each country. The government has 30% of it on sale; the buy-plot screen shows how much is left.
+- Made-up people no longer have player cards. The loan chat is with "The bank"; tenders and big customers show an organisation.
+- The Rich list, the Top 50 story and rank lines that counted made-up rivals are gone until they can show real players.
+- You no longer place staff in each location. Staff belong to the business.
 - Buttons on glass are lighter, with bolder text.
 - Chat answers take at most a third of the screen and scroll inside; the newest message stays in view.
 - Venture shares: owners no longer sell below value and investors no longer pay above it. An emptied venture finds no buyer.
