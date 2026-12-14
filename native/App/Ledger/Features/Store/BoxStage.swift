@@ -577,7 +577,6 @@ struct BoxStage: View {
                 .padding(.top, MB.Space.xs)
             if r.guaranteed { Text("This was your guaranteed rare.").mbText(.caption, color: MB.brass) }
         }
-        .accessibilityIdentifier("box-prize")
     }
 
     @ViewBuilder private func figure(_ r: BoxResult) -> some View {

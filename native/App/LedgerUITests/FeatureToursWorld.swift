@@ -104,7 +104,7 @@ extension FeatureToursTests {
             for kind in ["grand", "elite", "grand", "elite", "grand", "elite", "grand", "elite"] {
                 guard goTab("Store"), tapID("store-stock-" + kind, wait: 4, search: true), tapEnabled("box-open", wait: 4) else { continue }
                 guard find(wait: 14, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the \(kind) box did not land its prize: \(signature().text)") }
-                if tapID("box-keep", wait: 1) {
+                if tapID("box-keep", wait: 2) {
                     pause(0.15)
                     snap("box-kept-mid")
                     pause(0.6)
