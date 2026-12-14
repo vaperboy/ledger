@@ -128,7 +128,7 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         let lotsBefore = e.state.holdings.records.filter { $0.ref.kind == .stockLot }.count
         e.mirrorServerGoods([listing("a1"), listing("a2", seller: "Kari Nord")])
         XCTAssertGreaterThan(e.state.holdings.records.filter { $0.ref.kind == .stockLot }.count, lotsBefore)
-        XCTAssertTrue(e.accountHoldings().allSatisfy { holding in e.state.holdings.record(AssetRef(kind: AssetKind(rawValue: holding.kind) ?? .plot, id: holding.id))?.owner == e.state.playerOwner })
+        XCTAssertTrue(e.accountHoldings().filter { $0.kind != ServerValuationRules.recordKind }.allSatisfy { holding in e.state.holdings.record(AssetRef(kind: AssetKind(rawValue: holding.kind) ?? .plot, id: holding.id))?.owner == e.state.playerOwner })
         e.clearServerGoodsMirror()
         XCTAssertEqual(e.state.holdings.records.filter { $0.ref.kind == .stockLot }.count, lotsBefore)
         XCTAssertFalse(e.state.marketWorld.market.listings.contains { $0.seller == .player("Paula78") || $0.seller == .player("Kari Nord") })

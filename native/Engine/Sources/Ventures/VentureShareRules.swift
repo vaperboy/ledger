@@ -18,7 +18,7 @@ public enum VentureShareRules {
     public static func sellerPrice(for venture: Venture, holder: OwnerRef, seed: Int, week: Int) -> Double {
         let draw = HashedRandom.first("\(seed):vsell:\(venture.id.rawValue):\(holder):\(week)")
         let premium = lowestSellerPremium + (highestSellerPremium - lowestSellerPremium) * draw
-        let floor = allowedPrices(for: venture)?.lowerBound ?? 0
+        let floor = buyBand(for: venture)?.lowerBound ?? 0
         return max(fairValue(for: venture) * (1 + premium), floor)
     }
 
@@ -27,7 +27,9 @@ public enum VentureShareRules {
         guard fair > 0 else { return nil }
         let draw = HashedRandom.first("\(seed):vbuy:\(venture.id.rawValue):\(investor):\(week)")
         let discount = lowestInvestorDiscount + (highestInvestorDiscount - lowestInvestorDiscount) * draw
-        return fair * (1 - discount)
+        let limit = fair * (1 - discount)
+        guard let ceiling = sellBand(for: venture)?.upperBound else { return limit }
+        return min(limit, ceiling)
     }
 
     public static func allowedPrices(for venture: Venture) -> ClosedRange<Double>? {

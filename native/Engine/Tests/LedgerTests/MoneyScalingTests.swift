@@ -181,6 +181,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "CompanySalePlayers.swift": ["1000": "rounding step of a displayed price (to the nearest thousand), not an amount"],
         "IllegalRoutes.swift": ["20_000": "cost at the reference level; scaled with scaledPrice where charged", "30_000": "cost at the reference level; scaled with scaledPrice where charged", "60_000": "cost at the reference level; scaled with scaledPrice where charged"],
         "GovernmentBridge.swift": ["1_000_000_000": "fallback money supply of a government created on the spot, the reference economy's billion"],
+        "OnlineSettlements.swift": ["5000": "number of settlement ids remembered (a count, not money)"],
         "Government.swift": ["2_000": "length of the audit log (a count, not money)"],
         "Politics.swift": ["500_000": "candidacy fee at the reference level; scaled with scaledPrice where quoted", "1_000": "week sentinel for no cycle yet (a duration, not money)"],
         "StartEstimate.swift": ["7919": "hash arithmetic", "20_000_000_000": "funds of a throwaway trial game, large enough never to bind (not a price)", "1_000_000": "upper bound on a payback time in weeks (a duration, not money)"],
