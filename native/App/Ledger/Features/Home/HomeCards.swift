@@ -152,12 +152,12 @@ struct HomeProfitCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .center, spacing: MB.Space.s) {
-                Text("Profit \u{00B7} " + range.caption.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text("Profit").mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 Spacer(minLength: MB.Space.s)
                 toggle.fixedSize()
             }
             HStack(alignment: .center, spacing: MB.Space.m) {
-                MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change, countsUp: true)
+                MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 if series.points.count >= 2 {
@@ -244,7 +244,6 @@ struct HomeCompanyRow: View, Equatable {
             .mbEdgeFlash(flashColor, radius: MB.Radius.control)
         }
         .buttonStyle(MBPressStyle())
-        .mbGrowSource(.company(summary.id))
         .foundingArrival(companyID: summary.id)
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .combine)

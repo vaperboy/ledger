@@ -429,7 +429,10 @@ struct EquipmentDetailScreen: View {
         } else {
             MBHaptics.play(.outcomeGood)
             dismiss()
-            store.openApp(.marketplace)
+            Task { @MainActor in
+                await MBMotion.sleep(0.6)
+                store.openApp(.marketplace)
+            }
         }
     }
 }

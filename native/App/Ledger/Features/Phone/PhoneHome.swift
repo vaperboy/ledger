@@ -106,7 +106,6 @@ struct PhoneHome: View {
     }
 
     private func openApp(_ app: PhoneApp) {
-        store.zoomSlots[NavRoute.app(app).key] = ""
         store.openApp(app)
     }
 
@@ -131,7 +130,6 @@ struct PhoneHome: View {
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .frame(width: fit.cell)
-                    .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
             }
             .frame(width: fit.cell)
         }
@@ -223,7 +221,6 @@ private struct PhoneIconTile: View {
                     .allowsHitTesting(false)
             }
         }
-        .mbGrowSource(.app(app))
         .overlay(alignment: .topTrailing) {
             if badge > 0, !locked {
                 MBBadge(count: badge).mbCornerPin(MBAppIcon.corner(size) * 0.3)

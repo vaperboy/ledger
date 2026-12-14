@@ -10,7 +10,7 @@ extension GameState {
         world.deliveries.removeAll { $0.arrivesOnDay <= today }
         for delivery in due {
             if let good = delivery.good, delivery.assets.isEmpty {
-                addMarketStock(owner: delivery.buyer, good: good, quantity: delivery.quantity, unitCost: delivery.unitCost, countryCode: delivery.toCountryCode)
+                addMarketStock(owner: delivery.buyer, good: good, quantity: delivery.quantity, unitCost: delivery.unitCost, countryCode: delivery.toCountryCode, forBusiness: delivery.forBusiness)
             }
             for ref in delivery.assets where holdings.contains(ref) {
                 setBuildingDetail(ref, MarketHoldingDetail.arrival, nil)
@@ -19,9 +19,9 @@ extension GameState {
         }
     }
 
-    func marketGoodsInTransit(to owner: OwnerRef, world: MarketWorld) -> [GoodID: Int] {
+    func marketGoodsInTransit(to owner: OwnerRef, world: MarketWorld, forBusiness businessID: Int? = nil) -> [GoodID: Int] {
         var incoming: [GoodID: Int] = [:]
-        for delivery in world.deliveries where delivery.buyer == owner && delivery.assets.isEmpty {
+        for delivery in world.deliveries where delivery.buyer == owner && delivery.assets.isEmpty && (businessID == nil || delivery.forBusiness == businessID) {
             if let good = delivery.good { incoming[good, default: 0] += delivery.quantity }
         }
         return incoming

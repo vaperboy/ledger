@@ -14,6 +14,7 @@ struct HomeScreen: View {
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
+    @State private var scrolled = false
     @State private var range: HomeProfitRange = .month
     @State private var greeting: String = HomeTopBar.greeting(at: Date())
 
@@ -23,21 +24,26 @@ struct HomeScreen: View {
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store), greeting: greeting)
                 .equatable()
+                .background(alignment: .top) {
+                    MB.chromeTop.opacity(scrolled ? 1 : 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                        .animation(MBMotion.fade, value: scrolled)
+                }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                HomeBalanceCard(summary: summary.card, skin: cardSkin).equatable()
+                HomeBalanceCard(summary: summary.card, skin: cardSkin).equatable().background(MBNoTopBounce().frame(width: 0, height: 0))
                 if summary.isReady {
                     HomeActionRow(goals: summary.goalsTile)
                     if let debt = summary.debt { HomeDebtCard(summary: debt) }
-                    HomeOfferCard()
                     HomeProfitCard(summary: summary.profit, range: $range)
                     HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
                                          canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
                         .equatable()
+                    HomeOfferCard()
                     HomeResultSection()
                 }
             }
         }
+        .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .mbClearsTabBar()
         .background(EquippedBackground())
         .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {

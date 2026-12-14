@@ -171,7 +171,7 @@ public extension GameEngine {
         let rules = BuildRules(state: state, data: data)
         guard let building = state.building(ref), [.factory, .farm].contains(building.kind) else { return [] }
         return rules.production.recipes
-            .filter { !$0.isExtraction || building.kind == .farm }
+            .filter { !$0.isExternal && (!$0.isExtraction || building.kind == .farm) }
             .sorted { ($0.chain, $0.step) < ($1.chain, $1.step) }
             .map { rules.recipeRead($0) }
     }

@@ -60,7 +60,7 @@ final class ScreenShotsTests: FeatureTourCase {
         app.launch()
         let launched: Int = Int(Date().timeIntervalSince(began))
         if !fresh {
-            let home: Bool = reachHome(Self.launchWait)
+            let home: Bool = test == "K" ? has("game-over-start", wait: Self.launchWait) : reachHome(Self.launchWait)
             let took: Int = Int(Date().timeIntervalSince(began))
             let result: String = home ? "shown" : "not shown"
             remark("launch-" + test, "launch call \(launched) s, Home \(result) after \(took) s")

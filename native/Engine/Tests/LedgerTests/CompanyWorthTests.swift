@@ -42,11 +42,11 @@ final class CompanyWorthTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(Valuation.recentYearlyProfit(co, week: e.state.week), 104_000, accuracy: 1, "recent weeks are annualised")
         let earnings = Valuation.earningsValue(co, state: e.state, trades: e.data.catalog)
-        XCTAssertGreaterThan(earnings, 104_000 * 2)
+        XCTAssertEqual(earnings, 0, "a company under 26 weeks old is worth its things only")
         let value = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
         XCTAssertGreaterThan(value, 0)
         let things = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, bills: e.state.bills)
-        XCTAssertEqual(value, (things + earnings).rounded(), accuracy: 1, "a profitable store is worth its things plus its earnings")
+        XCTAssertEqual(value, (things + earnings).rounded(), accuracy: 1, "a young store is worth its things")
         XCTAssertEqual(CompanySale.estimatedValue(e.state, companyID: id, data: e.data), value, "the sale screen shows the same figure")
         XCTAssertEqual(e.netWorth.companies, Valuation.valueBeforeLoans(co, state: e.state, trades: e.data.catalog) * co.ownership / 100, accuracy: 1)
     }

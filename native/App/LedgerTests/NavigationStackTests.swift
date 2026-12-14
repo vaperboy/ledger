@@ -146,4 +146,36 @@ final class NavigationStackTests: XCTestCase {
         XCTAssertTrue(store.phonePath.isEmpty)
         XCTAssertTrue(store.path(for: .company).isEmpty)
     }
+
+    func testPushWhileASheetIsOpenWaitsUntilItIsGone() async {
+        MBSheetWatch.shared.reset()
+        MBSheetWatch.settle = 0.05
+        let store = GameStore()
+        store.tab = .company
+        MBSheetWatch.shared.opened()
+        store.push(.company(1))
+        XCTAssertTrue(store.path(for: .company).isEmpty)
+        MBSheetWatch.shared.closed()
+        try? await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(store.path(for: .company), [.company(1)])
+        MBSheetWatch.settle = 0.45
+    }
+
+    func testAScreenThatWasPoppedIsNoLongerOnTop() {
+        let store = GameStore()
+        store.tab = .company
+        store.push(.company(1))
+        XCTAssertTrue(store.isOnTop(.company(1)))
+        store.setPath([], for: .company)
+        XCTAssertFalse(store.isOnTop(.company(1)))
+    }
+
+    func testChangingTheStackLocksTapsBriefly() {
+        MBInputGate.shared.unlock()
+        let store = GameStore()
+        store.tab = .company
+        store.push(.company(1))
+        XCTAssertTrue(MBInputGate.shared.locked)
+        MBInputGate.shared.unlock()
+    }
 }

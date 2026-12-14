@@ -50,14 +50,12 @@ final class UnlockGatesTests: XCTestCase {
     func testFirstYearKeysAreInBalanceJson() throws {
         let f = try Balance.bundled().firstYear
         XCTAssertEqual(f.demandMult, [1.25, 1.15, 1.05, 1.0])
-        XCTAssertFalse(f.competitionAuthorityEnabled); XCTAssertFalse(f.bankruptcyEnabled)
-        XCTAssertEqual(f.bankruptcyWeek, 27)
+        XCTAssertFalse(f.competitionAuthorityEnabled)
         XCTAssertEqual(f.demandMultiplier(week: 0), 1.25)
         XCTAssertEqual(f.demandMultiplier(week: 13), 1.15)
         XCTAssertEqual(f.demandMultiplier(week: 30), 1.05)
         XCTAssertEqual(f.demandMultiplier(week: 51), 1.0)
         XCTAssertEqual(f.demandMultiplier(week: 52), 1.0)
-        XCTAssertFalse(f.bankruptcyActive(week: 26)); XCTAssertTrue(f.bankruptcyActive(week: 27))
     }
 
     func testFirstYearDemandIsHigherEarlyOnAndTheAuthorityWaitsForAYear() throws {
@@ -75,22 +73,12 @@ final class UnlockGatesTests: XCTestCase {
         XCTAssertEqual(early.parts.first { $0.name == "firstYear" }?.value, 1.25)
     }
 
-    func testAccountInTheRedBeforeWeek27IsFrozenNotBankrupt() throws {
+    func testAnAccountFarInTheRedInTheFirstWeeksStartsTheGraceAndEndsInBankruptcy() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "cafe")
         UnlocksTests.opened(&e, id, weeksAgo: 0)
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
-            Ledger.set(&s, to: -1_000); s.bills.weeksNegative = 4
-        }
-        e.update { s, d, _ in FirstYear.freezeSweep(&s, balance: d.balance); FirstYear.freezeSweep(&s, balance: d.balance) }
-        let items = e.state.inbox.filter { $0.title.hasPrefix("Account frozen") }
-        XCTAssertEqual(items.count, 1)
-        XCTAssertEqual(items.first?.body, FirstYear.frozenText)
-        XCTAssertEqual(items.first?.options.count, 1)
-        XCTAssertTrue(e.answer(messageID: try XCTUnwrap(items.first).id, option: 0))
-        e.update { s, _, _ in s.week = 10; if let i = s.companyIndex(id) { s.bills.weeksNegative = 30; Ledger.set(&s, to: -5_000_000_000) } }
-        for _ in 0..<7 { e.nextDay() }
-        XCTAssertNotEqual(e.state.company(id)?.status, .bust)
+        e.update { s, _, _ in Ledger.set(&s, to: -5_000_000_000) }
+        for _ in 0..<(7 * 12) { e.nextDay() }
+        XCTAssertTrue(e.state.isGameOver || e.state.company(id)?.status == .bust)
     }
 }

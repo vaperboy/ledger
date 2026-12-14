@@ -6,7 +6,7 @@ import PlayerMarket
 @testable import Simulation
 
 final class MarketOnlyRestockTests: XCTestCase {
-    func testACafeABakeryAndAFactoryRestockOnlyFromTheMarketForTwoYears() throws {
+    func testACafeABakeryAndAFactoryRestockOnlyFromSupplierContractsOnTheMarketForTwoYears() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 61, computerPlayers: .full)
         e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         var ids: [String: Int] = [:]
@@ -20,6 +20,7 @@ final class MarketOnlyRestockTests: XCTestCase {
         var shortWeeks: [String: Int] = [:]
         var soldOutWeeks: [String: Int] = [:]
         for week in 0..<104 {
+            for id in ids.values { _ = e.supplierPickCheapest(companyID: id) }
             for _ in 0..<7 {
                 _ = e.nextDay()
                 for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }

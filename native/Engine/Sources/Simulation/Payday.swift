@@ -206,7 +206,7 @@ public enum Payday {
         s.companies[i] = co
         if short > context.currency(co.countryCode, s).scaledPrice(1500) {
             let firstShort = cfg.billShortMonths == 0
-            cfg.billShortMonths = (data?.balance.firstYear ?? FirstYear.bundled).heldStrikes(cfg.billShortMonths + 1, week: s.week, cap: FirstYear.heldBillMonths)
+            cfg.billShortMonths += 1
             if firstShort {
                 let cur = context.currency(co.countryCode, s)
                 s.addDeskNotice("finance", company: co, data: data, title: "Could not pay all bills at \(co.name)",
