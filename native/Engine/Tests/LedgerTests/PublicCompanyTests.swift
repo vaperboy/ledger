@@ -14,6 +14,7 @@ final class PublicCompanyTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
             s.companies[i].foundedWeek = s.week - 200
+            s.companies[i].openedWeek = s.week - 200
             s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
         }
         return (e, id)
