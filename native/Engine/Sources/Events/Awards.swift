@@ -4,95 +4,6 @@ import Countries
 import Finance
 import Businesses
 
-public enum RichList {
-    public struct Person: Equatable, Identifiable {
-        public var rank: Int
-        public var name: String
-        public var wealth: Double
-        public var source: String
-        public var isYou: Bool
-        public var id: Int { rank }
-    }
-    public struct Standing: Equatable {
-        public var rank: Int?
-        public var previous: Int?
-        public var best: Int?
-        public var netWorth: Double
-        public var top: [Person]
-        public var around: [Person]
-        public var hundredth: Double
-    }
-
-    static let exponent = 0.75
-    static let sources = ["shipping", "property", "retail", "oil and gas", "software", "banking", "fish farming", "hotels", "food", "media", "industry", "inheritance", "investments", "telecoms", "construction"]
-
-    static func topFortune(_ country: Country, _ currency: Currency) -> Double {
-        currency.scaledPrice(120e9) * pow(max(0.5, country.populationMillions / 5.5), 0.8) * max(0.4, country.wageLevel)
-    }
-
-    public static func people(_ s: GameState, country: Country, currency: Currency) -> [Person] {
-        let w1 = topFortune(country, currency)
-        var list: [Person] = []
-        let first = country.firstNames.isEmpty ? ["Alex"] : country.firstNames, last = country.lastNames.isEmpty ? ["Smith"] : country.lastNames
-        for i in 1...100 {
-            var r = HashedRandom("\(s.seed):rich57:\(country.code):\(i)")
-            let name = first[Int(r.next() * Double(first.count))] + " " + last[Int(r.next() * Double(last.count))]
-            let w = w1 * pow(Double(i), -exponent) * (0.9 + r.next() * 0.2)
-            let src = sources[Int(r.next() * Double(sources.count))]
-            list.append(Person(rank: i, name: name, wealth: w, source: src, isYou: false))
-        }
-        return list
-    }
-
-    public static func rank(of wealth: Double, in list: [Person], topFortune w1: Double) -> Int? {
-        if let i = list.firstIndex(where: { wealth >= $0.wealth }) { return i + 1 }
-        if wealth <= 0 { return nil }
-        let est = pow(w1 / wealth, 1 / exponent).rounded()
-        return max(101, est.isFinite ? Int(min(est, Double(1 << 40))) : 1 << 40)
-    }
-
-    public static func standing(_ s: GameState, data: GameData, context fc: FinanceContext) -> Standing {
-        let country = fc.homeCountry(s), cur = fc.homeCurrency(s)
-        let nw = Valuation.netWorth(s, trades: data.catalog).total
-        let list = people(s, country: country, currency: cur)
-        let w1 = topFortune(country, cur)
-        let r = rank(of: nw, in: list, topFortune: w1)
-        let me = Person(rank: r ?? 0, name: s.player.name, wealth: nw, source: "You", isYou: true)
-        var all = list
-        if let r = r, r <= 100 { all.insert(me, at: r - 1) }
-        all = all.enumerated().map { var p = $0.element; p.rank = $0.offset + 1; return p }
-        var around: [Person] = []
-        if let r = r, r > 10, r <= 100 {
-            let a = max(10, r - 5)
-            around = Array(all[a..<min(all.count, r + 3)])
-        } else if r == nil || r! > 100 {
-            around = Array(all[97..<100]) + [me]
-        }
-        let st = s.rest["rich57"] ?? .null
-        return Standing(rank: r, previous: st["prev"].isNull ? nil : st["prev"].int, best: st["best"].isNull ? nil : st["best"].int, netWorth: nw,
-                        top: Array(all.prefix(10)), around: around, hundredth: list[99].wealth)
-    }
-
-    static func monthly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        guard GameCalendar.isMonthEnd(week: s.week) else { return }
-        let st = standing(s, data: data, context: fc)
-        var o = s.rest["rich57"] ?? .object([:])
-        o["prev"] = o["r"].isNull ? .null : o["r"]
-        o["r"] = st.rank.map { .number(Double($0)) } ?? .null
-        if let r = st.rank { o["best"] = .number(Double(o["best"].isNull ? r : min(o["best"].int, r))) }
-        let cur = fc.homeCurrency(s)
-        if let r = st.rank, r <= 100, o["top100"].double == 0 {
-            o["top100"] = .number(Double(max(1, s.week)))
-            s.addMessage(from: "News", title: "You are on the rich list", body: "You are number \(r) among the richest people in \(fc.homeCountry(s).name), with \(cur.display(st.netWorth)).", tone: "good")
-        }
-        if let r = st.rank, r <= 10, o["top10"].double == 0 {
-            o["top10"] = .number(Double(max(1, s.week)))
-            s.addMessage(from: "News", title: "Top ten in \(fc.homeCountry(s).name)", body: "You are now number \(r) on the rich list.", tone: "good")
-        }
-        s.rest["rich57"] = o
-    }
-}
-
 public enum Awards {
     public static let categories: [(id: String, name: String)] = [
         ("boty", "Business of the year"), ("emp", "Employer of the year"), ("rated", "Best rated business"),
@@ -122,9 +33,8 @@ public enum Awards {
         let year = GameCalendar.year(week: s.week)
         var aw = s.rest["aw56"] ?? .object(["won": .array([]), "years": .array([])])
         if aw["years"].array.contains(where: { $0["y"].int == year }) { return }
-        let st = RichList.standing(s, data: data, context: fc)
         let cur = fc.homeCurrency(s), country = fc.homeCountry(s)
-        let nw = st.netWorth
+        let nw = Valuation.netWorth(s, trades: data.catalog).total
         let rk = CompanyRanking.yourRank(s, data: data, scope: .country, metric: .revenue)?.rank ?? 1_000_000
         let growRank = CompanyRanking.yourRank(s, data: data, scope: .country, metric: .growth)?.rank ?? 1_000_000
         func otherName() -> String {
@@ -155,7 +65,7 @@ public enum Awards {
         let g = prev > 0 ? nw / prev - 1 : 0
         if nw >= cur.scaledPrice(50e6) { add("ent", s.player.name, "net worth up \(Int(saturating: (g * 100).rounded()))% this year", clamp((g - 0.3) * 0.8, 0, 0.6)) }
         var years = aw["years"].array
-        years.append(.object(["y": .number(Double(year)), "res": .array(res), "rank": st.rank.map { .number(Double($0)) } ?? .null, "nw": .number(nw)]))
+        years.append(.object(["y": .number(Double(year)), "res": .array(res), "rank": .null, "nw": .number(nw)]))
         if years.count > 30 { years.removeFirst() }
         aw["years"] = .array(years)
         var won = aw["won"].array
@@ -172,7 +82,6 @@ public enum Awards {
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         CompanySale.weekly(&s, data: data, context: fc)
         yearly(&s, data: data, context: fc)
-        RichList.monthly(&s, data: data, context: fc)
         Trophies.check(&s, data: data, context: fc)
     }
 }

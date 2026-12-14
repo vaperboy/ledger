@@ -72,7 +72,7 @@ public enum PrivateDeals {
         let units = max(1, jsRound(real * (0.1 + 0.2 * h.next())))
         let when = s.week + 3 + Int(h.next() * 3)
         let buyer = Personas.customer("pvo:\(s.seed):\(s.week):\(co.id)", country: w.country(co), trade: "Customer")
-        let who = buyer.name
+        let who = buyer.company
         let tk = Pricing.ticket(co, bd, w)
         if let manager = co.managerID.flatMap({ s.people[$0]?.name }) {
             if lw.utilization < acceptRoomUtilization {

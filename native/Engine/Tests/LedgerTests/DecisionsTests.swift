@@ -101,11 +101,8 @@ final class DecisionsTests: XCTestCase {
         let got = Trophies.entries(e.state).filter { $0.reachedWeek != nil }
         XCTAssertFalse(got.isEmpty, "some trophy (first customer, first employee ...) is reached in 70 weeks")
         XCTAssertGreaterThan(Trophies.entries(e.state).count, 50)
-        e.update { s, data, ctx in
-            let st = RichList.standing(s, data: data, context: ctx)
-            XCTAssertEqual(st.top.count, 10)
-            XCTAssertGreaterThan(st.top[0].wealth, st.top[9].wealth)
-        }
+        let titles = e.state.inbox.map(\.title)
+        XCTAssertFalse(titles.contains { $0 == "You are on the rich list" || $0.hasPrefix("Top ten in ") || $0.hasPrefix("The Top 50 of ") })
         XCTAssertFalse(Awards.years(e.state).isEmpty, "the year end passed, so the awards were held")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

@@ -52,7 +52,6 @@ public enum Stories {
     public static func weekly(_ s: inout GameState, data: GameData) {
         for ci in s.companies.indices where s.companies[ci].status == .open { staffWeek(&s, ci, data: data) }
         quietDefaults(&s, data: data)
-        if GameCalendar.year(week: s.week) != GameCalendar.year(week: s.week - 1) { top50(&s, data: data) }
     }
 
     static func staffWeek(_ s: inout GameState, _ ci: Int, data: GameData) {
@@ -190,33 +189,5 @@ public enum Stories {
             let msg = s.inbox[k]
             answer(&s, message: msg, option: 2, data: data)
         }
-    }
-
-    public struct TopFifty: Equatable, Sendable {
-        public struct Row: Equatable, Sendable { public var name: String, revenue: Double, isYou: Bool, groupID: String?, trades: String }
-        public var year: Int, rows: [Row], yourRank: Int?, of: Int
-    }
-    public static func topFifty(_ s: GameState) -> TopFifty? {
-        guard let t = s.rest[StateKey.press]?["top"], !t.isNull else { return nil }
-        return TopFifty(year: t["y"].int, rows: t["list"].array.map { TopFifty.Row(name: $0["n"].string, revenue: $0["r"].double, isYou: $0["me"].double != 0, groupID: $0["g"].isNull || $0["g"].string.isEmpty ? nil : $0["g"].string, trades: $0["t"].string) },
-                        yourRank: t["rk"].isNull ? nil : t["rk"].int, of: t["of"].int)
-    }
-
-    static func top50(_ s: inout GameState, data: GameData) {
-        let b = CompanyRanking.board(s, data: data, scope: .country, metric: .revenue)
-        guard let me = b.you else { return }
-        let year = GameCalendar.year(week: s.week) - 1
-        let rows: [JSONValue] = b.entries.filter { $0.rank <= 50 }.sorted { $0.rank < $1.rank }.map { e -> JSONValue in
-            JSONValue.object(["n": .string(e.name), "r": .number(jsRound(e.revenue)), "me": .number(e.isYou ? 1 : 0), "g": .string(e.groupID ?? ""),
-                     "t": .string(e.trades.prefix(2).map { data.catalog[$0]?.name ?? $0 }.joined(separator: ", "))])
-        }
-        var p = Press.state(s)
-        p["top"] = .object(["y": .number(Double(year)), "list": .array(rows), "rk": .number(Double(me.rank)), "of": .number(Double(b.total))])
-        s.rest[StateKey.press] = p
-        let on = me.rank <= 50, paper = Press.paperName(s, data: data)
-        s.addMessage(kind: "info", from: paper, title: "The Top 50 of \(year)" + (on ? ": you are No. \(me.rank)" : " is out"),
-                     body: on ? "You made the list of the 50 biggest companies in \(data.countries[s.homeCountryCode]?.name ?? "your country")." : "You are not on the list yet. You are No. \(me.rank) by sales.",
-                     tone: on ? "good" : "n")
-        Press.add(&s, priority: on ? 5 : 2, head: "The Top 50 of \(year) is out", deck: on ? "\(s.player.name) at No. \(me.rank)." : "")
     }
 }

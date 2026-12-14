@@ -91,6 +91,17 @@ final class PrivateDealsTests: XCTestCase {
         XCTAssertNotNil(m.expiresWeek)
     }
 
+    func testTheCustomerIsACompanyNameAndNotAPerson() throws {
+        var e = try ScenarioTests.engine()
+        let id = try openCompany(&e, "bakery")
+        let m = try firstOffer(&e, id)
+        let who = m.value("data")["who"].string
+        let country = e.data.countries.resolve(try XCTUnwrap(e.state.company(id)).countryCode, orHome: e.state.homeCountryCode)
+        let first = String(who.split(separator: " ").first ?? "")
+        let last = String(who.split(separator: " ").last ?? "")
+        XCTAssertFalse(country.firstNames.contains(first) && country.lastNames.contains(last), who)
+    }
+
     func testOrdersComeAtLeastSixWeeksApart() throws {
         var e = try ScenarioTests.engine()
         let id = try openCompany(&e, "bakery")

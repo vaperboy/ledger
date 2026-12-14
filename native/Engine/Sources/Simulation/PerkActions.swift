@@ -64,6 +64,5 @@ public extension GameEngine {
         return r
     }
 
-    var topFifty: Stories.TopFifty? { Stories.topFifty(state) }
     var retirementHall: [(name: String, text: String, week: Int)] { Stories.hall(state) }
 }
