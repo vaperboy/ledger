@@ -80,14 +80,13 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     func testPopupsDecisions() {
-        popupStep("decision-message") {
+        popupStep("decision-message", requiresPopup: false) {
             guard self.openPhoneApp("Inbox") else { return false }
             _ = self.tapWhere(wait: 3, { $0.type == .button && ($0.id == "segment-Needs you" || $0.label.hasPrefix("Needs you")) })
-            return self.tapID("inbox-row", wait: 4) || self.tapWhere(wait: 4, { $0.type == .button && $0.label == "Answer" })
+            return self.bringIn({ $0.id == "decision-panel" }, wait: 4, search: true) != nil
         }
         popupStep("decision-confirm", clearFirst: false) {
-            guard self.tapWhere(wait: 4, { $0.type == .button && $0.label.contains("Costs") }) else { return false }
-            return true
+            self.tapWhere(wait: 4, { $0.type == .button && $0.id.hasPrefix("home-decision-option-") && $0.label.contains("Costs") })
         }
     }
 
@@ -219,7 +218,10 @@ final class PopupShotsTests: FeatureTourCase {
                 }
                 guard picked else { return .fail("the role chip tap did not pick a role: \(self.signature().text)") }
                 guard self.has("hire-post-ad", wait: 3), self.tapWhere(wait: 4, search: true, { $0.id == "hire-post-ad" && $0.enabled }) else { return .fail("the ad button stays off after a role is picked: \(self.signature().text)") }
-                _ = self.tapID("confirm-go", wait: 4)
+                let sheet = self.signature().text
+                _ = self.tapID("confirm-go", wait: 6)
+                self.pause(1.5)
+                guard !self.onScreenText("No search running") else { return .fail("the ad was not posted; screen after Post the ad: \(sheet)") }
                 self.pause(1.0)
                 self.clearPopups()
                 var days = 0
