@@ -8,6 +8,7 @@ final class CompanyModelDifferentialTests: XCTestCase {
         var s = try Golden.state("save_uk25")
         if var mk = s.rest["mk"] { for k in mk.object.keys { mk[k]["riv"] = .array([]) }; s.rest["mk"] = mk }
         s.useOriginalInflation()
+        for i in s.companies.indices { s.companies[i].set(OwnerAttention.lastActionKey, .number(Double(s.week))) }
         return World(state: s, countries: try CountryBook.bundled(realCityMarket: false), catalog: try TradeCatalog.bundled(), balance: try Balance.bundled())
     }
 

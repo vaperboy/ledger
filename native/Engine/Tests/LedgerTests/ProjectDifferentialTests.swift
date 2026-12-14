@@ -8,7 +8,7 @@ final class ProjectDifferentialTests: XCTestCase {
     func world() throws -> World {
         var s = try Golden.state("save_projects")
         if var mk = s.rest["mk"] { for k in mk.object.keys { mk[k]["riv"] = .array([]) }; s.rest["mk"] = mk }
-        for i in s.companies.indices { s.companies[i].openedWeek = 0 }
+        for i in s.companies.indices { s.companies[i].openedWeek = 0; s.companies[i].set(OwnerAttention.lastActionKey, .number(Double(s.week))) }
         s.useOriginalInflation()
         s.economy.policyRate = 0.04
         return World(state: s, countries: try CountryBook.bundled(realCityMarket: false), catalog: try TradeCatalog.bundled(), balance: try Balance.bundled())
@@ -28,7 +28,7 @@ final class ProjectDifferentialTests: XCTestCase {
                 if abs(mine - theirs) > tol * max(1, abs(theirs)) { report.append("\(tag) \(name): swift \(mine) vs original \(theirs)") }
             }
             close("demand", dm.customers, e["D"].double)
-            if e["cap"].double > 0.05 { close("capacity", cp.capacity, e["cap"].double, tol: 0.05) }
+            if e["cap"].double > 0.05 { close("capacity", cp.capacity / ProductNeeds.spreadFactor(co, bd), e["cap"].double, tol: 0.05) }
             let local = CompanyModelDifferentialTests.originalLocalFactor(co, bd, w) / Pricing.localFactor(co, bd, w)
             close("ticket multiplier", Pricing.ticketMultiplier(co, bd, w) * local, e["ticketMult"].double)
             close("job scale", Pricing.jobScale(co), e["jobScale"].double)
