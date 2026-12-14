@@ -56,19 +56,19 @@ final class ComputerPlayerWorldTests: XCTestCase {
         let offer = try XCTUnwrap(e.firstListing(of: cement, country: "NO"))
         XCTAssertEqual(offer.seller, MarketFiller.owner)
         let row = try XCTUnwrap(e.marketListings(kind: .goods, countryCode: "NO").first { $0.id == offer.id })
-        XCTAssertEqual(row.sellerName, "Open market")
+        XCTAssertEqual(row.sellerName, "Government imports")
     }
 
-    func testEveryComputerSellerInTheMarketIsOnTheBoardWithTheSameName() throws {
+    func testEveryComputerSellerInTheMarketIsShownAsGovernmentImports() throws {
         let e = try MarketTestSupport.engine()
         let rows = e.computerLeaderboardRows()
         XCTAssertEqual(rows.count, 46)
         XCTAssertFalse(rows.contains { $0.playerID == "cp-market" })
         XCTAssertTrue(rows.allSatisfy { !$0.name.isEmpty && $0.netWorth > 0 })
-        let names = Set(rows.map(\.name))
         for kind in [ListingKind.goods, .equipmentOrVehicle] {
-            for listing in e.marketListings(kind: kind) where !listing.isMine && listing.sellerName != "Open market" {
-                XCTAssertTrue(names.contains(listing.sellerName), listing.sellerName)
+            for listing in e.marketListings(kind: kind) where !listing.isMine {
+                XCTAssertEqual(listing.sellerName, "Government imports")
+                XCTAssertEqual(listing.sellerKind, .government)
             }
         }
         XCTAssertEqual(e.computerLeaderboardRows(countryCode: "NO").map(\.playerID), ["cp-NO-1", "cp-NO-2"])

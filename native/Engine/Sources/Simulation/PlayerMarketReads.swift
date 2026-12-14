@@ -4,6 +4,10 @@ import Businesses
 import Production
 import PlayerMarket
 
+public enum SellerKind: Equatable, Sendable {
+    case you, player, government
+}
+
 public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var id: Int
     public var kind: ListingKind
@@ -11,6 +15,7 @@ public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var title: String
     public var isMine: Bool
     public var sellerName: String
+    public var sellerKind: SellerKind
     public var quantity: Int
     public var unitPrice: Double
     public var totalPrice: Double
@@ -46,7 +51,7 @@ public extension GameEngine {
         return world.market.listings
             .filter { $0.kind == kind && $0.isLive(on: today) && (countryCode == nil || $0.countryCode == countryCode) }
             .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
-            .sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
+            .sorted { ($0.sellerKind == .government ? 1 : 0, $0.unitPrice, $0.id) < ($1.sellerKind == .government ? 1 : 0, $1.unitPrice, $1.id) }
     }
 
     func myMarketListings() -> [MarketListingRow] {
@@ -112,7 +117,8 @@ extension GameState {
         let quote = DeliveryPlanner.quote(kind: listing.kind, units: 1, fromCountryCode: listing.countryCode, toCountryCode: homeCountryCode,
                                           distance: catalog.regions.distance(from: listing.countryCode, to: homeCountryCode), logistics: logistics, tariff: catalog.tariff)
         return MarketListingRow(id: listing.id, kind: listing.kind, countryCode: listing.countryCode, title: marketTitle(listing, world: world, catalog: catalog), isMine: listing.seller == playerOwner,
-                                sellerName: marketSellerName(listing.seller, catalog: catalog), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
+                                sellerName: marketSellerName(listing.seller, role: listing.kind.governmentRole, catalog: catalog),
+                                sellerKind: sellerKind(listing.seller), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
                                 referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: max(0, listing.expiresOnDay - marketToday),
                                 leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears,
                                 good: listing.good, unitName: listing.kind == .goods ? listing.good.flatMap { catalog.production.good($0) }.map { $0.unit.marketName } ?? "" : "",
@@ -130,10 +136,23 @@ extension GameState {
         }
     }
 
-    func marketSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
+    func marketSellerName(_ owner: OwnerRef, role: ComputerLandlords.GovernmentRole, catalog: MarketCatalog) -> String {
         if owner == playerOwner { return player.name }
-        if owner == MarketFiller.owner { return "Open market" }
-        return ComputerLandlords.displayName(owner, countries: catalog.data.countries)
+        return ComputerLandlords.shownName(owner, role: role, countries: catalog.data.countries)
+    }
+
+    func sellerKind(_ owner: OwnerRef) -> SellerKind {
+        if owner == playerOwner { return .you }
+        return ComputerLandlords.isComputerPlayer(owner) ? .government : .player
+    }
+}
+
+extension ListingKind {
+    var governmentRole: ComputerLandlords.GovernmentRole {
+        switch self {
+        case .goods, .equipmentOrVehicle: return .imports
+        case .buildingForSale, .buildingForRent, .plot, .wholeBusiness: return .land
+        }
     }
 }
 

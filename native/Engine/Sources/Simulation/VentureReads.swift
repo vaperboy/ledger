@@ -114,7 +114,7 @@ public extension GameEngine {
 
     func ventureOwnerName(_ owner: OwnerRef) -> String {
         if owner == state.playerOwner { return "You" }
-        return ComputerLandlords.isComputerPlayer(owner) ? ComputerLandlords.stateFundName : ComputerLandlords.displayName(owner, countries: data.countries)
+        return ComputerLandlords.shownName(owner, role: .money, countries: data.countries)
     }
 
     func ventureDecisionWords(_ decision: VentureDecision) -> String {

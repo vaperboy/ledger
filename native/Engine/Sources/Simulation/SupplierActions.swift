@@ -9,6 +9,7 @@ public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var id: String { sellerID }
     public var sellerID: String
     public var sellerName: String
+    public var sellerKind: SellerKind
     public var good: GoodID
     public var listedPrice: Double
     public var priceAfterGroup: Double
@@ -126,7 +127,10 @@ public extension GameEngine {
         let external = state.supplierExternalOffers(good: good, buyer: co, data: data).map {
             state.supplierExternalOffer($0.seller, $0.offer, company: co, need: need, catalog: catalog)
         }
-        return (market + external).sorted { ($0.sellerID == MarketFiller.owner.computerID ? 1 : 0, $0.listedPrice, $0.sellerID) < ($1.sellerID == MarketFiller.owner.computerID ? 1 : 0, $1.listedPrice, $1.sellerID) }
+        return (market + external).sorted {
+            ($0.sellerKind == .government ? 1 : 0, $0.sellerID == MarketFiller.owner.computerID ? 1 : 0, $0.listedPrice, $0.sellerID)
+                < ($1.sellerKind == .government ? 1 : 0, $1.sellerID == MarketFiller.owner.computerID ? 1 : 0, $1.listedPrice, $1.sellerID)
+        }
     }
 
     func supplierPromised(good: GoodID) -> SupplierPromisedRow? {
@@ -284,7 +288,7 @@ extension GameState {
         let free = max(0, capacity - promised)
         let order = SupplierRules.weeklyOrder(need: need)
         let group = SupplierBook.groupRate(self, companyID: co.id, good: good)
-        return SupplierOffer(sellerID: id, sellerName: supplierSellerName(listing.seller, catalog: catalog), good: good, listedPrice: listing.unitPrice,
+        return SupplierOffer(sellerID: id, sellerName: supplierSellerName(listing.seller, catalog: catalog), sellerKind: sellerKind(listing.seller), good: good, listedPrice: listing.unitPrice,
                              priceAfterGroup: SupplierRules.cents(listing.unitPrice * (1 - group)), referencePrice: marketBasePrice(of: listing, catalog: catalog) ?? 0,
                              capacity: min(capacity, 1_000_000), promised: promised, freeCapacity: min(free, 1_000_000), weeklyOrder: order,
                              coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: DeliveryPlanner.domesticDays,
@@ -299,7 +303,7 @@ extension GameState {
         let free = max(0, capacity - promised)
         let order = SupplierRules.weeklyOrder(need: need)
         let group = SupplierBook.groupRate(self, companyID: co.id, good: offer.good)
-        return SupplierOffer(sellerID: id, sellerName: seller.name, good: offer.good, listedPrice: offer.unitPrice,
+        return SupplierOffer(sellerID: id, sellerName: seller.name, sellerKind: .player, good: offer.good, listedPrice: offer.unitPrice,
                              priceAfterGroup: SupplierRules.cents(offer.unitPrice * (1 - group)), referencePrice: offer.unitPrice, capacity: capacity, promised: promised,
                              freeCapacity: free, weeklyOrder: order, coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: 1,
                              packUnits: catalog.production.good(offer.good).map { SupplierPack.units($0.unit) } ?? 1,

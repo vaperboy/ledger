@@ -26,7 +26,7 @@ enum SupplierShortfall: Error, Equatable {
 
 extension GameState {
     func supplierSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
-        let name = marketSellerName(owner, catalog: catalog)
+        let name = marketSellerName(owner, role: .imports, catalog: catalog)
         return name.isEmpty ? "Market trader" : name
     }
 
@@ -47,7 +47,7 @@ extension GameState {
             if let held = cheapest[listing.seller], (held.unitPrice, held.id) <= (listing.unitPrice, listing.id) { continue }
             cheapest[listing.seller] = listing
         }
-        return cheapest.values.sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
+        return cheapest.values.sorted { (sellerKind($0.seller) == .government ? 1 : 0, $0.unitPrice, $0.id) < (sellerKind($1.seller) == .government ? 1 : 0, $1.unitPrice, $1.id) }
     }
 
     func supplierListing(sellerID: String, good: GoodID, countryCode: String, world: MarketWorld) -> Listing? {

@@ -37,6 +37,7 @@ public struct MarketLeaseRow: Equatable, Sendable, Identifiable {
     public var id: Int
     public var title: String
     public var counterpartName: String
+    public var counterpartKind: SellerKind
     public var iAmTenant: Bool
     public var monthlyRent: Double
     public var termMonths: Int
@@ -139,7 +140,8 @@ public extension GameEngine {
             let tenant = lease.tenant == me
             let other = tenant ? lease.landlord : lease.tenant
             let title = state.holdings.record(lease.building).map(state.marketPropertyTitle) ?? "Property"
-            return MarketLeaseRow(id: lease.id, title: title, counterpartName: other == me ? state.player.name : ComputerLandlords.displayName(other, countries: catalog.data.countries),
+            return MarketLeaseRow(id: lease.id, title: title, counterpartName: state.marketSellerName(other, role: .land, catalog: catalog),
+                                  counterpartKind: state.sellerKind(other),
                                   iAmTenant: tenant, monthlyRent: lease.monthlyRent, termMonths: lease.termMonths, nextRentDueInDays: max(0, lease.nextRentDueDay - today),
                                   missedPayments: lease.missedPayments, noticeGiven: lease.noticeGivenBy != nil, endsInDays: lease.endsOnDay.map { max(0, $0 - today) })
         }.sorted { $0.id < $1.id }
