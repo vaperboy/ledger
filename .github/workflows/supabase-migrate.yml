@@ -21,6 +21,9 @@ on:
       confirm:
         description: 'commit and restore only: type RESET'
         default: ''
+      prune:
+        description: 'delete every account except the Apple-linked administrator: dry = try and roll back; commit = for real (confirm DELETE)'
+        default: 'no'
       settings:
         description: 'yes = set the function settings the live project lacks and store the bug report webhook'
         default: 'no'
@@ -136,7 +139,7 @@ jobs:
           native/tools/ops/world_restore.sh "$DATABASE" "$RUNNER_TEMP/backups/$stamp"
 
   sql-tests:
-    if: inputs.status != 'yes' && inputs.reset == 'no' && inputs.settings != 'yes'
+    if: inputs.status != 'yes' && inputs.reset == 'no' && inputs.settings != 'yes' && inputs.prune == 'no'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -271,3 +274,22 @@ jobs:
           end $$;
           select count(*) as stored from vault.secrets where name = 'ledger_feedback_webhook';
           SQL
+
+  prune:
+    if: inputs.prune == 'dry' || inputs.prune == 'commit'
+    runs-on: ubuntu-latest
+    env:
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+      MODE: ${{ inputs.prune }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete every account except the owner's
+        run: |
+          COMMIT=false
+          if [ "$MODE" = commit ]; then
+            [ "$CONFIRM" = DELETE ] || { echo "commit needs confirm = DELETE"; exit 1; }
+            COMMIT=true
+          fi
+          psql "$DATABASE" -v commit=$COMMIT -f supabase/admin/2026-12-keep-owner-only.sql
