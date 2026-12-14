@@ -78,6 +78,7 @@ final class DecisionChoiceTests: XCTestCase {
                     let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
                     let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
                     EventEngine.apply(&s, companyIndex: i, m.options[k]["fx"], ctx: c, event: e, data: data, context: ctx)
+                    OwnerAttention.stamp(&s, companyID: id)
                 }
                 XCTAssertEqual(a.state.company(id), b.state.company(id), "\(ev.id): answer \(k) applied something other than its own effects")
                 XCTAssertEqual(a.state.inbox.first { $0.id == m.id }?.value("pick").int, k, ev.id)
