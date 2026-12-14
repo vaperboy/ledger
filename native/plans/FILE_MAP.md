@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 54 (tabs 5, phone apps 13, systems 35, screens 1).
 - Features with no files: 0.
-- Files read: app 639, engine 823, tours 75, migrations 115, server functions 8, SQL tests 51.
+- Files read: app 650, engine 823, tours 76, migrations 118, server functions 8, SQL tests 52.
 - Shared infrastructure files (design system, core, test kits; not a feature): 269.
 - Orphans (match no feature and no shared group): 2.
 
@@ -31,8 +31,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Notebook (desk) | phone app | 1 | 2 | 1 | 0 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
 | Goals | phone app | 8 | 0 | 1 | 1 |
-| Settings | phone app | 8 | 0 | 2 | 0 |
-| Admin | phone app | 13 | 0 | 4 | 0 |
+| Settings | phone app | 18 | 0 | 4 | 1 |
+| Admin | phone app | 14 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 14 | 252 | 4 | 6 |
 | Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 12 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 2 | 4 | 0 | 0 |
@@ -59,7 +59,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 0 | 1 | 3 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
-| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 19 | 0 |
+| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 20 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
 | Friends, player groups | system | 21 | 10 | 8 | 2 |
@@ -202,20 +202,25 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Settings (phone app)
 - Screens and app logic:
-  - `A:Core/`: PushAlerts, RatingRequest, RememberedDetails, Reminders
+  - `A:Core/`: GameStore+TeamNotes, PushAlerts, RatingRequest, RememberedDetails, Reminders
+  - `A:Core/Feedback/`: AdminFeedbackModel, FeedbackAccess, FeedbackContext, FeedbackModel, FeedbackScreenshot
+  - `A:Core/Online/`: FeedbackService, MockFeedback, SupabaseFeedback
   - `A:Features/Home/`: ReminderPromptSheet
   - `A:Features/Online/`: AccountSettingsGroup, TermsView
-  - `A:Features/Phone/`: SettingsView
-- Server migrations: 0025_device_tokens
+  - `A:Features/Phone/`: FeedbackSheet, SettingsView
+- Server migrations: 0025_device_tokens, 0170_feedback, 0171_tester_reward
 - Server functions: send-push/index.ts
+- Server SQL tests: feedback
+- Tours: FeatureToursFeedback
 
 ### Admin (phone app)
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Online/`: AdminAccessView, AdminApp, AdminComputersSection, AdminGiftSections, AdminGrantSection, AdminModel, AdminOtherSections, AdminStoreSections, AdminWorldSections
+  - `A:Features/Online/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminModel, AdminOtherSections, AdminStoreSections, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices
 - Server SQL tests: admin_app, admin_reset, store_admin
+- Tours: FeatureToursFeedback
 
 ### Found a business, trades (72) (system)
 - Screens and app logic:
@@ -414,7 +419,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Simulation/`: GoldDeals
   - `E:Simulation/Resources/Content/boxes/`: boxes.json, events.json
-- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0155_store_catalog
+- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0155_store_catalog, 0172_store_catalog
 - Server SQL tests: server_wallet, store_admin, store_deals, store_ladder_events, store_limits
 
 ### Wardrobe, avatar, backgrounds, bank card (system)

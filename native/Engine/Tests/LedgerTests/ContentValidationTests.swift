@@ -184,7 +184,7 @@ final class ContentValidationTests: XCTestCase {
             checkRarity(c, "rarity", file, label, &p)
             checkHex(c["colors"].array, file, label, &p)
             if !kinds.contains(c["kind"].string) { p.append("\(file): \(label) has kind \"\(c["kind"].string)\"; use outfit, face, hair, skin, namePlate, backdrop, tradePlate, richListFlair, bankCard or screenBackground") }
-            if !["store", "box", "collection", "plan", "free", "level", "rank", "mission"].contains(c["source"].string) { p.append("\(file): \(label) has source \"\(c["source"].string)\"; use store, box, collection, plan, free, level, rank or mission") }
+            if !["store", "box", "collection", "plan", "gift", "free", "level", "rank", "mission"].contains(c["source"].string) { p.append("\(file): \(label) has source \"\(c["source"].string)\"; use store, box, collection, plan, gift, free, level, rank or mission") }
             let plainSkin: Bool = ["bankCard", "screenBackground"].contains(c["kind"].string) && c["source"].string == "free"
             if c["art"].string.isEmpty && !plainSkin { p.append("\(file): \(label) needs an art slot name") }
             if c["source"].string == "collection" && !colRewards.contains(c["id"].string) { p.append("\(file): \(label) is a collection reward but no collection in artifacts.json names it") }

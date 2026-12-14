@@ -14,6 +14,8 @@ struct SettingsView: View {
     @State private var pending: PendingAction?
     @State private var showAdmin = false
     @State private var showRedeem = false
+    @State private var feedback: FeedbackModel?
+    private let feedbackAccess = FeedbackAccess.shared
     @Environment(\.openURL) private var openURL
     @State private var showAcknowledgements = false
     @State private var acknowledgements = ""
@@ -44,8 +46,14 @@ struct SettingsView: View {
                 StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) }
             })
         }
+        .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .full) { (m: FeedbackModel) in
+            FeedbackSheet(model: m, onSent: { store.tell("", "Feedback sent. Thank you.", tone: "good") })
+        }
         .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {
             ScrollView { Text(acknowledgements).mbText(.body, color: MB.ink).padding(MB.Space.l) }
+        }
+        .task(id: online.isSignedIn) {
+            if online.isSignedIn { await feedbackAccess.refresh(using: online.service) } else { feedbackAccess.reset() }
         }
         .task {
             if let url = Bundle.main.url(forResource: "OFL-PlusJakartaSans", withExtension: "txt"),
@@ -64,6 +72,7 @@ struct SettingsView: View {
         proCard.mbStagger(8)
         redeemCard.mbStagger(9)
         supportCard.mbStagger(10)
+        if feedbackAccess.canSend { feedbackCard.mbStagger(10) }
         acknowledgementsCard.mbStagger(11)
         gameCard.mbStagger(12)
         DeleteAccountGroup().mbStagger(13)
@@ -242,6 +251,23 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings-support")
+    }
+
+    private var feedbackCard: some View {
+        Button {
+            feedback = FeedbackModel(service: online.service, device: FeedbackDevice.current(), screenshot: FeedbackScreenMemory.shared.take())
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                head(.edit, "Send feedback", "Report a bug or share an idea. We read every message.")
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-feedback")
     }
 
     private var acknowledgementsCard: some View {
