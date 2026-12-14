@@ -131,6 +131,7 @@ final class IndustrialItemsTests: XCTestCase {
 
     func testTouchedListIsKeptAndOnlyGetsRecords() throws {
         var (e, id) = try start("furniture")
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         let first = try XCTUnwrap(e.salesItems(companyID: id).first)
         e.update { s, d, _ in SalesItems.setPrice(&s, companyID: id, itemID: first.id, price: first.price * 1.1, data: d) }
         let names = e.salesItems(companyID: id).map { $0.name }

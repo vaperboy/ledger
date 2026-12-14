@@ -17,7 +17,7 @@ final class JobContractsTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
         if setup { e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) } }
-        e.switchEveryProductOn(companyID: id)
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         for _ in 0..<weeks { e.w7week() }
         return (e, id)
     }

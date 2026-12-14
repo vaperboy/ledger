@@ -85,7 +85,7 @@ final class FoodRecipesTests: XCTestCase {
         XCTAssertTrue(page.statusWord.hasPrefix("In stock"))
         let wine = try XCTUnwrap(ItemModels.record(e.state.company(id)!, itemID: "w3-wine"))
         XCTAssertEqual(wine.model, .stk, "wine is bought in")
-        _ = e.addSalesItem(companyID: id, name: "Pop-up supper", isService: false)
+        e.update { s, d, _ in SalesItems.add(&s, companyID: id, name: "Pop-up supper", isService: false, data: d) }
         e.update { s, d, _ in FoodRecipes.apply(&s, companyID: id, data: d) }
         XCTAssertNotNil(FoodRecipes.card(e.state, companyID: id, itemID: "n1", data: e.data))
     }

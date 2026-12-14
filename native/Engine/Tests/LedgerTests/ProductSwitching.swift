@@ -11,5 +11,5 @@ extension GameEngine {
 }
 
 func offerEveryProduct(_ s: inout GameState, companyID: Int, data: GameData) {
-    if let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] { SalesItems.offerEverything(&s, companyIndex: i, bd) }
+    if let i = s.companyIndex(companyID) { s.companies[i].set(SalesItems.pickKey, .object(["only": .bool(false), "keep": .array([]), "hide": .array([])])) }
 }
