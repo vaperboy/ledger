@@ -64,13 +64,13 @@ final class SalesRulesTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).lastWeekUnits, 0)
     }
 
-    func testANewBusinessStartsWithNothingSwitchedOnExceptServices() throws {
+    func testANewBusinessStartsWithOnlyItsCoreProduct() throws {
         var e = try engine()
         guard case .success(let shop) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("no cafe") }
         XCTAssertFalse(e.salesItemChoices(companyID: shop).isEmpty)
-        XCTAssertTrue(e.salesItemChoices(companyID: shop).allSatisfy { !$0.isOffered })
+        XCTAssertEqual(e.salesItemChoices(companyID: shop).filter(\.isOffered).count, 1)
         guard case .success(let wash) = e.startCompany(tradeID: "carclean", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("no car wash") }
-        XCTAssertTrue(e.salesItemChoices(companyID: wash).allSatisfy { $0.isOffered })
+        XCTAssertEqual(e.salesItemChoices(companyID: wash).filter(\.isOffered).count, 1)
     }
 
     func testEveryStatementLineOverFourWeeksHasAReason() throws {

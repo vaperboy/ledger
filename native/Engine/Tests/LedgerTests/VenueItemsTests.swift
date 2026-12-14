@@ -26,6 +26,7 @@ final class VenueItemsTests: XCTestCase {
             invested = (est?.total ?? 1_000_000) * 1.3
             Payments.injectCash(&s, companyID: id, amount: invested)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
+            offerEveryProduct(&s, companyID: id, data: data)
             if let co = s.company(id), let bd = data.catalog[co.type], (bd.ownerFTE == 0 || bd.standardStaff.reduce(0, { $0 + $1.count }) >= 4), !bd.hasTrait("noStaff"), co.managerID == nil {
                 for _ in 0..<6 {
                     let c = ManagerModel.generateCandidate(company: s.company(id), type: bd.managerType, state: &s, data: data)

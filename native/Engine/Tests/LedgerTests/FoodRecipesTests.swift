@@ -19,7 +19,9 @@ final class FoodRecipesTests: XCTestCase {
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)
         var waited = 0
         while e.state.company(id)?.status != .open, waited < 60 { e.week(); waited += 1 }
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         for _ in 0..<weeks { e.week() }
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         return (e, id)
     }
 

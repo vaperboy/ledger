@@ -250,7 +250,7 @@ extension FeatureToursTests {
     private func productRequirementSteps() {
         step("products: the dashboard lists top sellers") {
             guard openCompany("Caf") else { return .skip("no company") }
-            guard has("company-products-all", wait: 4) else { return .fail("no top sellers list on the business page") }
+            guard bringIn({ $0.id == "company-products-all" }, wait: 4, search: true) != nil else { return .fail("no top sellers list on the business page") }
             attachSettledScreen("top sellers")
             return health("top sellers")
         }
