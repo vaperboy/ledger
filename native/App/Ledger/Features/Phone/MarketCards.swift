@@ -26,6 +26,10 @@ enum MarketPhoto {
         "chocolate": ["tea_and_hot_chocolate"], "bread": ["bread_rolls"], "flour": ["bread_rolls"], "beer": ["beer_wine_and_spirits"],
         "wine": ["wine"], "fabric": ["clothing_and_goods_range"], "cotton": ["clothing_and_goods_range"], "clothes": ["everyday_clothing"],
         "furniture": ["furniture.classic"], "steel": ["fixings_and_ironmongery"], "ironOre": ["fixings_and_ironmongery"],
+        "livestock": ["meat_and_fish_counter"], "meat": ["seasonal_meat"], "salmon": ["whole_fresh_salmon"], "soap": ["eco_cleaning_products"],
+        "medsupplies": ["dental_products"], "paper": ["newspapers_and_magazines"], "fuel": ["premium_fuel_grade"], "car": ["cardealer.everyday_range"],
+        "van": ["vans_and_light_commercials"], "truck": ["trucking.standard_run"], "legal": ["legal_templates_pack"], "accounting": ["annual_accounts_and_tax"],
+        "marketing": ["event_marketing"], "tempstaff": ["temp_staffing"], "guards": ["guarding_contract"], "power": ["power.standard_supply"],
     ]
 
     static func source(listing: MarketListing) -> ArtSource? {

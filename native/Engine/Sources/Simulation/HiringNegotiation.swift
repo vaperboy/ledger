@@ -218,6 +218,7 @@ public extension GameEngine {
         let tf = hireTalkFactor(post, person: n0, terms: terms, ctx: ctx)
         let sig = Hiring.termsSignature(terms)
         var outcome = HireOutcome.refused
+        defer { if outcome == .hired, let id = companyID { markOwnerAction(id) } }
         update { s, d, _ in
             func done(_ okay: Bool) -> Bool { okay }
             func counter(_ c: Negotiation.Counter) -> HireOutcome { .countered(amount: c.amount, isFinal: c.isFinal) }

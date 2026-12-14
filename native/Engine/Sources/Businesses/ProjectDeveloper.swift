@@ -194,9 +194,12 @@ public enum ProjectDeveloper {
             } else if p.stage == "build" {
                 let wk = p.build / wks
                 let cost = (wk + p.overrun / wks) * mat
-                Payments.companyPays(&s, companyID: id, amount: cost, category: nil, label: nil)
-                p.spent += cost
-                p.workInProgress += jsRound(cost)
+                let materialValue = cost * (GoodsFlow.plan(s.companies[i])?.share ?? 0)
+                let used = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: materialValue, availability: 1, w)
+                s.companies[i].inventory = max(0, s.companies[i].inventory - used.stock)
+                Payments.companyPays(&s, companyID: id, amount: cost - materialValue + used.open, category: nil, label: nil)
+                p.spent += cost - materialValue + used.total
+                p.workInProgress += jsRound(cost - materialValue + used.total)
                 p.weeksLeft -= 1
                 if p.delay > 0 { p.delay -= 1; p.weeksLeft += 1 }
                 if p.weeksLeft <= 0 {

@@ -4,7 +4,7 @@ import Countries
 import Finance
 
 public enum Gate: String, CaseIterable, Sendable {
-    case hiring, marketing, bank, newCompany, management, accounting, insurance, property
+    case hiring, marketing, bank, newCompany, management, accounting, insurance, suppliers, property
     case group, rivals, ventures, luxury, atlas
     case weather, airstay, marketplace, reviews
     case ownerHours
@@ -14,6 +14,7 @@ public enum Gate: String, CaseIterable, Sendable {
         case .hiring, .accounting, .property, .weather, .ownerHours, .bank: return nil
         case .airstay: return .airStay
         case .marketing: return .marketing
+        case .suppliers: return .suppliers
         case .reviews: return .rankings
         case .newCompany: return .newCompany
         case .group: return .group
