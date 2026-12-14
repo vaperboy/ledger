@@ -154,7 +154,6 @@
    { "n": "Tax returns for private clients", "svc": true },
    { "n": "Business advisory", "svc": true },
    { "n": "Audit support", "svc": true },
-   { "n": "Start-up package", "svc": true },
    { "n": "Tax planning session", "svc": true }
   ],
   "staffing": [
