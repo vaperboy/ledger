@@ -33,18 +33,18 @@ final class SalesRulesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testAShopWithNoStockSellsNoGoods() throws {
+    func testAShopWithNoStockStillSellsAndPaysTheOpenMarketForItsGoods() throws {
         var e = try engine()
         let id = try openShop(&e, "cafe")
         e.update { s, _, _ in
             for record in s.holdings.held(by: s.playerOwner, kind: .stockLot) { try? s.holdings.remove(record.ref) }
-            Ledger.set(&s, to: 0)
         }
         week(&e)
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.lastWeekUnits, 0)
-        XCTAssertEqual(co.lastWeek.revenue, 0)
-        XCTAssertEqual(co.activity.total["rev", default: 0], 0)
+        XCTAssertGreaterThan(co.lastWeekUnits, 0, "shops no longer lose sales for missing stock")
+        XCTAssertGreaterThan(co.lastWeek.revenue, 0)
+        XCTAssertGreaterThan(co.lastWeek.cogs, 0, "the goods are bought on the open market at plus 50 percent")
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testAProductNotSwitchedOnSellsNothing() throws {
@@ -59,10 +59,12 @@ final class SalesRulesTests: XCTestCase {
         week(&e)
         week(&e)
         XCTAssertEqual(e.salesItems(companyID: id).map { $0.id }, [kept.id])
-        for choice in choices where choice.id != kept.id { e.setItemOffered(companyID: id, itemID: choice.id, on: true) }
+        var switchedOn = 1
+        for choice in choices where choice.id != kept.id && e.setItemOffered(companyID: id, itemID: choice.id, on: true) == .applied { switchedOn += 1 }
+        XCTAssertGreaterThan(switchedOn, 1)
         week(&e)
         week(&e)
-        XCTAssertEqual(e.salesItems(companyID: id).count, choices.count)
+        XCTAssertEqual(e.salesItems(companyID: id).count, switchedOn)
         XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).lastWeekUnits, 0)
     }
 
@@ -128,6 +130,8 @@ extension SalesRulesTests {
     func testAnAddedItemIsListedWithItsOwnSwitch() throws {
         var e = try engine()
         let id = try openShop(&e, "cafe")
+        let spare = try XCTUnwrap(e.salesItemChoices(companyID: id).dropFirst().first { $0.isOffered })
+        XCTAssertEqual(e.setItemOffered(companyID: id, itemID: spare.id, on: false), .applied, "the team runs as many items as it can: make room first")
         let before = e.salesItemChoices(companyID: id).count
         XCTAssertEqual(e.addSalesItem(companyID: id, name: "House special", isService: false), .applied)
         let added = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.name == "House special" })
