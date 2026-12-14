@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 import Simulation
 
 private extension GameEngine {
@@ -23,7 +23,7 @@ final class RetailItemsTests: XCTestCase {
         var waited = 0
         while e.state.company(id)?.status != .open && waited < 40 { e.retailWeek(id); waited += 1 }
         guard e.state.company(id)?.status == .open else { throw SetupFailure("\(trade) did not open: \(String(describing: e.state.company(id)?.status))") }
-        e.switchEveryProductOn(companyID: id)
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         for _ in 0..<weeks { e.retailWeek(id) }
         return (e, id)
     }
@@ -51,16 +51,19 @@ final class RetailItemsTests: XCTestCase {
             XCTAssertFalse(co.value("w2").isNull, t)
             let recs = ItemModels.records(co)
             XCTAssertFalse(recs.isEmpty, t)
-            let rows = e.salesItems(companyID: id)
+            let rows = SalesItems.rows(e.state, companyID: id, data: e.data)
+            let everyItem = SalesItems.stored(co, bd)
             var cost = 0.0, rev = 0.0
             for r in recs {
-                guard let row = rows.first(where: { $0.id == r.id }) else { XCTFail("no row \(r.id)"); continue }
-                cost += row.revenueWeight * (r.cost + r.prep) / row.marketPrice
-                rev += row.revenueWeight
+                guard let item = everyItem.first(where: { $0.id == r.id }), let row = rows.first(where: { $0.id == r.id }) else { XCTFail("no row \(r.id)"); continue }
+                cost += item.revenueWeight * (r.cost + r.prep) / row.marketPrice
+                rev += item.revenueWeight
             }
             XCTAssertEqual(rev, 1, accuracy: 1e-6, t)
             XCTAssertEqual(cost, bd.costOfSales, accuracy: 1e-6, "\(t): weighted cost equals the trade's cost of sales")
-            XCTAssertEqual(RetailItems.cogsFactor(e.state, companyID: id, data: e.data), 1, accuracy: 1e-6, "\(t): neutral at default prices")
+            var everythingOn = e
+            everythingOn.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
+            XCTAssertEqual(RetailItems.cogsFactor(everythingOn.state, companyID: id, data: e.data), 1, accuracy: 1e-6, "\(t): neutral at default prices with every product on")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t) ledger")
         }
     }
@@ -68,11 +71,11 @@ final class RetailItemsTests: XCTestCase {
     func testKioskCommissionLinesAndLicensedGoods() throws {
         let (e0, id) = try engine("kiosk")
         let co = e0.state.company(id)!
-        let names = Set(e0.salesItems(companyID: id).map { $0.name })
+        let names = Set(e0.salesItemChoices(companyID: id).map { $0.name })
         XCTAssertTrue(names.contains("Newspapers and magazines"))
         XCTAssertTrue(names.contains("Phone top-ups"))
         XCTAssertFalse(names.contains("Tobacco"), "tobacco needs its licence choice")
-        let rows = e0.salesItems(companyID: id)
+        let rows = SalesItems.rows(e0.state, companyID: id, data: e0.data)
         func margin(_ n: String) -> Double {
             let row = rows.first { $0.name == n }!
             let r = ItemModels.record(co, itemID: row.id)!
@@ -82,6 +85,7 @@ final class RetailItemsTests: XCTestCase {
         XCTAssertGreaterThan(margin("Snacks and sweets"), margin("Newspapers and magazines"))
         XCTAssertGreaterThan(margin("Coffee and hot snacks"), margin("Snacks and sweets"))
         var e = e0
+        for choice in e.salesItemChoices(companyID: id).dropFirst() where choice.isOffered { XCTAssertEqual(e.setItemOffered(companyID: id, itemID: choice.id, on: false), .applied) }
         XCTAssertNotNil(e.addRetailItem(companyID: id, defID: "tobacco").reason)
         XCTAssertEqual(e.addRetailItem(companyID: id, defID: "souvenirs"), .applied)
         let after = e.state.company(id)!
@@ -121,7 +125,7 @@ final class RetailItemsTests: XCTestCase {
     func testWebshopDropshipHoldsNoStockAndOwnBrandHasLongLead() throws {
         let (e, id) = try engine("webshop", weeks: 6)
         let co = e.state.company(id)!
-        let rows = e.salesItems(companyID: id)
+        let rows = SalesItems.rows(e.state, companyID: id, data: e.data)
         let drop = ItemModels.record(co, itemID: rows.first { $0.name == "Dropshipped goods" }!.id)!
         let own = ItemModels.record(co, itemID: rows.first { $0.name == "Own-brand range" }!.id)!
         XCTAssertFalse(drop.model.holdsStock)
