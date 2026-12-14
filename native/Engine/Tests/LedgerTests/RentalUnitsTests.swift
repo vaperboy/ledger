@@ -88,6 +88,8 @@ final class RentalUnitsTests: XCTestCase {
     func testHotelRoomTypesAddUpToTheRoomsAndKeepRevenueWeightsAtOne() throws {
         var r = try Self.start("hotel")
         for _ in 0..<3 { Self.week(&r, withItems: true) }
+        let hotelID = r.id
+        r.e.update { s, d, _ in offerEveryProduct(&s, companyID: hotelID, data: d) }
         let co = r.e.state.company(r.id)!, bd = r.e.data.catalog["hotel"]!
         let types = RentalUnits.allEconomics(r.e.state, companyID: r.id, data: r.e.data)
         XCTAssertEqual(types.count, 4)
