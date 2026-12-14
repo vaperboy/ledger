@@ -31,6 +31,8 @@ enum TourWorld {
 
     static let poorSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-poor")
 
+    static let managerSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-manager")
+
     static let bots: [Bot] = [
         Bot(id: "bot-1", name: "Mara Ito", worth: 91_000_000, trading: 1_450_000),
         Bot(id: "bot-2", name: "Tomas Reyes", worth: 74_500_000, trading: -380_000),
@@ -73,7 +75,16 @@ enum TourWorld {
         if decisionsSeeded { seedDecisions(store) }
         if graceSeeded { seedGrace(store) }
         if poorSeeded { seedPoor(store) }
+        if managerSeeded { seedManager(store) }
         if decisionPopupSeeded { await queueSeededDecision(store) }
+    }
+
+    @MainActor private static func seedManager(_ store: GameStore) {
+        _ = store.act { (e: inout GameEngine) -> Void in
+            guard let id = e.state.companies.first(where: { (c: Company) -> Bool in c.type == "cafe" && c.status.isLive })?.id,
+                  let pick = e.searchManagers(companyID: id)?.first else { return }
+            _ = e.hireManager(personID: pick.id, companyID: id, monthlyWage: 40_000)
+        }
     }
 
     @MainActor private static func seedPoor(_ store: GameStore) {

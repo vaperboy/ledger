@@ -54,7 +54,8 @@ private struct CoachTourLayer: View {
         guard let a = m.anchor(in: anchors) else { return nil }
         let full: CGRect = geo[a]
         let r: CGRect = full.intersection(CGRect(origin: .zero, size: geo.size))
-        guard !r.isNull, r.width > 8, r.height > 8, r.width * r.height >= full.width * full.height * 0.85 else { return nil }
+        guard !r.isNull, r.width > 8, r.height > 8 else { return nil }
+        if m.stop != .itemPrice, r.width * r.height < full.width * full.height * 0.85 { return nil }
         return r
     }
 
