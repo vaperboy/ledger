@@ -132,7 +132,7 @@ public enum Banking {
 
     public static func take(kind: String, amount: Double, termMonths: Int, security: AssetRef? = nil, state s: inout GameState, netWorth: Double,
                             collateral: Double = 0, context: FinanceContext) -> LoanResult {
-        guard amount.isFinite, termChoices.contains(termMonths) else { return .declined }
+        guard amount.isFinite, let shortest = termChoices.min(), let longest = termChoices.max(), (shortest...longest).contains(termMonths) else { return .declined }
         let off = offer(kind: kind, amount: amount, state: s, netWorth: netWorth, collateral: collateral, security: security, context: context)
         if amount > off.maximum { return .declined }
         let currency = context.currency(s.homeCountryCode, s)

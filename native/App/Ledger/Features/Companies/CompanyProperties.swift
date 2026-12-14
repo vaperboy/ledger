@@ -331,7 +331,7 @@ private struct PropertySheet: View {
                 }
                 Text("Wants to buy the building").mbText(.overline, color: MB.inkFaint).padding(.top, MB.Space.s)
                 ForEach(Array(offers.prefix(2).enumerated()), id: \.element.id) { i, o in
-                    MBRow(title: o.name, subtitle: "Offers " + currency.short(p.value * o.buyMultiple) + " (\(NumberStyle.home.percent(o.buyMultiple - 1, decimals: 0)) over value)") {
+                    MBRow(title: o.name, subtitle: "Offers " + currency.short(p.value * o.buyMultiple) + " (\(NumberStyle.home.percent(abs(o.buyMultiple - 1), decimals: 0)) \(o.buyMultiple < 1 ? "under" : "over") value)") {
                         Button("Sell to them") {
                             ask(PendingAction(title: "Sell the building to this tenant?", message: "The tenant takes over the building and your rental income from it ends.",
                                               button: "Sell", destructive: true, tone: .danger, icon: "house") { sellBuilding(p, o) })

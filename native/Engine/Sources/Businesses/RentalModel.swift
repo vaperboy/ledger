@@ -99,7 +99,7 @@ public enum RentalModel {
     public static func markBought(_ s: inout GameState, companyID: Int, listing L: PropertyListing) {
         guard let i = s.companyIndex(companyID) else { return }
         let key = boughtListingKey(week: s.week, index: L.index)
-        s.companies[i].set("bl", .array(s.companies[i].value("bl").array.filter { $0.int >> 3 == key >> 3 } + [.number(Double(key))]))
+        s.companies[i].set("bl", .array(s.companies[i].value("bl").array.filter { $0.int / listingSlots == key / listingSlots } + [.number(Double(key))]))
     }
 
     @discardableResult

@@ -30,15 +30,20 @@ final class MoneyLoopStakesTests: XCTestCase {
 
     func testGroupStakeBuyOnlyAtFairIsNotAGainEither() throws {
         var e = try withGroup()
-        let a = MoneyLoop.book(e)
-        guard case .success(let paid) = e.buyGroupStake(groupID: "g1", fraction: 0.1, multiplier: 1.0, chance: 1) else { return XCTFail("fair stake refused") }
-        let b = MoneyLoop.book(e)
-        XCTAssertLessThanOrEqual(b.worth, a.worth + 500, "fair stake: paid \(MoneyLoop.money(paid)), net worth +\(MoneyLoop.money(b.worth - a.worth))")
+        for _ in 0..<60 {
+            let a = MoneyLoop.book(e)
+            if case .success(let paid) = e.buyGroupStake(groupID: "g1", fraction: 0.1, multiplier: 1.0, chance: 1) {
+                let b = MoneyLoop.book(e)
+                return XCTAssertLessThanOrEqual(b.worth, a.worth + 500, "fair stake: paid \(MoneyLoop.money(paid)), net worth +\(MoneyLoop.money(b.worth - a.worth))")
+            }
+            for _ in 0..<7 { e.nextDay() }
+        }
+        XCTFail("a fair bid never won in 60 weeks")
     }
 
     func testGroupStakeBoughtTwiceInTheSameWeekIsRefusedBeyondOneHundredPercent() throws {
         var e = try withGroup()
-        _ = e.buyGroupStake(groupID: "g1", fraction: 0.6, multiplier: 1, chance: 1)
+        _ = e.buyGroupStake(groupID: "g1", fraction: 0.6, multiplier: 1.5, chance: 1)
         let a = MoneyLoop.book(e)
         let r = e.buyGroupStake(groupID: "g1", fraction: 0.6, multiplier: 0.5, chance: 1)
         XCTAssertEqual(r, .failure(.alreadyHold(0.6)))

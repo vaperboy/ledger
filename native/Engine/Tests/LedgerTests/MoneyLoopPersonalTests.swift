@@ -208,15 +208,15 @@ final class MoneyLoopPersonalTests: XCTestCase {
         XCTAssertEqual(e.state.loans.count, loans)
     }
 
-    func testLoanTermOutsideTheOfferedTermsIsDeclined() throws {
-        for term in [-12, 0, 11, 13, 121, 1_000_000] {
+    func testLoanTermOutsideTheOfferedRangeIsDeclined() throws {
+        for term in [-12, 0, 11, 121, 1_000_000] {
             var e = try MoneyLoop.rich()
             let off = e.loanOffer(kind: "cons", amount: 0)
             let loans = e.state.loans.count
             XCTAssertEqual(e.takeLoan(kind: "cons", amount: off.maximum, termMonths: term), .declined, "term \(term)")
             XCTAssertEqual(e.state.loans.count, loans)
         }
-        for term in GameEngine.loanTermChoices {
+        for term in GameEngine.loanTermChoices + [13, 47, 119] {
             var e = try MoneyLoop.rich()
             let off = e.loanOffer(kind: "cons", amount: 0)
             XCTAssertEqual(e.takeLoan(kind: "cons", amount: off.maximum, termMonths: term), .ok, "term \(term)")
