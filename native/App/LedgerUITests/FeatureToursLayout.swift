@@ -138,7 +138,11 @@ extension FeatureToursTests {
             var reached = false
             for id in rows {
                 guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }), tapID("company-tab-team", wait: 4) else { _ = tapBack(); _ = goTab("Home"); continue }
-                if tapID("manager-row", wait: 2), popupUp(3), tapID("manager-pay-talk", wait: 3, search: true) { reached = true; break }
+                let hasRow: Bool = tapID("manager-row", wait: 2)
+                let up: Bool = hasRow && popupUp(3)
+                if up, tapID("manager-pay-talk", wait: 3, search: true) { reached = true; break }
+                log.note("pay talk: \(id) row \(hasRow) sheet \(up) ids \(hits().map { (h: Hit) -> String in h.id }.filter { (i: String) -> Bool in i.hasPrefix("manager-") }.joined(separator: ","))")
+                if up { attachSettledScreen("layout-manager-sheet-\(id)") }
                 if popupUp(1) { closePopup(); _ = waitPopupGone(2) }
                 _ = tapBack()
                 _ = goTab("Home")

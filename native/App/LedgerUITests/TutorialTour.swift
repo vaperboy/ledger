@@ -84,7 +84,10 @@ final class TutorialTour: LoopTourCase {
 
         guard guide("open", says: "open your company"), covered("open", first(prefix: "home-company-")), press(first(prefix: "home-company-"), "home company row") else { return }
         guard guide("price-row", says: "tap your product"), covered("price-row", first(prefix: "sales-item-")), press(first(prefix: "sales-item-"), "first product row") else { return }
-        guard guide("price", says: "set your price"), press("item-price-done") else { return }
+        guard element("item-price-done").waitForExistence(timeout: Self.patience) else { record(false, "price: the price sheet opened", "no item-price-done"); return }
+        record(bubble().isEmpty, "price: the tip stays off the price sheet it points at", bubble().isEmpty ? "no tip over the sheet" : "tip reads '\(bubble())'")
+        shot("tutorial-price")
+        element("item-price-done").tap()
 
         guard guide("hire-tab", says: "tap team"), covered("hire-tab", element("company-tab-team")), press("company-tab-team") else { return }
         guard guide("hire", says: "tap hire"), covered("hire", element("team-hire-workers")), press("team-hire-workers") else { return }
