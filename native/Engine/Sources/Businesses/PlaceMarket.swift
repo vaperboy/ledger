@@ -108,7 +108,7 @@ public enum PlaceMarket {
             let typeName = data.catalog.tables.premises[placeKindNow]?.name ?? "Premises"
             let shownName: String = !prem.title.isEmpty ? prem.title : (prem.tierName.isEmpty ? typeName : prem.tierName)
             let slot: Int = prem.photoSlot ?? PlaceNames.photoSlot(seed: s.seed, group: "rented:" + String(co.id), index: 0)
-            let landlord = prem.landlord.map { ComputerLandlords.displayName($0, countries: data.countries) } ?? ""
+            let landlord = prem.landlord.map { ComputerLandlords.shownName($0, role: .land, countries: data.countries) } ?? ""
             out.append(Rented(companyID: co.id, companyName: co.name, placeName: shownName, landlord: landlord,
                               squareMetres: prem.squareMetres, buildingType: typeName, cityName: cityName, category: category(kind: placeKindNow, squareMetres: prem.squareMetres),
                               owned: prem.owned && prem.hasPlace, monthlyRent: prem.owned ? 0 : prem.monthlyRent, deposit: prem.deposit,

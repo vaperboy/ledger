@@ -7,6 +7,24 @@ public enum ComputerLandlords {
     static let idMarker = 1 << 52
     static let slotBits = 20
     public static let stateFundName = "State fund"
+    public static let governmentImportsName = "Government imports"
+    public static let governmentName = "Government"
+
+    public enum GovernmentRole: Sendable {
+        case imports, land, money
+    }
+
+    public static func governmentName(for role: GovernmentRole) -> String {
+        switch role {
+        case .imports: return governmentImportsName
+        case .land: return governmentName
+        case .money: return stateFundName
+        }
+    }
+
+    public static func shownName(_ owner: OwnerRef, role: GovernmentRole, countries: CountryBook) -> String {
+        isComputerPlayer(owner) ? governmentName(for: role) : displayName(owner, countries: countries)
+    }
 
     public static func owners(countryCode: String, seed: Int) -> [OwnerRef] {
         ComputerPlayerSeeder.profiles(countryCodes: [countryCode], seed: seed).map(\.owner)

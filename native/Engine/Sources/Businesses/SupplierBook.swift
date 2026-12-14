@@ -28,7 +28,7 @@ public struct SupplierContract: Equatable, Identifiable, Sendable {
     init(_ j: JSONValue) {
         id = j["id"].int; companyID = j["b"].int; good = GoodID(rawValue: j["g"].string)
         source = j["k"].string == "own" ? .ownProduction : .seller(j["o"].string)
-        sellerName = j["nm"].string; unitPrice = j["p"].double; unitsPerWeek = j["u"].int
+        sellerName = j["o"].string.hasPrefix("cp-") && j["k"].string != "own" ? ComputerLandlords.governmentImportsName : j["nm"].string; unitPrice = j["p"].double; unitsPerWeek = j["u"].int
         startWeek = j["w0"].int; endWeek = j["w1"].int
         lastDeliveryWeek = j["lw"].int; delivered = j["dl"].int; spent = j["sp"].double; saved = j["sv"].double
     }

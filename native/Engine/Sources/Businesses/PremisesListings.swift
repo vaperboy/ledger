@@ -27,7 +27,7 @@ extension CompanySetup {
         let d = record.detail
         return Listing(index: index, name: d[BuildingDetail.tierName]?.string ?? "", squareMetres: d[BuildingDetail.squareMetres]?.double ?? 0,
                        rentFactor: d["rf"]?.double ?? 1, location: d[BuildingDetail.location]?.double ?? 1,
-                       landlord: ComputerLandlords.displayName(record.owner, countries: countries), building: record.ref,
+                       landlord: ComputerLandlords.shownName(record.owner, role: .land, countries: countries), building: record.ref,
                        title: d[BuildingDetail.title]?.string ?? "", photoSlot: d[BuildingDetail.photoSlot]?.int ?? 0)
     }
 
