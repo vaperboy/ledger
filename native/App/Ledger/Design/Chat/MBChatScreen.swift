@@ -58,6 +58,7 @@ struct MBChatScreen: View {
                 MBChatAnswerCards(options: talk.options, limit: limit, note: talk.kind.isTrade ? nil : "Your decision will change next week's cash.", plainConfirm: talk.kind == .hiring || talk.kind == .pay, onPick: pick)
                     .id(talk.messages.count)
                     .transition(.mbSheet)
+                    .zIndex(1)
             } else if showsComposer {
                 MBChatComposer(text: $draft, chips: [], onSend: send)
             }

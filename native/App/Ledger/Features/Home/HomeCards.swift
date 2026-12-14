@@ -152,7 +152,7 @@ struct HomeProfitCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .center, spacing: MB.Space.s) {
-                Text("Profit").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text("Profit").mbText(.caption, color: MB.inkSoft).lineLimit(1).accessibilityIdentifier("home-profit-title")
                 Spacer(minLength: MB.Space.s)
                 toggle.fixedSize()
             }

@@ -286,6 +286,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 content.environment(\.mbBack, nil)
+                    .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

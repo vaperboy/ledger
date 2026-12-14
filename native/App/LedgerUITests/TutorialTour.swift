@@ -9,8 +9,33 @@ final class TutorialTour: LoopTourCase {
         return b.exists ? b.label : ""
     }
 
+    private func coverage(_ step: String, over target: XCUIElement) {
+        let tip: XCUIElement = element("coach-bubble")
+        let screen: CGRect = app.windows.firstMatch.frame
+        guard tip.exists, target.exists else {
+            record(false, "\(step): the tip and its target are both on screen", "tip \(tip.exists), target \(target.exists)")
+            return
+        }
+        let covered: CGRect = tip.frame.intersection(target.frame)
+        let hidden: Bool = !covered.isNull && covered.width > 2 && covered.height > 2
+        record(!hidden, "\(step): the tip does not cover its target", hidden ? "tip \(tip.frame) covers target \(target.frame)" : "tip \(tip.frame), target \(target.frame)")
+        record(screen.insetBy(dx: -1, dy: -1).contains(target.frame), "\(step): the target is fully on screen", "target \(target.frame), screen \(screen)")
+        record(tip.frame.height >= 40 && screen.contains(tip.frame), "\(step): the tip fits on screen", "tip \(tip.frame)")
+    }
+
+    private func noTip(_ screen: String, mentioning word: String) {
+        let text: String = bubble()
+        record(!text.localizedCaseInsensitiveContains(word), "\(screen): no tip about \(word) here", text.isEmpty ? "no tip" : "tip reads '\(text)'")
+        shot("tutorial-" + screen)
+    }
+
     private func first(prefix: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    private func covered(_ step: String, _ target: XCUIElement) -> Bool {
+        coverage(step, over: target)
+        return true
     }
 
     @discardableResult
@@ -57,22 +82,28 @@ final class TutorialTour: LoopTourCase {
         foundFirstCompany()
         guard reachHome() != nil else { return }
 
-        guard guide("open", says: "open your company"), press(first(prefix: "home-company-"), "home company row") else { return }
-        guard guide("price-row", says: "tap your product"), press(first(prefix: "sales-item-"), "first product row") else { return }
-        guard guide("price", says: "set your price"), press("item-price-done") else { return }
+        guard guide("open", says: "open your company"), covered("open", first(prefix: "home-company-")), press(first(prefix: "home-company-"), "home company row") else { return }
+        guard guide("price-row", says: "tap your product"), covered("price-row", first(prefix: "sales-item-")), press(first(prefix: "sales-item-"), "first product row") else { return }
+        guard element("item-price-done").waitForExistence(timeout: Self.patience) else { record(false, "price: the price sheet opened", "no item-price-done"); return }
+        record(bubble().isEmpty, "price: the tip stays off the price sheet it points at", bubble().isEmpty ? "no tip over the sheet" : "tip reads '\(bubble())'")
+        shot("tutorial-price")
+        element("item-price-done").tap()
 
-        guard guide("hire-tab", says: "tap team"), press("company-tab-team") else { return }
-        guard guide("hire", says: "tap hire"), press("team-hire-workers") else { return }
+        guard guide("hire-tab", says: "tap team"), covered("hire-tab", element("company-tab-team")), press("company-tab-team") else { return }
+        guard guide("hire", says: "tap hire"), covered("hire", element("team-hire-workers")), press("team-hire-workers") else { return }
+        noTip("hire-screen", mentioning: "manage")
         guard back() else { return }
 
-        guard guide("equipment-tab", says: "tap manage"), press("company-tab-manage") else { return }
-        guard guide("equipment", says: "tap equipment"), press("manage-equipment") else { return }
+        guard guide("equipment-tab", says: "tap manage"), covered("equipment-tab", element("company-tab-manage")), press("company-tab-manage") else { return }
+        guard guide("equipment", says: "tap equipment"), covered("equipment", element("manage-equipment")), press("manage-equipment") else { return }
+        shot("tutorial-equipment-screen")
         guard back() else { return }
 
+        _ = waitFor("after equipment: a tip shows", within: Self.patience, report: false) { !bubble().isEmpty }
+        if bubble().localizedCaseInsensitiveContains("go home") { guard back() else { return } }
         guard guide("next-day", says: "next day"), playTheDay() else { return }
-        guard guide("back-home", says: "go back home"), back() else { return }
 
-        guard guide("result", says: "your day"), press("coach-next") else { return }
+        guard guide("result", says: "your day"), covered("result", element("day-result")), press("coach-next") else { return }
         let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil
         record(finished, "done: all six steps were shown and completed at level 1", finished ? "no bubble left" : "bubble reads '\(bubble())'")
         let today: XCUIElement = element("day-today")

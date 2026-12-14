@@ -54,16 +54,16 @@ struct MBObjectCard: View, Equatable {
                     .background(Circle().fill(MB.well))
                     .frame(maxWidth: .infinity, minHeight: 66)
             }
-            HStack(alignment: .bottom, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(name).mbText(.name).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(name).mbText(.name).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                     Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let gauge {
-                    VStack(spacing: 0) {
-                        MBRingGauge(value: shown, label: gauge.label, tone: gauge.tone, size: .s44)
-                        Text(gauge.label).mbText(.micro, color: MB.inkFaint).lineLimit(1)
+                    HStack(spacing: MB.Space.s) {
+                        MBRingGauge(value: shown, label: gauge.label, tone: gauge.tone, size: .s28)
+                        Text("\(gauge.label) \(percent)%").mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                 }
             }

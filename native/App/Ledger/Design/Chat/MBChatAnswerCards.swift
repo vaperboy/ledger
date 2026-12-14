@@ -42,6 +42,11 @@ struct MBChatAnswerCards: View {
             } else {
                 let pinned: MBChatOption? = Self.pinned(options)
                 let listed: [MBChatOption] = options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }
+                if options.count <= Self.visibleLimit {
+                    VStack(spacing: MB.Space.gutter) {
+                        ForEach(options) { (o: MBChatOption) in card(o) }
+                    }
+                } else {
                 ZStack(alignment: .top) {
                     if pinned != nil {
                         VStack(spacing: MB.Space.gutter) {
@@ -59,6 +64,7 @@ struct MBChatAnswerCards: View {
                     .frame(maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
                 }
                 if let pinned { card(pinned) }
+                }
             }
         }
         .padding(MB.Space.l)

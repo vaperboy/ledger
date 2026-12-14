@@ -124,6 +124,13 @@ struct FounderSetupScreen: View {
                 .offset(y: leaving && !motion.reduceMotion ? -24 : 0)
                 .opacity(leaving ? 0 : 1)
             MBScroll(lazy: false) { content.id(step).transition(slide) }
+                .scrollDismissesKeyboard(.interactively)
+                .mask {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: MB.Space.m)
+                        Rectangle()
+                    }
+                }
                 .animation(MBMotion.enter, value: step)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -140,7 +147,9 @@ struct FounderSetupScreen: View {
                     .allowsHitTesting(false)
                 }
         }
-        .keyboardDismissable()
+        .keyboardDismissable(showsDone: false)
+        .submitLabel(.done)
+        .onSubmit { KeyboardDismiss.hide() }
         .task(id: draft.countryCode) { await loadTrades(draft.countryCode) }
         .mbSheet(isPresented: $startFailed, title: "Could not start") {
             VStack(spacing: MB.Space.l) {

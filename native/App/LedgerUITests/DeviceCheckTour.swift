@@ -46,6 +46,16 @@ final class DeviceCheckTour: LoopTourCase {
         } else {
             XCTFail("company step controls missing")
         }
+        field.tap()
+        pause(1.2)
+        shot("step5-company-keyboard")
+        let next: XCUIElement = element("setup-next")
+        if app.buttons["keyboard-done"].exists { XCTFail("a Done button floats over Next while typing the company name") }
+        if !next.isHittable { XCTFail("Next is not tappable while the keyboard is up: \(next.frame)") }
+        field.typeText("\n")
+        pause(0.8)
+        if app.keyboards.count > 0 { XCTFail("the return key did not close the keyboard") }
+        shot("step5-company-keyboard-closed")
         _ = press("setup-next")
         pause(1.6)
         shot("step6-sign")

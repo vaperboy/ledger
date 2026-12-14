@@ -249,7 +249,7 @@ final class FeatureToursTests: FeatureTourCase {
         return entities.first ?? ""
     }
 
-    private func openSellSection() -> Bool {
+    func openSellSection() -> Bool {
         guard openEntityTab(groupEntity(), "Owners") else { return false }
         return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.label == "Take it off the market" }, wait: 4, search: true) != nil
     }

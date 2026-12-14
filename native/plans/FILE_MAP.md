@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 54 (tabs 5, phone apps 13, systems 35, screens 1).
 - Features with no files: 0.
-- Files read: app 639, engine 822, tours 73, migrations 115, server functions 8, SQL tests 51.
+- Files read: app 639, engine 822, tours 74, migrations 115, server functions 8, SQL tests 51.
 - Shared infrastructure files (design system, core, test kits; not a feature): 269.
 - Orphans (match no feature and no shared group): 2.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
 | Build | tab | 8 | 0 | 0 | 1 |
-| Group | tab | 12 | 0 | 0 | 0 |
+| Group | tab | 12 | 0 | 0 | 1 |
 | Home | tab | 45 | 0 | 1 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 39 | 0 | 4 | 5 |
@@ -34,7 +34,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 8 | 0 | 2 | 0 |
 | Admin | phone app | 13 | 0 | 4 | 0 |
 | Found a business, trades (72) | system | 14 | 251 | 4 | 6 |
-| Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 11 |
+| Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 12 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 2 | 4 | 0 | 0 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 18 | 0 | 0 |
@@ -56,7 +56,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
-| Expand abroad | system | 1 | 2 | 2 | 0 |
+| Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 0 | 1 | 3 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 19 | 0 |
@@ -80,6 +80,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Group (tab)
 - Screens and app logic:
   - `A:Features/Companies/`: GroupAddMenu, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupStructureTab, GroupTabs, GroupView
+- Tours: FeatureToursLayout
 
 ### Home (tab)
 - Screens and app logic:
@@ -239,7 +240,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursNavHome, FeatureToursWorld, FilmTests7CC, FilmTests7CF, PopupShotsTests, TutorialTour (+1 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursNavHome, FeatureToursWorld, FilmTests7CC, FilmTests7CF, PopupShotsTests (+2 more)
 
 ### Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying (system)
 - Screens and app logic:
@@ -393,6 +394,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: Abroad, Expansion
 - Server migrations: 0010_treasury_government, 0059_world_auto
+- Tours: FeatureToursLayout
 
 ### Goals, missions, level ladder, streak (system)
 - Engine rules:
