@@ -61,7 +61,7 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
             _ = e.quickSetup(companyID: tid); _ = e.openCompany(companyID: tid)
             var sawDraft = false
             for _ in 0..<90 {
-                _ = e.nextDay()
+                e.playDaysAttended(1)
                 if records(tid).contains(where: { $0.closed == "draft" }) { sawDraft = true }
             }
             let list = records(tid)
