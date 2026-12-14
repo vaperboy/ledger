@@ -33,6 +33,7 @@ RULES = [
     ("motion-read", r"accessibilityReduceMotion|isReduceMotionEnabled|isLowPowerModeEnabled", ["Design/Motion/MBMotion.swift", "Design/ReduceMotionSource.swift"]),
     ("store-object", r"@EnvironmentObject\s+(private\s+)?var\s+store\b|\.environmentObject\(\s*store\s*\)", []),
     ("store-heading", r"\.(tell|show)\(\s*\"(Done|Problem)\"", []),
+    ("drag-dismiss", r"navigationTransition\(|matchedTransitionSource\(|interactiveDismissDisabled\(false|UIPanGestureRecognizer\(", ["Design/Navigation/SwipeBack.swift"]),
     ("legacy-name", r"\bTheme\.|\bTextStep\b|\.textStyle\(|\.capsLabel\(|\.popupText\(|\bHaptics\.|\bSoundCues?\b|\bOutsidePalette\b|\.outsideScreen\(|\.appScreen\(|\.ledgerBackground\(|\.centerSheet\(|\.confirmAction\(|\bPressableStyle\b|\bCountedFigure\b|\bLedgerGlyph\b|\bGlyphView\b|\bGlyph\.|\bEmptyState\(|\bLoadingState\(|\bNoteCard\(|\bAcctNotice\(|\bLockedBlock\b|\bLedgerField\(|\.glassSurface\(|\.elevation\(|\bMotion\.", []),
 ]
 GONE = [

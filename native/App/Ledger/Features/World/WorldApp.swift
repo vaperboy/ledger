@@ -15,8 +15,6 @@ enum WorldTab: String, CaseIterable, Hashable {
 struct WorldPanel: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
-    @Environment(\.mbZoomNamespace) private var zoomNS
-    @Environment(\.mbMotion) private var motion
     @ObservedObject private var world = ServerWorldStore.shared
     @State private var tab: WorldTab = .government
     @State private var room: WorldRoom?
@@ -65,11 +63,7 @@ struct WorldPanel: View {
     }
 
     @ViewBuilder private func roomScreen(_ r: WorldRoom) -> some View {
-        if let ns = zoomNS, !motion.reduceMotion {
-            roomBody(r).navigationTransition(.zoom(sourceID: r.zoomID, in: ns))
-        } else {
-            roomBody(r)
-        }
+        roomBody(r)
     }
 
     @ViewBuilder private func roomBody(_ r: WorldRoom) -> some View {
@@ -327,7 +321,6 @@ struct WorldOverview: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .modifier(WorldZoomSource(id: WorldRoom.shadow.zoomID))
         .accessibilityLabel("Off the books")
         .accessibilityHint("Crimes, and what they cost when found out")
         .accessibilityIdentifier("world-tile-shadow")

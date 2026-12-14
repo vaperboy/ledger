@@ -310,7 +310,6 @@ struct AirStayApp: View {
     @State private var afterSheet: (() -> Void)?
     @State private var pending: PendingAction?
     @State private var landing = false
-    @Namespace private var photos
 
     var body: some View {
         content
@@ -484,7 +483,6 @@ struct AirStayApp: View {
             }
         }
         .buttonStyle(MBPressStyle())
-        .matchedTransitionSource(id: c.id, in: photos)
         .accessibilityIdentifier("stay-listing-\(c.id)")
     }
 
@@ -498,7 +496,6 @@ struct AirStayApp: View {
         listingPage(id)
             .mbScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
                       subtitle: "AirStay", accent: PhoneApp.airStay.mbAccent)
-            .navigationTransition(.zoom(sourceID: id, in: photos))
     }
 
     @ViewBuilder private func listingPage(_ id: String) -> some View {
