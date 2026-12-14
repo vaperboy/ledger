@@ -67,20 +67,22 @@ final class MoneyLoopCompanySaleRound2Tests: XCTestCase {
         }
     }
 
-    func testPlayerOfferFarAboveWhatTheCompanyIsWorthDoesNotPayThatPrice() throws {
+    func testPlayerOfferFarAboveWhatTheCompanyIsWorthIsNotAddedAndPaysNothing() throws {
         for multiple in [3.0, 10.0, 1000.0, 1e6] {
             var (e, id) = try shop()
             let value = worth(e, id)
+            XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .offers), .started)
             let a = MoneyLoop.book(e)
-            guard let offer = try? listedWithOffer(&e, id, percent: 100, price: value * multiple) else { continue }
-            _ = e.acceptBuyerOffer(companyID: id, offerID: offer.id)
+            let added = e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: value * multiple)
+            XCTAssertFalse(added, "an offer of \(MoneyLoop.money(value * multiple)) for a company worth \(MoneyLoop.money(value)) was added")
+            if let offer = e.saleListing(companyID: id)?.offers.first { _ = e.acceptBuyerOffer(companyID: id, offerID: offer.id) }
             let b = MoneyLoop.book(e)
-            XCTAssertLessThanOrEqual(b.cash - a.cash, value * 2, "a company worth \(MoneyLoop.money(value)) sold to a player offer of \(MoneyLoop.money(value * multiple)) and cash rose by \(MoneyLoop.money(b.cash - a.cash))")
+            XCTAssertLessThanOrEqual(b.cash - a.cash, value * 2, "cash rose by \(MoneyLoop.money(b.cash - a.cash))")
         }
     }
 
     func testCounteringABuyerAtAnyPriceNeverPaysMoreThanTheBuyersLimit() throws {
-        for ask in [-1, 0, 1e15, 1e9] as [Double] {
+        for ask in [-1, 0, .nan, .infinity, -.infinity, 1e15, 1e19, 1e9] as [Double] {
             var (e, id) = try shop()
             let value = worth(e, id)
             let offer = try listedWithOffer(&e, id, percent: 100, price: value * 0.9)
@@ -237,5 +239,27 @@ final class MoneyLoopCompanySaleRound2Tests: XCTestCase {
         XCTAssertFalse(e.windUpCompany(companyID: id))
         _ = e.reopenCompany(companyID: id)
         worthNeverRises("winding up again and reopening", from: b, to: MoneyLoop.book(e))
+    }
+
+    func testServerSaleCompletedAtAPriceThatIsNotAPriceMovesNoMoney() throws {
+        for price in [-1, .nan, .infinity, -.infinity] as [Double] {
+            var (e, id) = try shop()
+            let a = MoneyLoop.book(e)
+            e.update { s, d, c in
+                XCTAssertFalse(CompanySale.completeServerSale(&s, companyID: id, price: price, buyer: "Zed", data: d, context: c))
+                XCTAssertFalse(CompanySale.completeServerStakeSale(&s, companyID: id, price: price, buyer: "Zed", data: d, context: c))
+            }
+            let b = MoneyLoop.book(e)
+            XCTAssertEqual(b.cash, a.cash, accuracy: 0.01, "server sale at \(price) moved cash")
+            XCTAssertTrue(e.state.company(id)?.status.isLive == true, "server sale at \(price) sold the company")
+        }
+    }
+
+    func testPlayerOfferIsRefusedAboveTwiceTheEnginesOwnValueButTheValueItselfIsTaken() throws {
+        var (e, id) = try shop()
+        XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .offers), .started)
+        let value = worth(e, id)
+        XCTAssertFalse(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Hi", profileCode: "PH"), price: value * 2.5))
+        XCTAssertTrue(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Fair", profileCode: "PF"), price: value))
     }
 }

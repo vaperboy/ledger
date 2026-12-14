@@ -10,7 +10,6 @@ import PlayerMarket
 
 final class MoneyLoopSweepRound2Tests: XCTestCase {
     private let strangeAmounts: [Double] = [-1, 0, .nan, .infinity, -.infinity, 1e15]
-    private let finiteStrangeAmounts: [Double] = [-1, 0, 1e15]
     private let computer = OwnerRef.player("cp-NO-1")
 
     private func shop(seed: Int = 21) throws -> (GameEngine, Int) {
@@ -52,8 +51,8 @@ final class MoneyLoopSweepRound2Tests: XCTestCase {
 
     func testVentureSharesBoughtAtAnyShareCountOrPriceNeverPayTheBuyer() throws {
         let base = try ventureGame(holders: [(computer, 100_000)])
-        for shares in [-1_000, 0, 1, 1_000, 100_000, 10_000_000] {
-            for price in [-1, 0, 1e9, 0.5, 1.0, 1.05, 2.0] {
+        for shares in [-1_000, 0, 1, 1_000, 100_000, 10_000_000, Int.max, Int.min] {
+            for price in strangeAmounts + [1e9, 1e19, 0.5, 1.0, 1.05, 2.0] {
                 var e = base
                 let a = MoneyLoop.book(e)
                 _ = e.buyVentureShares(ventureID: 1, shares: shares, pricePerShare: price)
@@ -85,7 +84,7 @@ final class MoneyLoopSweepRound2Tests: XCTestCase {
             world.ventures[k].capTable = VentureCapTable(holdings: [VentureHolding(owner: s.playerOwner, shares: 100_000)])
             s.ventureWorld = world
         }
-        for amount in finiteStrangeAmounts + [50_000, 100_000, 1_000_000] {
+        for amount in strangeAmounts + [1e19, 50_000, 100_000, 1_000_000] {
             var e = e0
             let a = MoneyLoop.book(e)
             _ = e.proposeVentureDividend(ventureID: 1, amount: amount)
@@ -228,5 +227,14 @@ final class MoneyLoopSweepRound2Tests: XCTestCase {
             XCTAssertLessThanOrEqual(got, MoneyLoop.tolerance, "machine listed at \(MoneyLoop.money(offer.unitPrice)): bought for cash, resold at double the reference \(MoneyLoop.money(band.referencePrice)); cash is \(MoneyLoop.money(got)) above a game that did nothing")
         }
         XCTAssertGreaterThan(ran, 0, "no machine could be bought, probe did not run")
+    }
+
+    func testGiveGiftAndEndowmentTwiceOrWithNothingNeverPayTheOwner() throws {
+        for amount in [-1, 0, Double.nan, .infinity] as [Double] {
+            var e = try MoneyLoop.rich()
+            let a = MoneyLoop.book(e)
+            XCTAssertEqual(e.startFoundation(amount: amount), .unknown)
+            XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+        }
     }
 }

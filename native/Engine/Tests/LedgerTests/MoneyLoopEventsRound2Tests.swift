@@ -119,7 +119,7 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
             for claim in 1...2 {
                 let stockBefore = try XCTUnwrap(e.state.company(id)).inventory
                 let cashBefore = e.state.cash
-                e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, fromInventory: true, data: d) }
+                e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, data: d) }
                 let stockLost = stockBefore - (try XCTUnwrap(e.state.company(id)).inventory)
                 let paid = e.state.cash - cashBefore
                 XCTAssertLessThanOrEqual(paid, stockLost + MoneyLoop.tolerance, "claim \(claim) of \(amount): \(MoneyLoop.money(stockLost)) of stock lost, insurer paid \(MoneyLoop.money(paid))")
@@ -131,11 +131,11 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
     }
 
     func testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing() throws {
-        for amount in [1_000_000.0, 1e9] {
+        for amount in [1_000_000.0, 1e9, .infinity, .nan] {
             var (e, id) = try shopWithStock(inventory: 0)
             XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: StockInsurance.product), .done)
             let a = MoneyLoop.book(e)
-            e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, fromInventory: false, data: d) }
+            e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, data: d) }
             MoneyLoop.noGain("a claim of \(MoneyLoop.money(amount)) with no stock held", from: a, to: MoneyLoop.book(e))
         }
     }
@@ -202,5 +202,23 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
         let a = MoneyLoop.book(e)
         for _ in 0..<5 { for policy in Shareholders.policies + ["nonsense", ""] { _ = e.setDividendPolicy(companyID: id, policy: policy) } }
         MoneyLoop.noGain("dividend policy changed repeatedly", from: a, to: MoneyLoop.book(e))
+    }
+
+    func testMoneyMovesOfNotANumberOrInfiniteAmountsChangeNothing() throws {
+        let (base, id) = try partnerCompany()
+        for amount in [Double.nan, .infinity, -.infinity] {
+            var e = base
+            let a = MoneyLoop.book(e)
+            e.update { s, _, _ in
+                Payments.playerPays(&s, amount, label: "Probe")
+                Payments.playerReceives(&s, amount, label: "Probe")
+                Payments.companyReceives(&s, companyID: id, amount: amount, category: nil, label: "Probe")
+                _ = Payments.companyPays(&s, companyID: id, amount: amount, category: nil, label: "Probe")
+                _ = Payments.payDividend(&s, companyID: id, amount: amount)
+            }
+            let b = MoneyLoop.book(e)
+            XCTAssertEqual(b.cash, a.cash, accuracy: 0.01, "amount \(amount) moved cash")
+            XCTAssertEqual(b.worth, a.worth, accuracy: 1, "amount \(amount) moved net worth")
+        }
     }
 }

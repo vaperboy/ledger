@@ -216,6 +216,7 @@ Owner: "apps register clicks after getting out", "buttons still black", "messy".
 - 14 Dec Venture shares exploit (buy at half book, sell at double, strip cash, sell shell): fixed in engine, not yet in a build. Fair value is book value per share; computer holders sell at 1 to 5 percent above it, computer investors pay 1 to 5 percent below it, none buy a venture worth nothing. Test: VentureTradeExploitTests (failed before, passes now). CI compile not run.
 
 ## 14 Dec (work branch claude/gracious-bohr-jvu823, nothing of this is in a build yet)
+- Exploit finder round two: 56 probes, 5 holes and 2 crashes closed: player sale offers capped at 2x the engine value, NaN dividends and endowments refused, stock claims only from stock held, partner buy-out at least fair value, counter-price and venture-cents traps removed.
 - DECIDED: no rewrites and no Apple stock controls. Fix bugs and exploits, organise better. No new features or art until the game works.
 - DECIDED: three branches only. `main` = the game on TestFlight (moved to 16b64e7b3), one work branch, `backup` (c0f0a5cb6, holds all 186 old branch tips). Old branch names are still listed on GitHub (this session cannot delete them); never build on them.
 - DECIDED: Marketplace is real players. The owner chooses player or computer for every other place: list of 43 places sent 14 Dec, waiting for the answer. Until then the computer rows on Rankings (b60150574) stay out of builds.
