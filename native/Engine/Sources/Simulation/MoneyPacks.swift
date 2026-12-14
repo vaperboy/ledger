@@ -52,7 +52,6 @@ public enum MoneyPacks {
         let cash: Double = gameMoney(pack)
         guard cash > 0 else { return nil }
         seen.append(.string(claimID))
-        if seen.count > rememberLimit { seen.removeFirst(seen.count - rememberLimit) }
         s.rest["mpk"] = .array(seen)
         Ledger.move(&s, cash, why: pack.isFree ? freeLabel : label)
         return cash

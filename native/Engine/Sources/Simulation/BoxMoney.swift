@@ -5,7 +5,6 @@ import Finance
 
 public enum BoxMoney {
     public static let label = "Prize from a box"
-    static let rememberLimit = 200
 
     @discardableResult
     public static func claim(_ s: inout GameState, amount: Int, claimID: String, currency cur: Currency) -> Double? {
@@ -15,7 +14,6 @@ public enum BoxMoney {
         let cash: Double = jsRound(cur.scaledPrice(Double(amount)))
         guard cash > 0 else { return nil }
         seen.append(.string(claimID))
-        if seen.count > rememberLimit { seen.removeFirst(seen.count - rememberLimit) }
         s.rest["boxm"] = .array(seen)
         Ledger.move(&s, cash, why: label)
         return cash
@@ -33,7 +31,6 @@ public extension GameEngine {
 }
 
 public enum AuctionCash {
-    static let rememberLimit = 200
 
     public static func maxProceeds(currency cur: Currency) -> Int {
         AuctionRules.maxAsk(value: AuctionMarket.suggestedStart(.legendary, priceLevel: 1 / max(cur.rate, 0.000_001)))
@@ -48,7 +45,6 @@ public enum AuctionCash {
         let cash: Double = jsRound(Double(local) * cur.rate)
         guard cash != 0 else { return nil }
         seen.append(.string(claimID))
-        if seen.count > rememberLimit { seen.removeFirst(seen.count - rememberLimit) }
         s.rest["aucm"] = .array(seen)
         Ledger.move(&s, cash, why: label)
         return cash

@@ -88,4 +88,18 @@ final class MoneyLoopClaimsTests: XCTestCase {
         let again = e.claimDayDrops()
         XCTAssertTrue(again.boxes.isEmpty && again.gold == 0, "second claim gave \(again.boxes.count) boxes and \(again.gold) gold")
     }
+
+    func testBoxMoneyClaimAfterTheMemoryOverflowsDoesNotPayAnOldClaimAgain() throws {
+        var e = try MoneyLoop.rich()
+        XCTAssertNotNil(e.claimBoxMoney(1000, claimID: "old"))
+        for i in 0..<(MoneyPacks.rememberLimit + 5) { _ = e.claimBoxMoney(1000, claimID: "fill-\(i)") }
+        XCTAssertNil(e.claimBoxMoney(1000, claimID: "old"))
+    }
+
+    func testAuctionCashSettlementAfterTheMemoryOverflowsDoesNotPayAnOldClaimAgain() throws {
+        var e = try MoneyLoop.rich()
+        XCTAssertNotNil(e.settleAuctionCash(500, claimID: "old", label: "Sold at auction"))
+        for i in 0..<(MoneyPacks.rememberLimit + 5) { _ = e.settleAuctionCash(500, claimID: "fill-\(i)", label: "Sold at auction") }
+        XCTAssertNil(e.settleAuctionCash(500, claimID: "old", label: "Sold at auction"))
+    }
 }
