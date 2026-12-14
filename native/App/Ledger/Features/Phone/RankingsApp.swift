@@ -359,8 +359,7 @@ struct RankingsBoards: View {
         let wanted: LeaderboardScope = scope
         let real: [LeaderboardSubmission] = await Self.service.submissions(scope: wanted).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
         guard wanted == scope else { return }
-        let computers: [LeaderboardSubmission] = wanted == .global ? e.computerLeaderboardRows() : wanted == .country ? e.computerLeaderboardRows(countryCode: e.state.homeCountryCode) : []
-        others = real + computers
+        others = real
         realCount = real.count
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })
         loaded = true

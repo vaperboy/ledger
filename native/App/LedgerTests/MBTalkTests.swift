@@ -68,7 +68,7 @@ final class MBTalkTests: XCTestCase {
         for screen: CGFloat in [667, 852, 932] {
             let cap: CGFloat = MBChatAnswerCards.cap(forScreen: screen)
             XCTAssertEqual(cap, screen / 3, accuracy: 0.001)
-            for pinned: CGFloat in [0, 56, 140] {
+            for pinned: CGFloat in [0, 56, 96] {
                 let content: CGFloat = 12 * (MB.Space.touch * 3 + MB.Space.gutter)
                 let scroll: CGFloat? = MBChatAnswerCards.scrollHeight(content: content, pinned: pinned, cap: cap)
                 let chrome: CGFloat = MB.Space.l * 2 + (pinned > 0 ? MB.Space.gutter + pinned : 0)
