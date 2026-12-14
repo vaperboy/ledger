@@ -18,6 +18,7 @@ struct PlayerProfileView: View {
     @State private var reporting: ReportTarget?
     @State private var reportSent = false
     @State private var showAbout = false
+    @State private var tester: TesterRewardModel?
 
     init(playerID: String, preset: PlayerProfile? = nil, knownName: String? = nil) {
         self.playerID = playerID
@@ -47,6 +48,7 @@ struct PlayerProfileView: View {
         .mbScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "", accent: PhoneApp.profile.mbAccent)
         .task(id: playerID) {
             await load()
+            await prepareReward()
         }
         .mbConfirm($pending)
         .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
@@ -199,10 +201,19 @@ struct PlayerProfileView: View {
                 .frame(maxWidth: .infinity)
                 .mbCard()
             }
+            if p.relation != .you, let tester { TesterRewardRow(model: tester, pending: $pending) }
             if let failure, profile != nil { Text(failure).mbText(.caption, color: MB.loss) }
         }
         .environment(\.mbButtonLoading, busy)
         .disabled(busy)
+    }
+
+    private func prepareReward() async {
+        tester = nil
+        guard online.isAdmin else { return }
+        await FeedbackAccess.shared.refresh(using: online.service)
+        guard FeedbackAccess.shared.canRead else { return }
+        tester = TesterRewardModel(service: online.service, playerID: playerID, playerName: profile?.displayName ?? fallback?.displayName ?? "this player")
     }
 
     private func load() async {

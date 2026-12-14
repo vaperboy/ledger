@@ -47,9 +47,6 @@ struct AdminGrantSection: View {
     @State private var boxes: [String: Int] = [:]
     @State private var reason = ""
 
-    @State private var reward: TesterRewardModel?
-    @Environment(OnlineSession.self) private var online
-
     @Environment(\.mbAccent) private var accent
 
     var body: some View {
@@ -90,11 +87,7 @@ struct AdminGrantSection: View {
                     }
                 }
             }
-            if let reward { TesterRewardRow(model: reward, pending: $pending) }
             if let player { form(player) }
-        }
-        .onChange(of: player) { _, now in
-            reward = now.map { (p: AdminPlayer) -> TesterRewardModel in TesterRewardModel(service: online.service, playerID: p.id, playerName: p.name) }
         }
     }
 
