@@ -62,6 +62,16 @@ jobs:
           grep -c "^    when '" dispatch.txt
           grep -n "player_market\|supply" dispatch.txt | cut -c1-120
           psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select pg_get_functiondef('private.money_ops()'::regprocedure)" | cat -A | cut -c1-400
+      - name: Describe live tables that no migration creates
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+        run: |
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select column_name || ' ' || data_type || ' ' || coalesce(column_default, '') from information_schema.columns where table_schema = 'private' and table_name = 'ledger_updates' order by ordinal_position"
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select 'rows ' || count(*) from private.ledger_updates"
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select left(row_to_json(u)::text, 300) from private.ledger_updates u limit 5"
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select 'used by ' || n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosrc ilike '%ledger_updates%'"
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select 'constraint ' || conname || ' ' || pg_get_constraintdef(oid) from pg_constraint where conrelid = 'private.ledger_updates'::regclass"
 
   reset:
     if: inputs.reset == 'dry' || inputs.reset == 'commit' || inputs.reset == 'restore'
