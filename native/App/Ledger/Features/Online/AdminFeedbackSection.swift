@@ -128,6 +128,7 @@ struct FeedbackDetailScreen: View {
             }
         }
         if let reward { TesterRewardRow(model: reward, pending: $pending) }
+        Color.clear.frame(height: MB.Space.touch * 2).accessibilityHidden(true)
     }
 
     @ViewBuilder private var screenshotCard: some View {
