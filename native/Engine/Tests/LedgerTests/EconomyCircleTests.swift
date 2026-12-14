@@ -183,7 +183,7 @@ final class EconomyCircleTests: XCTestCase {
 
     private func play(_ trade: String, weeks: Int, seed: Int = 7) throws -> (GameEngine, Int) {
         var (e, id) = try start(trade, seed: seed)
-        for _ in 0..<(weeks * 7) { _ = e.nextDay() }
+        e.playDaysAttended(weeks * 7)
         return (e, id)
     }
 
