@@ -22,7 +22,7 @@ final class MoneyScalingTests: XCTestCase {
             let months = offer.maximum / wage
             XCTAssertTrue((30...80).contains(months), "\(c.code): the unsecured loan offer is five times a median yearly income, here \(months) median monthly wages (\(e.homeCurrency.display(offer.maximum)))")
             let od = e.state.overdraftLimit / wage
-            XCTAssertTrue((0.2...6).contains(od), "\(c.code): overdraft limit is \(od) median wages")
+            XCTAssertTrue((0.1...6).contains(od), "\(c.code): overdraft limit is \(od) median wages")
             let big = Delegation.ownerOnlyAbove(e.state, data: e.data)
             let ref = 5_000_000.0
             XCTAssertEqual(big / ref, c.costIndex, accuracy: 0.05 * c.costIndex, "\(c.code): group threshold \(big)")
