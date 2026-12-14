@@ -8,12 +8,47 @@ final class NextDayFilmView: UIView {
     var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
 
+@MainActor
+final class NextDayFilmPlayer {
+    let player: AVQueuePlayer
+    let looper: AVPlayerLooper
+
+    init(item: AVPlayerItem) {
+        let player = AVQueuePlayer()
+        player.isMuted = true
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        self.looper = AVPlayerLooper(player: player, templateItem: item)
+        self.player = player
+    }
+}
+
+@MainActor
+enum NextDayFilmPool {
+    private static var ready: [DayCoverSeason: NextDayFilmPlayer] = [:]
+    private static var loading: Set<DayCoverSeason> = []
+
+    static func warm(_ season: DayCoverSeason) {
+        guard ready[season] == nil, !loading.contains(season), let url = NextDayFilmFiles.url(for: season) else { return }
+        loading.insert(season)
+        Task { @MainActor in
+            let asset = AVURLAsset(url: url)
+            _ = try? await asset.load(.isPlayable, .tracks, .duration)
+            ready[season] = NextDayFilmPlayer(item: AVPlayerItem(asset: asset))
+            loading.remove(season)
+        }
+    }
+
+    static func take(_ season: DayCoverSeason) -> NextDayFilmPlayer? {
+        defer { ready[season] = nil }
+        return ready[season]
+    }
+}
+
 struct NextDayFilm: UIViewRepresentable {
-    let url: URL
+    let season: DayCoverSeason
 
     final class Coordinator {
-        var player: AVQueuePlayer?
-        var looper: AVPlayerLooper?
+        var film: NextDayFilmPlayer?
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -21,26 +56,23 @@ struct NextDayFilm: UIViewRepresentable {
     func makeUIView(context: Context) -> NextDayFilmView {
         let view = NextDayFilmView()
         view.isUserInteractionEnabled = false
-        let item = AVPlayerItem(url: url)
-        let player = AVQueuePlayer()
-        player.isMuted = true
-        player.preventsDisplaySleepDuringVideoPlayback = false
-        context.coordinator.looper = AVPlayerLooper(player: player, templateItem: item)
-        context.coordinator.player = player
-        view.playerLayer.player = player
         view.playerLayer.videoGravity = .resizeAspectFill
-        player.play()
+        if let film = NextDayFilmPool.take(season) {
+            context.coordinator.film = film
+            view.playerLayer.player = film.player
+            film.player.play()
+        }
+        NextDayFilmPool.warm(season)
         return view
     }
 
     func updateUIView(_ uiView: NextDayFilmView, context: Context) {}
 
     static func dismantleUIView(_ uiView: NextDayFilmView, coordinator: Coordinator) {
-        coordinator.player?.pause()
-        coordinator.looper?.disableLooping()
+        coordinator.film?.player.pause()
+        coordinator.film?.looper.disableLooping()
         uiView.playerLayer.player = nil
-        coordinator.player = nil
-        coordinator.looper = nil
+        coordinator.film = nil
     }
 }
 

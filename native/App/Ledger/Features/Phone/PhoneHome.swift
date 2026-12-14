@@ -12,10 +12,6 @@ struct PhoneHome: View {
     @State private var unlocking: Set<PhoneApp> = []
     @State private var rim: Set<PhoneApp> = PhoneLayout.rimApps()
     @State private var shake: [PhoneApp: Int] = [:]
-    @State private var bottomEdge: CGFloat = 0
-    @Environment(\.mbTabBarTop) private var barTop
-
-    private var barOverlap: CGFloat { barTop.map { (top: CGFloat) -> CGFloat in max(0, bottomEdge - top) } ?? 0 }
 
     var body: some View {
         NavigationStack(path: Binding(get: { store.phonePath }, set: { store.setPhonePath($0) })) {
@@ -95,8 +91,7 @@ struct PhoneHome: View {
             ScrollView { screen(.packed) }.scrollIndicators(.hidden)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .safeAreaPadding(.bottom, barOverlap)
-        .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).maxY } action: { (y: CGFloat) in bottomEdge = y }
+        .mbClearsTabBar()
         .background(MBGround())
         .id(store.rootToken(.phone))
         .onAppear {

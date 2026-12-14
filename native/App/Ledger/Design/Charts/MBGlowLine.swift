@@ -2,15 +2,13 @@ import SwiftUI
 
 struct MBGlowLine: View {
     let points: [Double]
-    var emptyText: String
     var label: String
     var spoken: String
+    var height: CGFloat = 128
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var type
     @State private var drawn: CGFloat = 0
 
-    static let height: CGFloat = 128
     private static let marker: CGFloat = 7
 
     private var hasLine: Bool { points.count >= 2 }
@@ -22,7 +20,7 @@ struct MBGlowLine: View {
             }
             .opacity(reduceMotion ? max(drawn, 0.0001) : 1)
             .frame(maxWidth: .infinity)
-            .frame(height: Self.height)
+            .frame(height: height)
             .onChange(of: points, initial: true) { _, _ in grow() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
@@ -67,17 +65,7 @@ struct MBGlowLine: View {
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
         var ctx = context
         let rect = plot(size)
-        guard hasLine else {
-            var flat = Path()
-            flat.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            flat.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-            ctx.stroke(flat, with: .color(MB.inkFaint), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4]))
-            let role: MBTextRole = .caption
-            let face: Font = MBFont.font(role, type)
-            let text = context.resolve(Text(emptyText).font(face).foregroundStyle(MB.inkSoft))
-            ctx.draw(text, at: CGPoint(x: rect.midX, y: rect.midY - 16), anchor: .center)
-            return
-        }
+        guard hasLine else { return }
         let pts = positions(rect)
         let line = MBGlowChart.monotonePath(pts)
         let last = pts[pts.count - 1]
