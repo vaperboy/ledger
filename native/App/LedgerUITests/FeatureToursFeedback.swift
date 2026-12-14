@@ -91,7 +91,9 @@ extension FeatureToursTests {
             guard bringIn({ $0.label.contains("Ines Duarte") }, wait: 3, search: true) != nil else { return .fail("player missing") }
             guard bringIn({ $0.label.contains("1.0 (52)") || $0.value.contains("1.0 (52)") }, wait: 3, search: true) != nil else { return .fail("build missing") }
             attachSettledScreen("feedback detail player and build")
-            guard let button = bringIn({ $0.id == "tester-reward-button" }, wait: 3, search: true) else { return .fail("no Reward button") }
+            guard bringIn({ $0.id == "tester-reward-button" }, wait: 3, search: true) != nil else { return .fail("no Reward button") }
+            for _ in 0..<3 { dragPage(-320) }
+            guard let button = find(wait: 2, { $0.id == "tester-reward-button" }) else { return .fail("no Reward button after scrolling to the end") }
             let bar: CGFloat = hits().filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? win().maxY
             attachSettledScreen("feedback detail reward button")
             guard button.frame.maxY <= bar else { return .fail("the Reward button sits under the tab bar (ends \(Int(button.frame.maxY)), bar \(Int(bar)))") }
