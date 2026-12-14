@@ -102,6 +102,7 @@ final class GameStore {
     let dayTurn = MBDayTurn()
     let dayResult = DayResultPlayer()
     @ObservationIgnored var ambient: MBAmbient?
+    @ObservationIgnored private var bookkeepingQueued = false
     @ObservationIgnored var motion: MBMotionContext?
     @ObservationIgnored var turnPayload: DayTurnPayload?
     @ObservationIgnored var gameGeneration: Int = 0
@@ -622,11 +623,22 @@ final class GameStore {
         engine = e
         drainJournal(.action, netWorthBefore: before)
         postUnlocks()
-        save()
-        SeasonModel.shared.observe(e.state)
-        StoreSession.shared.receiveLevel(e.playerLevel.level)
         postCelebrations(taken)
         refreshCashStage(posting: true)
+        deferBookkeeping()
+    }
+
+    private func deferBookkeeping() {
+        guard !bookkeepingQueued else { return }
+        bookkeepingQueued = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.bookkeepingQueued = false
+            guard let e = self.engine else { return }
+            self.save()
+            SeasonModel.shared.observe(e.state)
+            StoreSession.shared.receiveLevel(e.playerLevel.level)
+        }
     }
 
     @discardableResult
