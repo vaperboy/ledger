@@ -22,11 +22,9 @@ final class HitchRecorder: NSObject {
         guard now - markedAt > 1.2 else { return }
         markedAt = now
         marks += 1
-        if link != nil {
-            let span = max(0.001, CACurrentMediaTime() - started)
-            let text = String(format: "mark=%d frames=%d seconds=%.2f hitchMsPerS=%.1f worstMs=%.1f over25=%d", marks, frames, span, hitchSeconds / span * 1000, worst * 1000, over25)
-            show(text)
-        }
+        let span = max(0.001, now - started)
+        let text = String(format: "mark=%d frames=%d seconds=%.2f hitchMsPerS=%.1f worstMs=%.1f over25=%d", marks, frames, span, hitchSeconds / span * 1000, worst * 1000, over25)
+        show(text)
         stop()
         frames = 0
         hitchSeconds = 0
@@ -58,7 +56,8 @@ final class HitchRecorder: NSObject {
     }
 
     private func show(_ text: String) {
-        guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows }.flatMap { $0 }
+        guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first else { return }
         readout?.removeFromSuperview()
         let label = UILabel(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
         label.isAccessibilityElement = true
