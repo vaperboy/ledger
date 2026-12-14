@@ -60,6 +60,20 @@ final class OnlineSettlementsTests: XCTestCase {
         XCTAssertGreaterThan(e.state.cash, me0)
     }
 
+    func testAnAcknowledgedSettlementIsForgottenAndAnUnacknowledgedOneIsNeverFlushedByNewerOnes() throws {
+        var e = try game().engine
+        let first: [OnlineSettlement] = [OnlineSettlement(id: "old", amount: 5, currency: "GBP", kind: "conviction_refund")]
+        e.bookOnlineSettlements(first)
+        let newer: [OnlineSettlement] = (0..<1500).map { OnlineSettlement(id: "n\($0)", amount: 1, currency: "GBP", kind: "conviction_refund") }
+        e.bookOnlineSettlements(newer)
+        let cash: Double = e.state.cash
+        e.bookOnlineSettlements(first)
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.001)
+        e.releaseAcknowledgedSettlements(["old"])
+        XCTAssertFalse(OnlineSettlements.isBooked(e.state, id: "old"))
+        XCTAssertTrue(OnlineSettlements.isBooked(e.state, id: "n0"))
+    }
+
     func testTheEngineEntryPointReturnsEveryIdAndKeepsTheMemoryBounded() throws {
         var e = try game().engine
         let items: [OnlineSettlement] = (0..<700).map { OnlineSettlement(id: "id\($0)", amount: 1, currency: "GBP", kind: "conviction_refund") }

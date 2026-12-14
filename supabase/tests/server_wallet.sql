@@ -213,14 +213,14 @@ begin
   r := public.claim_login_day();
   if (r ->> 'count')::int <> 2 then raise exception 'streak did not grow: %', r - 'state'; end if;
 
-  insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (c, 1000000, 0, 1000);
+  update public.profiles set created_at = now() - interval '400 days' where id = c;
   r := public.claim_level_gold(80);
-  if (r ->> 'paidTo')::int <> 30 then raise exception 'level gold went past 30 levels a day: %', r - 'state'; end if;
-  g := (select sum(gold) from private.store_level_rewards where level <= 30);
+  if (r ->> 'paidTo')::int <> private.server_level(c) or private.server_level(c) < 10 then raise exception 'level gold went past the server level: %', r - 'state'; end if;
+  g := (select sum(gold) from private.store_level_rewards where level <= private.server_level(c));
   if (r ->> 'gold')::int <> g then raise exception 'level gold % expected %', r ->> 'gold', g; end if;
   r := public.claim_level_gold(80);
   if (r ->> 'gold')::int <> 0 then raise exception 'level gold paid twice'; end if;
-  if (select count(*) from public.level_card_grants where user_id = c) <> (select count(*) from private.store_level_cards where level <= 30) then
+  if (select count(*) from public.level_card_grants where user_id = c) <> (select count(*) from private.store_level_cards where level <= private.server_level(c)) then
     raise exception 'level cards not granted';
   end if;
 end $$;
@@ -286,6 +286,9 @@ begin
     'cosmetics', jsonb_build_array('no.such.cosmetic'), 'passClaims', jsonb_build_array('f1', 'p30', 'x9'), 'levelGoldPaid', 60);
   perform pg_temp.as_user(c);
   before := pg_temp.gold(c);
+  r := public.import_local_store('device-0001', store);
+  if (r ->> 'imported')::boolean or r ->> 'reason' <> 'closed' or pg_temp.gold(c) <> before then raise exception 'closed import ran: %', r - 'state'; end if;
+  update private.store_flags set enabled = true where key = 'import_open';
   r := public.import_local_store('device-0001', store);
   if not (r ->> 'imported')::boolean or (r ->> 'gold')::int <> 2000 or (r ->> 'items')::int <> 1 then raise exception 'import caps wrong: %', r - 'state'; end if;
   if pg_temp.gold(c) <> before + 2000 or (select count from public.gold_box_stock where user_id = c and kind = 'grand') <> 20 then raise exception 'import credit wrong'; end if;

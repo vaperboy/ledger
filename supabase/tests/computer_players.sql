@@ -1,3 +1,4 @@
+\ir fixtures/market.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -83,7 +84,7 @@ begin
   cash0 := (select cash from private.computer_players where user_id = cp2);
   stock0 := private.cp_stock(cp2, 'bread');
   perform pg_temp.as_user(bid);
-  r := public.player_market_buy(l.id, gen_random_uuid(), sold_qty);
+  r := pg_temp.pmb(l.id, gen_random_uuid(), sold_qty);
   gain := (r ->> 'total')::numeric - (r ->> 'fee')::numeric;
   perform set_config('request.jwt.claim.sub', '', true);
   perform private.cp_run(cp2);
@@ -97,7 +98,7 @@ begin
   select * into eq from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'equipmentOrVehicle' order by id limit 1;
   asset := eq.asset_keys[1];
   perform pg_temp.as_user(bid);
-  perform public.player_market_buy(eq.id, gen_random_uuid());
+  perform pg_temp.pmb(eq.id, gen_random_uuid());
   perform set_config('request.jwt.claim.sub', '', true);
   perform private.cp_run(cp1);
   if exists (select 1 from private.computer_player_assets where user_id = cp1 and kind || ':' || item_id = asset) or exists (select 1 from public.player_holdings where owner_id = cp1 and kind || ':' || item_id = asset) then
@@ -135,7 +136,7 @@ begin
   select * into l from public.player_market_listings where seller_id = cp2 and status = 'live' and kind = 'buildingForRent' order by id limit 1;
   key := l.asset_keys[1];
   perform pg_temp.as_user(tid);
-  lease := public.player_market_start_lease(l.id, gen_random_uuid());
+  lease := pg_temp.psl(l.id, gen_random_uuid());
   lease_id := (lease ->> 'id')::uuid;
   perform set_config('request.jwt.claim.sub', '', true);
   perform private.cp_run(cp2);
@@ -143,6 +144,7 @@ begin
   if exists (select 1 from public.settlements where recipient_id = cp2 and claimed_at is null) then raise exception 'rent settlements unclaimed'; end if;
 
   update public.player_market_leases set started_at = now() - interval '3 months 2 days' where id = lease_id;
+  perform pg_temp.set_wallet(tid, 0);
   update public.profiles set last_seen_at = now() - interval '30 days' where id = tid;
   perform private.cp_run(cp2);
   if (select missed_payments from public.player_market_leases where id = lease_id) < 1 then raise exception 'the landlord must record missed rent of an idle tenant'; end if;

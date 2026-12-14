@@ -46,6 +46,7 @@ targets:
       properties:
         aps-environment: development
         com.apple.developer.applesignin: [Default]
+        com.apple.developer.devicecheck.appattest-environment: "$(LEDGER_APPATTEST_ENVIRONMENT)"
     info:
       path: InfoPlists/Ledger.plist
       properties:
@@ -61,7 +62,7 @@ targets:
         GADApplicationIdentifier: "$(LEDGER_ADMOB_APP_ID)"
         LedgerRewardedUnitID: "$(LEDGER_ADMOB_REWARDED_UNIT)"
         LedgerInterstitialUnitID: "$(LEDGER_ADMOB_INTERSTITIAL_UNIT)"
-        NSUserTrackingUsageDescription: Lets us show ads that fit you; you can say no and still play.
+        NSUserTrackingUsageDescription: Lets ads fit your interests. If you say no, you still see ads and play the same game.
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
           - SKAdNetworkIdentifier: 4fzdc2evr5.skadnetwork
@@ -127,11 +128,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+        LEDGER_APPATTEST_ENVIRONMENT: production
         LEDGER_ADMOB_APP_ID: ca-app-pub-9506760445031758~4662004897
         LEDGER_ADMOB_REWARDED_UNIT: ca-app-pub-9506760445031758/9022681069
         LEDGER_ADMOB_INTERSTITIAL_UNIT: ca-app-pub-9506760445031758/7516534412
       configs:
         Debug:
+          LEDGER_APPATTEST_ENVIRONMENT: development
           LEDGER_ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511
           LEDGER_ADMOB_REWARDED_UNIT: ca-app-pub-3940256099942544/1712485313
           LEDGER_ADMOB_INTERSTITIAL_UNIT: ca-app-pub-3940256099942544/4411468910

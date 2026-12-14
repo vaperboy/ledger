@@ -28,6 +28,9 @@ grant select on desk_cast to authenticated;
 insert into desk_cast select 's', pg_temp.mk_player('Sela Seller');
 insert into desk_cast select 'b', pg_temp.mk_player('Bram Buyer');
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from desk_cast where k = $1 $$;
+\ir fixtures/market.sql
+\ir fixtures/fund.sql
+select pg_temp.fund_all();
 
 do $$
 declare s uuid := pg_temp.id('s'); b uuid := pg_temp.id('b'); r jsonb; vid uuid;

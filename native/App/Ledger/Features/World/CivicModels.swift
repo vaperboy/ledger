@@ -342,8 +342,7 @@ enum CivicActions {
             }
         }
         guard let electionID else { return false }
-        let spec = WriteSpec(op: "cast_ballot", args: ["election": .string(electionID), "candidate": .string(id)], label: "Your vote", scope: "ballot:\(electionID)",
-                             needsLiveLink: false)
+        let spec = WriteSpec(op: "cast_ballot", args: ["election": .string(electionID), "candidate": .string(id)], label: "Your vote", scope: "ballot:\(electionID)")
         return await server(store) { (_: SupabaseOnlineService) -> Void in
             if case .rolledBack(let voice) = await OnlineActions.shared.perform(spec) { throw OnlineError.rejected(voice.text) }
         }

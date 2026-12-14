@@ -1,3 +1,4 @@
+\ir fixtures/market.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -34,12 +35,8 @@ on conflict (country_code, subject) do update set price = excluded.price;
 do $$
 declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); l jsonb; lid uuid;
 begin
-  if (select value from public.player_market_rules where key = 'holdings.enforce') <> 0 then raise exception 'the holdings rule must start switched off'; end if;
+  if (select value from public.player_market_rules where key = 'holdings.enforce') <> 1 then raise exception 'the holdings rule must start switched on'; end if;
   perform pg_temp.as_user(sid);
-  l := public.player_market_create('goods', 'NO', 'bread', '[]', 5, 3, null, null, 3);
-  perform public.player_market_withdraw((l ->> 'id')::uuid);
-
-  update public.player_market_rules set value = 1 where key = 'holdings.enforce';
   perform pg_temp.expect_error($q$select public.player_market_create('goods', 'NO', 'flour', '[]', 1, 10, null, null, 10)$q$, 'not_held');
 
   perform public.sync_player_account('{"currency":"NOK","cash":1000,"netWorth":1000,"gameWeek":1}'::jsonb,
@@ -51,7 +48,7 @@ begin
   perform pg_temp.expect_error($q$select public.player_market_create('goods', 'NO', 'flour', '[]', 1, 10, null, null, 10)$q$, 'not_held');
 
   perform pg_temp.as_user(bid);
-  perform public.player_market_buy(lid, gen_random_uuid(), 40);
+  perform pg_temp.pmb(lid, gen_random_uuid(), 40);
   perform pg_temp.as_user(sid);
   perform pg_temp.expect_error($q$select public.player_market_create('goods', 'NO', 'flour', '[]', 1, 10, null, null, 10)$q$, 'not_held');
   perform public.player_market_withdraw(lid);
@@ -62,7 +59,7 @@ begin
   perform pg_temp.expect_error($q$select public.player_market_create('equipmentOrVehicle', 'NO', 'eq.oven', '[{"kind":"vehicle","id":5}]', 1, 1200, null, null, null)$q$, 'not_held');
   l := public.player_market_create('equipmentOrVehicle', 'NO', 'eq.oven', '[{"kind":"equipment","id":5}]', 1, 1200, null, null, null);
   perform pg_temp.as_user(bid);
-  perform public.player_market_buy((l ->> 'id')::uuid, gen_random_uuid());
+  perform pg_temp.pmb((l ->> 'id')::uuid, gen_random_uuid());
   perform pg_temp.as_user(sid);
   perform pg_temp.expect_error($q$select public.player_market_create('equipmentOrVehicle', 'NO', 'eq.oven', '[{"kind":"equipment","id":5}]', 1, 1200, null, null, null)$q$, 'not_held');
   perform public.sync_player_account('{"currency":"NOK","cash":1000,"netWorth":1000,"gameWeek":2}'::jsonb, '[{"kind":"building","id":9,"value":900000}]'::jsonb);
@@ -74,5 +71,5 @@ begin
   perform pg_temp.expect_error($q$select public.player_market_create('wholeBusiness', 'NO', null, '[]', 1, 50000, null, '{"buildings":[],"equipment":[],"staffContracts":[{"kind":"employmentContract","id":77}]}'::jsonb, 50000)$q$, 'not_held');
 
   update public.player_market_rules set value = 0 where key = 'holdings.enforce';
-  perform public.player_market_create('plot', 'NO', null, '[{"kind":"plot","id":3}]', 1, 5000, null, null, 5000);
+  perform public.player_market_create('goods', 'NO', 'bread', '[]', 5, 3, null, null, 3);
 end $$;

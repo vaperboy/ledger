@@ -1,3 +1,4 @@
+\ir fixtures/saves.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -50,7 +51,7 @@ begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated'), (v, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed) values (u, 'Saver One', true), (v, 'Saver Two', true);
   perform pg_temp.as_user(u);
-  r := public.save_game(0, 'kept', null);
+  r := public.save_game(0, pg_temp.pack(1, 'kept'), null);
   set local role authenticated;
   begin
     insert into public.save_blobs (user_id, slot, payload) values (u, 1, 'direct');
@@ -74,8 +75,8 @@ begin
   reset role;
   if n <> 0 then raise exception 'other player save readable'; end if;
   perform pg_temp.as_user(u);
-  r := public.save_game(0, 'next', 1);
-  if (select payload from public.save_blobs where user_id = u and slot = 0) <> 'next' then raise exception 'save_game no longer writes'; end if;
+  r := public.save_game(0, pg_temp.pack(2, 'next'), 1);
+  if (select payload from public.save_blobs where user_id = u and slot = 0) <> pg_temp.pack(2, 'next') then raise exception 'save_game no longer writes'; end if;
 end $$;
 
 do $$

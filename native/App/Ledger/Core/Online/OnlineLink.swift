@@ -19,7 +19,6 @@ final class OnlineLink {
     private(set) var constrained = false
     private(set) var lastOK: Date?
     private(set) var skew = ClockSkew()
-    private(set) var queueCount = 0
     private(set) var notice: LinkNotice?
     private(set) var lowPower = MBMotionContext.shared.lowPower
     var probeAllowed = false
@@ -29,7 +28,6 @@ final class OnlineLink {
     @ObservationIgnored private var events: MBEventCenter?
     @ObservationIgnored private var foreground = true
     @ObservationIgnored private var offlineSince: Date?
-    @ObservationIgnored private var sentWhileOffline = 0
     @ObservationIgnored private var lastToast: Date?
     @ObservationIgnored private var noticeCounter = 0
     @ObservationIgnored private var clockNoted = false
@@ -78,12 +76,16 @@ final class OnlineLink {
         shared.quality = q
     }
 
-    func noteQueue(count: Int, sent: Int = 0) {
-        queueCount = count
-        if quality != .online { sentWhileOffline += sent }
+    private var pinnedOffline = false
+
+    static func pinOffline() {
+        guard TestHooks.shared.urlsAllowed else { return }
+        shared.pinnedOffline = true
+        shared.quality = .offline
     }
 
     func observe(_ o: LinkObservation) {
+        if pinnedOffline { quality = .offline; return }
         switch o {
         case .foreground: foreground = true
         case .background: foreground = false
@@ -111,7 +113,6 @@ final class OnlineLink {
         settleTask?.cancel()
         if state == .offline, offlineSince == nil {
             offlineSince = Date()
-            sentWhileOffline = 0
         }
         guard state != .reconnecting else { return }
         settleTask = Task { [weak self] in
@@ -131,12 +132,9 @@ final class OnlineLink {
             emit(id: "link.offline", text: "You are offline. Bids and purchases need a connection.", tone: .warn)
         case .online:
             let away: Double = offlineSince.map { Date().timeIntervalSince($0) } ?? 0
-            let sent: Int = sentWhileOffline
             offlineSince = nil
-            sentWhileOffline = 0
             guard away > 5 else { return }
-            let text: String = sent > 0 ? "Back online. \(sent) waiting \(sent == 1 ? "action was" : "actions were") sent." : "Back online."
-            emit(id: "link.online", text: text, tone: .good)
+            emit(id: "link.online", text: "Back online.", tone: .good)
         case .reconnecting:
             break
         }
@@ -182,6 +180,10 @@ final class OnlineLink {
             guard let self, self.probeGeneration == generation else { return }
             self.probeTask = nil
         }
+    }
+
+    func retry() async {
+        if await probe() { observe(.reply(seconds: 0.1)) } else { observe(.failure(connect: true)) }
     }
 
     func probe() async -> Bool {

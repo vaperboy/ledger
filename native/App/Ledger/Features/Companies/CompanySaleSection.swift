@@ -556,7 +556,7 @@ struct BuyerTalkSheet: View {
 
     private static func answerSpec(_ serverID: String, accepted: Bool, buyer: String) -> WriteSpec {
         WriteSpec(op: "answer_company_offer", args: ["p_offer": .string(serverID), "p_accept": .bool(accepted)], label: "Answer " + buyer,
-                  scope: "company-offer:" + serverID, overlay: nil, needsLiveLink: true, timeToLive: nil, expect: nil)
+                  scope: "company-offer:" + serverID, overlay: nil, expect: nil)
     }
 
     private func serverID(_ s: BuyerTalkSummary) -> String? {

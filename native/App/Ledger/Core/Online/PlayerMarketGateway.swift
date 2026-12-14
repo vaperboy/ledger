@@ -29,46 +29,25 @@ final class PlayerMarketGateway {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
-        guard isOnline, let service = ServerWorldStore.shared.service else {
-            if store.engine?.state.rest[StateKey.playerMarketServer] != nil { store.act { (e: inout GameEngine) in e.dropOthersServerGoods() } }
-            return
-        }
+        guard isOnline, let service = ServerWorldStore.shared.service else { return }
         guard let rows = try? await service.playerMarketBrowse(country: nil, kind: "goods") else { return }
         let now: Date = clock()
         let listings: [ServerGoodsListing] = rows.compactMap { (r: ServerListingWire) -> ServerGoodsListing? in r.goodsListing(now: now) }
         store.act { (e: inout GameEngine) in e.mirrorServerGoods(listings) }
-        for id in store.engine?.unpublishedGoodsListings ?? [] { await publish(localID: id, store: store) }
-    }
-
-    private func publish(localID: Int, store: GameStore) async {
-        guard let parts = store.engine?.goodsListingParts(localID) else { return }
-        let key: String = "pmc-" + String(localID) + "-" + (session?.accountID?.prefix(36).lowercased() ?? "local")
-        let result: WriteResult = await actions.perform(createSpec(parts: parts, scope: "pm.create." + String(localID), key: key))
-        switch result {
-        case .done(let done):
-            let serverID: String = done.raw["id"].string
-            if !serverID.isEmpty { store.act { (e: inout GameEngine) in e.attachServerListing(localID: localID, serverID: serverID) } }
-        case .rolledBack(let voice):
-            if !voice.retry { store.act { (e: inout GameEngine) in _ = e.withdrawMarketListing(localID) } }
-        case .pending:
-            break
-        }
     }
 
     private func createSpec(parts: (good: String, countryCode: String, quantity: Int, unitPrice: Double), scope: String, key: String?) -> WriteSpec {
         WriteSpec(op: "player_market_create",
                   args: ["kind": .string("goods"), "country": .string(parts.countryCode), "good": .string(parts.good), "quantity": .number(Double(parts.quantity)),
                          "price": .number(parts.unitPrice)],
-                  label: "List goods", scope: scope, overlay: nil, needsLiveLink: true, timeToLive: nil, expect: nil, key: key)
+                  label: "List goods", scope: scope, overlay: nil, expect: nil, key: key)
     }
 
     func listGoods(store: GameStore, good: GoodID, quantity: Int, unitPrice: Double, countryCode: String) async -> MarketActionResult {
         guard var trial = store.engine else { return .refused("The game is not loaded.") }
         let trialResult: MarketActionResult = trial.listGoodsForSale(good: good, quantity: quantity, unitPrice: unitPrice, countryCode: countryCode)
-        if trialResult.isRefused || !isOnline {
-            if trialResult.isRefused { return trialResult }
-            return store.act { (e: inout GameEngine) -> MarketActionResult in e.listGoodsForSale(good: good, quantity: quantity, unitPrice: unitPrice, countryCode: countryCode) } ?? .refused("The game is not loaded.")
-        }
+        if trialResult.isRefused { return trialResult }
+        guard isOnline else { return .refused("No connection. Connect and try again.") }
         let parts = (good: good.rawValue, countryCode: countryCode, quantity: quantity, unitPrice: unitPrice)
         let result: WriteResult = await actions.perform(createSpec(parts: parts, scope: "pm.create.new", key: nil))
         switch result {
@@ -88,14 +67,14 @@ final class PlayerMarketGateway {
     func buy(store: GameStore, listingID: Int, quantity: Int?) async -> MarketActionResult {
         guard let engine = store.engine else { return .refused("The game is not loaded.") }
         guard let serverID = engine.serverListingID(forLocal: listingID), let parts = engine.goodsListingParts(listingID) else {
-            return store.act { (e: inout GameEngine) -> MarketActionResult in e.buyFromMarket(listingID: listingID, quantity: quantity) } ?? .refused("The game is not loaded.")
+            return .refused("That offer is no longer on the market.")
         }
         let units: Int = min(max(1, quantity ?? parts.quantity), parts.quantity)
         if let refusal = engine.marketBuyQuote(listingID: listingID, quantity: units)?.refusal { return .refused(refusal) }
-        guard isOnline else { return .refused("This offer is on the game server. Connect and try again.") }
+        guard isOnline else { return .refused("No connection. Connect and try again.") }
         let home: String = engine.state.homeCountryCode
         let spec = WriteSpec(op: "player_market_buy", args: ["listing": .string(serverID), "quantity": .number(Double(units)), "logistics": .bool(false)],
-                             label: "Buy goods", scope: "pm.buy." + serverID, overlay: nil, needsLiveLink: true, timeToLive: nil, expect: nil)
+                             label: "Buy goods", scope: "pm.buy." + serverID, overlay: nil, expect: nil)
         switch await actions.perform(spec) {
         case .done(let done):
             let tradeID: String = done.raw["tradeID"].string
@@ -120,11 +99,9 @@ final class PlayerMarketGateway {
     }
 
     private func change(store: GameStore, listingID: Int, op: String, local: (inout GameEngine) -> MarketActionResult) async -> MarketActionResult {
-        guard let serverID = store.engine?.serverListingID(forLocal: listingID) else {
-            return store.act(local) ?? .refused("The game is not loaded.")
-        }
-        guard isOnline else { return .refused("This listing is on the game server. Connect and try again.") }
-        let spec = WriteSpec(op: op, args: ["listing": .string(serverID)], label: "Change listing", scope: "pm.change." + serverID, overlay: nil, needsLiveLink: true, timeToLive: nil, expect: nil)
+        guard let serverID = store.engine?.serverListingID(forLocal: listingID) else { return .refused("That listing is no longer on the market.") }
+        guard isOnline else { return .refused("No connection. Connect and try again.") }
+        let spec = WriteSpec(op: op, args: ["listing": .string(serverID)], label: "Change listing", scope: "pm.change." + serverID, overlay: nil, expect: nil)
         switch await actions.perform(spec) {
         case .done:
             store.act { (e: inout GameEngine) in e.approveServerAction(listingID: listingID) }

@@ -3,6 +3,7 @@ import AuthenticationServices
 import SaveSystem
 
 struct SignInButtons: View {
+    var appleOnly = false
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @State private var nonce: String = ""
@@ -29,7 +30,7 @@ struct SignInButtons: View {
                     .transition(.mbCard)
                     .accessibilityIdentifier("sign-in-apple")
                 }
-                if online.signInOptions.contains(.google) {
+                if online.signInOptions.contains(.google) && !appleOnly {
                     Button {
                         MBHaptics.play(.tick)
                         Task { await online.connect(.google, engine: store.engine) }

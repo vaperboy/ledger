@@ -133,8 +133,7 @@ final class PlayerMarketModel: ObservableObject {
         var undone = false
         busy = true
         defer { busy = false }
-        let spec = WriteSpec(op: op, args: args, label: label, scope: "deal:new:" + l.id, overlay: .insert, needsLiveLink: true, timeToLive: nil,
-                             expect: l.rev.map { (r: Int) -> (table: String, id: String, rev: Int) in (table: "market_listings", id: l.id, rev: r) }, key: key)
+        let spec = WriteSpec(op: op, args: args, label: label, scope: "deal:new:" + l.id, overlay: .insert, expect: l.rev.map { (r: Int) -> (table: String, id: String, rev: Int) in (table: "market_listings", id: l.id, rev: r) }, key: key)
         let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
             MBHaptics.play(.pressMain)
             self?.sending.insert(hold)
@@ -175,8 +174,7 @@ final class PlayerMarketModel: ObservableObject {
     private func dealWrite(_ d: MarketDeal, op: String, args: [String: JSONScalar], label: String, store: GameStore, online: OnlineSession) async -> MarketWrite {
         busy = true
         defer { busy = false }
-        let spec = WriteSpec(op: op, args: args, label: label, scope: "deal:" + d.id, overlay: nil, needsLiveLink: true, timeToLive: nil,
-                             expect: d.rev.map { (r: Int) -> (table: String, id: String, rev: Int) in (table: "market_offers", id: d.id, rev: r) })
+        let spec = WriteSpec(op: op, args: args, label: label, scope: "deal:" + d.id, overlay: nil, expect: d.rev.map { (r: Int) -> (table: String, id: String, rev: Int) in (table: "market_offers", id: d.id, rev: r) })
         var undone = false
         let result: WriteResult = await actions.perform(spec, apply: { MBHaptics.play(.pressMain) }, undo: { undone = true })
         switch result {
@@ -224,7 +222,7 @@ final class PlayerMarketModel: ObservableObject {
         busy = true
         defer { busy = false }
         let spec = WriteSpec(op: "market_list", args: ["p_item": .string(item), "p_price": .number(price), "p_currency": .string(e.homeCurrencyCode)],
-                             label: "List " + title, scope: "listing:new:" + itemID, overlay: .insert, needsLiveLink: true, timeToLive: nil, expect: nil, key: key)
+                             label: "List " + title, scope: "listing:new:" + itemID, overlay: .insert, expect: nil, key: key)
         let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
             MBHaptics.play(.pressMain)
             store.act { (g: inout GameEngine) in g.lockInventory(itemID: itemID, listingID: hold) }
@@ -261,7 +259,7 @@ final class PlayerMarketModel: ObservableObject {
         busy = true
         defer { busy = false }
         let spec = WriteSpec(op: "market_cancel", args: ["p_listing": .string(l.id)], label: "Take down " + l.title, scope: "listing:" + l.id,
-                             overlay: .remove, needsLiveLink: false, timeToLive: 3600, expect: nil)
+                             overlay: .remove, expect: nil)
         var undone = false
         let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
             MBHaptics.play(.pressMain)

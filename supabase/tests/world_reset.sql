@@ -30,6 +30,8 @@ insert into public.leaderboard_entries (user_id, net_worth, trading_result, game
 insert into public.companies_public (owner_id, company_key, name, trade, city, country, health) values (pg_temp.id('ann'), 'own.1', 'Ann Bakery', 'Bakery', 'Oslo', 'NO', 'steady');
 insert into public.player_accounts (owner_id, currency, cash, net_worth, game_week) values (pg_temp.id('ann'), 'NOK', 5, 5, 3);
 insert into public.player_holdings (owner_id, kind, item_id, quantity) values (pg_temp.id('ann'), 'building', 1, 1);
+insert into public.player_holdings (owner_id, kind, item_id, good, quantity) values (pg_temp.id('ann'), 'stockLot', 2, 'flour', 5);
+select private.money_post(private.money_wallet(pg_temp.id('ann')), 500, 'test_fund', 'seed');
 insert into public.settlements (recipient_id, amount, currency, kind) values (pg_temp.id('ann'), 100, 'NOK', 'market_sale');
 insert into public.bot_companies (owner_id, company_key, trade_id, trade, name, city, country, currency, staff, opened_at)
   values (pg_temp.id('fake'), 'bot-1', 'bakery', 'Bakery', 'Bot Bakehouse', 'Oslo', 'NO', 'NOK', 4, now());
@@ -57,7 +59,7 @@ begin
   if (select level from public.profiles where id = ann) <> 1 or (select game_week from public.profiles where id = ann) <> 0 or (select trades_completed from public.profiles where id = ann) <> 0 then raise exception 'progress not reset'; end if;
   if exists (select 1 from public.save_blobs) or exists (select 1 from public.companies_public where owner_id = ann) or exists (select 1 from public.settlements where recipient_id = ann) or exists (select 1 from public.bot_companies) then raise exception 'world not wiped'; end if;
   if exists (select 1 from public.leaderboard_entries where user_id = ann) then raise exception 'old leaderboard row remains'; end if;
-  if exists (select 1 from public.player_market_listings where seller_id = ann) or exists (select 1 from public.player_holdings where owner_id = ann) or exists (select 1 from public.player_accounts where owner_id = ann) then raise exception 'old market rows remain'; end if;
+  if exists (select 1 from public.player_market_listings where seller_id = ann) or exists (select 1 from public.player_holdings where owner_id = ann) or exists (select 1 from public.player_accounts where owner_id = ann) or exists (select 1 from public.money_accounts) or exists (select 1 from public.money_entries) then raise exception 'old market rows remain'; end if;
   if exists (select 1 from public.profiles where id in ((select id from fx where k = 'fake'), (select id from fx where k = 'supplier'), (select id from fx where k = 'startup'))) then raise exception 'old bots remain'; end if;
   if not exists (select 1 from public.profiles where id = (select id from fx where k = 'collector')) then raise exception 'the auction collector was removed'; end if;
   if (select count(*) from public.association_clubs where owner_id is not null) <> 0 or (select count(*) from public.association_clubs) < 1 then raise exception 'clubs wrong'; end if;

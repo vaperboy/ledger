@@ -25,4 +25,6 @@ public enum VentureError: Error, Equatable, Sendable {
     case duplicateSettlementAsset
     case companyStillRun
     case noCompany
+    case belowBookValue
+    case issueTooLarge
 }

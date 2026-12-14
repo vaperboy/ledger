@@ -42,7 +42,7 @@ struct FriendsScreen: View {
 
     var body: some View {
         MBScroll {
-            if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
+            if online.needsApple { AppleGateCard(feature: "friends") } else if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
         }
         .mbScreen(title: "Friends", subtitle: "Requests, search and your friends", accent: PhoneApp.profile.mbAccent)
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
@@ -345,7 +345,7 @@ struct FriendsScreen: View {
     private func sendRequest(_ p: PlayerProfile) {
         MBHaptics.play(.tick)
         let spec = WriteSpec(op: "send_friend_request", args: ["p_target": .string(p.id)], label: "Friend request to \(p.displayName)",
-                             scope: "friend:\(p.id)", overlay: .mark("requested"), needsLiveLink: false, timeToLive: 86_400)
+                             scope: "friend:\(p.id)", overlay: .mark("requested"))
         Task { _ = await OnlineActions.shared.perform(spec) }
     }
 
@@ -353,7 +353,7 @@ struct FriendsScreen: View {
         guard let o = overview else { return }
         let before: FriendsOverview = o
         let spec = WriteSpec(op: "accept_friend_request", args: ["p_from": .string(r.player.id)], label: "Friend request from \(r.player.displayName)",
-                             scope: "friend:\(r.player.id)", overlay: .insert, needsLiveLink: false, timeToLive: 86_400)
+                             scope: "friend:\(r.player.id)", overlay: .insert)
         Task {
             let result: WriteResult = await OnlineActions.shared.perform(spec, apply: {
                 withAnimation(MBMotion.exit) {
@@ -371,7 +371,7 @@ struct FriendsScreen: View {
         guard let o = overview else { return }
         let before: FriendsOverview = o
         let spec = WriteSpec(op: "drop_friend_request", args: ["p_player": .string(r.player.id)], label: "Friend request",
-                             scope: "friend:\(r.player.id)", overlay: .remove, needsLiveLink: false, timeToLive: nil, expect: nil,
+                             scope: "friend:\(r.player.id)", overlay: .remove, expect: nil,
                              call: { () async throws -> JSONValue in
                                  try await call()
                                  return .null

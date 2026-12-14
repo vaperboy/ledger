@@ -93,6 +93,8 @@ final class OnlineSession {
     private(set) var pausedByPlayer = false { didSet { OnlineLink.shared.quiet = pausedByPlayer } }
     private(set) var profile: PlayerProfile?
     private(set) var status: AccountStatus?
+    private(set) var access: OnlineAccess?
+    private(set) var termsVersion = 0
     private(set) var isAdmin = false
     private(set) var isBetaTester = false
     private(set) var accountID: String?
@@ -129,6 +131,13 @@ final class OnlineSession {
     var isSignedIn: Bool { if case .signedIn = state { return true }; return false }
     var provider: SignInProvider? { if case .signedIn(let p) = state { return p }; return nil }
     var isLinked: Bool { provider != nil }
+    private var appleRequiredHere: Bool { service.createsAccountsItself || TestHooks.shared.requireApple }
+    var appleLinked: Bool { !appleRequiredHere || (access?.appleLinked ?? (provider == .apple)) }
+    var needsApple: Bool { isSignedIn && !appleLinked }
+    func termsWereAccepted() { termsVersion += 1 }
+    var termsSettled: Bool { termsVersion >= 0 && Terms.accepted }
+    var noConnection: Bool { appleRequiredHere && termsSettled && OnlineLink.shared.quality == .offline }
+    var mustSignInWithApple: Bool { appleRequiredHere && !(isSignedIn && appleLinked) }
     var canLink: Bool { !isLinking && (isSignedIn ? !isLinked : !service.createsAccountsItself) }
     var awaitingAdultConfirmation: Bool { isSignedIn && status?.adultConfirmed == false }
     var linkRewardGold: Int { status?.linkRewardGold ?? 0 }
@@ -136,7 +145,11 @@ final class OnlineSession {
     func start() async {
         if ProcessInfo.processInfo.arguments.contains("-ui-signed-in"), let mock = service as? MockOnlineService { _ = try? await mock.signIn(with: .apple) }
         OnlineLink.shared.probeAllowed = service.createsAccountsItself
-        guard service.createsAccountsItself else { await connect(); return }
+        guard service.createsAccountsItself else {
+            await connect()
+            if TestHooks.shared.linkOffline { OnlineLink.pinOffline() }
+            return
+        }
         scheduleReconnect(after: 0)
     }
 
@@ -196,7 +209,16 @@ final class OnlineSession {
         setAdmin(s.isAdmin)
         if StoreSession.shared.isAdmin != s.isAdmin { await StoreSession.shared.load() }
         isBetaTester = s.isBetaTester ?? false
+        await refreshAccess()
         await WorldRulesSync.refresh()
+    }
+
+    func refreshAccess() async {
+        guard isSignedIn, appleRequiredHere else { return }
+        access = try? await service.onlineAccess()
+        guard let current = access, current.appleLinked, current.attestRequired, !current.attested else { return }
+        await service.verifyDevice()
+        access = try? await service.onlineAccess()
     }
 
     private static func rememberedAdmins() -> Set<String> { Set(UserDefaults.standard.stringArray(forKey: adminKey) ?? []) }
@@ -281,6 +303,13 @@ final class OnlineSession {
     func cancelAccountChoice() {
         accountChoice = nil
         Task { await service.cancelSwitch() }
+    }
+
+    func resetCloudSave(from engine: GameEngine?) async {
+        guard isLinked, status?.adultConfirmed == true else { return }
+        try? await service.resetSaveSlot(slot: 0, device: DeviceIdentity.current)
+        lastSaveRev = nil
+        await uploadGame(from: engine, force: true)
     }
 
     func uploadGame(from engine: GameEngine?, force: Bool = false) async {
@@ -372,6 +401,7 @@ final class OnlineSession {
         state = .guest
         profile = nil
         status = nil
+        access = nil
         isAdmin = false
         isBetaTester = false
         accountID = nil
@@ -545,7 +575,6 @@ final class OnlineSession {
         } catch {}
         await OnlineActions.shared.claim()
         followLease()
-        await OnlineActions.shared.drain()
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
         PlayerMarketGateway.shared.attach(self)
@@ -587,7 +616,7 @@ final class OnlineSession {
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
-        try? await service.acknowledgeSettlements(done)
+        if (try? await service.acknowledgeSettlements(done)) != nil { store.act { (e: inout GameEngine) in e.releaseAcknowledgedSettlements(done) } }
         for id in store.engine?.failedCompanyPurchases ?? [] {
             if (try? await PlayerDealsStore.shared.service.reverse(offerID: id)) != nil { store.act { $0.clearFailedCompanyPurchase(id) } }
         }

@@ -120,14 +120,14 @@ end $$;
 do $$
 declare a uuid := pg_temp.id('a'); r jsonb; n int;
 begin
-  perform private.add_gift_codes(array[pg_temp.entry('LEDGER-GIFT-LATE-0001')], 10, '{}', '{}'::jsonb, 5, current_date - 1);
+  perform private.add_gift_codes(array[pg_temp.entry('LEDGER-GIFT-LATE-0001')], 10, '{}', '{}'::jsonb, 5, (now() at time zone 'UTC')::date - 1);
   perform private.add_gift_codes(array[pg_temp.entry('LEDGER-GIFT-TODAY-001')], 10, '{}', '{}'::jsonb, 5, (now() at time zone 'UTC')::date);
   perform pg_temp.as_user(a);
   r := public.redeem_code('LEDGER-GIFT-LATE-0001');
   if (r ->> 'ok')::boolean or r ->> 'reason' <> 'expired' then raise exception 'expired code worked: %', r - 'state'; end if;
   r := public.redeem_code('LEDGER-GIFT-TODAY-001');
   if not (r ->> 'ok')::boolean then raise exception 'code on its last day failed: %', r - 'state'; end if;
-  perform private.add_gift_codes(array[pg_temp.entry('LEDGER-GIFT-SOON-0001')], 10, '{}', '{}'::jsonb, 5, current_date + 30);
+  perform private.add_gift_codes(array[pg_temp.entry('LEDGER-GIFT-SOON-0001')], 10, '{}', '{}'::jsonb, 5, (now() at time zone 'UTC')::date + 30);
   update private.gift_codes set expires_at = now() - interval '1 minute'
    where code_id in (select id from private.redeem_codes k where k.code_hash = encode(extensions.digest(k.salt || ':LEDGERGIFTSOON0001', 'sha256'), 'hex'));
   r := public.redeem_code('LEDGER-GIFT-SOON-0001');

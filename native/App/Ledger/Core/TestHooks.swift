@@ -20,6 +20,9 @@ final class TestHooks {
     var gallerySection: String?
     let urlsAllowed: Bool
     let firstLaunch: Bool
+    let requireApple: Bool
+    let linkOffline: Bool
+    let launchForce: String?
     var forceTitle = false
     let net: NetMode?
     let feedbackPreview: Bool
@@ -69,6 +72,9 @@ final class TestHooks {
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
         feedbackPreview = a.contains("-showcase") && a.contains("-ui-feedback-admin")
+        requireApple = a.contains("-showcase") && a.contains("-ui-require-apple")
+        linkOffline = a.contains("-showcase") && a.contains("-ui-link-offline")
+        launchForce = a.contains("-showcase") ? value("-ui-launch-force") : nil
         net = a.contains("-showcase") ? value("-ui-net").flatMap { NetMode(rawValue: $0) } : nil
         netFor = value("-ui-net-for").flatMap { Double($0) } ?? 0
     }

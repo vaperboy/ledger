@@ -193,6 +193,7 @@ jobs:
       - run: supabase functions deploy store-purchase --no-verify-jwt
       - run: supabase functions deploy store-notify --no-verify-jwt
       - run: supabase functions deploy apple-revoke
+      - run: supabase functions deploy attest --no-verify-jwt
 
   # Deploys the edge functions without touching the database; each function checks the caller itself.
   functions:
@@ -210,3 +211,4 @@ jobs:
       - run: supabase functions deploy store-notify --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
       - run: supabase functions deploy send-push --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
       - run: supabase functions deploy admob-ssv --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
+      - run: supabase functions deploy attest --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt

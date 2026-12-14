@@ -68,6 +68,9 @@ private actor FakeSupabaseModel {
         switch name {
         case "heartbeat": return ("{\"now\":\(clock)}", 200)
         case "server_now": return ("\(clock)", 200)
+        case "online_access": return ("{\"appleLinked\":true,\"appleRequired\":true,\"attested\":true,\"attestRequired\":true}", 200)
+        case "launch_status": return ("{\"updateRequired\":false,\"maintenance\":false,\"message\":\"\",\"storeUrl\":\"\",\"minBuild\":0}", 200)
+        case "report_crash": return ("null", 200)
         case "account_status": return ("{\"signedIn\":true,\"banned\":false}", 200)
         case "view_profile": return (profile("sim-me", "You", "none"), 200)
         case "my_friends":

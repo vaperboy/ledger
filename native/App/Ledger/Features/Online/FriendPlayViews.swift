@@ -179,8 +179,7 @@ enum GiftOptions {
         let from: String = online.profile?.displayName ?? "A friend"
         let to: String = friend.id
         let spec = WriteSpec(op: "send_friend_gift", args: ["p_to": .string(to), "p_def_id": .string(item.defID), "p_serial": .number(Double(item.serial))],
-                             label: "Gift to \(friend.displayName)", scope: "gift:\(to):\(item.id)", overlay: .remove, needsLiveLink: false,
-                             timeToLive: 21_600, expect: nil,
+                             label: "Gift to \(friend.displayName)", scope: "gift:\(to):\(item.id)", overlay: .remove, expect: nil,
                              call: { () async throws -> JSONValue in
                                  try await service.sendGift(to: to, item: item, fromName: from)
                                  return .null

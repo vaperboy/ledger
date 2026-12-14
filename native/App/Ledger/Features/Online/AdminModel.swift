@@ -10,6 +10,8 @@ final class AdminModel {
     private(set) var confirmations: [PendingConfirmation] = []
     private(set) var computers: AdminComputerPlayers?
     private(set) var computersUnavailable = false
+    private(set) var launch: LaunchConfig?
+    private(set) var crashes: [CrashBuild] = []
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -34,6 +36,8 @@ final class AdminModel {
             let world: AdminSnapshot = try await server.adminSnapshot()
             rules = world.rules
             confirmations = world.confirmations
+            launch = try await server.adminLaunchConfig()
+            crashes = try await server.adminCrashes()
         } catch {
             failure = text(error)
         }
@@ -130,6 +134,11 @@ final class AdminModel {
             code = try await s.adminCreateGift(draft).code
         }
         return code
+    }
+
+    @discardableResult
+    func setLaunch(_ config: LaunchConfig) async -> Bool {
+        await change("Launch settings saved.") { (s: SupabaseOnlineService) in try await s.adminSetLaunchConfig(config) }
     }
 
     func findPlayers(_ query: String) async -> [AdminPlayer] {

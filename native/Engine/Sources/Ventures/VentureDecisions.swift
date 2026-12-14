@@ -24,8 +24,9 @@ public enum VentureDecisions {
     }
 
     private static func sellAsset(venture: Venture, asset: AssetRef, buyer: OwnerRef, price: Double) -> Result<VentureOutcome, VentureError> {
-        guard venture.holding(asset) != nil else { return .failure(.unknownAsset) }
+        guard let held = venture.holding(asset) else { return .failure(.unknownAsset) }
         let amount = VentureCents.rounded(price)
+        guard amount >= VentureCents.rounded(held.bookValue) else { return .failure(.belowBookValue) }
         var updated = venture
         updated.holdings.removeAll { $0.ref == asset }
         updated.cash += amount

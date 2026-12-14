@@ -78,6 +78,11 @@ protocol OnlineWriteService: Sendable {
     func reserveSettlements(device: String) async throws -> [OnlineSettlementRow]
     func saveGame(slot: Int, payload: String, expect: Int?, force: Bool, device: String) async throws -> SaveReceipt
     func saveRevision(slot: Int) async throws -> Int
+    func resetSaveSlot(slot: Int, device: String) async throws
+}
+
+extension OnlineWriteService {
+    func resetSaveSlot(slot: Int, device: String) async throws {}
 }
 
 extension SupabaseOnlineService {
@@ -120,6 +125,10 @@ extension SupabaseOnlineService {
         var params: [String: Any] = ["p_slot": slot, "p_payload": payload, "p_force": force, "p_device": device]
         params["p_expect"] = expect.map { (n: Int) -> Any in n } ?? NSNull()
         return try decode(SaveReceipt.self, try await rpcData("save_game", params))
+    }
+
+    func resetSaveSlot(slot: Int, device: String) async throws {
+        _ = try await rpcData("reset_save_slot", ["p_slot": slot, "p_device": device])
     }
 
     func saveRevision(slot: Int) async throws -> Int {

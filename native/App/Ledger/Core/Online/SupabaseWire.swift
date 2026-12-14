@@ -174,6 +174,12 @@ enum SupabaseWire {
         case "already_listed": return .rejected("This is already on offer.")
         case "gift_limit": return .rejected("You have already sent a gift today.")
         case "link_account": return .linkAccount
+        case "apple_required": return .appleRequired
+        case "attest_required", "attest_unknown_key", "attest_replay": return .deviceNotVerified
+        case "apple_taken": return .rejected("That Apple ID already has a Ledger account. Sign in with it instead.")
+        case "attest_device_full": return .rejected("Two accounts already use this iPhone.")
+        case "attest_keys_full": return .rejected("This account has verified too many devices.")
+        case "attest_challenge", "attest_known": return .rejected("Device check did not finish. Try again.")
         case "invalid_gift": return .rejected("That piece cannot be sent.")
         case "not_yours": return .rejected("That is not yours.")
         case "linked_account", "linked_parties", "linked_to_founder": return .rejected("Deals between accounts of the same person are not allowed.")
@@ -233,6 +239,7 @@ enum SupabaseWire {
         case "sandbox_purchase": return .rejected(StoreWireText.testPurchase)
         case "invalid_request", "too_many_accounts": return .rejected("That did not work. Try again.")
         default:
+            if key.hasPrefix("attest_") { return .deviceNotVerified }
             if key.hasPrefix("listing_") { return .rejected("That offer is not available.") }
             if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
             if let text = AssociationWireText.message(key, amount) { return .rejected(text) }

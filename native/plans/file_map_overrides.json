@@ -400,8 +400,7 @@
   },
   "Cloud backups, the one saved game": {
    "app": [
-    "Core/SaveWriter.swift",
-    "Core/Online/WriteQueueStore.swift"
+    "Core/SaveWriter.swift"
    ],
    "migrations": [
     "0069_write_once.sql"

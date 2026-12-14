@@ -1,3 +1,4 @@
+\ir fixtures/saves.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -33,8 +34,7 @@ begin
   r := public.grant_purchase(t, 's-3', 'com.ledger.gold.pouch', pg_temp.tx('s-3', 'Sandbox'));
   if not (r ->> 'granted')::boolean then raise exception 'tester sandbox refused'; end if;
   update private.store_flags set enabled = true where key = 'sandbox_open';
-  r := public.grant_purchase(u, 's-4', 'com.ledger.gold.pouch', pg_temp.tx('s-4', 'Sandbox'));
-  if not (r ->> 'granted')::boolean then raise exception 'open sandbox refused'; end if;
+  perform pg_temp.fails(format('select public.grant_purchase(%L, ''s-4'', ''com.ledger.gold.pouch'', %L)', u, pg_temp.tx('s-4', 'Sandbox')), 'sandbox_purchase');
   update private.store_flags set enabled = false where key = 'sandbox_open';
   perform pg_temp.as_user(u);
   perform pg_temp.fails(format('select public.admin_set_store_tester(%L, true)', u), 'not_admin');
@@ -59,14 +59,14 @@ do $$
 declare u uuid := pg_temp.mk('Sal Saver', 'NO'); r jsonb; i int; n int;
 begin
   perform pg_temp.as_user(u);
-  r := public.save_game(0, 'v1', null);
-  for i in 1..5 loop r := public.save_game(0, 'v' || (i + 1), i); end loop;
+  r := public.save_game(0, pg_temp.pack(1, 'v1'), null);
+  for i in 1..5 loop r := public.save_game(0, pg_temp.pack(i + 1, 'v' || (i + 1)), i); end loop;
   select count(*) into n from private.save_history where user_id = u and slot = 0;
   if n <> 3 then raise exception 'backups kept: %', n; end if;
   r := public.save_backups(0);
   if jsonb_array_length(r) <> 3 or (r #>> '{0,rev}')::int <> 5 then raise exception 'backup list: %', r; end if;
   r := public.restore_save_backup(0, 5);
-  if r ->> 'payload' <> 'v5' then raise exception 'restore: %', r; end if;
+  if r ->> 'payload' <> pg_temp.pack(5, 'v5') then raise exception 'restore: %', r; end if;
   perform pg_temp.fails('select public.restore_save_backup(0, 1)', 'not_found');
 end $$;
 

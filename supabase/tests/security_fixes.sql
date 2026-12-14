@@ -21,6 +21,7 @@ declare u uuid := gen_random_uuid();
 begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed, created_at, country_code, level) values (u, nm, true, now() - make_interval(days => age_days), cc, 25);
+  perform private.money_post(private.money_wallet(u), 1000000000, 'test_fund', 'seed');
   return u;
 end $$;
 
@@ -178,17 +179,15 @@ declare n uuid := pg_temp.mk_player('Board New', 1, 'NO'); r jsonb; i int;
 begin
   perform pg_temp.as_user(n);
   r := public.publish_leaderboard(100000000000, 0, 0);
-  if (r ->> 'accepted')::boolean then raise exception 'a forged first entry was accepted'; end if;
+  if (select net_worth from public.leaderboard_entries where user_id = n) >= 100000000000 then raise exception 'a forged first entry was stored'; end if;
+  update public.leaderboard_entries set updated_at = now() - interval '1 minute' where user_id = n;
   r := public.publish_leaderboard(1000000, 0, 5000);
-  if (r ->> 'accepted')::boolean then raise exception 'a week far ahead of play was accepted'; end if;
-  if not exists (select 1 from public.leaderboard_flags where user_id = n and reason = 'week_too_fast') then raise exception 'a refused entry was not kept for review'; end if;
-  r := public.publish_leaderboard(400000, 0, 20);
-  if not (r ->> 'accepted')::boolean then raise exception 'a plausible first entry was refused: %', r; end if;
+  if (select game_week from public.leaderboard_entries where user_id = n) > 1040 then raise exception 'a week far ahead of play was stored'; end if;
   for i in 1..20 loop
     update public.leaderboard_entries set updated_at = now() - interval '1 minute' where user_id = n;
     r := public.publish_leaderboard((select net_worth from public.leaderboard_entries where user_id = n) * 1.14 + 1900000, 0, 21);
   end loop;
-  if (select net_worth from public.leaderboard_entries where user_id = n) > 400000 * 1.15 + 2000000 + 1 then raise exception 'repeats in one week compounded'; end if;
+  if (select net_worth from public.leaderboard_entries where user_id = n) > private.server_net_worth_nok(n) + 1 then raise exception 'repeats in one week compounded'; end if;
 end $$;
 
 -- Marketplace: items must be things the game has, near the game's price, and a sold item cannot be sold again.

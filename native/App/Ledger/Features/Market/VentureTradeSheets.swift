@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Simulation
+import Ventures
 
 struct VentureTradeSheet: View {
     @Environment(GameStore.self) var store
@@ -14,8 +15,10 @@ struct VentureTradeSheet: View {
 
     private var most: Double { Double(max(1, side == .buy ? page.onOfferShares : page.mineShares)) }
     private var priceRange: ClosedRange<Double> {
-        let low = (side == .buy ? page.lowestPrice ?? page.pricePerShare : page.pricePerShare * 0.5) / currency.rate
-        let high = (side == .buy ? page.pricePerShare * 2 : page.highestPrice ?? page.pricePerShare * 0.5) / currency.rate
+        var low = (side == .buy ? page.lowestPrice ?? page.pricePerShare : page.pricePerShare * 0.5) / currency.rate
+        var high = (side == .buy ? page.pricePerShare * 2 : page.highestPrice ?? page.pricePerShare * 0.5) / currency.rate
+        if side == .buy { low = max(low, page.pricePerShare * (1 + VentureShareRules.spread) / currency.rate) }
+        else { high = min(high, page.pricePerShare * (1 - VentureShareRules.spread) / currency.rate) }
         return low...max(low, high)
     }
     private var price: Double { localPrice * currency.rate }
