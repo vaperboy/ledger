@@ -176,4 +176,62 @@ final class MoneyLoopPersonalTests: XCTestCase {
         XCTAssertLessThanOrEqual(restarted.state.cash, fresh.state.cash + 1, "restart gave cash \(MoneyLoop.money(restarted.state.cash)) against \(MoneyLoop.money(fresh.state.cash)) for a fresh game")
         XCTAssertLessThanOrEqual(restarted.netWorth.total, fresh.netWorth.total + 1, "restart net worth \(MoneyLoop.money(restarted.netWorth.total)) against fresh \(MoneyLoop.money(fresh.netWorth.total))")
     }
+
+    func testFixedDepositWithZeroOrNotANumberAmountIsRefused() throws {
+        for amount in [0.0, Double.nan, Double.infinity] {
+            var e = try MoneyLoop.rich()
+            let a = MoneyLoop.book(e)
+            XCTAssertFalse(e.openDeposit(amount: amount, weeks: 13), "deposit of \(amount) opened")
+            XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+        }
+    }
+
+    func testRepayWithZeroOrNotANumberAmountDoesNothing() throws {
+        for amount in [0.0, Double.nan, -Double.infinity] {
+            var e = try MoneyLoop.rich()
+            let off = e.loanOffer(kind: "cons", amount: 0)
+            XCTAssertEqual(e.takeLoan(kind: "cons", amount: off.maximum, termMonths: 12), .ok)
+            let loan = try XCTUnwrap(e.state.loans.last)
+            let a = MoneyLoop.book(e)
+            XCTAssertFalse(e.repayLoan(id: loan.id, amount: amount))
+            XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+            XCTAssertEqual(e.state.loans.first { $0.id == loan.id }?.balance ?? 0, loan.balance, accuracy: 0.01)
+        }
+    }
+
+    func testLoanWithANotANumberAmountIsDeclined() throws {
+        var e = try MoneyLoop.rich()
+        let a = MoneyLoop.book(e)
+        let loans = e.state.loans.count
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: .nan, termMonths: 12), .declined)
+        XCTAssertEqual(MoneyLoop.book(e).cash, a.cash, accuracy: 0.01)
+        XCTAssertEqual(e.state.loans.count, loans)
+    }
+
+    func testLoanTermOutsideTheOfferedTermsIsDeclined() throws {
+        for term in [-12, 0, 11, 13, 121, 1_000_000] {
+            var e = try MoneyLoop.rich()
+            let off = e.loanOffer(kind: "cons", amount: 0)
+            let loans = e.state.loans.count
+            XCTAssertEqual(e.takeLoan(kind: "cons", amount: off.maximum, termMonths: term), .declined, "term \(term)")
+            XCTAssertEqual(e.state.loans.count, loans)
+        }
+        for term in GameEngine.loanTermChoices {
+            var e = try MoneyLoop.rich()
+            let off = e.loanOffer(kind: "cons", amount: 0)
+            XCTAssertEqual(e.takeLoan(kind: "cons", amount: off.maximum, termMonths: term), .ok, "term \(term)")
+        }
+    }
+
+    func testNotANumberInvestmentAmountOrFractionMovesNothing() throws {
+        var e = try MoneyLoop.rich()
+        XCTAssertEqual(e.buyInvestment(.fund, symbol: "idx", amount: 10_000_000), .ok)
+        let a = MoneyLoop.book(e)
+        XCTAssertEqual(e.buyInvestment(.fund, symbol: "idx", amount: .nan), .tooSmall)
+        XCTAssertEqual(e.buyInvestment(.crypto, symbol: "btc", amount: .infinity), .tooSmall)
+        e.sellInvestment(.fund, symbol: "idx", fraction: .nan)
+        let b = MoneyLoop.book(e)
+        XCTAssertEqual(b.cash, a.cash, accuracy: 0.01)
+        XCTAssertEqual(b.worth, a.worth, accuracy: 1)
+    }
 }

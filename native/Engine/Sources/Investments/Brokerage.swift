@@ -20,6 +20,7 @@ public enum Brokerage {
     }
 
     public static func buy(_ s: inout GameState, _ kind: Kind, _ sym: String, amount: Double, currency: Currency? = nil) -> BuyResult {
+        guard amount.isFinite else { return .tooSmall }
         let amt = jsRound(amount)
         if amt < minimumPurchase(currency) { return .tooSmall }
         let px = kind == .crypto ? price(s, kind, sym) * 1.008 : price(s, kind, sym)
@@ -42,6 +43,7 @@ public enum Brokerage {
 
     @discardableResult
     public static func sell(_ s: inout GameState, _ kind: Kind, _ sym: String, fraction frac: Double, currency: Currency? = nil) -> Double {
+        guard frac.isFinite else { return 0 }
         var inv = s.rest[StateKey.investments] ?? .object([:])
         var bag = inv[bagKey(kind)]
         var pos = bag[sym]
@@ -68,6 +70,7 @@ public enum Brokerage {
     }
 
     public static func openDeposit(_ s: inout GameState, amount: Double, weeks requested: Int) -> Bool {
+        guard amount.isFinite, amount > 0 else { return false }
         let weeks = min(max(1, requested), 52)
         if s.cash < amount { return false }
         let rate = max(0.01, s.economy.policyRate - 0.002 + Double(weeks) / 52 * 0.004)
