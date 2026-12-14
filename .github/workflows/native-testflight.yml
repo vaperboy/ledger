@@ -92,3 +92,23 @@ jobs:
       - name: Remove the App Store Connect key
         if: always()
         run: rm -rf ~/private_keys
+      - name: Announce the build on Discord
+        env:
+          HOOK: ${{ secrets.DISCORD_UPDATES_WEBHOOK }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "DISCORD_UPDATES_WEBHOOK is not set: skipped"; exit 0; fi
+          python3 - <<'PY'
+          import json, os
+          notes = []
+          for line in open("RELEASE_NOTES.md").read().splitlines()[1:]:
+              if line.startswith("#"):
+                  break
+              if line.strip():
+                  notes.append(line)
+          text = "**Ledger build " + os.environ["BUILD"] + " is on TestFlight**\n" + "\n".join(notes)
+          if len(text) > 1900:
+              text = text[:1900].rsplit("\n", 1)[0]
+          json.dump({"content": text}, open("announce.json", "w"))
+          PY
+          curl -sS -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/json" -d @announce.json "$HOOK" || true

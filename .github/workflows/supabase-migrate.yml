@@ -21,6 +21,9 @@ on:
       confirm:
         description: 'commit and restore only: type RESET'
         default: ''
+      settings:
+        description: 'yes = set the function settings the live project lacks and store the bug report webhook'
+        default: 'no'
 
 jobs:
   status:
@@ -43,6 +46,10 @@ jobs:
           for row in rows[-25:]:
               print(row.get("version"), row.get("name"))
           PY
+      - name: List the function settings the live project has (names only)
+        run: |
+          curl -sS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/ktcjbitrwuieuxthrqhu/secrets" > settings.json
+          python3 -c "import json; print(sorted(row['name'] for row in json.load(open('settings.json'))))"
       - name: Show the live dispatcher's closing lines
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -117,7 +124,7 @@ jobs:
           native/tools/ops/world_restore.sh "$DATABASE" "$RUNNER_TEMP/backups/$stamp"
 
   sql-tests:
-    if: inputs.status != 'yes' && inputs.reset == 'no'
+    if: inputs.status != 'yes' && inputs.reset == 'no' && inputs.settings != 'yes'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -212,3 +219,43 @@ jobs:
       - run: supabase functions deploy send-push --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
       - run: supabase functions deploy admob-ssv --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
       - run: supabase functions deploy attest --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
+
+  settings:
+    if: inputs.settings == 'yes'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+      BUGS_WEBHOOK: ${{ secrets.DISCORD_BUGS_WEBHOOK }}
+    steps:
+      - name: Set the Apple app identity for the functions if it is missing
+        run: |
+          curl -sS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/ktcjbitrwuieuxthrqhu/secrets" > settings.json
+          python3 - <<'PY'
+          import json
+          have = {row["name"] for row in json.load(open("settings.json"))}
+          wanted = {"APPLE_TEAM_ID": "435TYS8H35", "APPLE_CLIENT_ID": "com.matasdovyda.ledger"}
+          missing = [{"name": name, "value": value} for name, value in wanted.items() if name not in have]
+          print("already set:", sorted(have & set(wanted)), "to add:", [row["name"] for row in missing])
+          json.dump(missing, open("missing.json", "w"))
+          PY
+          if [ "$(cat missing.json)" != "[]" ]; then
+            curl -sS -o /dev/null -w "%{http_code}\n" -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+              -d @missing.json "https://api.supabase.com/v1/projects/ktcjbitrwuieuxthrqhu/secrets"
+          fi
+      - name: Store the bug report webhook in the vault
+        run: |
+          if [ -z "$BUGS_WEBHOOK" ]; then echo "DISCORD_BUGS_WEBHOOK is not set: skipped"; exit 0; fi
+          psql "$DATABASE" -q -v ON_ERROR_STOP=1 -v hook="$BUGS_WEBHOOK" <<'SQL'
+          select set_config('ledger.hook', :'hook', false) is not null as held;
+          do $$
+          declare existing uuid;
+          begin
+            select id into existing from vault.secrets where name = 'ledger_feedback_webhook';
+            if existing is null then perform vault.create_secret(current_setting('ledger.hook'), 'ledger_feedback_webhook');
+            else perform vault.update_secret(existing, current_setting('ledger.hook'));
+            end if;
+          end $$;
+          select count(*) as stored from vault.secrets where name = 'ledger_feedback_webhook';
+          SQL
