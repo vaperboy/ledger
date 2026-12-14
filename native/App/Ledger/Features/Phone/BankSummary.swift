@@ -86,11 +86,9 @@ struct BankHomeSummary: ScreenSummary {
         let pad = max(hi - lo, abs(hi) * 0.002, 1) * 0.08
         let step = (hi - lo + 2 * pad) / 3
         let ticks = (0..<4).map { (i: Int) -> Double in hi + pad - step * Double(i) }
-        let short = ticks.map { (v: Double) -> String in currency.short(v) }
-        if Set(short).count == short.count { return short }
         var seen = Set<String>()
         return ticks.map { (v: Double) -> String in
-            let text = currency.display(v)
+            let text = currency.short(v)
             return seen.insert(text).inserted ? text : ""
         }
     }
