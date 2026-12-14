@@ -16,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container: swift:6.0.3-noble
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Build the engine tests
@@ -26,6 +29,7 @@ jobs:
       - name: Run every test class, compare with the known balance failures
         working-directory: native/Engine
         run: |
+          set +e
           mkdir -p logs
           grep -rhoE "^(final )?class [A-Za-z0-9_]+: XCTestCase" Tests/LedgerTests | sed -E 's/^(final )?class ([A-Za-z0-9_]+):.*/\2/' | sort -u | grep -v '^BalanceProbe' > logs/classes.txt
           echo "$(wc -l < logs/classes.txt) test classes"
