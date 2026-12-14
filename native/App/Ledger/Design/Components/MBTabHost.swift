@@ -42,6 +42,7 @@ struct MBClearsTabBarModifier: ViewModifier {
         content
             .safeAreaPadding(.bottom, Self.overlap(bottomEdge: bottomEdge, barTop: barTop))
             .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).maxY } action: { (y: CGFloat) in bottomEdge = y }
+            .mask { MBTabFadeMask(barTop: barTop) }
     }
 }
 
@@ -90,7 +91,6 @@ private struct MBTabFadeMask: View {
 
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
-    @Environment(\.mbTabBarTop) private var barTop
     @State private var visited: Set<AppTab> = []
 
     let content: (AppTab) -> Content
@@ -117,7 +117,6 @@ struct MBTabHost<Content: View>: View {
                     .zIndex(active ? 1 : 0)
             }
         }
-        .mask { MBTabFadeMask(barTop: barTop) }
         .background(MB.ground.ignoresSafeArea())
         .onAppear {
             visited.insert(store.tab)
