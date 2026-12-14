@@ -31,6 +31,8 @@ enum TourWorld {
 
     static let poorSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-poor")
 
+    static let cafeManagerSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-cafe-manager")
+
     static let bots: [Bot] = [
         Bot(id: "bot-1", name: "Mara Ito", worth: 91_000_000, trading: 1_450_000),
         Bot(id: "bot-2", name: "Tomas Reyes", worth: 74_500_000, trading: -380_000),
@@ -73,7 +75,20 @@ enum TourWorld {
         if decisionsSeeded { seedDecisions(store) }
         if graceSeeded { seedGrace(store) }
         if poorSeeded { seedPoor(store) }
+        if cafeManagerSeeded { seedCafeManager(store) }
         if decisionPopupSeeded { await queueSeededDecision(store) }
+    }
+
+    @MainActor private static func seedCafeManager(_ store: GameStore) {
+        guard let e = store.engine, let cafe = e.state.companies.filter({ $0.status.isLive && $0.type == "cafe" }).min(by: { $0.id < $1.id }), cafe.managerID == nil else { return }
+        let searched: [Person]?? = store.act { $0.searchManagers(companyID: cafe.id) }
+        let found: [Person] = (searched ?? nil) ?? []
+        for p in found where store.engine?.state.company(cafe.id)?.managerID == nil {
+            let answer: ManagerModel.HireResult? = store.act { $0.hireManager(personID: p.id, companyID: cafe.id, monthlyWage: p.askingMonthlyWage) }
+            if case .countered(let counter) = answer {
+                _ = store.act { $0.hireManager(personID: p.id, companyID: cafe.id, monthlyWage: counter.amount) }
+            }
+        }
     }
 
     @MainActor private static func seedPoor(_ store: GameStore) {

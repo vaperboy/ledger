@@ -151,19 +151,13 @@ struct HomeProfitCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: MB.Space.s) {
-                    profitTitle.lineLimit(1).fixedSize()
-                    Spacer(minLength: MB.Space.s)
-                    toggle.fixedSize()
-                }
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    profitTitle.fixedSize(horizontal: false, vertical: true)
-                    toggle.fixedSize()
-                }
+            HStack(alignment: .center, spacing: MB.Space.s) {
+                Text("Profit").mbText(.caption, color: MB.inkSoft).lineLimit(1).accessibilityIdentifier("home-profit-title")
+                Spacer(minLength: MB.Space.s)
+                toggle.fixedSize()
             }
             HStack(alignment: .center, spacing: MB.Space.m) {
-                MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change, countsUp: true)
+                MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 if series.points.count >= 2 {
@@ -181,10 +175,6 @@ struct HomeProfitCard: View {
         .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-profit")
-    }
-
-    private var profitTitle: some View {
-        Text("Profit \u{00B7} " + range.caption.lowercased()).mbText(.caption, color: MB.inkSoft).accessibilityIdentifier("home-profit-title")
     }
 
     private var toggle: some View {
@@ -254,7 +244,6 @@ struct HomeCompanyRow: View, Equatable {
             .mbEdgeFlash(flashColor, radius: MB.Radius.control)
         }
         .buttonStyle(MBPressStyle())
-        .mbGrowSource(.company(summary.id))
         .foundingArrival(companyID: summary.id)
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .combine)

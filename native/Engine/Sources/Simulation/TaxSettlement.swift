@@ -26,7 +26,7 @@ public enum TaxSettlement {
         let b = PersonalFinance.breakdown(s, context: context, netWorth: nw, ownedCompanyValue: owned)
         s.rest["taxEst"] = b.json
 
-        let base = context.homeCurrency(s).scaledPrice(25000)
+        let base = context.homeCurrency(s).scaledPrice(10000)
         var line = PersonalFinance.creditLine(s, base: base, netWorth: nw)
         if line < s.overdraftLimit { line = max(line, min(s.overdraftLimit, -s.cash)) }
         s.overdraftLimit = line

@@ -70,25 +70,21 @@ struct CompanyRouteDestination: View {
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
-        .mbGrowDestination(route)
         .environment(\.mbCompanyBackdrop, companyGround)
-        .environment(\.mbTravelKey, route.key)
         .environment(\.mbTrail, route.trail)
         .environment(\.mbPhoneHome, phoneHome)
         .mbArea(route.area)
         .mbTabLive()
+        .allowsHitTesting(store.isOnTop(route))
         .id(route)
     }
 }
 
 private struct RouteDestinations: ViewModifier {
-    @Namespace private var zoomNS
-
     func body(content: Content) -> some View {
         content
-            .environment(\.mbZoomNamespace, zoomNS)
             .navigationDestination(for: NavRoute.self) { route in
-                CompanyRouteDestination(route: route).environment(\.mbZoomNamespace, zoomNS)
+                CompanyRouteDestination(route: route)
             }
     }
 }
@@ -109,7 +105,7 @@ struct CompanyPage: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             if let tab = CompanyDetailView.tab(for: section, co, e) {
                 CompanyDetailView(companyID: companyID, initial: tab, part: part ?? CompanyDetailView.landing(section))
-            } else if section == .growth || CompanyDetailView.availableSections(co, e).contains(section) {
+            } else if section == .growth || section == .suppliers || CompanyDetailView.availableSections(co, e).contains(section) {
                 CompanySectionScreen(companyID: companyID, section: section)
             } else {
                 CompanyDetailView(companyID: companyID)

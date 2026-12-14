@@ -47,6 +47,8 @@ private struct CoachTourLayer: View {
             return atRoot(tab)
         case .app(let app):
             return store.showsApp(app)
+        case .anywhere:
+            return true
         }
     }
 

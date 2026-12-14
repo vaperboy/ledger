@@ -1,11 +1,11 @@
 import GameCore
 
 public enum GoodKind: String, Codable, Sendable, CaseIterable {
-    case raw, intermediate, finished
+    case raw, intermediate, finished, service
 }
 
 public enum GoodUnit: String, Codable, Sendable, CaseIterable {
-    case kilogram, tonne, litre, cubicMetre, metre, piece, buildUnit
+    case kilogram, tonne, litre, cubicMetre, metre, piece, buildUnit, hour, megawattHour
 }
 
 public struct ProductionGood: Codable, Sendable, Equatable {

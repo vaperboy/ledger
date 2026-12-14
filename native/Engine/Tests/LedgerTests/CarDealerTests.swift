@@ -59,14 +59,17 @@ final class CarDealerTests: XCTestCase {
         var (e, id) = try game()
         let o = e.carDealerOffers(companyID: id)[0]
         _ = e.carDealerOrder(companyID: id, brandID: o.brandID, modelID: o.modelID)
-        e.update { s, _, _ in
+        e.update { s, d, _ in
             let i = s.companyIndex(id)!
             var cd = s.companies[i].value("cd")
             var orders = cd["orders"].array
             orders[0]["due"] = .number(Double(s.week))
             cd["orders"] = .array(orders)
             s.companies[i].set("cd", cd)
-            CarDealer.deliver(&s, i)
+            let co = s.companies[i]
+            let good = CarDealer.vehicleGood(modelID: o.modelID, brandID: o.brandID)
+            s.addMarketStock(owner: s.playerOwner, good: good, quantity: 1, unitCost: GoodsUse.unitPrice(good, co, World(state: s, data: d)), countryCode: co.countryCode)
+            CarDealer.deliver(&s, i, data: d)
         }
         guard let car = e.carDealerRows(companyID: id).first else { return XCTFail("no car") }
         XCTAssertEqual(car.status, .inStock)

@@ -161,7 +161,6 @@ enum WorldRoom: String, Hashable, CaseIterable, Identifiable {
         }
     }
 
-    var zoomID: String { "world." + rawValue }
 
     init?(_ s: WorldSection) {
         switch s {
@@ -280,7 +279,7 @@ struct CivicRoomTile: View {
                 }
                 .frame(width: 44, height: 44)
                 Spacer(minLength: 0)
-                Text(room.title).mbText(.cardTitle).mbTravelSource(id: "name-" + room.zoomID, text: room.title)
+                Text(room.title).mbText(.cardTitle)
                 Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
