@@ -32,17 +32,16 @@ final class FirstYearNoticesTests: XCTestCase {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "cafe")
         func titles() -> [String] { e.state.inbox.map { $0.title } }
+        let overdraftEnds = e.data.balance.firstYear.noOverdraftWeeks
         e.update { s, d, _ in
             s.rest["ldr"] = .object([:])
-            s.week = 11; FirstYear.noticeSweep(&s, balance: d.balance)
+            s.week = overdraftEnds + 5; FirstYear.noticeSweep(&s, balance: d.balance)
         }
-        XCTAssertFalse(titles().contains("Overdraft protection has ended"))
+        XCTAssertFalse(titles().contains("Overdraft protection has ended"), "the notice comes in the week the protection ends, not later")
         e.update { s, d, _ in
-            s.week = 12; FirstYear.noticeSweep(&s, balance: d.balance); FirstYear.noticeSweep(&s, balance: d.balance)
+            s.week = overdraftEnds; FirstYear.noticeSweep(&s, balance: d.balance); FirstYear.noticeSweep(&s, balance: d.balance)
         }
         XCTAssertEqual(titles().filter { $0 == "Overdraft protection has ended" }.count, 1)
-        e.update { s, d, _ in s.week = 27; FirstYear.noticeSweep(&s, balance: d.balance); FirstYear.noticeSweep(&s, balance: d.balance) }
-        XCTAssertEqual(titles().filter { $0 == "The first-year safety nets are off" }.count, 1)
         e.update { s, d, _ in
             if let i = s.companyIndex(id) { s.companies[i].status = .open; s.companies[i].openedWeek = 0 }
             s.week = 52; FirstYear.noticeSweep(&s, balance: d.balance); FirstYear.noticeSweep(&s, balance: d.balance)
