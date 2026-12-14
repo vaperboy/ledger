@@ -13,7 +13,15 @@ final class HitchRecorder: NSObject {
     private var over25 = 0
     private var readout: UILabel?
 
-    func start() {
+    private var marks = 0
+
+    func mark() {
+        marks += 1
+        if link != nil {
+            let span = max(0.001, CACurrentMediaTime() - started)
+            let text = String(format: "mark=%d frames=%d seconds=%.2f hitchMsPerS=%.1f worstMs=%.1f over25=%d", marks, frames, span, hitchSeconds / span * 1000, worst * 1000, over25)
+            show(text)
+        }
         stop()
         frames = 0
         hitchSeconds = 0
@@ -24,14 +32,6 @@ final class HitchRecorder: NSObject {
         let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
         link.add(to: .main, forMode: .common)
         self.link = link
-    }
-
-    func stopAndShow() {
-        let span = max(0.001, CACurrentMediaTime() - started)
-        link?.invalidate()
-        link = nil
-        let text = String(format: "frames=%d seconds=%.2f hitchMsPerS=%.1f worstMs=%.1f over25=%d", frames, span, hitchSeconds / span * 1000, worst * 1000, over25)
-        show(text)
     }
 
     private func stop() {

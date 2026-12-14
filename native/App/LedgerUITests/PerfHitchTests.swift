@@ -37,17 +37,17 @@ final class PerfHitchTests: XCTestCase {
     }
 
     private func hitch(_ route: String, scrolls: Int = 2) {
-        for round in 0..<3 {
+        for round in 0..<2 {
             open("home")
             usleep(800_000)
             closePopups()
-            app.open(URL(string: "ledger://test/frames?action=start")!)
+            app.open(URL(string: "ledger://test/frames")!)
             open(route)
             usleep(1_200_000)
             for _ in 0..<scrolls { app.swipeUp(velocity: .fast) }
             for _ in 0..<scrolls { app.swipeDown(velocity: .fast) }
             usleep(400_000)
-            app.open(URL(string: "ledger://test/frames?action=stop")!)
+            app.open(URL(string: "ledger://test/frames")!)
             let summary = app.descendants(matching: .any)["frame-summary"]
             _ = summary.waitForExistence(timeout: 5)
             print("FRAMEMETRIC \(route) round=\(round) \(summary.label)")

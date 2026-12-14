@@ -5,7 +5,7 @@ from collections import defaultdict
 
 rows = defaultdict(list)
 for line in open(sys.argv[1], errors="replace"):
-    m = re.search(r"FRAMEMETRIC (\S+) round=\d+ frames=(\d+) seconds=([\d.]+) hitchMsPerS=([\d.]+) worstMs=([\d.]+) over25=(\d+)", line)
+    m = re.search(r"FRAMEMETRIC (\S+) round=\d+ mark=\d+ frames=(\d+) seconds=([\d.]+) hitchMsPerS=([\d.]+) worstMs=([\d.]+) over25=(\d+)", line)
     if m:
         rows[m.group(1)].append((float(m.group(4)), float(m.group(5)), int(m.group(6))))
 print("%-28s %14s %10s %8s" % ("screen", "hitch ms/s", "worst ms", ">25ms"))
