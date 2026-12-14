@@ -92,7 +92,7 @@ final class StartGrantTests: XCTestCase {
     func testTheGrantIsAShortRunwayInsideTheProtectedWeeks() throws {
         let fy = try Balance.bundled().firstYear
         XCTAssertLessThanOrEqual(fy.startRunwayWeeks, 4, "the grant covers a few weeks of running costs, not the opening")
-        XCTAssertLessThan(fy.startRunwayWeeks, fy.noOverdraftWeeks)
+        XCTAssertGreaterThan(fy.startRunwayWeeks, 0)
         XCTAssertGreaterThan(fy.startKeepShare, 0)
     }
 }

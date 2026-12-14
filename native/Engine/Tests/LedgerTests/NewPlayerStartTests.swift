@@ -53,7 +53,7 @@ final class NewPlayerStartTests: XCTestCase {
         XCTAssertFalse(e.ambitionChangeIsFree, "four weeks after it was chosen")
     }
 
-    func testABillTheCashCannotCoverWaitsUntilTomorrowWithoutConsequences() throws {
+    func testABillTheCashCannotCoverIsPaidFromTheOverdraftLine() throws {
         var e = try fresh()
         let id = try XCTUnwrap(e.state.companies.first?.id)
         e.update { s, data, ctx in
@@ -65,21 +65,15 @@ final class NewPlayerStartTests: XCTestCase {
             cfg.billsMonth = -5
             s.companies[i].set("pr29", cfg.json)
             Payday.onDay(&s, data: data, context: ctx)
-            XCTAssertEqual(s.bills.owed("other", by: s.companies[i].id), 5000, accuracy: 0.5, "nothing paid, nothing lost")
-            XCTAssertEqual(s.cash, 10, accuracy: 0.5, "no overdraft")
-            XCTAssertNotNil(s.rest["tight"])
-            Ledger.set(&s, to: 9000)
-            Payday.onDay(&s, data: data, context: ctx)
-            XCTAssertNil(s.rest["tight"], "paid the next day, banner gone")
-            XCTAssertEqual(s.bills.owed("other", by: s.companies[i].id), 0, accuracy: 1)
-            XCTAssertGreaterThanOrEqual(s.cash, 0)
+            XCTAssertEqual(s.bills.owed("other", by: s.companies[i].id), 0, accuracy: 0.5, "paid at once")
+            XCTAssertEqual(s.cash, -4990, accuracy: 0.5, "from the overdraft line")
+            XCTAssertNil(s.rest["tight"])
         }
     }
 
-    func testNoOverdraftProtectionEndsAfterTwelveWeeks() throws {
-        var e = try fresh()
-        XCTAssertTrue(e.data.balance.firstYear.noOverdraftActive(e.state))
-        e.update { s, _, _ in s.week = 12 }
+    func testNoOverdraftProtectionWeeksAreZeroSinceThirteenDecember() throws {
+        let e = try fresh()
+        XCTAssertEqual(e.data.balance.firstYear.noOverdraftWeeks, 0)
         XCTAssertFalse(e.data.balance.firstYear.noOverdraftActive(e.state))
     }
 
@@ -92,6 +86,7 @@ final class NewPlayerStartTests: XCTestCase {
             var cash: [Double] = []
             var firstBelow: String = ""
             for day in 0..<91 {
+                e.update { s, _, _ in OwnerAttention.stamp(&s, companyID: id) }
                 _ = e.nextDay()
                 let now: Double = e.state.cash ?? 0
                 if now < 0 && firstBelow.isEmpty {
