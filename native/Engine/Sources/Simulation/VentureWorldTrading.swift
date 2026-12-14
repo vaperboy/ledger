@@ -90,6 +90,26 @@ extension GameState {
 
     static let ventureLeastCash = 1_000.0
 
+    func ventureInvestors(market: MarketWorld) -> [(key: String, cash: Double)] {
+        market.computerCash
+            .filter { $0.key.hasPrefix("cp-") && $0.key != MarketFiller.owner.computerID && $0.value > 0 }
+            .map { (key: $0.key, cash: $0.value) }
+            .sorted { $0.cash != $1.cash ? $0.cash > $1.cash : $0.key < $1.key }
+    }
+
+    func ventureSellerPrice(_ venture: Venture, holder: OwnerRef) -> Double {
+        VentureShareRules.sellerPrice(for: venture, holder: holder, seed: seed, week: week)
+    }
+
+    func ventureLowestPrice(_ venture: Venture) -> Double? {
+        let me = playerOwner
+        return venture.capTable.holdings.filter { $0.owner != me }.map { ventureSellerPrice(venture, holder: $0.owner) }.min()
+    }
+
+    func ventureHighestPrice(_ venture: Venture, market: MarketWorld) -> Double? {
+        ventureInvestors(market: market).compactMap { VentureShareRules.investorLimit(for: venture, investor: $0.key, seed: seed, week: week) }.max()
+    }
+
     mutating func buyVentureShares(_ id: VentureID, shares: Int, price: Double, currency: Currency, world: inout VentureWorld, market: inout MarketWorld) -> VentureActionResult {
         guard let venture = world.venture(id) else { return .refused("That venture is gone.") }
         guard shares > 0 else { return .refused("Pick a number of shares.") }
@@ -99,8 +119,13 @@ extension GameState {
         guard onOffer >= shares else { return .refused(onOffer > 0 ? "Only \(onOffer.formatted()) shares are on offer." : "Nobody offers shares in this venture.") }
         let total = VentureCents.rounded(Double(shares) * price)
         guard Payments.liquid(self) >= total else { return .refused("You do not have \(currency.display(total)) in your account.") }
+        let willing = sellers.filter { price >= ventureSellerPrice(venture, holder: $0.owner) - VentureShareRules.priceTolerance }
+        guard willing.reduce(0, { $0 + $1.shares }) >= shares else {
+            let lowest = ventureLowestPrice(venture) ?? price
+            return .refused("The owners will not sell that many shares at \(currency.display(price)) a share. The lowest price any of them accepts is \(currency.display(lowest)).")
+        }
         var left = shares
-        for seller in sellers where left > 0 {
+        for seller in willing where left > 0 {
             let part = min(left, seller.shares)
             guard let current = world.venture(id) else { break }
             switch VentureShares.transfer(venture: current, seller: seller.owner, buyer: me, shares: part, pricePerShare: price) {
@@ -121,11 +146,13 @@ extension GameState {
         guard venture.capTable.shares(of: me) >= shares else { return .refused("You hold \(venture.capTable.shares(of: me).formatted()) shares.") }
         guard VentureShareRules.isPriceAllowed(price, for: venture) else { return .refused(VentureError.priceOutsideBand.words(band: VentureShareRules.allowedPrices(for: venture), currency: currency)) }
         let total = VentureCents.rounded(Double(shares) * price)
-        let buyer = market.computerCash
-            .filter { $0.key.hasPrefix("cp-") && $0.key != MarketFiller.owner.computerID && $0.value >= total }
-            .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
-            .first
-        guard let buyer else { return .refused("No investor can pay \(currency.display(total)) for these shares right now.") }
+        guard VentureShareRules.fairValue(for: venture) > 0 else { return .refused("This venture is worth nothing, so no investor wants its shares.") }
+        let able = ventureInvestors(market: market).filter { $0.cash >= total }
+        let bids = able.compactMap { investor in VentureShareRules.investorLimit(for: venture, investor: investor.key, seed: seed, week: week).map { (key: investor.key, limit: $0) } }
+        guard let buyer = bids.max(by: { $0.limit < $1.limit }) else { return .refused("No investor can pay \(currency.display(total)) for these shares right now.") }
+        guard price <= buyer.limit + VentureShareRules.priceTolerance else {
+            return .refused("No investor pays more than \(currency.display(buyer.limit)) a share for these shares right now.")
+        }
         switch VentureShares.transfer(venture: venture, seller: me, buyer: .player(buyer.key), shares: shares, pricePerShare: price) {
         case .failure(let error):
             return .refused(error.words(band: VentureShareRules.allowedPrices(for: venture), currency: currency))

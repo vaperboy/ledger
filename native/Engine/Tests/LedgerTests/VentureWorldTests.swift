@@ -59,9 +59,9 @@ final class VentureWorldTests: XCTestCase {
     func testYouCannotBuyMoreThanIsOnOfferOrMoreThanYouCanPay() throws {
         var e = try game()
         put(&e, holders: [(computer, 1_000)])
-        XCTAssertFalse(e.buyVentureShares(ventureID: 1, shares: 1_001, pricePerShare: 1).isDone)
+        XCTAssertFalse(e.buyVentureShares(ventureID: 1, shares: 1_001, pricePerShare: 1.05).isDone)
         put(&e, id: 2, holders: [(computer, 50_000_000)])
-        XCTAssertFalse(e.buyVentureShares(ventureID: 2, shares: 20_000_000, pricePerShare: 1).isDone)
+        XCTAssertFalse(e.buyVentureShares(ventureID: 2, shares: 20_000_000, pricePerShare: 1.05).isDone)
     }
 
     func testSellingPaysSharesTimesPriceFromAnInvestorWhoCanAffordIt() throws {

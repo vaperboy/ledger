@@ -14,8 +14,8 @@ struct VentureTradeSheet: View {
 
     private var most: Double { Double(max(1, side == .buy ? page.onOfferShares : page.mineShares)) }
     private var priceRange: ClosedRange<Double> {
-        let low = (page.lowestPrice ?? page.pricePerShare * 0.5) / currency.rate
-        let high = (page.highestPrice ?? page.pricePerShare * 2) / currency.rate
+        let low = (side == .buy ? page.lowestPrice ?? page.pricePerShare : page.pricePerShare * 0.5) / currency.rate
+        let high = (side == .buy ? page.pricePerShare * 2 : page.highestPrice ?? page.pricePerShare * 0.5) / currency.rate
         return low...max(low, high)
     }
     private var price: Double { localPrice * currency.rate }

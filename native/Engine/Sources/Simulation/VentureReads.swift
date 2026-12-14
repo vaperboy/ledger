@@ -76,7 +76,8 @@ public extension GameEngine {
         guard let venture = state.ventureWorld.venture(VentureID(rawValue: id)), venture.status != .closed else { return nil }
         let me = state.playerOwner
         let table = venture.capTable
-        let band = VentureShareRules.allowedPrices(for: venture)
+        let lowest = state.ventureLowestPrice(venture)
+        let highest = state.ventureHighestPrice(venture, market: state.marketWorld)
         let owners = table.holdings.sorted { $0.shares != $1.shares ? $0.shares > $1.shares : ventureOwnerName($0.owner) < ventureOwnerName($1.owner) }.map { holding in
             VentureOwnerLine(id: "\(holding.owner)", name: ventureOwnerName(holding.owner), shares: holding.shares, percent: table.fraction(of: holding.owner) * 100,
                              isYou: holding.owner == me, isBoard: holding.owner == venture.board)
@@ -90,7 +91,7 @@ public extension GameEngine {
                                    youCanVote: phase == .open && table.shares(of: me) > 0 && !proposal.yes.contains(me) && !proposal.no.contains(me))
         }
         return VenturePage(id: id, name: venture.name, closing: venture.status != .active, cash: venture.cash, debts: venture.debts, worth: venture.bookValue,
-                           pricePerShare: venture.priceAnchor, lowestPrice: band?.lowerBound, highestPrice: band?.upperBound, totalShares: table.totalShares,
+                           pricePerShare: venture.priceAnchor, lowestPrice: lowest, highestPrice: highest, totalShares: table.totalShares,
                            mineShares: table.shares(of: me), minePercent: table.fraction(of: me) * 100,
                            mineValue: VentureValuation.stakeValue(venture: venture, owner: me, marketValues: [:]),
                            onOfferShares: table.holdings.filter { $0.owner != me }.reduce(0) { $0 + $1.shares }, youAreBoard: venture.board == me,

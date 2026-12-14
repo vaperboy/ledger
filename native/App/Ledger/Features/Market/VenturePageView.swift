@@ -82,7 +82,7 @@ struct VenturePageView: View {
 
     private func priceRange(_ p: VenturePage, _ c: Currency) -> String? {
         guard let low = p.lowestPrice, let high = p.highestPrice else { return nil }
-        return "Trades between \(VentureFormat.price(low, c)) and \(VentureFormat.price(high, c))"
+        return "Owners sell from \(VentureFormat.price(low, c)); investors pay up to \(VentureFormat.price(high, c))"
     }
 
     private func owners(_ p: VenturePage) -> some View {
