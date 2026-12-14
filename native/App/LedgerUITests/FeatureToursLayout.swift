@@ -162,4 +162,20 @@ extension FeatureToursTests {
             return panel != nil ? .pass("\(lines.count) notices, answers shown") : .fail("no answer panel")
         }
     }
+
+    func testL09_HomeProfitTitle() {
+        step("layout: the Home profit title is whole at Week, Month and Year") {
+            guard goTab("Home") else { return .skip("no Home") }
+            for range in ["week", "month", "year"] {
+                guard tapID("profit-range-\(range)", wait: 4, search: true) else { return .fail("no \(range) chip") }
+                pause(0.8)
+                guard let title = find(wait: 3, { (h: Hit) -> Bool in h.id == "home-profit-title" }) else { return .fail("no profit title at \(range)") }
+                attachSettledScreen("layout-profit-\(range)")
+                if title.label.contains("\u{2026}") || title.label.contains("...") { return .fail("title cut at \(range): \(title.label)") }
+                guard let chip = find({ (h: Hit) -> Bool in h.id == "profit-range-\(range)" }) else { return .fail("chip lost") }
+                if title.frame.maxX > chip.frame.minX + 1 && abs(title.frame.midY - chip.frame.midY) < 20 { return .fail("title \(rectText(title.frame)) overlaps the chips \(rectText(chip.frame)) at \(range)") }
+            }
+            return .pass()
+        }
+    }
 }
