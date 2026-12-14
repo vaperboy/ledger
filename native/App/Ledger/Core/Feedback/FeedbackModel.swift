@@ -12,15 +12,17 @@ final class FeedbackModel: Identifiable {
     private(set) var sent = false
 
     let device: FeedbackDevice
+    let place: String
     @ObservationIgnored private let service: any FeedbackService
 
-    init(service: any FeedbackService, device: FeedbackDevice, screenshot: Data?) {
+    init(service: any FeedbackService, device: FeedbackDevice, screenshot: Data?, place: String = "") {
         self.service = service
+        self.place = FeedbackPlace.label(title: place)
         self.device = device
         self.screenshot = screenshot
     }
 
-    var draft: FeedbackDraft { FeedbackDraft(kind: kind, text: text, screenshot: screenshot, device: device) }
+    var draft: FeedbackDraft { FeedbackDraft(kind: kind, text: text, screenshot: screenshot, device: device, place: place) }
     var canSend: Bool { draft.isReady && !sending && !sent }
     var remaining: Int { FeedbackDraft.textLimit - text.count }
 

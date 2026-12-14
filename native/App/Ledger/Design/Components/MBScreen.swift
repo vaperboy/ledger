@@ -114,6 +114,7 @@ struct MBHeader: View {
     @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbHeaderHelp) private var help
     @Environment(\.mbArea) private var area
+    @State private var feedback: FeedbackModel?
 
     init<Trailing: View>(title: String, subtitle: String = "", trail: [String] = [], showsBack: Bool = true, scrolled: Bool = false,
                          titleVisible: Bool = true,
@@ -133,6 +134,7 @@ struct MBHeader: View {
             .padding(.top, MB.Space.snug)
             .padding(.bottom, MB.Space.xxs)
             .frame(minHeight: Self.height, alignment: .bottom)
+            .mbFeedbackHost($feedback)
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(area == .home ? MB.hair : area.accent.color.opacity(0.45))
@@ -178,6 +180,7 @@ struct MBHeader: View {
             let tools = HStack(spacing: MB.Space.m) {
                 if let help { MBHeaderHelpButton(help: help) }
                 trailing
+                FeedbackHeaderButton(place: title, model: $feedback)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: MB.Space.m) {

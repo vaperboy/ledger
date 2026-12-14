@@ -13,6 +13,10 @@ struct FeedbackSheet: View {
             MBField(text: $model.text, placeholder: model.kind.prompt, lines: 4...8, limit: FeedbackDraft.textLimit)
                 .accessibilityLabel("Your message")
                 .accessibilityIdentifier("feedback-text")
+            if !model.place.isEmpty {
+                Text("Screen: " + model.place).mbText(.caption, color: MB.inkSoft)
+                    .accessibilityIdentifier("feedback-place")
+            }
             screenshotRow
             Text("Sent with: " + model.device.device + ", iOS " + model.device.os + ", build " + model.device.build)
                 .mbText(.caption, color: MB.inkFaint)

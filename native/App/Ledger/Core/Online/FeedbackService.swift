@@ -33,8 +33,10 @@ struct FeedbackDraft: Sendable {
     var text: String
     var screenshot: Data?
     var device: FeedbackDevice
+    var place: String = ""
 
     var trimmedText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var sentText: String { FeedbackPlace.body(place: place, text: trimmedText) }
     var isReady: Bool { Self.textRange.contains(trimmedText.count) }
 }
 

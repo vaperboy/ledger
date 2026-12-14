@@ -27,7 +27,9 @@ extension GameStore {
         guard let e = engine else { return }
         var probe: GameEngine = e
         probe.syncMissions()
-        guard probe.state.rest[PlayMissions.storeKey] != e.state.rest[PlayMissions.storeKey] else { return }
+        let missionsSame: Bool = probe.state.rest[PlayMissions.storeKey] == e.state.rest[PlayMissions.storeKey]
+        let stepsSame: Bool = probe.state.rest[FirstSteps.storeKey] == e.state.rest[FirstSteps.storeKey]
+        guard !(missionsSame && stepsSame) else { return }
         commit(probe)
     }
 
@@ -52,5 +54,17 @@ extension GameStore {
         var item: Unlockable?
         if case .reward = prize { item = prize }
         return RewardClaim(id: "ladder:" + id, title: title, xp: 0, gold: 0, item: item)
+    }
+
+    @discardableResult
+    func claimFirstStep(_ step: FirstSteps.Step) -> RewardClaim? {
+        guard case .claimed(_, let title, let xp, let gold)? = act({ (x: inout GameEngine) -> FirstSteps.Result in x.claimFirstStep(step) }) else { return nil }
+        if gold > 0 { StoreSession.shared.receiveMission(id: "first-" + step.rawValue, period: "first", gold: gold) }
+        return RewardClaim(id: "first:" + step.rawValue, title: title, xp: xp, gold: gold, item: nil)
+    }
+
+    func openFirstStep(_ step: FirstSteps.Step) {
+        if step == .repayInstalment { openBank(tab: .loans); return }
+        openLadderLink(step.link)
     }
 }

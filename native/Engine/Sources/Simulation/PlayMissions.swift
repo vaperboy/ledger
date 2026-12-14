@@ -320,7 +320,10 @@ public enum PlayMissions {
 public extension GameEngine {
     mutating func syncMissions(key: String? = nil) {
         let day: Int = TrustedClock.today()
-        update { s, d, ctx in PlayMissions.sync(&s, data: d, currency: ctx.homeCurrency(s), today: day, key: key) }
+        update { s, d, ctx in
+            PlayMissions.sync(&s, data: d, currency: ctx.homeCurrency(s), today: day, key: key)
+            FirstSteps.sync(&s)
+        }
     }
 
     func missionEntries(_ p: PlayMissions.Period) -> [PlayMissions.Entry] {

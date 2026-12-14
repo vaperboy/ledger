@@ -131,6 +131,7 @@ struct HomeSummary: Equatable, Sendable {
     var canStartCompany: Bool
     var profit: HomeProfitSummary
     var debt: HomeDebtSummary?
+    var firstSteps: HomeFirstStepsSummary? = nil
 
     static let maxCompanies = 4
 
@@ -160,7 +161,8 @@ struct HomeSummary: Equatable, Sendable {
             }
         return HomeSummary(
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
-            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e))
+            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
+            firstSteps: HomeFirstStepsSummary.make(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {

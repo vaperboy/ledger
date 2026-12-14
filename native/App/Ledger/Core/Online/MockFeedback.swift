@@ -44,7 +44,7 @@ actor MockFeedbackBook {
     func submit(_ draft: FeedbackDraft, as me: FeedbackPlayer) {
         let id: String = "mock-sent-\(items.count + 1)"
         if let shot = draft.screenshot { shots[id] = shot }
-        items.insert(FeedbackDetail(id: id, kind: draft.kind, body: draft.trimmedText, screenshot: draft.screenshot == nil ? nil : "mock/\(id).jpg", device: draft.device.device,
+        items.insert(FeedbackDetail(id: id, kind: draft.kind, body: draft.sentText, screenshot: draft.screenshot == nil ? nil : "mock/\(id).jpg", device: draft.device.device,
                                     os: draft.device.os, build: draft.device.build, at: Date(), player: me, rewarded: false), at: 0)
     }
 

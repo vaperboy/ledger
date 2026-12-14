@@ -33,6 +33,7 @@ struct HomeScreen: View {
                 HomeBalanceCard(summary: summary.card, skin: cardSkin).equatable().background(MBNoTopBounce().frame(width: 0, height: 0))
                 if summary.isReady {
                     HomeActionRow(goals: summary.goalsTile)
+                    if let steps = summary.firstSteps { HomeFirstStepsCard(summary: steps) }
                     if let debt = summary.debt { HomeDebtCard(summary: debt) }
                     HomeProfitCard(summary: summary.profit, range: $range)
                     HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,

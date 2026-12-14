@@ -9,6 +9,7 @@ struct HomeTopBar: View, Equatable {
     let greeting: String
     @Environment(GameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var type
+    @State private var feedback: FeedbackModel?
 
     nonisolated static func == (a: HomeTopBar, b: HomeTopBar) -> Bool {
         a.header == b.header && a.unread == b.unread && a.showsGold == b.showsGold && a.greeting == b.greeting
@@ -43,6 +44,7 @@ struct HomeTopBar: View, Equatable {
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.snug)
         .padding(.bottom, MB.Space.xs)
+        .mbFeedbackHost($feedback)
     }
 
     private func profile(showsText: Bool) -> some View {
@@ -76,6 +78,7 @@ struct HomeTopBar: View, Equatable {
         if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
             MBLinkMark()
         }
+        FeedbackHeaderButton(place: "Home", model: $feedback)
         if showsGold { MBGoldPill(id: "home", showsPlus: false) }
         Button {
             MBHaptics.play(.tick)

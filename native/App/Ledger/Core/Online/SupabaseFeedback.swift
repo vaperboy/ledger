@@ -20,7 +20,7 @@ extension SupabaseOnlineService {
             }
         }
         _ = try await rpcData("submit_feedback", [
-            "p_kind": draft.kind.rawValue, "p_body": draft.trimmedText, "p_screenshot": path,
+            "p_kind": draft.kind.rawValue, "p_body": draft.sentText, "p_screenshot": path,
             "p_device": draft.device.device, "p_os": draft.device.os, "p_build": draft.device.build])
     }
 
