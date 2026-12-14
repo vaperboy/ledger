@@ -101,7 +101,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testBusinessColourAndIconAreOptionalKeysThatOldSavesLoadWithoutAndNewOnesKeep() throws {
-        let env = try Self.fixture("save_native_v15_cafe")
+        let env = try Self.fixture("save_native_v17_cafe")
         let (store, dir) = try Self.store()
         defer { try? FileManager.default.removeItem(at: dir) }
         try Self.place(env, in: dir)
