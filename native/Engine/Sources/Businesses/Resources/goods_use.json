@@ -46,8 +46,7 @@
   },
   "carclean": {
    "goods": {
-    "fabric": 0.5,
-    "oliveOil": 0.5
+    "fabric": 1
    },
    "share": 1
   },

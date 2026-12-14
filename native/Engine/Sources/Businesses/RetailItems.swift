@@ -126,7 +126,7 @@ public enum RetailItems {
                 SalesItems.Item(id: "w2_\(d.id)", name: d.name, isService: d.isService, unitShare: d.share / total, ratio: d.price / nm,
                                 priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             }
-            SalesItems.store(&s, i, items)
+            SalesItems.store(&s, i, SalesItems.carryingPrices(items, from: SalesItems.stored(s.companies[i], bd)))
         }
         return adopt(&s, i, data: data)
     }
