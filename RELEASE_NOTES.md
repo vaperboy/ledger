@@ -1,4 +1,13 @@
 # What's new
+- Buttons on glass are lighter, with bolder text.
+- Chat answers take at most a third of the screen and scroll inside; the newest message stays in view.
+- Venture shares: owners no longer sell below value and investors no longer pay above it. An emptied venture finds no buyer.
+- Suppliers: "Order once" and "Pick the cheapest for all" are gone. Two lists: Needs a supplier, and Supplied. Power is bought at the market price and needs no supplier.
+- A manager now places staff across all locations of a business and hires for the gaps. You can still move someone yourself.
+- The Marketplace seller that had no name is now called Open market.
+- Going back to the first screen of a tab keeps it as it was, and rows on a new page appear sooner.
+- Closed ways to make money from nothing: selling a building straight to a tenant (the premium now needs 26 weeks of ownership), group stakes below value, loans and deposits with impossible amounts, prizes claimed twice, company sale offers far above value, and joint venture buy-outs for nothing.
+- A tenant's offer below the building's value now says "under value".
 - Fresh start: saves from earlier versions can't be opened. Start a new game.
 - All your money is in one account. Businesses no longer have money of their own.
 - Each business shows its sales and an estimated profit, so you can still see which one earns.

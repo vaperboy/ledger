@@ -219,7 +219,7 @@ Owner: "apps register clicks after getting out", "buttons still black", "messy".
 - Exploit finder round two: 56 probes, 5 holes and 2 crashes closed: player sale offers capped at 2x the engine value, NaN dividends and endowments refused, stock claims only from stock held, partner buy-out at least fair value, counter-price and venture-cents traps removed.
 - DECIDED: no rewrites and no Apple stock controls. Fix bugs and exploits, organise better. No new features or art until the game works.
 - DECIDED: three branches only. `main` = the game on TestFlight (moved to 16b64e7b3), one work branch, `backup` (c0f0a5cb6, holds all 186 old branch tips). Old branch names are still listed on GitHub (this session cannot delete them); never build on them.
-- DECIDED: Marketplace is real players. The owner chooses player or computer for every other place: list of 43 places sent 14 Dec, waiting for the answer. Until then the computer rows on Rankings (b60150574) stay out of builds.
+- DECIDED: Marketplace is real players. The owner answered all 43 places (section "Player or computer" below).
 - BUG (owner) glass buttons look black: under-layer 62% to 26%, bright bold text, contrast guard 4.56:1. Compile green 49261571732.
 - BUG (owner) chat answers cover half the screen: answers capped at a third and scroll inside, newest message stays visible (all 17 chats use the one kit). Compile green 49261571732; tests MBTalkTests and answerCardsAreCompact not run yet.
 - BUG (owner) ventures exploit: see line above. VentureTradeExploitTests 6 of 6 (5 failed before).
@@ -233,3 +233,48 @@ Owner: "apps register clicks after getting out", "buttons still black", "messy".
 - BUG (owner 13 Dec 10:12) jumpy transitions: (1) popToRoot on the visible tab no longer rebuilds the root while the stack pops (the token bump now happens only for an off-screen tab, without animation; the Group tab still bumps when deep so its sub-page and scroll reset); (2) MBStagger delay is capped at 4 steps (0.14 s, MBMotion.staggerDelay) so rows are in while the page still slides. Tests: PopToRootTests, MBMotionTests.testStaggerEndsWhilePageSlidesIn. Not compiled or filmed yet.
 - Rankings: computer players are NOT shown on the board (the rows added in b60150574 are switched off) until the owner answers the player-or-computer list; the "Open market" seller name stays.
 - Run 49276658264 on b48cb832d: app and tests compile; PopToRootTests 2 of 2 and the stagger test pass; MBTalkTests cap test failed only for a 140-point pinned button on the smallest screen (test value fixed to real button heights). Film: testF30_GrowApp failed because the film launcher waited for Home while the clip opens on Phone (launcher fixed); testF28_TabKeepsPlace passed but its video file was cut off. No usable film of the transitions yet.
+- Run 49286096269 on d1bfe9544 (final): app compiles, 18 unit tests pass (PopToRootTests, MBMotionTests, MBTalkTests, RankLooksTests), film clips testF30_GrowApp and testF28_TabKeepsPlace passed and their frames were looked at (pushed pages arrive with their rows in place); testF04_TabSwitch passed but its video was cut off (the last clip of a run is always cut: recorder bug, open).
+
+## Player or computer: the owner's answers (14 Dec). NOT built yet.
+General rules he chose: computer players are not shown as people. Where the game needs a fallback it is a plain market with no person ("Open market", "the town", "Investors", "an investment firm", "a local operator"). Real players are listed first, the fallback last. A player profile card opens only for real players; made-up people show their own simple details.
+- 1-5, 10, 12 Marketplace Buy tab, Players tab, deals, buyers of listings, businesses for sale, auctions: REAL PLAYERS (his statement "Marketplace is real players")
+- 6 Trade machines and vehicles: "Depends what machines. Regular vehicles and vans be produced in player factories". Other machines (ovens, tills, tools, lines): plain shop "Open market", no person; player-made beside it
+- 7 Trade buildings for sale: plain market, no person
+- 8 Trade buildings for rent: REAL PLAYERS ONLY
+- 9 Trade plots: plain market, no person
+- 11 Goods market: plain market, no person (real players' goods beside it)
+- 13 Suppliers list: real players + plain market fallback (no computer suppliers)
+- 14 Machines when founding: player factories first, Open market fills gaps
+- 15 Opening stock: real players first, plain market fills the rest
+- 16 Who buys your goods weekly: real players' shops first, rest to plain Open market at a lower price
+- 17 Landlords when founding / AirStay / lease notices: real players first; fallback rent from "the town", no person
+- 18 Used-car market: REAL PLAYERS ONLY
+- 19 Car repair garage: real players' garages first; plain garage, no person, when none
+- 20 Tender buyer contact: the organisation only, no person, no card
+- 21 Private deals / big customers: real players' companies first; made-up COMPANY names (no person, no card) when none
+- 22 Rankings World and Country: REAL PLAYERS ONLY
+- 23 Rankings City: REAL PLAYERS ONLY
+- 24 Rankings Reviews and Records: real + computer, labelled "Computer"
+- 25 Invest > Competing players: REAL PLAYERS ONLY (no padding)
+- 26 Group rank "X of N": real players' groups only
+- 27 Market page competitors: real players' companies by name + one plain line "Other shops"; no made-up company names
+- 28 Rich list: REAL PLAYERS ONLY
+- 29 Top 50 story / Hall of Fame: REAL PLAYERS ONLY
+- 30 Players exchange: real players + a market maker with no person at a worse price
+- 31 Pitch backers: real players + plain "Investors" (no person) on worse terms; never called a player
+- 32 Ventures owners/investors: real players + plain "Investors" (no person) trading only near fair value
+- 33 Group stakes: real players' groups only
+- 34 Joint venture invitations: REAL PLAYERS ONLY
+- 35 Offers when you sell a company: real players + a plain buyer ("an investment firm", no person) at a lower price
+- 36 Companies for sale: real players + plain listings from "an investment firm", no person
+- 37 Franchise brands: real players' brands first; made-up brands as company names only, no owner, no card
+- 38 Franchise applicants: real players + "a local operator", no name, no card
+- 39 Bank loan officer: just "The bank", no person
+- 40 Friends, directory, search: REAL PLAYERS ONLY
+- 41 Player groups: REAL PLAYERS ONLY
+- 42 "Players online" count: real players only (true number even when small)
+- 43 Profile card on made-up people: no player card
+- Order when both exist: real players first, plain market fallback at the bottom
+- Still labelled "Computer": only Rankings > Reviews and Records (24).
+- To build, in this order: (a) names and cards (no player card on made-up people, loan officer = "The bank", tender and big-customer contacts), (b) lists that only filter (Rankings, rivals, rich list, hall of fame, group rank, online count, directory), (c) market sources (computer sellers, landlords, suppliers, buyers become the plain market; real players first), (d) vehicles from player factories, (e) server side (bots off, one visibility rule) with the server update.
+
