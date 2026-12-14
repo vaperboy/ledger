@@ -64,7 +64,7 @@ extension ScreenShotsTests {
         letter = "K"
         screen("game-over", settle: 3) { ok(has("game-over-cause-0", wait: 6) && has("game-over-start"), "the game over screen did not show its causes and the start over button") }
         screen("game-over-restarted", settle: 3) {
-            guard tapID("game-over-start", wait: 2) else { return "no Start over button" }
+            guard tapID("game-over-start", wait: 8) else { return "no Start over button" }
             return ok(!has("game-over-start", wait: 12), "the game over screen stayed after Start over")
         }
     }

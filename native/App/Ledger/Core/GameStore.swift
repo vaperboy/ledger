@@ -432,6 +432,7 @@ final class GameStore {
             SeasonModel.shared.succeed(save: Self.saveID(old.state), with: Self.saveID(e.state))
             gameOverShown = false
             gameOverPreview = false
+            TestHooks.shared.showGameOver = false
             events.resetAll()
             engine = e
             loadProblem = nil
