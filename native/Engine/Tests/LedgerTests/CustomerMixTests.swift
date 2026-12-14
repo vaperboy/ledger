@@ -53,7 +53,7 @@ final class CustomerMixTests: XCTestCase {
 
     func testAFactorySellsItsLeftoversToTheTownAtFortyPercent() throws {
         var (e, id) = try engine(trade: "factory", weeks: 2)
-        for _ in 0..<(10 * 7) { e.nextDay() }
+        e.playDaysAttended(10 * 7)
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog["factory"])
         XCTAssertTrue(CustomerMix.sellsLeftoversToTheTown(bd))
