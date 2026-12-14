@@ -86,7 +86,7 @@ final class PopupShotsTests: FeatureTourCase {
             return self.bringIn({ $0.id == "decision-panel" }, wait: 4, search: true) != nil
         }
         popupStep("decision-confirm", clearFirst: false) {
-            for _ in 0..<6 {
+            for _ in 0..<12 {
                 guard self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("home-decision-option-") && $0.label.contains("Costs") }) else { return false }
                 if self.popupUp(2) { return true }
             }
@@ -223,7 +223,9 @@ final class PopupShotsTests: FeatureTourCase {
                 guard picked else { return .fail("the role chip tap did not pick a role: \(self.signature().text)") }
                 guard self.has("hire-post-ad", wait: 3), self.tapWhere(wait: 4, search: true, { $0.id == "hire-post-ad" && $0.enabled }) else { return .fail("the ad button stays off after a role is picked: \(self.signature().text)") }
                 let sheet = self.signature().text
-                _ = self.tapWhere(wait: 6) { $0.id == "confirm-go" || ($0.type == .button && $0.label.hasPrefix("Pay ")) }
+                guard self.popupUp(4) else { return .fail("posting the ad opened no pop-up: \(sheet)") }
+                var closes = 0
+                while closes < 3 && self.popupUp(2) { self.closePopup(prefer: ["confirm-go"]); closes += 1 }
                 self.pause(1.5)
                 guard !self.onScreenText("No search running") else { return .fail("the ad was not posted; screen after Post the ad: \(sheet)") }
                 self.pause(1.0)
