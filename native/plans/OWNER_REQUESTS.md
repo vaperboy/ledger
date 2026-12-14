@@ -278,3 +278,9 @@ General rules he chose: computer players are not shown as people. Where the game
 - Still labelled "Computer": only Rankings > Reviews and Records (24).
 - To build, in this order: (a) names and cards (no player card on made-up people, loan officer = "The bank", tender and big-customer contacts), (b) lists that only filter (Rankings, rivals, rich list, hall of fame, group rank, online count, directory), (c) market sources (computer sellers, landlords, suppliers, buyers become the plain market; real players first), (d) vehicles from player factories, (e) server side (bots off, one visibility rule) with the server update.
 
+
+## The rule behind every answer (owner, 14 Dec, his words)
+"Its very simple everything like in real life usually driven by human players but things that are difficult to get or little off is driven or imported by the government. Also land should be limited by each country. We make reality arcadey"
+- DECIDED: real players drive everything. The ONE fallback actor is the government: it imports goods and machines nobody makes, sells and rents out land and public premises, and (lead's reading, to confirm on the first build) a state fund is the fallback investor, company buyer and market maker. This replaces "Open market", "the town", "Investors" and "an investment firm" in the answers above. No made-up person stands in for a player anywhere.
+- DECIDED: land is limited per country. Each country has a fixed amount of plots; when it is gone, land only changes hands between players.
+- Lead's reading, not his words: government supply costs more than player supply, so making and selling things yourself pays.
