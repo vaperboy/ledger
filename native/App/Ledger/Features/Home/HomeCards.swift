@@ -151,10 +151,16 @@ struct HomeProfitCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .center, spacing: MB.Space.s) {
-                Text("Profit").mbText(.caption, color: MB.inkSoft).lineLimit(1).accessibilityIdentifier("home-profit-title")
-                Spacer(minLength: MB.Space.s)
-                toggle.fixedSize()
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: MB.Space.s) {
+                    profitTitle.lineLimit(1).fixedSize()
+                    Spacer(minLength: MB.Space.s)
+                    toggle.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    profitTitle
+                    toggle.fixedSize()
+                }
             }
             HStack(alignment: .center, spacing: MB.Space.m) {
                 MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change)
@@ -175,6 +181,10 @@ struct HomeProfitCard: View {
         .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-profit")
+    }
+
+    private var profitTitle: some View {
+        Text("Profit").mbText(.caption, color: MB.inkSoft).accessibilityIdentifier("home-profit-title")
     }
 
     private var toggle: some View {
