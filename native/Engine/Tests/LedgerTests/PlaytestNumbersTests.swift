@@ -28,6 +28,17 @@ final class PlaytestNumbersTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(series.last), e.netWorth.total, accuracy: 0.01)
     }
 
+    func testNetWorthOnDayZeroIsCashPlusAssetsNotAStaleZero() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .heir)
+        e.update { s, _, _ in
+            s.rest["dayHist"] = .object(["nw": .array([.number(0)]), "cash": .array([.number(0)]), "nwW": .array([.number(0)])])
+        }
+        let live = e.netWorth.total
+        XCTAssertGreaterThan(live, 0)
+        XCTAssertEqual(live, e.state.accountBalance - e.state.loans.reduce(0) { $0 + $1.balance } + e.netWorth.companies, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(e.netWorthSeries(days: 30).last), live, accuracy: 0.01)
+    }
+
     func testRankingsOwnRowUsesTheSameNetWorthAsEverywhereElse() throws {
         var (e, _) = try playerEngine()
         for _ in 0..<3 { e.nextDay() }

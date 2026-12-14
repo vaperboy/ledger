@@ -220,7 +220,7 @@ final class FeatureToursTests: FeatureTourCase {
         step("boardroom: a company owned alone shows the invite card and no board meeting") {
             guard goGroup("Overview") else { return .fail("no Group overview") }
             for id in ids(prefix: "group-entity-", wait: 4) where openEntityTab(id, "Boardroom") {
-                if bringIn({ (h: Hit) -> Bool in h.id == "jv-invite" && h.type == .button }, wait: 3, search: true) != nil {
+                if bringIn({ (h: Hit) -> Bool in (h.id == "jv-invite" || h.label == "Invite a friend") && h.type == .button }, wait: 3, search: true) != nil {
                     if has("board-call-meeting") { return .fail("a company owned alone offers a board meeting: \(signature().text)") }
                     return health("boardroom owned alone", title: false)
                 }
