@@ -69,6 +69,7 @@ final class PlaytestHiringAskTests: XCTestCase {
             var (control, controlID) = try openedShop(trade)
             for _ in 0..<8 { _ = control.nextDay() }
             let expected = control.salesItems(companyID: controlID).map { $0.name }
+            let expectedChoices = control.salesItemChoices(companyID: controlID).count
 
             var (e, id) = try openedShop(trade)
             let target = try XCTUnwrap(e.salesItems(companyID: id).first)
@@ -77,7 +78,7 @@ final class PlaytestHiringAskTests: XCTestCase {
             let after = e.salesItems(companyID: id)
             XCTAssertEqual(after.map { $0.name }, expected, "\(trade): the promotion changed which rows exist")
             XCTAssertEqual(Set(after.map { $0.name }).count, after.count, "\(trade): a name appears twice")
-            XCTAssertEqual(e.salesItemChoices(companyID: id).count, after.count, trade)
+            XCTAssertEqual(e.salesItemChoices(companyID: id).count, expectedChoices, "\(trade): the promotion added a product")
             XCTAssertEqual(after.first?.discountPercent, 10, trade)
         }
     }
