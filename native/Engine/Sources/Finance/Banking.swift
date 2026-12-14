@@ -128,8 +128,11 @@ public enum Banking {
         s.rest[StateKey.flags] = f
     }
 
+    public static let termChoices = [12, 24, 36, 60, 84, 120]
+
     public static func take(kind: String, amount: Double, termMonths: Int, security: AssetRef? = nil, state s: inout GameState, netWorth: Double,
                             collateral: Double = 0, context: FinanceContext) -> LoanResult {
+        guard amount.isFinite, termChoices.contains(termMonths) else { return .declined }
         let off = offer(kind: kind, amount: amount, state: s, netWorth: netWorth, collateral: collateral, security: security, context: context)
         if amount > off.maximum { return .declined }
         let currency = context.currency(s.homeCountryCode, s)
