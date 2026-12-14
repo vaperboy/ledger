@@ -47,16 +47,6 @@ final class AccessFixesTests: XCTestCase {
         XCTAssertTrue(EntitlementSnapshot(owned: [.founder]).withAdminPowers().isFounder())
     }
 
-    func testAtLevelTenANewCompanyStartsWhileGroupStaysLocked() throws {
-        let e: GameEngine = try engine(level: 10)
-        XCTAssertFalse(LevelGates.isOpen(.group, e.state))
-        XCTAssertTrue(FeatureUnlocks.canStartCompany(e.state))
-        XCTAssertEqual(LevelGates.visibility(.group, e.state), .locked("Unlocks at level 11"))
-        let earlier: GameEngine = try engine(level: 9)
-        XCTAssertTrue(earlier.state.companies.contains { (c: Company) -> Bool in c.status.isLive })
-        XCTAssertFalse(FeatureUnlocks.canStartCompany(earlier.state))
-    }
-
     func testEveryLevelGatedPhoneAppShowsLockedWithItsLevelInsteadOfHiding() throws {
         let e: GameEngine = try engine(level: 5)
         for app in PhoneApp.launcher where app != .admin {

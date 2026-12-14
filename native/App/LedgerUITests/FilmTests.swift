@@ -203,7 +203,7 @@ final class FilmTests: XCTestCase {
     }
 
     func testF33_DecisionPopupClose() {
-        launch(["-ui-tour-decision-popup", "-ui-slow", "4"])
+        launch(["-ui-tour-world", "-ui-tour-decisions", "-ui-tour-decision-popup", "-ui-slow", "4"])
         let later = app.buttons["popup-close"].firstMatch
         expect(later, 60)
         hold(2)
