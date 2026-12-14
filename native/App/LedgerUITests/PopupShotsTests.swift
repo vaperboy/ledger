@@ -211,7 +211,13 @@ final class PopupShotsTests: FeatureTourCase {
             self.clearPopups()
             guard openHiring() else { return .fail("no hiring screen") }
             if !self.has("hire-talk-terms", wait: 2) {
-                guard self.tapWhere(wait: 4, { $0.id.hasPrefix("hire-role-") && !$0.label.contains("filled") }) else { return .fail("no open role chip: \(self.signature().text)") }
+                var picked = false
+                for _ in 0..<4 where !picked {
+                    guard self.tapWhere(wait: 4, { $0.id.hasPrefix("hire-role-") && !$0.label.contains("filled") }) else { return .fail("no open role chip: \(self.signature().text)") }
+                    self.pause(0.8)
+                    picked = !self.onScreenText("Pick a role first")
+                }
+                guard picked else { return .fail("the role chip tap did not pick a role: \(self.signature().text)") }
                 guard self.has("hire-post-ad", wait: 3), self.tapWhere(wait: 4, search: true, { $0.id == "hire-post-ad" && $0.enabled }) else { return .fail("the ad button stays off after a role is picked: \(self.signature().text)") }
                 _ = self.tapID("confirm-go", wait: 4)
                 self.pause(1.0)

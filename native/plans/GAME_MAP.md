@@ -53,7 +53,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Notebook (desk) | Daily | One small question a day. Level 15. |
 | Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
 | Goals | You | Tabs: Day, Week, Season (Battle Pass), Ladder (levels). |
-| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, saved careers (save slots), account and sign out, terms and privacy, acknowledgements. |
+| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 
 Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
@@ -64,7 +64,6 @@ Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Revie
 - Settings: Phone > You > Settings. Sounds and haptics are in the Wardrobe.
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
-- Save slots: Settings (saved careers) and Store > Plans (row "Save slots").
 - Redeem code: Store > Plans, opens Apple's offer-code sheet.
 - Trophies: Profile (`NavRoute.trophies`).
 - Hiring: inside a business (Team), `hire` and `hireTalk` routes.
@@ -111,7 +110,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
 | Friends, player groups | Profile > Friends, Player groups; `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
 | Deal chat | Inside a deal; `DealChatHost` | `E:OnlineLogic` | chat_messages | 1 |
-| Save slots, cloud backups | Settings, Store > Plans | `E:SaveSystem` | save_blobs | 1 |
+| Cloud backups, the one saved game | Settings | `E:SaveSystem` | save_blobs | 1 |
 | Account, delete account, export | Settings | `E:OnlineLogic/AccountSnapshot` | player_accounts, apple_tokens | 1 |
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
@@ -147,7 +146,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 6. Look rules
 
 - One compact button size everywhere; a larger one only for the single main action on a screen.
-- Solid cards. Backgrounds dim so text always reads (contrast at least 4.5 to 1).
+- Solid cards. Buttons are glass tinted to the chosen wallpaper (`MBGlassTintTable`, made by `tools/art/glass_tints.py`; text 4.5 to 1 checked by `background-contrast.py`). Backgrounds dim so text always reads (contrast at least 4.5 to 1).
 - Plain words, not engine numbers or feelings. No notes, helper text or prompts inside code.
 - Real bubbles for coach hints and notifications (not clipped, over the button corner).
 - Bottom sheets close with X, swipe down or tap outside. Apps and submenus close only with the native Apple swipe back; no drag-down or diagonal closing.
@@ -175,6 +174,5 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 6. World has no player entry (admin only). Matches the plan, but the news Government tab is read-only.
 7. Today's shelf code (`A:Features/Store/StoreFeatured.swift`) and Admin "Bots" tab are still present; daily deals live on `engine/patch-store`, computer-player admin on `engine/patch-leftovers`.
 8. Insurance unlock text still says "cover your companies"; phone and Insurance app are the one home, but company pages may still show cover until `engine/patch-ux3` merges.
-9. Save slots have two entry points (Settings and Store > Plans).
 10. `OWNER_REQUESTS.md` exists only on the local `engine/player-company`, not on origin; this branch carries a copy.
 11. `FeatureUnlocks.startingFeatures` opens Invest, Exchange and Ventures at level 1, matching F12.

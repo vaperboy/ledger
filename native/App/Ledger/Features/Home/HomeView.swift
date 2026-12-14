@@ -38,6 +38,7 @@ struct HomeScreen: View {
                 }
             }
         }
+        .mbClearsTabBar()
         .background(EquippedBackground())
         .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
@@ -77,9 +78,18 @@ struct HomeScreen: View {
     private func refresh() {
         guard !store.isDayTurning, let e = store.engine else { return }
         store.dayResult.settle(on: e)
-        let next: HomeSummary = HomeSummary.make(e, cards: store.events.cards, seasonReady: store.seasonRewardsReady())
-        guard next != summary else { return }
-        withAnimation(MBMotion.enter) { summary = next }
+        NextDayFilmPool.warm(DayCover.make(e).season)
+        let local: HomeLocal = HomeLocal.current(e)
+        let cards: [MBEvent] = store.events.cards
+        let seasonReady: Int = store.seasonRewardsReady()
+        let token: Int = store.revision
+        Task { @MainActor in
+            let next: HomeSummary = await Task.detached(priority: .userInitiated) {
+                HomeSummary.make(e, local: local, cards: cards, seasonReady: seasonReady)
+            }.value
+            guard token == store.revision, !store.isDayTurning, next != summary else { return }
+            withAnimation(MBMotion.enter) { summary = next }
+        }
     }
 
     private func post() {
@@ -105,7 +115,7 @@ struct HomeScreen: View {
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
-            withAnimation(MBMotion.enter) { summary = next }
+            if next != summary { withAnimation(MBMotion.enter) { summary = next } }
             flashes = [:]
         }
     }

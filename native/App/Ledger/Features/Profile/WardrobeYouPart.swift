@@ -38,7 +38,7 @@ struct WardrobeYouPart: View {
     var body: some View {
         WardrobePane {
             VStack(spacing: MB.Space.m) {
-            WardrobeStage(look: shownLook, backdrop: stageBackdrop, card: stageCard, flair: stageFlair, trying: trying, changeKey: changeKey)
+            WardrobeStage(look: shownLook, backdrop: stageBackdrop, card: stageCard, flair: stageFlair, trying: trying, changeKey: changeKey, backdropOnly: tab == .backdrop && stageBackdrop != nil)
                 .overlay(alignment: .bottomTrailing) {
                     if trying {
                         Button("Stop trying") { MBHaptics.play(.tick); stopTrying() }

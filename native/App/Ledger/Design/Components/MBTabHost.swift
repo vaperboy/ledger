@@ -30,7 +30,24 @@ struct MBTabLiveModifier: ViewModifier {
     }
 }
 
+struct MBClearsTabBarModifier: ViewModifier {
+    @Environment(\.mbTabBarTop) private var barTop
+    @State private var bottomEdge: CGFloat = 0
+
+    static func overlap(bottomEdge: CGFloat, barTop: CGFloat?) -> CGFloat {
+        barTop.map { (top: CGFloat) -> CGFloat in max(0, bottomEdge - top) } ?? 0
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaPadding(.bottom, Self.overlap(bottomEdge: bottomEdge, barTop: barTop))
+            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).maxY } action: { (y: CGFloat) in bottomEdge = y }
+    }
+}
+
 extension View {
+    func mbClearsTabBar() -> some View { modifier(MBClearsTabBarModifier()) }
+
     func mbTabLive() -> some View { modifier(MBTabLiveModifier()) }
 }
 

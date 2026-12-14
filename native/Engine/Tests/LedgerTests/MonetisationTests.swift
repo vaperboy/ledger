@@ -11,7 +11,7 @@ final class EntitlementGatesTests: XCTestCase {
         let pro = EntitlementSnapshot(owned: [.pro])
         let founder = EntitlementSnapshot(owned: [.founder])
         let plus = EntitlementSnapshot(owned: [.plusYearly], plusExpires: now.addingTimeInterval(86_400))
-        XCTAssertEqual(Set(LockedFeature.allCases.map { $0.rawValue }), ["saveSlots", "cloudBackup"], "only comfort is sold, never a game feature")
+        XCTAssertEqual(Set(LockedFeature.allCases.map { $0.rawValue }), ["cloudBackup"], "only comfort is sold, never a game feature")
         for f in LockedFeature.allCases {
             XCTAssertFalse(free.isUnlocked(f, now: now), f.rawValue)
             for (name, e) in [("pro", pro), ("founder", founder), ("plus", plus)] { XCTAssertTrue(e.isUnlocked(f, now: now), "\(f.rawValue) \(name)") }
@@ -26,12 +26,6 @@ final class EntitlementGatesTests: XCTestCase {
         XCTAssertTrue(plus.isAdFree(now: now)); XCTAssertFalse(plus.isAdFree(now: later))
         var both = plus; both.owned.insert(.pro)
         for f in LockedFeature.allCases { XCTAssertTrue(both.isUnlocked(f, now: later), "a Pro owner keeps Pro after Plus ends") }
-    }
-
-    func testSaveSlots() {
-        let pro = EntitlementSnapshot(owned: [.pro])
-        XCTAssertEqual(EntitlementSnapshot.free.saveSlots(now: now), 1)
-        XCTAssertEqual(pro.saveSlots(now: now), 3)
     }
 
     func testTheOneDayPassUnlocksThenRelocks() {
