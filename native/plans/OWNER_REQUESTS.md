@@ -30,6 +30,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 00:20 products-real: lost cook/equipment switches products off with a reason, top sellers real; tour failed finding the company on Home (old layout), fixing.
 - 00:40 Server rolls boxes (open_boxes). Migration 0156 (art-pack aaac5adb0, SQL test passes locally, not deployed): Mythic 0.5% pre-roll for Elite, OFF until switched on after the app ships. GAP: the server has no themed boxes at all; themed boxes need their own server migration before they can go live.
 - MERGED 00:55 engine/fix-nav-2 (d50049c52; compile 49163517277 green, tour T44 49172039594 13/13; lead viewed pictures 002, 004, 005, 007, 026, 028): apps take no taps while closing or covered (0.4 s tap lock + top-of-stack only), no blank page after selling, hire talk opens inside the Manager sheet, one back control in sheets, pushes wait for an open sheet to close. Unit tests NavigationStackTests/HomeLayoutTests written but not run yet (proof job). TestFlight 51 (534d398d9) uploading; this merge goes in build 52.
+- 01:06 BUILD 51 ON TESTFLIGHT (run 49171691648 success, 534d398d9): navigation fix (fix-nav-home) and polish (dark confirm, one decision card). Build 52 will carry fix-nav-2 (compile 49181402003 queued).
 - 23:02 Owner: work must never stop. Watchdog: self-check every 15 min in the lead chat (restart stalled helpers, cancel superseded runs, merge green work, tracker).
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
