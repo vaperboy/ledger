@@ -118,7 +118,7 @@ struct JointVenturePartnersCard: View {
     }
 
     @ViewBuilder private func partnerLink<C: View>(_ s: JointVenture.Stake, @ViewBuilder content: @escaping () -> C) -> some View {
-        if !s.isYou, s.id.hasPrefix("p:") {
+        if !s.isYou, s.id.hasPrefix("p:"), !RankLooks.isComputer(String(s.id.dropFirst(2))) {
             NavigationLink { PlayerProfileView(playerID: String(s.id.dropFirst(2)), knownName: s.name) } label: { content() }
                 .buttonStyle(MBPressStyle())
         } else {
