@@ -44,6 +44,7 @@ public enum CapacityModel {
         var res = core(c, bd, w, originalOwnerHours: co.ownerHours)
         applySteps(&res, co, bd, w)
         applyOutage(&res, co, bd, w)
+        res.capacity *= ProductNeeds.spreadFactor(co, bd)
         return res
     }
 

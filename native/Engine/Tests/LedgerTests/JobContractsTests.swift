@@ -17,7 +17,7 @@ final class JobContractsTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
         if setup { e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) } }
-        e.switchEveryProductOn(companyID: id)
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         for _ in 0..<weeks { e.w7week() }
         return (e, id)
     }
@@ -241,6 +241,7 @@ final class JobContractsTests: XCTestCase {
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.3)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
+            offerEveryProduct(&s, companyID: id, data: data)
             if let co = s.company(id), let bd = data.catalog[co.type], (bd.ownerFTE == 0 || bd.standardStaff.reduce(0, { $0 + $1.count }) >= 4), co.managerID == nil {
                 for _ in 0..<6 {
                     let c = ManagerModel.generateCandidate(company: s.company(id), type: bd.managerType, state: &s, data: data)
