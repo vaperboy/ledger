@@ -57,7 +57,7 @@ final class CardGlassTests: XCTestCase {
     }
 
     func testStrengthsStayInRange() {
-        let strengths = [MBCardGlass.fill, MBCardGlass.sheen, MBCardGlass.tint, MBCardGlass.rimTop, MBCardGlass.rimBottom, MBCardGlass.insetWellFill, MBCardGlass.insetGlassFill, MBCardGlass.insetStrongShade]
+        let strengths = [MBCardGlass.fill, MBCardGlass.shade, MBGlassTint.frostStrength, MBCardGlass.sheen, MBCardGlass.tint, MBCardGlass.rimTop, MBCardGlass.rimBottom, MBCardGlass.insetWellFill, MBCardGlass.insetGlassFill, MBCardGlass.insetStrongShade]
         for value in strengths {
             XCTAssertGreaterThan(value, 0)
             XCTAssertLessThan(value, 1)

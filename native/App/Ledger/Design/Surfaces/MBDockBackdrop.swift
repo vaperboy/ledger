@@ -9,7 +9,7 @@ struct MBDockBackdrop: View {
     }
 
     var body: some View {
-        MBFrost(shape: shape)
+        MBChromeFrost(shape: shape)
             .overlay(alignment: .top) { shape.strokeBorder(MBCardGlass.rim, lineWidth: MB.Stroke.hair) }
             .frame(height: height)
             .frame(maxWidth: .infinity)

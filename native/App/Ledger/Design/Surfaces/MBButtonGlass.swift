@@ -6,6 +6,7 @@ enum MBGlassTint {
     static let accentStrength = 0.10
     static let pressedAccentStrength = 0.16
     static let sheenStrength = 0.06
+    static let frostStrength = 0.06
     static let fallbackId = "screen.default"
 
     static func color(for id: String?) -> Color {
@@ -36,7 +37,7 @@ struct MBButtonGlassSurface<S: InsettableShape>: View {
 
     private var glass: some View {
         ZStack {
-            shape.fill(.ultraThinMaterial)
+            shape.fill(Color.white.opacity(MBGlassTint.frostStrength))
             shape.fill(tint.opacity(MBGlassTint.tintStrength))
         }
     }

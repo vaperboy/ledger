@@ -2,6 +2,7 @@ import SwiftUI
 
 enum MBCardGlass {
     static let fill = 0.05
+    static let shade = 0.14
     static let sheen = 0.05
     static let tint = 0.30
     static let rimTop = 0.38
@@ -20,7 +21,7 @@ struct MBFrost<S: Shape>: View {
 
     var body: some View {
         ZStack {
-            shape.fill(.ultraThinMaterial)
+            shape.fill(MB.ground.opacity(MBCardGlass.shade))
             shape.fill(Color.white.opacity(fillStrength))
             shape.fill(LinearGradient(colors: [Color.white.opacity(sheenStrength), Color.white.opacity(0)], startPoint: .top, endPoint: .center))
         }
