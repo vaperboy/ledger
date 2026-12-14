@@ -52,8 +52,11 @@ final class SeasonTwoAndAccountTests: XCTestCase {
             XCTAssertEqual(r.theme, "spring")
         }
         let spring: ArtifactCollection? = ArtifactCatalog.collection("spring")
-        XCTAssertEqual(spring?.members.count, 4)
+        XCTAssertEqual(spring?.members.count, 16)
         XCTAssertNotNil(GoldCosmetics.cosmetic(spring?.rewardID ?? ""))
+        let luxury: ArtifactCollection? = ArtifactCatalog.collection("spring.lux")
+        XCTAssertEqual(luxury?.members.count, 16)
+        XCTAssertNotNil(GoldCosmetics.cosmetic(luxury?.rewardID ?? ""))
     }
 
     func testSeasonTwoStartsHalfAYearAfterSeasonOneAroundEaster() throws {
