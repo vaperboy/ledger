@@ -1,8 +1,10 @@
 import SwiftUI
 
 enum MBGlassTint {
-    static let underlayStrength = 0.62
-    static let tintStrength = 0.16
+    static let underlayStrength = 0.26
+    static let tintStrength = 0.28
+    static let accentStrength = 0.10
+    static let pressedAccentStrength = 0.16
     static let sheenStrength = 0.06
     static let fallbackId = "screen.default"
 
@@ -27,7 +29,7 @@ struct MBButtonGlassSurface<S: InsettableShape>: View {
             shape.fill(MB.ground.opacity(MBGlassTint.underlayStrength))
             glass
             shape.fill(LinearGradient(colors: [Color.white.opacity(MBGlassTint.sheenStrength), Color.white.opacity(0)], startPoint: .top, endPoint: .center))
-            shape.fill(accent.opacity(pressed ? 0.22 : 0.08))
+            shape.fill(accent.opacity(pressed ? MBGlassTint.pressedAccentStrength : MBGlassTint.accentStrength))
         }
         .overlay { shape.strokeBorder(rim, lineWidth: 1).allowsHitTesting(false) }
     }

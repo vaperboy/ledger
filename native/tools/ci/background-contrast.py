@@ -47,7 +47,9 @@ def worst(path, dim):
     return min(contrast(float(luminance(rgb(SOFT))), float(y)), contrast(float(luminance(rgb(FAINT))), float(y)))
 
 
-BUTTON_TEXT = {"ink": 0xF3F0E9, "brass": 0xD6B889, "loss": 0xF28D7C, "info": 0x8DB7F0}
+# Glass buttons carry bright text on every kind; the kind shows as an accent wash under it.
+BUTTON_TEXT = 0xF8F5EE
+BUTTON_ACCENTS = {"ink": 0xF3F0E9, "brass": 0xD6B889, "loss": 0xF28D7C, "info": 0x8DB7F0}
 GLASS_TABLE = ROOT / "Design" / "Surfaces" / "MBGlassTintTable.swift"
 GLASS_KIT = ROOT / "Design" / "Surfaces" / "MBButtonGlass.swift"
 AREAS = ROOT / "Design" / "Tokens" / "MBArea.swift"
@@ -73,8 +75,9 @@ def button_worst(path, dim, tint_hex):
     px = px * (1 - under) + rgb(GROUND) * under
     px = px * (1 - tint) + rgb(tint_hex) * tint
     px = px * (1 - sheen) + 255 * sheen
-    y = np.percentile(luminance(px), PERCENTILE)
-    return {k: contrast(float(luminance(rgb(v))), float(y)) for k, v in BUTTON_TEXT.items()}
+    accent = kit("pressedAccentStrength")
+    text = float(luminance(rgb(BUTTON_TEXT)))
+    return {k: contrast(text, float(np.percentile(luminance(px * (1 - accent) + rgb(v) * accent), PERCENTILE))) for k, v in BUTTON_ACCENTS.items()}
 
 
 def check_buttons(table):

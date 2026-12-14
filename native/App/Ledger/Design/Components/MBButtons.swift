@@ -216,10 +216,13 @@ private struct OutlineBody: View {
 
     private var outline: some View {
         let pressed = configuration.isPressed
-        let color = isEnabled ? (textColor ?? kind.text) : MB.inkFaint
+        let onGlass = !paper && isEnabled
+        let color = isEnabled ? (onGlass ? MB.inkBright : (textColor ?? kind.text)) : MB.inkFaint
         return ZStack {
             configuration.label
                 .mbText(size.role, color: color)
+                .fontWeight(onGlass ? .bold : nil)
+                .shadow(color: MB.ground.opacity(onGlass ? 0.45 : 0), radius: 2, y: 1)
                 .lineLimit(1)
                 .opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
