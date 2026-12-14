@@ -86,6 +86,7 @@ enum TourWorld {
         SeasonModel.shared.grantOwned("screen.citynight")
         SeasonModel.shared.grantOwned("screen.sand")
         SeasonModel.shared.grantOwned("backdrop.marble")
+        SeasonModel.shared.own("gold.backdrop.slate")
         SeasonModel.shared.equip("screen.sand", replacing: true)
         guard let e = store.engine, let gym = e.state.companies.first(where: { $0.type == "gym" && $0.status.isLive }), e.companyBackdrop(companyID: gym.id).isEmpty else { return }
         SeasonModel.shared.own("gold.backdrop.brickloft")

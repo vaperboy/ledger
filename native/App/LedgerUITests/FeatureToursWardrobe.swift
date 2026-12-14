@@ -109,7 +109,7 @@ extension FeatureToursTests {
         step("wardrobe: use a background that is not the default") {
             guard openWardrobe(), tapID("wardrobe-part-app", wait: 3) else { return .skip("no App part") }
             guard has("skin-preview", wait: 4) else { return .fail("no background preview") }
-            guard tapID("wardrobe-item-screen.brickloft", wait: 3, search: true) else { return .fail("the Brick loft background is not in the grid") }
+            guard tapID("wardrobe-item-screen.citynight", wait: 3, search: true) else { return .fail("the City night background is not in the grid") }
             guard tapID("wardrobe-use", wait: 3) else { return .fail("no Use for the background") }
             pause(1)
             return health("wardrobe app look")

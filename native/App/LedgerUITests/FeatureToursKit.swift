@@ -864,7 +864,7 @@ class FeatureTourCase: XCTestCase {
     func openCompany(_ part: String, probe: (() -> Bool)? = nil) -> Bool {
         if Self.companyMisses >= 3 { return false }
         guard goTab("Home") else { return false }
-        _ = find(wait: 6) { $0.id.hasPrefix("home-company-") }
+        _ = bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }, wait: 6, search: true)
         var order: [String] = companyRows().map { (h: Hit) -> String in h.id }
         if let rank = Self.companyRank[part], !order.isEmpty {
             let want: String = rank < 0 ? order[order.count - 1] : order[min(rank, order.count - 1)]
