@@ -32,4 +32,11 @@ final class MBMotionTests: XCTestCase {
     func testStagger() {
         XCTAssertEqual(MBMotion.stagger, 0.035)
     }
+
+    func testStaggerEndsWhilePageSlidesIn() {
+        for i in 0...200 {
+            XCTAssertLessThanOrEqual(MBMotion.staggerDelay(index: i, reduceMotion: false), 0.15)
+            XCTAssertEqual(MBMotion.staggerDelay(index: i, reduceMotion: true), 0)
+        }
+    }
 }

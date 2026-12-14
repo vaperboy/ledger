@@ -81,6 +81,11 @@ enum MBMotion {
     }
 
     static let stagger: Double = 0.035
+    static let staggerSteps: Int = 4
+
+    static func staggerDelay(index: Int, reduceMotion: Bool) -> Double {
+        reduceMotion ? 0 : Double(min(max(index, 0), staggerSteps)) * stagger
+    }
 
     static let sheetOutSeconds: Double = 0.45
 

@@ -853,8 +853,17 @@ final class GameStore {
 
     func popToRoot(_ t: AppTab) {
         let deep: Bool = !(stacks[t] ?? []).isEmpty
-        clearStack(t)
-        if deep || t != tab { rootTokens[t] = rootToken(t) + 1 }
+        if t == tab {
+            clearStack(t)
+            if deep && t == .group { rootTokens[t] = rootToken(t) + 1 }
+        } else {
+            var quiet = Transaction()
+            quiet.disablesAnimations = true
+            withTransaction(quiet) {
+                clearStack(t)
+                rootTokens[t] = rootToken(t) + 1
+            }
+        }
         if appRequest != nil { appRequest = nil }
     }
 

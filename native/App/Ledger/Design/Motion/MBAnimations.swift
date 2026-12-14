@@ -27,7 +27,7 @@ private struct MBStagger: ViewModifier {
                     withTransaction(instant) { shown = true }
                     return
                 }
-                let delay = motion.reduceMotion ? 0 : Double(min(index, 12)) * MBMotion.stagger
+                let delay = MBMotion.staggerDelay(index: index, reduceMotion: motion.reduceMotion)
                 withAnimation(MBMotion.enter.delay(delay)) { shown = true }
             }
     }
