@@ -36,12 +36,12 @@ public enum StockInsurance {
     }
 
     @discardableResult
-    public static func settle(_ s: inout GameState, companyID: Int, amount: Double, fromInventory: Bool, data: GameData) -> Settlement {
+    public static func settle(_ s: inout GameState, companyID: Int, amount: Double, data: GameData) -> Settlement {
         guard let i = s.companyIndex(companyID) else { return Settlement(loss: 0, paid: 0) }
-        var loss = jsRound(max(0, amount))
-        if fromInventory { loss = min(loss, max(0, s.companies[i].inventory)) }
+        guard !amount.isNaN else { return Settlement(loss: 0, paid: 0) }
+        let loss = min(jsRound(max(0, amount)), max(0, s.companies[i].inventory))
         guard loss > 0 else { return Settlement(loss: 0, paid: 0) }
-        if fromInventory { s.companies[i].inventory -= loss }
+        s.companies[i].inventory -= loss
         Payments.book(&s, companyID: companyID, category: "loss", amount: loss)
         var paid = 0.0
         if isInsured(s.companies[i]) {
@@ -74,7 +74,7 @@ public enum StockInsurance {
                 guard hit else { continue }
                 let co = s.companies[i]
                 let insured = isInsured(co)
-                let st = settle(&s, companyID: id, amount: co.inventory * share, fromInventory: true, data: data)
+                let st = settle(&s, companyID: id, amount: co.inventory * share, data: data)
                 let cur = World(state: s, data: data).currency(s.companies[i])
                 let tail = insured ? "The insurer paid \(cur.display(st.paid)); you bear \(cur.display(st.net))." : "It was not insured: \(cur.display(st.loss)) is a loss."
                 let body = "\(k.text) \(co.name) destroyed stock worth \(cur.display(st.loss)). \(tail)"

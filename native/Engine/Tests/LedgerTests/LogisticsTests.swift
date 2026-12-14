@@ -105,7 +105,7 @@ final class LogisticsTests: XCTestCase {
         let cash = try e.state.cash
         let lossBefore = loss(e, id)
         e.update { s, data, _ in
-            let st = StockInsurance.settle(&s, companyID: id, amount: 200_000, fromInventory: true, data: data)
+            let st = StockInsurance.settle(&s, companyID: id, amount: 200_000, data: data)
             XCTAssertEqual(st.paid, 0)
             XCTAssertEqual(st.net, 200_000)
         }
@@ -128,7 +128,7 @@ final class LogisticsTests: XCTestCase {
         var excess = 0.0
         e.update { s, data, _ in
             excess = StockInsurance.excess(World(state: s, data: data).currency(s.companies[s.companyIndex(id)!]))
-            let st = StockInsurance.settle(&s, companyID: id, amount: 200_000, fromInventory: true, data: data)
+            let st = StockInsurance.settle(&s, companyID: id, amount: 200_000, data: data)
             XCTAssertEqual(st.paid, 200_000 - excess)
         }
         let co = try XCTUnwrap(e.state.company(id))
@@ -136,7 +136,7 @@ final class LogisticsTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash + 200_000 - excess, accuracy: 0.51)
         XCTAssertEqual(loss(e, id) - lossBefore, excess, accuracy: 0.01)
         e.update { s, data, _ in
-            let st = StockInsurance.settle(&s, companyID: id, amount: 10, fromInventory: true, data: data)
+            let st = StockInsurance.settle(&s, companyID: id, amount: 10, data: data)
             XCTAssertEqual(st.paid, 0)
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")

@@ -169,7 +169,7 @@ public enum CompanySale {
 
     @discardableResult
     public static func talkCounter(_ s: inout GameState, companyID: Int, offerID: Int, price: Double) -> TalkResult {
-        guard let l = listing(s, companyID: companyID), let o = l.offers.first(where: { $0.id == offerID }) else { return .unchanged }
+        guard price.isFinite, abs(price) <= 1e15, let l = listing(s, companyID: companyID), let o = l.offers.first(where: { $0.id == offerID }) else { return .unchanged }
         let ask = (price / 1000).rounded() * 1000
         let mx = o.maxPrice > 0 ? o.maxPrice : (o.price * (1 + s.random.range(0.02, 0.14)) / 1000).rounded() * 1000
         var newPrice = o.price, result = TalkResult.unchanged, reply = ""

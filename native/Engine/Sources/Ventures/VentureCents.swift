@@ -1,6 +1,9 @@
 public enum VentureCents {
+    static let maximumCents = 9e17
+
     public static func cents(_ amount: Double) -> Int {
-        Int((amount * 100).rounded())
+        guard amount.isFinite else { return 0 }
+        return Int(max(-maximumCents, min(maximumCents, (amount * 100).rounded())))
     }
 
     public static func amount(_ cents: Int) -> Double {
