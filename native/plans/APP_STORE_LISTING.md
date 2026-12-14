@@ -150,6 +150,8 @@ Ledger is an online business simulation. It needs an internet connection and sig
 - In-app purchases: gold packs, Season Pass, Ledger Plus (monthly, yearly), Ledger Pro (yearly and one-time), Founder's Edition. Restore purchases: Store tab, bottom of the page.
 - Player content: names are filtered against reserved words; any player can be reported from their profile; reports are reviewed by the developer in an admin tool.
 - Ads: Google AdMob rewarded ads and at most one ad a week for free players, shown only after the consent screen and Apple's tracking prompt.
+- Tracking prompt (2.1): Apple's App Tracking Transparency prompt appears about a second after the first screen is shown at first launch, before any ad is loaded. The app is iPhone only; on iPad it runs in iPhone mode and shows the same prompt.
+- Codes (3.1.1): gift-code redemption has been removed from the app. All paid content is sold through In-App Purchase.
 - All companies, people, money and events are fictional. Gold has no real-world value and cannot be cashed out.
 The Store, Phone and Group tabs open at levels 3, 5 and 10.
 
