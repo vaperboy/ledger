@@ -133,7 +133,15 @@ extension FeatureToursTests {
     func testL08_ManagerPayTalk() {
         step("layout: the Manager pay talk has full-width notices and nothing over the answers") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4), popupUp(3) else { return .skip("no Manager sheet") }
-            guard tapID("manager-pay-talk", wait: 4, search: true) else { attachSettledScreen("layout-manager-sheet"); closePopup(); return .fail("a manager was seeded but the sheet offers no pay talk") }
+            var talk: Bool = has("manager-pay-talk", wait: 2)
+            var swipes: Int = 0
+            while !talk && swipes < 8 {
+                dragPage(-260)
+                pause(0.5)
+                talk = has("manager-pay-talk")
+                swipes += 1
+            }
+            guard talk, tapID("manager-pay-talk", wait: 3) else { attachSettledScreen("layout-manager-sheet"); closePopup(); return .fail("a manager was seeded but the sheet offers no pay talk") }
             pause(4)
             attachSettledScreen("layout-pay-talk")
             let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
@@ -145,14 +153,18 @@ extension FeatureToursTests {
         }
     }
 
-    func testL09_HomeProfitTitle() {
-        step("layout: the Home profit title is whole at Week, Month and Year") {
+    func testL10_HomeProfitTitleLargeText() { profitTitleSteps("large text") }
+
+    func testL09_HomeProfitTitle() { profitTitleSteps("normal text") }
+
+    private func profitTitleSteps(_ size: String) {
+        step("layout: the Home profit title is whole at Week, Month and Year (\(size))") {
             guard goTab("Home") else { return .skip("no Home") }
             for range in ["week", "month", "year"] {
                 guard tapID("profit-range-\(range)", wait: 4, search: true) else { return .fail("no \(range) chip") }
                 pause(0.8)
                 guard let title = find(wait: 3, { (h: Hit) -> Bool in h.id == "home-profit-title" }) else { return .fail("no profit title at \(range)") }
-                attachSettledScreen("layout-profit-\(range)")
+                attachSettledScreen("layout-profit-\(range)-\(size)")
                 if title.label.contains("\u{2026}") || title.label.contains("...") { return .fail("title cut at \(range): \(title.label)") }
                 guard let chip = find({ (h: Hit) -> Bool in h.id == "profit-range-\(range)" }) else { return .fail("chip lost") }
                 if title.frame.maxX > chip.frame.minX + 1 && abs(title.frame.midY - chip.frame.midY) < 20 { return .fail("title \(rectText(title.frame)) overlaps the chips \(rectText(chip.frame)) at \(range)") }
