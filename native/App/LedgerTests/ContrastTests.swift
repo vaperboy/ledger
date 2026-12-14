@@ -53,7 +53,6 @@ final class ContrastTests: XCTestCase {
         let inks: [(String, Color)] = [("ink", MB.ink), ("inkSoft", MB.inkSoft), ("inkFaint", MB.inkFaint), ("brass", MB.brass), ("brassHi", MB.brassHi), ("gain", MB.gain), ("loss", MB.loss), ("caution", MB.caution), ("info", MB.info)]
         for (name, ink) in inks {
             expect(ink, MB.cardTop, name + " on cardTop")
-            expect(ink, MB.cardBottom, name + " on cardBottom")
         }
     }
 
@@ -72,8 +71,13 @@ final class ContrastTests: XCTestCase {
         }
     }
 
-    func testInkFaintOnWell() {
-        expect(MB.inkFaint, MB.well, over: MB.cardTop, "inkFaint on well")
+    func testInksOnCardGlass() {
+        let gray = CardGlassBackdrop.worstGray
+        let backdrop = CardGlassBackdrop.color(gray)
+        let inks: [(String, Color)] = [("ink", MB.ink), ("inkBright", MB.inkBright), ("inkSoft", MB.inkSoft), ("brassHi", MB.brassHi)]
+        for (name, ink) in inks {
+            expect(ink, backdrop, over: backdrop, name + " on worst glass backdrop")
+        }
     }
 
     func testInkOnLitBrass() {

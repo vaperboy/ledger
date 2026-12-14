@@ -1,0 +1,67 @@
+import SwiftUI
+import UIKit
+import XCTest
+@testable import Ledger
+
+enum CardGlassBackdrop {
+    static let faintNeeded = 4.5
+
+    static func linear(_ c: Double) -> Double {
+        c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+    }
+
+    static func encoded(_ l: Double) -> Double {
+        l <= 0.0031308 ? l * 12.92 : 1.055 * pow(l, 1 / 2.4) - 0.055
+    }
+
+    static func luminance(_ color: Color) -> Double {
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.2126 * linear(Double(r)) + 0.7152 * linear(Double(g)) + 0.0722 * linear(Double(b))
+    }
+
+    static var dimmedWallpaperGray: Double {
+        let faint = luminance(MB.inkFaint)
+        return encoded((faint + 0.05) / faintNeeded - 0.05)
+    }
+
+    static var worstGray: Double {
+        let filled = dimmedWallpaperGray * (1 - MBCardGlass.fill) + MBCardGlass.fill
+        return filled * (1 - MBCardGlass.sheen) + MBCardGlass.sheen
+    }
+
+    static func color(_ gray: Double) -> Color {
+        Color(red: gray, green: gray, blue: gray)
+    }
+}
+
+@MainActor
+final class CardGlassTests: XCTestCase {
+    private func ratio(_ ink: Color, over backdrop: Color) -> Double {
+        let l1 = CardGlassBackdrop.luminance(ink)
+        let l2 = CardGlassBackdrop.luminance(backdrop)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    func testBodyTextOnWorstGlass() {
+        let value = ratio(MB.ink, over: CardGlassBackdrop.color(CardGlassBackdrop.worstGray))
+        XCTAssertGreaterThanOrEqual(value, 4.5, "ink \(value)")
+    }
+
+    func testSecondaryTextOnWorstGlass() {
+        let value = ratio(MB.inkSoft, over: CardGlassBackdrop.color(CardGlassBackdrop.worstGray))
+        XCTAssertGreaterThanOrEqual(value, 4.5, "inkSoft \(value)")
+    }
+
+    func testStrengthsStayInRange() {
+        let strengths = [MBCardGlass.fill, MBCardGlass.sheen, MBCardGlass.tint, MBCardGlass.rimTop, MBCardGlass.rimBottom, MBCardGlass.insetWellFill, MBCardGlass.insetGlassFill, MBCardGlass.insetStrongShade]
+        for value in strengths {
+            XCTAssertGreaterThan(value, 0)
+            XCTAssertLessThan(value, 1)
+        }
+        XCTAssertGreaterThan(MBCardGlass.rimTop, MBCardGlass.rimBottom)
+    }
+}

@@ -4,3 +4,5 @@
 # The screen header blurs content that scrolls under it, up to the top edge.
 # Button glass on iOS 18 uses the system thin material behind the tint, as iOS 26 glass does.
 material | Design/Surfaces/MBButtonGlass.swift | shape.fill(.ultraThinMaterial)
+# The frosted card surface is the system thin material under a light fill, one place for every card.
+material | Design/Surfaces/MBCardGlass.swift | shape.fill(.ultraThinMaterial)

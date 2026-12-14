@@ -2,13 +2,24 @@ import SwiftUI
 
 private struct MBLiquidGlassModifier<S: InsettableShape>: ViewModifier {
     let shape: S
-    let fallback: Color
+    let fallback: Color?
+    @Environment(\.mbPaper) private var paper
+
+    @ViewBuilder private var base: some View {
+        if let fallback {
+            shape.fill(fallback)
+        } else if paper {
+            shape.fill(MB.glassPanelBase)
+        } else {
+            MBFrost(shape: shape)
+        }
+    }
 
     func body(content: Content) -> some View {
         content
             .background {
                 ZStack {
-                    shape.fill(fallback)
+                    base
                     shape.fill(MB.glassPanelSheen)
                 }
             }
@@ -35,7 +46,7 @@ struct MBGlassGroup<Content: View>: View {
 }
 
 extension View {
-    func mbLiquidGlass<S: InsettableShape>(_ shape: S, fallback: Color = MB.glassPanelBase) -> some View {
+    func mbLiquidGlass<S: InsettableShape>(_ shape: S, fallback: Color? = nil) -> some View {
         modifier(MBLiquidGlassModifier(shape: shape, fallback: fallback))
     }
 }

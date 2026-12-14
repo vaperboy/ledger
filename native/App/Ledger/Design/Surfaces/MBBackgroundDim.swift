@@ -24,8 +24,13 @@ enum MBBackgroundDim {
 
 struct MBCardFill<S: Shape>: View {
     var shape: S
+    @Environment(\.mbPaper) private var paper
 
     var body: some View {
-        shape.fill(MB.cardBottom)
+        if paper {
+            shape.fill(MB.cardBottom)
+        } else {
+            MBFrost(shape: shape)
+        }
     }
 }

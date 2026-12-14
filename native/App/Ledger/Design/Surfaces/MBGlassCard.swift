@@ -34,12 +34,13 @@ private struct MBGlassCardModifier: ViewModifier {
     let edge: MBGlassEdge
     let glow: Bool
     @State private var glowImage: Image?
+    @Environment(\.mbPaper) private var paper
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
         content
             .clipShape(shape)
-            .background { Color.clear.mbGlass(shape, tint: MB.glassTop, strong: true).mbLift(.stage) }
+            .background { surface(shape).mbLift(.stage) }
             .overlay { stroke(shape) }
             .overlay {
                 if glow, let glowImage {
@@ -54,6 +55,17 @@ private struct MBGlassCardModifier: ViewModifier {
                 guard glow else { return }
                 glowImage = MBGlassCache.shared.image(size: size, edge: edge)
             }
+    }
+
+    @ViewBuilder private func surface(_ shape: RoundedRectangle) -> some View {
+        if paper {
+            Color.clear.mbGlass(shape, tint: MB.glassTop, strong: true)
+        } else {
+            ZStack {
+                MBFrost(shape: shape)
+                shape.fill(MB.ground.opacity(MBCardGlass.insetStrongShade))
+            }
+        }
     }
 
     @ViewBuilder private func stroke(_ shape: RoundedRectangle) -> some View {
