@@ -22,6 +22,7 @@ final class MarketOnlyRestockTests: XCTestCase {
         for week in 0..<104 {
             for id in ids.values { _ = e.supplierPickCheapest(companyID: id) }
             for _ in 0..<7 {
+                e.update { s, _, _ in for id in ids.values { OwnerAttention.stamp(&s, companyID: id) } }
                 _ = e.nextDay()
                 for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             }

@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 import Simulation
 
 final class VenueItemsTests: XCTestCase {
@@ -62,6 +62,8 @@ final class VenueItemsTests: XCTestCase {
         for t in Self.all {
             var r = try Self.start(t)
             guard r.id != 0, r.e.state.company(r.id)?.status == .open else { throw SetupFailure("could not start \(t)") }
+            let offeredID = r.id
+            r.e.update { s, d, _ in offerEveryProduct(&s, companyID: offeredID, data: d) }
             for _ in 0..<8 { Self.week(&r, withItems: true) }
             let co = r.e.state.company(r.id)!, bd = r.e.data.catalog[t]!
             XCTAssertFalse(co.value("w9u").isNull, t)
@@ -69,7 +71,7 @@ final class VenueItemsTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(eco.count, 5, "\(t) sells too few things")
             let items = SalesItems.items(co, bd)
             XCTAssertEqual(items.reduce(0.0) { $0 + $1.unitShare }, 1, accuracy: 1e-9, t)
-            XCTAssertEqual(items.reduce(0.0) { $0 + $1.unitShare * $1.ratio }, 1, accuracy: 1e-9, t)
+            XCTAssertEqual(SalesItems.stored(co, bd).reduce(0.0) { $0 + $1.unitShare * $1.ratio }, 1, accuracy: 1e-9, t)
             XCTAssertFalse(items.contains { $0.id.hasPrefix("d") }, "\(t): the title-only defaults are replaced")
             for e in eco where e.weeklyRevenue > 0 {
                 let rec = ItemModels.record(co, itemID: e.itemID)

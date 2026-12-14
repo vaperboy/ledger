@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 import Simulation
 
 final class TransportItemsTests: XCTestCase {
@@ -57,6 +57,8 @@ final class TransportItemsTests: XCTestCase {
         for t in Self.all {
             var r = try Self.start(t)
             guard r.id != 0 else { throw SetupFailure("could not start \(t)") }
+            let offeredID = r.id
+            r.e.update { s, d, _ in offerEveryProduct(&s, companyID: offeredID, data: d) }
             for _ in 0..<6 { Self.week(&r, withItems: true) }
             let co = r.e.state.company(r.id)!, bd = r.e.data.catalog[t]!
             XCTAssertEqual(co.status, .open, t)
@@ -65,7 +67,7 @@ final class TransportItemsTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(eco.count, 3, "\(t) sells real services as items")
             let items = SalesItems.items(co, bd)
             XCTAssertEqual(items.reduce(0.0) { $0 + $1.unitShare }, 1, accuracy: 1e-9, t)
-            XCTAssertEqual(items.reduce(0.0) { $0 + $1.unitShare * $1.ratio }, 1, accuracy: 1e-9, t)
+            XCTAssertEqual(SalesItems.stored(co, bd).reduce(0.0) { $0 + $1.unitShare * $1.ratio }, 1, accuracy: 1e-9, t)
             XCTAssertFalse(items.contains { $0.id.hasPrefix("d") }, "\(t): the title-only defaults are replaced")
             for u in eco {
                 let rec = ItemModels.record(co, itemID: u.itemID)
