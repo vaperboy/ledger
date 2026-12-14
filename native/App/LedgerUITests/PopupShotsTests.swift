@@ -206,7 +206,14 @@ final class PopupShotsTests: FeatureTourCase {
             guard self.openAnyCompany(), self.tapID("company-tab-sales") else { return false }
             return self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" })
         }
+        var hiringCompany: String?
         func openHiring() -> Bool {
+            if let id = hiringCompany {
+                guard self.goTab("Home"), self.tapWhere(wait: 6, search: true, { $0.type == .button && $0.id == id }), self.has("company-tab-team", wait: 5), self.tapID("company-tab-team") else { return false }
+                return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)
+            }
+            guard self.goTab("Home"), let card = self.bringIn({ $0.type == .button && $0.id.hasPrefix("home-company-") }, wait: 6, search: true) else { return false }
+            hiringCompany = card.id
             guard self.openAnyCompany(), self.tapID("company-tab-team") else { return false }
             return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)
         }
