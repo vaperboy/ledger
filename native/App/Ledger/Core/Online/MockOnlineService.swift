@@ -270,11 +270,6 @@ actor MockOnlineService: OnlineService {
         save()
     }
 
-    func blockedPlayers() async throws -> [PlayerProfile] {
-        try requireAccount()
-        return []
-    }
-
     func report(_ playerID: String, reason: ReportReason, note: String) async throws {
         await pause()
         try requireAccount()
@@ -326,7 +321,6 @@ actor MockOnlineService: OnlineService {
                                  countryCode: region == "GB" ? "UK" : region, level: 1, badges: [], privacy: .everyone, companyCount: 0, companies: [],
                                  gameWeek: nil, tradesCompleted: 0, relation: .you)
     }
-
 }
 
 extension MockOnlineService {

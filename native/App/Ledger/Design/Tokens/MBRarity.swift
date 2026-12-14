@@ -69,14 +69,6 @@ enum MBRarity: Int, Comparable, CaseIterable {
         }
     }
 
-    var edgeWidth: CGFloat {
-        switch self {
-        case .common: return 1
-        case .rare: return 1.5
-        case .epic, .legendary: return 2
-        }
-    }
-
     var title: String {
         switch self {
         case .common: return "Common"

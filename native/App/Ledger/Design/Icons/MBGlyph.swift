@@ -116,10 +116,6 @@ enum MBGlyph {
     static let chevron = "M9 5 L16 12 L9 19"
     static let gym = "M4 10 H20 M7 7 V13 M17 7 V13 M2 10 H4 M20 10 H22 M9 10 V17 M15 10 V17"
     static let cafe = "M5 9 H17 V15 C17 18 15 19 12 19 H10 C7 19 5 18 5 15 Z M17 10 H19 C21 10 21 14 18 14"
-    static let ovKey = "M8 14 A4 4 0 1 0 8 6 A4 4 0 1 0 8 14 M11 10 H21 M17 10 V14"
-    static let chevronDown = "M5 9 L12 16 L19 9"
-    static let chevronUp = "M5 15 L12 8 L19 15"
-    static let arrowOut = "M7 17 L17 7 M9 7 H17 V15"
     static let check = "M5 12 L10 17 L19 7"
     static let close = "M6 6 L18 18 M18 6 L6 18"
     static let minus = "M5 12 H19"
@@ -129,7 +125,6 @@ enum MBGlyph {
     static let snow = "M12 3 V21 M4 7.5 L20 16.5 M4 16.5 L20 7.5"
     static let storm = "M13 3 L6 14 H12 L11 21 L18 10 H12 Z"
     static let share = "M12 15 V4 M8 8 L12 4 L16 8 M5 12 V20 H19 V12"
-    static let download = "M12 4 V15 M8 11 L12 15 L16 11 M5 20 H19"
     static let info = "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M12 11 V16 M12 8 V8.5"
     static let calendar = "M4 6 H20 V20 H4 Z M4 10 H20 M8 3 V7 M16 3 V7"
     static let list = "M5 7 H19 M5 12 H19 M5 17 H19"
@@ -138,14 +133,7 @@ enum MBGlyph {
     static let cost = "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M9 12 H15 M9 9 H15 M9 15 H15"
     static let capacity = "M4 18 A8 8 0 0 1 20 18 M12 18 L16 11"
     static let building = "M5 21 V4 H15 V21 M15 9 H19 V21 M3 21 H21 M8 8 H12 M8 12 H12 M8 16 H12"
-    static let opsPrice = "M3 12 L12 3 H20 V11 L11 20 Z M16 8 V8.5"
-    static let opsRoute = "M3 7 H14 V17 H3 Z M14 10 H18 L21 13 V17 H14"
-    static let opsMega = "M4 10 V14 H8 L15 18 V6 L8 10 Z M18 9 C19.5 10.5 19.5 13.5 18 15"
-    static let opsPin = "M12 21 C7 15 5 12 5 9 A7 7 0 0 1 19 9 C19 12 17 15 12 21 M12 7 A2 2 0 1 0 12 11 A2 2 0 1 0 12 7"
-    static let opsShield = "M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z"
     static let shopBag = "M5 8 H19 L18 20 H6 Z M9 8 V6 A3 3 0 0 1 15 6 V8 M9 12 V13 M15 12 V13"
-    static let coinStack = "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M12 7.5 V16.5 M9.5 10 H13.5 M10.5 14 H14.5"
-    static let watchEye = "M2 12 C6 6 18 6 22 12 C18 18 6 18 2 12 M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9"
 }
 
 struct MBGlyphShape: Shape {

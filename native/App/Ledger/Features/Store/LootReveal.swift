@@ -5,7 +5,6 @@ enum LootTiming {
     static let flipFull: Double = 0.75
     static let fanDeal: Double = 0.04
     static let fanFlip: Double = 0.45
-    static let climbShort: Double = 0.16
 }
 
 struct LootFlash: View {

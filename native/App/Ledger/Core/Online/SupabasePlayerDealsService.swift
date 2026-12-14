@@ -52,8 +52,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? ["me"] : ["me", linkKey]) : ["me"] }
     }
 
-    var offersAnsweredLater: Bool { live }
-
     var offeredListings: Set<String> { lock.withLock { offered } }
 
     func useSave(_ id: String) {

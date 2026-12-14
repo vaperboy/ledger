@@ -8,8 +8,6 @@ enum MarketBoardWords {
     static let weekdays: [String] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
     static func closeWord(day: Int) -> String { day <= 4 ? "the close on \(weekdays[day])" : "the close on Monday" }
-
-    static func daysWord(_ n: Int) -> String { n <= 0 ? "today" : (n == 1 ? "tomorrow" : "in \(n) days") }
 }
 
 struct PositionLine: Equatable, Sendable {

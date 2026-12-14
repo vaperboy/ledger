@@ -4,10 +4,6 @@ import Countries
 import GameCore
 import Simulation
 
-extension DayDrop {
-    var isOffer: Bool { if case .offer = self { return true } else { return false } }
-}
-
 struct DayResultBrief {
     var key: String
     var day: Int

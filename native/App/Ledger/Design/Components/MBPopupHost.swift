@@ -14,8 +14,6 @@ enum MBPopupPriority: Int, Comparable, CaseIterable {
     static func < (a: MBPopupPriority, b: MBPopupPriority) -> Bool { a.rawValue < b.rawValue }
 
     var isStack: Bool { self == .confirm || self == .panel }
-
-    var isDialog: Bool { self == .confirm || self == .decision || self == .alert || self == .notice }
 }
 
 struct MBPopupQueue: Equatable {

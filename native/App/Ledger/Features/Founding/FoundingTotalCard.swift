@@ -7,8 +7,6 @@ struct FoundingTotalCard: View {
     var currency: Currency
     var onDetails: () -> Void
 
-    private var leftTint: Color { plan.keepsReserve ? MB.gain : MB.caution }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Total price").mbText(.cardTitle, color: MB.ink)

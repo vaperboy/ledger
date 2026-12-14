@@ -56,7 +56,6 @@ struct OrderPreview: Equatable {
     var marks: [MBSliderMark] = []
     var extraLines: [MBOrderTicket<EmptyView>.Line] = []
     var currencyCode: String = ""
-    var figureUnit: String = ""
     var statusOpen: Bool? = nil
     var holdsCost: Bool = true
 }

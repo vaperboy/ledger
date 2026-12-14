@@ -78,15 +78,6 @@ enum MBHaptics {
         gate.release()
     }
 
-    static func startHold(duration: Double) {
-        play(.holdClimb, duration: duration)
-    }
-
-    static func stopHold(landed: Bool) {
-        stop(.holdClimb)
-        play(landed ? .holdLand : .holdCancel)
-    }
-
     static func money(_ change: Double, netWorthBefore: Double, duringDayTurn: Bool) {
         guard !duringDayTurn,
               let size = MBMoneySize.of(change: change, netWorthBefore: netWorthBefore) else { return }

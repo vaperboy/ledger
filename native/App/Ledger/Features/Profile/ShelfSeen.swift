@@ -21,11 +21,6 @@ enum ShelfSeen {
         return !known.contains(id)
     }
 
-    static func newCount(_ cabinet: Cabinet) -> Int {
-        let known: Set<String> = seen(cabinet)
-        return cabinet.items.filter { !known.contains($0.id) }.count
-    }
-
     static func markSeen(_ ids: [String]) {
         var known: Set<String> = stored() ?? []
         known.formUnion(ids)

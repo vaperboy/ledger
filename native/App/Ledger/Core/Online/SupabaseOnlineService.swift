@@ -261,8 +261,6 @@ actor SupabaseOnlineService: OnlineService {
                           prefer: "return=minimal")
     }
 
-    func blockedPlayers() async throws -> [PlayerProfile] { try decode([PlayerProfile].self, try await rpcData("blocked_players", read: true)) }
-
     func report(_ playerID: String, reason: ReportReason, note: String) async throws {
         let me: String = try await liveSession().userID
         if me == playerID { throw OnlineError.cannotTargetYourself }

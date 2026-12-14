@@ -300,7 +300,6 @@ protocol OnlineService: AdminService, FeedbackService, OnlineWorldService, Onlin
     func removeFriend(_ playerID: String) async throws
     func blockPlayer(_ playerID: String) async throws
     func unblockPlayer(_ playerID: String) async throws
-    func blockedPlayers() async throws -> [PlayerProfile]
     func report(_ playerID: String, reason: ReportReason, note: String) async throws
 
     func marketCompetitors(trade: String, city: String, countryCode: String) async throws -> [PlayerCompetitor]

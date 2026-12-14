@@ -67,8 +67,6 @@ enum AvatarCatalog {
 
     static func def(_ id: String) -> AvatarDef? { all.first { $0.id == id } }
 
-    static var freeIcons: [AvatarDef] { all.filter { $0.unlock == .free } }
-
     static func colour(for name: String) -> Int { EmblemCatalog.hash("c" + name) % PlayerProfile.avatarColourCount }
 }
 
@@ -129,7 +127,6 @@ final class AvatarModel: ObservableObject {
         owned.insert(id)
         UserDefaults.standard.set(Array(owned), forKey: Key.owned)
     }
-
 }
 
 struct PlayerAvatar: View {

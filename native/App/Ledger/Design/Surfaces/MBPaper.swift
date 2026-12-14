@@ -17,22 +17,6 @@ private struct MBPaperInkModifier: ViewModifier {
     }
 }
 
-private struct MBPaperCardModifier: ViewModifier {
-    let radius: CGFloat
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .padding(MB.Space.l)
-            .background(shape.fill(MB.paper))
-            .overlay(shape.strokeBorder(MB.paperEdge, lineWidth: MB.Stroke.hair))
-            .clipShape(shape)
-            .mbPaperInk()
-    }
-}
-
 extension View {
     func mbPaperInk() -> some View { modifier(MBPaperInkModifier()) }
-
-    func mbPaperCard(radius: CGFloat = MB.Radius.card) -> some View { modifier(MBPaperCardModifier(radius: radius)) }
 }

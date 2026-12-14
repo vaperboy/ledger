@@ -15,8 +15,6 @@ protocol LiveSocketing: AnyObject {
     func join(topics: [LiveTopic])
     func joinThread(_ key: String)
     func leaveThread(_ key: String)
-    func sendTyping(thread: String, from: String)
-    func updateToken(_ token: String)
     func close()
 }
 
@@ -109,17 +107,6 @@ final class RealtimeSocket: LiveSocketing {
     func leaveThread(_ key: String) {
         guard task != nil, !finished else { return }
         send(RealtimeFrames.leave(topic: Self.threadPrefix + key, ref: makeRef()))
-    }
-
-    func sendTyping(thread: String, from: String) {
-        guard task != nil, !finished else { return }
-        send(RealtimeFrames.typing(topic: Self.threadPrefix + thread, from: from, ref: makeRef()))
-    }
-
-    func updateToken(_ token: String) {
-        self.token = token
-        guard task != nil, !finished else { return }
-        send(RealtimeFrames.accessToken(topic: Self.liveChannel, token: token, ref: makeRef()))
     }
 
     func close() {

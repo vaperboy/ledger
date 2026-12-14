@@ -10,7 +10,6 @@ enum EquippedCosmetics {
     static var backdrop: SeasonReward? { item(.backdrop) }
     static var flair: SeasonReward? { item(.richListFlair) }
     static var screenBackground: MBSkinItem { MBSkinCatalog.background(SeasonModel.shared.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]) }
-    static var bankCardSkin: MBBankCardSkin { MBSkinCatalog.skin(SeasonModel.shared.pass.equipped[SeasonReward.Kind.bankCard.rawValue]) }
 }
 
 struct EquippedBackground: View {

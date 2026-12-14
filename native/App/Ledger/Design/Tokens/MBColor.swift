@@ -24,7 +24,6 @@ extension UIColor {
 
 enum MB {
     static let paper = Color(hex: 0xF4EFE6)
-    static let paperEdge = Color(hex: 0xDDD5C6)
     static let paperOnButton = Color(hex: 0xFFFFFF)
     static let ground = Color(hex: 0x0B0A09)
     static let groundDeep = Color(hex: 0x090807)
@@ -39,14 +38,9 @@ enum MB {
     static let cardFill = Color(hex: 0x171411, paper: 0xFBF8F2)
     static let cardHair = Color(hex: 0xFFFFFF, opacity: 0.08, paper: 0x1A1916, paperOpacity: 0.10)
     static let chromeTop = Color(hex: 0x1E1A16)
-    static let chromeBottom = Color(hex: 0x1E1A16)
     static let pillTop = Color(hex: 0x24211E)
-    static let pillBottom = Color(hex: 0x24211E)
     static let onGoldTop = Color(hex: 0x221C13)
-    static let onGoldBottom = Color(hex: 0x221C13)
     static let glassTop = Color(hex: 0x0F0D0B)
-    static let glassMid = Color(hex: 0x0F0D0B)
-    static let glassBottom = Color(hex: 0x0F0D0B)
     static let pictureShade = Color(hex: 0x110F0D, opacity: 0.55)
     static let picturePlate = Color(hex: 0x0B0A09, opacity: 0.94)
     static let statusPillFill = Color(hex: 0x0E0C0A, opacity: 0.94)
@@ -94,18 +88,7 @@ enum MB {
     static let brassSpark = Color(hex: 0xFFF1CC)
     static let brassLine = Color(hex: 0xE9CE98)
     static let brassInk = Color(hex: 0x1A1308)
-    static let lit1 = Color(hex: 0xD6B889)
-    static let lit2 = Color(hex: 0xD6B889)
-    static let lit3 = Color(hex: 0xD6B889)
-    static let lit4 = Color(hex: 0xD6B889)
-    static let feat1 = Color(hex: 0xD6B889)
-    static let feat2 = Color(hex: 0xD6B889)
-    static let feat3 = Color(hex: 0xD6B889)
-    static let feat4 = Color(hex: 0xD6B889)
-    static let thumbTop = Color(hex: 0xD6B889)
-    static let thumbBottom = Color(hex: 0xD6B889)
     static let brassDimTop = Color(hex: 0xD6B889, opacity: 0.45)
-    static let brassDimBottom = Color(hex: 0xD6B889, opacity: 0.45)
     static let brassWash = Color(hex: 0xD6B889, opacity: 0.07)
     static let brassWashEdge = Color(hex: 0xD6B889, opacity: 0.30)
     static let buttonTint = Color(hex: 0xD6B889, opacity: 0.10, paper: 0x7A5620, paperOpacity: 0.10)
@@ -116,7 +99,6 @@ enum MB {
     static let bankGold = LinearGradient(colors: [bankGold1, bankGold2, bankGold3], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let bankSpecular = Color(hex: 0xFFF1CC, opacity: 0.10)
     static let selectedTop = Color(hex: 0xFFFFFF, opacity: 0.09)
-    static let selectedBottom = Color(hex: 0xFFFFFF, opacity: 0.09)
     static let selectedEdge = Color(hex: 0xD6B889, opacity: 0.55)
     static let sheen = Color(hex: 0xFFFFFF, opacity: 0.30)
 
@@ -124,12 +106,6 @@ enum MB {
     static let featureGold = Color(hex: 0xD6B889, opacity: 0.16)
     static let thumb = Color(hex: 0xD6B889)
 
-    static let glowChip = Color.clear
-    static let glowSelected = Color.clear
-    static let glowFeature = Color.clear
-    static let glowWide = Color.clear
-    static let glowGain = Color.clear
-    static let glowLoss = Color.clear
     static let glowAction = Color(hex: 0xF0D49A, opacity: 0.30)
     static let glowEdge = Color(hex: 0xF0D49A, opacity: 0.34)
     static let glowHot = Color(hex: 0xF0D49A, opacity: 0.55)

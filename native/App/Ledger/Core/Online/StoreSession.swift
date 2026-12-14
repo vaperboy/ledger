@@ -72,7 +72,6 @@ final class StoreSession {
     }
 
     var isServerBacked: Bool { remote != nil }
-    var isOpening: Bool { opening }
     var canSpend: Bool { remote == nil || (!readOnly && server != nil) }
 
     var gold: Int { state.wallet.balance }
@@ -759,8 +758,6 @@ final class StoreSession {
         adopt(snap)
     }
 
-    func refreshAfterAdmin() async { await refreshServer() }
-
     enum AdGold: Equatable { case paid(Int), wait(Int), doneToday, checking, failed }
 
     private static let adClaimKey = "ledger.store.adClaim"
@@ -879,10 +876,6 @@ final class StoreSession {
     }
 
     func clearNotes() { notes = [] }
-
-    func pendingPrice(for auction: Auction) -> Int {
-        max(auction.currentPrice, Int(OnlineActions.shared.ledger.figureDelta(scope: "auction:" + auction.id)))
-    }
 
     private func settle(_ result: WriteResult, cash: Int) async -> Bool {
         switch result {

@@ -60,7 +60,6 @@ enum CosmeticArt {
 }
 
 extension SeasonReward {
-    var showsAsBackground: Bool { kind == .backdrop || kind == .screenBackground }
     var isWearable: Bool { kind == .outfit || kind == .hair || kind == .face || kind == .skin }
     var effectLine: String {
         switch kind {

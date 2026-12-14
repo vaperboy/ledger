@@ -33,7 +33,6 @@ protocol PlayerDealsService: AnyObject {
     func answer(applicant profileCode: String, companyID: Int, accepted: Bool)
     func taken(_ token: String)
 
-    var offersAnsweredLater: Bool { get }
     var offeredListings: Set<String> { get }
     func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int)
     func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String
@@ -48,7 +47,6 @@ extension PlayerDealsService {
     func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws {}
     func answer(applicant profileCode: String, companyID: Int, accepted: Bool) {}
     func taken(_ token: String) {}
-    var offersAnsweredLater: Bool { false }
     var offeredListings: Set<String> { [] }
     func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int) { publish(company: company) }
     func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String { "" }

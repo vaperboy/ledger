@@ -100,9 +100,3 @@ struct MBRowStack<Content: View>: View {
         }
     }
 }
-
-extension View {
-    @ViewBuilder func mbIdentifier(_ identifier: String) -> some View {
-        if identifier.isEmpty { self } else { accessibilityIdentifier(identifier) }
-    }
-}

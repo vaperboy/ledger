@@ -54,7 +54,6 @@ final class PurchaseManager {
     }
 
     var isBusy: Bool { inFlight != nil || restoring }
-    var offerCodesAvailable: Bool { !products.isEmpty }
 
     func price(_ item: PurchaseItem) -> String? { products[PurchaseCatalog.productID(item)]?.displayPrice }
 

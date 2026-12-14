@@ -76,7 +76,6 @@ final class OnlineLive {
     @ObservationIgnored private var joinedTopics: Set<LiveTopic> = []
     @ObservationIgnored private var watchedThreads: Set<String> = []
     @ObservationIgnored private var typingExpiry: [String: Task<Void, Never>] = [:]
-    @ObservationIgnored private var lastAnnounce: [String: Double] = [:]
     @ObservationIgnored private var phase: ScenePhase = .active
     @ObservationIgnored private var graceExpired = false
     @ObservationIgnored private var failures = 0
@@ -89,7 +88,6 @@ final class OnlineLive {
     private static let fallbackSeconds = 600.0
     private static let failureLimit = 3
     private static let typingLife = 4.0
-    private static let typingGap = 2.5
     private static let coalesceWindow = 1.5
 
     private final class Entry {
@@ -158,15 +156,6 @@ final class OnlineLive {
     func unwatch(thread: String) {
         watchedThreads.remove(thread)
         if socketUp { socket?.leaveThread(thread) }
-    }
-
-    func announceTyping(thread: String) {
-        guard socketUp, phase == .active, let account = deps.accountID() else { return }
-        let now = deps.now()
-        if let last = lastAnnounce[thread], now - last < Self.typingGap { return }
-        lastAnnounce[thread] = now
-        if !watchedThreads.contains(thread) { watch(thread: thread) }
-        socket?.sendTyping(thread: thread, from: account)
     }
 
     func setScene(_ newPhase: ScenePhase) {

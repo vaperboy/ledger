@@ -85,9 +85,6 @@ final class GameStore {
         memoBox[key] = v
         return v
     }
-    var netWorthNow: NetWorth? { memo("nw") { $0.netWorth } }
-    var dayHistoryNow: DayHistory? { memo("hist") { $0.dayHistory } }
-    var suggestionsNow: [Suggestion] { memo("sugg8") { $0.suggestions(limit: 8) } ?? [] }
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
     @ObservationIgnored var outcomeCapture: OutcomeCapture?
     var errorText: String?
@@ -215,8 +212,7 @@ final class GameStore {
         guard var e = try? GameEngine.showcase(wealthy: has("-showcase-rich"), board: has("-showcase-board"), extraTrades: showcaseTrades) else { return nil }
         if has("-showcase-empire") {
             e.setShowcaseLevel(max(showcaseLevel ?? 25, 20))
-            let missing: [String] = e.addShowcaseEmpire()
-            if !missing.isEmpty { print("showcase empire missing: " + missing.joined(separator: ", ")) }
+            _ = e.addShowcaseEmpire()
         }
         if let cache = showcaseCache { try? cache.save(e.state, slot: showcaseKey, summary: cache.summary(of: e.state, trades: e.data.catalog)) }
         if let level = showcaseLevel { e.setShowcaseLevel(level) }

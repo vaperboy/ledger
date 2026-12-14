@@ -35,11 +35,9 @@ enum ChatThreadKey: Hashable {
     var thread: ChatThreadKey { get }
     var messages: [MBChatMessage] { get }
     var deliveryLine: String? { get }
-    var otherTyping: Bool { get }
     func send(_ text: String) async
     func retry(_ id: String) async
     func discard(_ id: String)
-    func composerChanged(_ text: String)
     func open()
     func close()
 }
@@ -68,10 +66,6 @@ final class ServerChatThread: ChatThreadSource {
 
     private var client: SupabaseOnlineService? { OnlineBackend.shared as? SupabaseOnlineService }
 
-    var otherTyping: Bool {
-        thread.allowsTyping && OnlineLive.shared.typing(thread: thread.channel).contains(other)
-    }
-
     var deliveryLine: String? {
         guard let last = messages.last(where: { (m: MBChatMessage) -> Bool in m.kind == .yours }), last.delivery == .sent,
               let id = serverIDs[last.id] else { return nil }
@@ -96,11 +90,6 @@ final class ServerChatThread: ChatThreadSource {
         ticket = nil
         readTask?.cancel()
         if thread.allowsTyping { OnlineLive.shared.unwatch(thread: thread.channel) }
-    }
-
-    func composerChanged(_ text: String) {
-        guard thread.allowsTyping, !text.isEmpty else { return }
-        OnlineLive.shared.announceTyping(thread: thread.channel)
     }
 
     func send(_ text: String) async {

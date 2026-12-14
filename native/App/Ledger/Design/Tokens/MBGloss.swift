@@ -39,9 +39,6 @@ extension MB {
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing)
     static let glassButtonFill = Color(hex: 0x1A1917)
-    static let glassButtonRim = LinearGradient(
-        colors: [Color(hex: 0xFFFFFF, opacity: 0.30), Color(hex: 0xFFFFFF, opacity: 0.06)],
-        startPoint: .top, endPoint: .bottom)
 
     static let chartLine = Color(hex: 0xF0D49A)
     static let chartGlow = Color(hex: 0xF0D49A, opacity: 0.55)

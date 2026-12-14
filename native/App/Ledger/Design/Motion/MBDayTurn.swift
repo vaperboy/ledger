@@ -9,7 +9,6 @@ final class MBDayTurn {
     private(set) var gate: Int = 0
     private(set) var skipped = false
 
-    var isTurning: Bool { phase != .idle }
     var canSkip: Bool { phase == .posting }
 
     func set(_ p: Phase) { phase = p }
