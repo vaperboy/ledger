@@ -5,6 +5,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
     case unknownDistrict
     case notEnoughCash
     case graceHold
+    case noLandLeft
     case plotNotOwned
     case plotTooSmall
     case plotBusy
@@ -38,6 +39,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
         case .unknownDistrict: return "That district does not exist."
         case .notEnoughCash: return "Not enough money in your account."
         case .graceHold: return "The bank has put your account on hold until you are back above your limit. Big purchases wait."
+        case .noLandLeft: return "No land of this size is on sale in this country."
         case .plotNotOwned: return "You do not own that plot."
         case .plotTooSmall: return "The plot is too small for that building."
         case .plotBusy: return "Something is already being built on that plot."

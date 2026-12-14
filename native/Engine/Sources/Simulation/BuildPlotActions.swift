@@ -13,7 +13,9 @@ extension BuildRules {
         let spec = property.spec(for: intendedKind)
         let size = max(sizeM2 ?? spec.plotSizeM2, spec.plotSizeM2)
         let plot = PlotPricing.plot(id: s.makeID(), country: countryCode, city: cityID, district: district, sizeM2: size, cityPriceLevel: city.rent, landPriceFactor: spec.landPriceFactor, tuning: property)
+        guard size <= LandRules.totalSquareMetres(populationMillions: country.populationMillions) * LandRules.released(countryCode: countryCode, state: s) - s.landUsedM2(country: countryCode) else { return .failure(.noLandLeft) }
         guard s.cash >= plot.price else { return .failure(.notEnoughCash) }
+        s.addLandUsed(country: countryCode, m2: size)
         BuildEffects.apply(PlotPricing.purchase(plot), to: &s, name: districtName)
         s.addPlot(plot, intendedKind: intendedKind, value: plot.currentValue(districtIndex: district.valueIndex))
         return .success(plot.assetRef)

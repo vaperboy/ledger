@@ -16,10 +16,17 @@ struct BuyPlotSheet: View {
         let offers: [PlotOfferRead] = engine?.plotOffers(cityID: city, kind: kind) ?? []
         let offer: PlotOfferRead? = offers.first { (o: PlotOfferRead) -> Bool in o.district == district }
         let why: BuildRefusal? = engine?.buyPlotRefusal(cityID: city, district: district, kind: kind)
+        let land: LandRead? = engine?.landRead()
+        let landName: String = land?.countryName ?? ""
+        let whyText: String? = why == .noLandLeft ? "No land of this size is on sale in \(landName)" : why?.message
         VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("Land is sold in the size the building needs. The plot stays yours until you build on it or sell it.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
+            if let land {
+                Text("Land on sale in \(land.countryName): \(Int((land.share * 100).rounded()))% left").mbText(.caption, color: MB.inkSoft)
+                    .accessibilityIdentifier("land-left")
+            }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("What will you build?").mbText(.overline, color: MB.inkFaint)
                 WrapRow(spacing: MB.Space.s) {
@@ -48,7 +55,7 @@ struct BuyPlotSheet: View {
             }
         }
         .mbSheetFooter {
-            BuildHoldFooter(title: "Buy \(offer.map { store.short($0.price) } ?? "")", doneTitle: "Bought", whyNot: why?.message) {
+            BuildHoldFooter(title: "Buy \(offer.map { store.short($0.price) } ?? "")", doneTitle: "Bought", whyNot: whyText) {
                 buy(city)
             }
         }

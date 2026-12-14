@@ -39,6 +39,7 @@ public struct PlotOfferRead: Equatable, Sendable, Identifiable {
     public var valueIndex: Double
     public var sizeM2: Double
     public var price: Double
+    public var fitsLand = true
 
     public var id: String { district }
 }
@@ -133,10 +134,11 @@ public extension GameEngine {
         let code = state.homeCountryCode
         guard let city = data.countries[code]?.cities.first(where: { $0.id == cityID }) else { return [] }
         let spec = rules.property.spec(for: kind)
+        let landLeft = landRead()?.leftM2 ?? 0
         return BuildDistrictTemplates.all.map { template in
             let index = state.district(country: code, city: cityID, name: template.name)?.valueIndex ?? template.baseline
             let perM2 = PlotPricing.pricePerM2(cityPriceLevel: city.rent, districtIndex: index, landPriceFactor: spec.landPriceFactor, tuning: rules.property)
-            return PlotOfferRead(district: template.name, valueIndex: index, sizeM2: spec.plotSizeM2, price: (perM2 * spec.plotSizeM2).rounded())
+            return PlotOfferRead(district: template.name, valueIndex: index, sizeM2: spec.plotSizeM2, price: (perM2 * spec.plotSizeM2).rounded(), fitsLand: spec.plotSizeM2 <= landLeft)
         }
     }
 
