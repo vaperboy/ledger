@@ -130,6 +130,7 @@ enum TestHookRunner {
         let arg: String? = parts.count > 1 ? parts[1] : nil
         let extra: String? = parts.count > 2 ? parts[2] : nil
         switch head {
+        case "frames": HitchRecorder.shared.mark()
         case "home": store.selectTab(.company)
         case "store": store.selectTab(.custom)
         case "group": store.selectTab(.group)
@@ -279,8 +280,6 @@ enum TestHookRunner {
             }
         case "/calm":
             store.calmDown()
-        case "/frames":
-            HitchRecorder.shared.mark()
         default: break
         }
         return true

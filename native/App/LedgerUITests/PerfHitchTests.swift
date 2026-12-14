@@ -18,7 +18,7 @@ final class PerfHitchTests: XCTestCase {
 
     private func mark() {
         for _ in 0..<2 {
-            app.open(URL(string: "ledger://test/frames")!)
+            open("frames")
             usleep(300_000)
         }
     }
