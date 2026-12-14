@@ -36,39 +36,17 @@ final class SaveStoreTests: XCTestCase {
         try store.save(s, summary: store.summary(of: s, trades: cat))
         let back = try store.load()
         XCTAssertEqual(back, s)
-        XCTAssertEqual(store.slots().count, 1)
+        XCTAssertNotNil(store.currentSummary())
     }
 
-    func testSlotListReadsSummariesOnly() throws {
+    func testCurrentSummaryReadsSummaryOnly() throws {
         let (store, dir) = try tempStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let (s, _) = try legacyState()
         let sum = store.summary(of: s, trades: try TradeCatalog.bundled())
         try store.save(s, summary: sum)
-        try "garbage".write(to: dir.appendingPathComponent("broken.ledgersave"), atomically: true, encoding: .utf8)
-        let rows = store.slots()
-        XCTAssertEqual(rows.count, 2)
-        XCTAssertEqual(rows.first { $0.slot == "current" }?.summary?.week, sum.week)
-        XCTAssertEqual(rows.first { $0.slot == "current" }?.summary?.playerName, sum.playerName)
-        XCTAssertNil(rows.first { $0.slot == "broken" }?.summary)
-    }
-
-    func testSlotsRenameAndDelete() throws {
-        let (store, dir) = try tempStore()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let (s, _) = try legacyState()
-        let sum = store.summary(of: s, trades: try TradeCatalog.bundled())
-        try store.save(s, summary: sum)
-        try store.save(s, slot: "Slot 2", summary: sum)
-        XCTAssertEqual(SaveStore.cleanSlotName("  A/b: c! "), "Ab c")
-        XCTAssertTrue(try store.renameSlot("Slot 2", to: "Cafe run"))
-        XCTAssertFalse(try store.renameSlot("current", to: "x"))
-        XCTAssertFalse(try store.renameSlot("Cafe run", to: "current"))
-        XCTAssertTrue(store.hasSave(slot: "Cafe run"))
-        try store.delete(slot: "current")
-        XCTAssertTrue(store.hasSave())
-        try store.delete(slot: "Cafe run")
-        XCTAssertEqual(store.slots().count, 1)
+        XCTAssertEqual(store.currentSummary()?.week, sum.week)
+        XCTAssertEqual(store.currentSummary()?.playerName, sum.playerName)
     }
 
     func testPreviousSaveKeptAndDamagedFileFallsBack() throws {

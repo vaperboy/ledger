@@ -166,9 +166,6 @@ private struct MBGrowSource: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let ns, !reduceMotion {
             content
-                .matchedTransitionSource(id: sourceID, in: ns) { (c: EmptyMatchedTransitionSourceConfiguration) in
-                    c.clipShape(.rect(cornerRadius: MB.Radius.card))
-                }
                 .onAppear { MBGrowRegistry.shared.add(sourceID, in: ns) }
                 .onDisappear { MBGrowRegistry.shared.remove(sourceID, in: ns) }
         } else {
@@ -196,7 +193,6 @@ private struct MBGrowDestination: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if grows, let ns {
             content
-                .navigationTransition(.zoom(sourceID: sourceID, in: ns))
                 .onAppear { arrive() }
                 .onDisappear {
                     MBHaptics.play(.close)
@@ -235,14 +231,4 @@ extension View {
     func mbGrowDestination(_ route: NavRoute) -> some View { modifier(MBGrowDestinationHost(route: route)) }
     func mbTravelSource(id: String, text: String) -> some View { modifier(MBTravelSource(id: id, text: text)) }
     func mbTravelTarget(id: String?, font: Font? = nil) -> some View { modifier(MBTravelTarget(id: id, font: font)) }
-}
-
-extension View {
-    @ViewBuilder func mbZoomTransition(_ sourceID: some Hashable, in ns: Namespace.ID?) -> some View {
-        if let ns {
-            navigationTransition(.zoom(sourceID: sourceID, in: ns))
-        } else {
-            self
-        }
-    }
 }

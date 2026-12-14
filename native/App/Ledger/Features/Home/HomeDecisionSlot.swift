@@ -6,7 +6,6 @@ struct HomeDecisionSlot: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown: DecisionCardSummary?
     @State private var seeded = false
-    @State private var sheetID: Int?
     private let board = DecisionBoard.shared
 
     private var live: DecisionCardSummary? {
@@ -19,12 +18,8 @@ struct HomeDecisionSlot: View {
     var body: some View {
         VStack(spacing: 0) {
             if let shown, !store.isDayTurning, store.shownDecision != .message(shown.id) {
-                HomeDecisionCard(summary: shown, board: board, currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "",
-                                 onOpen: { sheetID = shown.id })
+                DecisionPanel(summary: shown, currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "")
             }
-        }
-        .mbSheet(isPresented: Binding(get: { sheetID != nil }, set: { if !$0 { sheetID = nil } }), detent: .fit) {
-            if let id = sheetID { DecisionSheet(id: id, close: { sheetID = nil }) }
         }
         .task(id: liveID) { await settle() }
         .onChange(of: store.isDayTurning) { _, turning in

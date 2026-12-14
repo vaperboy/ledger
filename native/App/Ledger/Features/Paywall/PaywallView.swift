@@ -14,10 +14,9 @@ struct PaywallView: View {
     @State private var sheen: CGFloat = -0.4
 
     private static let perks: [String] = [
-        "3 career slots instead of 1",
-        "Cloud backup of your careers",
         "No adverts",
-        "+\(GoldPrices.proBundleGold.formatted()) gold, once"
+        "+\(GoldPrices.proBundleGold.formatted()) gold, once",
+        "An exclusive profile icon"
     ]
 
     var body: some View {
@@ -191,6 +190,6 @@ struct PostM7Paywall: ViewModifier {
         armed = false
         guard !shownBefore, !ent.isPro else { return }
         UserDefaults.standard.set(true, forKey: Self.shownKey)
-        ent.paywall = PaywallRequest(title: "Ledger Pro", lead: "Your first profitable month. Pro adds three save slots and removes ads. The whole game stays free.")
+        ent.paywall = PaywallRequest(title: "Ledger Pro", lead: "Your first profitable month. Pro removes ads and adds a gold bundle and an exclusive profile icon. The whole game stays free.")
     }
 }

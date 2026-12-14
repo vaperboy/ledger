@@ -73,13 +73,14 @@ final class DecisionBoard {
     static let shared = DecisionBoard()
 
     var resolved: [Int: ResolvedLine] = [:]
+    var lingering: Int?
 
     func clearResolved() {
         resolved = [:]
     }
 }
 
-extension DecisionAnswering {
+enum DecisionAnswering {
     @MainActor
     static func applyOnCard(_ store: GameStore, messageID: Int, option: Int) -> DecisionAnswer? {
         let m: Message? = store.engine?.state.inbox.first { $0.id == messageID }
@@ -87,42 +88,5 @@ extension DecisionAnswering {
         let a: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
         if let a, a.applied, let m { store.postAnswerExtras(message: m, answer: a, contractsBefore: before) }
         return a
-    }
-}
-
-struct HomeDecisionCard: View, Equatable {
-    let summary: DecisionCardSummary
-    let board: DecisionBoard
-    let currencyCode: String
-    let onOpen: () -> Void
-
-    @Environment(GameStore.self) private var store
-
-    static func == (a: HomeDecisionCard, b: HomeDecisionCard) -> Bool {
-        a.summary == b.summary && a.currencyCode == b.currencyCode
-    }
-
-    private var state: DecisionCardState {
-        if let line = board.resolved[summary.id] { return .resolved(line) }
-        return .asked
-    }
-
-    var body: some View {
-        MBDecisionCard(summary: summary, state: state, currencyCode: currencyCode,
-                       onOpen: onOpen,
-                       onAnswer: answer,
-                       onOpenInbox: { store.openApp(.inbox) },
-                       onOpenLink: { (r: NavRoute) in store.push(r) })
-            .transition(.opacity.combined(with: .scale(scale: 0.97)))
-    }
-
-    private func answer(_ option: DecisionOptionSummary) {
-        guard !option.holds else {
-            onOpen()
-            return
-        }
-        guard let a = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: option.id), a.applied else { return }
-        board.resolved[summary.id] = ResolvedLine(good: a.good, text: a.lines.first ?? option.title, amount: a.cashChange != 0 ? a.cashChange : nil,
-                                                  currencyCode: currencyCode, link: a.link?.route, mood: MBManagerMood.forAnswer(good: a.good, cash: a.cashChange))
     }
 }

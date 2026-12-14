@@ -73,14 +73,6 @@ public extension GameEngine {
         }
     }
 
-    mutating func detachServerListing(localID: Int) {
-        update { s, _, _ in
-            var mirror = s.serverGoodsMirror
-            mirror.localIDs = mirror.localIDs.filter { $0.value != localID }
-            s.serverGoodsMirror = mirror
-        }
-    }
-
     mutating func mirrorServerGoods(_ listings: [ServerGoodsListing]) {
         update { s, _, _ in
             var world = s.marketWorld

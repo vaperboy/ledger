@@ -260,7 +260,7 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertEqual(got.filter { $0.kind == .box }.reduce(0) { $0 + $1.amount }, seasonBoxes.reduce(0) { $0 + $1.amount })
     }
 
-    func testBoughtCosmeticsEquipAndSlotsCount() {
+    func testBoughtCosmeticsEquip() {
         var p = SeasonPass(today: SeasonCatalog.today())
         p.grantOwned("gold.backdrop.fog")
         XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.fog")
@@ -268,9 +268,8 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.fog", "the first is kept")
         p.equip("gold.backdrop.slate")
         XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.slate")
-        let before = p.bonusSaveSlots
         p.grantOwned("gold.slot.1")
-        XCTAssertEqual(p.bonusSaveSlots, before + 1)
+        XCTAssertTrue(p.owned.contains("gold.slot.1"))
         XCTAssertNil(p.equipped["saveSlot"])
         p.grantOwned("nonsense")
         XCTAssertFalse(p.owned.contains("nonsense"))

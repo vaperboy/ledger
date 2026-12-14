@@ -74,6 +74,8 @@ struct ProfileView: View {
                 .frame(maxWidth: .infinity)
                 .mbCard()
                 .mbStagger(1)
+                ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
+                    .mbStagger(2)
                 ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
                     .mbStagger(2)
                 MBRowStack {
@@ -90,10 +92,21 @@ struct ProfileView: View {
         }
     }
 
+    static func collectionIDs(_ e: GameEngine?) -> [String] {
+        guard let e else { return [] }
+        var seen: Set<String> = []
+        return e.luxuryPieces.sorted { (a: Luxury.Piece, b: Luxury.Piece) -> Bool in a.value > b.value }
+            .map { (p: Luxury.Piece) -> String in p.item.id }
+            .filter { (id: String) -> Bool in seen.insert(id).inserted }
+            .prefix(ProfileLookCode.collectionSlots).map { $0 }
+    }
+
     private func rebuild(_ e: GameEngine) {
         let next: ProfileSummary = ProfileSummary.make(e, store: store, online: online, local: local, season: season)
         if summary != next { summary = next }
         if local.trophyCount != next.trophyCount { local.trophyCount = next.trophyCount; LookSync.push(online) }
+        let owned: [String] = Self.collectionIDs(e)
+        if local.collectionIDs != owned { local.collectionIDs = owned; LookSync.push(online) }
         celebrateLevel(next.level.level)
     }
 

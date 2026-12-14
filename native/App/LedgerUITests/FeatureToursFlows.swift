@@ -125,7 +125,7 @@ extension FeatureToursTests {
         step("home: health after the days played") { health("Home after days", title: false) }
     }
 
-    private func inboxSegment(_ seg: String) -> Bool {
+    func inboxSegment(_ seg: String) -> Bool {
         tapWhere(wait: 3) { $0.type == .button && ($0.id == "segment-\(seg)" || $0.label == seg || $0.label.hasPrefix(seg + ",") || $0.label.hasPrefix(seg + " ")) }
     }
 
@@ -183,7 +183,7 @@ extension FeatureToursTests {
             _ = inboxSegment("Needs you")
             pause(1.0)
             snap("inbox-list-needs-you")
-            if let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 3, search: true) {
+            if let opt = bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.type == .button }, wait: 3, search: true) {
                 pause(0.6)
                 snap("inbox-answer-on-card")
                 touch(opt)
@@ -219,6 +219,38 @@ extension FeatureToursTests {
                 snap("news-" + part)
             }
             return .pass("screenshots taken")
+        }
+    }
+
+    func testT21c_OneDecisionCard() {
+        step("one decision card: Home") {
+            guard goTab("Home") else { return .fail("no Home") }
+            guard bringIn({ $0.id == "decision-panel" }, wait: 4, search: true) != nil else { return .fail("no decision card on Home: \(signature().text)") }
+            guard bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.type == .button }, wait: 2) != nil else { return .fail("the Home card shows no answers") }
+            pause(0.6)
+            snap("decision-one-home")
+            return .pass()
+        }
+        step("one decision card: Inbox shows the same card") {
+            guard openPhoneApp("Inbox"), inboxSegment("Needs you") else { return .fail("no Inbox") }
+            guard bringIn({ $0.id == "decision-panel" }, wait: 4, search: true) != nil else { return .fail("no decision card in the Inbox: \(signature().text)") }
+            guard bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.type == .button }, wait: 2) != nil else { return .fail("the Inbox card shows no answers") }
+            if has("inbox-reply") { return .fail("the Inbox still has a separate Reply button") }
+            pause(0.6)
+            snap("decision-one-inbox")
+            backToTabs()
+            return .pass()
+        }
+        step("one decision card: pop-up shows the same card") {
+            app.terminate()
+            app.launchArguments = launchFlags + ["-ui-tour-decision-popup"]
+            app.launch()
+            guard find(wait: 30, { $0.id == "popup-card" }) != nil else { return .fail("no pop-up after launch: \(signature().text)") }
+            guard has("decision-panel", wait: 3) else { return .fail("the pop-up is not the decision card: \(signature().text)") }
+            guard find(wait: 2, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) != nil else { return .fail("the pop-up card shows no answers") }
+            pause(2.0)
+            snap("decision-one-popup")
+            return .pass()
         }
     }
 
@@ -274,17 +306,15 @@ extension FeatureToursTests {
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
             return problems.isEmpty ? .pass("waiting \(before) -> \(after); outcome '\(outcome.prefix(50))'") : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("inbox: answer in the detail -> the outcome shows, Done closes it, the waiting count drops") {
+        step("inbox: answer on the decision card -> the result line shows, the waiting count drops") {
             guard let before = inboxWithDecision(), inboxSegment("Needs you") else { return .fail("no decision waiting although several are seeded") }
-            guard tapID("inbox-row", wait: 4) else { return .fail("no row in Needs you") }
-            var problems: [String] = rawProblems("inbox detail")
-            guard answerDecisionSheet() else { toRoot(); return .fail("the first message opened without answer buttons: \(signature().text)") }
-            guard find(wait: 4, { $0.id == "decision-result" }) != nil else { return .fail("no outcome after answering") }
-            _ = tapID("decision-done", wait: 2)
-            guard waitPopupGone(4) else { return .fail("the detail did not close after Done") }
+            guard has("decision-panel", wait: 4) else { return .fail("no decision card in Needs you: \(signature().text)") }
+            var problems: [String] = rawProblems("inbox decision card")
+            guard answerDecisionCard() else { return .fail("the decision card in the Inbox shows no answers: \(signature().text)") }
+            guard find(wait: 4, { $0.id == "decision-result" }) != nil else { return .fail("no result line after answering") }
+            pause(0.8)
             let after: Int = waitingNumber() ?? 0
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
-            if !has("inbox-row", wait: 1) && signature().heads.contains("Inbox") == false { problems.append("left the Inbox after answering: \(signature().text)") }
             return problems.isEmpty ? .pass("waiting \(before) -> \(after)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("home: answer a decision on the Needs you card -> the card shows the outcome") {
@@ -292,12 +322,7 @@ extension FeatureToursTests {
             guard let question = bringIn({ $0.id == "home-decision-question" }, wait: 4, search: true) else { return .fail("no decision card on Home with seeded decisions left") }
             guard let opt = bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.type == .button }, wait: 2) else { return .fail("the card shows no answers") }
             touch(opt)
-            if popupUp(1.5) {
-                guard answerDecisionSheet() else { closePopup(); return .fail("the answer opened a decision without options") }
-                guard find(wait: 4, { $0.id == "decision-result" }) != nil else { return .fail("no outcome after answering in the decision") }
-                _ = tapID("decision-done", wait: 2)
-                _ = waitPopupGone(3)
-            }
+            if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
             var changed = false
             let end: Date = Date().addingTimeInterval(5)
             while !changed && Date() < end {
@@ -309,10 +334,10 @@ extension FeatureToursTests {
         }
     }
 
-    private func answerDecisionSheet() -> Bool {
-        guard let opt = find(wait: 3, { $0.id.hasPrefix("decision-option-") }) else { return false }
+    private func answerDecisionCard() -> Bool {
+        guard let opt = find(wait: 3, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return false }
         touch(opt)
-        if let hold = find(wait: 1.5, { $0.id.hasPrefix("decision-hold-") }) { self.hold(hold, 1.8) }
+        if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
         return true
     }
 
@@ -508,7 +533,7 @@ extension FeatureToursTests {
             if case .fail(let m) = health("new company set-up") { problems.append(m) }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
-        step("new company: Review, hold to found, the founding moment, Continue lands on the new company") {
+        step("new company: Review, Found, the founding moment, Continue lands on the new company") {
             guard toSetup() else { return .skip("set-up step not reachable") }
             guard tapEnabled("new-company-review", wait: 3) else { return .fail("Review on the set-up step is not tappable (blocked?)") }
             guard has("new-company-pay", wait: 4) else { return .fail("no sign step (new-company-pay): \(signature().text)") }
@@ -525,7 +550,7 @@ extension FeatureToursTests {
                 problems.append("no See details row on the review step")
             }
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
-            if let pay = hit("new-company-pay") { hold(pay, 1.6) }
+            if !tapEnabled("new-company-pay", wait: 3) { problems.append("Found is not tappable") }
             guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }
             guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
             if bringIn({ $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }, wait: 6, search: true) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }

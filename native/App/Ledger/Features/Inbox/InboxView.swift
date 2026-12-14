@@ -75,10 +75,40 @@ struct InboxView: View {
     }
 
     private func answer(_ r: InboxRowSummary, _ a: InboxAnswer) {
-        guard let e = store.engine, let message = e.state.inbox.first(where: { $0.id == r.id }) else { return }
-        if r.isDue { ask(r, a.index); return }
-        if a.role == .postpone { store.laterDecision(message); return }
-        DecisionAnswering.choose(store, e, message, a.index, ask: { (action: PendingAction) in pending = action }, done: {})
+        ask(r, a.index)
+    }
+
+    private func showsCard(_ r: InboxRowSummary) -> Bool {
+        r.isDecision && !r.isDue && (r.isOpen || DecisionBoard.shared.resolved[r.id] != nil)
+    }
+
+    @ViewBuilder private func rowView(_ r: InboxRowSummary) -> some View {
+        if showsCard(r), let e = store.engine, let m = e.state.inbox.first(where: { $0.id == r.id }) {
+            DecisionPanel(summary: DecisionCardSummary.make(m, in: e), currencyCode: e.homeCurrency.country.currencyCode, linksToInbox: false)
+                .id(r.id)
+        } else {
+            InboxMailRow(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
+                .id(r.id)
+        }
+    }
+
+    private func segments(_ entries: [InboxEntry]) -> [[InboxEntry]] {
+        var out: [[InboxEntry]] = []
+        for entry in entries {
+            if case .row(let r) = entry, showsCard(r) {
+                out.append([entry])
+            } else if let last = out.last, !(last.count == 1 && isCard(last[0])) {
+                out[out.count - 1].append(entry)
+            } else {
+                out.append([entry])
+            }
+        }
+        return out
+    }
+
+    private func isCard(_ entry: InboxEntry) -> Bool {
+        if case .row(let r) = entry { return showsCard(r) }
+        return false
     }
 
     private var groupRows: [InboxRowSummary] {
@@ -94,8 +124,8 @@ struct InboxView: View {
     }
 
     private func markAllRead() {
-        let n: Int = store.engine?.state.inbox.filter { $0.status != "open" && !$0.isRead }.count ?? 0
-        store.act { (e: inout GameEngine) in e.update { s, _, _ in for i in s.inbox.indices where s.inbox[i].status != "open" { s.inbox[i].isRead = true } } }
+        let n: Int = store.engine?.state.inbox.filter { !DecisionPopups.countsForBadge($0) && !$0.isRead }.count ?? 0
+        store.act { (e: inout GameEngine) in e.update { s, _, _ in for i in s.inbox.indices where !DecisionPopups.countsForBadge(s.inbox[i]) { s.inbox[i].isRead = true } } }
         store.show("Marked \(n) message\(n == 1 ? "" : "s") as read. Open decisions stay open.", tone: "n")
         showOptions = false
     }
@@ -164,19 +194,24 @@ struct InboxView: View {
             if !title.isEmpty {
                 Text(title).mbText(.caption, color: MB.inkFaint).padding(.top, MB.Space.s)
             }
-            VStack(spacing: 0) {
-                ForEach(Array(entries.enumerated()), id: \.element.id) { (i: Int, entry: InboxEntry) in
-                    if i > 0 { MBHairline() }
-                    switch entry {
-                    case .row(let r):
-                        InboxMailRow(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
-                            .id(r.id)
-                    case .group(let g):
-                        InboxGroupRow(group: g, onOpen: { groupKey = g.key })
+            ForEach(Array(segments(entries).enumerated()), id: \.offset) { (_: Int, chunk: [InboxEntry]) in
+                if chunk.count == 1, isCard(chunk[0]), case .row(let r) = chunk[0] {
+                    rowView(r)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(chunk.enumerated()), id: \.element.id) { (i: Int, entry: InboxEntry) in
+                            if i > 0 { MBHairline() }
+                            switch entry {
+                            case .row(let r):
+                                rowView(r)
+                            case .group(let g):
+                                InboxGroupRow(group: g, onOpen: { groupKey = g.key })
+                            }
+                        }
                     }
+                    .mbCard(lift: .flat)
                 }
             }
-            .mbCard(lift: .flat)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -242,13 +277,9 @@ struct InboxView: View {
     }
 
     private var groupSheet: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(groupRows.enumerated()), id: \.element.id) { (i: Int, r: InboxRowSummary) in
-                if i > 0 { MBHairline() }
-                InboxMailRow(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
-            }
+        VStack(spacing: MB.Space.s) {
+            ForEach(groupRows) { (r: InboxRowSummary) in rowView(r) }
         }
-        .mbCard(lift: .flat)
         .onChange(of: groupRows.isEmpty) { _, empty in if empty && detailID == nil { groupKey = nil } }
     }
 
@@ -257,11 +288,7 @@ struct InboxView: View {
             InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {
-            if r.isDecision && !r.isDue {
-                DecisionSheet(id: r.id, close: { detailID = nil })
-            } else {
-                MessageDetail(row: r, onPin: { togglePin(r.id) })
-            }
+            MessageDetail(row: r, onPin: { togglePin(r.id) })
         } else {
             Color.clear.onAppear { detailID = nil }
         }

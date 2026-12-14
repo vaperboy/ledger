@@ -25,12 +25,3 @@ extension GameStore {
         postSource(.notice(title: label, text: a.lines.joined(separator: " "), tone: a.good ? "good" : "bad", link: a.link?.route))
     }
 }
-
-extension DecisionAnswering {
-    static func pendingAction(title: String, message: String, button: String, need: DecisionConfirmation, run: @escaping () -> Void) -> PendingAction {
-        let words: String = button.lowercased()
-        let hold: Bool = need.irreversible && ["sell", "fire", "dismiss", "sack", "let go", "wind up", "terminate"].contains { words.contains($0) }
-        return PendingAction(title: title, message: message, button: button, destructive: hold, alwaysAsk: need.irreversible && !hold,
-                             tone: hold ? nil : .warning, run: run)
-    }
-}

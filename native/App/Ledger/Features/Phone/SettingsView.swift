@@ -61,7 +61,6 @@ struct SettingsView: View {
         if hasGame { askCard.mbStagger(4) }
         alertsCard.mbStagger(5)
         if hasGame { tutorialCard.mbStagger(6) }
-        if hasGame && !embedded { savesCard.mbStagger(7) }
         proCard.mbStagger(8)
         redeemCard.mbStagger(9)
         supportCard.mbStagger(10)
@@ -160,28 +159,8 @@ struct SettingsView: View {
         }
     }
 
-    private var savesCard: some View {
-        Button { store.push(.saves) } label: {
-            HStack(spacing: MB.Space.m) {
-                head(.document, "Saved careers", currentCareer)
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
-            }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("settings-saves")
-    }
-
     private var playerName: String {
         local.shown(store.engine?.state.player.name ?? "")
-    }
-
-    private var currentCareer: String {
-        let week: Int = (store.engine?.state.week ?? 0) + 1
-        return "\(playerName) \u{00B7} Week \(week)"
     }
 
     private var proCard: some View {

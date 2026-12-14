@@ -15,7 +15,6 @@ public struct WorldScene: Equatable, Sendable {
     public var sunset: Double
 
     public func arrived(by hour: Int) -> Int { arrivals.prefix(max(0, min(24, hour + 1))).reduce(0, +) }
-    public func isDark(at hour: Int) -> Bool { Double(hour) + 0.5 < sunrise || Double(hour) + 0.5 > sunset }
 }
 
 public enum LivingWorld {
