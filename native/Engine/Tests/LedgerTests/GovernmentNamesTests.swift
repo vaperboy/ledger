@@ -68,8 +68,7 @@ final class GovernmentNamesTests: XCTestCase {
         let listings = e.premisesListings(companyID: id)
         XCTAssertFalse(listings.isEmpty)
         for l in listings {
-            let owner = try XCTUnwrap(e.state.holdings.record(l.building)?.owner)
-            XCTAssertNotEqual(l.landlord, personName(e, owner))
+            for owner in ComputerLandlords.owners(countryCode: "UK", seed: e.state.seed) { XCTAssertNotEqual(l.landlord, personName(e, owner)) }
             XCTAssertEqual(l.landlord, "Government")
         }
         let owner = OwnerRef.player("cp-UK-1")
