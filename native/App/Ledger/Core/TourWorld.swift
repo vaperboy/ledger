@@ -40,7 +40,7 @@ enum TourWorld {
         Bot(id: "bot-8", name: "Owen Hale", worth: 3_600_000, trading: -12_000)
     ]
 
-    static let boxes: [BoxKind: Int] = [.free: 1, .grand: 1, .elite: 1]
+    static let boxes: [BoxKind: Int] = [.free: 1, .grand: 3, .elite: 3]
 
     @MainActor static var boxesSeeded = false
 
