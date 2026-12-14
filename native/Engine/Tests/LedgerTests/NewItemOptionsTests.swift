@@ -21,6 +21,10 @@ final class NewItemOptionsTests: XCTestCase {
         return (e, id)
     }
 
+    func keepOnlyTheCoreProductOn(_ e: inout GameEngine, _ id: Int) {
+        for choice in e.salesItemChoices(companyID: id).dropFirst() where choice.isOffered { XCTAssertEqual(e.setItemOffered(companyID: id, itemID: choice.id, on: false), .applied) }
+    }
+
     func giveAdvisorDuty(_ e: inout GameEngine, _ id: Int) throws {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id), !s[staffAt: i].isEmpty else { return }
@@ -78,6 +82,7 @@ final class NewItemOptionsTests: XCTestCase {
 
     func testVariantIsAddedAtOnce() throws {
         var (e, id) = try engine()
+        keepOnlyTheCoreProductOn(&e, id)
         let o = e.newItemOptions(companyID: id, isService: false).options[0]
         let cash = e.state.cash
         XCTAssertEqual(e.addNewItem(companyID: id, optionID: o.id), .applied)
@@ -93,6 +98,7 @@ final class NewItemOptionsTests: XCTestCase {
 
     func testSaveReloadAndDeterminism() throws {
         var (a, id) = try engine()
+        keepOnlyTheCoreProductOn(&a, id)
         var b = a
         let o = a.newItemOptions(companyID: id, isService: false).options[0]
         a.addNewItem(companyID: id, optionID: o.id)
