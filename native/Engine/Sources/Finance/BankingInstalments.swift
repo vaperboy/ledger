@@ -76,6 +76,7 @@ extension Banking {
     }
 
     public static func repay(loanID: Int, amount: Double, state s: inout GameState, context: FinanceContext? = nil) -> Bool {
+        guard amount.isFinite, amount > 0 else { return false }
         guard let li = s.loans.firstIndex(where: { $0.id == loanID }) else { return false }
         let amt = min(amount, s.loans[li].balance)
         let loan = s.loans[li]
