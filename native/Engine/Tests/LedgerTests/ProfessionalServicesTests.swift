@@ -28,6 +28,7 @@ final class ProfessionalServicesTests: XCTestCase {
         guard id != 0 else { throw SetupFailure("could not start \(trade)") }
         for _ in 0..<100 where e.state.company(id)?.status != .open { _ = e.openCompany(companyID: id); _ = e.nextDay() }
         guard e.state.company(id)?.status == .open else { throw SetupFailure("\(trade) did not open") }
+        e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
         return (e, id)
     }
 
@@ -82,12 +83,16 @@ final class ProfessionalServicesTests: XCTestCase {
             XCTAssertTrue(Ledger.gaps(b.state).isEmpty, t)
             let co = b.state.company(ib)!
             let rows = b.salesItems(companyID: ib)
-            XCTAssertEqual(rows.map { $0.name }, ProfessionalServices.startNames(t), t)
+            let offered = Set(b.salesItemChoices(companyID: ib).filter(\.isOffered).map(\.name))
+            XCTAssertEqual(rows.map { $0.name }, ProfessionalServices.startNames(t).filter { offered.contains($0) }, t)
+            XCTAssertGreaterThanOrEqual(rows.count, ProfessionalServices.startNames(t).count - 1, "\(t): at most the one product that needs equipment or a person is stopped")
+            let stored = SalesItems.stored(co, b.data.catalog[t]!)
             let recs = ItemModels.records(co)
-            XCTAssertEqual(recs.count, rows.count, t)
+            XCTAssertEqual(stored.map { $0.name }, ProfessionalServices.startNames(t), t)
+            XCTAssertEqual(recs.count, stored.count, t)
             XCTAssertFalse(recs.contains { $0.id.hasPrefix("d") && $0.id.count <= 3 }, "no record of the old default list")
             XCTAssertTrue(recs.allSatisfy { $0.cost > 0 }, t)
-            let neutral = b.state.company(ib).map { SalesItems.items($0, b.data.catalog[t]!).reduce(0.0) { $0 + $1.unitShare * $1.ratio } } ?? 0
+            let neutral = stored.reduce(0.0) { $0 + $1.unitShare * $1.ratio }
             XCTAssertEqual(neutral, 1, accuracy: 1e-9, t)
             XCTAssertEqual(co.num("w5seed"), 1)
         }
