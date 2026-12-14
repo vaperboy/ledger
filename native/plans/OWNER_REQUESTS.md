@@ -54,6 +54,9 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - DECIDED 09:20: shops start with the main product only and earn more as players add extras (keep the rule; retune the balance test limits for it). Buttons: lighter tinted glass with bold white text and a soft shadow, keeping 4.5:1. Net worth on day 1 with a start-up loan stays £0 (honest).
 - 09:35 Old helpers lost after the restarts; new helpers: engine/fix-merged-tests (post-merge test clashes + balance limits per 09:20 decision), engine/fix-perf (lighter glass buttons, bold white text, answer-tap delay), engine/art-pack (merge main, Elite Rare-or-better on themed rows, Mythic rarity + colour), engine/finish-popups (polish pop-up steps, pay talk, large-text profit figure, films F27/S5). Build 55 compile 49244034143 queued (five merges).
 - 09:45 Build 55 compile green (49244034143, 0b192fef0: popups, private deals, numbers, feedback (hidden until server), products); TestFlight started.
+- 10:20 BUILD 55 ON TESTFLIGHT (run 49246881335, 0b192fef0).
+- OWNER 10:12 (bug reports): screen transitions jumpy again; Suppliers ugly: no one-time purchases ('Order once'), no 'Pick the cheapest', power comes from the main market (no separate power supplier), bring back the older supplier list layout; buttons are just tinted, not glass. Too little done overnight for the tokens used.
+- 10:15 Owner: stop everything, hand over to a fresh agent. All helpers stopped, helper CI runs cancelled, the 15-min self-check deleted. Handover: native/plans/HANDOVER.md (token rules, choices for every owner comment, regressions first).
 - 23:02 Owner: work must never stop. Watchdog: self-check every 15 min in the lead chat (restart stalled helpers, cancel superseded runs, merge green work, tracker).
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
