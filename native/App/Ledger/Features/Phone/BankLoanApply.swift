@@ -318,12 +318,12 @@ struct BankLoanApplyFlow: View {
         })
         let q: LoanApplicationQuote? = quote
         switch result {
-        case .approved(let loanID, _, let disbursed)?:
+        case .approved(let loanID, _, _)?:
             let lender: String = store.engine?.loanRecords().first(where: { $0.id == loanID })?.lender ?? "The bank"
             let rate: String = NumberStyle.home.percent(q?.yearlyRate ?? a.yearlyRate, decimals: 2)
             let text: String = "\(lender) lent you \(cur.display(amount)) over \(term) months at \(rate) a year."
             let moment = MBEvent(id: "loan.approved.\(loanID)", level: .moment, family: .dealSigned, title: "Loan approved", text: text,
-                                 amount: disbursed, currencyCode: cur.country.currencyCode, companyID: nil, face: nil, crest: nil,
+                                 amount: amount, currencyCode: cur.country.currencyCode, companyID: nil, face: nil, crest: nil,
                                  layout: .contract, seal: "Approved", painting: "moment.loan", feel: .momentRise, sound: .momentRise,
                                  link: nil, choices: [], messageID: nil)
             dismiss()

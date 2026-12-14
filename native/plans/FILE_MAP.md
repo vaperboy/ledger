@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 12 | 0 | 0 | 2 |
 | Home | tab | 45 | 0 | 1 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 39 | 0 | 4 | 5 |
+| Store | tab | 39 | 0 | 4 | 6 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
@@ -109,7 +109,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Store/`: AdGoldBubble, AuctionsApp, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreEvents, StoreFeatured, StoreFront, StoreFx, StoreLook, StoreMotion, StoreParts, StorePurchase, StoreShowcase, StoreSummary
 - Server migrations: 0155_store_catalog
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
-- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, ScreenShotsApps, FilmTests
+- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, ScreenShotsApps, FilmTests, PopupShotsTests
 
 ### Bank (phone app)
 - Screens and app logic:

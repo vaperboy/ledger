@@ -206,8 +206,7 @@ struct ProPlansView: View {
 
     private var plusYearlyButton: String {
         guard purchases.trialEligible else { return "Subscribe" }
-        guard let price = purchases.price(.plan(.plusYearly)) else { return "Try free" }
-        return "Try free, then " + price + "/year"
+        return "Try free"
     }
 
     private var plusYearlyNote: String {

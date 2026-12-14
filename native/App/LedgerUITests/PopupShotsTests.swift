@@ -16,9 +16,9 @@ final class PopupShotsTests: FeatureTourCase {
         }
     }
 
-    private func popupStep(_ name: String, requiresPopup: Bool = true, _ open: @escaping () -> Bool) {
+    private func popupStep(_ name: String, requiresPopup: Bool = true, clearFirst: Bool = true, _ open: @escaping () -> Bool) {
         step("popup " + name) {
-            clearPopups()
+            if clearFirst { clearPopups() }
             guard open() else { return .fail("could not reach the pop-up") }
             if requiresPopup { guard popupUp(4) else { return .fail("no pop-up on screen: \(signature().text)") } }
             pause(1.2)
@@ -64,29 +64,33 @@ final class PopupShotsTests: FeatureTourCase {
             while days < 9 && !found {
                 guard self.playDay() else { break }
                 days += 1
-                found = self.has("report-open", wait: 5)
+                found = self.onScreenText("or swipe up to finish") || self.find(wait: 6, { $0.label.contains("or swipe up to finish") }) != nil
                 if !found { self.clearPopups() }
             }
             guard found else { return .fail("no week report after \(days) days: \(self.signature().text)") }
-            self.pause(1.0)
+            self.pause(2.5)
             return self.health("week-report", title: false)
         }
         step("popup week-report-detail") {
-            guard self.tapID("report-open", wait: 3) else { return .fail("no report-open on the week report: \(self.signature().text)") }
+            guard self.onScreenText("or swipe up to finish") else { return .fail("the week report is not up: \(self.signature().text)") }
+            self.dragPage(-380)
             self.pause(1.5)
             return self.health("week-report-detail", title: false)
         }
     }
 
     func testPopupsDecisions() {
-        popupStep("decision-message") {
+        popupStep("decision-message", requiresPopup: false) {
             guard self.openPhoneApp("Inbox") else { return false }
             _ = self.tapWhere(wait: 3, { $0.type == .button && ($0.id == "segment-Needs you" || $0.label.hasPrefix("Needs you")) })
-            return self.tapID("inbox-row", wait: 4) || self.tapWhere(wait: 4, { $0.type == .button && $0.label == "Answer" })
+            return self.bringIn({ $0.id == "decision-panel" }, wait: 4, search: true) != nil
         }
-        popupStep("decision-confirm") {
-            guard self.tapWhere(wait: 4, { $0.type == .button && $0.label.contains("Costs") }) else { return false }
-            return true
+        popupStep("decision-confirm", clearFirst: false) {
+            for _ in 0..<12 {
+                guard self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("home-decision-option-") && $0.label.contains("Costs") }) else { return false }
+                if self.popupUp(2) { return true }
+            }
+            return false
         }
     }
 
@@ -122,16 +126,21 @@ final class PopupShotsTests: FeatureTourCase {
             _ = self.tapCenter(sign)
             guard self.has("moment-continue", wait: 12) else { return .fail("signing showed no approved moment: \(self.signature().text)") }
             self.pause(3.0)
+            let money: [String] = self.allTexts().map { $0.text }.filter { $0.contains("\u{00A3}") }
+            let figure: String? = money.first { $0.hasPrefix("\u{00A3}") && !$0.contains(" ") }
+            let copy: String = money.first { $0.contains("lent you") } ?? ""
+            if let figure, !copy.contains(figure) { return .fail("contract value \(figure) differs from the text: \(copy)") }
             return self.health("loan-approved-moment", title: false)
         }
         popupStep("store-confirm-deal") {
             guard self.goTab("Store") else { return false }
             return self.tapWhere(wait: 6, search: true, { $0.type == .button && ($0.id.hasPrefix("store-deal-") || $0.id.hasPrefix("store-season-") || $0.id == "store-banner-buy") })
         }
-        popupStep("store-confirm-box") {
+        popupStep("store-box-screen", requiresPopup: false) {
             guard self.goTab("Store") else { return false }
             return self.tapWhere(wait: 6, search: true, { $0.type == .button && $0.id.hasPrefix("store-box-") })
         }
+        popupStep("store-box-confirm", clearFirst: false) { self.tapID("box-open", wait: 4) }
         popupStep("store-plan") {
             guard self.goTab("Store") else { return false }
             return self.tapWhere(wait: 6, search: true, { $0.id == "plan-plus" })
@@ -157,7 +166,7 @@ final class PopupShotsTests: FeatureTourCase {
     func testPopupsChanges() {
         step("view insurance-one-list") {
             self.clearPopups()
-            guard self.openPhoneApp("Insurance"), self.find(wait: 6, { $0.id.hasPrefix("atlas-policy-") || $0.id.hasPrefix("atlas-cancel-") }) != nil else { return .fail("no policy list: \(self.signature().text)") }
+            guard self.openPhoneApp("Insurance"), self.find(wait: 6, { $0.type == .button && $0.label.contains(" a year") || $0.id.hasPrefix("atlas-policy-") || $0.id.hasPrefix("atlas-cancel-") }) != nil else { return .fail("no policy list: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("insurance", title: false)
         }
@@ -169,12 +178,24 @@ final class PopupShotsTests: FeatureTourCase {
             self.clearPopups()
             self.toRoot()
             guard self.openPhoneApp("Profile"), self.bringIn({ $0.id == "profile-collection" }, wait: 5, search: true) != nil else { return .fail("no Collection row on the profile: \(self.signature().text)") }
+            var tries = 0
+            while tries < 5, let row = self.hit("profile-collection"), row.frame.maxY > self.win().maxY - 160 {
+                self.dragPage(-260)
+                self.pause(0.6)
+                tries += 1
+            }
             self.pause(1.0)
             return self.health("profile", title: false)
         }
         step("view store-plans") {
             self.clearPopups()
-            guard self.goTab("Store"), self.tapWhere(wait: 6, search: true, { $0.id == "plan-pro" }), self.popupUp(4) else { return .fail("no Pro plan on the Store: \(self.signature().text)") }
+            guard self.goTab("Store") else { return .fail("no Store tab") }
+            var drags = 0
+            while !self.has("plan-pro") && drags < 30 {
+                self.dragPage(-380, x: self.win().minX + 12)
+                drags += 1
+            }
+            guard self.tapID("plan-pro", wait: 4), self.popupUp(4) else { return .fail("no Pro plan on the Store: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("store plans", title: false)
         }
@@ -185,7 +206,14 @@ final class PopupShotsTests: FeatureTourCase {
             guard self.openAnyCompany(), self.tapID("company-tab-sales") else { return false }
             return self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" })
         }
+        var hiringCompany: String?
         func openHiring() -> Bool {
+            if let id = hiringCompany {
+                guard self.goTab("Home"), self.tapWhere(wait: 6, search: true, { $0.type == .button && $0.id == id }), self.has("company-tab-team", wait: 5), self.tapID("company-tab-team") else { return false }
+                return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)
+            }
+            guard self.goTab("Home"), let card = self.bringIn({ $0.type == .button && $0.id.hasPrefix("home-company-") }, wait: 6, search: true) else { return false }
+            hiringCompany = card.id
             guard self.openAnyCompany(), self.tapID("company-tab-team") else { return false }
             return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)
         }
@@ -193,11 +221,23 @@ final class PopupShotsTests: FeatureTourCase {
             self.clearPopups()
             guard openHiring() else { return .fail("no hiring screen") }
             if !self.has("hire-talk-terms", wait: 2) {
-                _ = self.tapWhere(wait: 3, { $0.type == .button && $0.id.hasPrefix("hire-role-") })
-                _ = self.tapID("hire-post-ad", wait: 3)
+                var picked = false
+                for _ in 0..<4 where !picked {
+                    guard self.tapWhere(wait: 4, { $0.id.hasPrefix("hire-role-") && !$0.label.contains("filled") }) else { return .fail("no open role chip: \(self.signature().text)") }
+                    self.pause(0.8)
+                    picked = !self.onScreenText("Pick a role first")
+                }
+                guard picked else { return .fail("the role chip tap did not pick a role: \(self.signature().text)") }
+                guard self.has("hire-post-ad", wait: 3), self.tapWhere(wait: 4, search: true, { $0.id == "hire-post-ad" && $0.enabled }) else { return .fail("the ad button stays off after a role is picked: \(self.signature().text)") }
+                let sheet = self.signature().text
+                var closes = 0
+                while closes < 3 && self.popupUp(2) { self.closePopup(prefer: ["confirm-go"]); closes += 1 }
+                self.pause(1.5)
+                guard !self.onScreenText("No search running") else { return .fail("the ad was not posted; screen after Post the ad: \(sheet)") }
+                self.pause(1.0)
                 self.clearPopups()
                 var days = 0
-                while days < 5 && !(openHiring() && self.has("hire-talk-terms", wait: 2)) {
+                while days < 10 && !(openHiring() && self.has("hire-talk-terms", wait: 2)) {
                     guard self.playDay() else { break }
                     days += 1
                     self.pause(1.0)
@@ -210,7 +250,7 @@ final class PopupShotsTests: FeatureTourCase {
             return self.health("hire-applicant-terms", title: false)
         }
         step("popup hire-applicant-offer") {
-            guard self.tapWhere(wait: 4, self.answer("Change the terms")) || self.tapWhere(wait: 2, self.answer("The going rate")) else { return .fail("no terms answer in the talk") }
+            guard self.tapWhere(wait: 4, self.answer("Change the terms")) || self.tapWhere(wait: 2, self.answer("Below the rate")) else { return .fail("no terms answer in the talk") }
             self.pause(1.2)
             return self.health("hire-applicant-offer", title: false)
         }
