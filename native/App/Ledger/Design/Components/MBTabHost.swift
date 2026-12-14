@@ -59,8 +59,38 @@ enum MBTabOrder {
     static func shift(of tab: AppTab, current: AppTab) -> CGFloat { CGFloat(index(tab) - index(current)) }
 }
 
+enum MBTabFade {
+    static let ramp: CGFloat = 14
+
+    static func clearPoint(barTop: CGFloat) -> CGFloat { barTop + MBOrb.raise + MBTabBarMetrics.barHeight / 2 }
+
+    static func solidPoint(barTop: CGFloat) -> CGFloat { barTop - ramp }
+
+    static func locations(barTop: CGFloat, originY: CGFloat, height: CGFloat) -> (solid: CGFloat, clear: CGFloat) {
+        guard height > 0 else { return (1, 1) }
+        let solid: CGFloat = min(max((solidPoint(barTop: barTop) - originY) / height, 0), 1)
+        let clear: CGFloat = min(max((clearPoint(barTop: barTop) - originY) / height, solid), 1)
+        return (solid, clear)
+    }
+}
+
+private struct MBTabFadeMask: View {
+    let barTop: CGFloat?
+
+    var body: some View {
+        GeometryReader { (proxy: GeometryProxy) in
+            let frame: CGRect = proxy.frame(in: .global)
+            let stops: (solid: CGFloat, clear: CGFloat) = barTop.map { MBTabFade.locations(barTop: $0, originY: frame.minY, height: frame.height) } ?? (1, 1)
+            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: stops.solid), .init(color: .clear, location: stops.clear), .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .ignoresSafeArea()
+    }
+}
+
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabBarTop) private var barTop
     @State private var visited: Set<AppTab> = []
 
     let content: (AppTab) -> Content
@@ -87,6 +117,7 @@ struct MBTabHost<Content: View>: View {
                     .zIndex(active ? 1 : 0)
             }
         }
+        .mask { MBTabFadeMask(barTop: barTop) }
         .background(MB.ground.ignoresSafeArea())
         .onAppear {
             visited.insert(store.tab)
