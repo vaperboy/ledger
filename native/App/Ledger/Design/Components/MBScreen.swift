@@ -23,6 +23,10 @@ private struct MBBackKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
+private struct MBHidesBackKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct MBPhoneHomeKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
@@ -36,6 +40,11 @@ extension EnvironmentValues {
     var mbTrail: [String] {
         get { self[MBTrailKey.self] }
         set { self[MBTrailKey.self] = newValue }
+    }
+
+    var mbHidesBack: Bool {
+        get { self[MBHidesBackKey.self] }
+        set { self[MBHidesBackKey.self] = newValue }
     }
 
     var mbBack: (() -> Void)? {
@@ -98,20 +107,19 @@ struct MBHeader: View {
 
     private let content: Content
     var scrolled: Bool
-    var travelID: String?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbBack) private var back
+    @Environment(\.mbHidesBack) private var hidesBack
     @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbHeaderHelp) private var help
     @Environment(\.mbArea) private var area
 
     init<Trailing: View>(title: String, subtitle: String = "", trail: [String] = [], showsBack: Bool = true, scrolled: Bool = false,
-                         titleVisible: Bool = true, travelID: String? = nil,
+                         titleVisible: Bool = true,
                          @ViewBuilder trailing: () -> Trailing) {
         content = .plain(title: title, subtitle: subtitle, trail: trail, showsBack: showsBack, titleVisible: titleVisible, trailing: AnyView(trailing()))
         self.scrolled = scrolled
-        self.travelID = travelID
     }
 
     init(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false) {
@@ -137,14 +145,14 @@ struct MBHeader: View {
 
     @ViewBuilder private var row: some View {
         switch content {
-        case let .plain(title, subtitle, _, showsBack, titleVisible, trailing):
+        case let .plain(title, subtitle, _, asked, titleVisible, trailing):
+            let showsBack: Bool = asked && !hidesBack
             let caption: String = [subtitle].filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
             let showsArea: Bool = showsBack && area != .home
             let titleBlock = VStack(alignment: .leading, spacing: 0) {
                 Text(title)
                     .mbText(.screenTitle)
                     .lineLimit(1)
-                    .mbTravelTarget(id: travelID)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityValue(showsArea ? "In " + area.title : "")
                     .accessibilityIdentifier(showsArea ? "area-" + area.rawValue : "")
@@ -239,7 +247,6 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let loading: Bool
     let error: (() -> Void)?
     let titleVisible: Bool
-    let travelID: String?
     let pinned: Pinned
     let trailing: Trailing
     @State private var scrolled = false
@@ -252,7 +259,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 MBHeader(title: title, subtitle: subtitle, trail: showsBack ? parentTrail : [], showsBack: showsBack, scrolled: scrolled,
-                         titleVisible: titleVisible, travelID: travelID) { trailing }
+                         titleVisible: titleVisible) { trailing }
                 pinned
                     .frame(maxWidth: .infinity)
             }
@@ -291,25 +298,25 @@ extension View {
     func mbBack(_ action: (() -> Void)?) -> some View { environment(\.mbBack, action) }
 
     func mbScreen<Trailing: View, Pinned: View>(title: String, subtitle: String = "", accent: MBAccent? = nil, showsBack: Bool = true,
-                                                travelID: String? = nil, titleVisible: Bool = true,
+                                                titleVisible: Bool = true,
                                                 loading: Bool = false, error: (() -> Void)? = nil, @ViewBuilder pinned: () -> Pinned,
                                                 @ViewBuilder trailing: () -> Trailing) -> some View {
         modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, 
-                                  loading: loading, error: error, titleVisible: titleVisible, travelID: travelID,
+                                  loading: loading, error: error, titleVisible: titleVisible,
                                   pinned: pinned(), trailing: trailing()))
     }
 
     func mbScreen<Trailing: View>(title: String, subtitle: String = "", accent: MBAccent? = nil, showsBack: Bool = true,
-                                  travelID: String? = nil, titleVisible: Bool = true, loading: Bool = false,
+                                  titleVisible: Bool = true, loading: Bool = false,
                                   error: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
-        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, 
+        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, 
                  titleVisible: titleVisible, loading: loading, error: error, pinned: { EmptyView() }, trailing: trailing)
     }
 
     func mbScreen(title: String, subtitle: String = "", accent: MBAccent? = nil, showsBack: Bool = true,
-                  travelID: String? = nil, titleVisible: Bool = true, loading: Bool = false,
+                  titleVisible: Bool = true, loading: Bool = false,
                   error: (() -> Void)? = nil) -> some View {
-        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, 
+        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, 
                  titleVisible: titleVisible, loading: loading, error: error, pinned: { EmptyView() }) { EmptyView() }
     }
 }
