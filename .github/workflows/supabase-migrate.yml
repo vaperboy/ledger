@@ -147,6 +147,29 @@ jobs:
         with:
           version: 2.48.3
       - run: supabase link --project-ref ktcjbitrwuieuxthrqhu
+      - name: Record the early migrations the live database already has
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+        run: |
+          recorded=$(psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select count(*) from supabase_migrations.schema_migrations where version < '0067'")
+          early=$(ls supabase/migrations | sed -E 's/^([0-9]{4})_.*/\1/' | awk '$1 < "0067"')
+          wanted=$(echo "$early" | wc -l)
+          echo "early migrations in the repository: $wanted, already recorded on the live database: $recorded"
+          if [ "$recorded" -ge "$wanted" ]; then echo "nothing to record"; exit 0; fi
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -f supabase/manual/check_live.sql > live.txt
+          python3 - <<'PY'
+          import sys
+          rows = dict(part.split(":") for part in open("live.txt").read().split())
+          early = sorted(v for v in rows if v < "0067")
+          missing = [v + " " + rows[v] for v in early if rows[v].split("/")[0] != rows[v].split("/")[1]]
+          print(len(early), "early migrations checked on the live database")
+          if missing:
+              print("not fully present, nothing was recorded:")
+              print("\n".join(missing))
+              sys.exit(1)
+          PY
+          supabase migration repair --status applied $early
       - run: supabase db push --yes
       - run: supabase functions deploy invite --no-verify-jwt
       - run: supabase functions deploy send-push --no-verify-jwt
