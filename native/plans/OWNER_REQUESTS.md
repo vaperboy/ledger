@@ -17,6 +17,9 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 51: first try (a4ce5adf, run 49156162693) FAILED before building (short commit id not fetchable); nothing uploaded. Retry from 534d398d9 (= polish + one decision card + navigation fix) starts when compile 49162593165 is green.
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
+- 58 and 59: never built (GitHub handed out no Mac machine); nothing uploaded.
+- 60 = 4a697089 (uploaded 14 Dec 15:43 UTC, run 49319778847; code tested as d1bfe9544 in run 49286096269: compile, 18 unit tests): glass buttons, chat answers capped at a third, ventures exploit closed, Suppliers (no Order once, no Pick the cheapest, no power supplier), manager places staff across locations, 12 more money holes and 2 crashes closed, jumpy-transition fixes (root kept on pop, rows within 0.14 s), "Open market" seller name, Rankings real players only. `main` = this commit. NOT in 60: the player-or-computer answers, government names, land limit, staff-per-location removal.
+
 ## Art (13 Dec 18:10)
 - 21 legendary themed-box pictures made with the owner's 192 OpenArt credits, checked against store art, being added on engine/themed-boxes. 63 item pictures and ~40 seller portraits still need ~900 credits.
 - 23:15 Art pack made on engine/art-pack (not merged, compile queued): 84/84 box items, 6 Mythic stills + 8 s loops, 21 icons (sprite sheets), 12 Mia tutorial stills + 3 clips. 2,717 credits, 8,851 left. Sheets checked by lead and sent to owner. Next: merge themed-boxes into art-pack, Mythic rarity (Elite only, ~0.5%) and one looping wallpaper player. Seller portraits dropped (owner 22:32).
