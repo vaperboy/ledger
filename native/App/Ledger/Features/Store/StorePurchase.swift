@@ -35,6 +35,14 @@ struct GoldOffer {
     var picture: Unlockable? = nil
 }
 
+enum GoldConfirmRule {
+    static let largeAmount: Int = 500
+
+    static func asks(price: Int, shownOnButton: Bool) -> Bool {
+        !shownOnButton || price > largeAmount
+    }
+}
+
 @MainActor
 enum StorePurchase {
     private static var session: StoreSession { StoreSession.shared }
@@ -69,15 +77,16 @@ enum StorePurchase {
         session.money(Int((MoneyPacks.gameMoney(pack) * session.priceLevel).rounded()))
     }
 
-    static func ask(offer: GoldOffer, pending: Binding<PendingAction?>, onShort: @escaping (Int) -> Void, run: @escaping () -> Void) {
+    static func ask(offer: GoldOffer, pending: Binding<PendingAction?>, priceShown: Bool = false, onShort: @escaping (Int) -> Void, run: @escaping () -> Void) {
         guard offer.price > 0 else { return }
         if !session.adminPowers && session.available < offer.price { onShort(offer.price); return }
+        guard GoldConfirmRule.asks(price: offer.price, shownOnButton: priceShown) else { run(); return }
         pending.wrappedValue = PendingAction(title: offer.title, message: offer.effect, button: "Buy",
                                              alwaysAsk: true, goldPrice: offer.price, tone: .investment, icon: offer.icon, picture: offer.picture, run: run)
     }
 
-    static func ask(_ good: GoldGood, pending: Binding<PendingAction?>, onShort: @escaping (Int) -> Void, then: @escaping (Bool) -> Void = { _ in }) {
-        ask(offer: offer(good), pending: pending, onShort: onShort) {
+    static func ask(_ good: GoldGood, pending: Binding<PendingAction?>, priceShown: Bool = false, onShort: @escaping (Int) -> Void, then: @escaping (Bool) -> Void = { _ in }) {
+        ask(offer: offer(good), pending: pending, priceShown: priceShown, onShort: onShort) {
             Task {
                 let done: Bool = await session.buy(good, paidBoxesAllowed: StoreGate.paidBoxesAllowed)
                 then(done)

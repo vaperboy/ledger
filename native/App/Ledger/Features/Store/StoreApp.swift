@@ -246,7 +246,7 @@ struct StoreApp: View {
     }
 
     private func ask(_ good: GoldGood) {
-        StorePurchase.ask(good, pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (ok: Bool) in
+        StorePurchase.ask(good, pending: $pending, priceShown: true, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (ok: Bool) in
             guard ok else { return }
             if case .boxBundle(let b) = good {
                 StorePurchase.afterPopup {

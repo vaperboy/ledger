@@ -41,7 +41,7 @@ private struct UsernameChange: ViewModifier {
             Task { await apply(name, price: 0) }
         } else {
             StorePurchase.afterPopup {
-                StorePurchase.ask(offer: StorePurchase.offer(.username(price)), pending: $pending, onShort: { (need: Int) in shortNeed = need; shortOfGold = true }) {
+                StorePurchase.ask(offer: StorePurchase.offer(.username(price)), pending: $pending, priceShown: true, onShort: { (need: Int) in shortNeed = need; shortOfGold = true }) {
                     Task { await apply(name, price: price) }
                 }
             }

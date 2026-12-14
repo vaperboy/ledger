@@ -72,7 +72,7 @@ struct CompanyRenameHost: ViewModifier {
     private func skipAndRename(_ name: String) {
         isPresented = false
         StorePurchase.afterPopup {
-            StorePurchase.ask(.service("Skip the name wait", Self.skipPrice), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
+            StorePurchase.ask(.service("Skip the name wait", Self.skipPrice), pending: $pending, priceShown: true, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
                 if done { rename(name, skip: true) }
             })
         }
