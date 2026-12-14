@@ -159,6 +159,9 @@ final class ProductsRealTests: XCTestCase {
 
     func testLosingTheCookStopsHotFoodWithAReason() throws {
         var (e, id) = try found("cafe")
+        for _ in 0..<40 where e.state.company(id)?.status != .open { _ = e.nextDay() }
+        XCTAssertEqual(e.state.company(id)?.status, .open)
+        for _ in 0..<7 { _ = e.nextDay() }
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             var team = s.staff(of: s.companies[i]).filter { $0.role != "cook" }
