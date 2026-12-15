@@ -367,3 +367,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 - DECIDED 15 Dec (dialog): main tabs Build/Group/Home/Phone/Store slide side by side from the tapped tab's side; sub-tabs and Home: "Like build 50 on all animations"; speed snappy (~0.25 s, soft settle); tab bar and sub-tab highlight glide to the new tab. Owner rule: always ask with dialogs how things should look and feel.
 - BUG 15 Dec (build 67): lag is back and the smooth animations are gone; Group screen caught half-way between two pages (screenshot); buying still fails with "That offer is no longer on the market", and that message is drawn over the finance/lease text.
+- DECIDED 15 Dec: same animations as build 50, upgraded: the selected pill (tab bar and every sub-tab row, Home included) moves in step with the page; keep the snappy 120 Hz fix; add a pull animation on sub-tabs (pages and pill follow the finger, settle on release).
