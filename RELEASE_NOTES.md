@@ -1,4 +1,20 @@
 # What's new
+- Sign in with Apple, and the game now plays online only, with one "No connection" screen when you are offline.
+- Your money and progress are kept on the server, and devices are checked against cheating.
+- The tracking question appears at first launch, before any ad. The "Redeem a code" screen is gone.
+- Buttons react faster after a screen change, hidden tabs stop animating in the background, and the red count bubbles sit above the glass again.
+- Confirm pop-ups: the confirm button is the big one, and double confirmations are gone. Gold purchases of 500 or less on a priced button are one tap.
+- Marketplace: swiping moves through every section including Auctions, it lists only equipment and things to run a business (no goods), and identical items show as one row with "N available".
+- Equipment a business is using no longer shows in the Marketplace. Anything you list leaves your equipment until it sells or you take it down.
+- Company page: a Spare equipment section with a Sell button on each item, and "Take out of use" on equipment.
+- Your old goods listings are taken down and the stock returned to you.
+- "Buy in the..." while founding a company opens the needed item directly.
+- Home: a First steps checklist with five steps, each worth 30 XP and 1 gold.
+- A Feedback button in every screen's header during the beta; it notes which screen you were on.
+- Venture prices always stay inside the allowed range.
+- About 1,650 lines of unused code removed.
+
+# Build 62
 - New look: cards and panels are frosted glass with the wallpaper showing through, coloured cards are tinted glass, and the tab bar is glass.
 - Pages fade out before the tab bar instead of running under it.
 - Bank chart labels are no longer cut off, and app names on the Phone screen stay inside their own tile.
