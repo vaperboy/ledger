@@ -53,3 +53,9 @@ extension GameState {
         marketWorld = world
     }
 }
+
+public extension GameEngine {
+    mutating func stockGovernmentMachineShop() {
+        update { s, d, _ in s.stockGovernmentMachineShopForPlayer(data: d) }
+    }
+}

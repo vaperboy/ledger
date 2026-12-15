@@ -114,6 +114,7 @@ public struct GameEngine: Sendable {
         if let ambition, Ambitions.path(ambition) != nil { engine.chooseAmbition(path: ambition) }
         if let worldRules { engine.state.worldRules = worldRules }
         engine.state.computerPlayerScope = computerPlayers
+        engine.stockGovernmentMachineShop()
         if let admins { engine.update { s, _, ctx in GovernmentBridge.ensureHome(&s, admins: admins, context: ctx) } }
         return engine
     }

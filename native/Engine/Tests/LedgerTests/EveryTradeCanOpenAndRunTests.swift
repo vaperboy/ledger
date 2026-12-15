@@ -144,3 +144,34 @@ final class EveryTradeCanOpenAndRunTests: XCTestCase {
         XCTAssertEqual(Set(problems).sorted().prefix(40).joined(separator: "\n"), "", "\(Set(problems).count) problems")
     }
 }
+
+final class GovernmentShopOnArrivalTests: XCTestCase {
+    private func missing(_ e: GameEngine) -> [String] {
+        guard let co = e.state.companies.first, let trade = e.data.catalog[co.type] else { return ["no company"] }
+        let rows = e.marketListings(kind: .equipmentOrVehicle, countryCode: co.countryCode).filter { !$0.isMine }
+        return trade.equipment.filter { $0.cost > 0 && $0.id != "fit" }.compactMap { spec in
+            let found = rows.contains { row in
+                let parts = (row.good?.rawValue ?? "").split(separator: ".", maxSplits: 2).map(String.init)
+                return parts.count == 3 ? parts[1] == trade.id && parts[2] == spec.id : parts.count == 2 && (spec.vehicleModels ?? []).contains(parts[1])
+            }
+            return found ? nil : spec.id
+        }
+    }
+
+    func testANewGameShopOffersEveryMachineOfTheFirstTradeAtOnce() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "A", seed: 5, story: .fresh, tradeID: "cafe", companyName: "Test")
+        XCTAssertEqual(missing(e), [])
+    }
+
+    func testALoadedGameShopIsFilledWithoutWaitingForTheWeek() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "A", seed: 5, story: .fresh, tradeID: "cafe", companyName: "Test")
+        e.update { s, _, _ in
+            var world = s.marketWorld
+            world.market.listings.removeAll { $0.kind == .equipmentOrVehicle && $0.seller == MarketFiller.owner }
+            s.marketWorld = world
+        }
+        XCTAssertFalse(missing(e).isEmpty)
+        e.stockGovernmentMachineShop()
+        XCTAssertEqual(missing(e), [])
+    }
+}

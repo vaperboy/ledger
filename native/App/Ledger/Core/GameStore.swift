@@ -206,6 +206,7 @@ final class GameStore {
            let (data, events, marketing) = try? GameEngine.loadResources() {
             var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
             if e.state.rest["dayHist"] == nil { e.recordDay() }
+            e.stockGovernmentMachineShop()
             if let level = showcaseLevel { e.setShowcaseLevel(level) }
             return e
         }
@@ -322,6 +323,7 @@ final class GameStore {
                 let (data, events, marketing) = try GameEngine.loadResources()
                 var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
                 if e.state.rest["dayHist"] == nil { e.recordDay() }
+                e.stockGovernmentMachineShop()
                 return e
             }
         }.value
@@ -366,6 +368,7 @@ final class GameStore {
         let (data, events, marketing) = try GameEngine.loadResources()
         var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
         if e.state.rest["dayHist"] == nil { e.recordDay() }
+        e.stockGovernmentMachineShop()
         return e
     }
 
