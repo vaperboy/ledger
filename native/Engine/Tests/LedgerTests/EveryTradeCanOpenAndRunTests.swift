@@ -175,3 +175,71 @@ final class GovernmentShopOnArrivalTests: XCTestCase {
         XCTAssertEqual(missing(e), [])
     }
 }
+
+final class MachineLandingTests: XCTestCase {
+    private let owner = [("mktg", "lap"), ("mktg", "tools"), ("insbroker", "crm"), ("insbroker", "cmp")]
+
+    private func emptyShop(_ e: inout GameEngine) {
+        e.update { s, _, _ in
+            var world = s.marketWorld
+            world.market.listings.removeAll { $0.kind == .equipmentOrVehicle && $0.seller == MarketFiller.owner }
+            s.marketWorld = world
+        }
+    }
+
+    private func buyFirst(_ e: inout GameEngine, trade: String, item: String, code: String) throws -> [String] {
+        var problems: [String] = []
+        let offers = e.machineOffers(tradeID: trade, equipmentID: item, countryCode: code)
+        guard let offer = offers.first else { return ["\(code) \(trade).\(item) no offer"] }
+        let spec = try XCTUnwrap(e.data.catalog[trade]?.allEquipment.first { $0.id == item })
+        let catalog = MarketCatalog(state: e.state, data: e.data)
+        let key = spec.vehicleModels?.first.map { ModelKey.vehicle(modelID: $0) } ?? ModelKey.equipment(trade: trade, equipmentID: item)
+        let base = try XCTUnwrap(catalog.modelBase(key, countryCode: code))
+        let reference = CentRounding.cents(e.state.marketWorld.market.referencePrice(countryCode: code, subject: .model(key), basePrice: base, ageYears: 0))
+        if offer.sellerKind == .government, abs(offer.unitPrice - reference) > 1 { problems.append("\(code) \(trade).\(item) price \(offer.unitPrice) vs \(reference)") }
+        let cashBefore = e.state.cash
+        var result = MarketActionResult.refused("x")
+        e.update { s, d, _ in
+            let catalog = MarketCatalog(state: s, data: d)
+            var world = s.marketWorld
+            s.ensureComputerPlayers(world: &world, catalog: catalog)
+            if case .failure(let error) = s.marketBuy(listingID: offer.id, buyer: s.playerOwner, quantity: 1, buyerCountryCode: code, world: &world, catalog: catalog) { result = .refused(error.refusalText) } else { result = .done(listingID: offer.id) }
+            s.marketWorld = world
+        }
+        if case .refused(let why) = result { problems.append("\(code) \(trade).\(item) refused \(why)") }
+        else if e.state.cash >= cashBefore { problems.append("\(code) \(trade).\(item) not charged") }
+        return problems
+    }
+
+    func testFoundingBeforeAnyCompanyOfTheTradeExists() throws {
+        var e = try MarketTestSupport.engine(country: "NO", funds: 50_000_000_000)
+        emptyShop(&e)
+        var problems: [String] = []
+        for (trade, item) in owner { problems += try buyFirst(&e, trade: trade, item: item, code: "NO") }
+        XCTAssertEqual(problems, [])
+    }
+
+    func testALoadedGameWithAnEmptyShopStillOffersTheItem() throws {
+        var e = try MarketTestSupport.engine(country: "NO", funds: 50_000_000_000)
+        let city = try XCTUnwrap(e.data.countries["NO"]?.cities.first?.id)
+        for trade in ["mktg", "insbroker"] { guard case .success = e.startCompany(tradeID: trade, cityID: city, quickSetup: false) else { return XCTFail(trade) } }
+        emptyShop(&e)
+        var problems: [String] = []
+        for (trade, item) in owner { problems += try buyFirst(&e, trade: trade, item: item, code: "NO") }
+        XCTAssertEqual(problems, [])
+    }
+
+    func testEveryTradeEveryItemHasAnOfferInThreeCountries() throws {
+        var problems: [String] = []
+        for code in ["NO", "UK", "US"] where ProcessInfo.processInfo.environment["LEDGER_TRADE_COUNTRIES"].map({ $0.split(separator: ",").map(String.init).contains(code) }) ?? true {
+            var e = try MarketTestSupport.engine(country: code, funds: 50_000_000_000)
+            emptyShop(&e)
+            for trade in e.data.catalog.all where SpecialFamilies.isStartable(trade) {
+                for spec in trade.equipment where spec.cost > 0 && spec.id != "fit" {
+                    if e.machineOffers(tradeID: trade.id, equipmentID: spec.id, countryCode: code).isEmpty { problems.append("\(code) \(trade.id).\(spec.id)") }
+                }
+            }
+        }
+        XCTAssertEqual(problems.prefix(40).joined(separator: "\n"), "", "\(problems.count) problems")
+    }
+}

@@ -305,7 +305,9 @@ struct MarketplaceApp: View {
         guard let request = store.takeMarketEquipmentRequest(), let e = store.engine,
               let co = e.state.company(request.companyID), let spec = e.data.catalog[co.type]?.allEquipment.first(where: { (s: EquipmentSpec) -> Bool in s.id == request.equipmentID }) else { return }
         let wanted = MarketEquipmentFocus(equipmentID: spec.id, tradeID: co.type, vehicleModels: spec.vehicleModels ?? [], name: spec.name)
-        let matching: [String] = MarketplaceBridge.listings(e, companyID: co.id).filter { (l: MarketListing) -> Bool in
+        _ = store.act { (g: inout GameEngine) -> Int in g.machineOffers(tradeID: co.type, equipmentID: spec.id, countryCode: co.countryCode).count }
+        let refreshed: GameEngine = store.engine ?? e
+        let matching: [String] = MarketplaceBridge.listings(refreshed, companyID: co.id).filter { (l: MarketListing) -> Bool in
             wanted.matches(family: l.family, listingTradeID: l.tradeID)
         }.map { (l: MarketListing) -> String in l.id }
         companyID = co.id
