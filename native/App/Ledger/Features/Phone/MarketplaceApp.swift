@@ -86,28 +86,6 @@ struct MarketplaceBar: View {
     }
 }
 
-struct MarketSectionSwipe: ViewModifier {
-    @Environment(GameStore.self) private var store
-    @Environment(PhoneTabSelection.self) private var selection
-
-    func body(content: Content) -> some View {
-        content.mbSectionSwipe { (forward: Bool) in go(forward: forward) }
-    }
-
-    private func go(forward: Bool) {
-        guard let e = store.engine else { return }
-        let current: MarketSection = selection.tab == .auctions ? .auctions : selection.marketMode.section
-        let shown: [MarketSection] = MarketSection.shown(auctionsOpen: PhoneTab.auctions.visibility(e) == .open || selection.tab == .auctions)
-        guard let target = MarketSection.step(from: current, forward: forward, shown: shown) else { return }
-        MBHaptics.play(.select)
-        selection.open(target)
-    }
-}
-
-extension View {
-    func marketSectionSwipe() -> some View { modifier(MarketSectionSwipe()) }
-}
-
 struct MarketCashSummary: ScreenSummary {
     var hasCompany = false
     var companyID = 0
@@ -257,12 +235,19 @@ struct MarketplaceApp: View {
 
     private var mode: MarketMode { selection.marketMode }
 
+    private var currentSection: MarketSection { selection.tab == .auctions ? .auctions : selection.marketMode.section }
+
+    private var shownSections: [MarketSection] {
+        guard let e = store.engine else { return MarketSection.allCases }
+        return MarketSection.shown(auctionsOpen: PhoneTab.auctions.visibility(e) == .open || selection.tab == .auctions)
+    }
+
     var body: some View {
         content
             .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, pinned: {
                 MarketplaceBar(deals: players.openDeals)
                     .padding(.bottom, MB.Space.xs)
-            }, trailing: { EmptyView() })
+            }, trailing: { if currentSection == .auctions { AuctionsCashPill() } })
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
             .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
                 MarketPickItemSheet(model: players, onPick: { (id: String) in
@@ -348,12 +333,10 @@ struct MarketplaceApp: View {
 
     @ViewBuilder private var content: some View {
         if store.engine != nil {
-            MBPager(items: MarketMode.allCases.map { (m: MarketMode) -> MarketSection in m.section },
-                    selection: Binding(get: { selection.marketMode.section }, set: { (m: MarketSection) in selection.open(m) }),
-                    swipes: false) { (m: MarketSection) in
+            MBPager(items: shownSections,
+                    selection: Binding(get: { currentSection }, set: { (m: MarketSection) in selection.open(m) })) { (m: MarketSection) in
                 sectionPage(m)
             }
-            .marketSectionSwipe()
         } else {
             skeleton
         }
@@ -404,7 +387,11 @@ struct MarketplaceApp: View {
     }
 
     @ViewBuilder private func sectionPage(_ section: MarketSection) -> some View {
-        if let mode = section.mode { modePage(mode) } else { Color.clear }
+        if let mode = section.mode {
+            modePage(mode)
+        } else {
+            LevelGuard(feature: .auctions) { AuctionsApp() }
+        }
     }
 
     @ViewBuilder private func modePage(_ m: MarketMode) -> some View {

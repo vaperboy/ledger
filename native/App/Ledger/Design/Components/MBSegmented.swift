@@ -11,8 +11,8 @@ struct MBSegmented<T: Hashable>: View {
     var identifier: ((T) -> String)? = nil
     var badges: [T: Int] = [:]
 
-    @Namespace private var ns
     @State private var position: T?
+    @State private var frames: [T: CGRect] = [:]
     @Environment(\.mbAccent) private var accent
 
     init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String, identifier: ((T) -> String)? = nil, badges: [T: Int] = [:]) {
@@ -23,6 +23,21 @@ struct MBSegmented<T: Hashable>: View {
         self.badges = badges
         self.label = label
         self.identifier = identifier
+    }
+
+    private var progress: MBPageProgress { MBPageProgress.channel(T.self) }
+    private var thumbInset: CGFloat { style == .range ? MB.Space.m - MB.Space.xxs : 0 }
+
+    private var pillRect: CGRect? {
+        guard !items.isEmpty else { return nil }
+        let last: Int = items.count - 1
+        let rested: CGFloat = CGFloat(items.firstIndex(of: selection) ?? 0)
+        let at: CGFloat = min(max(progress.fraction ?? rested, 0), CGFloat(last))
+        let low: Int = Int(at.rounded(.down))
+        let high: Int = min(low + 1, last)
+        let share: CGFloat = at - CGFloat(low)
+        guard let a = frames[items[low]], let b = frames[items[high]] else { return nil }
+        return CGRect(x: a.minX + (b.minX - a.minX) * share, y: a.minY, width: a.width + (b.width - a.width) * share, height: a.height)
     }
 
     private var selectedText: Color { accent == .brass ? MB.brass : accent.color }
@@ -55,6 +70,18 @@ struct MBSegmented<T: Hashable>: View {
                     .id(item)
             }
         }
+        .coordinateSpace(name: "mbSegmentStrip")
+        .background(alignment: .topLeading) { pill }
+    }
+
+    @ViewBuilder private var pill: some View {
+        if let rect = pillRect {
+            let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
+            shape.fill(MB.selectedTop).overlay(shape.strokeBorder(selectedRing, lineWidth: MB.Stroke.hair))
+                .frame(width: rect.width, height: max(0, rect.height - thumbInset * 2))
+                .offset(x: rect.minX, y: rect.minY + thumbInset)
+                .animation(progress.fraction == nil ? MBMotion.pill : nil, value: rect)
+        }
     }
 
     private func segment(_ item: T, fills: Bool) -> some View {
@@ -78,23 +105,15 @@ struct MBSegmented<T: Hashable>: View {
             }
             .padding(.horizontal, MB.Space.s)
             .frame(maxWidth: fills ? .infinity : nil, minHeight: MB.Space.touch)
-            .background {
-                if on { thumb(fills: fills) }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
+        .onGeometryChange(for: CGRect.self) { (g: GeometryProxy) -> CGRect in g.frame(in: .named("mbSegmentStrip")) } action: { (rect: CGRect) in
+            if frames[item] != rect { frames[item] = rect }
+        }
         .accessibilityLabel(title(item))
         .accessibilityValue(count > 0 ? "\(count) new" : "")
         .accessibilityIdentifier(identifier?(item) ?? "")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
-
-    @ViewBuilder private func thumb(fills: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
-        let base = shape.fill(MB.selectedTop).overlay(shape.strokeBorder(selectedRing, lineWidth: MB.Stroke.hair))
-        base
-            .padding(.vertical, style == .range ? MB.Space.m - MB.Space.xxs : 0)
-            .matchedGeometryEffect(id: fills ? "thumb-fill" : "thumb-scroll", in: ns)
     }
 }

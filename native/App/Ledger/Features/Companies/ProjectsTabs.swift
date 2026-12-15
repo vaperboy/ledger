@@ -304,8 +304,8 @@ struct GroupProjectsTab: View {
         let active: [ActiveVenture] = store.summary("group.projectActive") { (e: GameEngine) -> ActiveSummary in ActiveSummary(items: ProjectBoardRows.active(e)) }?.items ?? []
         VStack(alignment: .leading, spacing: MB.Space.l) {
             MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Work")
-            MBSlideStage(selection: part, items: Part.allCases, fills: false) { (p: Part) in
-                switch p {
+            Group {
+                switch part {
                 case .active:
                     ProjectsActiveSection(active: active, hasCompanies: !rows.isEmpty)
                 case .bids:
@@ -314,6 +314,9 @@ struct GroupProjectsTab: View {
                     ProjectsFinishedTab(engine: engine, rows: rows)
                 }
             }
+            .transition(.opacity)
+            .id(part)
         }
+        .animation(MBMotion.tabContent, value: part)
     }
 }

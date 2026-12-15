@@ -28,6 +28,7 @@ struct MBTabBar<Center: View>: View {
     let onReselect: (AppTab) -> Void
     let center: Center
 
+    @Namespace private var glide
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
 
@@ -113,6 +114,15 @@ struct MBTabBar<Center: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                if on && !isLocked {
+                    let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
+                    shape.fill(MB.selectedTop).overlay(shape.strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair))
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 2)
+                        .matchedGeometryEffect(id: "tab-glide", in: glide)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())

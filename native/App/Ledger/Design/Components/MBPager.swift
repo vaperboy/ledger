@@ -1,4 +1,26 @@
 import SwiftUI
+import Observation
+
+@MainActor @Observable
+final class MBPageProgress {
+    var fraction: CGFloat?
+
+    private static var channels: [ObjectIdentifier: MBPageProgress] = [:]
+
+    static func channel(_ type: Any.Type) -> MBPageProgress {
+        let key: ObjectIdentifier = ObjectIdentifier(type)
+        if let found = channels[key] { return found }
+        let made = MBPageProgress()
+        channels[key] = made
+        return made
+    }
+
+    func report(_ value: CGFloat?) {
+        if let value, let current = fraction, abs(value - current) < 0.0005 { return }
+        if value == nil && fraction == nil { return }
+        fraction = value
+    }
+}
 
 struct MBPager<T: Hashable, Content: View>: View {
     var items: [T]
@@ -6,6 +28,7 @@ struct MBPager<T: Hashable, Content: View>: View {
     var swipes: Bool = true
     var content: (T) -> Content
 
+    @State private var position: T?
     @State private var gate = MBPagerGate()
 
     init(items: [T], selection: Binding<T>, swipes: Bool = true, @ViewBuilder content: @escaping (T) -> Content) {
@@ -15,25 +38,72 @@ struct MBPager<T: Hashable, Content: View>: View {
         self.content = content
     }
 
+    private var progress: MBPageProgress { MBPageProgress.channel(T.self) }
+
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
-            stage(bottom: geo.safeAreaInsets.bottom)
+            pages(bottom: geo.safeAreaInsets.bottom)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func stage(bottom: CGFloat) -> some View {
-        MBSlideStage(selection: selection,
-                     rank: { (t: T) -> Int in items.firstIndex(of: t) ?? 0 },
-                     steps: swipes ? { (forward: Bool) -> T? in MBSlideDirection.step(items, from: selection, forward: forward) } : nil,
-                     commit: { (next: T) in selection = next }) { (t: T) in
-            content(t)
-                .safeAreaPadding(.bottom, bottom)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("segment-page-\(items.firstIndex(of: t) ?? 0)")
+    private func pages(bottom: CGFloat) -> some View {
+        let cur: Int = items.firstIndex(of: selection) ?? 0
+        return ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element) { (pair: (offset: Int, element: T)) in
+                    let near: Bool = abs(pair.offset - cur) <= 1
+                    Group {
+                        if near {
+                            content(pair.element)
+                                .safeAreaPadding(.bottom, bottom)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier("segment-page-\(pair.offset)")
+                        } else {
+                            Color.clear
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .containerRelativeFrame(.horizontal)
+                    .accessibilityHidden(pair.element != selection)
+                    .id(pair.element)
+                }
+            }
+            .scrollTargetLayout()
+            .background { MBDirectionLock().frame(width: 0, height: 0) }
         }
+        .scrollDisabled(gate.held || !swipes)
         .environment(\.mbPagerGate, gate)
-        .onChange(of: selection) { _, _ in MBHaptics.play(.select) }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $position)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in
+            g.containerSize.width > 0 ? g.contentOffset.x / g.containerSize.width : 0
+        } action: { (_: CGFloat, new: CGFloat) in
+            progress.report(new)
+        }
+        .onScrollPhaseChange { (_: ScrollPhase, phase: ScrollPhase) in
+            guard phase == .idle, position != selection else { return }
+            position = selection
+        }
+        .onAppear { position = selection }
+        .onDisappear {
+            position = selection
+            progress.report(nil)
+        }
+        .onChange(of: position) { _, new in
+            if let new, new != selection { selection = new }
+        }
+        .onChange(of: selection) { _, new in
+            MBHaptics.play(.select)
+            guard position != new else { return }
+            if TestHooks.shared.calm {
+                position = new
+            } else {
+                withAnimation(MBMotion.tabContent) { position = new }
+            }
+        }
         .ignoresSafeArea(edges: .bottom)
     }
 }

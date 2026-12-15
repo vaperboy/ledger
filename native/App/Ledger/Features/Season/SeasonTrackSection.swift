@@ -26,17 +26,18 @@ struct SeasonTrackSection: View {
                 header(s)
                 claimAllButton(s)
                 MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections")
-                MBSlideStage(selection: tab, items: Tab.allCases, fills: false) { (t: Tab) in
-                    VStack(alignment: .leading, spacing: MB.Space.l) {
-                        switch t {
-                        case .track:
-                            MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, focus: $focus)
-                            if let b = s.bonus { bonusTrack(b) }
-                        case .collection:
-                            collection(s)
-                        }
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    switch tab {
+                    case .track:
+                        MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, focus: $focus)
+                        if let b = s.bonus { bonusTrack(b) }
+                    case .collection:
+                        collection(s)
                     }
                 }
+                .transition(.opacity)
+                .id(tab)
+                .animation(MBMotion.fade, value: tab)
                 if premiumWaiting { premiumNote } else if !premium { unlockButton(ready: s.ready > 0) }
             }
         }

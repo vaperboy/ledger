@@ -39,6 +39,9 @@ enum MBMotion {
         case gauge, reward, flashIn, flashOut, delta, draw, fade, reveal, dim
     }
 
+    static let slide: Animation = .spring(response: 0.26, dampingFraction: 0.9)
+    static let slideSeconds: Double = 0.5
+
     static func base(_ c: Curve) -> Animation {
         switch c {
         case .enter: return .spring(response: 0.40, dampingFraction: 0.94)
@@ -46,8 +49,8 @@ enum MBMotion {
         case .pressDown: return .easeOut(duration: 0.09)
         case .release: return .spring(response: 0.30, dampingFraction: 1.0)
         case .zoom: return .spring(response: 0.42, dampingFraction: 0.86)
-        case .pill: return .spring(response: 0.38, dampingFraction: 0.92)
-        case .tabContent: return .spring(response: 0.40, dampingFraction: 0.90)
+        case .pill: return slide
+        case .tabContent: return slide
         case .roll: return .spring(response: 0.50, dampingFraction: 0.82)
         case .gauge: return .spring(response: 0.60, dampingFraction: 0.90)
         case .reward: return .spring(response: 0.45, dampingFraction: 0.65)
@@ -109,10 +112,6 @@ enum MBMotion {
     static var zoom: Animation { resolved(.zoom) }
     static var pill: Animation { resolved(.pill) }
     static var tabContent: Animation { resolved(.tabContent) }
-    static func pageSettle(velocity: Double) -> Animation {
-        if MBMotionContext.shared.reduceMotion { return resolved(.fade) }
-        return Animation.interpolatingSpring(mass: 1, stiffness: 320, damping: 30, initialVelocity: velocity).speed(speed)
-    }
     static var roll: Animation { resolved(.roll) }
     static var gauge: Animation { resolved(.gauge) }
     static var reward: Animation { resolved(.reward) }

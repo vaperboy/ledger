@@ -58,6 +58,8 @@ enum MBTabOrder {
     static func index(_ tab: AppTab) -> Int { barOrder.firstIndex(of: tab) ?? 0 }
 
     static func shift(of tab: AppTab, current: AppTab) -> CGFloat { CGFloat(index(tab) - index(current)) }
+
+    static func lane(of tab: AppTab, current: AppTab) -> CGFloat { min(1, max(-1, shift(of: tab, current: current))) }
 }
 
 enum MBTabFade {
@@ -91,7 +93,10 @@ private struct MBTabFadeMask: View {
 
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbMotion) private var motion
     @State private var visited: Set<AppTab> = []
+    @State private var travelling: Set<AppTab> = []
+    @State private var ticket = 0
 
     let content: (AppTab) -> Content
 
@@ -99,16 +104,22 @@ struct MBTabHost<Content: View>: View {
         self.content = content
     }
 
+    private var slides: Bool { !motion.reduceMotion && !TestHooks.shared.calm }
+
     var body: some View {
         ZStack {
             ForEach(AppTab.allCases.filter { visited.contains($0) || $0 == store.tab }) { (tab: AppTab) in
                 let active = tab == store.tab
+                let shown = active || (slides && travelling.contains(tab))
+                let lane: CGFloat = slides ? MBTabOrder.lane(of: tab, current: store.tab) : 0
                 content(tab)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(active ? 1 : 0)
+                    .opacity(shown ? 1 : 0)
+                    .animation(slides ? nil : MBMotion.fade, value: shown)
                     .visualEffect { (view, proxy) in
-                        view.offset(x: active ? 0 : -proxy.size.width * 2)
+                        view.offset(x: lane * proxy.size.width)
                     }
+                    .animation(slides ? MBMotion.tabContent : nil, value: store.tab)
                     .environment(\.mbTabActive, active)
                     .environment(\.mbAmbient, active ? MBAmbient.shared : MBAmbient.parked)
                     .mbTabLive()
@@ -118,13 +129,21 @@ struct MBTabHost<Content: View>: View {
                     .zIndex(active ? 1 : 0)
             }
         }
+        .mask { Rectangle().ignoresSafeArea() }
         .background(MB.ground.ignoresSafeArea())
         .onAppear {
             visited.insert(store.tab)
             TabSwitchTimer.end(store.tab)
         }
-        .onChange(of: store.tab) { (_: AppTab, new: AppTab) in
+        .onChange(of: store.tab) { (old: AppTab, new: AppTab) in
             visited.insert(new)
+            travelling.insert(old)
+            ticket += 1
+            let mine: Int = ticket
+            Task { @MainActor in
+                await MBMotion.sleep(MBMotion.slideSeconds)
+                if mine == ticket { travelling = [] }
+            }
             DispatchQueue.main.async { TabSwitchTimer.end(new) }
         }
     }

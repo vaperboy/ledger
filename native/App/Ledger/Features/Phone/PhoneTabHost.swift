@@ -7,14 +7,6 @@ import GameCore
 
     init(_ tab: PhoneTab) { self.tab = tab }
 
-    func rank(_ t: PhoneTab) -> Int {
-        switch t {
-        case .auctions: return MarketSection.allCases.firstIndex(of: .auctions) ?? 0
-        case .buy: return MarketSection.allCases.firstIndex(of: marketMode.section) ?? 0
-        default: return t.app.tabs.firstIndex(of: t) ?? 0
-        }
-    }
-
     func open(_ section: MarketSection) {
         if let mode = section.mode {
             marketMode = mode
@@ -36,18 +28,20 @@ struct PhoneTabHost: View {
     }
 
     var body: some View {
-        MBSlideStage(selection: selection.tab, rank: { (t: PhoneTab) -> Int in selection.rank(t) }) { (t: PhoneTab) in
-            page(t)
-        }
+        page(selection.tab)
+            .id(pageKey)
+            .transition(.opacity)
+            .animation(MBMotion.fade, value: pageKey)
             .environment(selection)
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
     }
 
+    private var pageKey: PhoneTab { selection.tab == .auctions ? .buy : selection.tab }
+
     @ViewBuilder private func page(_ tab: PhoneTab) -> some View {
         switch tab {
-        case .buy: AppleGate(feature: "the marketplace") { MarketplaceApp() }
-        case .auctions: LevelGuard(feature: .auctions) { AppleGate(feature: "auctions") { AuctionsApp() } }
+        case .buy, .auctions: AppleGate(feature: "the marketplace") { MarketplaceApp() }
         case .board: AppleGate(feature: "the rankings") { RankingsApp() }
         case .reviews: CompetitionApp()
         case .inbox: InboxView()

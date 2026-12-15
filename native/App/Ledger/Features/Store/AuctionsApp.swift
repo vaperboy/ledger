@@ -60,6 +60,17 @@ struct AuctionMark: Equatable {
     var leading: Bool
 }
 
+struct AuctionsCashPill: View {
+    @Environment(GameStore.self) var store
+    private let session = StoreSession.shared
+
+    var body: some View {
+        if let currency = store.engine?.homeCurrency {
+            MBCashPill(label: "Cash", amount: Double(session.spendableCash) * currency.rate, currencyCode: currency.country.currencyCode)
+        }
+    }
+}
+
 struct AuctionsApp: View {
     enum Part: Hashable { case live, mine }
     @Environment(GameStore.self) var store
@@ -87,13 +98,7 @@ struct AuctionsApp: View {
                 content
             }
         }
-        .marketSectionSwipe()
         .environment(\.mbAccent, accent)
-        .mbScreen(title: "Marketplace", accent: accent, pinned: { MarketplaceBar() }, trailing: {
-            if let currency {
-                MBCashPill(label: "Cash", amount: Double(session.spendableCash) * rate, currencyCode: currency.country.currencyCode)
-            }
-        })
         .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (item: ArtifactItem) in
             ListingCard(item: item) { (listed: Bool) in
                 if listed { tab = .mine }
@@ -141,7 +146,7 @@ struct AuctionsApp: View {
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.top, MB.Space.s)
-            MBPager(items: [Part.live, Part.mine], selection: $tab) { (t: Part) in
+            MBPager(items: [Part.live, Part.mine], selection: $tab, swipes: false) { (t: Part) in
                 ScrollView {
                     VStack(spacing: MB.Space.l) {
                         if session.auctions == nil {

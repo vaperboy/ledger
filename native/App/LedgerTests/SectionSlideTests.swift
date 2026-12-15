@@ -3,68 +3,38 @@ import XCTest
 
 @MainActor
 final class SectionSlideTests: XCTestCase {
-    func testDirectionFollowsIndexOrder() {
-        let items: [String] = ["a", "b", "c", "d"]
-        XCTAssertEqual(MBSlideDirection.between(items, from: "a", to: "c"), .forward)
-        XCTAssertEqual(MBSlideDirection.between(items, from: "d", to: "b"), .backward)
-        XCTAssertEqual(MBSlideDirection.between(items, from: "b", to: "b"), .none)
-        XCTAssertEqual(MBSlideDirection.between(items, from: "a", to: "z"), .none)
+    private var sources: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
     }
 
-    func testSignsPointTowardTheNewSide() {
-        XCTAssertEqual(MBSlideDirection.forward.sign, 1)
-        XCTAssertEqual(MBSlideDirection.backward.sign, -1)
-        XCTAssertEqual(MBSlideDirection.none.sign, 0)
+    func testMainTabOrderIsBuildGroupHomePhoneStore() {
+        XCTAssertEqual(MBTabOrder.barOrder, [.build, .group, .company, .phone, .custom])
     }
 
-    func testStepNeverWraps() {
-        let items: [Int] = [1, 2, 3]
-        XCTAssertNil(MBSlideDirection.step(items, from: 3, forward: true))
-        XCTAssertNil(MBSlideDirection.step(items, from: 1, forward: false))
-        XCTAssertEqual(MBSlideDirection.step(items, from: 2, forward: true), 3)
-        XCTAssertEqual(MBSlideDirection.step(items, from: 2, forward: false), 1)
+    func testStoreComesFromTheRightAndBuildFromTheLeftOfHome() {
+        XCTAssertEqual(MBTabOrder.lane(of: .custom, current: .company), 1)
+        XCTAssertEqual(MBTabOrder.lane(of: .phone, current: .company), 1)
+        XCTAssertEqual(MBTabOrder.lane(of: .build, current: .company), -1)
+        XCTAssertEqual(MBTabOrder.lane(of: .group, current: .company), -1)
+        XCTAssertEqual(MBTabOrder.lane(of: .company, current: .company), 0)
     }
 
-    func testSwipeRuleNeedsALongMostlyHorizontalDrag() {
-        XCTAssertEqual(MBSwipeRule.forward(width: -90, height: 10), true)
-        XCTAssertEqual(MBSwipeRule.forward(width: 90, height: 10), false)
-        XCTAssertNil(MBSwipeRule.forward(width: 40, height: 0))
-        XCTAssertNil(MBSwipeRule.forward(width: 90, height: 80))
+    func testTheOldScreenLeavesTheOtherWay() {
+        XCTAssertEqual(MBTabOrder.lane(of: .company, current: .custom), -1)
+        XCTAssertEqual(MBTabOrder.lane(of: .company, current: .build), 1)
+        XCTAssertEqual(MBTabOrder.lane(of: .build, current: .custom), -1)
+        XCTAssertEqual(MBTabOrder.lane(of: .custom, current: .build), 1)
     }
 
-    func testReleaseCommitsOnDistanceOrFling() {
-        XCTAssertTrue(MBSwipeRule.commits(width: -200, predicted: -210, travel: 390))
-        XCTAssertFalse(MBSwipeRule.commits(width: -60, predicted: -90, travel: 390))
-        XCTAssertTrue(MBSwipeRule.commits(width: -60, predicted: -260, travel: 390))
-        XCTAssertFalse(MBSwipeRule.commits(width: -60, predicted: 260, travel: 390))
-        XCTAssertFalse(MBSwipeRule.commits(width: -10, predicted: -400, travel: 390))
-    }
-
-    func testRubberBandStaysShortOfTheEdgeAndKeepsDirection() {
-        XCTAssertLessThan(MBSwipeRule.band(-1000, travel: 390), 0)
-        XCTAssertLessThan(abs(MBSwipeRule.band(-1000, travel: 390)), 390)
-        XCTAssertGreaterThan(MBSwipeRule.band(80, travel: 390), 0)
-        XCTAssertLessThan(MBSwipeRule.band(80, travel: 390), 80)
-    }
-
-    func testStagePushesPagesTogetherWithoutOverlayLayers() throws {
-        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
-        let text: String = try String(contentsOf: root.appendingPathComponent("Design/Components/MBSlideStage.swift"), encoding: .utf8)
-        XCTAssertFalse(text.contains(".overlay"))
-        XCTAssertTrue(text.contains("-sign * progress"))
-        XCTAssertTrue(text.contains("sign * (1 - progress)"))
-    }
-
-    func testMarketplaceAndAuctionsSlideTowardTheirNeighbour() {
-        let selection = PhoneTabSelection(.buy)
-        selection.marketMode = .trade
-        XCTAssertLessThan(selection.rank(.buy), selection.rank(.auctions))
-        selection.marketMode = .buy
-        XCTAssertLessThan(selection.rank(.buy), selection.rank(.auctions))
-        selection.marketMode = .deals
-        XCTAssertGreaterThan(selection.rank(.buy), selection.rank(.auctions))
-        selection.marketMode = .sell
-        XCTAssertGreaterThan(selection.rank(.buy), selection.rank(.auctions))
+    func testPageProgressIsSharedPerSelectionTypeAndIgnoresNoise() {
+        let one = MBPageProgress.channel(Int.self)
+        XCTAssertTrue(one === MBPageProgress.channel(Int.self))
+        XCTAssertFalse(one === MBPageProgress.channel(String.self))
+        one.report(1.5)
+        one.report(1.50001)
+        XCTAssertEqual(one.fraction, 1.5)
+        one.report(nil)
+        XCTAssertNil(one.fraction)
     }
 
     func testOpeningASectionSetsTheTabAndMode() {
@@ -76,24 +46,33 @@ final class SectionSlideTests: XCTestCase {
         XCTAssertEqual(selection.marketMode, .deals)
     }
 
-    func testSectionScreensShareTheSlideStage() throws {
-        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
-        let wired: [String] = [
-            "Design/Components/MBPager.swift",
-            "Features/Phone/PhoneTabHost.swift",
-            "Features/Companies/ProjectsTabs.swift",
-            "Features/Season/SeasonTrackSection.swift",
-            "Features/Companies/ManagerSheet.swift",
-            "Features/Profile/WardrobeView.swift",
-        ]
-        for path in wired {
-            let text: String = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
-            XCTAssertTrue(text.contains("MBSlideStage"), path)
+    func testAuctionsAreASectionOfTheMarketplaceInOrder() {
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.trade, .buy, .auctions, .deals, .sell])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.trade, .buy, .deals, .sell])
+        XCTAssertEqual(MarketSection.step(from: .buy, forward: true, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
+        XCTAssertEqual(MarketSection.step(from: .deals, forward: false, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
+    }
+
+    func testPhoneHostNoLongerSwapsToASeparateAuctionsScreen() throws {
+        let text: String = try String(contentsOf: sources.appendingPathComponent("Features/Phone/PhoneTabHost.swift"), encoding: .utf8)
+        XCTAssertFalse(text.contains("AuctionsApp()"))
+        let market: String = try String(contentsOf: sources.appendingPathComponent("Features/Phone/MarketplaceApp.swift"), encoding: .utf8)
+        XCTAssertTrue(market.contains("AuctionsApp()"))
+    }
+
+    func testNoPushStageOrSwipeOverlayRemains() throws {
+        let walker = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)
+        var offenders: [String] = []
+        while let url = walker?.nextObject() as? URL {
+            guard url.pathExtension == "swift" else { continue }
+            let text: String = try String(contentsOf: url, encoding: .utf8)
+            if text.contains("MBSlideStage") || text.contains("mbSectionSwipe") { offenders.append(url.lastPathComponent) }
         }
+        XCTAssertEqual(offenders, [])
     }
 
     func testEveryPagedScreenUsesTheSharedPager() throws {
-        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Features")
+        let root: URL = sources.appendingPathComponent("Features")
         let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
         var offenders: [String] = []
         while let url = walker?.nextObject() as? URL {
