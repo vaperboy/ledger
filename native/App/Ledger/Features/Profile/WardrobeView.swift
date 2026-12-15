@@ -26,8 +26,8 @@ struct WardrobeView: View {
     }
 
     var body: some View {
-        Group {
-            switch part {
+        MBSlideStage(selection: part, items: WardrobePart.allCases) { (p: WardrobePart) in
+            switch p {
             case .you: WardrobeYouPart(pending: $pending, tryOn: $tryOn)
             case .appLook: WardrobeLookPart(pending: $pending, tryOn: $tryOn)
             case .businesses: WardrobeBusinessPart(initialCompanyID: businessID, pending: $pending)

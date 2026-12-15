@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
 - Features with no files: 0.
-- Files read: app 659, engine 823, tours 77, migrations 132, server functions 11, SQL tests 63.
-- Shared infrastructure files (design system, core, test kits; not a feature): 272.
+- Files read: app 661, engine 823, tours 77, migrations 132, server functions 11, SQL tests 63.
+- Shared infrastructure files (design system, core, test kits; not a feature): 274.
 - Orphans (match no feature and no shared group): 26.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -525,7 +525,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, ProductPicture, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDonut, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatAnswerCards, MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatHeader, MBChatMessage, MBChatOfferCard, MBChatScreen, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: MBActionCircle, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBBusinessCrest, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBCrestWell, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBManagerFigure, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, MBWelcomeBack, WrapRow
+  - `A:Design/Components/`: MBActionCircle, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBBusinessCrest, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBCrestWell, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBManagerFigure, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSectionSwipe, MBSegmented, MBSheet, MBSkinCatalog, MBSlideStage, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, MBWelcomeBack, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBRecap, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBWeatherEvents

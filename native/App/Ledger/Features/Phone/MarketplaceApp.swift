@@ -82,12 +82,7 @@ struct MarketplaceBar: View {
     }
 
     private func pick(_ section: MarketSection) {
-        if let mode = section.mode {
-            selection.marketMode = mode
-            selection.tab = .buy
-        } else {
-            selection.tab = .auctions
-        }
+        selection.open(section)
     }
 }
 
@@ -96,14 +91,7 @@ struct MarketSectionSwipe: ViewModifier {
     @Environment(PhoneTabSelection.self) private var selection
 
     func body(content: Content) -> some View {
-        content.simultaneousGesture(
-            DragGesture(minimumDistance: 24)
-                .onEnded { (drag: DragGesture.Value) in
-                    let across: CGFloat = drag.translation.width
-                    guard abs(across) > 60, abs(across) > abs(drag.translation.height) * 2 else { return }
-                    go(forward: across < 0)
-                }
-        )
+        content.mbSectionSwipe { (forward: Bool) in go(forward: forward) }
     }
 
     private func go(forward: Bool) {
@@ -112,12 +100,7 @@ struct MarketSectionSwipe: ViewModifier {
         let shown: [MarketSection] = MarketSection.shown(auctionsOpen: PhoneTab.auctions.visibility(e) == .open || selection.tab == .auctions)
         guard let target = MarketSection.step(from: current, forward: forward, shown: shown) else { return }
         MBHaptics.play(.select)
-        if let mode = target.mode {
-            selection.marketMode = mode
-            selection.tab = .buy
-        } else {
-            selection.tab = .auctions
-        }
+        selection.open(target)
     }
 }
 
@@ -362,11 +345,13 @@ struct MarketplaceApp: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let e = store.engine {
-            MBPager(items: MarketSection.shown(auctionsOpen: PhoneTab.auctions.visibility(e) == .open),
-                    selection: Binding(get: { selection.marketMode.section }, set: { (m: MarketSection) in openSection(m) })) { (m: MarketSection) in
+        if store.engine != nil {
+            MBPager(items: MarketMode.allCases.map { (m: MarketMode) -> MarketSection in m.section },
+                    selection: Binding(get: { selection.marketMode.section }, set: { (m: MarketSection) in selection.open(m) }),
+                    swipes: false) { (m: MarketSection) in
                 sectionPage(m)
             }
+            .marketSectionSwipe()
         } else {
             skeleton
         }
@@ -413,14 +398,6 @@ struct MarketplaceApp: View {
         let cid: Int = companyID
         if mode == .buy && source == .nearby, let s = store.summary("mk.cash.\(cid)", { MarketCashSummary.make($0, companyID: cid) }), s.payers.count > 1 {
             BrandPayerMenu(choices: s.payers, selected: s.companyID) { (id: Int) in companyID = id }
-        }
-    }
-
-    private func openSection(_ section: MarketSection) {
-        if let mode = section.mode {
-            selection.marketMode = mode
-        } else {
-            selection.tab = .auctions
         }
     }
 

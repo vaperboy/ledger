@@ -187,14 +187,12 @@ struct ManagerSheet: View {
             }
         }
         MBSegmented(selection: $tab, items: ManagerTab.allCases, title: { $0.rawValue }, style: .tabs, label: "Manager pages")
-        Group {
-            switch tab {
+        MBSlideStage(selection: tab, items: ManagerTab.allCases, fills: false) { (t: ManagerTab) in
+            switch t {
             case .orders: ordersList(s, co, cur)
             case .results: results(s, cur)
             }
         }
-        .transition(.opacity)
-        .animation(MBMotion.fade, value: tab)
     }
 
     private func ordersList(_ s: ManagerSheetSummary, _ co: Company, _ cur: Currency) -> some View {

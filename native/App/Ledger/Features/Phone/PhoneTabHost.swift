@@ -6,6 +6,23 @@ import GameCore
     var marketMode: MarketMode = .trade
 
     init(_ tab: PhoneTab) { self.tab = tab }
+
+    func rank(_ t: PhoneTab) -> Int {
+        switch t {
+        case .auctions: return MarketSection.allCases.firstIndex(of: .auctions) ?? 0
+        case .buy: return MarketSection.allCases.firstIndex(of: marketMode.section) ?? 0
+        default: return t.app.tabs.firstIndex(of: t) ?? 0
+        }
+    }
+
+    func open(_ section: MarketSection) {
+        if let mode = section.mode {
+            marketMode = mode
+            tab = .buy
+        } else {
+            tab = .auctions
+        }
+    }
 }
 
 struct PhoneTabHost: View {
@@ -19,10 +36,9 @@ struct PhoneTabHost: View {
     }
 
     var body: some View {
-        page(selection.tab)
-            .id(selection.tab)
-            .transition(.opacity)
-            .animation(MBMotion.fade, value: selection.tab)
+        MBSlideStage(selection: selection.tab, rank: { (t: PhoneTab) -> Int in selection.rank(t) }) { (t: PhoneTab) in
+            page(t)
+        }
             .environment(selection)
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }

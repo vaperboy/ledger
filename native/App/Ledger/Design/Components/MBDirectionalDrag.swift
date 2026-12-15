@@ -61,29 +61,6 @@ extension View {
     }
 }
 
-struct MBDirectionLock: UIViewRepresentable {
-    func makeUIView(context: Context) -> Probe { Probe() }
-    func updateUIView(_ uiView: Probe, context: Context) { uiView.lock() }
-
-    final class Probe: UIView {
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            lock()
-        }
-
-        func lock() {
-            var node: UIView? = superview
-            while let view = node {
-                if let scroll = view as? UIScrollView {
-                    scroll.isDirectionalLockEnabled = true
-                    return
-                }
-                node = view.superview
-            }
-        }
-    }
-}
-
 struct MBNoTopBounce: UIViewRepresentable {
     func makeUIView(context: Context) -> Probe { Probe() }
     func updateUIView(_ uiView: Probe, context: Context) { uiView.attach() }
