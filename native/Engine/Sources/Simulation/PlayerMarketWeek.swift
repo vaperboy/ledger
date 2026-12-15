@@ -19,6 +19,7 @@ enum PlayerMarketWeek {
             state.runComputerPlayer(profile, world: &world, catalog: catalog)
         }
         state.fillMissingOffers(world: &world, catalog: catalog)
+        state.stockGovernmentMachineShop(for: state.companies.filter { $0.status == .setup || $0.status == .open }, world: &world, catalog: catalog)
         state.marketWorld = world
     }
 
@@ -60,15 +61,16 @@ extension GameState {
 
     mutating func fillMissingOffers(world: inout MarketWorld, catalog: MarketCatalog, onlyCountry: String? = nil) {
         let today = marketToday
+        let mirrored = Set(serverGoodsMirror.localIDs.values)
         expireMarketListings(world: &world)
         for code in catalog.countryCodes where onlyCountry == nil || code == onlyCountry {
             var prices: [GoodID: Double] = [:]
             for good in catalog.essentialGoods { prices[good] = catalog.goodBase(good, countryCode: code) }
-            let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: today)
+            let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: today, ignoring: mirrored)
             guard !missing.isEmpty else { continue }
             let quantities = Dictionary(uniqueKeysWithValues: missing.map { ($0, max(1, catalog.weeklyDemand($0, countryCode: code) * PlayerMarketWeek.fillerQuantityWeeks)) })
             let filled = MissingOfferFiller.fill(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, basePrices: prices, filler: MarketFiller.owner,
-                                                 quantity: 1, quantities: quantities, today: today)
+                                                 quantity: 1, quantities: quantities, today: today, ignoring: mirrored)
             world.market = filled.state
         }
     }

@@ -56,9 +56,9 @@ extension GameState {
         if holdings.record(ref)?.owner == MarketFiller.owner { try? holdings.remove(ref) }
     }
 
-    private mutating func addMakerMachine(spec: EquipmentSpec, key: String, unitPrice: Double, company: Company, data: GameData) -> AssetRef {
+    mutating func addMakerMachine(spec: EquipmentSpec, key: String, unitPrice: Double, company: Company, data: GameData) -> AssetRef {
         let year = GameCalendar.year(week: week)
-        if let model = spec.vehicleModels?.first, let vehicle = data.catalog.tables.vehicles[model] {
+        if spec.vehicleModels != nil, let model = key.split(separator: ".", maxSplits: 1).last.map(String.init), let vehicle = data.catalog.tables.vehicles[model] {
             let currency = World(state: self, data: data).currency(company)
             var record = CompanySetup.vehicleRecord(&self, spec, model: model, modelName: vehicle.name, price: unitPrice, data: data, currency: currency).object
             record[MarketHoldingDetail.model] = .string(key)

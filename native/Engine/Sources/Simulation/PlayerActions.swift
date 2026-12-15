@@ -23,6 +23,7 @@ public extension GameEngine {
         update { s, data, ctx in
             result = CompanySetup.create(&s, tradeID: tradeID, cityID: cityID, size: size, name: name, countryCode: countryCode, data: data, context: ctx)
             if case .success(let id) = result {
+                s.stockGovernmentMachineShopForPlayer(data: data)
                 if quickSetup && Tutorial.isComplete(s) { _ = CompanySetup.quickSetup(&s, companyID: id, data: data) }
                 s.note("You started \(s.company(id)?.name ?? "a company").", tone: "good", companyID: id)
                 DayMoves.openCard(&s, data: data)

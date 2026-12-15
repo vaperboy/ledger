@@ -1,0 +1,146 @@
+import XCTest
+import GameCore
+import Countries
+import Finance
+import Businesses
+import PlayerMarket
+@testable import Simulation
+
+final class EveryTradeCanOpenAndRunTests: XCTestCase {
+    private func countryCodes() throws -> [String] {
+        let all = try GameData.bundled().countries.countries.map(\.code)
+        guard let only = ProcessInfo.processInfo.environment["LEDGER_TRADE_COUNTRIES"], !only.isEmpty else { return all }
+        return all.filter { only.split(separator: ",").map(String.init).contains($0) }
+    }
+
+    private func machineKeys(_ spec: EquipmentSpec, trade: String) -> [String] {
+        spec.vehicleModels.map { $0.map { ModelKey.vehicle(modelID: $0) } } ?? [ModelKey.equipment(trade: trade, equipmentID: spec.id)]
+    }
+
+    private func landing(_ rows: [MarketListingRow], spec: EquipmentSpec, trade: String) -> [MarketListingRow] {
+        rows.filter { row in
+            let parts = (row.good?.rawValue ?? "").split(separator: ".", maxSplits: 2).map(String.init)
+            switch parts.count {
+            case 3: return parts[1] == trade && parts[2] == spec.id
+            case 2: return (spec.vehicleModels ?? []).contains(parts[1])
+            default: return false
+            }
+        }
+    }
+
+    private func machineProblems(_ e: GameEngine, code: String, shoppers: [(trade: Trade, id: Int)]) -> [String] {
+        let rows = e.marketListings(kind: .equipmentOrVehicle, countryCode: code).filter { !$0.isMine }
+        var problems: [String] = []
+        for (trade, _) in shoppers {
+            for spec in trade.equipment where spec.cost > 0 && spec.id != "fit" {
+                let matching = landing(rows, spec: spec, trade: trade.id)
+                if matching.isEmpty { problems.append("\(code) \(trade.id).\(spec.id) not offered") }
+                else if !matching.contains(where: { $0.unitPrice > 0 }) { problems.append("\(code) \(trade.id).\(spec.id) has no price") }
+            }
+        }
+        return problems
+    }
+
+    private func standIns(_ e: GameEngine, code: String) -> [Company] {
+        e.data.catalog.all.filter { SpecialFamilies.isStartable($0) && e.data.countries[code].map { CompanySetup.banReason($0.id, country: $0) == nil } ?? false }
+            .map { Company(raw: ["type": .string($0.id), "country": .string(code), "st": "setup"]) }
+    }
+
+    func testEveryRequiredMachineHasABasePriceInEveryCountry() throws {
+        let e = try MarketTestSupport.engine(country: "NO")
+        let catalog = MarketCatalog(state: e.state, data: e.data)
+        for code in try countryCodes() {
+            for trade in e.data.catalog.all {
+                for spec in trade.equipment where spec.cost > 0 && spec.id != "fit" {
+                    for key in machineKeys(spec, trade: trade.id) {
+                        let base = try XCTUnwrap(catalog.modelBase(key, countryCode: code), "\(code) \(key)")
+                        XCTAssertGreaterThan(base, 0, "\(code) \(key)")
+                    }
+                }
+            }
+        }
+    }
+
+    func testTheGovernmentShopOffersEveryMachineOfEveryTradeInEveryCountry() throws {
+        var problems: [String] = []
+        for code in try countryCodes() {
+            var e = try MarketTestSupport.engine(country: code)
+            let shoppers = standIns(e, code: code)
+            XCTAssertGreaterThan(shoppers.count, 50)
+            e.update { s, d, _ in
+                var world = s.marketWorld
+                s.stockGovernmentMachineShop(for: shoppers, world: &world, catalog: MarketCatalog(state: s, data: d))
+                s.marketWorld = world
+            }
+            let pairs = shoppers.compactMap { co in e.data.catalog[co.type].map { (trade: $0, id: 0) } }
+            problems += machineProblems(e, code: code, shoppers: pairs)
+        }
+        XCTAssertEqual(Set(problems).sorted().prefix(40).joined(separator: "\n"), "", "\(Set(problems).count) problems")
+    }
+
+    func testAFoundedBusinessFindsItsMachinesInTheMarketAtOnceAndAfterEveryWeek() throws {
+        var e = try MarketTestSupport.engine(country: "UK", funds: 50_000_000_000)
+        guard let country = e.data.countries["UK"] else { return }
+        var founded: [(trade: Trade, id: Int)] = []
+        for id in ["cafe", "bakery", "carwash", "consult", "hairsalon", "taxi", "restaurant", "gym"] {
+            guard let trade = e.data.catalog[id], case .success(let companyID) = e.startCompany(tradeID: id, cityID: country.cities[0].id, quickSetup: false) else { continue }
+            founded.append((trade: trade, id: companyID))
+        }
+        XCTAssertGreaterThan(founded.count, 3)
+        XCTAssertEqual(machineProblems(e, code: "UK", shoppers: founded), [])
+        for _ in 0..<2 {
+            e.update { s, d, _ in
+                var world = s.marketWorld
+                world.market.listings.removeAll { $0.kind == .equipmentOrVehicle && $0.seller == MarketFiller.owner }
+                s.marketWorld = world
+                PlayerMarketWeek.run(&s, data: d)
+            }
+            XCTAssertEqual(machineProblems(e, code: "UK", shoppers: founded), [])
+        }
+    }
+
+    private func neededGoods(_ e: inout GameEngine, code: String) -> [GoodID] {
+        guard let country = e.data.countries[code] else { return [] }
+        var goods = Set<GoodID>()
+        for trade in e.data.catalog.all where SpecialFamilies.isStartable(trade) && CompanySetup.banReason(trade.id, country: country) == nil {
+            guard case .success(let id) = e.startCompany(tradeID: trade.id, cityID: country.cities[0].id, quickSetup: false), let co = e.state.company(id) else { continue }
+            goods.formUnion(e.state.supplierNeeds(of: co, data: e.data).map(\.good))
+        }
+        return goods.sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private func supplierProblems(_ e: GameEngine, code: String, goods: [GoodID], state label: String) -> [String] {
+        goods.compactMap { good in
+            let offers = e.state.supplierOfferListings(good: good, countryCode: code, world: e.state.marketWorld)
+            if offers.isEmpty { return "\(code) \(label) \(good.rawValue) has no supplier" }
+            if !offers.contains(where: { e.state.sellerKind($0.seller) == .government }) { return "\(code) \(label) \(good.rawValue) has no government fallback" }
+            return nil
+        }
+    }
+
+    func testEveryInputEveryTradeNeedsHasASupplierAndAGovernmentFallbackInEveryCountry() throws {
+        var home = try MarketTestSupport.engine(country: "NO", funds: 50_000_000_000)
+        let goods = neededGoods(&home, code: "NO")
+        XCTAssertGreaterThan(goods.count, 20)
+        var problems: [String] = []
+        for code in try countryCodes() {
+            var e = try MarketTestSupport.engine(country: code)
+            problems += supplierProblems(e, code: code, goods: goods, state: "seeded")
+            e.update { s, d, _ in
+                var world = s.marketWorld
+                world.market.listings.removeAll { $0.kind == .goods && $0.countryCode == code }
+                s.marketWorld = world
+                PlayerMarketWeek.run(&s, data: d)
+            }
+            problems += supplierProblems(e, code: code, goods: goods, state: "after sell-out")
+            e.update { s, d, _ in
+                var mirror = s.serverGoodsMirror
+                for listing in s.marketWorld.market.listings where listing.kind == .goods && listing.countryCode == code { mirror.localIDs["srv\(listing.id)"] = listing.id }
+                s.serverGoodsMirror = mirror
+                PlayerMarketWeek.run(&s, data: d)
+            }
+            problems += supplierProblems(e, code: code, goods: goods, state: "only server listings")
+        }
+        XCTAssertEqual(Set(problems).sorted().prefix(40).joined(separator: "\n"), "", "\(Set(problems).count) problems")
+    }
+}
