@@ -4,6 +4,16 @@ import Businesses
 import PlayerMarket
 
 extension GameState {
+    mutating func stockGovernmentMachineShopOnSideIDs(world: inout MarketWorld, catalog: MarketCatalog) {
+        let mainNext = nextID
+        let leaseNext = world.market.nextLeaseID
+        nextID = rest["shopID"]?.int ?? 1_000_000_000
+        stockGovernmentMachineShop(for: companies.filter { $0.status == .setup || $0.status == .open }, world: &world, catalog: catalog)
+        rest["shopID"] = .number(Double(nextID))
+        nextID = mainNext
+        world.market.nextLeaseID = leaseNext
+    }
+
     mutating func stockGovernmentMachineShop(for shoppers: [Company], world: inout MarketWorld, catalog: MarketCatalog) {
         let today = marketToday
         var offered = Set<String>()
@@ -39,8 +49,7 @@ extension GameState {
     mutating func stockGovernmentMachineShopForPlayer(data: GameData) {
         let catalog = MarketCatalog(state: self, data: data)
         var world = marketWorld
-        ensureComputerPlayers(world: &world, catalog: catalog)
-        stockGovernmentMachineShop(for: companies.filter { $0.status == .setup || $0.status == .open }, world: &world, catalog: catalog)
+        stockGovernmentMachineShopOnSideIDs(world: &world, catalog: catalog)
         marketWorld = world
     }
 }

@@ -19,7 +19,7 @@ enum PlayerMarketWeek {
             state.runComputerPlayer(profile, world: &world, catalog: catalog)
         }
         state.fillMissingOffers(world: &world, catalog: catalog)
-        state.stockGovernmentMachineShop(for: state.companies.filter { $0.status == .setup || $0.status == .open }, world: &world, catalog: catalog)
+        state.stockGovernmentMachineShopOnSideIDs(world: &world, catalog: catalog)
         state.marketWorld = world
     }
 
