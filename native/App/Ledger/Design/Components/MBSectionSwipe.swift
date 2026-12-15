@@ -20,6 +20,25 @@ enum MBSwipeRule {
     static let minimumDistance: CGFloat = 20
     static let commitDistance: CGFloat = 60
     static let dominance: CGFloat = 2
+    static let lockRatio: CGFloat = 1.5
+    static let overscan: CGFloat = 2000
+    static let minimumGap: CGFloat = 0.15
+    static let velocityLimit: CGFloat = 24
+    static let rubberStiffness: CGFloat = 0.55
+    static let flingShare: CGFloat = 0.55
+    static let flingFloor: CGFloat = 24
+
+    static func commits(width: CGFloat, predicted: CGFloat, travel: CGFloat) -> Bool {
+        guard travel > 0 else { return false }
+        if abs(width) >= travel / 2 { return true }
+        return abs(width) > flingFloor && abs(predicted) > travel * flingShare && (predicted < 0) == (width < 0)
+    }
+
+    static func band(_ drag: CGFloat, travel: CGFloat) -> CGFloat {
+        guard travel > 0 else { return 0 }
+        let stretch: CGFloat = travel * (1 - 1 / (abs(drag) / travel * rubberStiffness + 1))
+        return drag < 0 ? -stretch : stretch
+    }
 
     static func forward(width: CGFloat, height: CGFloat) -> Bool? {
         guard abs(width) > commitDistance, abs(width) > abs(height) * dominance else { return nil }

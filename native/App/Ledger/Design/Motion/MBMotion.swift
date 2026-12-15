@@ -109,6 +109,10 @@ enum MBMotion {
     static var zoom: Animation { resolved(.zoom) }
     static var pill: Animation { resolved(.pill) }
     static var tabContent: Animation { resolved(.tabContent) }
+    static func pageSettle(velocity: Double) -> Animation {
+        if MBMotionContext.shared.reduceMotion { return resolved(.fade) }
+        return Animation.interpolatingSpring(mass: 1, stiffness: 320, damping: 30, initialVelocity: velocity).speed(speed)
+    }
     static var roll: Animation { resolved(.roll) }
     static var gauge: Animation { resolved(.gauge) }
     static var reward: Animation { resolved(.reward) }

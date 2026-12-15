@@ -32,6 +32,29 @@ final class SectionSlideTests: XCTestCase {
         XCTAssertNil(MBSwipeRule.forward(width: 90, height: 80))
     }
 
+    func testReleaseCommitsOnDistanceOrFling() {
+        XCTAssertTrue(MBSwipeRule.commits(width: -200, predicted: -210, travel: 390))
+        XCTAssertFalse(MBSwipeRule.commits(width: -60, predicted: -90, travel: 390))
+        XCTAssertTrue(MBSwipeRule.commits(width: -60, predicted: -260, travel: 390))
+        XCTAssertFalse(MBSwipeRule.commits(width: -60, predicted: 260, travel: 390))
+        XCTAssertFalse(MBSwipeRule.commits(width: -10, predicted: -400, travel: 390))
+    }
+
+    func testRubberBandStaysShortOfTheEdgeAndKeepsDirection() {
+        XCTAssertLessThan(MBSwipeRule.band(-1000, travel: 390), 0)
+        XCTAssertLessThan(abs(MBSwipeRule.band(-1000, travel: 390)), 390)
+        XCTAssertGreaterThan(MBSwipeRule.band(80, travel: 390), 0)
+        XCTAssertLessThan(MBSwipeRule.band(80, travel: 390), 80)
+    }
+
+    func testStagePushesPagesTogetherWithoutOverlayLayers() throws {
+        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        let text: String = try String(contentsOf: root.appendingPathComponent("Design/Components/MBSlideStage.swift"), encoding: .utf8)
+        XCTAssertFalse(text.contains(".overlay"))
+        XCTAssertTrue(text.contains("-sign * progress"))
+        XCTAssertTrue(text.contains("sign * (1 - progress)"))
+    }
+
     func testMarketplaceAndAuctionsSlideTowardTheirNeighbour() {
         let selection = PhoneTabSelection(.buy)
         selection.marketMode = .trade

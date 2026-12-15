@@ -23,34 +23,17 @@ struct MBPager<T: Hashable, Content: View>: View {
     }
 
     private func stage(bottom: CGFloat) -> some View {
-        MBSlideStage(selection: selection, rank: { (t: T) -> Int in items.firstIndex(of: t) ?? 0 }) { (t: T) in
+        MBSlideStage(selection: selection,
+                     rank: { (t: T) -> Int in items.firstIndex(of: t) ?? 0 },
+                     steps: swipes ? { (forward: Bool) -> T? in MBSlideDirection.step(items, from: selection, forward: forward) } : nil,
+                     commit: { (next: T) in selection = next }) { (t: T) in
             content(t)
                 .safeAreaPadding(.bottom, bottom)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("segment-page-\(items.firstIndex(of: t) ?? 0)")
         }
-        .modifier(MBPagerSwipe(enabled: swipes,
-                               canStep: { (forward: Bool) -> Bool in MBSlideDirection.step(items, from: selection, forward: forward) != nil },
-                               onStep: { (forward: Bool) in
-            guard let next = MBSlideDirection.step(items, from: selection, forward: forward) else { return }
-            selection = next
-        }))
         .environment(\.mbPagerGate, gate)
         .onChange(of: selection) { _, _ in MBHaptics.play(.select) }
         .ignoresSafeArea(edges: .bottom)
-    }
-}
-
-private struct MBPagerSwipe: ViewModifier {
-    let enabled: Bool
-    let canStep: (Bool) -> Bool
-    let onStep: (Bool) -> Void
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if enabled {
-            content.mbSectionSwipe(canStep: canStep, onStep: onStep)
-        } else {
-            content
-        }
     }
 }
