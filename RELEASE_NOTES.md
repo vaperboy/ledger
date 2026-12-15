@@ -1,4 +1,8 @@
 # What's new
+- Every business can now be opened and run: the government import shop always offers every machine and vehicle your trades need, and every good has a government supplier when no player sells it.
+- Switching between sections slides in from the side you move toward, on tap and on swipe, on every screen with sections. Marketplace and Auctions slide into each other in both directions.
+
+# Build 63
 - Sign in with Apple, and the game now plays online only, with one "No connection" screen when you are offline.
 - Your money and progress are kept on the server, and devices are checked against cheating.
 - The tracking question appears at first launch, before any ad. The "Redeem a code" screen is gone.
