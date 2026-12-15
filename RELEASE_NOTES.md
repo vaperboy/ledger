@@ -1,4 +1,12 @@
 # What's new
+- Animations are back to how they were in build 50, with upgrades: the highlight pill moves with the page as you swipe, sub-tab pages follow your finger, and the main tabs slide in from the side of the tab you tap.
+- Auctions is now a section inside Marketplace: Trade, Buy, Auctions, Deals, Sell.
+- Buying government equipment with cash works; the "no longer on the market" message is gone, and messages no longer cover the finance and lease text.
+- New loading screen with a moving night city, a progress line and a tip. No more empty boxes.
+- The offline screen only appears when the connection is really lost.
+- Welcome back shows every time you return after more than 3 minutes.
+
+# Build 67
 - Every Buy button on equipment now leads to something you can buy: player listings first, otherwise the government imports that exact item at the normal price. This works while founding, on a loaded game and for every business type.
 - The government shop stocks up as soon as a game starts or loads, not only on Mondays.
 - Section pages sit side by side and move together, with no overlap. Swiping follows your finger and settles on release; tapping slides from the side you are moving toward.
