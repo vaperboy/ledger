@@ -136,7 +136,7 @@ final class OnlineSession {
     var needsApple: Bool { isSignedIn && !appleLinked }
     func termsWereAccepted() { termsVersion += 1 }
     var termsSettled: Bool { termsVersion >= 0 && Terms.accepted }
-    var noConnection: Bool { appleRequiredHere && termsSettled && OnlineLink.shared.quality == .offline }
+    var noConnection: Bool { appleRequiredHere && termsSettled && OnlineLink.shared.offlineConfirmed }
     var mustSignInWithApple: Bool { appleRequiredHere && !(isSignedIn && appleLinked) }
     var canLink: Bool { !isLinking && (isSignedIn ? !isLinked : !service.createsAccountsItself) }
     var awaitingAdultConfirmation: Bool { isSignedIn && status?.adultConfirmed == false }

@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import OnlineLogic
 
 @MainActor @Observable
 final class LaunchState {
@@ -18,13 +19,28 @@ enum MarkPosition {
 
 struct LaunchLine: View {
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
     @Environment(\.mbMotion) private var motion
     @State private var drawn: CGFloat = 0
-    @State private var bloom: Double = 0
-    @State private var ground: Double = 1
-    @State private var markOpacity: Double = 1
+    @State private var cover: Double = 1
+    @State private var fraction: Double = 0
+    @State private var finishing = false
+    @State private var timedOut = false
 
     private let size: CGFloat = 96
+    private let waitLimit: Double = 12
+
+    private var skipsNetwork: Bool { TestHooks.shared.urlsAllowed || NSClassFromString("XCTestCase") != nil }
+
+    private var onlineReady: Bool {
+        skipsNetwork || timedOut || !Terms.accepted || !online.service.createsAccountsItself || online.isSignedIn || online.noConnection || LaunchGuard.shared.blocker != nil
+    }
+
+    private var target: Double {
+        LoadingProgress.fraction(saveLoaded: !store.isLoadingSave, engineReady: !store.isLoadingSave, onlineReady: onlineReady, homeReady: finishing)
+    }
+
+    private var playsVideo: Bool { !motion.reduceMotion && !TestHooks.shared.calm }
 
     private func mark(_ color: Color) -> some View {
         MBSVGShape(svg: MBGlyph.ledgerMark)
@@ -36,66 +52,65 @@ struct LaunchLine: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                MB.groundDeep.opacity(ground).ignoresSafeArea()
-                ZStack {
-                    mark(MB.brassHi).mbBloom(20).opacity(bloom)
+                MB.groundDeep.ignoresSafeArea()
+                LoadingBackdrop(playing: playsVideo)
+                VStack(spacing: MB.Space.m) {
                     mark(MB.brassHi)
+                    Text("Ledger").mbText(.momentTitle, color: MB.ink)
                 }
-                .opacity(markOpacity)
                 .position(x: proxy.size.width / 2, y: proxy.size.height * MarkPosition.centreY)
+                VStack(spacing: MB.Space.l) {
+                    Spacer()
+                    Text(LoadingTips.tonight)
+                        .mbText(.caption, color: MB.inkSoft)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, MB.Space.xl)
+                    LoadingProgressLine(fraction: fraction)
+                        .padding(.horizontal, MB.Space.xxl)
+                }
+                .padding(.bottom, MB.Space.stageFoot)
             }
+            .opacity(cover)
         }
         .ignoresSafeArea()
-        .allowsHitTesting(ground > 0.01)
+        .allowsHitTesting(cover > 0.01)
         .accessibilityElement()
         .accessibilityLabel("Loading your game")
         .accessibilityHidden(!store.isLoadingSave)
+        .onChange(of: target, initial: true) { _, value in
+            withAnimation(MBMotion.timed(.easeOut, 0.25).speed(MBMotion.speed)) { fraction = max(fraction, value) }
+        }
         .task { await run() }
     }
 
     private func run() async {
         let state = LaunchState.shared
         state.phase = .drawing
-        ground = 1
-        markOpacity = 1
-        bloom = 0
+        cover = 1
         drawn = 0
+        finishing = false
+        timedOut = false
         if motion.reduceMotion {
-            markOpacity = 0
             drawn = 1
-            await MBMotion.sleep(0.05)
-            withAnimation(MBMotion.fade) { markOpacity = 1 }
-            await MBMotion.sleep(0.15)
-            await waitForLoad(state)
-            state.phase = .revealing
-            withAnimation(MBMotion.fade) { ground = 0; markOpacity = 0 }
-            await MBMotion.sleep(0.15)
-            state.phase = .done
-            state.playedThisProcess = true
-            await MBMotion.sleep(0.5)
-            state.arrivalPending = false
-            return
+        } else {
+            withAnimation(MBMotion.timed(.easeOut, 0.3).speed(MBMotion.speed)) { drawn = 1 }
         }
-        withAnimation(MBMotion.timed(.easeOut, 0.3).speed(MBMotion.speed)) { drawn = 1 }
-        await MBMotion.sleep(0.3)
-        await waitForLoad(state)
-        withAnimation(MBMotion.timed(.easeOut, 0.15).speed(MBMotion.speed)) { bloom = 0.6 }
-        await MBMotion.sleep(0.05)
-        state.phase = .revealing
-        withAnimation(MBMotion.timed(.easeOut, 0.2).speed(MBMotion.speed)) { ground = 0; markOpacity = 0 }
-        await MBMotion.sleep(0.1)
-        withAnimation(MBMotion.timed(.easeIn, 0.15).speed(MBMotion.speed)) { bloom = 0 }
+        await MBMotion.sleep(motion.reduceMotion ? 0.05 : 0.3)
+        state.phase = .holding
+        var waited = 0.0
+        while store.isLoadingSave || !onlineReady {
+            await MBMotion.sleep(0.05)
+            waited += 0.05
+            if waited >= waitLimit { timedOut = true }
+        }
+        finishing = true
         await MBMotion.sleep(0.2)
+        state.phase = .revealing
+        withAnimation(MBMotion.timed(.easeOut, 0.3).speed(MBMotion.speed)) { cover = 0 }
+        await MBMotion.sleep(0.3)
         state.phase = .done
         state.playedThisProcess = true
         await MBMotion.sleep(0.3)
         state.arrivalPending = false
-    }
-
-    private func waitForLoad(_ state: LaunchState) async {
-        guard store.isLoadingSave else { return }
-        state.phase = .holding
-        withAnimation(MBMotion.fade) { ground = 0; markOpacity = 0 }
-        while store.isLoadingSave { await MBMotion.sleep(0.05) }
     }
 }

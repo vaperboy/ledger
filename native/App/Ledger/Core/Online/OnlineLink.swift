@@ -21,6 +21,7 @@ final class OnlineLink {
     private(set) var skew = ClockSkew()
     private(set) var notice: LinkNotice?
     private(set) var lowPower = MBMotionContext.shared.lowPower
+    private(set) var offlineConfirmed = false
     var probeAllowed = false
     var quiet = false
 
@@ -38,6 +39,11 @@ final class OnlineLink {
     @ObservationIgnored private var monitor: NWPathMonitor?
     @ObservationIgnored private var watchers: [Task<Void, Never>] = []
     @ObservationIgnored private let holdSeconds: Double
+    @ObservationIgnored private var activeSince = Date()
+    @ObservationIgnored private var firstProbeFinished = false
+    @ObservationIgnored private var confirmedFailures = 0
+    @ObservationIgnored private var pathSatisfied = true
+    @ObservationIgnored private var requestFailed = false
 
     init(monitoring: Bool = true, holdSeconds: Double = 1.5) {
         self.holdSeconds = holdSeconds
@@ -74,6 +80,7 @@ final class OnlineLink {
     static func force(_ q: LinkQuality) {
         guard TestHooks.shared.urlsAllowed else { return }
         shared.quality = q
+        shared.offlineConfirmed = q == .offline
     }
 
     private var pinnedOffline = false
@@ -82,14 +89,21 @@ final class OnlineLink {
         guard TestHooks.shared.urlsAllowed else { return }
         shared.pinnedOffline = true
         shared.quality = .offline
+        shared.offlineConfirmed = true
     }
 
     func observe(_ o: LinkObservation) {
         if pinnedOffline { quality = .offline; return }
         switch o {
-        case .foreground: foreground = true
+        case .foreground:
+            foreground = true
+            activeSince = Date()
         case .background: foreground = false
-        case .reply: lastOK = Date()
+        case .reply:
+            lastOK = Date()
+            requestFailed = false
+        case .failure: requestFailed = true
+        case .path(let satisfied, _): pathSatisfied = satisfied
         default: break
         }
         let before: LinkQuality = machine.quality
@@ -100,6 +114,26 @@ final class OnlineLink {
             settle(after)
         }
         updateProbe()
+        confirmOffline()
+    }
+
+    private func recordProbe(ok: Bool) {
+        firstProbeFinished = true
+        confirmedFailures = ok ? 0 : confirmedFailures + 1
+        confirmOffline()
+    }
+
+    private func confirmOffline() {
+        guard !pinnedOffline else { return }
+        guard quality == .offline else {
+            firstProbeFinished = false
+            confirmedFailures = 0
+            if offlineConfirmed { offlineConfirmed = false }
+            return
+        }
+        let evidence = OfflineEvidence(firstProbeFinished: firstProbeFinished, failedProbes: confirmedFailures, pathSatisfied: pathSatisfied, requestFailed: requestFailed, secondsSinceActive: Date().timeIntervalSince(activeSince))
+        let verdict: Bool = OfflineVerdict.confirmed(evidence)
+        if verdict != offlineConfirmed { offlineConfirmed = verdict }
     }
 
     func sample(serverNow: Double, sentAt: Date, receivedAt: Date) {
@@ -168,6 +202,7 @@ final class OnlineLink {
                 let started = Date()
                 let ok: Bool = await self.probe()
                 guard !Task.isCancelled, self.probeGeneration == generation else { break }
+                self.recordProbe(ok: ok)
                 if ok {
                     self.observe(.reply(seconds: Date().timeIntervalSince(started)))
                     break
@@ -183,14 +218,16 @@ final class OnlineLink {
     }
 
     func retry() async {
-        if await probe() { observe(.reply(seconds: 0.1)) } else { observe(.failure(connect: true)) }
+        let ok: Bool = await probe()
+        recordProbe(ok: ok)
+        if ok { observe(.reply(seconds: 0.1)) } else { observe(.failure(connect: true)) }
     }
 
     func probe() async -> Bool {
         guard let base = OnlineConfig.projectURL else { return false }
         var request = URLRequest(url: base.appendingPathComponent("auth/v1/health"))
         request.httpMethod = "HEAD"
-        request.timeoutInterval = 5
+        request.timeoutInterval = OfflineVerdict.probeTimeout
         request.setValue(OnlineConfig.publishableKey, forHTTPHeaderField: "apikey")
         guard let (_, response) = try? await URLSession.shared.data(for: request), let http = response as? HTTPURLResponse else { return false }
         return http.statusCode < 500

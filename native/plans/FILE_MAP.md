@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
 - Features with no files: 0.
-- Files read: app 659, engine 824, tours 77, migrations 132, server functions 11, SQL tests 63.
+- Files read: app 659, engine 825, tours 77, migrations 132, server functions 11, SQL tests 63.
 - Shared infrastructure files (design system, core, test kits; not a feature): 272.
 - Orphans (match no feature and no shared group): 26.
 
@@ -62,7 +62,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 20 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
-| Friends, player groups | system | 20 | 10 | 8 | 3 |
+| Friends, player groups | system | 20 | 11 | 8 | 3 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Cloud backups, the one saved game | system | 1 | 7 | 5 | 0 |
 | Account, delete account, export | system | 5 | 1 | 10 | 0 |
@@ -88,10 +88,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: DayCompute, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
   - `A:Features/BusinessResults/`: BusinessResultsSummary, BusinessResultsView
-  - `A:Features/Home/`: CoachTourHost, DayResultCard, DayResultPlayer, DecisionCards, DecisionPanel, DecisionPopup, HomeCards, HomeDebtCard, HomeDebtSummary, HomeDecisionSlot, HomeFirstSteps, HomeOfferCard, HomeSkeleton, HomeSummary, HomeTurn, HomeView, NextDayBar, NextDayOrb, TutorialTours, WelcomeBack
+  - `A:Features/Home/`: CoachTourHost, DayResultCard, DayResultPlayer, DecisionCards, DecisionPanel, DecisionPopup, HomeCards, HomeDebtCard, HomeDebtSummary, HomeDecisionSlot, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeTurn, HomeView, NextDayBar, NextDayOrb, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: AnnualReportBook, DayReportScreen, RecapScreen, RecapSummary, TaxViews
-  - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, DecisionAnswerKit, GameOverView, GamePopups, LaunchLine, RootView
+  - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, DecisionAnswerKit, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, RootView
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
@@ -447,7 +447,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: AssociationService, FriendPlayModel, FriendPlayService, MockAssociationService, OnlineSession+FriendPlay, SupabaseAssociations, SupabaseFriendPlay
   - `A:Features/Online/`: AppleGate, DeviceLeaseSheet, FriendPlayViews, FriendRows, FriendsScreen, LinkRewardBanner, OnlineConfirm, OnlineKit, OnlineScreenState, OnlineStates, PlayerLookArt, PlayerProfileView, SignInButtons
 - Engine rules:
-  - `E:OnlineLogic/`: AccountSyncState, Backoff, ClockSkew, ConflictVoice, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
+  - `E:OnlineLogic/`: AccountSyncState, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
 - Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory
 - Server functions: invite/index.ts
 - Server SQL tests: chat_presence

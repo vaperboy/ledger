@@ -1,5 +1,6 @@
 import SwiftUI
 import Simulation
+import OnlineLogic
 
 struct WelcomeBackSummary: Equatable, Sendable {
     enum Headline: Equatable, Sendable {
@@ -97,42 +98,48 @@ enum AwaySources {
 }
 
 extension GameStore {
-    static let recapAfterAway: Double = 1_800
+    static let recapAfterAway: Double = WelcomeBackRule.awaySeconds
 
     func prepareWelcomeBack() {
-        whenIdle { [weak self] in
-            guard let self else { return }
-            let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
-            guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
-            guard let e = self.engine, let seen: Int = e.lastSeenDay, self.awayReport == nil, self.reportSheet == nil,
-                  !self.isDayTurning, self.events.stage == nil, !self.events.alarmPending else { return }
-            let since = Date(timeIntervalSince1970: left)
-            Task { @MainActor [weak self] in
-                var online: [AwayItem] = []
-                var offline = false
-                do {
-                    online = try await withThrowingTaskGroup(of: [AwayItem].self) { (group: inout ThrowingTaskGroup<[AwayItem], Error>) in
-                        group.addTask { try await AwaySources.current.items(since: since) }
-                        group.addTask {
-                            try await Task.sleep(for: .seconds(8))
-                            throw CancellationError()
-                        }
-                        let first: [AwayItem] = try await group.next() ?? []
-                        group.cancelAll()
-                        return first
-                    }
-                } catch {
-                    offline = true
-                }
-                guard let self, let engine = self.engine, self.awayReport == nil else { return }
-                let summary: WelcomeBackSummary = WelcomeBackSummary.make(engine, lastSeenDay: seen, online: online, offline: offline)
-                if summary.isQuiet && !summary.offline {
-                    self.finishWelcomeBack()
-                } else {
-                    self.awayReport = summary
-                }
+        welcomeTask?.cancel()
+        welcomeTask = Task { @MainActor [weak self] in
+            for _ in 0..<60 {
+                guard let self, !Task.isCancelled else { return }
+                if self.attemptWelcomeBack() { return }
+                try? await Task.sleep(for: .seconds(1))
             }
         }
+    }
+
+    private func attemptWelcomeBack() -> Bool {
+        let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
+        guard WelcomeBackRule.shouldShow(leftAt: left, now: Date().timeIntervalSince1970) else { return true }
+        guard awayReport == nil else { return true }
+        guard let e = engine, let seen: Int = e.lastSeenDay else { return false }
+        guard !isLoadingSave, LaunchState.shared.phase == .done, !isAdvancing, !isDayTurning, reportSheet == nil, events.stage == nil, !events.alarmPending else { return false }
+        let since = Date(timeIntervalSince1970: left)
+        Task { @MainActor [weak self] in
+            var online: [AwayItem] = []
+            var offline = false
+            do {
+                online = try await withThrowingTaskGroup(of: [AwayItem].self) { (group: inout ThrowingTaskGroup<[AwayItem], Error>) in
+                    group.addTask { try await AwaySources.current.items(since: since) }
+                    group.addTask {
+                        try await Task.sleep(for: .seconds(8))
+                        throw CancellationError()
+                    }
+                    let first: [AwayItem] = try await group.next() ?? []
+                    group.cancelAll()
+                    return first
+                }
+            } catch {
+                offline = true
+            }
+            guard let self, let engine = self.engine, self.awayReport == nil else { return }
+            self.awayReport = WelcomeBackSummary.make(engine, lastSeenDay: seen, online: online, offline: offline)
+            self.selectTab(.company, resetRoot: true)
+        }
+        return true
     }
 
     func finishWelcomeBack() {

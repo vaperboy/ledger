@@ -25,17 +25,20 @@ struct RootView: View {
                 } else if !store.isLoadingSave {
                     StartView().onAppear { Perf.launchEnded() }
                 } else {
-                    HomeSkeleton()
+                    MB.ground
                 }
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
             if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
-            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled { AppleStartGate().transition(.opacity).zIndex(20) }
+            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }
         .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
+        .task(id: firstScreenShown && LaunchGuard.shared.blocker == nil && !online.mustSignInWithApple) {
+            if firstScreenShown && LaunchGuard.shared.blocker == nil && !online.mustSignInWithApple { store.prepareWelcomeBack() }
+        }
         .onChange(of: store.isLoadingSave) { _, loading in
             if loading { LaunchState.shared.phase = .drawing; LaunchState.shared.arrivalPending = true }
         }

@@ -128,6 +128,7 @@ final class GameStore {
         Reminders.schedule(SessionHooks.reminders(e.state))
     }
     static let leftAtKey = "ledger.leftAt"
+    @ObservationIgnored var welcomeTask: Task<Void, Never>?
     func noteLeaving() {
         whenIdle { [weak self] in
             guard let self, var e = self.engine else { return }
