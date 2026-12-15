@@ -1,4 +1,10 @@
 # What's new
+- Every Buy button on equipment now leads to something you can buy: player listings first, otherwise the government imports that exact item at the normal price. This works while founding, on a loaded game and for every business type.
+- The government shop stocks up as soon as a game starts or loads, not only on Mondays.
+- Section pages sit side by side and move together, with no overlap. Swiping follows your finger and settles on release; tapping slides from the side you are moving toward.
+- Hiring works as before: the government shop no longer shifts job applicants and their wages.
+
+# Build 64
 - Every business can now be opened and run: the government import shop always offers every machine and vehicle your trades need, and every good has a government supplier when no player sells it.
 - Switching between sections slides in from the side you move toward, on tap and on swipe, on every screen with sections. Marketplace and Auctions slide into each other in both directions.
 

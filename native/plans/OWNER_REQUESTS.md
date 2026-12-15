@@ -363,3 +363,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 - BUG 15 Dec (build 64): items needed to run businesses still missing on the phone, although the engine test passes. Being traced in the app's online mode, founding and suppliers.
 - BUG 15 Dec (build 64): section switch "pulls over": the new page slides over the old one and both show through each other mid-way. Wanted: pages side by side moving together, following the finger, no overlap.
+- 15 Dec FIXED (build 65): items missing on the phone: shop now stocked at new game and load; every equipment Buy goes through GameEngine.machineOffers, which creates a government import on demand (owner's 4 examples NO mktg lap/tools, insbroker crm/cmp; MachineLandingTests over every trade x item x NO/UK/US). Section switch is now a side-by-side push following the finger (MBSlideStage rewrite). Government shop uses side ids so hiring is unchanged (EmployerCost, SalesItems, IntegrationBalance, MileageAndCommissionFloor fixed; golden save regenerated). Compile + 48 app tests pass (run 49571663831). Limit: Marketplace main sections step on release, not 1:1 with the finger.
+
