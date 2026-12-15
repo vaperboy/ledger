@@ -34,6 +34,7 @@ struct MarketplaceListingPage: View {
     var cur: Currency
     var companyID: Int
     var onBought: () -> Void
+    @State private var refusal: String?
 
     private var yardLot: UsedCarLot? {
         guard let e = store.engine, let co = e.state.company(companyID), co.type == UsedCarDealer.tradeID else { return nil }
@@ -86,11 +87,12 @@ struct MarketplaceListingPage: View {
     }
 
     private func buy() {
+        refusal = nil
         Task {
             let r: MarketActionResult = await MarketPurchase.buy(store, listing: listing, cur: cur)
             if case .refused(let why) = r {
                 MBHaptics.play(.refuse)
-                store.show(why, tone: "warn")
+                refusal = why
                 return
             }
             onBought()
@@ -98,10 +100,11 @@ struct MarketplaceListingPage: View {
     }
 
     private func buyOnTerms(_ payment: MachinePayment) {
+        refusal = nil
         let r: MarketActionResult = store.marketBuyMachine(listing: listing, payment: payment)
         if case .refused(let why) = r {
             MBHaptics.play(.refuse)
-            store.show(why, tone: "warn")
+            refusal = why
             return
         }
         MBHaptics.play(.outcomeGood)
@@ -127,6 +130,13 @@ struct MarketplaceListingPage: View {
     private var buyBar: some View {
         let why: String? = reason
         return VStack(spacing: MB.Space.s) {
+            if let refusal {
+                Text(refusal)
+                    .mbText(.caption, color: MB.caution)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("mk-refusal")
+            }
             MBConfirmButton(title: "Buy \u{00B7} " + cur.short(listing.askingPrice), doneTitle: "Bought", identifier: "mk-buy", action: buy)
                 .disabled(why != nil)
                 .guarded(why, store: store)

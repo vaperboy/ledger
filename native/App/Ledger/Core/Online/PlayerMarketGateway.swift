@@ -66,9 +66,16 @@ final class PlayerMarketGateway {
 
     func buy(store: GameStore, listingID: Int, quantity: Int?) async -> MarketActionResult {
         guard let engine = store.engine else { return .refused("The game is not loaded.") }
-        guard let serverID = engine.serverListingID(forLocal: listingID), let parts = engine.goodsListingParts(listingID) else {
+        let serverID: String
+        switch engine.marketBuyRoute(listingID: listingID) {
+        case .local:
+            return store.act { (e: inout GameEngine) -> MarketActionResult in e.buyFromMarket(listingID: listingID, quantity: quantity) } ?? .refused("The game is not loaded.")
+        case .gone:
             return .refused("That offer is no longer on the market.")
+        case .server(let id):
+            serverID = id
         }
+        guard let parts = engine.goodsListingParts(listingID) else { return .refused("That offer is no longer on the market.") }
         let units: Int = min(max(1, quantity ?? parts.quantity), parts.quantity)
         if let refusal = engine.marketBuyQuote(listingID: listingID, quantity: units)?.refusal { return .refused(refusal) }
         guard isOnline else { return .refused("No connection. Connect and try again.") }
