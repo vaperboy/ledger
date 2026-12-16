@@ -1,4 +1,9 @@
 # What's new
+- Suppliers are rebuilt: one full-screen list per need, for goods and services. Your own companies come first (your marketing agency now shows up for your other companies), then other players, then the Government last.
+- Tap a supplier to see its page: the backdrop its owner picked, its story, fun facts, track record and terms.
+- One Sign contract button replaces the old popup. Contracts roll on, and you cancel with one week's notice.
+
+# Build 68
 - Animations are back to how they were in build 50, with upgrades: the highlight pill moves with the page as you swipe, sub-tab pages follow your finger, and the main tabs slide in from the side of the tab you tap.
 - Auctions is now a section inside Marketplace: Trade, Buy, Auctions, Deals, Sell.
 - Buying government equipment with cash works; the "no longer on the market" message is gone, and messages no longer cover the finance and lease text.
