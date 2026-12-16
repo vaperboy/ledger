@@ -5,6 +5,12 @@ import Finance
 import PlayerMarket
 import Production
 
+public enum SupplierSourceKind: Equatable, Sendable {
+    case ownCompany
+    case otherPlayer
+    case government
+}
+
 public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var id: String { sellerID }
     public var sellerID: String
@@ -23,6 +29,12 @@ public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var deliveryDays: Int
     public var packUnits: Int
     public var packName: String
+    public var source: SupplierSourceKind = .government
+    public var companyID: Int? = nil
+    public var isService: Bool = false
+    public var quality: Double = 1
+    public var clients: Int = 0
+    public var clientLimit: Int? = nil
 }
 
 public enum SupplierPack {
@@ -56,6 +68,7 @@ public struct SupplierContractRow: Equatable, Sendable, Identifiable {
     public var delivered: Int
     public var saved: Double
     public var coverage: Double
+    public var noticeWeeksLeft: Int? = nil
 }
 
 public struct SupplierGoodRow: Equatable, Sendable, Identifiable {
@@ -113,10 +126,17 @@ public extension GameEngine {
         let external = state.supplierExternalOffers(good: good, buyer: co, data: data).map {
             state.supplierExternalOffer($0.seller, $0.offer, company: co, need: need, catalog: catalog)
         }
-        return (market + external).sorted {
-            ($0.sellerKind == .government ? 1 : 0, $0.sellerID == MarketFiller.owner.computerID ? 1 : 0, $0.listedPrice, $0.sellerID)
-                < ($1.sellerKind == .government ? 1 : 0, $1.sellerID == MarketFiller.owner.computerID ? 1 : 0, $1.listedPrice, $1.sellerID)
+        return (market + external).sorted { Self.listRank($0) < Self.listRank($1) }
+    }
+
+    internal static func listRank(_ o: SupplierOffer) -> (Int, Int, Double, String) {
+        let group: Int
+        switch o.source {
+        case .ownCompany: group = 0
+        case .otherPlayer: group = 1
+        case .government: group = 2
         }
+        return (group, o.sellerID == MarketFiller.owner.computerID ? 1 : 0, o.listedPrice, o.sellerID)
     }
 
     @discardableResult
@@ -142,8 +162,24 @@ public extension GameEngine {
                 price = listing.unitPrice
             }
             guard !offer.isFull else { result = .refused("\(offer.sellerName) is full and takes no more orders for this good."); return }
-            let order = min(offer.weeklyOrder, offer.freeCapacity)
+            let order = offer.source == .ownCompany ? offer.weeklyOrder : min(offer.weeklyOrder, offer.freeCapacity)
             if let row = Self.sign(&s, company: co, good: good, source: .seller(sellerID), sellerName: offer.sellerName, price: price, order: order, coverage: offer.coverage) { result = .signed(row) }
+        }
+        return result
+    }
+
+    @discardableResult
+    mutating func supplierCancel(companyID: Int, good: GoodID) -> SupplierResult {
+        var result = SupplierResult.refused("There is no supplier to cancel.")
+        update { s, _, _ in
+            guard let c = SupplierBook.contracts(s, companyID: companyID, good: good).first, let co = s.company(companyID) else { return }
+            guard !c.isOnNotice else { result = .refused("Notice has already been given."); return }
+            let end = s.week + SupplierRules.noticeWeeks
+            SupplierBook.update(&s, companyID: companyID, good: good, key: c.key) { $0.noticeEndWeek = end }
+            _ = s.addMessage(kind: "info", from: c.sellerName, title: "Notice given",
+                             body: "The supply from \(c.sellerName) to \(co.name) ends in \(SupplierRules.noticeWeeks) week\(SupplierRules.noticeWeeks == 1 ? "" : "s").",
+                             companyID: companyID, tone: "n")
+            result = .done
         }
         return result
     }
@@ -241,7 +277,8 @@ public extension GameEngine {
                 : state.supplierListing(sellerID: id, good: c.good, countryCode: co.countryCode, world: state.marketWorld)?.unitPrice } } ?? c.unitPrice
         return SupplierContractRow(id: c.id, good: c.good, sellerID: c.sellerID, sellerName: c.sellerName, isOwn: c.isOwn, unitPrice: live,
                                    priceAfterGroup: SupplierRules.cents(live * (1 - group)), groupRate: group, unitsPerWeek: c.unitsPerWeek,
-                                   weeksLeft: max(0, c.endWeek - state.week), delivered: c.delivered, saved: c.saved, coverage: min(1, Double(c.unitsPerWeek) / Double(max(1, wanted))))
+                                   weeksLeft: max(0, c.endWeek - state.week), delivered: c.delivered, saved: c.saved, coverage: min(1, Double(c.unitsPerWeek) / Double(max(1, wanted))),
+                                   noticeWeeksLeft: c.isOnNotice ? max(0, c.noticeEndWeek - state.week) : nil)
     }
 
     private static func sign(_ s: inout GameState, company co: Company, good: GoodID, source: SupplierContract.Source, sellerName: String,
@@ -271,7 +308,9 @@ extension GameState {
                              capacity: min(capacity, 1_000_000), promised: promised, freeCapacity: min(free, 1_000_000), weeklyOrder: order,
                              coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: DeliveryPlanner.domesticDays,
                              packUnits: catalog.production.good(good).map { SupplierPack.units($0.unit) } ?? 1,
-                             packName: catalog.production.good(good).map { SupplierPack.name($0.unit) } ?? "1")
+                             packName: catalog.production.good(good).map { SupplierPack.name($0.unit) } ?? "1",
+                             source: sellerKind(listing.seller) == .government ? .government : .otherPlayer, isService: catalog.production.good(good)?.kind == .service,
+                             clients: SupplierBook.customers(self, sellerID: id, good: good))
     }
 
     func supplierExternalOffer(_ seller: Company, _ offer: ExternalSupply.Offer, company co: Company, need: Double, catalog: MarketCatalog) -> SupplierOffer {
@@ -281,12 +320,19 @@ extension GameState {
         let free = max(0, capacity - promised)
         let order = SupplierRules.weeklyOrder(need: need)
         let group = SupplierBook.groupRate(self, companyID: co.id, good: offer.good)
+        let others = Set(SupplierBook.contracts(self).filter { $0.sellerID == id && $0.companyID != co.id }.map(\.companyID)).count
+        let limit = SupplierRules.clientLimit(capacity: capacity, order: order)
+        let share = SupplierRules.overbookedShare(limit: limit, clients: others + 1)
         return SupplierOffer(sellerID: id, sellerName: seller.name, sellerKind: .player, good: offer.good, listedPrice: offer.unitPrice,
                              priceAfterGroup: SupplierRules.cents(offer.unitPrice * (1 - group)), referencePrice: offer.unitPrice, capacity: capacity, promised: promised,
-                             freeCapacity: free, weeklyOrder: order, coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: 1,
+                             freeCapacity: free, weeklyOrder: order, coverage: min(1, Double(free) / Double(order)), isFull: false, deliveryDays: 1,
                              packUnits: catalog.production.good(offer.good).map { SupplierPack.units($0.unit) } ?? 1,
-                             packName: catalog.production.good(offer.good).map { SupplierPack.name($0.unit) } ?? "1")
+                             packName: catalog.production.good(offer.good).map { SupplierPack.name($0.unit) } ?? "1",
+                             source: .ownCompany, companyID: seller.id, isService: catalog.production.good(offer.good)?.kind == .service,
+                             quality: supplierBaseQuality(seller) * share, clients: others, clientLimit: limit)
     }
+
+    func supplierBaseQuality(_ seller: Company) -> Double { min(1, max(0, Reviews.rating(seller) / 5)) }
 
     mutating func notifyOwnProduction(good: GoodID, buyer: Company, order: Int, capacity: Int, catalog: MarketCatalog) {
         let name = catalog.production.good(good)?.name.lowercased() ?? good.rawValue

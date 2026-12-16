@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
 - Features with no files: 0.
-- Files read: app 659, engine 825, tours 77, migrations 132, server functions 11, SQL tests 63.
+- Files read: app 659, engine 826, tours 77, migrations 132, server functions 11, SQL tests 63.
 - Shared infrastructure files (design system, core, test kits; not a feature): 272.
 - Orphans (match no feature and no shared group): 26.
 
@@ -35,7 +35,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Admin | phone app | 15 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 14 | 253 | 7 | 7 |
 | Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 12 |
-| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 2 | 4 | 0 | 0 |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 2 | 5 | 0 | 0 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 18 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -254,7 +254,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Companies/`: CompanySuppliers, SupplierKit
 - Engine rules:
   - `E:Businesses/`: SupplierBook, SupplierRules
-  - `E:Simulation/`: SupplierActions, SupplierMarket
+  - `E:Simulation/`: SupplierActions, SupplierMarket, SupplierProfile
 - Server names in GAME_MAP found in no migration: none, yet
 
 ### Hiring, staff, wages (system)

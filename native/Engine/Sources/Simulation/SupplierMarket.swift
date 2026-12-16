@@ -140,7 +140,11 @@ extension GameState {
     }
 
     mutating func supplierExternalDeliver(seller: Company, offer: ExternalSupply.Offer, quantity: Int, companyID: Int, countryCode: String, catalog: MarketCatalog) -> SupplierDelivery? {
-        let units = min(quantity, Int(offer.unitsPerWeek))
+        let capacity = Int(offer.unitsPerWeek)
+        let order = max(1, SupplierBook.contracts(self, companyID: companyID, good: offer.good).first?.unitsPerWeek ?? quantity)
+        let clients = SupplierBook.clients(self, sellerID: Self.externalPrefix + String(seller.id))
+        let share = SupplierRules.overbookedShare(limit: SupplierRules.clientLimit(capacity: capacity, order: order), clients: clients)
+        let units = Int((Double(min(quantity, capacity)) * share).rounded(.down))
         guard units > 0 else { return nil }
         let price = supplierPrice(listed: offer.unitPrice, companyID: companyID, good: offer.good)
         let paid = CentRounding.cents(price * Double(units))
@@ -221,7 +225,7 @@ enum SupplierRestock {
                     }
                     if got == nil && blockedByBudget { markServed(&s, co.id, contract); continue }
                 }
-                guard let got else { fail(&s, co, contract); continue }
+                guard let got else { noteMiss(&s, contract); fail(&s, co, contract); continue }
                 s.companies[i].inventory += contract.isOwn ? got.unitPrice * Double(got.units) : got.paid
                 record(&s, co.id, contract, got)
                 missing -= got.units
@@ -252,7 +256,27 @@ enum SupplierRestock {
         SupplierBook.update(&s, companyID: companyID, good: c.good, key: c.key) { $0.lastDeliveryWeek = week }
     }
 
+    static func noteMiss(_ s: inout GameState, _ c: SupplierContract) {
+        guard let id = c.sellerID else { return }
+        let week = s.week
+        SupplierBook.updateStanding(&s, sellerID: id) { $0.weeksMissed += 1; $0.lastMissWeek = week }
+    }
+
+    static func noteDelivery(_ s: inout GameState, _ c: SupplierContract, units: Int) {
+        guard let id = c.sellerID else { return }
+        let week = s.week
+        let clients = SupplierBook.clients(s, sellerID: id)
+        SupplierBook.updateStanding(&s, sellerID: id) {
+            $0.weeksDelivered += 1
+            $0.unitsDelivered += units
+            if $0.firstClientWeek == 0 { $0.firstClientWeek = week }
+            if c.unitsPerWeek > $0.biggestOrder { $0.biggestOrder = c.unitsPerWeek; $0.biggestOrderWeek = week; $0.biggestOrderClientID = c.companyID }
+            if clients > $0.peakClients { $0.peakClients = clients; $0.peakClientsWeek = week }
+        }
+    }
+
     static func record(_ s: inout GameState, _ companyID: Int, _ c: SupplierContract, _ got: SupplierDelivery) {
+        noteDelivery(&s, c, units: got.units)
         let week = s.week
         SupplierBook.update(&s, companyID: companyID, good: c.good, key: c.key) {
             $0.lastDeliveryWeek = week
@@ -272,7 +296,12 @@ enum SupplierRestock {
     }
 
     static func endExpired(_ s: inout GameState, _ co: Company) {
-        for c in SupplierBook.contracts(s, companyID: co.id) where c.endWeek <= s.week {
+        for c in SupplierBook.contracts(s, companyID: co.id) where c.isOnNotice && c.noticeEndWeek <= s.week {
+            SupplierBook.remove(&s, companyID: co.id, good: c.good, key: c.key)
+            _ = s.addMessage(kind: "info", from: c.sellerName, title: "Supply ended",
+                             body: "The notice ran out, so \(c.sellerName) no longer supplies \(co.name).", companyID: co.id, tone: "n")
+        }
+        for c in SupplierBook.contracts(s, companyID: co.id) where !c.isOnNotice && c.endWeek <= s.week {
             let length = max(1, c.endWeek - c.startWeek)
             let week = s.week
             SupplierBook.update(&s, companyID: co.id, good: c.good, key: c.key) { $0.startWeek = week; $0.endWeek = week + length }

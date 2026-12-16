@@ -20,7 +20,9 @@ public struct SupplierContract: Equatable, Identifiable, Sendable {
     public var delivered: Int
     public var spent: Double
     public var saved: Double
+    public var noticeEndWeek: Int = 0
 
+    public var isOnNotice: Bool { noticeEndWeek > 0 }
     public var isOwn: Bool { source == .ownProduction }
     public var key: String { sellerID ?? "own" }
     public var sellerID: String? { if case .seller(let id) = source { return id } else { return nil } }
@@ -31,6 +33,7 @@ public struct SupplierContract: Equatable, Identifiable, Sendable {
         sellerName = j["o"].string.hasPrefix("cp-") && j["k"].string != "own" ? ComputerLandlords.governmentImportsName : j["nm"].string; unitPrice = j["p"].double; unitsPerWeek = j["u"].int
         startWeek = j["w0"].int; endWeek = j["w1"].int
         lastDeliveryWeek = j["lw"].int; delivered = j["dl"].int; spent = j["sp"].double; saved = j["sv"].double
+        noticeEndWeek = j["ne"].int
     }
 
     public init(id: Int, companyID: Int, good: GoodID, source: Source, sellerName: String, unitPrice: Double, unitsPerWeek: Int, startWeek: Int, endWeek: Int) {
@@ -43,7 +46,36 @@ public struct SupplierContract: Equatable, Identifiable, Sendable {
         .object(["id": .number(Double(id)), "b": .number(Double(companyID)), "g": .string(good.rawValue), "k": .string(isOwn ? "own" : "mkt"),
                  "o": .string(sellerID ?? ""), "nm": .string(sellerName), "p": .number(unitPrice), "u": .number(Double(unitsPerWeek)),
                  "w0": .number(Double(startWeek)), "w1": .number(Double(endWeek)), "lw": .number(Double(lastDeliveryWeek)),
-                 "dl": .number(Double(delivered)), "sp": .number(spent), "sv": .number(saved)])
+                 "dl": .number(Double(delivered)), "sp": .number(spent), "sv": .number(saved), "ne": .number(Double(noticeEndWeek))])
+    }
+}
+
+public struct SupplierStanding: Equatable, Sendable {
+    public var weeksDelivered = 0
+    public var weeksMissed = 0
+    public var lastMissWeek = 0
+    public var unitsDelivered = 0
+    public var firstClientWeek = 0
+    public var biggestOrder = 0
+    public var biggestOrderWeek = 0
+    public var biggestOrderClientID = 0
+    public var peakClients = 0
+    public var peakClientsWeek = 0
+    public var cheapestWeeks = 0
+
+    public init() {}
+
+    init(_ j: JSONValue) {
+        weeksDelivered = j["wd"].int; weeksMissed = j["wm"].int; lastMissWeek = j["lm"].int; unitsDelivered = j["ud"].int
+        firstClientWeek = j["fc"].int; biggestOrder = j["bo"].int; biggestOrderWeek = j["bw"].int; biggestOrderClientID = j["bi"].int
+        peakClients = j["pk"].int; peakClientsWeek = j["pw"].int; cheapestWeeks = j["ch"].int
+    }
+
+    var json: JSONValue {
+        .object(["wd": .number(Double(weeksDelivered)), "wm": .number(Double(weeksMissed)), "lm": .number(Double(lastMissWeek)), "ud": .number(Double(unitsDelivered)),
+                 "fc": .number(Double(firstClientWeek)), "bo": .number(Double(biggestOrder)), "bw": .number(Double(biggestOrderWeek)),
+                 "bi": .number(Double(biggestOrderClientID)), "pk": .number(Double(peakClients)), "pw": .number(Double(peakClientsWeek)),
+                 "ch": .number(Double(cheapestWeeks))])
     }
 }
 
@@ -66,6 +98,25 @@ public enum SupplierBook {
 
     public static func hasSupplier(_ s: GameState, companyID: Int, good: GoodID) -> Bool {
         contracts(s).contains { $0.companyID == companyID && $0.good == good }
+    }
+
+    public static func standing(_ s: GameState, sellerID: String) -> SupplierStanding {
+        let j = record(s)["h"][sellerID]
+        return j.isNull ? SupplierStanding() : SupplierStanding(j)
+    }
+
+    public static func updateStanding(_ s: inout GameState, sellerID: String, _ change: (inout SupplierStanding) -> Void) {
+        var rec = record(s)
+        var all = rec["h"].object
+        var standing = all[sellerID].map { $0.isNull ? SupplierStanding() : SupplierStanding($0) } ?? SupplierStanding()
+        change(&standing)
+        all[sellerID] = standing.json
+        rec["h"] = .object(all)
+        s.rest[StateKey.supplierBook] = rec
+    }
+
+    public static func clients(_ s: GameState, sellerID: String) -> Int {
+        Set(contracts(s).filter { $0.sellerID == sellerID }.map(\.companyID)).count
     }
 
     static func save(_ s: inout GameState, _ list: [SupplierContract]) {
