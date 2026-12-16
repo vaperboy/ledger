@@ -26,14 +26,6 @@ enum SupplierArt {
 }
 
 enum SupplierWords {
-    static func priceWord(price: Double, reference: Double) -> (text: String, state: MBStatusPill.State) {
-        guard reference > 0 else { return (text: "Seller's price", state: .closed) }
-        let ratio: Double = price / reference
-        if ratio < 0.9 { return (text: "Below market price", state: .ok) }
-        if ratio > 1.1 { return (text: "Above market price", state: .tight) }
-        return (text: "Fair price", state: .closed)
-    }
-
     static func perPack(_ unitPrice: Double, packUnits: Int, packName: String, _ cur: Currency) -> String {
         "\(MBMoneyFormat.price(unitPrice * Double(max(1, packUnits)), cur).text) per \(packName)"
     }

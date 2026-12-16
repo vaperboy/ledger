@@ -18,21 +18,26 @@ extension FeatureToursTests {
             guard has("empty-supply", wait: 3) || find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil else { return .fail("the Suppliers page did not open") }
             return health("suppliers page")
         }
-        step("suppliers: Choose supplier opens the list") {
+        step("suppliers: a need opens the full-screen supplier list") {
             guard opened else { return .skip("company not opened") }
-            guard let choose = find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) ?? scrollToFind({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) else { return .fail("no Choose supplier button on the Suppliers page") }
+            guard let choose = find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) ?? scrollToFind({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) else { return .fail("no need row on the Suppliers page") }
             _ = tapCenter(choose)
-            guard has("popup-card", wait: 4) else { return .fail("the supplier list did not open") }
+            guard has("suppliers-list", wait: 4) else { return .fail("the supplier list did not open") }
             return health("suppliers list")
         }
-        step("suppliers: choosing a seller makes it the supplier") {
+        step("suppliers: a row opens the profile") {
             guard opened else { return .skip("company not opened") }
-            guard has("popup-card", wait: 2), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("supplier-offer-") }) != nil else { return .fail("no supplier row in the list") }
-            guard tapPrefix("supplier-choose-", wait: 4) else { return .fail("no Choose button in the list") }
+            guard tapPrefix("supplier-row-", wait: 4) else { return .fail("no supplier row in the list") }
+            guard has("supplier-profile", wait: 4), has("supplier-sign", wait: 2) else { return .fail("the profile or its Sign contract button is missing") }
+            return health("supplier profile")
+        }
+        step("suppliers: signing makes it the supplier") {
+            guard opened else { return .skip("company not opened") }
+            guard tapID("supplier-sign", wait: 3) else { return .fail("no Sign contract button") }
             pause(1.5)
-            guard has("popup-card", wait: 1) == false else { return .fail("the list stayed open after Choose") }
-            guard find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-end-") }) != nil else { return .fail("no supplier line with End after Choose") }
-            return health("supplier chosen")
+            guard has("supplier-profile", wait: 1) == false else { return .fail("the profile stayed open after signing") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("supplier-cancel-") }) != nil else { return .fail("no Cancel contract on the signed supplier") }
+            return health("supplier signed")
         }
     }
 

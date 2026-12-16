@@ -1,0 +1,247 @@
+import SwiftUI
+import GameCore
+import Countries
+import Finance
+import Businesses
+import Simulation
+
+struct SupplierProfileRoute: Hashable, Identifiable {
+    var good: String
+    var sellerID: String
+    var id: String { good + "|" + sellerID }
+}
+
+struct SupplierProfileScreen: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var companyID: Int
+    var route: SupplierProfileRoute
+    @State private var refusal: String?
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        let good = GoodID(rawValue: route.good)
+        if let e = store.engine, let co = e.state.company(companyID), let profile = e.supplierProfile(sellerID: route.sellerID),
+           let offer = e.supplierOffers(companyID: companyID, good: good).first(where: { (o: SupplierOffer) -> Bool in o.sellerID == route.sellerID }) {
+            let cur: Currency = e.currency(for: co)
+            let current: SupplierContractRow? = e.supplierGoods(companyID: companyID).first { (r: SupplierGoodRow) -> Bool in r.good == good }?.contracts.first
+            let isCurrent: Bool = current?.sellerID == route.sellerID
+            MBScroll {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    SupplierHeaderBand(profile: profile, art: art(e, profile), mark: mark(e, profile), backdrop: LookKit.item(profile.backdropID))
+                        .mbStagger(0)
+                    storySection(profile, e).mbStagger(1)
+                    factsSection(profile).mbStagger(2)
+                    trackSection(profile, offer).mbStagger(3)
+                    termsSection(offer, cur).mbStagger(4)
+                }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.bottom, MB.Space.l)
+            }
+            .accessibilityIdentifier("supplier-profile")
+            .mbScreen(title: profile.name, subtitle: co.name)
+            .safeAreaInset(edge: .bottom, spacing: 0) { bar(offer, isCurrent: isCurrent, current: current, cur: cur) }
+            .mbConfirm($pending)
+        } else {
+            MBEmptyState(drawing: .emptySupply, title: "This supplier is not selling right now.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .accessibilityIdentifier("empty-supplier-profile")
+                .mbScreen(title: "Supplier")
+        }
+    }
+
+    private func art(_ e: GameEngine, _ p: SupplierProfile) -> MBArtKey? {
+        guard let id = p.companyID, let co = e.state.company(id) else { return nil }
+        return TradeArt.crest(logoID: p.logoID, tradeID: co.type)
+    }
+
+    private func mark(_ e: GameEngine, _ p: SupplierProfile) -> EmblemSpec? {
+        guard let id = p.companyID, let co = e.state.company(id) else { return nil }
+        return e.businessMark(co)
+    }
+
+    @ViewBuilder private func storySection(_ p: SupplierProfile, _ e: GameEngine) -> some View {
+        if p.source != .government {
+            MBCardSection("Company story") {
+                VStack(spacing: MB.Space.xs) {
+                    MBRow(title: "Owner") { Text(p.ownerName).mbText(.rowFigure) }
+                    MBRow(title: "Based in") { Text(p.cityName + ", " + p.countryName).mbText(.rowFigure) }
+                    MBRow(title: "Established", subtitle: SupplierListModel.ageText(establishedWeek: p.establishedWeek, week: e.state.week)) { Text(p.establishedDate).mbText(.rowFigure) }
+                    MBRow(title: "Staff") { Text("\(p.staffCount)").mbText(.rowFigure) }
+                    MBRow(title: "Locations") { Text("\(p.locationCount)").mbText(.rowFigure) }
+                }
+                if !p.milestones.isEmpty {
+                    Text("Timeline").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                    VStack(spacing: MB.Space.xs) {
+                        ForEach(Array(p.milestones.enumerated()), id: \.offset) { (_: Int, m: SupplierMilestone) in
+                            MBRow(title: m.title) { Text(m.dateText).mbText(.caption, color: MB.inkSoft) }
+                        }
+                    }
+                    .accessibilityIdentifier("supplier-milestones")
+                }
+            }
+            .accessibilityIdentifier("supplier-story")
+        } else {
+            MBCardSection("Company story") {
+                Text("Government imports fill the gap when no company can supply this. Always available, at the import price.")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("supplier-story")
+        }
+    }
+
+    @ViewBuilder private func factsSection(_ p: SupplierProfile) -> some View {
+        if !p.funFacts.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Worth knowing").mbText(.overline, color: MB.inkFaint)
+                ForEach(Array(p.funFacts.enumerated()), id: \.offset) { (_: Int, fact: String) in
+                    HStack(spacing: MB.Space.m) {
+                        MBIconView(.star, size: 16, color: MB.brass)
+                        Text(fact).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(MB.Space.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .mbCard()
+                }
+            }
+            .accessibilityIdentifier("supplier-facts")
+        }
+    }
+
+    private func trackSection(_ p: SupplierProfile, _ o: SupplierOffer) -> some View {
+        MBCardSection("Track record") {
+            VStack(spacing: MB.Space.xs) {
+                MBRow(title: "Reliability") { Text(SupplierListModel.reliabilityText(p.track.deliveryReliability)).mbText(.rowFigure) }
+                MBRow(title: "Quality") { MBStarRow(rating: SupplierListModel.stars(quality: o.quality), size: 14, animated: false) }
+                MBRow(title: "Clients") { Text(SupplierListModel.clientsText(count: o.clients, limit: o.clientLimit)).mbText(.rowFigure) }
+                if let rating = p.track.rating, p.track.reviewCount > 0 {
+                    MBRow(title: "Rating", subtitle: p.track.reviewCount == 1 ? "1 review" : "\(p.track.reviewCount) reviews") {
+                        MBStarRow(rating: rating, size: 14, animated: false)
+                    }
+                }
+                MBRow(title: "Weeks without a miss") { Text(SupplierListModel.missFreeText(p.track.missFreeWeeks)).mbText(.rowFigure) }
+            }
+        }
+        .accessibilityIdentifier("supplier-track")
+    }
+
+    private func termsSection(_ o: SupplierOffer, _ cur: Currency) -> some View {
+        MBCardSection("Price and terms") {
+            VStack(spacing: MB.Space.xs) {
+                MBRow(title: "Price") { Text(SupplierListModel.priceText(o, cur)).mbText(.rowFigure, color: MB.inkBright) }
+                MBRow(title: "Contract") { Text("Rolling").mbText(.rowFigure) }
+                MBRow(title: "Notice") { Text("One week").mbText(.rowFigure) }
+                MBRow(title: "Included", subtitle: SupplierWords.coverage(o)) { EmptyView() }
+                if !o.isService {
+                    MBRow(title: "Delivery") { Text(o.deliveryDays == 1 ? "1 day" : "\(o.deliveryDays) days").mbText(.rowFigure) }
+                }
+            }
+        }
+        .accessibilityIdentifier("supplier-terms")
+    }
+
+    private func bar(_ o: SupplierOffer, isCurrent: Bool, current: SupplierContractRow?, cur: Currency) -> some View {
+        VStack(spacing: MB.Space.s) {
+            if let refusal {
+                Text(refusal).mbText(.caption, color: MB.caution).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("supplier-refusal")
+            }
+            if isCurrent, let current {
+                if let weeks = current.noticeWeeksLeft {
+                    Text(SupplierListModel.noticeLine(weeks: weeks)).mbText(.caption, color: MB.inkSoft).accessibilityIdentifier("supplier-notice")
+                } else {
+                    Text(SupplierListModel.currentLabel(onNotice: false)).mbText(.cardTitle, color: MB.ink).accessibilityIdentifier("supplier-current")
+                    Button("Cancel contract") { confirmCancel(current) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("supplier-cancel")
+                }
+            } else {
+                MBConfirmButton(title: SupplierListModel.signLabel(isCurrent: false, isFull: o.isFull), doneTitle: "Signed", identifier: "supplier-sign") { sign(o) }
+                    .direct()
+                    .disabled(o.isFull)
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.m)
+        .background(MB.ground)
+    }
+
+    private func sign(_ o: SupplierOffer) {
+        refusal = nil
+        let id: Int = companyID
+        let good = GoodID(rawValue: route.good)
+        let seller: String = o.sellerID
+        let result: SupplierChoice? = store.act { (e: inout GameEngine) -> SupplierChoice in e.supplierChoose(companyID: id, good: good, sellerID: seller) }
+        if case .refused(let why)? = result {
+            MBHaptics.play(.refuse)
+            refusal = why
+        } else {
+            store.show("\(o.sellerName) is now your supplier.", tone: "good")
+            dismiss()
+        }
+    }
+
+    private func confirmCancel(_ c: SupplierContractRow) {
+        let id: Int = companyID
+        let good = GoodID(rawValue: route.good)
+        pending = PendingAction(title: "Cancel this contract?", message: "\(c.sellerName) keeps supplying for one more week. Nothing else is charged.", button: "Cancel contract", destructive: true) {
+            let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierCancel(companyID: id, good: good) }
+            if case .refused(let why)? = result { store.show(why, tone: "warn") }
+        }
+    }
+}
+
+struct SupplierHeaderBand: View {
+    var profile: SupplierProfile
+    var art: MBArtKey?
+    var mark: EmblemSpec?
+    var backdrop: SeasonReward?
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        HStack(alignment: .center, spacing: MB.Space.m) {
+            logo
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(profile.name).mbText(.screenTitle, color: MB.inkBright).lineLimit(2).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
+                if let tag = SupplierListModel.tag(profile.source) {
+                    Text(tag).mbText(.caption, color: MB.ink)
+                } else if !profile.tradeName.isEmpty {
+                    Text(profile.tradeName + " \u{00B7} " + profile.cityName).mbText(.caption, color: MB.ink).lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.l)
+        .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+        .background { Color.clear.overlay { picture }.allowsHitTesting(false) }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("supplier-header")
+    }
+
+    @ViewBuilder private var logo: some View {
+        if profile.source == .government {
+            MBIconView(.building, size: 28, color: MB.brass).frame(width: 48, height: 48)
+        } else {
+            MBBusinessCrest(art: art, mark: mark, size: .s78, label: profile.name)
+        }
+    }
+
+    private var picture: some View {
+        ZStack {
+            MB.ground
+            if let backdrop {
+                BackdropStill(reward: backdrop, scrim: 0)
+                    .saturation(0.9)
+                    .brightness(-0.3)
+                    .accessibilityHidden(true)
+            }
+            LinearGradient(stops: [.init(color: MB.pictureShade, location: 0), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
+                .accessibilityHidden(true)
+        }
+    }
+}
