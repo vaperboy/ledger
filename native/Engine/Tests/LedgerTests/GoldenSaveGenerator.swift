@@ -8,6 +8,7 @@ enum GoldenSaveGenerator {
     static let outputDirectoryVariable = "LEDGER_GOLDEN_OUT"
     static let fileName = "save_native_v17_cafe.ledgersave"
     static let weeksPlayed = 12
+    static let pinnedServerTime: Double = 1_766_232_000
     static let savedAt = Date(timeIntervalSinceReferenceDate: 811_692_800)
 
     static func play() throws -> GameEngine {
@@ -18,6 +19,8 @@ enum GoldenSaveGenerator {
     }
 
     static func write(to directory: URL) throws -> URL {
+        TrustedClock.sync(serverTime: pinnedServerTime)
+        defer { TrustedClock.reset() }
         let e = try play()
         let store = try SaveStore(directory: directory)
         try store.save(e.state, summary: store.summary(of: e.state, trades: try TradeCatalog.bundled(), now: savedAt))
