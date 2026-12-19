@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 19 Dec 2026, pop-ups (owner, stage 2):
+  - Events and decisions use the decision card. Only serious ones take the full screen.
+  - Old events still using the old pop-up style move onto this system, and the old style is removed.
+  - Every event goes through one event system, with no one-off pop-ups.
+  - After choosing an option nothing extra appears: no banner and no result card. The result goes to Inbox and the day report.
 - 19 Dec 2026, managers (owner, stage 1):
   - A manager hires missing staff and buys needed equipment on its own, as far as its authority allows.
   - The setting today called budget style (Tight, Normal, Free) is renamed Authority.
