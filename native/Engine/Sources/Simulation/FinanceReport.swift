@@ -93,7 +93,7 @@ public extension GameEngine {
         (o.costsThisYear, o.costTotalThisYear) = breakdown(cos.map { $0.activity.year })
 
         if companyID == nil {
-            let est = PersonalFinance.storedEstimate(s)?.total ?? PersonalFinance.taxEstimate(s, context: context)
+            let est = taxEstimate().total
             if est > 0 || s.tax.pending > 0 {
                 o.taxes.append(FinanceLine(id: "personal", label: "Your tax", amount: max(est, s.tax.pending),
                                            detail: "Year to date after what was already paid as it arose (income tax on your profit, dividends, gains, interest, wealth); only the difference is settled at year end"))

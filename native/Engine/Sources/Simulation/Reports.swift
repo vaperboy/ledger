@@ -312,7 +312,7 @@ public extension GameEngine {
         let s = state
         let start = (0...53).first { GameCalendar.year(week: s.week - $0 - 1) != GameCalendar.year(week: s.week) } ?? 0
         return YearInProgress(year: GameCalendar.year(week: s.week), weeksIn: start + 1,
-                              personalTaxEstimate: PersonalFinance.taxEstimate(s, context: context), taxWithheld: s.tax.withheld)
+                              personalTaxEstimate: taxEstimate().total, taxWithheld: s.tax.withheld)
     }
 
     mutating func openReportBaselines() {

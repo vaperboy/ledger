@@ -3,15 +3,6 @@ import GameCore
 import Countries
 
 public enum PersonalFinance {
-    public static func taxEstimate(_ s: GameState, context: FinanceContext) -> Double {
-        let c = context.homeCountry(s)
-        let wage = s.tax.salary
-        let tax1 = Taxes.personalIncomeTax(wage, in: c) + ProfitTax.assess(s, context: context).tax
-        let t = s.tax
-        return max(0, max(0, tax1 - t.withheld) + (Taxes.capitalGainsTax(t.gains, in: c) - t.paidGains)
-            + (Taxes.dividendTax(t.dividends, shield: t.dividendShield, in: c) - t.paidDividend) + (Taxes.savingsInterestTax(t.interest, in: c) - t.paidInterest))
-    }
-
     public static func monthly(_ s: inout GameState, context: FinanceContext) {
         if s.cash < 0 {
             let home = context.homeCountry(s)

@@ -49,7 +49,7 @@ public extension GameEngine {
                                       detail: "It cannot trade until documents, premises and equipment are in place.", tone: .warn, action: .openCompany(co.id, section: "setup"), actionLabel: "Continue"))
             }
         }
-        let est = PersonalFinance.storedEstimate(s)?.total ?? PersonalFinance.taxEstimate(s, context: context)
+        let est = taxEstimate().total
         let liquid = max(0, s.cash)
         if s.tax.pending > 0 {
             out.append(Suggestion(id: "tax", symbol: "doc.text", title: "Tax to pay", detail: "\(cur.display(s.tax.pending)) is still owed. Keep cash for it.", tone: .warn, action: .openTax, actionLabel: "See tax"))

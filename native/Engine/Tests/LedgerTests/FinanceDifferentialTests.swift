@@ -62,7 +62,7 @@ final class FinanceDifferentialTests: XCTestCase {
             XCTAssertEqual(o.creditBand, e["band"].string)
             XCTAssertEqual(Banking.offer(kind: "mort", amount: 10000, state: s, netWorth: nw, context: ctx).maximum, 0, "the old mortgage kind is gone")
             assertClose(Banking.rate(of: s.loans[0], state: s), g["rate"].double, tol: 1e-12, "loan rate")
-            assertClose(PersonalFinance.taxEstimate(s, context: ctx), g["tax"].double, tol: 1e-9, "tax estimate")
+            assertClose(PersonalFinance.breakdown(s, context: ctx, netWorth: 0, ownedCompanyValue: 0).total, g["tax"].double, tol: 1e-9, "tax estimate")
         }
     }
 }
