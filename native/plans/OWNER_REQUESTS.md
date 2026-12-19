@@ -388,4 +388,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Owner: ask in stages before changing anything. No UI change yet.
 - DECIDED 19 Dec (stage 1, managers): act on staff and equipment within their authority; "Tight/Normal/Free" renamed Authority (not budget); weekly budget per business as the spending cap; no forecasts from managers; manager settings section to be reworked (clean, modern, expectations vs delivery), look chosen from drawn options first.
 - DECIDED 19 Dec (stage 2, pop-ups): cards for events and decisions, full screen only when serious; old-style event pop-ups removed and moved onto the one event system; after choosing an option nothing appears (no banner, no result card), the result is in Inbox and the day report. The banner bug gets a failing test first.
+- DECIDED 19 Dec (stage 3, daily report): by money line, rows expand into business then product or person, numbers plus the reason, shown after every day in place of the current day report, rows start closed.
 
