@@ -14,7 +14,7 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Tax estimate: one estimate that always includes wealth tax.
   - Loans: every loan uses the bank's rate rule, so the contact discount and the minimum rate apply everywhere.
   - Selling a business: Marketplace only (players and computer buyers bid there); the old sale screen and its offers go.
-  - Renting out places: AirStay only; leases leave Marketplace.
+  - Renting out places: AirStay only, for every kind of letting and for both computer guests and real players (players rent from each other in AirStay); leases leave Marketplace.
   - Rivals: rivals are other human players and computer players that appear as players; the old rival list goes.
   - Starting a company: one full flow everywhere, also at first run, guided by the tutorial.
   - Messages: one system with two lists, Inbox (to act on) and News (everything else); each event appears once and reports read from it.
