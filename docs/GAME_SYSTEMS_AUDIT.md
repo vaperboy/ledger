@@ -107,3 +107,86 @@ Not a duplicate after checking: `PlayerGameOver.check` and `CreditorPressure.wee
 4. Small: debt notice drawn twice (`HomeDebtCard`, `BankDebtNotice`); `MBTicker` used only by the gallery while the market draws its own; `AppleStartGate` builds its own full-screen notice; feedback form built in two places; project profit computed in two views.
 5. Drawn parts (banners, rows, avatars, pop-ups, talk hosts, cards, statement lines): see the systems plan in IMPROVEMENT_ROADMAP.
 Not a duplicate after checking: the feedback and friend-play files are reached through service protocols; welcome-back (one view, one host); settings screens cover different scopes.
+
+## Supplier needs per trade (19 Dec)
+Each trade signs suppliers for the goods in its own `goods_use.json` entry (weights) and the service lines in `overhead_shape.json`; nothing is decided in code. The same list drives the opening stock and the weekly restock. Dealers have no goods entry: their cars and vans are vehicle stock, not supplier goods, so they sign only service lines. Changed: cardealer (cars and vans removed), gym, pets, pcbang, photo, kiosk (cafe kitchen goods replaced by what that trade uses). `power` is bought only where the trade has an electricity share and the player does not run a power company.
+
+Overhead services (legal, accounting, marketing, guards, temp staff) are hours, not things you can store, so they are better paid as used than held as stock. The one system stays: they are supplier contracts like goods, but the weekly restock only covers 1.15 to 1.8 weeks of hours (`GoodsFlow.coverWeeks`) and `OverheadShape.settle` takes used hours off stock, so little piles up.
+
+Low cash: restock and opening stock are capped to cash left after owed bills, a week of wages and rent, and loan payments (`GoodsFlow.committedCash`, `restockBudget`, `openingBudget`). Opening keeps a floor of one quarter of what cash can cover so a shop can open; weekly restock has no floor and the missing goods are bought on the open market at the markup when sold.
+
+| Trade | Goods (goods_use.json) | Service lines (overhead_shape.json) |
+|---|---|---|
+| acctfirm | none | legal, marketing, power |
+| airline | fuel | legal, accounting, marketing, power |
+| bakery | chocolate, flour, grain, milk | legal, accounting, marketing, power |
+| bank | none | legal, accounting, marketing, guards, power |
+| barber | fabric, soap | legal, accounting, marketing, power |
+| boutique | clothes, fabric, furniture | legal, accounting, marketing, guards, power |
+| brewery | grain, malt | legal, accounting, marketing, power |
+| cafe | bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon | legal, accounting, marketing, tempstaff, power |
+| carclean | fabric, soap | legal, accounting, marketing, power |
+| cardealer | none | legal, accounting, marketing, guards, power |
+| carrental | none | legal, accounting, marketing, power |
+| carrepair | glass, pipes, steel, timber, wiring | legal, accounting, marketing, power |
+| casino | bread, cheese, chocolate, flour, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, guards, power |
+| cleaning | fabric, soap | legal, accounting, marketing, tempstaff, power |
+| club | none | legal, accounting, marketing, power |
+| comrent | none | legal, accounting, marketing, guards, power |
+| cons | none | legal, accounting, marketing, power |
+| construction | bricks, cement, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, tempstaff, power |
+| courier | fuel | legal, accounting, marketing |
+| dental | fabric, medsupplies, soap | legal, accounting, marketing, power |
+| drivsk | fuel | legal, accounting, marketing, power |
+| electrician | pipes, steel, wiring | legal, accounting, marketing, power |
+| engcons | none | legal, accounting, marketing, power |
+| estate | none | legal, accounting, marketing, power |
+| event | furniture, glass, paper, timber, wiring | legal, accounting, marketing, guards, tempstaff, power |
+| factory | glass, pipes, steel, timber, wiring | legal, accounting, marketing, power |
+| farm | grain, milk | legal, accounting, marketing, power |
+| finbroker | none | legal, accounting, marketing, power |
+| foodtruck | bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon | legal, accounting, marketing, tempstaff, power |
+| fuelstation | bread, cheese, chocolate, flour, fuel, milk, oliveOil | legal, accounting, marketing, guards, power |
+| fun | beer, bread, cheese, chocolate, flour, meat, milk, oliveOil, salmon | legal, accounting, marketing, tempstaff, power |
+| fund | none | legal, accounting, marketing |
+| furniture | fabric, steel, timber | legal, accounting, marketing, power |
+| gamestudio | none | legal, accounting, marketing, power |
+| grocery | beer, bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, guards, power |
+| gym | chocolate, fabric, milk, paper, soap | legal, accounting, marketing, tempstaff, power |
+| handy | bricks, cement, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, power |
+| hardware | bricks, cement, furniture, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, guards, power |
+| hotel | beer, bread, cheese, chocolate, fabric, flour, grain, meat, milk, oliveOil, salmon, soap, wine | legal, accounting, marketing, guards, tempstaff, power |
+| indoorski | bread, cheese, chocolate, flour, milk, oliveOil | legal, accounting, marketing, power |
+| insbroker | none | legal, accounting, marketing, power |
+| insco | none | legal, accounting, marketing, power |
+| kiosk | beer, bread, cheese, chocolate, milk, paper, wine | legal, accounting, marketing, guards, power |
+| laundry | fabric, soap | legal, accounting, marketing, power |
+| law | none | accounting, marketing, power |
+| mktg | none | legal, accounting, power |
+| nightclub | beer, bread, cheese, chocolate, flour, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, guards, power |
+| oilgas | none | legal, accounting, marketing |
+| parking | none | legal, accounting, marketing, power |
+| pcbang | beer, bread, chocolate, milk, paper | legal, accounting, marketing, power |
+| pets | fabric, grain, meat, milk, soap | legal, accounting, marketing, power |
+| photo | furniture, glass, paper | legal, accounting, marketing, power |
+| physio | fabric, medsupplies, soap | legal, accounting, marketing, power |
+| plumber | cement, pipes, steel, wiring | legal, accounting, marketing, power |
+| power | none | legal, accounting, marketing |
+| realdev | bricks, cement, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, power |
+| resrent | none | legal, accounting, marketing, guards, power |
+| restaurant | beer, bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, tempstaff, power |
+| salmon | none | legal, accounting, marketing, power |
+| security | none | legal, accounting, marketing, power |
+| shipping | fuel | legal, accounting, marketing, power |
+| skires | bread, cheese, chocolate, flour, milk, oliveOil | legal, accounting, marketing, tempstaff, power |
+| staffing | none | legal, accounting, marketing, power |
+| taxi | fuel | legal, accounting, marketing |
+| travel | none | legal, accounting, marketing, power |
+| trucking | fuel | legal, accounting, marketing |
+| tutor | furniture, paper | legal, accounting, marketing, power |
+| usedcar | none | legal, accounting, marketing, power |
+| vineyard | glass, timber | legal, accounting, marketing, power |
+| webdev | none | legal, accounting, marketing, power |
+| webshop | clothes, furniture, paper | legal, accounting, marketing, power |
+| wh3pl | paper, timber | legal, accounting, marketing, guards, power |
+| wholesale | bread, bricks, cement, clothes, flour, furniture, milk, steel | legal, accounting, marketing, guards, power |

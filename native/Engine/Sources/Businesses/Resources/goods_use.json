@@ -1,5 +1,5 @@
 {
- "about": "Per trade: share of the cost of sales that is goods bought on the market, and the weights of the goods used. Weights add up to 1. Goods can also be bought by project, transport and energy trades. Weights add up to 1.",
+ "about": "Per trade: share of the cost of sales that is goods bought on the market, and the weights of the goods used. Weights add up to 1. Goods can also be bought by project, transport and energy trades. Cars and vans of dealers are vehicle stock, not supplier goods, so dealers have no entry here. Overhead services come from overhead_shape.json.",
  "trades": {
   "airline": {
    "goods": {
@@ -58,13 +58,6 @@
     "soap": 0.8
    },
    "share": 1
-  },
-  "cardealer": {
-   "goods": {
-    "car": 0.85,
-    "van": 0.15
-   },
-   "share": 0.02
   },
   "carrepair": {
    "goods": {
@@ -231,14 +224,11 @@
   },
   "gym": {
    "goods": {
-    "bread": 0.2125,
-    "cheese": 0.1275,
-    "chocolate": 0.085,
-    "flour": 0.1275,
-    "milk": 0.2125,
-    "oliveOil": 0.085,
-    "paper": 0.05,
-    "soap": 0.1
+    "chocolate": 0.1,
+    "fabric": 0.25,
+    "milk": 0.2,
+    "paper": 0.1,
+    "soap": 0.35
    },
    "share": 1
   },
@@ -300,16 +290,13 @@
   },
   "kiosk": {
    "goods": {
-    "beer": 0.0115,
-    "bread": 0.234,
-    "cheese": 0.1198,
-    "chocolate": 0.0798,
-    "flour": 0.1198,
-    "meat": 0.1,
-    "milk": 0.1996,
-    "oliveOil": 0.0798,
-    "salmon": 0.05,
-    "wine": 0.0058
+    "beer": 0.1,
+    "bread": 0.25,
+    "cheese": 0.1,
+    "chocolate": 0.2,
+    "milk": 0.2,
+    "paper": 0.12,
+    "wine": 0.03
    },
    "share": 1
   },
@@ -337,32 +324,29 @@
   },
   "pcbang": {
    "goods": {
-    "bread": 0.25,
-    "cheese": 0.15,
-    "chocolate": 0.1,
-    "flour": 0.15,
-    "milk": 0.25,
-    "oliveOil": 0.1
+    "beer": 0.2,
+    "bread": 0.2,
+    "chocolate": 0.3,
+    "milk": 0.2,
+    "paper": 0.1
    },
    "share": 1
   },
   "pets": {
    "goods": {
-    "bread": 0.225,
-    "cheese": 0.135,
-    "chocolate": 0.09,
-    "flour": 0.135,
-    "milk": 0.225,
-    "oliveOil": 0.09,
-    "soap": 0.1
+    "fabric": 0.1,
+    "grain": 0.25,
+    "meat": 0.4,
+    "milk": 0.1,
+    "soap": 0.15
    },
    "share": 0.95
   },
   "photo": {
    "goods": {
-    "clothes": 0.2,
-    "furniture": 0.2,
-    "paper": 0.6
+    "furniture": 0.1,
+    "glass": 0.2,
+    "paper": 0.7
    },
    "share": 1
   },
