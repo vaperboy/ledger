@@ -205,11 +205,11 @@ final class PlaytestToursTests: XCTestCase {
         tour = "PricingItemsMarketing"
         var (e, id) = try fixture()
         weeks(&e, 8)
-        let p0 = e.state.company(id)!.priceLevel
-        let r = e.setPriceLevel(companyID: id, level: p0 + 0.1)
-        ex(r == .applied || r.isRefused, "setPriceLevel answers applied/refused (got \(r))")
-        if r == .applied { ex(e.state.company(id)!.priceLevel != p0, "price level actually changed") }
-        ex(e.setPriceLevel(companyID: id, level: e.state.company(id)!.priceLevel) == .unchanged, "same price again is 'unchanged'")
+        let p0 = e.priceTotal(id)
+        let r = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: 0.1))
+        ex(r == .applied || r.isRefused, "setAllPrices answers applied/refused (got \(r))")
+        if r == .applied { ex(e.priceTotal(id) != p0, "prices actually changed") }
+        ex(e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: 0.1)) == .unchanged, "same price again is 'unchanged'")
         let items = e.salesItems(companyID: id)
         ex(!items.isEmpty, "a cafe has sales items", sev: 1)
         if let it = items.first {

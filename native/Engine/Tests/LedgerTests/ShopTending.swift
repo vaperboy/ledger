@@ -49,10 +49,11 @@ struct ShopTending {
     }
 
     static func contribution(_ e: GameEngine, _ co: Company, _ bd: Trade, level: Double) -> Double {
-        var c = co
-        c.priceLevel = level
-        let w = World(state: e.state, data: e.data)
-        let rate = CompanyWeek.costRate(c, bd, w, state: e.state)
+        var st = e.state
+        SalesItems.setAllPrices(&st, companyID: co.id, multiplier: e.data.balance.priceMultiplier(level: level), data: e.data)
+        var c = st.company(co.id)!
+        let w = World(state: st, data: e.data)
+        let rate = CompanyWeek.costRate(c, bd, w, state: st)
         func sold(_ c: Company) -> Double { min(DemandModel.compute(c, bd, w).customers, CapacityModel.compute(c, bd, w).capacity) }
         let first = sold(c)
         c.set(CompanyKey.referencePrice, .number(e.data.balance.priceMultiplier(level: level)))
@@ -61,14 +62,14 @@ struct ShopTending {
     }
 
     static func price(_ e: inout GameEngine, _ co: Company, _ bd: Trade) {
-        let now = contribution(e, co, bd, level: co.priceLevel)
-        let options = [co.priceLevel - priceStep, co.priceLevel + priceStep].filter { priceRoom.contains($0) }
+        let now = contribution(e, co, bd, level: e.effectivePriceLevel(co))
+        let options = [e.effectivePriceLevel(co) - priceStep, e.effectivePriceLevel(co) + priceStep].filter { priceRoom.contains($0) }
         guard let best = options.max(by: { contribution(e, co, bd, level: $0) < contribution(e, co, bd, level: $1) }),
               contribution(e, co, bd, level: best) > now * 1.02 else {
-            _ = e.setPriceLevel(companyID: co.id, level: co.priceLevel)
+            _ = e.setAllPrices(companyID: co.id, multiplier: e.data.balance.priceMultiplier(level: e.effectivePriceLevel(co)))
             return
         }
-        _ = e.setPriceLevel(companyID: co.id, level: best)
+        _ = e.setAllPrices(companyID: co.id, multiplier: e.data.balance.priceMultiplier(level: best))
     }
 
     static func stock(_ e: inout GameEngine, _ co: Company, _ bd: Trade) {

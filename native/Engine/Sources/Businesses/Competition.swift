@@ -24,7 +24,7 @@ public enum Competition {
         let dis = m["dis"]
         if dis.isNull { return 1 }
         let pl = w.country(co).priceLevel
-        let expo = clamp(0.45 + 0.6 * ((pl == 0 ? 1 : pl) - 0.5) + (co.priceLevel > 0 ? 0.08 * co.priceLevel : 0), 0.35, 1.3)
+        let expo = clamp(0.45 + 0.6 * ((pl == 0 ? 1 : pl) - 0.5) + max(0, 0.08 * w.balance.priceLevel(multiplier: Pricing.companyPriceMultiplier(co, w.balance))), 0.35, 1.3)
         let shield = clamp((co.quality - 60) / 120, 0, 0.3) + clamp((co.reputation - 60) / 200, 0, 0.12)
         return 1 - clamp(dis["depth"].double * expo * (1 - shield), 0, 0.45)
     }

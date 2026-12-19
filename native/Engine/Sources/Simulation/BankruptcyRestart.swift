@@ -36,7 +36,7 @@ public enum BankruptcyRestart {
             let weeklyWages = s.staff(of: co).reduce(0) { $0 + $1.monthlyWage } * 12 / 52
             let revenue = max(1, co.lastWeekRevenue)
             wageShare = max(wageShare, weeklyWages / revenue)
-            priceFar = max(priceFar, co.priceLevel)
+            priceFar = max(priceFar, co.priceLevel + SalesItems.priceLevelEquivalent(co))
             let last = co.value("dlast")
             let sold = last["u"].double, lost = last["lost"].double
             if sold + lost > 0 { lostShare = max(lostShare, lost / (sold + lost)) }

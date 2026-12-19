@@ -231,16 +231,16 @@ final class JointVentureTests: XCTestCase {
         XCTAssertFalse(m.closed, "under half of all shares: the vote is open")
         XCTAssertEqual(try XCTUnwrap(m.closesAt), t0.timeIntervalSince1970 + 24 * 3600, accuracy: 0.001, "the others have 24 hours")
         XCTAssertEqual(m.items[0].votes[JointVenture.Member.me], .yes, "the caller is counted for their own proposal")
-        let level = e.state.company(id)!.priceLevel
+        let before = e.priceTotal(id)
         e.jvSettle(now: hours(2))
         XCTAssertFalse(try meeting(e, id, mid).closed)
-        XCTAssertEqual(e.state.company(id)!.priceLevel, level, "nothing changes while the vote is open")
+        XCTAssertEqual(e.priceTotal(id), before, "nothing changes while the vote is open")
         XCTAssertTrue(e.jvVote(companyID: id, meetingID: mid, itemID: item.id, member: member(friendA), choice: .yes, now: hours(3)))
         m = try meeting(e, id, mid)
         XCTAssertTrue(m.closed, "over half of all shares said yes")
         XCTAssertEqual(m.items[0].outcome, .passed)
         XCTAssertTrue(m.items[0].applied)
-        XCTAssertEqual(e.state.company(id)!.priceLevel, level - 1)
+        XCTAssertLessThan(e.priceTotal(id), before)
         XCTAssertFalse(e.jvVote(companyID: id, meetingID: mid, itemID: item.id, member: member(friendB), choice: .no, now: hours(4)), "a closed meeting takes no votes")
     }
 
@@ -248,7 +248,7 @@ final class JointVentureTests: XCTestCase {
         var (e, id) = try threeOwners(seed: 75)
         let item = try XCTUnwrap(e.jvMakeItem(companyID: id, kind: .price, steps: 1).item)
         guard case .called(let mid) = e.jvCallUrgent(companyID: id, reason: "Raise prices", items: [item], now: t0) else { return XCTFail("not called") }
-        let level = e.state.company(id)!.priceLevel
+        let before = e.priceTotal(id)
         XCTAssertTrue(e.jvVote(companyID: id, meetingID: mid, itemID: item.id, member: member(friendB), choice: .no, now: hours(1)))
         e.jvSettle(now: hours(23.9))
         XCTAssertFalse(try meeting(e, id, mid).closed, "open for the full 24 hours")
@@ -258,7 +258,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertTrue(m.closed)
         XCTAssertEqual(m.items[0].outcome, .failed, "a silent owner abstains, so it never had half of all shares")
         XCTAssertFalse(m.items[0].applied)
-        XCTAssertEqual(e.state.company(id)!.priceLevel, level)
+        XCTAssertEqual(e.priceTotal(id), before)
         XCTAssertTrue(try XCTUnwrap(e.jointVenture(companyID: id)).notes.contains { $0.title.contains("meeting result") })
     }
 

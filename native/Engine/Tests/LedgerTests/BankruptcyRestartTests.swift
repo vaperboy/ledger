@@ -34,7 +34,7 @@ final class BankruptcyRestartTests: XCTestCase {
 
     func testPricesFarAboveTheMarketAreNamed() throws {
         var e = try start()
-        goBankrupt(&e) { e, id in _ = e.setPriceLevel(companyID: id, level: 3) }
+        goBankrupt(&e) { e, id in _ = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: 3)) }
         XCTAssertTrue(e.state.isGameOver)
         let causes = BankruptcyRestart.causes(e.state)
         XCTAssertTrue(causes.contains { $0.id == "price" }, "\(causes.map(\.id))")

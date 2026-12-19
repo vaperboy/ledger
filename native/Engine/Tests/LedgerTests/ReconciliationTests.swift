@@ -122,9 +122,6 @@ final class ReconciliationTests: XCTestCase {
         let c = try XCTUnwrap(e.state.company(id))
         XCTAssertTrue(e.state.staff(of: c).isEmpty, "no staff are hired for you at the start")
         XCTAssertNotEqual(c.status, .open)
-        for _ in 0..<10 { _ = e.changePrice(companyID: id, byShare: 0.3) }
-        let range = try XCTUnwrap(e.data.balance.priceRangeByTrade["grocery"])
-        XCTAssertLessThanOrEqual(e.data.balance.priceMultiplier(level: try XCTUnwrap(e.state.company(id)).priceLevel), range[1] + 1e-6)
         balanced(e, "new company")
     }
 

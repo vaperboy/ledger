@@ -126,7 +126,7 @@ public enum Satisfaction {
         let ratio = history.reduce(0, +) / 26
         let w = World(state: s, data: data)
         var qf = clamp(0.75 + (co.quality - 45) / 80, 0.6, 1.2)
-        qf *= clamp(1 + (1 - w.balance.priceMultiplier(level: co.priceLevel)) * 0.8, 0.75, 1.3)
+        qf *= clamp(1 + (1 - Pricing.companyPriceMultiplier(co, w.balance)) * 0.8, 0.75, 1.3)
         let floor = min(32, 28 * min(1.2, ratio).squareRoot() * qf)
         if co.awareness < floor { co.awareness = clamp(co.awareness + (floor - co.awareness) * 0.08, 0, 100) }
         s.companies[i] = co

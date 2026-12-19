@@ -30,7 +30,7 @@ final class PlaytestTests: XCTestCase {
 
     private func tendWeek(_ e: inout GameEngine) {
         guard let co = e.state.companies.first, co.status == .open else { return }
-        if co.lastWeek.utilization >= 0.95, co.priceLevel < 1 { _ = e.setPriceLevel(companyID: co.id, level: co.priceLevel + 0.5) }
+        if co.lastWeek.utilization >= 0.95, e.effectivePriceLevel(co) < 1 { _ = e.setAllPrices(companyID: co.id, multiplier: e.data.balance.priceMultiplier(level: e.effectivePriceLevel(co) + 0.5)) }
         guard let ch = e.marketing.channels["google"], ch.budgetOptions.count > 1 else { return }
         let want = e.state.cash > ch.budgetOptions[1] * 12 ? ch.budgetOptions[1] : 0
         if (co.value(CompanyKey.marketing)["google"]["b"].double > 0) != (want > 0) { _ = e.setCampaign(companyID: co.id, channel: "google", weeklyBudget: want) }
@@ -84,7 +84,7 @@ final class PlaytestTests: XCTestCase {
         let id = try XCTUnwrap(e.state.companies.first?.id)
         let cur = e.homeCurrency
         let channels = ["google", "meta", "seo"].filter { e.marketing.channels[$0] != nil }
-        _ = e.setPriceLevel(companyID: id, level: price)
+        _ = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: price))
         for k in channels { if let ch = e.marketing.channels[k], ch.budgetOptions.count > 1 { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: ch.budgetOptions[1]) } }
         var stoppedAds = false, managerTried = false, second = false
         var bankrupt: Int? = nil, m7: Int? = nil, m10: Int? = nil

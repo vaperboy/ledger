@@ -16,13 +16,11 @@ final class PricingDividendsDelegationTests: XCTestCase {
     func testAPriceCannotLeaveTheTradesOwnRange() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 21)
         let id = try open(&e, "grocery")
-        let range = try XCTUnwrap(e.data.balance.priceRangeByTrade["grocery"])
-        for _ in 0..<12 { _ = e.changePrice(companyID: id, byShare: 0.2) }
-        let level = try XCTUnwrap(e.state.company(id)).priceLevel
-        XCTAssertLessThanOrEqual(e.data.balance.priceMultiplier(level: level), range[1] + 1e-6)
-        for _ in 0..<30 { _ = e.changePrice(companyID: id, byShare: -0.2) }
-        let low = try XCTUnwrap(e.state.company(id)).priceLevel
-        XCTAssertGreaterThanOrEqual(e.data.balance.priceMultiplier(level: low), range[0] - 1e-6)
+        let limits = SalesItems.range(for: try XCTUnwrap(e.data.catalog["grocery"]))
+        for _ in 0..<60 { e.update { s, d, _ in PriceMoves.step(&s, companyID: id, up: true, data: d) } }
+        for row in SalesItems.rows(e.state, companyID: id, data: e.data) { XCTAssertLessThanOrEqual(row.price, row.marketPrice * limits.upperBound + 1e-6) }
+        for _ in 0..<120 { e.update { s, d, _ in PriceMoves.step(&s, companyID: id, up: false, data: d) } }
+        for row in SalesItems.rows(e.state, companyID: id, data: e.data) { XCTAssertGreaterThanOrEqual(row.price, row.marketPrice * limits.lowerBound - 1e-6) }
     }
 
     func testAnItemOfAnotherTradeCanBeBoughtOwnedAndSold() throws {

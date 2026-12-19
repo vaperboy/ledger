@@ -65,7 +65,7 @@ extension ManagerModel {
                 Payments.companyPays(&s, companyID: co.id, amount: c, category: "loss", label: "Manager mistake")
                 s.note("\(n.name) made a costly mistake at \(co.name) (\(cur.display(c))).", tone: "bad", companyID: co.id)
             } else {
-                s.companies[ci].priceLevel = clamp(co.priceLevel + (s.random.chance(0.5) ? 1 : -1), -2, 2)
+                PriceMoves.step(&s, companyID: co.id, up: s.random.chance(0.5), data: data)
                 s.note("\(n.name) mis-set prices at \(co.name).", tone: "bad", companyID: co.id)
             }
         }
@@ -241,11 +241,11 @@ extension ManagerModel {
             let cur = World(state: s, data: data).currency(co)
             switch key {
             case "price_up":
-                if co.priceLevel >= 2 { say = "We are already at the top of what the market accepts." }
-                else { PriceMoves.managerStep(&s, ci, up: true, balance: data.balance); say = util < 0.6 ? "Done, but demand is soft, so we may lose some customers." : "Done. We have room for it." }
+                if !PriceMoves.step(&s, companyID: co.id, up: true, data: data) { say = "We are already at the top of what the market accepts." }
+                else { say = util < 0.6 ? "Done, but demand is soft, so we may lose some customers." : "Done. We have room for it." }
             case "price_down":
-                if co.priceLevel <= -3 { say = "We are already the cheapest around. Going lower only eats the margin." }
-                else { PriceMoves.managerStep(&s, ci, up: false, balance: data.balance); say = "Done. We should see more customers." }
+                if !PriceMoves.step(&s, companyID: co.id, up: false, data: data) { say = "We are already the cheapest around. Going lower only eats the margin." }
+                else { say = "Done. We should see more customers." }
             case "cut":
                 if s.staff(of: co).count <= 1 { say = "We are down to the bone already." }
                 else { exec(&s, ci, Proposal(kind: "cut"), n, q, data: data); say = "I let one person go. Expect a little less capacity." }

@@ -41,7 +41,7 @@ final class LadderTests: XCTestCase {
         var e = try ScenarioTests.engine(country, seed: seed, ladder: true)
         let id = ScenarioTests.start(&e, "cafe")
         let channels = ["google", "meta", "seo"].filter { e.marketing.channels[$0] != nil }
-        _ = e.setPriceLevel(companyID: id, level: price)
+        _ = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: price))
         for k in channels { if let ch = e.marketing.channels[k], ch.budgetOptions.count > 1 { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: ch.budgetOptions[1]) } }
         var answered = false
         var stoppedAds = false, alone = false

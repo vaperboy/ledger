@@ -22,10 +22,10 @@ final class PlayerActionsTests: XCTestCase {
         let res = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID)
         guard case .success(let id) = res else { return XCTFail("could not start: \(res)") }
 
-        e.setPriceLevel(companyID: id, level: 1)
-        XCTAssertEqual(e.state.company(id)?.priceLevel, 1)
-        e.setPriceLevel(companyID: id, level: 99)
-        XCTAssertEqual(e.state.company(id)?.priceLevel, 3, "price level is clamped")
+        e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: 1))
+        XCTAssertEqual(e.effectivePriceLevel(try XCTUnwrap(e.state.company(id))), 1, accuracy: 0.01)
+        e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: 99))
+        XCTAssertLessThanOrEqual(e.effectivePriceLevel(try XCTUnwrap(e.state.company(id))), 3, "prices are clamped")
 
         guard let channel = e.marketing.channels.keys.sorted().first else { return XCTFail("no channels") }
         XCTAssertEqual(e.setCampaign(companyID: id, channel: channel, weeklyBudget: 50_000), .done)

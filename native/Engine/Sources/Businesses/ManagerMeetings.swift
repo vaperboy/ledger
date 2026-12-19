@@ -42,7 +42,7 @@ extension ManagerModel {
         let cur = World(state: s, data: data).currency(co)
         switch code {
         case "price-":
-            s.companies[i].priceLevel = max(-3, co.priceLevel - 1)
+            PriceMoves.step(&s, companyID: companyID, up: false, data: data)
         case "mkt+":
             var m = co.value(CompanyKey.marketing)
             for (k, v) in m.object { m[k]["b"] = .number(jsRound(v["b"].double * 1.5)) }

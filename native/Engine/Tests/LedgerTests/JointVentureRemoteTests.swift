@@ -50,7 +50,7 @@ final class JointVentureRemoteTests: XCTestCase {
 
     func testABoardWithRealPlayersWaitsForTheServerCount() throws {
         var (e, id) = try withRealPartner(seed: 803)
-        let level = try XCTUnwrap(e.state.company(id)).priceLevel
+        let before = e.priceTotal(id)
         let made = e.jvMakeItem(companyID: id, kind: .price, steps: -1)
         let item = try XCTUnwrap(made.item)
         guard case .called(let mid) = e.jvCallUrgent(companyID: id, reason: "Prices", items: [item], now: t0) else { return XCTFail("not called") }
@@ -59,7 +59,7 @@ final class JointVentureRemoteTests: XCTestCase {
         e.jvSettle(now: t0.addingTimeInterval(48 * 3600))
         m = try XCTUnwrap(e.jointVenture(companyID: id)?.meetings.first { $0.id == mid })
         XCTAssertFalse(m.closed, "the deadline alone does not close it either")
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).priceLevel, level)
+        XCTAssertEqual(e.priceTotal(id), before)
 
         e.jvLinkItem(companyID: id, meetingID: mid, itemID: item.id, remoteID: "item-1", remoteMeeting: "meeting-1", closesAt: t0.timeIntervalSince1970 + 3600)
         XCTAssertTrue(e.jvRemoteStanding(companyID: id, meetingID: mid, itemID: item.id, yes: 8000, no: 2000, total: 10_000))
@@ -71,7 +71,7 @@ final class JointVentureRemoteTests: XCTestCase {
         XCTAssertTrue(m.closed)
         XCTAssertEqual(m.items.first?.outcome, .passed)
         XCTAssertEqual(m.items.first?.votes["p:" + friend.id], .no)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).priceLevel, level - 1, "what the server passed is carried out")
+        XCTAssertLessThan(e.priceTotal(id), before, "what the server passed is carried out")
         XCTAssertFalse(e.jvRemoteResult(companyID: id, meetingID: mid, itemID: item.id, passed: true), "a result is taken once")
     }
 

@@ -31,7 +31,7 @@ final class OwnerAttentionTests: XCTestCase {
     private func run(_ e: inout GameEngine, weeks: Int, tend: Bool) -> (red: Int?, over: Int?) {
         var red: Int?, over: Int?
         for day in 0..<(weeks * 7) {
-            if tend, day % 7 == 0, let co = e.state.companies.first { _ = e.setPriceLevel(companyID: co.id, level: co.priceLevel) }
+            if tend, day % 7 == 0, let co = e.state.companies.first { _ = e.setAllPrices(companyID: co.id, multiplier: e.data.balance.priceMultiplier(level: e.effectivePriceLevel(co))) }
             e.nextDay()
             if red == nil, e.state.cash < 0 { red = e.state.week }
             if e.state.isGameOver || e.state.companies.allSatisfy({ !$0.status.isLive }) { over = e.state.week; break }
@@ -63,7 +63,7 @@ final class OwnerAttentionTests: XCTestCase {
         _ = run(&e, weeks: 6, tend: false)
         let away = customers(e)
         let co = try XCTUnwrap(e.state.companies.first)
-        _ = e.setPriceLevel(companyID: co.id, level: co.priceLevel)
+        _ = e.setAllPrices(companyID: co.id, multiplier: e.data.balance.priceMultiplier(level: e.effectivePriceLevel(co)))
         XCTAssertGreaterThan(customers(e), away * 2)
     }
 

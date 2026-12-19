@@ -22,6 +22,7 @@ public enum PriceMoves {
 
     public static func weekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {
+            foldPriceLevelIntoProducts(&s, i, data: data)
             let co = s.companies[i]
             let base = data.balance.priceMultiplier(level: co.priceLevel)
             let pref = co.value(CompanyKey.referencePrice).isNull ? base : co.num(CompanyKey.referencePrice)
@@ -76,21 +77,6 @@ public enum PriceMoves {
         return mx
     }
 
-    @discardableResult
-    public static func changePrice(_ s: inout GameState, companyID: Int, byShare d: Double, data: GameData) -> Double? {
-        guard let i = s.companyIndex(companyID), s.companies[i].status == .open || s.companies[i].status == .closed else { return nil }
-        let b = data.balance
-        let old = b.priceMultiplier(level: s.companies[i].priceLevel)
-        if s.companies[i].value(CompanyKey.referencePrice).isNull { s.companies[i].set(CompanyKey.referencePrice, old) }
-        if s.companies[i].value("ph16").isNull { s.companies[i].set("ph16", .array([.array([.number(Double(s.week)), .number(jsRound(old * 1000) / 1000)])])) }
-        let bounds = b.priceBounds(tradeID: s.companies[i].type)
-        let nb = clamp(old * (1 + d), bounds.low, bounds.high)
-        s.companies[i].priceLevel = clamp(b.priceLevel(multiplier: nb), -3, 3)
-        s.companies[i].set("chose", 1)
-        var f = s.companies[i].value(CompanyKey.flags); f["priceAt"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.flags, f)
-        return nb / old - 1
-    }
-
     public static func startCampaign(_ s: inout GameState, companyID: Int, percent: Int, weeks: Int, data: GameData) -> String? {
         guard let i = s.companyIndex(companyID), s.companies[i].status == .open else { return "Only an open company can run a discount." }
         guard maxDiscount(s.companies[i].type) >= percent, percent > 0 else { return "This trade does not discount that deep." }
@@ -100,46 +86,24 @@ public enum PriceMoves {
         return nil
     }
 
-    public static func managerStep(_ s: inout GameState, _ ci: Int, up: Bool, balance b: Balance) {
-        let old = b.priceMultiplier(level: s.companies[ci].priceLevel)
-        let bounds = b.priceBounds(tradeID: s.companies[ci].type)
-        let nb = clamp(old * (up ? 1.06 : 0.94), bounds.low, bounds.high)
-        s.companies[ci].priceLevel = clamp(b.priceLevel(multiplier: nb), -3, 3)
+    public static let stepUpFactor = 1.06
+    public static let stepDownFactor = 0.94
+
+    public static func canStep(_ co: Company, _ bd: Trade, up: Bool) -> Bool {
+        SalesItems.canScalePrices(co, bd, by: up ? stepUpFactor : stepDownFactor)
     }
 
-    public struct Forecast: Equatable {
-        public var customersAtFirst: Double, customersLater: Double
-        public var marginNow: Double?, marginAfter: Double?
-        public var full: Bool
+    @discardableResult
+    public static func step(_ s: inout GameState, companyID: Int, up: Bool, data: GameData) -> Bool {
+        SalesItems.scaleAllPrices(&s, companyID: companyID, by: up ? stepUpFactor : stepDownFactor, data: data)
     }
 
-    public static func forecast(_ s: GameState, companyID: Int, byShare d: Double, campaignPercent cp: Int = 0, data: GameData) -> Forecast? {
-        guard let co0 = s.company(companyID), let bd = data.catalog[co0.type], bd.normalDemand > 0 else { return nil }
-        let w = World(state: s, data: data), b = data.balance
-        var co = co0
-        if co.value(CompanyKey.referencePrice).isNull { co.set(CompanyKey.referencePrice, b.priceMultiplier(level: co.priceLevel)) }
-        let isGoods = ["retail", "prod"].contains(bd.family)
-        let cap = isGoods ? Double.infinity : CapacityModel.compute(co, bd, w).capacity * (bd.family == "svc" ? 1.1 : 1)
-        let e0 = Pricing.priceIndex(co, w), D0 = DemandModel.compute(co, bd, w).customers
-        let old = b.priceMultiplier(level: co.priceLevel)
-        let bounds = b.priceBounds(tradeID: co.type)
-        let nb = clamp(old * (1 + d), bounds.low, bounds.high)
-        co.priceLevel = clamp(b.priceLevel(multiplier: nb), -3, 3)
-        if cp > 0 { co.set(CompanyKey.campaign, .object(["pct": .number(Double(cp)), "end": .number(Double(s.week + 9)), "w0": .number(Double(s.week))])) }
-        let e1 = Pricing.priceIndex(co, w), D1 = DemandModel.compute(co, bd, w).customers
-        if cp == 0 { co.set(CompanyKey.referencePrice, nb) }
-        let D2 = DemandModel.compute(co, bd, w).customers
-        let u0 = min(D0, cap), u1 = min(D1, cap), u2 = min(D2, cap)
-        var m0: Double? = nil, m1: Double? = nil
-        if let h = co0.activityHistory.last, h.revenue > 0, u0 > 0 {
-            let lw = co0.lastWeek
-            let v = lw.revenue > 0 ? clamp(lw.cogs / lw.revenue, 0, 0.95) : bd.costOfSales
-            let ur = (cp > 0 ? u1 : u2) / u0, pr = e1 / max(0.0001, e0)
-            let rev1 = h.revenue * ur * pr, varC = h.revenue * v, fix = h.revenue - h.profit - varC
-            m0 = h.profit / h.revenue
-            m1 = rev1 > 0 ? (rev1 - varC * ur - fix) / rev1 : nil
-        }
-        return Forecast(customersAtFirst: u0 > 0 ? D1 / D0 - 1 : 0, customersLater: u0 > 0 ? D2 / D0 - 1 : 0, marginNow: m0, marginAfter: m1, full: D0 > cap * 1.02)
+    static func foldPriceLevelIntoProducts(_ s: inout GameState, _ i: Int, data: GameData) {
+        let co = s.companies[i]
+        guard co.priceLevel != 0, co.value(CompanyKey.flags)["pw"].isNull, co.value(CompanyKey.flags)["match27"].isNull else { return }
+        SalesItems.scaleAllPrices(&s, companyID: co.id, by: data.balance.priceMultiplier(level: co.priceLevel), data: data)
+        s.companies[i].priceLevel = 0
+        s.companies[i].set(CompanyKey.referencePrice, 1)
     }
 
     static func guess(_ v: Double, key: String, analyst k: MarketMap.Knowledge, unit: Double, sign: Bool, seed: Int, week: Int) -> String {

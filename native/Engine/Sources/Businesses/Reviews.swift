@@ -64,7 +64,7 @@ public enum Reviews {
         var h = HashedRandom("\(s.seed):rv:\(co.id):\(n)")
         let st = pickStar(&h, mu: mu)
         var tx = st >= 4 ? pick(&h, positive) : st == 3 ? pick(&h, middling) : pick(&h, negative)
-        let price = co.priceLevel
+        let price = data.map { $0.balance.priceLevel(multiplier: Pricing.companyPriceMultiplier(co, $0.balance)) } ?? co.priceLevel
         if price > 0, st <= 4, h.next() < 0.5 { tx = pick(&h, pricey) }
         else if price < 0, st >= 4, h.next() < 0.5 { tx = pick(&h, cheap) }
         var origin = ""

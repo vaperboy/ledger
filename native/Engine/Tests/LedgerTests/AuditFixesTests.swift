@@ -36,7 +36,7 @@ final class AuditFixesTests: XCTestCase {
         claim("week")
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].priceLevel = 1 }
         XCTAssertFalse(done("sell"), "a price moved by a decision or a rival is not the owner setting prices")
-        _ = e.setPriceLevel(companyID: id, level: 1)
+        _ = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: 1))
         claim("sell")
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].set("mkt", .object(["flyer": .object(["b": 500])])) }
         claim("ad")

@@ -63,11 +63,11 @@ final class MasteryProbe: XCTestCase {
             guard let co = e.state.company(cid), co.status == .open else { return }
             let lw = co.value("lastW")
             let util = lw["util"].double
-            var p = co.priceLevel
+            var p = e.effectivePriceLevel(co)
             let h = co.activityHistory.suffix(3).map { $0.profit }
             let falling = h.count == 3 && h[2] < h[1] && h[1] < h[0]
             if falling && p > 0 { p -= step } else if util > 0.95 && p < 1.25 && !falling { p += step } else if util < 0.7 && p > -1 { p -= step } else { return }
-            _ = e.setPriceLevel(companyID: cid, level: p)
+            _ = e.setAllPrices(companyID: cid, multiplier: e.data.balance.priceMultiplier(level: p))
         }
         func tendStaff(_ cid: Int) {
             guard let co = e.state.company(cid), co.status == .open, hires < 30, let role = bd.standardStaff.first?.role, e.data.catalog.tables.roles[role] != nil else { return }

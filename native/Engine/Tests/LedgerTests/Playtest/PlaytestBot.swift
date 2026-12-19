@@ -196,7 +196,7 @@ final class PlayBot {
                     let lines = e.data.catalog[co.type]?.standardStaff ?? []
                     baseline[id] = Dictionary((reckless ? lines : Array(lines.prefix(1))).map { ($0.role, max(1, Int($0.count.rounded(.up)))) }, uniquingKeysWith: +)
                     if reckless, let ch = e.marketing.channels["google"], ch.budgetOptions.count > 1 { _ = e.setCampaign(companyID: id, channel: "google", weeklyBudget: ch.budgetOptions[1]) }
-                    if reckless { for lv in [0.4, 3.0] { _ = e.setPriceLevel(companyID: id, level: lv) } }
+                    if reckless { for lv in [0.4, 3.0] { _ = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: lv)) } }
                 }
                 let wages = max(co.lastWages, cur.scaledPrice(3000))
                 let buffer = wages * (reckless ? 0.2 : 2)

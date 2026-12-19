@@ -146,13 +146,6 @@ public extension GameEngine {
     }
     mutating func endPriceWar(companyID: Int) { update { s, _, _ in Rivals.endPriceWar(&s, companyID: companyID) } }
 
-    @discardableResult
-    mutating func changePrice(companyID: Int, byShare d: Double) -> Double? {
-        var r: Double?
-        update { s, data, _ in r = PriceMoves.changePrice(&s, companyID: companyID, byShare: d, data: data) }
-        return r
-    }
-
     func cyberInfo(_ co: Company) -> CyberInfo {
         let cur = currency(for: co)
         let st = Cyber.status(co)

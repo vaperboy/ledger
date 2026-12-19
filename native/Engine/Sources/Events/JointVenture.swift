@@ -692,10 +692,7 @@ public enum JointVenture {
             case .notEnoughCash: return (false, "You no longer have the cash for it.")
             }
         case .price:
-            let now = s.companies[i].priceLevel
-            let next = it.steps < 0 ? max(-3, now - 1) : min(3, now + 1)
-            if next == now { return (false, "Prices are as far \(it.steps < 0 ? "down" : "up") as they go.") }
-            s.companies[i].priceLevel = next
+            if !PriceMoves.step(&s, companyID: co.id, up: it.steps >= 0, data: data) { return (false, "Prices are as far \(it.steps < 0 ? "down" : "up") as they go.") }
             return (true, "Prices moved one step \(it.steps < 0 ? "down" : "up").")
         case .hire:
             guard co.managerID == nil, let bd = data.catalog[co.type] else { return (false, "\(co.name) has a manager already.") }

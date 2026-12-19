@@ -10,7 +10,7 @@ final class CareerProbe: XCTestCase {
         var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "T")
         let id = e.state.companies[0].id
         let cur = e.homeCurrency
-        _ = e.setPriceLevel(companyID: id, level: price)
+        _ = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: price))
         let channels = ["google", "meta", "seo"].filter { e.marketing.channels[$0] != nil }
         if ads > 0 { for k in channels.prefix(1) { if let ch = e.marketing.channels[k], ch.budgetOptions.count > ads { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: ch.budgetOptions[ads]) } } }
         let nw0 = Valuation.netWorth(e.state, trades: e.data.catalog).total

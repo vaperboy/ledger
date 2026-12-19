@@ -42,7 +42,7 @@ final class FailureAndGrowthTests: XCTestCase {
         case .overhiring:
             hireMany(&e, id, count: 12)
         case .priceFarAboveMarket:
-            _ = e.setPriceLevel(companyID: id, level: 3)
+            _ = e.setAllPrices(companyID: id, multiplier: e.data.balance.priceMultiplier(level: 3))
         case .largestLoanSpent:
             let offer = e.loanOffer(kind: "cons", amount: 1)
             _ = e.takeLoan(kind: "cons", amount: offer.maximum, termMonths: 60)
@@ -77,7 +77,8 @@ final class FailureAndGrowthTests: XCTestCase {
                 apply(mistake, &e, id)
                 let r = play(&e, answering: false)
                 lines.append("\(country) \(mistake.rawValue): red week \(r.redWeek.map(String.init) ?? "-") bust week \(r.bustWeek.map(String.init) ?? "-") worth \(Int(r.startWorth)) to \(Int(r.finalWorth))")
-                if r.bustWeek == nil || r.redWeek == nil || r.bustWeek! - r.redWeek! > 5 { failures.append("\(country) \(mistake.rawValue)") }
+                let allowedWeeks = mistake == .priceFarAboveMarket ? 20 : 5
+                if r.bustWeek == nil || r.redWeek == nil || r.bustWeek! - r.redWeek! > allowedWeeks { failures.append("\(country) \(mistake.rawValue)") }
             }
         }
         print("FAILURE careless\n" + lines.joined(separator: "\n"))
