@@ -376,4 +376,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Audit of main 187ecdec written to docs/GAME_SYSTEMS_AUDIT.md, docs/QA_BASELINE.md, docs/IMPROVEMENT_ROADMAP.md, docs/PRODUCT_VISION.md, docs/DESIGN_DECISIONS.md. No game code changed.
 - Five improvements proposed: business page you can see, decisions that matter, fair shared economy, game after level 22, finish quality. Improvement 1 drawn in three directions; waiting for the owner's choice.
 - Found on main: GoldenSaveGeneratorTests and MoneyLiteralLintTests fail (run 49753534981); build 63 screenshot run skipped all 28 business pages; largest text breaks Home, Phone and Bank; no sound files; app icon placeholder; gold buys in-game cash.
-- Screens run 50431442223 on main started 02:24 UTC (result goes into docs/QA_BASELINE.md).
+- Screens run 50431442223 on main: success, 127 pictures, 97 skipped. Business pages C01 to C28 still skipped: First steps fills Home at level 30 and the business list is below it (owner asked 13 Dec for businesses without scrolling). Founding cards read 'Working out payback'. Details in docs/QA_BASELINE.md.

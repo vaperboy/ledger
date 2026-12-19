@@ -9,7 +9,7 @@ Baseline commit: `main` 187ecdec (build 68). Date: 19 Dec 2026.
 | SQL tests | same run, job sql | pass |
 | App compile | CI run 49753534775 | pass |
 | Every-screen pictures, build 63 (23c68ce0) | CI run 49446979561, artifact `screen-shots` | 114 pictures; viewed as contact sheets |
-| Every-screen pictures, build 68 | CI run 50431442223 | started 19 Dec 02:24 UTC; result to be added here |
+| Every-screen pictures, build 68 | CI run 50431442223 | success after 1 h 56 min; artifact 17291093344: 127 pictures, 97 skipped; Home, Goals, Founding, Group and Phone viewed |
 
 ## Screenshot baseline
 - Full-size pictures: artifact `screen-shots` of the runs above. Small copies: branch `screens`.
@@ -20,6 +20,13 @@ Baseline commit: `main` 187ecdec (build 68). Date: 19 Dec 2026.
 - Home at normal size (B group) missing: `testB_HomeAndTabs` ended with a failure attachment.
 - 60 further pictures skipped (world, trophies, box opening, gallery, most empty states).
 - Largest text (Y group): Home name and date cut off at the left edge, Phone launcher labels broken one letter per line, Bank tab strip clipped.
+
+## Seen in the build 68 pictures (run 50431442223)
+- Home and tab pictures (B group, 13) are now taken; they were missing in build 63.
+- All company pictures C01 to C28 are still skipped with "no company row on Home": on the level 30 demo game the First steps card fills the screen and the business list sits below it. The owner asked on 13 Dec for businesses to show without scrolling.
+- Founding, step 1: every trade card reads "Working out payback" in the picture; no payback figure shown.
+- Group: both demo businesses lose money (-£381 and -£3,548 this week) while one is marked Healthy.
+- Skipped by group: C 28, Z 21, M 17, G 8, I 6, E 3, S 3, others 11.
 
 ## Blocked, not tested
 | Test | Why |
