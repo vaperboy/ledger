@@ -22,7 +22,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 | Tab | Opens at level | Contains |
 |---|---|---|
 | Build | 1 | Your plots, projects and buildings. Buy a plot, builder crew. Plot, project and building screens (`A:Features/Build`). |
-| Group | 10 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Take a franchise, Buy a company (`A:Features/Companies/Group*`). |
+| Group | 10 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Take a franchise, Buy a company (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 5 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
 | Store | 3 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). |
@@ -60,7 +60,7 @@ Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Revie
 
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
-- Wardrobe: Profile > Wardrobe. Parts: You, App, Businesses, Settings (`A:Features/Profile/Wardrobe*`). The Store only sells and links there.
+- Wardrobe: Profile > Wardrobe. Parts: You, App, Businesses, Settings (`A:Features/Wardrobe/Wardrobe*`). The Store only sells and links there.
 - Settings: Phone > You > Settings. Sounds and haptics are in the Wardrobe.
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
@@ -75,24 +75,24 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Feature | Home (screen folder) | Engine source | Server | Level |
 |---|---|---|---|---|
 | Found a business, trades (72) | Home > Start a business; `A:Features/Founding` | `E:Businesses` (CompanySetup, trades.json) | player_accounts, save_blobs | 1 |
-| Run a business (sales, prices, products, customers, marketing) | `A:Features/Companies` | `E:Businesses`, `E:Simulation` | - | 1 (Marketing 2) |
-| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | Business > Manage > Suppliers (CompanySuppliers), pick list with Choose; `A:Features/Companies/Supplier*`, `A:Features/Companies/CompanySuppliers.swift` | `E:Businesses/Supplier*`, `E:Simulation/Supplier*` | none yet (stage 4: contract offers between players) | 6 |
-| Hiring, staff, wages | Business > Team; `A:Features/Companies/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
-| Managers | Business > Manage; `A:Features/Companies/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
+| Run a business (sales, prices, products, customers, marketing) | `A:Features/Company/BusinessLocationsSection.swift` `A:Features/Company/CarDealerBrand.swift` `A:Features/Company/CarDealerSection.swift` `A:Features/Company/CompanyCloseForGood.swift` `A:Features/Company/CompanyClub.swift` `A:Features/Company/CompanyComplaints.swift` `A:Features/Company/CompanyCostsCard.swift` `A:Features/Company/CompanyCustomers.swift` `A:Features/Company/CompanyDashboard.swift` `A:Features/Company/CompanyDetailView.swift` `A:Features/Company/CompanyEnergy.swift` `A:Features/Company/CompanyEquipment.swift` `A:Features/Company/CompanyHeaderBand.swift` `A:Features/Company/CompanyInventorySection.swift` `A:Features/Company/CompanyManagement.swift` `A:Features/Company/CompanyOfferedItems.swift` `A:Features/Company/CompanyOperations.swift` `A:Features/Company/CompanyOperationsSheets.swift` `A:Features/Company/CompanyOwnership.swift` `A:Features/Company/CompanyPageSummary.swift` `A:Features/Company/CompanyPerformance.swift` `A:Features/Company/CompanyProjects.swift` `A:Features/Company/CompanyProperties.swift` `A:Features/Company/CompanyPublic.swift` `A:Features/Company/CompanyRename.swift` `A:Features/Company/CompanySaleSection.swift` `A:Features/Company/CompanySales.swift` `A:Features/Company/CompanySectionScreen.swift` `A:Features/Company/CompanySellSheet.swift` `A:Features/Company/CompanySettings.swift` `A:Features/Company/CompanySettingsScreen.swift` `A:Features/Company/CompanySetupScreen.swift` `A:Features/Company/CompanySoftware.swift` `A:Features/Company/DealerAddonsView.swift` `A:Features/Company/DividendPolicySheet.swift` `A:Features/Company/DocumentSignSheet.swift` `A:Features/Company/EntityAbroad.swift` `A:Features/Company/EntityExpansion.swift` `A:Features/Company/EquipmentDetailScreen.swift` `A:Features/Company/EquipmentKit.swift` `A:Features/Company/GivingView.swift` `A:Features/Company/GrowthBrandResearch.swift` `A:Features/Company/ItemPriceControls.swift` `A:Features/Company/ItemPriceSheet.swift` `A:Features/Company/MarketingSheet.swift` `A:Features/Company/NewItemSheet.swift` `A:Features/Company/PaperSignSheet.swift` `A:Features/Company/ProjectTimelineViews.swift` `A:Features/Company/ProjectsTabs.swift` `A:Features/Company/PromiseMaker.swift` `A:Features/Company/UsedCarPageView.swift` `A:Features/Company/UsedCarYardView.swift` `A:Features/Company/VehiclePhotos.swift` `A:Features/Contracts` `A:Features/Franchise` `A:Features/Group` `A:Features/JointVentures` `A:Features/Marketplace/PlayerDealsViews.swift` `A:Features/PlayerGroups` `A:Features/Staff` `A:Features/Suppliers` | `E:Businesses`, `E:Simulation` | - | 1 (Marketing 2) |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | Business > Manage > Suppliers (CompanySuppliers), pick list with Choose; `A:Features/Suppliers/Supplier*`, `A:Features/Suppliers/CompanySuppliers.swift` | `E:Businesses/Supplier*`, `E:Simulation/Supplier*` | none yet (stage 4: contract offers between players) | 6 |
+| Hiring, staff, wages | Business > Team; `A:Features/Staff/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
+| Managers | Business > Manage; `A:Features/Staff/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
 | Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
-| Decisions, events, news | Home popup, Inbox; `A:Features/Home`, `Inbox` | `E:Events` | live_feed, player_events | 1 |
+| Decisions, events, news | Home popup, Inbox; `A:Features/Decisions/DecisionCards.swift` `A:Features/Decisions/DecisionPanel.swift` `A:Features/Decisions/DecisionPopup.swift` `A:Features/Decisions/HomeDecisionSlot.swift` `A:Features/Goals/LevelLadder.swift` `A:Features/Goals/LevelLock.swift` `A:Features/Home`, `Inbox` | `E:Events` | live_feed, player_events | 1 |
 | Build: plots, construction, buildings | Build tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*` | player_holdings | 1 |
 | Factories, farms, production chains, stock, warehouse | Build > building; `ProductionSection`, `StockSection` | `E:Production` | - | 16 (big trades) |
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 9 |
 | Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
 | Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 10 |
-| Marketplace (machines, buildings, plots, businesses; goods now sell through Suppliers) | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
+| Marketplace (machines, buildings, plots, businesses; goods now sell through Suppliers) | Phone > Marketplace; `A:Features/Marketplace/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
-| Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Store/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
+| Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Auctions/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
 | AirStay | Phone > AirStay | `E:Businesses/PlaceMarket` | market_listings | 20 |
 | Franchising | Business > Growth; Group > Take a franchise; `FranchiseBrandsView` | `E:Businesses/Franchis*` | franchise_listings, franchise_applications | 18 |
-| Joint ventures | Group; `A:Features/Companies/JointVenture*` | `E:Events/JointVenture*` | ventures, venture_partners, venture_votes | 19 |
-| Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Market/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |
+| Joint ventures | Group; `A:Features/JointVentures/JointVenture*` | `E:Events/JointVenture*` | ventures, venture_partners, venture_votes | 19 |
+| Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Ventures/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |
 | Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |
 | Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
 | Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Cyber` | - | 6 |
@@ -108,11 +108,11 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 3 |
 | Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
-| Friends, player groups | Profile > Friends, Player groups; `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
+| Friends, player groups | Profile > Friends, Player groups; `A:Features/Account` `A:Features/Admin` `A:Features/Friends` `A:Features/Marketplace/DealChatHost.swift` `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
 | Deal chat | Inside a deal; `DealChatHost` | `E:OnlineLogic` | chat_messages | 1 |
 | Cloud backups, the one saved game | Settings | `E:SaveSystem` | save_blobs | 1 |
 | Account, delete account, export | Settings | `E:OnlineLogic/AccountSnapshot` | player_accounts, apple_tokens | 1 |
-| Sign in with Apple at first launch, device check | Start, after terms; `A:Features/Online/AppleStartGate.swift` | server only (`private.gate_*`, edge function `attest`) | apple_links, attest_keys, gate_rules | 1 |
+| Sign in with Apple at first launch, device check | Start, after terms; `A:Features/Account/AppleStartGate.swift` | server only (`private.gate_*`, edge function `attest`) | apple_links, attest_keys, gate_rules | 1 |
 | Full-screen states: No connection, Update required, Back soon | Over everything; `A:Features/Online/FullScreenNotice.swift`, `A:Core/Online/LaunchGuard.swift` | server only | launch_config | 1 |
 | Crash and hang reports (MetricKit), Admin > Launch | `A:Core/Diagnostics/CrashReporter.swift`; Admin app | server only | crash_reports | admin |
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |

@@ -16,3 +16,13 @@ From the audit of 19 Dec 2026 (`GAME_SYSTEMS_AUDIT.md`). Nothing here is built u
 
 ## Not planned
 New feature areas from `native/plans/UPDATE_ROADMAP.md` (casino, politics, racing, media, family, live city).
+
+## Systems clean-up (owner, 19 Dec 2026)
+Shared parts are drawn once and used everywhere; each system has one folder.
+1. Folders per system, no visual change. Done 19 Dec (moves only).
+2. Identity: one company banner, crest, row; one player avatar, plate, row, profile banner. Mockup first.
+3. One card style family and one statement line, with the daily report. Mockup first.
+4. One event system: cards, full screen when serious; local pop-ups folded in or deleted. Mockup first.
+5. One talk system with branches per kind. Mockup first.
+Then: design-guard rules that fail a screen drawing its own banner, row, pop-up, card or statement line. Engine folders split as each system is reworked.
+

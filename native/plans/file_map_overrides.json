@@ -24,7 +24,7 @@
   },
   "Admin": {
    "app": [
-    "Features/Online/Admin*",
+    "Features/Admin/Admin*",
     "Core/GameStore+Admin.swift",
     "Core/Online/*Admin*"
    ],
@@ -51,8 +51,8 @@
   },
   "AirStay": {
    "app": [
-    "Features/Phone/AirStayApp.swift",
-    "Features/Phone/MoneyPeopleActions.swift"
+    "Features/AirStay/AirStayApp.swift",
+    "Features/AirStay/MoneyPeopleActions.swift"
    ],
    "tours": [
     "FilmTests+AirStay.swift"
@@ -74,8 +74,8 @@
   },
   "Bank": {
    "app": [
-    "Features/Phone/BankApp.swift",
-    "Features/Phone/BankView.swift"
+    "Features/Bank/BankApp.swift",
+    "Features/Bank/BankView.swift"
    ],
    "migrations": [
     "0110_grace_blocks_big_purchases.sql"
@@ -154,8 +154,8 @@
   "Found a business, trades (72)": {
    "app": [
     "Features/Start",
-    "Features/Phone/StartCompanyEstimator.swift",
-    "Features/Phone/NewCompanyRoute.swift"
+    "Features/Founding/StartCompanyEstimator.swift",
+    "Features/Founding/NewCompanyRoute.swift"
    ],
    "tours": [
     "LicenceFilmTests.swift"
@@ -184,8 +184,8 @@
   "Goals": {
    "app": [
     "Features/Goals",
-    "Features/Home/LevelLadder.swift",
-    "Features/Home/LevelLock.swift",
+    "Features/Goals/LevelLadder.swift",
+    "Features/Goals/LevelLock.swift",
     "Core/GameStore+Missions.swift"
    ],
    "migrations": [
@@ -197,7 +197,7 @@
   },
   "Group": {
    "app": [
-    "Features/Companies/Group*"
+    "Features/Group/Group*"
    ]
   },
   "Group view, boardroom, owners": {
@@ -224,10 +224,16 @@
     "Core/UnlockPrompt.swift",
     "Core/DayCompute.swift",
     "Core/GameStore+DayTurn.swift",
-    "Features/BusinessResults/**",
+    "Features/Reports/BusinessResultsSummary.swift",
+    "Features/Reports/BusinessResultsView.swift",
+    "Features/Decisions/DecisionCards.swift",
+    "Features/Decisions/DecisionPanel.swift",
+    "Features/Decisions/DecisionPopup.swift",
+    "Features/Decisions/HomeDecisionSlot.swift",
     "Features/Home",
     "Features/NextDay",
     "Features/Reports",
+    "Features/Decisions/DecisionAnswerKit.swift",
     "Features/Root"
    ],
    "migrations": [
@@ -246,9 +252,9 @@
   "Inbox": {
    "app": [
     "Features/Inbox",
-    "Features/Phone/NewsView.swift",
-    "Features/Phone/NewsWeather.swift",
-    "Features/Phone/PlayerNewsSection.swift",
+    "Features/News/NewsView.swift",
+    "Features/News/NewsWeather.swift",
+    "Features/News/PlayerNewsSection.swift",
     "Core/Online/*NewsFeed*",
     "Core/Online/LiveFeedClient.swift"
    ],
@@ -261,7 +267,7 @@
   },
   "Insurance (atlas)": {
    "app": [
-    "Features/Phone/Atlas*"
+    "Features/Insurance/Atlas*"
    ],
    "tours": [
     "FilmTests+Atlas.swift"
@@ -288,7 +294,7 @@
   },
   "Luxury": {
    "app": [
-    "Features/Phone/Luxury*"
+    "Features/Luxury/Luxury*"
    ],
    "tours": [
     "FilmTests+Luxury.swift"
@@ -298,7 +304,7 @@
    "app": [
     "Core/MarketPayments.swift",
     "Core/MarketplaceBridge.swift",
-    "Features/Phone/MarketCards.swift",
+    "Features/Marketplace/MarketCards.swift",
     "Features/Phone/BrandKit.swift",
     "Core/Online/*Marketplace*",
     "Core/Online/PlayerMarket*",
@@ -334,7 +340,7 @@
   },
   "Notebook (desk)": {
    "app": [
-    "Features/Phone/DeskApp.swift"
+    "Features/Notebook/DeskApp.swift"
    ],
    "migrations": [
     "0096_desk_personas.sql"
@@ -364,7 +370,10 @@
   },
   "Profile": {
    "app": [
-    "Features/Profile/Profile*",
+    "Features/Profile/ProfileBadge.swift",
+    "Features/Profile/ProfileLocal.swift",
+    "Features/Profile/ProfileSummary.swift",
+    "Features/Profile/ProfileView.swift",
     "Features/Profile/PlayerCardData.swift",
     "Features/Profile/OwnPlayerCard.swift",
     "Features/Profile/RenameCard.swift",
@@ -377,9 +386,9 @@
   },
   "Rankings": {
    "app": [
-    "Features/Phone/Rankings*",
-    "Features/Phone/RankingRecords.swift",
-    "Features/Phone/Competition*",
+    "Features/Rankings/Rankings*",
+    "Features/Rankings/RankingRecords.swift",
+    "Features/Rankings/Competition*",
     "Core/Online/SupabaseBoards.swift",
     "Core/Online/PlayerCompetitors.swift"
    ],
@@ -389,9 +398,9 @@
   },
   "Run a business (sales, prices, products, customers, marketing)": {
    "app": [
-    "Features/Companies/CompaniesView.swift",
-    "Features/Companies/GivingView.swift",
-    "Features/Companies/CompanyPublic.swift"
+    "Features/Group/CompaniesView.swift",
+    "Features/Company/GivingView.swift",
+    "Features/Company/CompanyPublic.swift"
    ],
    "tours": [
     "CompanyBatchTourTests.swift",
@@ -411,9 +420,9 @@
   },
   "Settings": {
    "app": [
-    "Features/Phone/SettingsView.swift",
-    "Features/Online/AccountSettingsGroup.swift",
-    "Features/Online/TermsView.swift",
+    "Features/Settings/SettingsView.swift",
+    "Features/Account/AccountSettingsGroup.swift",
+    "Features/Account/TermsView.swift",
     "Core/Reminders.swift",
     "Core/PushAlerts.swift",
     "Core/RatingRequest.swift",
@@ -421,7 +430,7 @@
     "Features/Home/ReminderPromptSheet.swift",
     "Core/Feedback/*",
     "Core/Online/*Feedback*",
-    "Features/Phone/FeedbackSheet.swift",
+    "Features/Settings/FeedbackSheet.swift",
     "Core/GameStore+TeamNotes.swift"
    ],
    "functions": [
@@ -446,6 +455,7 @@
   },
   "Store": {
    "app": [
+    "Features/Auctions",
     "Features/Store",
     "Features/Paywall",
     "Core/Purchases",
@@ -468,16 +478,16 @@
   },
   "Trophies, collections, artifacts": {
    "app": [
-    "Features/Profile/TrophyShowcase.swift",
-    "Features/Profile/Shelf*",
-    "Features/Profile/ProfileShelf.swift",
-    "Features/Profile/ArtifactDetailCard.swift",
-    "Features/Profile/CollectionCards.swift"
+    "Features/Trophies/TrophyShowcase.swift",
+    "Features/Trophies/Shelf*",
+    "Features/Trophies/ProfileShelf.swift",
+    "Features/Trophies/ArtifactDetailCard.swift",
+    "Features/Trophies/CollectionCards.swift"
    ]
   },
   "Wardrobe, avatar, backgrounds, bank card": {
    "app": [
-    "Features/Profile/Wardrobe*",
+    "Features/Wardrobe/Wardrobe*",
     "Features/Profile/SkinEquipSummary.swift"
    ],
    "migrations": [

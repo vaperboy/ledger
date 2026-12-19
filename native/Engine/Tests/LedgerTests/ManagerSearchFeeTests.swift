@@ -29,7 +29,7 @@ final class ManagerSearchFeeTests: XCTestCase {
     func testNoSecondCopyOfTheFeeLiteral() throws {
         let native = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         var hits: [String] = []
-        for dir in ["Engine/Sources/Businesses", "App/Ledger/Features/Companies"] {
+        for dir in ["Engine/Sources/Businesses", "App/Ledger/Features"] {
             guard let walker = FileManager.default.enumerator(at: native.appendingPathComponent(dir), includingPropertiesForKeys: nil) else { continue }
             for case let url as URL in walker where url.pathExtension == "swift" {
                 let name = url.lastPathComponent

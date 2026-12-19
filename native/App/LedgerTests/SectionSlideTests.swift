@@ -56,7 +56,7 @@ final class SectionSlideTests: XCTestCase {
     func testPhoneHostNoLongerSwapsToASeparateAuctionsScreen() throws {
         let text: String = try String(contentsOf: sources.appendingPathComponent("Features/Phone/PhoneTabHost.swift"), encoding: .utf8)
         XCTAssertFalse(text.contains("AuctionsApp()"))
-        let market: String = try String(contentsOf: sources.appendingPathComponent("Features/Phone/MarketplaceApp.swift"), encoding: .utf8)
+        let market: String = try String(contentsOf: sources.appendingPathComponent("Features/Marketplace/MarketplaceApp.swift"), encoding: .utf8)
         XCTAssertTrue(market.contains("AuctionsApp()"))
     }
 
