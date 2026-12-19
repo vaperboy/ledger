@@ -378,3 +378,12 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Found on main: GoldenSaveGeneratorTests and MoneyLiteralLintTests fail (run 49753534981); build 63 screenshot run skipped all 28 business pages; largest text breaks Home, Phone and Bank; no sound files; app icon placeholder; gold buys in-game cash.
 - Screens run 50431442223 on main: success, 127 pictures, 97 skipped. Business pages C01 to C28 still skipped: First steps fills Home at level 30 and the business list is below it (owner asked 13 Dec for businesses without scrolling). Founding cards read 'Working out payback'. Details in docs/QA_BASELINE.md.
 - 19 Dec, owner: "2 and 5" (decisions that matter, finish quality), then "Dont change any ui yet". UI helper stopped, nothing of it merged. Test-only fixes on the audit branch: money lint allowlist, clock-pinned golden save (c9e08c44 was missing from main). Three filtered suites pass locally.
+
+## Owner report 19 Dec (screenshots: a daily summary from another game, Franchise talk)
+- Managers do not hire or buy needed equipment; good managers should predict better. Code: hiring and buying exist (StaffingPlan, ManagerHiring, ManagerProposals) but run only when the manager has the hire or buy duty, authority level 1+, cash above 4 weeks of costs plus 2 wages, after a 2-week search, and equipment only through a proposal. Forecasts (DayOutlook, DayMoves) do not depend on the manager.
+- Two different pop-up types for events (decision card vs the full-screen alarm/moment stage).
+- Bug: a banner appears right after choosing an option. Likely cause: the card shows the result line and MBEventRouter.answerEvents also posts a banner (GameStore+Events postAnswer).
+- Daily report must go as deep as the reference: every cost line as a row, rows that expand for details. Today: total, a row per business, balance; detail screen has Earned, Cost and booked cost lines.
+- Chat/talk screens scroll too much (Franchise talk example); compact them with answer buttons or smaller text. 17 screens share Design/Chat.
+- Owner: ask in stages before changing anything. No UI change yet.
+
