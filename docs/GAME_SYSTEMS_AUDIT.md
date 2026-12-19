@@ -76,3 +76,34 @@ Audit of `main` at 187ecdec (build 68, Suppliers), 19 Dec 2026. Sources: code re
 - Day-turn pipeline (off-main compute, sky phases, seasonal film), Reduce Motion handling, haptics.
 - Phone launcher and level-gated unlock animations.
 - Receipt validation, server box rolls, RLS and gate.
+
+## Same feature built twice (scan of 19 Dec 2026)
+Method: a copy scan of every app and engine file (blocks of 8 or more lines repeated across files) plus three read-only reviews of all app, Businesses and Simulation/GameCore/Finance/Events code. Items marked (checked) were confirmed in the code by hand; the rest come from the reviews.
+
+### Game rules (engine), by risk to players
+1. Business health: one rule in `Simulation/Insights.companyHealth`, turned back into an enum by matching words in `StructureTree`; rivals use two other word sets (`RivalStories`, `RivalGroups`); the app maps it three more ways (`Group/GroupStructureTab.pill` shows a business under 3 months old as green "New" and merges Thriving into Healthy (checked), `HealthChip`, `OnlineKit`), and `Core/Online/OnlineSession` scores friends' view on other rules.
+2. Market wage three ways (checked): `Employees/Wages.market`, `Businesses/Hiring.marketWage` (no demand factor, used by hire talks and auto-hire), `ManagerModel.marketWage` (fees, raises).
+3. Prices two models (checked): weekly manager pricing sets item prices (`SalesItems`), but answering a manager price proposal moves the old company-wide `priceLevel` (`PriceMoves.managerStep`, ManagerWeek 251/254). Discounts three ways.
+4. Hiring two paths (checked): `StaffingPlan.fillOne` → `ManagerHiring.fill`, and `ManagerOpening.hireOne` (first 8 weeks, own cash rule, skips the search); set-up has a third copy of the offer maths; target headcount twice.
+5. Restocking two models: `GoodsRestock.run` runs whenever suppliers are not unlocked, `SupplierRestock.run` otherwise; `GameEngine` calls `SupplierRestock.run` twice per company day (before the week when goods are empty, and after) (checked); opening stock bought by two functions.
+6. Personal tax estimate two formulas: `PersonalFinance.taxEstimate` (no wealth tax) is the fallback for the stored `breakdown().total`, so the shown figure jumps when the store fills.
+7. Loan interest: `Banking.rate` applies the contact perk and the floor, about 15 places add policy rate and margin themselves; the start-loan margin 0.045 is typed in three files.
+8. Weekly cost of a business three formulas (`CompanyFigures.weeklyCostEstimate`, `PlayerPayroll.weeklyCost` with inflation cap, payroll without it).
+9. Leases: machines monthly in `Finance/MachineLeases`, company equipment and vans weekly in `CompanyCosts.leaseInstalments` with two different month-to-week conversions; places a third model.
+10. Messages: inbox, week report, news, feed and journal behind one `addMessage`, plus separate press, desk, government news, market notices and celebrations; `EventRows` sorts messages by matching their titles.
+11. Decisions: `StrategicDecisions` funnel and the separate `EventEngine`/`PackEvent` model with the same filters; about 25 Businesses files post decision messages directly.
+12. Reports: day report, daily digest, week recap and story, report summary, digest and annual report each write their own sentences; `netWorthChange` defined five times.
+13. Progression: XP and gold granted in ladder, missions, milestones, trophies, shared goals and login streak with no single grant; `sweepLadder` runs twice on week close.
+14. Net worth worked out about 30 times a day turn, plus a second simpler formula in `Holdings+Reads`.
+15. Still two each (known): selling a business, renting out places, rivals vs computer players, business money stores.
+16. Trade files: `AppointmentServices`, `JobContracts`, `IndustrialItems` share the item set-up (`mix` identical); `RentalUnits`, `TransportItems`, `VenueItems` share season and history code; seasons read inline in seven more places.
+17. Small: `SupplierActions.supplierEnd` has no caller (checked); about 11 save keys are raw strings outside `StateKey`; payback is worked out five ways (mostly on purpose).
+Not a duplicate after checking: `PlayerGameOver.check` and `CreditorPressure.weekly` are called from `PlayerDebt` (a review said otherwise); day forecasts.
+
+### App
+1. Money shown by six formatters; one copied word for word in `Founding/FoundingMoment` and `Design/Events/MBMoment` (checked). Percent about 12 private versions with different signs, decimals and wording; weeks text three; time-ago three.
+2. Start a company two flows (`Start/FounderSetupScreen`, `Founding/FoundCompanyScreen`) with separate trade pickers and pricing.
+3. Marketplace: one entry, but two buy sheets and two sets of listing cards (`MarketTrade` vs `Marketplace`).
+4. Small: debt notice drawn twice (`HomeDebtCard`, `BankDebtNotice`); `MBTicker` used only by the gallery while the market draws its own; `AppleStartGate` builds its own full-screen notice; feedback form built in two places; project profit computed in two views.
+5. Drawn parts (banners, rows, avatars, pop-ups, talk hosts, cards, statement lines): see the systems plan in IMPROVEMENT_ROADMAP.
+Not a duplicate after checking: the feedback and friend-play files are reached through service protocols; welcome-back (one view, one host); settings screens cover different scopes.
