@@ -56,7 +56,7 @@ final class ModelRulesTests: XCTestCase {
         XCTAssertFalse(cohorts.isEmpty)
         let carried = cohorts.reduce(0) { $0 + $1["cost"].double }
         XCTAssertGreaterThan(carried, 0)
-        XCTAssertEqual(co.inventory, carried, accuracy: 5, "the cohorts' cost is the company's stock")
+        XCTAssertEqual(e.state.carryingValue(of: id), carried, accuracy: 5, "the cohorts' cost is the company's stock")
         XCTAssertEqual(co.activity.year["cogs"] ?? 0, 0, accuracy: 1, "nothing is expensed before the harvest")
         XCTAssertGreaterThan(co.inventory, 0)
     }

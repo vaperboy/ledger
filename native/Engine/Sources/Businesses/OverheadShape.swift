@@ -78,6 +78,7 @@ public enum OverheadShape {
         }
         if total > 0 { Payments.companyPays(&s, companyID: s.companies[i].id, amount: total, category: "oth") }
         if goodsCost > 0 {
+            s.companies[i].inventory = max(0, s.companies[i].inventory - goodsCost)
             s.books.add("oth", goodsCost)
             var b = s.companies[i].activity; b.add("oth", goodsCost); s.companies[i].activity = b
         }

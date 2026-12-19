@@ -21,3 +21,15 @@ extension GameEngine {
         }
     }
 }
+
+extension GameState {
+    func suppliedStockCost(businessID: Int) -> Double {
+        holdings.held(by: playerOwner, kind: .stockLot)
+            .filter { $0.detail[MarketStockDetail.business]?.int == businessID }
+            .reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) * ($1.detail[MarketStockDetail.unitCost]?.double ?? 0) }
+    }
+
+    func carryingValue(of businessID: Int) -> Double {
+        (company(businessID)?.inventory ?? 0) - suppliedStockCost(businessID: businessID)
+    }
+}

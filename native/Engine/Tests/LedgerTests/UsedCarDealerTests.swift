@@ -61,7 +61,7 @@ final class UsedCarDealerTests: XCTestCase {
         days(&e, 7 * 12)
         XCTAssertEqual(stock(e, id).count, 0, "no cars without a purchase")
         let co = e.state.company(id)!
-        XCTAssertEqual(co.inventory, 0, accuracy: 0.01)
+        XCTAssertEqual(e.state.carryingValue(of: id), 0, accuracy: 0.01)
         XCTAssertTrue(e.usedCarSales(companyID: id).isEmpty)
         balanced(e, "empty yard")
     }
@@ -229,7 +229,7 @@ final class UsedCarDealerTests: XCTestCase {
         XCTAssertEqual(stock(e, id).count, 0)
         XCTAssertEqual(e.state.cash, cash + price, accuracy: 1)
         XCTAssertEqual(e.usedCarSales(companyID: id).last?.forced, "wholesaler")
-        XCTAssertEqual(e.state.company(id)!.inventory, 0, accuracy: 1)
+        XCTAssertEqual(e.state.carryingValue(of: id), 0, accuracy: 1)
         balanced(e, "wholesaler")
     }
 
@@ -364,7 +364,7 @@ final class UsedCarDealerTests: XCTestCase {
         XCTAssertEqual(sale.profit, sale.price - sale.buyPrice - sale.repairs - sale.holding, accuracy: 0.01)
         XCTAssertGreaterThan(sale.profit, 0)
         XCTAssertGreaterThan(e.state.company(id)!.inventory + 1, 0)
-        XCTAssertEqual(e.state.company(id)!.inventory, 0, accuracy: 1)
+        XCTAssertEqual(e.state.carryingValue(of: id), 0, accuracy: 1)
         balanced(e, "sale profit")
     }
 

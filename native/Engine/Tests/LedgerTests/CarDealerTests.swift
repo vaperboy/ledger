@@ -35,7 +35,7 @@ final class CarDealerTests: XCTestCase {
         var (e, id) = try game()
         weeks(&e, 6)
         XCTAssertTrue(e.carDealerRows(companyID: id).isEmpty)
-        XCTAssertEqual(e.state.company(id)?.inventory ?? -1, 0, accuracy: 0.01)
+        XCTAssertEqual(e.state.carryingValue(of: id), 0, accuracy: 0.01)
     }
 
     func testOrderArrivesIsPaidAndSells() throws {
