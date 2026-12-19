@@ -371,3 +371,9 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - BUG 16 Dec (build 68): Suppliers broken: the owner's own marketing agency never appears as a supplier for his other companies; only the government shows.
 - DECIDED 16 Dec (dialogs), Suppliers redesign: covers goods and services in one screen; own company supplies own company at its normal listed price; list order = own companies first, then other players, Government imports always last as fallback; compact row cards (logo, name, price, quality); tapping opens a full page with company story (owner, city, established, staff, milestones), auto-made fun facts, track record (reliability, quality, customers, reviews) and price and terms; one "Sign contract" button = rolling contract at the shown price, cancel with one week's notice, replaces the current supplier for that need; old popup deleted, replaced by a full-screen list.
 - DECIDED 16 Dec: a supplier company's picked backdrop must be visible on its own profile page (Suppliers redesign), drawn like the company page header.
+
+## Full audit (19 Dec 2026)
+- Audit of main 187ecdec written to docs/GAME_SYSTEMS_AUDIT.md, docs/QA_BASELINE.md, docs/IMPROVEMENT_ROADMAP.md, docs/PRODUCT_VISION.md, docs/DESIGN_DECISIONS.md. No game code changed.
+- Five improvements proposed: business page you can see, decisions that matter, fair shared economy, game after level 22, finish quality. Improvement 1 drawn in three directions; waiting for the owner's choice.
+- Found on main: GoldenSaveGeneratorTests and MoneyLiteralLintTests fail (run 49753534981); build 63 screenshot run skipped all 28 business pages; largest text breaks Home, Phone and Bank; no sound files; app icon placeholder; gold buys in-game cash.
+- Screens run 50431442223 on main started 02:24 UTC (result goes into docs/QA_BASELINE.md).
