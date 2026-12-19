@@ -6,6 +6,19 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 19 Dec 2026, one version of each system (owner, three rounds):
+  - Business health: the current six words (New, Setting up, Struggling, Tight, Healthy, Thriving) everywhere, for own businesses, rivals and friends; a business losing money is never green, even when new.
+  - Market wage: one full formula (city wages, inflation, shortage in that job, nice rounding) everywhere.
+  - Prices: product prices only; every change, including a manager's raise or cut, changes product prices; the old all-products level goes.
+  - Suppliers: everyone has the online supplier feature from the start and the tutorial shows how it works; the old open-market restock goes; restock runs once a week.
+  - Tax estimate: one estimate that always includes wealth tax.
+  - Loans: every loan uses the bank's rate rule, so the contact discount and the minimum rate apply everywhere.
+  - Selling a business: Marketplace only (players and computer buyers bid there); the old sale screen and its offers go.
+  - Renting out places: AirStay only; leases leave Marketplace.
+  - Rivals: rivals are other human players and computer players that appear as players; the old rival list goes.
+  - Starting a company: one full flow everywhere, also at first run, guided by the tutorial.
+  - Messages: one system with two lists, Inbox (to act on) and News (everything else); each event appears once and reports read from it.
+  - Numbers: £1,240 in lists and reports, £1.2k only on small chips; 12%, with + or − only for a change.
 - 19 Dec 2026, talk screens (owner, stage 4):
   - Talks use term chips and answer buttons. Each term is a chip you tap to change, and their reply is one line.
   - Send offer stays fixed at the bottom, and older messages fold away.
