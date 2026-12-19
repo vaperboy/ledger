@@ -386,4 +386,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Daily report must go as deep as the reference: every cost line as a row, rows that expand for details. Today: total, a row per business, balance; detail screen has Earned, Cost and booked cost lines.
 - Chat/talk screens scroll too much (Franchise talk example); compact them with answer buttons or smaller text. 17 screens share Design/Chat.
 - Owner: ask in stages before changing anything. No UI change yet.
+- DECIDED 19 Dec (stage 1, managers): act on staff and equipment within their authority; "Tight/Normal/Free" renamed Authority (not budget); weekly budget per business as the spending cap; no forecasts from managers; manager settings section to be reworked (clean, modern, expectations vs delivery), look chosen from drawn options first.
 

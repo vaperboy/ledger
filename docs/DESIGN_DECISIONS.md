@@ -6,4 +6,10 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 19 Dec 2026, managers (owner, stage 1):
+  - A manager hires missing staff and buys needed equipment on its own, as far as its authority allows.
+  - The setting today called budget style (Tight, Normal, Free) is renamed Authority.
+  - Spending is also capped by a weekly budget per business.
+  - Managers do not show forecasts.
+  - The whole manager settings section is to be reworked: cleaner, modern, and it must show plainly what the owner expects and how the manager is delivering. Look to be chosen from drawn options before any code.
 - None yet in this series. Earlier decisions: `context/DECISIONS.md`, `native/plans/OWNER_REQUESTS.md`.
