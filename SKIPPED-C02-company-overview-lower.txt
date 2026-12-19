@@ -1,0 +1,1 @@
+SKIPPED C02-company-overview-lower: the company page did not open

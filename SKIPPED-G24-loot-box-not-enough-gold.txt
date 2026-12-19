@@ -1,0 +1,1 @@
+SKIPPED G24-loot-box-not-enough-gold: the time cap for this test was reached

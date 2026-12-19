@@ -1,0 +1,1 @@
+SKIPPED G22-loot-box-opening: the time cap for this test was reached

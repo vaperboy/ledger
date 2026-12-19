@@ -1,0 +1,1 @@
+SKIPPED I08-app-admin: no Admin tile on the Phone grid in this game (hidden or locked by progress)

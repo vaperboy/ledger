@@ -1,0 +1,1 @@
+SKIPPED C01-company-overview: no company row on Home

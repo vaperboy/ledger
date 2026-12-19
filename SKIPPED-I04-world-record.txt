@@ -1,0 +1,1 @@
+SKIPPED I04-world-record: the World app did not open

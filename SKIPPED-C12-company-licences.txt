@@ -1,0 +1,1 @@
+SKIPPED C12-company-licences: the company page did not open

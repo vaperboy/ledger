@@ -1,0 +1,1 @@
+SKIPPED G20-loot-box: the time cap for this test was reached

@@ -1,0 +1,1 @@
+SKIPPED C05-company-hire: the company page did not open

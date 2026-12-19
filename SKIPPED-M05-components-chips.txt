@@ -1,0 +1,1 @@
+SKIPPED M05-components-chips: no chips block
