@@ -59,10 +59,9 @@ final class FailureAndGrowthTests: XCTestCase {
             if let card = e.pendingDecision, !card.options.isEmpty { if answering { _ = e.answer(messageID: card.id, option: 0) } else { e.deferDecision(messageID: card.id) } }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
             e.nextDay()
-            let busted = e.state.isGameOver || e.state.companies.contains(where: { $0.status == .bust })
-            if PlayerDebt.cannotPay(e.state) { if out.redWeek == nil { out.redWeek = e.state.week } } else if !busted { out.redWeek = nil }
+            if out.redWeek == nil, PlayerDebt.cannotPay(e.state) { out.redWeek = e.state.week }
             if day % 7 == 6 { out.peakWorth = max(out.peakWorth, e.netWorth.total) }
-            if busted { out.bustWeek = e.state.week; break }
+            if e.state.isGameOver || e.state.companies.contains(where: { $0.status == .bust }) { out.bustWeek = e.state.week; break }
         }
         out.finalWorth = e.netWorth.total
         return out
