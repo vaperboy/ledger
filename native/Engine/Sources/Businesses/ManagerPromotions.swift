@@ -52,7 +52,7 @@ extension ManagerModel {
     }
 
     static func managerBase(_ s: GameState, _ c: Company, data: GameData) -> Double {
-        marketWage(s, c, role: data.catalog[c.type]?.standardStaff.first?.role ?? "helper", data: data) * 1.55
+        Wages.market(role: data.catalog[c.type]?.standardStaff.first?.role ?? "helper", company: c, state: s, data: data) * 1.55
     }
 
     public static func promotionPosts(_ s: GameState, companyID: Int, personID: Int, data: GameData) -> [PromotionPost] {
@@ -65,7 +65,7 @@ extension ManagerModel {
             var seen = Set<String>()
             for r in (bd.standardStaff.map { $0.role } + ["lead"]) where seen.insert(r).inserted {
                 guard r != c.role, let role = tables.roles[r], role.baseMonthlyWage > curBase * 1.04 else { continue }
-                let base = marketWage(s, co, role: r, data: data) * (0.8 + c.skill / 200)
+                let base = Wages.market(role: r, company: co, state: s, data: data) * (0.8 + c.skill / 200)
                 out.append(PromotionPost(id: "role:\(r)", title: role.name, place: co.name, kind: "role", companyID: co.id, base: base, ask: ask(base)))
             }
         }

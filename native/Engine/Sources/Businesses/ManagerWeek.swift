@@ -53,12 +53,6 @@ extension ManagerModel {
         FinanceContext(countries: data.countries, trades: data.catalog).weeklyCost(co, s)
     }
 
-    static func marketWage(_ s: GameState, _ co: Company, role: String, data: GameData) -> Double {
-        let w = World(state: s, data: data)
-        guard let base = data.catalog.tables.roles[role]?.baseMonthlyWage, let city = w.city(co) else { return 0 }
-        return Wages.market(baseMonthlyWage: base, country: w.country(co), city: city, economy: s.economy, rates: w.rates)
-    }
-
     static func staffWork(_ s: inout GameState, _ ci: Int, _ bd: Trade, _ n: Person, _ q: Double, data: GameData, revenue: Double) {
         var co = s.companies[ci]
         let actsAlone = budget(of: co).actsAlone
@@ -80,7 +74,7 @@ extension ManagerModel {
         for m in s[staffAt: ci] {
             guard let nn = s.people[m.id] else { continue }
             co = s.companies[ci]
-            let mk0 = cur.roundedStep(marketWage(s, co, role: m.role, data: data) * m.partTimeShare * (0.7 + nn.skill / 160), about: 100)
+            let mk0 = cur.roundedStep(Wages.market(role: m.role, company: co, state: s, data: data) * m.partTimeShare * (0.7 + nn.skill / 160), about: 100)
             let ten = s.week - m.hiredWeek
             let lrW = s.week - (m.raw["lr"].map { $0.isNull ? m.hiredWeek : $0.int } ?? m.hiredWeek)
             let sk = StaffTalks.skill(m, nn, salesRoles: salesRoles)

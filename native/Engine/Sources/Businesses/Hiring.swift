@@ -19,15 +19,6 @@ public enum Hiring {
 
     static func personName(_ c: Country, _ r: inout DeterministicRandom) -> String { r.pick(c.firstNames) + " " + r.pick(c.lastNames) }
 
-    public static func marketWage(role: String, company co: Company?, state s: GameState, data: GameData) -> Double {
-        let w = World(state: s, data: data)
-        let base = w.catalog.tables.roles[role]?.baseMonthlyWage ?? 40000
-        let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
-        let cityWage = (co.flatMap { w.city($0 ) }?.wage) ?? 1
-        let spread = w.catalog.tables.roles[role] != nil ? Wages.paySpread(baseMonthlyWage: base, country: country) : 1
-        return roundTo(base * cityWage * w.inflationIndex * spread, step: 100)
-    }
-
     @discardableResult
     public static func generateCandidate(role: String, company co: Company?, tier requested: String? = nil, faces: Bool = true, state s: inout GameState, data: GameData) -> Person {
         let w = World(state: s, data: data)
@@ -154,7 +145,7 @@ public enum Hiring {
     public static func trialWeek(_ personID: Int, for companyID: Int, state s: inout GameState, data: GameData) -> [WorkLog.Observation]? {
         guard var n = s.people[personID], n.employerID == 0, s.companyIndex(companyID) != nil else { return nil }
         guard (n.raw["trial"]?.double ?? 0) == 0 else { return nil }
-        let trialCost = jsRound(marketWage(role: n.role, company: s.companies[s.companyIndex(companyID)!], state: s, data: data) / 4)
+        let trialCost = jsRound(Wages.market(role: n.role, company: s.companies[s.companyIndex(companyID)!], state: s, data: data) / 4)
         guard Payments.companyPays(&s, companyID: companyID, amount: trialCost, category: "wages", label: "Trial week") else { return nil }
         n.set("trial", 1)
         let seen = WorkLog.trialObservations(person: n, role: n.role, week: s.week &+ Int(s.random.next() * 500))

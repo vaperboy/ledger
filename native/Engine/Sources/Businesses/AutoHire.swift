@@ -1,3 +1,4 @@
+import Employees
 import Foundation
 import GameCore
 import Countries
@@ -116,7 +117,7 @@ public enum AutoHire {
         let co = s.companies[ci]
         let h = given ?? hirer(of: co, state: s)
         let world = World(state: s, data: data)
-        let market = Hiring.marketWage(role: role, company: co, state: s, data: data)
+        let market = Wages.market(role: role, company: co, state: s, data: data)
         var factors: [Int: Double] = [:]
         for p in candidates { factors[p.id] = Hiring.talkFactor(person: p, terms: terms, company: co, state: s, data: data) }
         let deal = bestDeal(candidates, hirer: h, rank: "worker", floor: world.minimumWage(co), currency: world.currency(co), about: 100,

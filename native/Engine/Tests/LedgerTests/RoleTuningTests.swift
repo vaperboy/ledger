@@ -1,3 +1,4 @@
+import Employees
 import XCTest
 import GameCore
 import Countries
@@ -42,7 +43,7 @@ final class RoleTuningTests: XCTestCase {
             r += without.state.company(id)!.activityHistory.suffix(12).reduce(0) { $0 + $1.revenue }
             let co = base.state.company(id)!
             let factor = base.data.countries[co.countryCode]?.employerCostFactor ?? 1
-            w += Hiring.marketWage(role: role, company: co, state: base.state, data: base.data) * 12 * factor
+            w += Wages.market(role: role, company: co, state: base.state, data: base.data) * 12 * factor
             n += 1
         }
         return n == 0 ? nil : Measure(value: v / n, wage: w / n, revenue: r / n)

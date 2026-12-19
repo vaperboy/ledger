@@ -1,3 +1,4 @@
+import Employees
 import Foundation
 import GameCore
 import Countries
@@ -57,7 +58,7 @@ public enum StaffingPlan {
         let owner = ownerTargets(co)
         if let h = h, ManagerHiring.demandLimited(co), let role = ManagerModel.bottleneckRole(s, co, bd, data: data),
            isStaffRole(role, data: data), owner[role] == nil, ManagerHiring.heads(s, co, role: role).count >= (out[role] ?? 0) {
-            let wage = ManagerModel.marketWage(s, co, role: role, data: data)
+            let wage = Wages.market(role: role, company: co, state: s, data: data)
             if h.mayGrow(monthly: wage), ManagerModel.hireShort(s, co, cost: wage * 12, data: data) <= 0 { out[role] = (out[role] ?? 0) + 1 }
         }
         for (role, v) in owner where role != seasonalKey && isStaffRole(role, data: data) { out[role] = v.int }
@@ -153,7 +154,7 @@ public enum StaffingPlan {
 
     static func payRecruiting(_ s: inout GameState, companyID: Int, role: String, months: Double, data: GameData) {
         guard let co = s.company(companyID) else { return }
-        let fee = jsRound(ManagerModel.marketWage(s, co, role: role, data: data) * months)
+        let fee = jsRound(Wages.market(role: role, company: co, state: s, data: data) * months)
         if fee > 0 { Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Recruiting") }
     }
 
@@ -210,7 +211,7 @@ public enum StaffingPlan {
         let co = s.companies[ci]
         let waiting = rows.filter { $0.vacancies > 0 && $0.weeksOpen >= searchWeeks && (standing || $0.ownerSet) }.sorted { ($0.weeksOpen, $1.role) > ($1.weeksOpen, $0.role) }
         guard let row = waiting.first(where: { ManagerHiring.verdict(s, companyID: co.id, role: $0.role, target: $0.target, data: data).allowed }) else { return false }
-        let wage = ManagerModel.marketWage(s, co, role: row.role, data: data)
+        let wage = Wages.market(role: row.role, company: co, state: s, data: data)
         guard s.cash > context.weeklyCost(co, s) * 4 + wage * 2 else {
             let p = co.value(CompanyKey.staffingPlan)
             if p["w"].isNull || s.week - p["w"].int > 8 {

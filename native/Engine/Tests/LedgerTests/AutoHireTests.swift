@@ -1,3 +1,4 @@
+import Employees
 import XCTest
 import GameCore
 import Countries
@@ -28,7 +29,7 @@ final class AutoHireTests: XCTestCase {
                 var got: Person?
                 var wage = 0.0, market = 0.0
                 e.update { s, d, _ in
-                    market = Hiring.marketWage(role: "barista", company: s.company(id), state: s, data: d)
+                    market = Wages.market(role: "barista", company: s.company(id), state: s, data: d)
                     got = AutoHire.hireWorker(role: "barista", companyID: id, candidates: pool, hirer: hirer, state: &s, data: d)
                     wage = s.staff(ofBusiness: id).first { $0.id == got?.id }?.monthlyWage ?? 0
                 }
@@ -54,7 +55,7 @@ final class AutoHireTests: XCTestCase {
                 let pool = Hiring.search(role: "barista", company: s.company(id)!, mode: .ads, state: &s, data: d)
                 guard let p = AutoHire.hireWorker(role: "barista", companyID: id, candidates: pool, hirer: self.strong, state: &s, data: d),
                       let m = s.staff(ofBusiness: id).first(where: { $0.id == p.id }) else { return }
-                let market = Hiring.marketWage(role: "barista", company: s.company(id), state: s, data: d)
+                let market = Wages.market(role: "barista", company: s.company(id), state: s, data: d)
                 let worth = market * 1.2 * (0.55 + max(p.skill, p.claimedSkill) / 110) * 1.25
                 XCTAssertLessThanOrEqual(m.monthlyWage, max(worth, World(state: s, data: d).minimumWage(s.company(id)!)) + 100, "seed \(seed)")
             }

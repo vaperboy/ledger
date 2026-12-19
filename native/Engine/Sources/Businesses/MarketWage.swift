@@ -1,0 +1,23 @@
+import Foundation
+import GameCore
+import Countries
+import Employees
+
+extension Wages {
+    public static func market(role: String, company co: Company?, state s: GameState, data: GameData) -> Double {
+        let w = World(state: s, data: data)
+        let base = w.catalog.tables.roles[role]?.baseMonthlyWage ?? 40000
+        let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
+        let cityWage = co.flatMap { w.city($0) }?.wage ?? 1
+        let currency = Currency(country: country, rates: w.rates)
+        let economy = s.economy
+        let raw = roundTo(base * cityWage * economy.inflationIndex * (1 + 0.03 * max(0, economy.demand - 1) * 4), step: 100)
+        var v = Currency.nicePrice(raw / currency.rate) * currency.rate
+        let f = paySpread(baseMonthlyWage: base, country: country)
+        if f != 1 {
+            let r2 = roundTo(v * f, step: 100)
+            v = Currency.nicePrice(r2 / currency.rate) * currency.rate
+        }
+        return v
+    }
+}

@@ -87,7 +87,7 @@ public enum Stories {
                let to = nextRole(co, m, data: data) {
                 m.set("pr28", s.week); fresh = false
                 s.companies[ci].set("sl28", s.week)
-                let wage = roundTo(max(m.monthlyWage * 1.15, ManagerModel.marketWage(s, co, role: to, data: data) * 0.95), step: 100)
+                let wage = roundTo(max(m.monthlyWage * 1.15, Wages.market(role: to, company: co, state: s, data: data) * 0.95), step: 100)
                 s.addMessage(kind: "ask", from: co.name, title: "Promote \(n.name) to \(roleName(s, data, to))?",
                              body: "\(n.name) started as \(role) \(y) year\(y > 1 ? "s" : "") ago and has learned the job next door. \(first(n.name)) would earn \(cur.display(wage)) a month.",
                              companyID: co.id, tone: "good", status: "open",

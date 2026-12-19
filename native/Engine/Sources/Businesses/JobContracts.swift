@@ -1,3 +1,4 @@
+import Employees
 import Foundation
 import GameCore
 import Countries
@@ -126,7 +127,7 @@ public enum JobContracts {
 
     static func hourlyCost(_ s: GameState, _ co: Company, crew: [String], data: GameData) -> Double {
         guard !crew.isEmpty else { return 0 }
-        let monthly = crew.reduce(0.0) { $0 + ManagerModel.marketWage(s, co, role: $1, data: data) } / Double(crew.count)
+        let monthly = crew.reduce(0.0) { $0 + Wages.market(role: $1, company: co, state: s, data: data) } / Double(crew.count)
         return monthly * 12 / (52 * fteHours) * onCost
     }
 

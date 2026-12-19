@@ -47,7 +47,7 @@ extension ManagerModel {
         let need = Int(saturating: jsRound(Double(permanent) * max(0, lift)))
         guard need >= 1 else { return nil }
         let n = min(4, need)
-        return SeasonalPlan(role: role, months: ms, count: n, monthlyCost: marketWage(s, co, role: role, data: data) * 0.67 * Double(n))
+        return SeasonalPlan(role: role, months: ms, count: n, monthlyCost: Wages.market(role: role, company: co, state: s, data: data) * 0.67 * Double(n))
     }
 
     @discardableResult

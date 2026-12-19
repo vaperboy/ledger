@@ -1,3 +1,4 @@
+import Employees
 import Foundation
 import GameCore
 import Countries
@@ -28,7 +29,7 @@ public enum ManagerOpening {
         let weekCost = ManagerModel.weekCost(s, co, data: data)
         for row in rows {
             guard ManagerHiring.verdict(s, companyID: co.id, role: row.role, target: row.target, data: data).allowed else { continue }
-            let wage = ManagerModel.marketWage(s, co, role: row.role, data: data)
+            let wage = Wages.market(role: row.role, company: co, state: s, data: data)
             guard s.cash > weekCost * 4 + wage * 2 else { continue }
             let found = Hiring.search(role: row.role, company: co, mode: .network, faces: false, state: &s, data: data)
             guard !found.isEmpty, let p = AutoHire.hireWorker(role: row.role, companyID: co.id, candidates: found, hirer: AutoHire.hirer(person: s.people[co.managerID ?? 0]), state: &s, data: data) else { continue }

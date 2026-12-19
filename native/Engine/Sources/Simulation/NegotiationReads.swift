@@ -1,3 +1,4 @@
+import Employees
 import Foundation
 import GameCore
 import Countries
@@ -15,7 +16,7 @@ public extension GameEngine {
     func goingRate(for post: HirePost, companyID: Int? = nil) -> Double {
         let co = companyID.flatMap { state.company($0) }
         switch post {
-        case .worker(let role): return Hiring.marketWage(role: role, company: co, state: state, data: data)
+        case .worker(let role): return Wages.market(role: role, company: co, state: state, data: data)
         case .manager: return ManagerModel.managerGoingRate(company: co, state: state, data: data)
         case .assistant: return ManagerModel.assistantGoingRate(company: co, state: state, data: data)
         case .office(let role): return Headquarters.goingRate(role: role, state: state, data: data)

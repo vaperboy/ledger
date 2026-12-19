@@ -1,3 +1,4 @@
+import Employees
 import Foundation
 import GameCore
 import Countries
@@ -142,7 +143,7 @@ public extension GameEngine {
     }
     func busyMonths(companyID: Int) -> [Int] { state.company(companyID).map { StaffTalks.busyMonths($0, data: data) } ?? [] }
 
-    func marketWage(role: String, companyID: Int) -> Double { Hiring.marketWage(role: role, company: state.company(companyID), state: state, data: data) }
+    func marketWage(role: String, companyID: Int) -> Double { Wages.market(role: role, company: state.company(companyID), state: state, data: data) }
 
     mutating func startTrialWeek(personID: Int, companyID: Int) -> [WorkLog.Observation]? {
         var r: [WorkLog.Observation]?
