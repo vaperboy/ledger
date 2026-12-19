@@ -98,7 +98,7 @@ public enum TaxSettlement {
             plan.margin = planMargin
             plan.termMonths = planMonths
             plan.startWeek = s.week
-            plan.monthlyPayment = Loans.annuity(principal: owed, yearlyRate: s.economy.policyRate + planMargin, months: Double(planMonths))
+            plan.monthlyPayment = Banking.payment(principal: owed, margin: planMargin, months: Double(planMonths), state: s)
             s.loans.append(plan)
             s.note("The tax office agreed a payment plan: \(cur.display(plan.monthlyPayment)) a month for \(planMonths) months.", tone: "n")
         default:

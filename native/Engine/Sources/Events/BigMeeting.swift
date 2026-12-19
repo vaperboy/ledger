@@ -38,7 +38,9 @@ public enum BigMeeting {
         let borrow = min((price * 0.6).rounded(), max(0, (price - max(0, Payments.liquid(s) - fc.homeCurrency(s).scaledPrice(100_000))).rounded()))
         return (price - borrow, borrow)
     }
-    public static func ratesWarning(_ s: GameState, _ o: Offer) -> Bool { (s.economy.policyRate + 0.045) * o.bankMaximum > o.price * o.yield }
+    static let warningMargin = 0.045
+    static let loanMargin = 0.02
+    public static func ratesWarning(_ s: GameState, _ o: Offer) -> Bool { Banking.rate(margin: warningMargin, state: s) * o.bankMaximum > o.price * o.yield }
 
     public enum AcceptResult: Equatable { case ok, needsOwnMoney(Double), noOffer }
 
@@ -48,10 +50,9 @@ public enum BigMeeting {
         let f = financing(s, price: o.price, context: fc)
         if Payments.liquid(s) < f.own { return .needsOwnMoney(f.own) }
         if f.borrow > 0 {
-            let rate = s.economy.policyRate + 0.02
-            var l = Loan(raw: [:])
+                        var l = Loan(raw: [:])
             l.id = s.makeID(); l.kind = "cons"; l.name = "Acquisition loan: \(o.target)"
-            l.balance = f.borrow; l.originalAmount = f.borrow; l.margin = 0.02; l.monthlyPayment = Loans.annuity(principal: f.borrow, yearlyRate: rate, months: 120)
+            l.balance = f.borrow; l.originalAmount = f.borrow; l.margin = loanMargin; l.monthlyPayment = Banking.payment(principal: f.borrow, margin: loanMargin, months: 120, state: s)
             l.termMonths = 120; l.startWeek = s.week
             s.loans.append(l)
             Payments.playerReceives(&s, f.borrow, label: "Acquisition loan")

@@ -127,7 +127,7 @@ public enum RentalModel {
             l.margin = max(0.012, Banking.creditMargin(s.credit) * 0.45) + 0.003
             l.termMonths = 240
             l.startWeek = s.week
-            l.monthlyPayment = Loans.annuity(principal: loan, yearlyRate: s.economy.policyRate + l.margin, months: 240)
+            l.monthlyPayment = Banking.payment(principal: loan, margin: l.margin, months: 240, state: s)
             s.loans.append(l)
             Ledger.moveRaw(&s, loan, businessID: companyID)
             loanID = l.id

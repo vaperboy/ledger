@@ -272,7 +272,7 @@ public enum EnergyModel {
         l.termMonths = 84
         l.startWeek = s.week + f["wl"].int
         l.graceUntilWeek = s.week + f["wl"].int + 13
-        l.monthlyPayment = Loans.annuity(principal: amt, yearlyRate: s.economy.policyRate + l.margin, months: 84)
+        l.monthlyPayment = Banking.payment(principal: amt, margin: l.margin, months: 84, state: s)
         s.loans.append(l)
         Payments.companyReceives(&s, companyID: co.id, amount: amt, category: nil, label: "Loan drawn")
         f["rbl"] = .number(f["rbl"].double + amt)

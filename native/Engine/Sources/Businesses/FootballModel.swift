@@ -364,7 +364,7 @@ public enum FootballModel {
             l.balance = debt; l.originalAmount = debt
             l.margin = Banking.creditMargin(s.credit) + 0.015
             l.termMonths = 240; l.startWeek = s.week
-            l.monthlyPayment = Loans.annuity(principal: debt, yearlyRate: s.economy.policyRate + l.margin, months: 240)
+            l.monthlyPayment = Banking.payment(principal: debt, margin: l.margin, months: 240, state: s)
             s.loans.append(l)
             setClub(&s, country.code, id: clubID) { $0["debt"] = 0 }
             s.note("\(club["name"].string) comes with \(fc.currency(country.code, s).short(debt)) of debt, repaid over twenty years. Clubs rarely profit from football alone: plan to put in cash or sell players.", tone: "n", companyID: id)

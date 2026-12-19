@@ -116,7 +116,7 @@ public enum OpeningLoan {
         l.id = s.makeID(); l.kind = "cons"; l.name = label
         l.balance = amount; l.originalAmount = amount; l.margin = margin
         l.termMonths = months; l.startWeek = s.week
-        l.monthlyPayment = Loans.annuity(principal: amount, yearlyRate: s.economy.policyRate + margin, months: Double(months))
+        l.monthlyPayment = Banking.payment(principal: amount, margin: margin, months: Double(months), state: s)
         s.loans.append(l)
         Payments.companyReceives(&s, companyID: companyID, amount: amount, category: nil, label: label, bookInPnL: false)
         return l.monthlyPayment

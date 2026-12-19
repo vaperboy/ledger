@@ -30,7 +30,7 @@ public extension GameEngine {
 
     func loanQuote(kind: String, amount: Double, termMonths: Int, security: AssetRef? = nil) -> LoanQuote {
         let off = loanOffer(kind: kind, amount: amount, security: security)
-        let rate = state.economy.policyRate + off.margin
+        let rate = Banking.rate(margin: off.margin, state: state)
         let months = max(1, termMonths)
         let monthly = amount > 0 ? Loans.annuity(principal: amount, yearlyRate: rate, months: Double(months)) : 0
         let total = monthly * Double(months)

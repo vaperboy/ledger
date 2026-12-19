@@ -250,7 +250,7 @@ public enum FinanceModel {
                 l.balance = amt; l.originalAmount = amt; l.margin = 0.01
                 l.termMonths = 12; l.startWeek = s.week + 26; l.graceUntilWeek = s.week + 26
                 l.set("cb", co.id)
-                l.monthlyPayment = Loans.annuity(principal: amt, yearlyRate: s.economy.policyRate + 0.01, months: 12)
+                l.monthlyPayment = Banking.payment(principal: amt, margin: l.margin, months: 12, state: s)
                 s.loans.append(l)
                 Payments.companyReceives(&s, companyID: co.id, amount: amt, category: nil, label: "Loan drawn")
                 let last = co.value(CompanyKey.flags)["cb24"]

@@ -36,10 +36,21 @@ public enum Banking {
         credit >= 80 ? "Excellent" : credit >= 65 ? "Good" : credit >= 50 ? "Fair" : credit >= 35 ? "Weak" : "Poor"
     }
 
+    public static let startLoanMargin = 0.045
+    public static let minimumRate = 0.005
+
+    public static func rate(margin: Double, state: GameState) -> Double {
+        var core = max(minimumRate, state.economy.policyRate + margin)
+        if let cut = state.rest[StateKey.contacts]?["loanCut"], !cut.isNull, Double(state.week) < cut["until"].double { core = max(minimumRate, core - cut["cut"].double) }
+        return core
+    }
+
     public static func rate(of loan: Loan, state: GameState, modifiers: LendingModifiers = .init()) -> Double {
-        var core = max(0.005, state.economy.policyRate + loan.margin)
-        if let cut = state.rest[StateKey.contacts]?["loanCut"], !cut.isNull, Double(state.week) < cut["until"].double { core = max(0.005, core - cut["cut"].double) }
-        return core + modifiers.rateAdjustment(loan, state)
+        rate(margin: loan.margin, state: state) + modifiers.rateAdjustment(loan, state)
+    }
+
+    public static func payment(principal: Double, margin: Double, months: Double, state: GameState) -> Double {
+        Loans.annuity(principal: principal, yearlyRate: rate(margin: margin, state: state), months: months)
     }
 
     public static func overdraftRate(state s: GameState, country: Country, home: Country, personal: Bool = false) -> Double {
@@ -147,7 +158,7 @@ public enum Banking {
         loan.termMonths = termMonths
         loan.startWeek = s.week
         loan.security = kind == "secured" ? security : nil
-        loan.monthlyPayment = Loans.annuity(principal: amount, yearlyRate: s.economy.policyRate + off.margin, months: Double(termMonths))
+        loan.monthlyPayment = Banking.payment(principal: amount, margin: off.margin, months: Double(termMonths), state: s)
         s.loans.append(loan)
         Payments.playerReceives(&s, amount, label: "Loan drawn")
         return .ok(loan)

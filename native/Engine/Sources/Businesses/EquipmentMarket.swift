@@ -58,7 +58,7 @@ public enum EquipmentMarket {
         loan.margin = Banking.creditMargin(s.credit) + extraMargin
         loan.termMonths = months
         loan.startWeek = s.week
-        loan.monthlyPayment = Loans.annuity(principal: amount, yearlyRate: s.economy.policyRate + loan.margin, months: Double(months))
+        loan.monthlyPayment = Banking.payment(principal: amount, margin: loan.margin, months: Double(months), state: s)
         s.loans.append(loan)
         return loan.id
     }

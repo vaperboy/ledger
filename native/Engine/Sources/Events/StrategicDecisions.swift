@@ -247,7 +247,7 @@ public enum StrategicDecisions {
                          let off = Banking.offer(kind: "cons", amount: 1000, state: s, netWorth: nw, context: fc)
                          let a = r1000(min(off.maximum, wk * 52 * 0.4))
                          if a < fc.currency(co.countryCode, s).scaledPrice(100000) { return nil }
-                         return .object(["a": num(a), "r": num(s.economy.policyRate + off.margin)]) },
+                         return .object(["a": num(a), "r": num(Banking.rate(margin: off.margin, state: s))]) },
                      title: { co, _, _ in "Your bank offers \(co.name) an expansion loan" },
                      body: { _, d, cur in "Up to \(cur.display(d["a"].double)) over five years at about \(NumberStyle.home.percentPoints(d["r"].double * 100, decimals: 1)). Debt lets you grow without giving away shares, but the payments come every month, good or bad." },
                      opts: [
@@ -448,7 +448,7 @@ public enum StrategicDecisions {
         for k in s.loans.indices where s.loans[k].kind != "start" {
             s.loans[k].margin = max(0.005, s.loans[k].margin - margin)
             if shorten { s.loans[k].termMonths = max(24, Int(saturating: (Double(s.loans[k].termMonths == 0 ? 120 : s.loans[k].termMonths) * 0.6).rounded())) }
-            let rate = s.economy.policyRate + s.loans[k].margin
+            let rate = Banking.rate(of: s.loans[k], state: s)
             let left = max(12, s.loans[k].termMonths - max(0, (s.week - s.loans[k].startWeek) * 12 / 52))
             s.loans[k].monthlyPayment = Loans.annuity(principal: s.loans[k].balance, yearlyRate: rate, months: Double(left))
         }

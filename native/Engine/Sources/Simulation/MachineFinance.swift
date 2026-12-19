@@ -30,7 +30,7 @@ extension GameState {
         let price = listing.unitPrice
         let loan = (price * LoanSecurityRule.lendingShare / 1000).rounded(.down) * 1000
         let margin = Banking.creditMargin(credit) - 0.012 + MachineFinanceRules.financeSpread
-        let monthly = loan > 0 ? Loans.annuity(principal: loan, yearlyRate: economy.policyRate + margin, months: Double(MachineFinanceRules.financeTermMonths)) : 0
+        let monthly = loan > 0 ? Banking.payment(principal: loan, margin: margin, months: Double(MachineFinanceRules.financeTermMonths), state: self) : 0
         let isVehicle = ref.kind == .vehicle
         let leaseMonthly = MachineLeases.monthly(price: price, isVehicle: isVehicle)
         var financeRefusal: String?
@@ -101,7 +101,7 @@ extension GameState {
         loan.margin = Banking.creditMargin(credit) - 0.012 + MachineFinanceRules.financeSpread
         loan.termMonths = months
         loan.startWeek = week
-        loan.monthlyPayment = Loans.annuity(principal: amount, yearlyRate: economy.policyRate + loan.margin, months: Double(months))
+        loan.monthlyPayment = Banking.payment(principal: amount, margin: loan.margin, months: Double(months), state: self)
         loans.append(loan)
         Payments.playerReceives(&self, amount, label: "Machine finance drawn: \(name)")
         return loan.id

@@ -88,7 +88,7 @@ public extension GameEngine {
         if let o = option, plan.pick?.buy ?? false {
             let margin = max(0.012, Banking.creditMargin(tmp.credit) * 0.45) + 0.004
             lines.append(FinanceLine(id: "mortgage", label: "Mortgage payment",
-                                     amount: Loans.annuity(principal: o.purchasePrice - o.downPayment, yearlyRate: tmp.economy.policyRate + margin, months: 180)))
+                                     amount: Banking.payment(principal: o.purchasePrice - o.downPayment, margin: margin, months: 180, state: tmp)))
         } else {
             lines.append(FinanceLine(id: "rent", label: "Rent", amount: option?.monthlyRent ?? plan.estimate.monthlyRent))
         }

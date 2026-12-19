@@ -62,7 +62,7 @@ public enum RentalUnits {
 
     static func loanInterestWeekly(_ s: GameState, loanID: Int) -> Double {
         guard loanID != 0, let l = s.loans.first(where: { $0.id == loanID }) else { return 0 }
-        return l.balance * (s.economy.policyRate + l.margin) / 52
+        return l.balance * Banking.rate(of: l, state: s) / 52
     }
 
     static let upkeepRate = 0.011
