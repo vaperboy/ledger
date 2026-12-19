@@ -6,7 +6,7 @@ import Employees
 extension Wages {
     public static func market(role: String, company co: Company?, state s: GameState, data: GameData) -> Double {
         let w = World(state: s, data: data)
-        let base = w.catalog.tables.roles[role]?.baseMonthlyWage ?? 40000
+        let base = w.catalog.tables.roles[role]?.baseMonthlyWage ?? ReferenceEconomy.medianWage
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         let cityWage = co.flatMap { w.city($0) }?.wage ?? 1
         let currency = Currency(country: country, rates: w.rates)
