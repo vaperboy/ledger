@@ -79,7 +79,7 @@ final class ManagerStoreTests: XCTestCase {
                 }
             }
             let before = e.state.cash
-            e.update { s, d, _ in GoodsRestock.run(&s, companyIndex: s.companyIndex(id)!, data: d) }
+            e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(id)!, data: d) }
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
             return before - e.state.cash
         }

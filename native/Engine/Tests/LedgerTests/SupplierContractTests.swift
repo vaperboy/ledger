@@ -17,6 +17,9 @@ final class SupplierContractTests: XCTestCase {
             e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
             ids.append(id)
         }
+        e.update { s, _, _ in
+            for id in ids { for c in SupplierBook.contracts(s, companyID: id) { SupplierBook.remove(&s, companyID: id, good: c.good, key: c.key) } }
+        }
         return (e, ids)
     }
 
@@ -129,15 +132,6 @@ final class SupplierContractTests: XCTestCase {
         let note = try XCTUnwrap(e.state.inbox.first { $0.title.contains("is a new business customer for") })
         XCTAssertTrue(note.body.contains("a week"))
         XCTAssertTrue(note.body.contains("expand") || note.body.contains("percent"))
-    }
-
-    func testNothingRestocksWithoutAContractOnceSuppliersAreOpen() throws {
-        var (e, ids) = try game()
-        emptyStock(&e)
-        let good = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).first).good
-        for _ in 0..<42 { e.nextDay() }
-        XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: good, countryCode: "UK"), 0)
-        XCTAssertTrue(e.supplierGoods(companyID: ids[0]).allSatisfy { $0.onHand == 0 && $0.inTransit == 0 })
     }
 
     func testAStandingOrderBringsGoodsForThatBusinessAtTheSellersPrice() throws {
@@ -295,18 +289,6 @@ final class SupplierContractTests: XCTestCase {
         XCTAssertGreaterThan(SupplierBook.contract(e.state, companyID: ids[0], good: pick.good, key: pick.offer.sellerID)?.delivered ?? 0, 0)
     }
 
-    func testBeforeSuppliersOpenTheBusinessStillBuysOnTheOpenMarket() throws {
-        var (e, ids) = try game()
-        e.update { s, _, _ in s.rest["ldr"] = .object([:]) }
-        XCTAssertFalse(e.suppliersOpen)
-        let pick = try firstOffer(e, ids[0])
-        XCTAssertEqual(e.supplierChoose(companyID: ids[0], good: pick.good, sellerID: pick.offer.sellerID), .refused(FeatureUnlocks.lockLine(.suppliers)))
-        emptyStock(&e)
-        for _ in 0..<14 { e.nextDay() }
-        let held = e.supplierGoods(companyID: ids[0]).reduce(0) { $0 + $1.onHand }
-        XCTAssertGreaterThan(held, 0)
-    }
-
     func testSuppliedStockBelongsToTheBusinessItWasBoughtFor() throws {
         var (e, ids) = try game(trades: ["cafe", "bakery"])
         emptyStock(&e)
@@ -314,22 +296,20 @@ final class SupplierContractTests: XCTestCase {
         let offer = try XCTUnwrap(e.supplierOffers(companyID: ids[0], good: shared).first)
         _ = try sign(&e, ids[0], (shared, offer))
         e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[0])!, data: d) }
-        for _ in 0..<8 { e.nextDay() }
         XCTAssertGreaterThan(e.supplierGoods(companyID: ids[0]).first { $0.good == shared }?.onHand ?? 0, 0)
         XCTAssertEqual(e.supplierGoods(companyID: ids[1]).first { $0.good == shared }?.onHand, 0)
     }
 
-    func testABusinessWithoutASupplierIsToldOnceInAWhile() throws {
+    func testABusinessWithoutAContractGetsTheCheapestSupplierAtTheNextRestock() throws {
         var (e, ids) = try game()
         emptyStock(&e)
-        for _ in 0..<7 { e.nextDay() }
-        let title = e.state.inbox.filter { $0.title.hasSuffix("has no supplier for") || $0.title.contains("has no supplier for") }
-        XCTAssertEqual(title.count, 1)
-        _ = ids
+        e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[0])!, data: d) }
+        XCTAssertFalse(SupplierBook.contracts(e.state, companyID: ids[0]).isEmpty)
+        XCTAssertGreaterThan(e.supplierGoods(companyID: ids[0]).reduce(0) { $0 + $1.onHand }, 0)
     }
 
-    func testSuppliersSitAtLevelSixInTheUnlockTable() {
-        XCTAssertEqual(FeatureUnlocks.unlockLevel(.suppliers), 6)
+    func testSuppliersOpenFromLevelOne() {
+        XCTAssertEqual(FeatureUnlocks.unlockLevel(.suppliers), 1)
         XCTAssertEqual(Gate.suppliers.feature, .suppliers)
     }
 
@@ -338,6 +318,7 @@ final class SupplierContractTests: XCTestCase {
         let good = GoodID(rawValue: raw)
         for _ in 0..<21 { e.nextDay() }
         emptyStock(&e)
+        e.startSuppliedFresh(companyID: ids[1])
         if ["power", "oilgas", "salmon"].contains(seller) { e.update { s, _, _ in s.companies[s.companyIndex(ids[0])!].lastWeek.raw["units"] = .number(50_000) } }
         let offers = e.supplierOffers(companyID: ids[1], good: good).filter { $0.sellerID == "co:\(ids[0])" }
         let offer = try XCTUnwrap(offers.first, "\(seller) offers no \(raw)")

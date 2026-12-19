@@ -26,8 +26,6 @@ public enum SupplierRules {
 
     public static func weeklyOrder(need: Double) -> Int { max(1, Int((max(1, need) * tables.orderMargin).rounded(.up))) }
 
-    public static func isActive(_ s: GameState) -> Bool { FeatureUnlocks.isUnlocked(.suppliers, s) }
-
     public static func groupRate(members: Int) -> Double {
         guard members > 1 else { return 0 }
         return GroupPurchasing.rate(members: members, cap: GroupPurchasing.hardCap)

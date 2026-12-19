@@ -87,6 +87,7 @@ extension SupplierServiceListTests {
 
     func testAnOwnCompanySuppliesAnotherAtItsNormalPriceThroughTheBooks() throws {
         var (e, ids) = try game(trades: ["mktg", "cafe"], days: 21)
+        e.startSuppliedFresh(companyID: ids[1])
         let good = GoodID(rawValue: "marketing")
         let offer = try XCTUnwrap(e.supplierOffers(companyID: ids[1], good: good).first)
         guard case .signed = e.supplierChoose(companyID: ids[1], good: good, sellerID: offer.sellerID) else { return XCTFail() }

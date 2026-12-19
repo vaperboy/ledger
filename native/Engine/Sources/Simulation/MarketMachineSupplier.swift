@@ -9,7 +9,7 @@ struct MarketMachineSupplier: MarketPurchasing {
     }
 
     func buyOpeningGoods(_ s: inout GameState, businessID: Int, data: GameData) -> Double {
-        s.buyOpeningGoodsOnMarket(businessID: businessID, data: data)
+        SupplierRestock.buyOpeningStock(&s, businessID: businessID, data: data)
     }
 }
 

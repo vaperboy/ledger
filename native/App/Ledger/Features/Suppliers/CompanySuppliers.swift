@@ -13,14 +13,8 @@ struct CompanySuppliers: View {
     @State private var pending: PendingAction?
 
     var body: some View {
-        Group {
-            if !store.levelOpen(.suppliers) {
-                LevelLockCard(feature: .suppliers)
-            } else {
-                content
-            }
-        }
-        .mbConfirm($pending)
+        content
+            .mbConfirm($pending)
     }
 
     @ViewBuilder private var content: some View {

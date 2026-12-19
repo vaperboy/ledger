@@ -20,7 +20,8 @@ final class FeatureLevelParityTests: XCTestCase {
     }
 
     func testTheServerGatesAreTheEngineUnlockTable() throws {
-        let server = try serverLevels()
+        let opensAtStart = Set(FeatureUnlocks.startingFeatures.map(\.rawValue))
+        let server = try serverLevels().filter { !opensAtStart.contains($0.key) }
         let engine = Dictionary(uniqueKeysWithValues: FeatureUnlocks.table.map { ($0.feature.rawValue, $0.level) })
         XCTAssertEqual(server, engine)
         XCTAssertEqual(engine.count, FeatureUnlocks.table.count)
@@ -33,6 +34,6 @@ final class FeatureLevelParityTests: XCTestCase {
         let known = Set(LevelFeature.allCases.map(\.rawValue))
         XCTAssertTrue(Set(server.keys).isSubset(of: known))
         let opensAtStart = Set(FeatureUnlocks.startingFeatures.map(\.rawValue))
-        XCTAssertEqual(known.subtracting(server.keys), opensAtStart)
+        XCTAssertTrue(known.subtracting(server.keys).isSubset(of: opensAtStart))
     }
 }

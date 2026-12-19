@@ -98,8 +98,6 @@ public enum SupplierResult: Equatable, Sendable {
 }
 
 public extension GameEngine {
-    var suppliersOpen: Bool { SupplierRules.isActive(state) }
-
     func supplierGoods(companyID: Int) -> [SupplierGoodRow] {
         guard let co = state.company(companyID) else { return [] }
         let catalog = MarketCatalog(state: state, data: data)
@@ -143,7 +141,6 @@ public extension GameEngine {
     mutating func supplierChoose(companyID: Int, good: GoodID, sellerID: String) -> SupplierChoice {
         var result = SupplierChoice.refused("That supplier is not selling this right now.")
         update { s, d, _ in
-            guard SupplierRules.isActive(s) else { result = .refused(FeatureUnlocks.lockLine(.suppliers)); return }
             guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { result = .refused("This business does not use that good."); return }
             let catalog = MarketCatalog(state: s, data: d)
             var world = s.marketWorld
@@ -188,7 +185,6 @@ public extension GameEngine {
     mutating func supplierSetOwn(companyID: Int, good: GoodID) -> SupplierResult {
         var result = SupplierResult.refused("This business does not use that good.")
         update { s, d, _ in
-            guard SupplierRules.isActive(s) else { result = .refused(FeatureUnlocks.lockLine(.suppliers)); return }
             guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { return }
             let held = Int(s.stockHeld(of: good).rounded(.down))
             guard held >= 1 else { result = .refused("Your farms and factories hold none of this good yet."); return }
@@ -244,21 +240,33 @@ public extension GameEngine {
     @discardableResult
     mutating func supplierPickCheapest(companyID: Int) -> Int {
         var signed = 0
-        update { s, d, _ in
-            guard SupplierRules.isActive(s), let co = s.company(companyID), co.status.isLive else { return }
-            let catalog = MarketCatalog(state: s, data: d)
-            var world = s.marketWorld
-            s.ensureComputerPlayers(world: &world, catalog: catalog)
-            s.marketWorld = world
-            for need in s.supplierNeeds(of: co, data: d) where !SupplierBook.hasSupplier(s, companyID: companyID, good: need.good) {
-                let offers = Self.offersFor(s, data: d, company: co, good: need.good, need: need.weekly, catalog: catalog).filter { !$0.isFull }
-                let rank: (SupplierOffer) -> (Int, Int, Double, String) = {
-                    ($0.sellerID == MarketFiller.owner.computerID ? 1 : 0, $0.coverage >= 0.999 ? 0 : 1, $0.listedPrice, $0.sellerID)
-                }
-                guard let best = offers.min(by: { rank($0) < rank($1) }) else { continue }
-                let order = min(best.weeklyOrder, best.freeCapacity)
-                if Self.sign(&s, company: co, good: need.good, source: .seller(best.sellerID), sellerName: best.sellerName, price: best.listedPrice, order: order, coverage: best.coverage) != nil { signed += 1 }
+        update { s, d, _ in signed = Self.pickCheapest(&s, data: d, companyID: companyID) }
+        return signed
+    }
+
+    @discardableResult
+    internal static func pickCheapest(_ s: inout GameState, data d: GameData, companyID: Int) -> Int {
+        guard let co = s.company(companyID), co.status.isLive, GoodsFlow.plan(co) != nil else { return 0 }
+        let unsupplied = s.supplierNeeds(of: co, data: d).filter { !SupplierBook.hasSupplier(s, companyID: companyID, good: $0.good) }
+        guard !unsupplied.isEmpty else { return 0 }
+        let catalog = MarketCatalog(state: s, data: d)
+        var world = s.marketWorld
+        s.ensureComputerPlayers(world: &world, catalog: catalog)
+        s.marketWorld = world
+        var signed = 0
+        for need in unsupplied {
+            if s.supplierOfferListings(good: need.good, countryCode: co.countryCode, world: s.marketWorld).isEmpty {
+                var filled = s.marketWorld
+                s.fillMissingOffers(world: &filled, catalog: catalog, onlyCountry: co.countryCode)
+                s.marketWorld = filled
             }
+            let offers = offersFor(s, data: d, company: co, good: need.good, need: need.weekly, catalog: catalog).filter { !$0.isFull }
+            let rank: (SupplierOffer) -> (Int, Int, Double, String) = {
+                ($0.sellerID == MarketFiller.owner.computerID ? 1 : 0, $0.coverage >= 0.999 ? 0 : 1, $0.listedPrice, $0.sellerID)
+            }
+            guard let best = offers.min(by: { rank($0) < rank($1) }) else { continue }
+            let order = min(best.weeklyOrder, best.freeCapacity)
+            if sign(&s, company: co, good: need.good, source: .seller(best.sellerID), sellerName: best.sellerName, price: best.listedPrice, order: order, coverage: best.coverage) != nil { signed += 1 }
         }
         return signed
     }

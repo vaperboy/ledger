@@ -296,7 +296,7 @@ final class EconomyCircleTests: XCTestCase {
             s.cash = week * 0.8
             let inventoryBefore = s.company(id)!.inventory
             _ = s.takeMarketGoods(owner: s.playerOwner, good: self.good("flour"), quantity: 1_000_000, countryCode: co.countryCode, forBusiness: id)
-            GoodsRestock.run(&s, companyIndex: s.companyIndex(id)!, data: d)
+            SupplierRestock.run(&s, companyIndex: s.companyIndex(id)!, data: d)
             stock = s.company(id)!.inventory - inventoryBefore
         }
         XCTAssertGreaterThan(stock, 0)

@@ -266,14 +266,18 @@ final class ContractTalkTests: XCTestCase {
         guard case .agreed = e.contractPropose(companyID: id, personID: mgr, proposal: .init(.bonus, amount: 0.1)) else { return XCTFail("share") }
         XCTAssertEqual(e.state.managerProfitShare(ofBusiness: id), 0.1, accuracy: 1e-9)
         guard case .notPossible = e.contractPropose(companyID: id, personID: mgr, proposal: .init(.bonus, amount: 0.05)) else { return XCTFail("no cut here") }
-        let agent = hire(&e, id, role: "estate")
+        var agent = hire(&e, id, role: "estate")
         guard case .notPossible = e.contractPropose(companyID: id, personID: agent, proposal: .init(.bonus, amount: 0.05)) else { return XCTFail("fixed pay has no plan") }
-        e.update { s, _, _ in
-            var p = s.people[agent]!; p.set("pers", "loyal"); s.people[agent] = p
-            let ci = s.companyIndex(id)!, k = s[staffAt: ci].firstIndex { $0.id == agent }!
-            var st = s[staffAt: ci]; st[k].happyUntilWeek = s.week + 40; s[staffAt: ci] = st
+        var onMix = false
+        for _ in 0..<8 where !onMix {
+            e.update { s, _, _ in
+                var p = s.people[agent]!; p.set("pers", "loyal"); s.people[agent] = p
+                let ci = s.companyIndex(id)!, k = s[staffAt: ci].firstIndex { $0.id == agent }!
+                var st = s[staffAt: ci]; st[k].happyUntilWeek = s.week + 40; s[staffAt: ci] = st
+            }
+            if case .agreed = e.contractPropose(companyID: id, personID: agent, proposal: .init(.payBasis, choice: "mix")) { onMix = true } else { agent = hire(&e, id, role: "estate") }
         }
-        _ = e.contractPropose(companyID: id, personID: agent, proposal: .init(.payBasis, choice: "mix"))
+        XCTAssertTrue(onMix, "someone takes salary and commission")
         guard case .agreed = e.contractPropose(companyID: id, personID: agent, proposal: .init(.bonus, amount: 0.08)) else { return XCTFail("rate") }
         XCTAssertEqual(member(e, id, agent)?.commissionRate ?? 0, 0.08, accuracy: 1e-9)
     }

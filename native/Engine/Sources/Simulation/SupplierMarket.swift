@@ -159,16 +159,35 @@ extension GameState {
 enum SupplierRestock {
     static func run(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         guard s.companies.indices.contains(i), s.companies[i].status == .open, GoodsFlow.plan(s.companies[i]) != nil else { return }
-        guard SupplierRules.isActive(s) else { GoodsRestock.run(&s, companyIndex: i, data: data); return }
         let co = s.companies[i]
         endExpired(&s, co)
+        if SupplierBook.contracts(s, companyID: co.id).isEmpty { GameEngine.pickCheapest(&s, data: data, companyID: co.id) }
         let contracts = SupplierBook.contracts(s, companyID: co.id)
         warnAboutMissingSuppliers(&s, companyIndex: i, contracts: contracts, data: data)
         guard !contracts.isEmpty else { return }
+        s.companies[i].inventory += purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.restockBudget(s, s.companies[i], data: data), openingTargets: nil)
+    }
+
+    static func buyOpeningStock(_ s: inout GameState, businessID: Int, data: GameData) -> Double {
+        guard let i = s.companyIndex(businessID), let bd = data.catalog[s.companies[i].type], let plan = GoodsFlow.plan(s.companies[i]) else { return 0 }
+        GameEngine.pickCheapest(&s, data: data, companyID: businessID)
+        let co = s.companies[i]
+        let w = World(state: s, data: data)
+        let value = GoodsFlow.openingValue(co, bd, w) * OpeningChecklist.openingStockShare(co)
+        var targets: [GoodID: Double] = [:]
+        for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
+        return purchase(&s, companyIndex: i, data: data, budget: max(0, s.cash), openingTargets: targets)
+    }
+
+    private static func purchase(_ s: inout GameState, companyIndex i: Int, data: GameData, budget startingBudget: Double, openingTargets: [GoodID: Double]?) -> Double {
+        let co = s.companies[i]
+        let contracts = SupplierBook.contracts(s, companyID: co.id)
+        guard !contracts.isEmpty else { return 0 }
         let catalog = MarketCatalog(state: s, data: data)
         var world = s.marketWorld
         s.ensureComputerPlayers(world: &world, catalog: catalog)
-        var budget = GoodsFlow.restockBudget(s, s.companies[i], data: data)
+        var budget = startingBudget
+        var spent = 0.0
         let needs = s.supplierNeeds(of: co, data: data)
         let incoming = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
         for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
@@ -179,8 +198,12 @@ enum SupplierRestock {
             guard var need = needs.first(where: { $0.good == good }) else { continue }
             let peakKey = "supPk:" + good.rawValue
             let peak = max(need.weekly, s.companies[i].num(peakKey) * recentPeakFade)
-            s.companies[i].set(peakKey, .number(peak))
-            need.target = max(need.target, peak * GoodsFlow.coverWeeks(co))
+            if let targets = openingTargets {
+                need.target = targets[good] ?? 0
+            } else {
+                s.companies[i].set(peakKey, .number(peak))
+                need.target = max(need.target, peak * GoodsFlow.coverWeeks(co))
+            }
             let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id) + Double(incoming[good] ?? 0)
             var missing = Int((need.target - held).rounded(.up))
             for contract in list {
@@ -192,7 +215,7 @@ enum SupplierRestock {
                     if cap != contract.unitsPerWeek { SupplierBook.update(&s, companyID: co.id, good: good, key: contract.key) { $0.unitsPerWeek = cap } }
                 }
                 guard missing > 0 else { markServed(&s, co.id, contract); continue }
-                let amount = min(cap, missing)
+                let amount = openingTargets == nil ? min(cap, missing) : missing
                 var got: SupplierDelivery?
                 if contract.isOwn {
                     got = s.supplierOwnSupply(good: good, quantity: amount, companyID: co.id, countryCode: co.countryCode)
@@ -226,12 +249,13 @@ enum SupplierRestock {
                     if got == nil && blockedByBudget { markServed(&s, co.id, contract); continue }
                 }
                 guard let got else { noteMiss(&s, contract); fail(&s, co, contract); continue }
-                s.companies[i].inventory += contract.isOwn ? got.unitPrice * Double(got.units) : got.paid
+                spent += contract.isOwn ? got.unitPrice * Double(got.units) : got.paid
                 record(&s, co.id, contract, got)
                 missing -= got.units
             }
         }
         s.marketWorld = world
+        return spent
     }
 
     static let noticeEveryWeeks = 4
@@ -248,7 +272,7 @@ enum SupplierRestock {
         guard !short.isEmpty else { return }
         s.companies[i].set("supNote", s.week)
         _ = s.addMessage(kind: "info", from: co.name, title: "\(co.name) has no supplier for \(short.prefix(3).joined(separator: ", "))",
-                         body: "Until you pick a supplier, \(co.name) pays \(Int(((GoodsFlow.openMarketMarkup - 1) * 100).rounded())) percent more for these goods. Open its Suppliers page and pick one for each good.", companyID: co.id, tone: "bad")
+                         body: "\(co.name) buys nothing of these goods until you pick a supplier. Open its Suppliers page and pick one for each good.", companyID: co.id, tone: "bad")
     }
 
     static func markServed(_ s: inout GameState, _ companyID: Int, _ c: SupplierContract) {

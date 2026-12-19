@@ -135,6 +135,7 @@ final class SupplierProfileTests: XCTestCase {
     }
 
     private func sign(_ e: inout GameEngine, client: Int, seller: Int, good: String) throws {
+        e.startSuppliedFresh(companyID: client)
         guard case .signed = e.supplierChoose(companyID: client, good: GoodID(rawValue: good), sellerID: "co:\(seller)") else { throw SetupFailure("not signed") }
     }
 

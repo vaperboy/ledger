@@ -37,7 +37,6 @@ public enum FeatureUnlocks {
         Row(feature: .store, level: 3, title: "Store", gives: "open boxes and spend gold on plans and looks", hint: "Open your boxes here."),
         Row(feature: .management, level: 4, title: "Managers", gives: "hire a manager to run a company day to day", hint: "Open a company's Manage page to hire one."),
         Row(feature: .phone, level: 5, title: "Phone", gives: "keep your inbox, news and apps in one place", hint: "Every app lives here. Open the Inbox first."),
-        Row(feature: .suppliers, level: 6, title: "Suppliers", gives: "choose one supplier for each good your companies use", hint: "Tap Suppliers to pick who sells you each good."),
         Row(feature: .insurance, level: 6, title: "Insurance", gives: "cover your companies against fire, theft and lawsuits", hint: "Pick the cover a company needs."),
         Row(feature: .auctions, level: 7, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
         Row(feature: .rivals, level: 8, title: "Rivals", gives: "watch the competition in your market and answer their moves", hint: "Open a rival to see how they price."),
@@ -59,7 +58,7 @@ public enum FeatureUnlocks {
 
     public static let startingElements: [String] = ["Home", "Next day", "One company"]
 
-    public static let startingFeatures: [LevelFeature] = [.invest, .exchange, .ventures]
+    public static let startingFeatures: [LevelFeature] = [.invest, .exchange, .ventures, .suppliers]
 
     public static func opensAtStart(_ f: LevelFeature) -> Bool { startingFeatures.contains(f) }
 
