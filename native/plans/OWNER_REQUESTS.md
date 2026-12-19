@@ -395,3 +395,13 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 19 Dec, step 1 done on claude/ecstatic-brahmagupta-454xy4: 198 app files moved into one folder per system (Companies split into Company, Group, Staff, Suppliers, Contracts, Franchise, JointVentures, PlayerGroups; Phone apps into Bank, AirStay, Insurance, Luxury, Marketplace, Rankings, News, Notebook, Settings; Online into Admin, Account, Friends; Auctions, Wardrobe, Trophies, Ventures, Decisions, Goals); no code changed, every file keeps its feature in FILE_MAP.
 - 19 Dec, owner: "the whole game is basically recoded twice"; duplicate scan recorded in docs/GAME_SYSTEMS_AUDIT.md. DECIDED (three rounds): health six words everywhere, losing never green; one full market wage; product prices only; online suppliers for everyone from the start, taught in the tutorial, restock once a week; tax estimate always with wealth tax; one bank rate rule for every loan; selling a business in Marketplace only; renting out places in AirStay only (leases leave Marketplace); rivals are human players and computer players shown as players (old rival list goes); one start-a-company flow everywhere; messages one system, Inbox and News, each event once; numbers £1,240 (£1.2k on chips), 12%, sign only for changes.
 - 19 Dec, owner: all renting goes in AirStay, also between real players (player-to-player lets move from Marketplace leases into AirStay).
+
+## 19 Dec 2026, one version of each system: first game-rules batch (on claude/ecstatic-brahmagupta-454xy4, not on main)
+- Health: one six-word rule and colours for own, rival and friends' businesses; losing money is never green (a new loss-making business reads Tight).
+- Tax estimate: one formula, always with wealth tax.
+- Loans: every loan uses the bank rate rule (contact discount, 0.5% minimum).
+- Restock: once per business per week, before selling.
+- Market wage: one formula with the staffing-shortage factor everywhere.
+- Prices: product prices only; manager, joint-venture and emergency price moves change every product; old saves fold the company price level into products.
+- Suppliers: open from level 1; every business signs the cheapest supplier per good at opening; open-market restock removed.
+- Waiting on the owner: server migration to remove the suppliers level-6 row (0160) and to add the health words tight, healthy and setup.
