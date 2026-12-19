@@ -7,6 +7,7 @@ root = Path(__file__).resolve().parents[3]
 swift_table = root / "native/Engine/Sources/Businesses/Unlocks.swift"
 migrations = sorted((root / "supabase/migrations").glob("*feature_level*.sql"))
 row_pattern = re.compile(r"Row\(feature: \.(\w+), level: (\d+),")
+removed_pattern = re.compile(r"^\s*'(\w+)',?\s*$")
 value_pattern = re.compile(r"^\s*\('(\w+)', (\d+)\),?\s*$")
 
 
@@ -23,15 +24,24 @@ def server_levels():
     levels = {}
     for migration in migrations:
         inside = False
+        removing = False
         for line in migration.read_text().splitlines():
             if line.strip() == "-- feature_levels:end":
                 inside = False
+            if line.strip() == "-- feature_levels:removed:end":
+                removing = False
             if inside:
                 match = value_pattern.match(line)
                 if match:
                     levels[match.group(1)] = int(match.group(2))
+            if removing:
+                match = removed_pattern.match(line)
+                if match:
+                    levels.pop(match.group(1), None)
             if line.strip() == "-- feature_levels:begin":
                 inside = True
+            if line.strip() == "-- feature_levels:removed:begin":
+                removing = True
     return levels
 
 

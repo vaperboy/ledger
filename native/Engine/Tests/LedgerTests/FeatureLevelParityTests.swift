@@ -9,6 +9,13 @@ final class FeatureLevelParityTests: XCTestCase {
         var levels: [String: Int] = [:]
         for file in files where file.hasSuffix(".sql") {
             let text = try String(contentsOf: directory.appendingPathComponent(file), encoding: .utf8)
+            for removed in text.components(separatedBy: "-- feature_levels:removed:begin\n").dropFirst() {
+                guard let block = removed.components(separatedBy: "-- feature_levels:removed:end").first else { continue }
+                for line in block.split(separator: "\n") {
+                    let name = line.filter { $0.isLetter || $0 == "_" }
+                    levels[String(name)] = nil
+                }
+            }
             let sections = text.components(separatedBy: "-- feature_levels:begin\n")
             guard sections.count > 1, let block = sections.last?.components(separatedBy: "-- feature_levels:end").first else { continue }
             for line in block.split(separator: "\n") {
@@ -20,8 +27,7 @@ final class FeatureLevelParityTests: XCTestCase {
     }
 
     func testTheServerGatesAreTheEngineUnlockTable() throws {
-        let opensAtStart = Set(FeatureUnlocks.startingFeatures.map(\.rawValue))
-        let server = try serverLevels().filter { !opensAtStart.contains($0.key) }
+        let server = try serverLevels()
         let engine = Dictionary(uniqueKeysWithValues: FeatureUnlocks.table.map { ($0.feature.rawValue, $0.level) })
         XCTAssertEqual(server, engine)
         XCTAssertEqual(engine.count, FeatureUnlocks.table.count)

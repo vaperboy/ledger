@@ -40,9 +40,13 @@ final class BusinessHealthTests: XCTestCase {
     }
 
     func testServerWordsDecodeAndEncodeWithoutLosingTheColour() throws {
-        let decoded = try JSONDecoder().decode([BusinessHealth].self, from: Data(#"["new","steady","growing","thriving","struggling","tight"]"#.utf8))
-        XCTAssertEqual(decoded, [.fresh, .healthy, .healthy, .thriving, .struggling, .tight])
-        let wire = try JSONEncoder().encode(BusinessHealth.tight)
-        XCTAssertEqual(String(decoding: wire, as: UTF8.self), "\"steady\"")
+        let decoded = try JSONDecoder().decode([BusinessHealth].self, from: Data(#"["new","steady","growing","thriving","struggling","tight","healthy","setup"]"#.utf8))
+        XCTAssertEqual(decoded, [.fresh, .healthy, .healthy, .thriving, .struggling, .tight, .healthy, .setup])
+        let words = try BusinessHealth.allCases.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
+        XCTAssertEqual(words, ["\"new\"", "\"setup\"", "\"struggling\"", "\"tight\"", "\"healthy\"", "\"thriving\""])
+        for health in BusinessHealth.allCases {
+            let wire = try JSONEncoder().encode([health])
+            XCTAssertEqual(try JSONDecoder().decode([BusinessHealth].self, from: wire), [health])
+        }
     }
 }

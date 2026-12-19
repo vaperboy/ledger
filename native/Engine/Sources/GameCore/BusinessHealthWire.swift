@@ -2,7 +2,7 @@ import Foundation
 
 extension BusinessHealth: Codable {
     static let serverWords: [String: BusinessHealth] = [
-        "new": .fresh, "steady": .healthy, "growing": .healthy, "thriving": .thriving, "struggling": .struggling
+        "new": .fresh, "steady": .healthy, "growing": .healthy
     ]
 
     public init(from decoder: Decoder) throws {
@@ -14,10 +14,8 @@ extension BusinessHealth: Codable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.singleValueContainer()
         switch self {
-        case .fresh, .setup: try c.encode("new")
-        case .healthy, .tight: try c.encode("steady")
-        case .struggling: try c.encode("struggling")
-        case .thriving: try c.encode("thriving")
+        case .fresh: try c.encode("new")
+        default: try c.encode(rawValue)
         }
     }
 }
