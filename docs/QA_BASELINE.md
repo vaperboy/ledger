@@ -40,3 +40,8 @@ Baseline commit: `main` 187ecdec (build 68). Date: 19 Dec 2026.
 
 ## Rule for later stages
 After each stage: one `which=build`, the engine suites touched, one targeted tour or `which=screens`, then compare with the pictures named here.
+
+## Engine test fixes (19 Dec, test files only)
+- `MoneyLiteralLintTests`: allowlist entry for the id range in `GovernmentMachineShop.swift`.
+- `GoldenSaveGeneratorTests`: the golden save depended on the real date (mission day number 739965 on 15 Dec, 739969 on 19 Dec). Commit c9e08c44 (clock pinned, golden regenerated) existed on `claude/gracious-bohr-jvu823` but was not on `main`; it is now on this branch.
+- Run locally on Linux with both changes: GoldenSaveGeneratorTests 1/0, MoneyLiteralLintTests 1/0, SaveVersionTests 8/0.

@@ -180,6 +180,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "PlayerDeals.swift": ["1000": "rounding step of a counter offer in the deal's own currency, not an amount"],
         "CompanySalePlayers.swift": ["1000": "rounding step of a displayed price (to the nearest thousand), not an amount"],
         "IllegalRoutes.swift": ["20_000": "cost at the reference level; scaled with scaledPrice where charged", "30_000": "cost at the reference level; scaled with scaledPrice where charged", "60_000": "cost at the reference level; scaled with scaledPrice where charged"],
+        "GovernmentMachineShop.swift": ["1_000_000_000": "first id of the machine shops a government creates, an id range, not money"],
         "GovernmentBridge.swift": ["1_000_000_000": "fallback money supply of a government created on the spot, the reference economy's billion"],
         "OnlineSettlements.swift": ["5000": "number of settlement ids remembered (a count, not money)"],
         "Government.swift": ["2_000": "length of the audit log (a count, not money)"],
