@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 19 Dec 2026, after the first game-rules batch (owner):
+  - Overpricing: no fixed pace. How fast an overpriced business fails depends on how well known it is and its cash reserve (realistic).
+  - Suppliers: what each business buys from suppliers is set per trade, realistically (a car dealer does not buy what a cafe buys).
+  - Low cash: buy less stock when cash is low; rent and wages come first.
+  - Server: write the migration (suppliers open from level 1; health words tight, healthy, setup); the owner applies it.
 - 19 Dec 2026, one version of each system (owner, three rounds):
   - Business health: the current six words (New, Setting up, Struggling, Tight, Healthy, Thriving) everywhere, for own businesses, rivals and friends; a business losing money is never green, even when new.
   - Market wage: one full formula (city wages, inflation, shortage in that job, nice rounding) everywhere.

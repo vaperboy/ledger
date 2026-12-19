@@ -405,3 +405,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Prices: product prices only; manager, joint-venture and emergency price moves change every product; old saves fold the company price level into products.
 - Suppliers: open from level 1; every business signs the cheapest supplier per good at opening; open-market restock removed.
 - Waiting on the owner: server migration to remove the suppliers level-6 row (0160) and to add the health words tight, healthy and setup.
+- 19 Dec 2026 decisions: overpricing pace follows brand strength and cash reserve; supplier needs set per trade realistically; buy less stock when cash is low (rent and wages first); server migration written on the branch, applied by the owner.
