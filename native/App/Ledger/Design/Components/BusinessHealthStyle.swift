@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 
 extension BusinessHealth {
     var pillState: MBStatusPill.State {
