@@ -176,7 +176,7 @@ enum SupplierRestock {
         let value = GoodsFlow.openingValue(co, bd, w) * OpeningChecklist.openingStockShare(co)
         var targets: [GoodID: Double] = [:]
         for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
-        return purchase(&s, companyIndex: i, data: data, budget: max(0, s.cash), openingTargets: targets)
+        return purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.openingBudget(s, data: data), openingTargets: targets)
     }
 
     private static func purchase(_ s: inout GameState, companyIndex i: Int, data: GameData, budget startingBudget: Double, openingTargets: [GoodID: Double]?) -> Double {

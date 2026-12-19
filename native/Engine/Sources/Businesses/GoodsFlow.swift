@@ -133,10 +133,20 @@ public enum GoodsFlow {
 
     public static func coverWeeks(_ co: Company) -> Double { [1.15, 1.4, 1.8][StockHandling.level(co)] }
 
+    public static func committedCash(_ s: GameState, data: GameData) -> Double {
+        let weeklyRent = s.companies.filter { $0.status.isLive }.reduce(0) { $0 + s.totalWeeklyRent(of: $1) }
+        let loanPayments = s.loans.reduce(0) { $0 + $1.monthlyPayment }
+        return s.bills.totalOwed + (PlayerPayroll.weeklyCost(s, data: data) + weeklyRent) * reserveWeeks + loanPayments
+    }
+
     public static func restockBudget(_ s: GameState, _ co: Company, data: GameData) -> Double {
-        let reserve = ManagerModel.weekCost(s, co, data: data) * reserveWeeks
-        let room = max(s.cash - reserve, min(s.cash, reserve) * lowCashShare)
-        guard co.managerID != nil else { return max(0, room) }
-        return max(0, min(room, ManagerModel.spendLimit(of: co, s, data: data)))
+        let room = max(0, s.cash - committedCash(s, data: data))
+        guard co.managerID != nil else { return room }
+        return min(room, ManagerModel.spendLimit(of: co, s, data: data))
+    }
+
+    public static func openingBudget(_ s: GameState, data: GameData) -> Double {
+        let committed = committedCash(s, data: data)
+        return max(0, s.cash - committed, min(s.cash, committed) * lowCashShare)
     }
 }
