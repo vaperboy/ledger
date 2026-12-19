@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 
 struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
     struct Owner: Codable, Hashable, Sendable {
