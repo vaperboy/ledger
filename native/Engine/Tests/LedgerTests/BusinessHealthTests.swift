@@ -1,0 +1,48 @@
+import XCTest
+import GameCore
+@testable import Businesses
+@testable import Simulation
+
+final class BusinessHealthTests: XCTestCase {
+    private func shop(months: Int, profit: Double, status: CompanyStatus = .open) throws -> (GameEngine, Int) {
+        var e = try ScenarioTests.engine("UK", seed: 21)
+        let id = ScenarioTests.start(&e, "cafe")
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s.companies[i].status = status
+            s.companies[i].activityHistory = (0..<months).map { ActivityMonth(monthIndex: $0, revenue: 60_000, profit: profit, retained: 0) }
+        }
+        return (e, id)
+    }
+
+    private func node(_ e: GameEngine, _ id: Int) throws -> StructureNode {
+        try XCTUnwrap(e.structureTree().first { $0.companyID == id })
+    }
+
+    func testANewBusinessThatLosesMoneyIsNeverShownGreen() throws {
+        let (e, id) = try shop(months: 1, profit: -9_000)
+        let green: [BusinessHealth] = [.thriving, .healthy, .fresh]
+        XCTAssertFalse(green.contains(try node(e, id).health))
+    }
+
+    func testANewBusinessThatMakesMoneyIsShownNew() throws {
+        let (e, id) = try shop(months: 1, profit: 9_000)
+        XCTAssertEqual(try node(e, id).health, .fresh)
+    }
+
+    func testRivalsUseTheSameSixWords() {
+        XCTAssertEqual(RivalStories.health(2), .thriving)
+        XCTAssertEqual(RivalStories.health(1), .healthy)
+        XCTAssertEqual(RivalStories.health(0.5), .tight)
+        XCTAssertEqual(RivalStories.health(0.1), .struggling)
+        XCTAssertEqual(BusinessHealth.rivalCash(cash: 0, revenue: 100), .struggling)
+        XCTAssertEqual(BusinessHealth.allCases.map(\.title), ["New", "Setting up", "Struggling", "Tight", "Healthy", "Thriving"])
+    }
+
+    func testServerWordsDecodeAndEncodeWithoutLosingTheColour() throws {
+        let decoded = try JSONDecoder().decode([BusinessHealth].self, from: Data(#"["new","steady","growing","thriving","struggling","tight"]"#.utf8))
+        XCTAssertEqual(decoded, [.fresh, .healthy, .healthy, .thriving, .struggling, .tight])
+        let wire = try JSONEncoder().encode(BusinessHealth.tight)
+        XCTAssertEqual(String(decoding: wire, as: UTF8.self), "\"steady\"")
+    }
+}

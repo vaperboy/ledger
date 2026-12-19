@@ -501,16 +501,10 @@ final class OnlineSession {
     }
 
     private static func companies(_ e: GameEngine) -> [OnlineCompany] {
-        let week: Int = e.state.week
         var prices: [Int: Double] = [:]
         for m in e.marketPositions() { if let x = m.priceIndex { prices[m.companyID] = x } }
         return e.state.companies.filter { $0.status == .open }.prefix(12).map { (co: Company) -> OnlineCompany in
-            let health: OnlineCompanyHealth
-            if e.state.bills.weeksNegative >= 4 { health = .struggling }
-            else if let opened = co.openedWeek, week - opened < 8 { health = .new }
-            else if co.reputation >= 70 { health = .thriving }
-            else if co.reputation >= 55 { health = .growing }
-            else { health = .steady }
+            let health: BusinessHealth = e.companyHealth(co).health
             let gap: Double = (prices[co.id] ?? 1) - 1
             let level: Int = gap < -0.08 ? -1 : (gap > 0.08 ? 1 : 0)
             return OnlineCompany(id: "own.\(co.id)", name: co.name, trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode, health: health,

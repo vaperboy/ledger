@@ -4,25 +4,6 @@ import Businesses
 
 public struct StructureNode: Identifiable, Equatable, Sendable {
     public enum Kind: String, Equatable, Sendable { case you, company }
-    public enum Health: String, Equatable, Sendable {
-        case thriving, healthy, tight, struggling
-        case setup
-        case fresh
-
-        public var title: String {
-            switch self {
-            case .thriving: return "Thriving"
-            case .healthy: return "Healthy"
-            case .tight: return "Tight"
-            case .struggling: return "Struggling"
-            case .setup: return "Setting up"
-            case .fresh: return "New"
-            }
-        }
-        fileprivate var severity: Int {
-            switch self { case .thriving: return 0; case .healthy: return 1; case .tight: return 2; case .struggling: return 3; case .setup, .fresh: return -1 }
-        }
-    }
     public enum Action: Equatable, Sendable {
         case decide(Int)
         case appointManager
@@ -41,7 +22,7 @@ public struct StructureNode: Identifiable, Equatable, Sendable {
     public var runnerTitle: String?
     public var runnerPersonID: Int?
     public var authority: String?
-    public var health: Health
+    public var health: BusinessHealth
     public var value: Double
     public var change: Double?
     public var waitingDecisions: Int
@@ -71,17 +52,7 @@ public extension GameEngine {
             let limit = salesLimit(c)
             return limit.kind == .capacity || limit.kind == .stopped ? limit.name : nil
         }
-        func label(_ c: Company) -> StructureNode.Health {
-            if c.status == .setup { return .setup }
-            switch health(c).label {
-            case "Thriving": return .thriving
-            case "Healthy": return .healthy
-            case "Tight": return .tight
-            case "Struggling": return .struggling
-            case "New": return .fresh
-            default: return .setup
-            }
-        }
+        func label(_ c: Company) -> BusinessHealth { c.status == .setup ? .setup : health(c).health }
         func tradeName(_ c: Company) -> String { data.catalog[c.type]?.name ?? "Company" }
         func runner(_ c: Company) -> (name: String, title: String, personID: Int, authority: String)? {
             guard let mid = c.managerID, let n = s.people[mid] else { return nil }

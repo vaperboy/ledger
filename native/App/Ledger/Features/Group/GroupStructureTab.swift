@@ -159,22 +159,11 @@ struct GroupStructureTab: View {
         }
     }
 
-    private func pill(_ h: StructureNode.Health) -> (String, MBStatusPill.State) {
-        switch h {
-        case .thriving, .healthy: return ("Healthy", .ok)
-        case .tight: return ("Tight", .tight)
-        case .struggling: return ("Losing", .bad)
-        case .setup: return ("Setting up", .live)
-        case .fresh: return ("New", .ok)
-        }
-    }
-
     private func row(_ r: Row, _ sum: StructureSummary, _ list: [GroupEntity]) -> some View {
         let item: StructureSummary.Item = r.item
         let n: StructureNode = item.node
         let open: Bool = expanded.contains(n.id)
-        let p: (String, MBStatusPill.State) = pill(n.health)
-        let target: GroupEntity? = item.entityID.flatMap { (id: String) -> GroupEntity? in list.first(where: { (g: GroupEntity) -> Bool in g.id == id }) }
+                let target: GroupEntity? = item.entityID.flatMap { (id: String) -> GroupEntity? in list.first(where: { (g: GroupEntity) -> Bool in g.id == id }) }
         return HStack(spacing: 0) {
             Button { MBHaptics.play(.tick); perform(n, own: item.own, target: target) } label: {
                 MBRow(title: n.name, subtitle: n.roleLabel, chevron: !sum.hasKids.contains(n.id),
@@ -185,7 +174,7 @@ struct GroupStructureTab: View {
                               if let w = item.weekChange, let t = sum.changeTexts[n.id] {
                                   Text(t).mbText(.caption, color: w >= 0 ? MB.gain : MB.loss)
                               }
-                              MBStatusPill(text: p.0, state: p.1)
+                              MBStatusPill(health: n.health)
                           }
                       })
             }

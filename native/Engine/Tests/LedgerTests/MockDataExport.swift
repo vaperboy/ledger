@@ -33,7 +33,7 @@ final class MockDataExport: XCTestCase {
             func c(_ v: Double) -> Double { (v / cr).rounded() }
             cos.append([
                 "name": co.name, "trade": e.tradeName(co), "city": e.cityName(co), "form": "Ltd",
-                "status": co.status.rawValue, "health": hh.label, "value": c(hh.value), "revenueTTM": c(hh.revenueTTM), "profitTTM": c(hh.profitTTM),
+                "status": co.status.rawValue, "health": hh.health.title, "value": c(hh.value), "revenueTTM": c(hh.revenueTTM), "profitTTM": c(hh.profitTTM),
                 "margin": hh.marginTTM ?? 0, "growth": hh.revenueGrowth ?? NSNull(), "cash": c(e.state.cash), "debt": c(hh.debt), "staff": e.state.staff(of: co).count,
                 "weeklyCost": c(hh.weeklyCost), "weeksOfCash": hh.weeksOfCash, "runway": hh.runwayWeeks ?? NSNull(),
                 "capacityUse": hh.capacityUse, "demandCoverage": hh.demandCoverage, "rating": hh.rating, "reputation": co.reputation, "quality": co.quality,

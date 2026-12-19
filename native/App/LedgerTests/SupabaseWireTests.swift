@@ -39,7 +39,7 @@ final class SupabaseWireTests: XCTestCase {
         """
         let p = try SupabaseWire.decodeProfile(Data(json.utf8))
         XCTAssertEqual(p.level, 9)
-        XCTAssertEqual(p.companies?.first?.health, .steady)
+        XCTAssertEqual(p.companies?.first?.health, .healthy)
         XCTAssertEqual(p.relation, .friend)
     }
 

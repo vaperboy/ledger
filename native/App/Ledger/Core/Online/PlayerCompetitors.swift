@@ -14,7 +14,7 @@ struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
     var trade: String
     var city: String
     var countryCode: String
-    var health: OnlineCompanyHealth
+    var health: BusinessHealth
     var sameCity: Bool
     var priceLevel: Int
     var staff: Int

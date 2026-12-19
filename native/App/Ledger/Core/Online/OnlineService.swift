@@ -24,26 +24,13 @@ enum PrivacyLevel: String, Codable, CaseIterable, Sendable {
     }
 }
 
-enum OnlineCompanyHealth: String, Codable, CaseIterable, Sendable {
-    case new, struggling, steady, growing, thriving
-    var title: String {
-        switch self {
-        case .new: return "Just opened"
-        case .struggling: return "Struggling"
-        case .steady: return "Steady"
-        case .growing: return "Growing"
-        case .thriving: return "Thriving"
-        }
-    }
-}
-
 struct OnlineCompany: Codable, Hashable, Identifiable, Sendable {
     var id: String
     var name: String
     var trade: String
     var city: String
     var countryCode: String
-    var health: OnlineCompanyHealth
+    var health: BusinessHealth
     var priceLevel: Int? = nil
     var staff: Int? = nil
 }

@@ -58,13 +58,3 @@ struct NextDayDock: View {
             .transition(.opacity)
     }
 }
-
-struct HealthChip: View {
-    var label: String
-    var body: some View {
-        MBStatusDot(text: label, tint: HealthChip.tint(label))
-    }
-    static func tint(_ label: String) -> Color {
-        switch label { case "Thriving", "Healthy": return MB.gain; case "Tight": return MB.caution; case "Struggling": return MB.loss; default: return MB.inkSoft }
-    }
-}

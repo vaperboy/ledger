@@ -23,7 +23,7 @@ public enum RivalStories {
         public var id: Int
         public var name: String, owner: String, trade: String, city: String
         public var standing: String
-        public var health: String
+        public var health: BusinessHealth
         public var mood: String
         public var trend: Int
         public var forSale: Bool
@@ -48,8 +48,8 @@ public enum RivalStories {
         }.sorted { (a: Card, b: Card) -> Bool in a.id < b.id }
     }
 
-    public static func health(_ fortune: Double) -> String {
-        fortune > 1.5 ? "Thriving" : fortune > 0.8 ? "Steady" : fortune > troubleFortune ? "Under pressure" : "Struggling"
+    public static func health(_ fortune: Double) -> BusinessHealth {
+        BusinessHealth.rival(fortune: fortune, trouble: troubleFortune)
     }
 
     static func standing(_ s: GameState, _ co: Company, _ r: Rivals.Rival, _ bd: Trade, _ w: World) -> String {

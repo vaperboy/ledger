@@ -34,7 +34,7 @@ public struct CompanyHealth: Equatable, Sendable {
     public var capacityUse = 0.0
     public var demandCoverage = 0.0
     public var rating = 0.0
-    public var label = "New"
+    public var health = BusinessHealth.fresh
     public var weeklyCost = 0.0
     public var weeksOfCash = 0.0
     public var runwayWeeks: Double?
@@ -80,12 +80,7 @@ public extension GameEngine {
             h.bottleneck = weakestLink(co, bd)
             h.limitedBy = salesLimit(co).name
         }
-        let months = hist.count
-        if months < 3 { h.label = co.status == .open ? "New" : "Setting up" }
-        else if state.cash < 0 || h.profitTTM < 0 && state.cash < weeklyCost(co) * 4 { h.label = "Struggling" }
-        else if h.profitTTM < 0 || state.cash < weeklyCost(co) * 6 { h.label = "Tight" }
-        else if h.profitTTM > 0, (h.revenueGrowth ?? 0) > 0.05 { h.label = "Thriving" }
-        else { h.label = "Healthy" }
+        h.health = BusinessHealth.reading(isOpen: co.status == .open, months: hist.count, profit: h.profitTTM, cash: state.cash, weeklyCost: weeklyCost(co), growth: h.revenueGrowth)
         return h
     }
 

@@ -20,7 +20,7 @@ enum OnlineDirectoryCache {
         players.flatMap { (p: PlayerProfile) -> [RealCompany] in
             (p.companies ?? []).map { (c: OnlineCompany) -> RealCompany in
                 let size: Double
-                switch c.health { case .thriving: size = 1.3; case .growing: size = 1.1; case .steady: size = 1; case .struggling: size = 0.7; case .new: size = 0.6 }
+                switch c.health { case .thriving: size = 1.3; case .healthy: size = 1.1; case .tight: size = 0.9; case .struggling: size = 0.7; case .fresh, .setup: size = 0.6 }
                 return RealCompany(name: c.name, owner: p.displayName, trade: c.trade, city: c.city, countryCode: c.countryCode, size: size)
             }
         }

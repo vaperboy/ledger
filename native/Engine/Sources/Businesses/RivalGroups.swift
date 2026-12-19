@@ -27,7 +27,7 @@ public enum RivalGroups {
         public var inTrouble: Bool { troubleSince != nil }
         public var profit: Double { revenue * margin }
         public static func == (a: Group, b: Group) -> Bool { a.id == b.id && a.revenue == b.revenue && a.cash == b.cash && a.debt == b.debt }
-        public var cashWord: String { cash > revenue * 0.15 ? "Strong" : cash > revenue * 0.05 ? "Solid" : cash > 0 ? "Tight" : "Very tight" }
+        public var cashHealth: BusinessHealth { BusinessHealth.rivalCash(cash: cash, revenue: revenue) }
         public var debtWord: String { debt > revenue * 1.1 ? "Very high" : debt > revenue * 0.6 ? "High" : debt > revenue * 0.25 ? "Moderate" : "Low" }
     }
 

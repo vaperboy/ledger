@@ -150,19 +150,11 @@ struct OnlineCompanyList: View {
                         Text(c.trade + " · " + c.city + ", " + OnlineCountry.name(c.countryCode)).mbText(.caption).lineLimit(2)
                     }
                     Spacer(minLength: MB.Space.s)
-                    MBStatusPill(text: c.health.title, state: Self.state(c.health))
+                    MBStatusPill(health: c.health)
                 }
                 .padding(.vertical, MB.Space.s).frame(minHeight: 52)
                 .accessibilityElement(children: .combine)
             }
-        }
-    }
-
-    private static func state(_ h: OnlineCompanyHealth) -> MBStatusPill.State {
-        switch h {
-        case .thriving, .growing: return .ok
-        case .steady, .new: return .closed
-        case .struggling: return .bad
         }
     }
 }
