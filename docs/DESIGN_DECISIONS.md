@@ -6,6 +6,10 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 19 Dec 2026, talk screens (owner, stage 4):
+  - Talks use term chips and answer buttons. Each term is a chip you tap to change, and their reply is one line.
+  - Send offer stays fixed at the bottom, and older messages fold away.
+  - All talks become one talk system. Each kind of talk (hiring, contract, tender, franchise, sale, joint venture, player deal) is a small branch with only the responses it needs.
 - 19 Dec 2026, daily report (owner, stage 3):
   - The report is organised by money line: Revenue, Wages, Rent, Supplies, Marketing, Equipment, Tax and the rest.
   - Each line expands into which business, then which product or person.
