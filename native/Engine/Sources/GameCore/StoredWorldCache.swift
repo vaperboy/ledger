@@ -1,5 +1,9 @@
 import Foundation
 
+public protocol IncrementallyStored {
+    func incrementalJSON(previous: Any, previousJSON: JSONValue) -> JSONValue?
+}
+
 public final class StoredWorldCache: @unchecked Sendable {
     private struct Entry {
         var json: JSONValue
@@ -36,8 +40,12 @@ extension GameState {
     }
 
     public mutating func storeWorld<T: Codable & Equatable & Sendable>(_ key: String, _ value: T) {
-        if let json = rest[key], let hit = transient.worlds.entry(key, matching: json, as: T.self), hit.written, hit.value == value { return }
-        let json = JSONValue(encoding: value)
+        var reused: JSONValue?
+        if let current = rest[key], let hit = transient.worlds.entry(key, matching: current, as: T.self), hit.written {
+            if hit.value == value { return }
+            if let incremental = value as? IncrementallyStored { reused = incremental.incrementalJSON(previous: hit.value, previousJSON: current) }
+        }
+        let json = reused ?? JSONValue(encoding: value)
         rest[key] = json
         transient.worlds.keep(key, json: json, value: value, written: true)
     }

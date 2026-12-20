@@ -123,4 +123,37 @@ final class JSONValueCodingTests: XCTestCase {
         }
         XCTAssertGreaterThan(checked, 0)
     }
+
+    func testReusingTheOldJSONOfTheMarketWorldGivesTheFullEncoding() throws {
+        var e = try ScenarioTests.engine("UK", seed: 11)
+        _ = ScenarioTests.start(&e, "cafe", name: "Highlwell Ltd")
+        for _ in 0..<(10 * 7) { _ = e.nextDay() }
+        let old = e.state.marketWorld
+        XCTAssertGreaterThan(old.market.listings.count, 3)
+        XCTAssertEqual(Mirror(reflecting: old).children.count, 10, "a new MarketWorld field needs a line in incrementalJSON")
+        let oldJSON = JSONValue(encoding: old)
+        var changes: [MarketWorld] = [old]
+        var priced = old
+        priced.market.listings[1].unitPrice += 1
+        changes.append(priced)
+        var shorter = old
+        shorter.market.listings.remove(at: 2)
+        shorter.market.nextListingID += 1
+        changes.append(shorter)
+        var longer = old
+        var copy = old.market.listings[0]
+        copy.id = old.market.nextListingID
+        longer.market.listings.append(copy)
+        longer.market.nextListingID += 1
+        changes.append(longer)
+        var cash = old
+        cash.computerCash["cp-extra"] = 12.5
+        cash.feesPaid += 3
+        cash.seeded.toggle()
+        cash.businessListings[7] = 9
+        changes.append(cash)
+        for next in changes {
+            XCTAssertEqual(next.incrementalJSON(previous: old, previousJSON: oldJSON), JSONValue(encoding: next))
+        }
+    }
 }
