@@ -283,7 +283,7 @@ final class ScreenShotsTests: FeatureTourCase {
         clearPopups()
         if !goTab("Home") { _ = tapBack(); _ = goTab("Home") }
         if find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) == nil { clearPopups(); _ = goTab("Home") }
-        guard find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) != nil else {
+        guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }, wait: 6, search: true) != nil else {
             remark("company-home-\(n)", "no company list: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
             return false
         }

@@ -845,7 +845,7 @@ class FeatureTourCase: XCTestCase {
     func companyRows() -> [Hit] {
         var seen: Set<String> = []
         let rows: [Hit] = hits().filter { (h: Hit) -> Bool in
-            guard h.id.hasPrefix("home-company-"), h.type == .button || h.type == .cell else { return false }
+            guard h.id.hasPrefix("home-company-"), Int(h.id.dropFirst(13)) != nil else { return false }
             return seen.insert(h.id).inserted
         }
         return rows.sorted { (a: Hit, b: Hit) -> Bool in
