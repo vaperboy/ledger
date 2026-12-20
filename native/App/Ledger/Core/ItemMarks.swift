@@ -65,7 +65,7 @@ extension GameStore {
 
     func messageItemIDs(_ app: PhoneApp, companyID: Int?) -> [String] {
         guard let e = engine, let ids = visitFresh[app.rawValue] else { return [] }
-        let hits: [Message] = e.state.inbox.filter { (m: Message) -> Bool in
+        let hits: [Message] = e.state.messages.filter { (m: Message) -> Bool in
             ids.contains("m\(m.id)") && (companyID == nil || m.companyID == companyID!)
         }
         return hits.map { (m: Message) -> String in "m\(m.id)" }
@@ -78,7 +78,7 @@ extension GameStore {
     func loanMessageIDs() -> [String] {
         guard let e = engine else { return [] }
         let ids: [String] = messageItemIDs(.bank, companyID: nil)
-        let hits: [Message] = e.state.inbox.filter { (m: Message) -> Bool in
+        let hits: [Message] = e.state.messages.filter { (m: Message) -> Bool in
             ids.contains("m\(m.id)") && (m.title + " " + m.body).lowercased().contains("loan")
         }
         return hits.map { (m: Message) -> String in "m\(m.id)" }

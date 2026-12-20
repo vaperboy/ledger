@@ -163,12 +163,7 @@ public enum EventEngine {
         let cur = Currency(country: fc.country(of: co, s), rates: fc.rates(s))
         let optionsRunSpecial = e.options.contains { !$0.effects["special"].isNull }
         if !optionsRunSpecial {
-            let topBefore: Int = s.inbox.first?.id ?? -1
-            let notesBefore: Int = lastNote(s).count
-            if SpecialEvents.handle(&s, companyIndex: i, e, ctx: ctx, data: data, context: fc) {
-                ensureNotice(&s, company: co, topBefore: topBefore, notesBefore: notesBefore)
-                return
-            }
+            if SpecialEvents.handle(&s, companyIndex: i, e, ctx: ctx, data: data, context: fc) { return }
         }
         var title = e.text.replacingOccurrences(of: "{n}", with: co.name)
         let machine = pickEquipmentName(&s, companyIndex: i, data: data)
@@ -182,12 +177,10 @@ public enum EventEngine {
             let effects: JSONValue = resolve(e.automaticEffects, ctx, currency: cur)
             apply(&s, companyIndex: i, effects, ctx: ctx, event: e, data: data, context: fc)
             s.addMessage(from: co.name, title: title, body: summary(effects, currency: cur, tone: e.tone), companyID: co.id, tone: e.tone)
-            s.note(title, tone: e.tone, companyID: co.id)
             return
         }
         if e.options.isEmpty {
             s.addMessage(from: co.name, title: title, body: plainLine(tone: e.tone), companyID: co.id, tone: e.tone)
-            s.note(title, tone: e.tone, companyID: co.id)
             return
         }
         if e.lawyerHelps && co.value(CompanyKey.lawyer)["own"].bool { title += " Your law firm handles it, costs drop." }
@@ -196,7 +189,6 @@ public enum EventEngine {
         if decision == .manager {
             let pick = choose(co, options: options, ctx: ctx, quality: ManagerModel.quality(co, bd(data, co), people: s.people), random: &s.random)
             let who = s.people[co.managerID ?? 0]?.name ?? "The manager"
-            s.feedLine("\(title) \(who) chose: \(options[pick]["l"].string).", tone: e.tone, companyID: co.id)
             apply(&s, companyIndex: i, options[pick]["fx"], ctx: ctx, event: e, data: data, context: fc)
             if e.tone == "bad" { Threat.survived(&s, companyID: co.id, text: "\"\(title)\" at \(co.name). \(who) handled it: \(options[pick]["l"].string).") }
             else { s.note("\(co.name): \(who) handled \"\(title)\" by choosing: \(options[pick]["l"].string).", tone: "n", companyID: co.id) }
@@ -205,9 +197,9 @@ public enum EventEngine {
             if let extra = lateGameOption(e, options: options, ctx: ctx, company: co, state: s) { shown.append(extra) }
             let id = s.addMessage(kind: "decision", from: co.name, title: title, body: decisionBody(co, e, currency: cur), companyID: co.id, tone: e.tone,
                                   status: "open", options: shown, expiresWeek: s.week + e.expiresAfterWeeks)
-            if let k = s.inbox.firstIndex(where: { $0.id == id }) {
-                s.inbox[k].set("ev", e.id)
-                s.inbox[k].set("cat", e.category)
+            if let k = s.messages.firstIndex(where: { $0.id == id }) {
+                s.messages[k].set("ev", e.id)
+                s.messages[k].set("cat", e.category)
             }
         }
     }
@@ -217,7 +209,7 @@ public enum EventEngine {
     static let decisionCap = 12
 
     static func decisionRoom(_ s: GameState) -> Bool {
-        let waiting: Int = s.inbox.filter { (m: Message) -> Bool in m.status == "open" && m.kind == "decision" }.count
+        let waiting: Int = s.messages.filter { (m: Message) -> Bool in m.status == "open" && m.kind == "decision" }.count
         let companies: Int = s.companies.filter { (c: Company) -> Bool in c.status == .open }.count
         return waiting < min(decisionCap, 4 + companies)
     }
@@ -257,18 +249,6 @@ public enum EventEngine {
         let weeks: Int = max(1, e.expiresAfterWeeks)
         parts.append("Answer within \(weeks) week\(weeks == 1 ? "" : "s"), or nothing is done and it plays out.")
         return parts.joined(separator: " ")
-    }
-
-    static func lastNote(_ s: GameState) -> (count: Int, text: String, tone: String) {
-        let lines: [JSONValue] = s.rest[StateKey.weekReport]?["ev"].array ?? []
-        return (lines.count, lines.last?["t"].string ?? "", lines.last?["tone"].string ?? "n")
-    }
-
-    static func ensureNotice(_ s: inout GameState, company co: Company, topBefore: Int, notesBefore: Int) {
-        if (s.inbox.first?.id ?? -1) != topBefore { return }
-        let now = lastNote(s)
-        guard now.count > notesBefore, !now.text.isEmpty else { return }
-        s.addMessage(from: co.name, title: now.text, body: plainLine(tone: now.tone), companyID: co.id, tone: now.tone)
     }
 
     enum Decider { case owner, manager }
@@ -311,8 +291,8 @@ public enum EventEngine {
     @discardableResult
     public static func answer(_ s: inout GameState, messageID: Int, option idx: Int, data: GameData, context fc: FinanceContext,
                               actions: (inout GameState, Message, Int) -> Bool = { _, _, _ in true }) -> Bool {
-        guard let k = s.inbox.firstIndex(where: { $0.id == messageID }), s.inbox[k].status == "open" else { return false }
-        let m = s.inbox[k]
+        guard let k = s.messages.firstIndex(where: { $0.id == messageID }), s.messages[k].status == "open" else { return false }
+        let m = s.messages[k]
         guard m.options.indices.contains(idx) else { return false }
         if m.kind == "decision", let i = s.companyIndex(m.companyID) {
             let ctx = context(for: s.companies[i], state: s, data: data, country: fc.country(of: s.companies[i], s))
@@ -321,37 +301,37 @@ public enum EventEngine {
         } else if !m.actionID.isEmpty {
             if !actions(&s, m, idx) { return false }
         }
-        if let k2 = s.inbox.firstIndex(where: { $0.id == messageID }) {
-            s.inbox[k2].set("status", "done"); s.inbox[k2].set("pick", idx); s.inbox[k2].isRead = true
+        if let k2 = s.messages.firstIndex(where: { $0.id == messageID }) {
+            s.messages[k2].set("status", "done"); s.messages[k2].set("pick", idx); s.messages[k2].isRead = true
         }
         return true
     }
 
     public static func expire(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        for due in s.inbox.filter({ $0.status == "open" && $0.expiresWeek.map { s.week >= $0 } == true }).map({ $0.id }) {
-            guard var k = s.inbox.firstIndex(where: { $0.id == due }) else { continue }
-            let m = s.inbox[k]
+        for due in s.messages.filter({ $0.status == "open" && $0.expiresWeek.map { s.week >= $0 } == true }).map({ $0.id }) {
+            guard var k = s.messages.firstIndex(where: { $0.id == due }) else { continue }
+            let m = s.messages[k]
             let i = s.companyIndex(m.companyID)
             if m.kind == "decision" {
-                guard let ci = i else { s.inbox[k].set("status", "done"); continue }
+                guard let ci = i else { s.messages[k].set("status", "done"); continue }
                 let ctx = context(for: s.companies[ci], state: s, data: data, country: fc.country(of: s.companies[ci], s))
                 let bestIndex = passiveOption(m.options, ctx)
                 let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
                 apply(&s, companyIndex: ci, m.options[bestIndex]["fx"], ctx: ctx, event: e, data: data, context: fc)
-                if let k2 = s.inbox.firstIndex(where: { $0.id == due }) { k = k2 }
-                s.inbox[k].set("status", "done"); s.inbox[k].set("pick", bestIndex); s.inbox[k].set("auto", 1)
+                if let k2 = s.messages.firstIndex(where: { $0.id == due }) { k = k2 }
+                s.messages[k].set("status", "done"); s.messages[k].set("pick", bestIndex); s.messages[k].set("auto", 1)
                 s.note("No answer in time on \"\(m.title)\". Nothing was done: \(m.options[bestIndex]["l"].string).", tone: "bad", companyID: m.companyID)
             } else if m.actionID == StrategicDecisions.action {
                 let pick = StrategicDecisions.expired(&s, message: m, data: data, context: fc)
-                if let k2 = s.inbox.firstIndex(where: { $0.id == due }) { k = k2 }
-                s.inbox[k].set("status", "done"); s.inbox[k].set("pick", pick); s.inbox[k].set("auto", 1)
+                if let k2 = s.messages.firstIndex(where: { $0.id == due }) { k = k2 }
+                s.messages[k].set("status", "done"); s.messages[k].set("pick", pick); s.messages[k].set("auto", 1)
                 s.note("No answer in time on \"\(m.title)\". Default taken: \(m.options.indices.contains(pick) ? m.options[pick]["l"].string : "").", tone: "bad", companyID: m.companyID)
             } else if m.actionID == Shareholders.action {
                 Shareholders.expired(&s, message: m, data: data, context: fc)
-                if let k2 = s.inbox.firstIndex(where: { $0.id == due }) { k = k2 }
-                s.inbox[k].set("status", "done"); s.inbox[k].set("pick", -1); s.inbox[k].set("auto", 1)
+                if let k2 = s.messages.firstIndex(where: { $0.id == due }) { k = k2 }
+                s.messages[k].set("status", "done"); s.messages[k].set("pick", -1); s.messages[k].set("auto", 1)
             } else if !m.actionID.isEmpty {
-                s.inbox[k].set("status", "done"); s.inbox[k].set("pick", -1); s.inbox[k].set("auto", 1)
+                s.messages[k].set("status", "done"); s.messages[k].set("pick", -1); s.messages[k].set("auto", 1)
             }
         }
     }
@@ -380,5 +360,5 @@ public enum EventEngine {
         return pick
     }
 
-    public static func openDecisionCount(_ s: GameState) -> Int { s.inbox.filter { $0.status == "open" }.count }
+    public static func openDecisionCount(_ s: GameState) -> Int { s.messages.filter { $0.status == "open" }.count }
 }

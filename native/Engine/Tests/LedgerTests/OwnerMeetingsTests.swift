@@ -143,7 +143,7 @@ final class OwnerMeetingsTests: XCTestCase {
                 s.week = w
                 if let i = s.companyIndex(id) { s.companies[i].set("dm27", 0); Shareholders.maybeDemand(&s, i, data: d, context: c) }
             }
-            found = e.state.inbox.last { $0.actionID == Shareholders.action && $0.value("data")["kind"].string == "mgr" }
+            found = e.state.messages.last { $0.actionID == Shareholders.action && $0.value("data")["kind"].string == "mgr" }
         }
         let m = try XCTUnwrap(found, "a manager demand should come up")
         XCTAssertEqual(m.title.contains("new manager"), true)

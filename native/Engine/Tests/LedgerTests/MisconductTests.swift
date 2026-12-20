@@ -26,7 +26,7 @@ final class MisconductTests: XCTestCase {
         e.update { s, data, ctx in
             guard let i = s.companyIndex(id), let def = StrategicDecisions.byID[defID] else { return }
             _ = StrategicDecisions.fire(&s, def, companyIndex: i, data: data, context: ctx, given: given)
-            asked = s.inbox.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
+            asked = s.messages.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
         }
         guard let m = asked else { return false }
         return e.answer(messageID: m.id, option: option)
@@ -103,7 +103,7 @@ final class MisconductTests: XCTestCase {
         XCTAssertLessThan(co.reputation, repBefore)
         XCTAssertLessThan(e.state.cash, personalBefore, "the director pays part of it personally")
         XCTAssertTrue(Misconduct.cases(co).isEmpty)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("Investigation at") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.hasPrefix("Investigation at") })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -116,7 +116,7 @@ final class MisconductTests: XCTestCase {
             XCTAssertEqual(s.companies[i].value("evade")["c"].double, 0, "the ordinary accrual now covers that profit")
         }
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertFalse(e.state.inbox.contains { $0.title.hasPrefix("Investigation at") && $0.body.contains("Back taxes") })
+        XCTAssertFalse(e.state.messages.contains { $0.title.hasPrefix("Investigation at") && $0.body.contains("Back taxes") })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -234,15 +234,15 @@ final class MisconductTests: XCTestCase {
 
     func testMessagesShowCostBenefitRiskAndTiming() throws {
         var (e, id) = try engine()
-        let already = e.state.inbox.filter { $0.actionID == StrategicDecisions.action }.count
+        let already = e.state.messages.filter { $0.actionID == StrategicDecisions.action }.count
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             for (defID, d) in [("m_tax", self.taxDecision()), ("m_pol_donate", self.politicalDecision(ps: 0.1, pw: 0.4))] {
                 _ = StrategicDecisions.fire(&s, StrategicDecisions.byID[defID]!, companyIndex: i, data: data, context: ctx, given: d)
             }
         }
-        let bodies = e.state.inbox.filter { $0.actionID == StrategicDecisions.action }.prefix(2).map { $0.body.lowercased() }
-        XCTAssertEqual(e.state.inbox.filter { $0.actionID == StrategicDecisions.action }.count, already + 2)
+        let bodies = e.state.messages.filter { $0.actionID == StrategicDecisions.action }.prefix(2).map { $0.body.lowercased() }
+        XCTAssertEqual(e.state.messages.filter { $0.actionID == StrategicDecisions.action }.count, already + 2)
         for b in bodies {
             XCTAssertTrue(b.contains("cost") || b.contains("fee"), b)
             XCTAssertTrue(b.contains("benefit"), b)

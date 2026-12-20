@@ -26,6 +26,7 @@ public struct NewsItem: Identifiable, Equatable, Sendable {
     public var text: String
     public var tone: String
     public var companyID: Int = 0
+    public var body: String = ""
 }
 
 public struct DepositInfo: Identifiable, Equatable, Sendable {
@@ -62,7 +63,9 @@ public extension GameEngine {
     }
 
     var news: [NewsItem] {
-        let all: [NewsItem] = (state.rest[StateKey.news]?.array ?? []).enumerated().map { NewsItem(id: $0.offset, week: $0.element["w"].int, text: localized($0.element["t"].string), tone: $0.element["tone"].string, companyID: $0.element["co"].int) }
+        let all: [NewsItem] = state.newsMessages.map { (m: Message) -> NewsItem in
+            NewsItem(id: m.id, week: m.week, text: localized(m.title, companyID: m.companyID), tone: m.tone, companyID: m.companyID, body: localized(m.body, companyID: m.companyID))
+        }
         return NewsText.latestPerSubject(all, week: { (n: NewsItem) -> Int in n.week }, text: { (n: NewsItem) -> String in n.text })
     }
 

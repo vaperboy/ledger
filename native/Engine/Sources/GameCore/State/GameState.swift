@@ -23,7 +23,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public var overdraftLimit: Double
     public var companies: [Company]
     public var people: [Int: Person]
-    public var inbox: [Message]
+    public var messages: [Message]
     public var economy: Economy
     public var tax: PersonalTaxYear
     public var stats: GameStats
@@ -74,7 +74,7 @@ public struct GameState: Codable, Equatable, Sendable {
         var ppl: [Int: Person] = [:]
         for (k, v) in take("npcs").object { if let id = Int(k) { ppl[id] = Person(raw: v.object) } }
         people = ppl
-        inbox = take("inbox").array.map { Message(raw: $0.object) }
+        messages = take(StateKey.messages).array.map { Message(raw: $0.object) }
         economy = Economy(raw: take("econ").object)
         tax = PersonalTaxYear(raw: take("tax").object)
         stats = GameStats(raw: take("stats").object)
@@ -120,7 +120,7 @@ public struct GameState: Codable, Equatable, Sendable {
         var ppl: [String: JSONValue] = [:]
         for (k, v) in people { ppl[String(k)] = .object(v.raw) }
         o["npcs"] = .object(ppl)
-        o["inbox"] = .array(inbox.map { .object($0.raw) })
+        o[StateKey.messages] = .array(messages.map { .object($0.raw) })
         o["econ"] = .object(economy.raw)
         o["tax"] = .object(tax.raw)
         o["stats"] = .object(stats.raw)

@@ -216,7 +216,7 @@ final class UsedCarDealerTests: XCTestCase {
         var offer: Message?
         for _ in 0..<(7 * 20) {
             _ = e.nextDay()
-            offer = e.state.inbox.first { $0.actionID == UsedCarDealer.offerAction && $0.status == "open" }
+            offer = e.state.messages.first { $0.actionID == UsedCarDealer.offerAction && $0.status == "open" }
             if offer != nil { break }
         }
         XCTAssertGreaterThan(stock(e, id).first?["fair"].double ?? fair0, 0)
@@ -260,7 +260,7 @@ final class UsedCarDealerTests: XCTestCase {
         XCTAssertEqual(sold.count, 2)
         XCTAssertTrue(sold.allSatisfy { $0.forced == "lot full" })
         XCTAssertTrue(sold.contains { $0.profit < 0 }, "a forced auction sale is a loss")
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasSuffix("sent to auction") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.hasSuffix("sent to auction") })
         balanced(e, "auction")
     }
 

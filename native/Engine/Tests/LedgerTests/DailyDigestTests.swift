@@ -11,9 +11,9 @@ final class DailyDigestTests: XCTestCase {
     func testTheDayCarriesReportLinesNotTheTextOfMessagesOrDecisions() throws {
         var e = try newEngine()
         e.update { s, _, _ in
-            s.feedLine("A big order", tone: "good")
-            s.feedLine("A fine arrived", tone: "bad")
-            s.feedLine("Just so you know")
+            s.note("A big order", tone: "good")
+            s.note("A fine arrived", tone: "bad")
+            s.note("Just so you know")
         }
         let ask = Message(raw: ["title": .string("Approve the budget"), "tone": .string("n"), "status": .string("open"), "opts": .array([.option("Ok")])])
         let news = Message(raw: ["title": .string("A rival opened"), "tone": .string("bad"), "status": .string("done")])

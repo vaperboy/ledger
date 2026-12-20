@@ -140,7 +140,7 @@ extension ManagerModel {
     static func briefing(_ s: inout GameState, data: GameData) {
         guard let lh = Headquarters.rightHand(s), lh.briefing != "off", let n = s.people[lh.personID] else { return }
         if lh.briefing == "month" && !GameCalendar.isMonthEnd(week: s.week) { return }
-        let open = s.inbox.filter { $0.status == "open" }.count
+        let open = s.messages.filter { $0.status == "open" }.count
         let live = s.companies.filter { $0.status == .open }
         let losers = live.filter { $0.num("wkD") < 0 }.prefix(3).map { $0.name }
         let so = live.filter { $0.value("dlast")["so"].double > 0 }.prefix(2).map { $0.name }

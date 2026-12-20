@@ -211,7 +211,6 @@ enum DataDecisions {
         let tone = x.d["tone"].isNull ? "n" : x.d["tone"].string
         let lines = EffectPreview.story(resolved, currency: x.cur, money: true)
         s.addMessage(from: co.name, title: note, body: lines.isEmpty ? "For your information. Nothing needs doing." : lines.joined(separator: " "), companyID: co.id, tone: tone)
-        s.note(note, tone: tone, companyID: co.id)
     }
 }
 
@@ -225,6 +224,6 @@ extension StrategicDecisions {
     static func companyBusy(_ s: GameState, _ co: Company) -> Bool {
         let last = (s.rest[StateKey.decisionTimers] ?? .null)["lastCo"][String(co.id)]
         if !last.isNull && s.week - last.int < DataDecisions.companyGapWeeks { return true }
-        return s.inbox.contains { $0.status == "open" && $0.actionID == action && $0.value("data")["co"].int == co.id }
+        return s.messages.contains { $0.status == "open" && $0.actionID == action && $0.value("data")["co"].int == co.id }
     }
 }

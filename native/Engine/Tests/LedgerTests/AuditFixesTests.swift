@@ -43,12 +43,12 @@ final class AuditFixesTests: XCTestCase {
         e.update { s, _, _ in
             s.addMessage(kind: "decision", from: "Test", title: "Decide", body: "", companyID: id, tone: "n", status: "open", options: [.option("A", ""), .option("B", "")], expiresWeek: s.week + 3)
         }
-        let mid = e.state.inbox.first { $0.title == "Decide" }!.id
+        let mid = e.state.messages.first { $0.title == "Decide" }!.id
         e.update { s, _, _ in
-            let k = s.inbox.firstIndex { $0.id == mid }!; s.inbox[k].set("status", "done"); s.inbox[k].set("pick", -1); s.inbox[k].set("auto", 1)
+            let k = s.messages.firstIndex { $0.id == mid }!; s.messages[k].set("status", "done"); s.messages[k].set("pick", -1); s.messages[k].set("auto", 1)
         }
         XCTAssertFalse(done("inbox"), "an expired decision is not an answered one")
-        e.update { s, _, _ in let k = s.inbox.firstIndex { $0.id == mid }!; s.inbox[k].set("pick", 0); s.inbox[k].set("auto", 0) }
+        e.update { s, _, _ in let k = s.messages.firstIndex { $0.id == mid }!; s.messages[k].set("pick", 0); s.messages[k].set("auto", 0) }
         claim("inbox")
         e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.activityHistory = [ActivityMonth(monthIndex: 1, revenue: 10, profit: 5, retained: 0)]; s.companies[s.companyIndex(id)!] = c }
         claim("profit")
@@ -109,9 +109,9 @@ final class AuditFixesTests: XCTestCase {
         e.update { s, _, _ in
             s.addMessage(kind: "ask", from: "Test", title: "Mystery", body: "", companyID: id, tone: "n", status: "open", options: [.option("Yes", "")], action: "nope99", data: .null, expiresWeek: s.week + 5)
         }
-        let mid = e.state.inbox.first { $0.title == "Mystery" }!.id
+        let mid = e.state.messages.first { $0.title == "Mystery" }!.id
         XCTAssertFalse(e.answer(messageID: mid, option: 0))
-        XCTAssertEqual(e.state.inbox.first { $0.id == mid }?.status, "open")
+        XCTAssertEqual(e.state.messages.first { $0.id == mid }?.status, "open")
     }
 
     func testPausedSoftwarePlansDoNotChargeWhileClosed() throws {

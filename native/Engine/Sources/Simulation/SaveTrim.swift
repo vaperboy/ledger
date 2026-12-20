@@ -10,15 +10,16 @@ public enum SaveTrim {
 
     public static func weekly(_ s: inout GameState) {
         trimInbox(&s)
+        s.trimNews()
         SaveGrowth.cap(&s)
         if s.week % peopleSweepEvery == 0 { prunePeople(&s) }
     }
 
     public static func trimInbox(_ s: inout GameState) {
-        let done = s.inbox.filter { $0.status != "open" }
+        let done = s.messages.filter { $0.list == .inbox && $0.status != "open" }
         guard done.count > doneMessagesKept else { return }
         let keep = Set(done.sorted { $0.id > $1.id }.prefix(doneMessagesKept).map { $0.id })
-        s.inbox.removeAll { $0.status != "open" && !keep.contains($0.id) }
+        s.messages.removeAll { $0.list == .inbox && $0.status != "open" && !keep.contains($0.id) }
     }
 
     public static func prunePeople(_ s: inout GameState) {
@@ -49,7 +50,7 @@ public enum SaveTrim {
             }
         }
         for co in s.companies { walk(.object(co.raw)) }
-        for m in s.inbox { walk(.object(m.raw)) }
+        for m in s.messages { walk(.object(m.raw)) }
         for l in s.loans { walk(.object(l.raw)) }
         walk(.object(s.player.raw))
         walk(.object(s.rest))

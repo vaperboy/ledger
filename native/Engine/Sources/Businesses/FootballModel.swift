@@ -610,7 +610,7 @@ public enum FootballModel {
         if dep > 0 { Payments.book(&s, companyID: co.id, category: "dep", amount: dep) }
         if wageBill > 0 { Payments.companyPays(&s, companyID: co.id, amount: wageBill, category: "wages", label: "Players' and coaches' wages") }
         if let win = transferWindow(s, lg) {
-            let open = s.inbox.contains { $0.actionID == "club24" && $0.companyID == co.id && $0.status == "open" }
+            let open = s.messages.contains { $0.actionID == "club24" && $0.companyID == co.id && $0.status == "open" }
             if s.random.chance(win == "summer" ? 0.15 : 0.08) && !open {
                 let f = s.random.range(0.04, 0.15) * (0.6 + strengthNow / 100)
                 let fee = round100k(R * f), pts = f * 22, xw2 = f * 0.12
@@ -669,7 +669,7 @@ public enum FootballModel {
         guard let i = s.companyIndex(m.companyID), !s.companies[i].value(CompanyKey.tradeModel).isNull else { return }
         let d = m.value("data")
         if d["done"].bool { return }
-        if let k = s.inbox.firstIndex(where: { $0.id == m.id }) { var dd = d; dd["done"] = 1; s.inbox[k].set("data", dd) }
+        if let k = s.messages.firstIndex(where: { $0.id == m.id }) { var dd = d; dd["done"] = 1; s.messages[k].set("data", dd) }
         guard idx == 0 else { return }
         var fm = s.companies[i].value(CompanyKey.tradeModel)
         let share = fm["sq"].double > 0 ? clamp(d["pts"].double / fm["sq"].double, 0, 1) : 0

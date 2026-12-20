@@ -132,7 +132,7 @@ final class EmploymentTests: XCTestCase {
             XCTAssertNotNil(c.renewalQuestionWeek)
             XCTAssertFalse(c.history.isEmpty, "the hire is the first entry")
             e.update { s, d, _ in s.week += 9; FixedTerm.weekly(&s, data: d) }
-            XCTAssertTrue(e.state.inbox.contains { $0.title.contains("fixed term") && $0.title.contains("ends in") }, code)
+            XCTAssertTrue(e.state.messages.contains { $0.title.contains("fixed term") && $0.title.contains("ends in") }, code)
             e.update { s, d, _ in s.week += 2; FixedTerm.weekly(&s, data: d) }
             XCTAssertNil(member(e, id, t), "\(code): the temporary job ended on its date")
             let sPerson = candidate(&e, id)
@@ -297,7 +297,7 @@ final class EmploymentTests: XCTestCase {
         }
         e.update { s, d, _ in s.week += 8; StaffPromises.weekly(&s, data: d) }
         XCTAssertEqual(e.promises(companyID: id).first { $0.kind == .salaryReview }?.status, .due)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("is waiting for what you promised") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.contains("is waiting for what you promised") })
         let row = try XCTUnwrap(e.promises(companyID: id).first { $0.kind == .salaryReview })
         let r = e.renegotiatePromise(personID: pid, promiseID: row.id, newDueInWeeks: 6)
         switch r {
@@ -316,7 +316,7 @@ final class EmploymentTests: XCTestCase {
         XCTAssertTrue(StaffPromises.letDown(m, week: e.state.week))
         XCTAssertTrue(StaffProfile.mood(e.state, companyID: id, staffID: pid, data: e.data)!.bad.contains { $0.contains("promised") })
         XCTAssertEqual(StaffPromises.record(e.state.company(id)!, week: e.state.week).broken, 1)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("waiting for what you promised") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.contains("waiting for what you promised") })
     }
 
     func testEachPromiseKindHasARealFulfilmentCheck() throws {
@@ -344,7 +344,7 @@ final class EmploymentTests: XCTestCase {
             XCTAssertEqual(status(.promotion), .fulfilled)
             XCTAssertEqual(status(.responsibility), .fulfilled)
         }
-        XCTAssertTrue(e.state.inbox.isEmpty || true)
+        XCTAssertTrue(e.state.messages.isEmpty || true)
     }
 
     func testAPromiseCanAnswerTheirRequest() throws {
@@ -489,8 +489,8 @@ final class EmploymentTests: XCTestCase {
         for _ in 0..<40 {
             e.update { s, _, _ in var st = s[staffAt: ci]; if !st.isEmpty { st[0].set("denied", s.week); s[staffAt: ci] = st } }
             week(&e)
-            voiced = voiced || e.state.inbox.contains { $0.title.contains("mentions other options") || $0.title.contains("would like a word") || $0.title.contains("has a complaint") || $0.title.contains("is not happy") }
-            disengaged = disengaged || e.state.inbox.contains { $0.title.contains("lost interest") }
+            voiced = voiced || e.state.messages.contains { $0.title.contains("mentions other options") || $0.title.contains("would like a word") || $0.title.contains("has a complaint") || $0.title.contains("is not happy") }
+            disengaged = disengaged || e.state.messages.contains { $0.title.contains("lost interest") }
         }
         XCTAssertTrue(voiced, "they say so before it comes to more")
         XCTAssertTrue(disengaged, "and then lose interest")

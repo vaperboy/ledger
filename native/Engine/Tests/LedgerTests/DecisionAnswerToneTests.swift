@@ -30,7 +30,7 @@ final class DecisionAnswerToneTests: XCTestCase {
     }
 
     func openEvent(_ s: GameState, _ id: String) -> Message? {
-        s.inbox.first { (m: Message) -> Bool in m.status == "open" && m.str("ev") == id }
+        s.messages.first { (m: Message) -> Bool in m.status == "open" && m.str("ev") == id }
     }
 
     func pickEvent(_ id: String) -> GameEvent {

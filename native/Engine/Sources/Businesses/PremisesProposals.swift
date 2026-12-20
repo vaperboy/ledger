@@ -100,7 +100,7 @@ public enum PremisesProposals {
         fl["premStreak"] = .number(limited ? fl["premStreak"].double + 1 : 0)
         s.companies[ci].set(CompanyKey.flags, fl)
         guard limited, fl["premStreak"].double >= Double(streakWeeks), ManagerModel.dutyKept(co, "prem"), ManagerModel.dutyAllows(n, "space") else { return }
-        if s.inbox.contains(where: { $0.companyID == co.id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == kind }) { return }
+        if s.messages.contains(where: { $0.companyID == co.id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == kind }) { return }
         if !fl["premAsk"].isNull, Double(s.week) - fl["premAsk"].double < Double(askCooldownWeeks) { return }
         if !fl["premNo"].isNull, Double(s.week) - fl["premNo"].double < Double(declineCooldownWeeks) { return }
         guard let p = plan(s, companyID: co.id, data: data) else { return }

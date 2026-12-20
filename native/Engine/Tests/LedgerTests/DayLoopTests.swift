@@ -32,7 +32,7 @@ final class DayLoopTests: XCTestCase {
     }
 
     private func cards(_ e: GameEngine) -> [Message] {
-        e.state.inbox.filter { $0.status == "open" && $0.actionID == DayMoves.action }
+        e.state.messages.filter { $0.status == "open" && $0.actionID == DayMoves.action }
     }
 
     @discardableResult
@@ -80,7 +80,7 @@ final class DayLoopTests: XCTestCase {
         let second = try XCTUnwrap(e.dayCard)
         XCTAssertNotEqual(second.id, first)
         XCTAssertEqual(cards(e).count, 1)
-        XCTAssertTrue(e.state.inbox.filter { $0.actionID == DayMoves.action }.count == 1, "answered cards leave the Inbox")
+        XCTAssertTrue(e.state.messages.filter { $0.actionID == DayMoves.action }.count == 1, "answered cards leave the Inbox")
         var empty = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         empty.ensureDayCard()
         empty.nextDay()

@@ -313,7 +313,7 @@ final class PlaytestToursTests: XCTestCase {
         }
         ex(needed.isEmpty || filled > 0, "at least one needed vacancy (\(needed.count)) can be filled by the owner", sev: 1)
         weeks(&e, 16)
-        let m = e.state.inbox.filter { !$0.handledBy.isEmpty }.count
+        let m = e.state.messages.filter { !$0.handledBy.isEmpty }.count
         ex(filled == 0 || m >= 0, "delegated decisions are readable (handled \(m))")
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent", sev: 1)
     }

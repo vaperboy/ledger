@@ -55,8 +55,7 @@ struct ExchangeBoardSummary: ScreenSummary {
             let value: Double = Double(p.shares) * inst.close
             lines.append(PositionLine(id: p.instrument, name: inst.name, shares: p.shares, value: value, cost: p.cost, result: value - p.cost, fraction: value / total))
         }
-        let events: [JSONValue] = e.state.rest["rep"]?["ev"].array ?? []
-        let closing: [String] = events.map { (v: JSONValue) -> String in v["t"].string }.filter { (t: String) -> Bool in t.hasPrefix("Closing auction:") }
+        let closing: [String] = e.state.reportLines.map { (m: Message) -> String in m.title }.filter { (t: String) -> Bool in t.hasPrefix("Closing auction:") }
         return ExchangeBoardSummary(
             rows: rows,
             histories: histories,

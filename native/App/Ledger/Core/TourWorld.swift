@@ -141,7 +141,7 @@ enum TourWorld {
     }
 
     @MainActor private static func seedDecisions(_ store: GameStore) {
-        guard let e = store.engine, !e.state.inbox.contains(where: { !$0.value("tour").isNull }),
+        guard let e = store.engine, !e.state.messages.contains(where: { !$0.value("tour").isNull }),
               let company = e.state.companies.filter({ $0.status == .open }).min(by: { $0.id < $1.id }) else { return }
         let asks: [(event: GameEvent, weeks: Int)] = [("g_it", 0), ("g_supply", 1), ("g_late", 1)].compactMap { (p: (String, Int)) -> (event: GameEvent, weeks: Int)? in
             e.events[p.0].map { (event: $0, weeks: p.1) }
@@ -154,10 +154,10 @@ enum TourWorld {
                 }
                 let id: Int = s.addMessage(kind: "decision", from: company.name, title: a.event.text.replacingOccurrences(of: "{n}", with: company.name), body: "",
                                            companyID: company.id, tone: a.event.tone, status: "open", options: options, expiresWeek: s.week + a.weeks, route: .decision)
-                if let k = s.inbox.firstIndex(where: { $0.id == id }) {
-                    s.inbox[k].set("ev", a.event.id)
-                    s.inbox[k].set("cat", a.event.category)
-                    s.inbox[k].set("tour", true)
+                if let k = s.messages.firstIndex(where: { $0.id == id }) {
+                    s.messages[k].set("ev", a.event.id)
+                    s.messages[k].set("cat", a.event.category)
+                    s.messages[k].set("tour", true)
                 }
             }
             let owed: Double = 2_400
@@ -174,7 +174,7 @@ enum TourWorld {
                                             companyID: company.id, status: "done", handledBy: handler, route: .inbox)
             let order: Int = PrivateDeals.announce(&s, company: company, who: "Nora Lund", wayName: "Wedding cake order", units: 12, when: s.week + 4, worth: 4_800, data: d)
             for id in [due, handled, order] {
-                if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
+                if let k = s.messages.firstIndex(where: { $0.id == id }) { s.messages[k].set("tour", true) }
             }
         } }
     }

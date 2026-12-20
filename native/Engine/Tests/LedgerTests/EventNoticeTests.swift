@@ -30,11 +30,11 @@ final class EventNoticeTests: XCTestCase {
         var e = base
         var fresh: [Message] = []
         e.update { s, data, ctx in
-            let top: Int = s.inbox.map { $0.id }.max() ?? 0
+            let top: Int = s.messages.map { $0.id }.max() ?? 0
             guard let i = s.companyIndex(id) else { return }
             let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
             EventEngine.fire(&s, companyIndex: i, ev, ctx: c, data: data, context: ctx)
-            fresh = s.inbox.filter { $0.id > top }
+            fresh = s.messages.filter { $0.id > top }
         }
         return fresh
     }
@@ -121,7 +121,7 @@ final class EventNoticeTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(added, 4)
             XCTAssertLessThanOrEqual(added, EventEngine.decisionCap)
             XCTAssertFalse(EventEngine.decisionRoom(s))
-            if let k = s.inbox.indices.first { s.inbox[k].set("status", "done") }
+            if let k = s.messages.indices.first { s.messages[k].set("status", "done") }
             XCTAssertTrue(EventEngine.decisionRoom(s), "answering one makes room for the next")
         }
     }

@@ -630,10 +630,10 @@ public enum Franchising {
             if co.value(CompanyKey.franchisor)["on"].bool { franchisorWeek(&s, i, data: data, context: fc) }
             if co.value(CompanyKey.franchisee)["fran"].bool, s.companies[i].hasLastWeek { franchiseeWeek(&s, i, rev: s.companies[i].lastWeekRevenue, context: fc) }
         }
-        for k in s.inbox.indices {
-            let m = s.inbox[k]
+        for k in s.messages.indices {
+            let m = s.messages[k]
             guard handlesAnswer(m.actionID), m.status == "done", m.flag("auto"), !m.flag("done24") else { continue }
-            s.inbox[k].set("done24", 1)
+            s.messages[k].set("done24", 1)
             answer(&s, message: m, option: m.actionID == "fr24" ? 0 : 1, context: fc)
         }
     }

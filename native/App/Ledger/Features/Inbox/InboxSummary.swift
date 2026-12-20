@@ -219,7 +219,7 @@ struct InboxSummary: Equatable, Sendable {
     static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>) -> InboxSummary {
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
         let needs: Set<Int> = Set(e.needsYou.map { $0.id })
-        let list: [Message] = e.state.inbox.filter { (m: Message) -> Bool in
+        let list: [Message] = e.state.inboxMessages.filter { (m: Message) -> Bool in
             if !filter.includes(m) { return false }
             if m.status == "open", m.isOwnerAddressed, !m.options.isEmpty, !needs.contains(m.id) { return false }
             if let c = companyFilter, m.companyID != c { return false }
@@ -261,7 +261,7 @@ struct InboxSummary: Equatable, Sendable {
             }
             if !rows.isEmpty { sections.append(InboxRowSection(id: s.id, title: filter == .all ? s.title : "", rows: rows)) }
         }
-        let ids: [Int] = Array(Set(e.state.inbox.map { $0.companyID })).sorted { (e.state.company($0)?.name ?? "") < (e.state.company($1)?.name ?? "") }
+        let ids: [Int] = Array(Set(e.state.inboxMessages.map { $0.companyID })).sorted { (e.state.company($0)?.name ?? "") < (e.state.company($1)?.name ?? "") }
         let companies: [InboxCompany] = ids.map { (id: Int) -> InboxCompany in
             InboxCompany(id: id, name: id == 0 ? "Group and personal" : (e.state.company(id)?.name ?? "A former company"))
         }

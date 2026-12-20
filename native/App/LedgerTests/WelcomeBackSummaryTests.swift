@@ -55,7 +55,7 @@ final class WelcomeBackSummaryTests: XCTestCase {
         e.update { s, _, _ in
             let opts = [JSONValue.option("A", "", effects: [:]), JSONValue.option("B", "", effects: [:])]
             let mid = s.addMessage(kind: "decision", from: "Test", title: "t", body: "", companyID: id, status: "open", options: opts, expiresWeek: s.week + 1)
-            if let k = s.inbox.firstIndex(where: { $0.id == mid }) { s.inbox[k].set("status", "done"); s.inbox[k].set("auto", 1); s.inbox[k].set("pick", 0) }
+            if let k = s.messages.firstIndex(where: { $0.id == mid }) { s.messages[k].set("status", "done"); s.messages[k].set("auto", 1); s.messages[k].set("pick", 0) }
             s.week += 2
         }
         let s = WelcomeBackSummary.make(e, lastSeenDay: seen, online: [], offline: false)

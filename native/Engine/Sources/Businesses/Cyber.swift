@@ -252,10 +252,10 @@ public enum Cyber {
             let mo = monthly(s, co, level: c["lvl"].int, backups: c["bk"].bool, cur: cur)
             if mo > 0 { Payments.companyPays(&s, companyID: co.id, amount: mo * 12 / 52, category: "oth", label: "IT security") }
             if GameCalendar.isMonthEnd(week: s.week) { managerKeeps(&s, i, trade: bd, data: data) }
-            for k in s.inbox.indices {
-                let m = s.inbox[k]
+            for k in s.messages.indices {
+                let m = s.messages[k]
                 guard m.companyID == co.id, (m.actionID == "cy56r" || m.actionID == "cy56l"), m.status == "done", m.int("pick") == -1, !m.flag("cy56d") else { continue }
-                s.inbox[k].set("cy56d", true)
+                s.messages[k].set("cy56d", true)
                 if m.actionID == "cy56r" { answerRansom(&s, message: m, option: c["bk"].bool ? 1 : 2, data: data) } else { answerLeak(&s, message: m, option: 0, data: data) }
             }
             guard let i2 = s.companyIndex(co.id) else { continue }

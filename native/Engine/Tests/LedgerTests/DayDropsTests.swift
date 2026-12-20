@@ -295,7 +295,7 @@ final class DayDropsTests: XCTestCase {
     private func hideAll(_ e: inout GameEngine, _ id: Int) {
         e.update { s, data, _ in
             for it in SalesItems.listed(s, companyID: id, data: data) { SalesItems.remove(&s, companyID: id, itemID: it.id) }
-            s.inbox.removeAll { $0.actionID == DayMoves.action }
+            s.messages.removeAll { $0.actionID == DayMoves.action }
         }
     }
 

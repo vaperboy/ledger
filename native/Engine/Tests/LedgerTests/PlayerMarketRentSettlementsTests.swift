@@ -20,7 +20,7 @@ final class PlayerMarketRentSettlementsTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash + 2000 * rate, accuracy: 0.01)
         e.bookOnlineSettlements([item])
         XCTAssertEqual(e.state.cash, cash + 2000 * rate, accuracy: 0.01)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Rent received" && $0.body == "Rent received: 2,000 kr." })
+        XCTAssertTrue(e.state.messages.contains { $0.title == "Rent received" && $0.body == "Rent received: 2,000 kr." })
     }
 
     func testRentPaidFromTheServerTakesMoneyOnce() throws {
@@ -32,7 +32,7 @@ final class PlayerMarketRentSettlementsTests: XCTestCase {
         e.bookOnlineSettlements([item])
         e.bookOnlineSettlements([item])
         XCTAssertEqual(e.state.cash, cash - 1500 * rate, accuracy: 0.01)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Rent paid" })
+        XCTAssertTrue(e.state.messages.contains { $0.title == "Rent paid" })
     }
 
     func testMissedRentNoteMovesNoMoneyAndTellsThePlayer() throws {
@@ -42,6 +42,6 @@ final class PlayerMarketRentSettlementsTests: XCTestCase {
                                     meta: .object(["title": .string("Rent owed"), "tone": .string("bad")]))
         XCTAssertEqual(e.bookOnlineSettlements([item]), ["r-3"])
         XCTAssertEqual(e.state.cash, cash)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Rent owed" })
+        XCTAssertTrue(e.state.messages.contains { $0.title == "Rent owed" })
     }
 }

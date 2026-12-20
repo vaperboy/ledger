@@ -36,7 +36,7 @@ public enum DailyOrders {
     }
 
     public static func hasOpenOffer(_ s: GameState) -> Bool {
-        s.inbox.contains { $0.status == "open" && $0.actionID == action }
+        s.messages.contains { $0.status == "open" && $0.actionID == action }
     }
 
     public static func active(_ s: GameState) -> JSONValue? {

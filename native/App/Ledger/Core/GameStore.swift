@@ -289,7 +289,7 @@ final class GameStore {
     func debugCelebrate(_ c: Celebration) { postCelebrations([c]) }
 
     func debugAlert() -> Bool {
-        guard let m = engine?.state.inbox.last(where: { $0.isAlert }) else { return false }
+        guard let m = engine?.state.messages.last(where: { $0.isAlert }) else { return false }
         postSource(.message(m))
         return true
     }
@@ -648,7 +648,7 @@ final class GameStore {
 
     func markRead(_ id: Int) {
         whenIdle { [weak self] in
-            guard let self, var e = self.engine, e.state.inbox.contains(where: { $0.id == id && !$0.isRead }) else { return }
+            guard let self, var e = self.engine, e.state.messages.contains(where: { $0.id == id && !$0.isRead }) else { return }
             e.markMessageRead(id)
             self.engine = e
         }
@@ -958,7 +958,7 @@ final class GameStore {
     func takeMessageRequest() -> Int? {
         guard case .message(let id)? = appRequest else { return nil }
         appRequest = nil
-        return engine?.state.inbox.contains(where: { $0.id == id }) == true ? id : nil
+        return engine?.state.messages.contains(where: { $0.id == id }) == true ? id : nil
     }
     func takeBankRequest() -> BankRequest? {
         guard case .bank(let r)? = appRequest else { return nil }

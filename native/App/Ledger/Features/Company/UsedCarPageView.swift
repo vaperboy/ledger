@@ -71,7 +71,7 @@ struct UsedCarPageSummary: Equatable {
         default: break
         }
         let fair: Double = max(car.fairValue, 1)
-        let offerMessage: Message? = e.state.inbox.first { (m: Message) -> Bool in
+        let offerMessage: Message? = e.state.messages.first { (m: Message) -> Bool in
             m.status == "open" && m.actionID == UsedCarDealer.offerAction && m.companyID == companyID && m.value("data")["car"].int == carID
         }
         let offerPrice: Double = offerMessage?.value("data")["price"].double ?? 0
@@ -406,7 +406,7 @@ struct UsedCarPageView: View {
     }
 
     private func message(_ id: Int) -> Message? {
-        store.engine?.state.inbox.first { (m: Message) -> Bool in m.id == id }
+        store.engine?.state.messages.first { (m: Message) -> Bool in m.id == id }
     }
 
     private func keep(_ id: Int) {

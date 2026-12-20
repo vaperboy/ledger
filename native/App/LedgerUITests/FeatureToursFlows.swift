@@ -214,7 +214,7 @@ extension FeatureToursTests {
                 closePopup()
                 pause(0.6)
             }
-            for part in ["players", "government", "weather"] where tapID("news-section-" + part, wait: 2) {
+            for part in ["players", "weather"] where tapID("news-section-" + part, wait: 2) {
                 pause(1.0)
                 snap("news-" + part)
             }

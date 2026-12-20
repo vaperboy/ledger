@@ -32,7 +32,7 @@ enum UpdateFeed {
         return .inbox
     }
 
-    static func maxMessageID(_ e: GameEngine) -> Int { e.state.inbox.map { (m: Message) -> Int in m.id }.max() ?? 0 }
+    static func maxMessageID(_ e: GameEngine) -> Int { e.state.messages.filter { (m: Message) -> Bool in !m.isLogLine }.map { (m: Message) -> Int in m.id }.max() ?? 0 }
     static func maxMarketID(_ e: GameEngine) -> Int { e.marketEvents(limit: 1).first?.id ?? 0 }
     static func freshListings(_ e: GameEngine, marks: UpdateMarks) -> Int {
         guard let seen = marks.ints["marketplace"] else { return 0 }
@@ -53,12 +53,12 @@ enum UpdateFeed {
 
     static func freshMessages(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks) -> [Message] {
         guard let seen = marks.ints["m." + app.rawValue] else { return [] }
-        return e.state.inbox.filter { (m: Message) -> Bool in m.id > seen && Self.app(of: m) == app }
+        return e.state.messages.filter { (m: Message) -> Bool in !m.isLogLine && m.id > seen && Self.app(of: m) == app }
     }
 
     static func freshMessageCounts(_ e: GameEngine, marks: UpdateMarks) -> [PhoneApp: Int] {
         var out: [PhoneApp: Int] = [:]
-        for m in e.state.inbox {
+        for m in e.state.messages where !m.isLogLine {
             let a: PhoneApp = app(of: m)
             if m.id > (marks.ints["m." + a.rawValue] ?? Int.max) { out[a, default: 0] += 1 }
         }
@@ -73,7 +73,7 @@ enum UpdateFeed {
     @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks, messages: [PhoneApp: Int], seasonReady: Int) -> Int {
         switch app {
         case .inbox:
-            let mail: Int = e.state.inbox.filter { (m: Message) -> Bool in
+            let mail: Int = e.state.inboxMessages.filter { (m: Message) -> Bool in
                 DecisionPopups.countsForBadge(m) || (!m.isRead && m.severity >= 2 && ownerRelevant(m))
             }.count
             guard PhoneTab.news.visibility(e) == .open else { return mail }

@@ -23,7 +23,7 @@ final class PrivateDealsTests: XCTestCase {
     }
 
     private func pvoMessages(_ e: GameEngine, _ id: Int) -> [Message] {
-        e.state.inbox.filter { $0.actionID == PrivateDeals.action && $0.companyID == id }
+        e.state.messages.filter { $0.actionID == PrivateDeals.action && $0.companyID == id }
     }
 
     private func runOffers(_ e: inout GameEngine, _ id: Int, weeks: Int, clearCooldown: Bool = false) {
@@ -110,10 +110,10 @@ final class PrivateDealsTests: XCTestCase {
             for _ in 0..<400 {
                 s.week += 1
                 guard let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type] else { return }
-                let before = s.inbox.filter { $0.actionID == PrivateDeals.action }.count
+                let before = s.messages.filter { $0.actionID == PrivateDeals.action }.count
                 PrivateDeals.offer(&s, i, bd, data: data)
-                if s.inbox.filter({ $0.actionID == PrivateDeals.action }).count > before { weeks.append(s.week) }
-                for k in s.inbox.indices where s.inbox[k].actionID == PrivateDeals.action { s.inbox[k].status = "done" }
+                if s.messages.filter({ $0.actionID == PrivateDeals.action }).count > before { weeks.append(s.week) }
+                for k in s.messages.indices where s.messages[k].actionID == PrivateDeals.action { s.messages[k].status = "done" }
             }
         }
         XCTAssertGreaterThan(weeks.count, 3)

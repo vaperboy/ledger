@@ -125,16 +125,16 @@ public enum Payday {
         let line = "\(co.name): \(cur.display(short)) of \(cur.display(due)) is still owed to staff."
         let who = toOwner ? "" : (desk?.label ?? "")
         let intro = "Not every wage could be paid. Money put in is paid to staff automatically."
-        if let k = s.inbox.firstIndex(where: { $0.actionID == "pay29s" && $0.week == s.week && ($0.status == "open") == toOwner }) {
-            var ids = s.inbox[k].value("data")["ids"].array, lines = s.inbox[k].value("data")["l"].array
+        if let k = s.messages.firstIndex(where: { $0.actionID == "pay29s" && $0.week == s.week && ($0.status == "open") == toOwner }) {
+            var ids = s.messages[k].value("data")["ids"].array, lines = s.messages[k].value("data")["l"].array
             if let at = ids.firstIndex(where: { $0.int == co.id }) { lines[at] = .string(line) } else { ids.append(.number(Double(co.id))); lines.append(.string(line)) }
-            var m = s.inbox[k]
+            var m = s.messages[k]
             m.set("data", .object(["k": "short", "ids": .array(ids), "l": .array(lines)]))
             m.title = ids.count == 1 ? "Payroll short at \(co.name)" : "Payroll short at \(ids.count) companies"
             m.body = intro + "\n" + lines.map { $0.string }.joined(separator: "\n")
             if !toOwner && m.handledBy != who { m.handledBy = "the finance desks" }
             m.isRead = false
-            s.inbox[k] = m
+            s.messages[k] = m
             return
         }
         s.addMessage(kind: toOwner ? "ask" : "info", from: co.name, title: "Payroll short at \(co.name)", body: intro + "\n" + line,
@@ -308,7 +308,7 @@ public enum Payday {
             if total > 0 {
                 let id = s.addMessage(from: "Payroll", title: "Payday: \(cur.display(total)) paid",
                                       body: paidToday.map { "\($0.0): \(cur.display($0.1))" }.joined(separator: " · "))
-                if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].isRead = true }
+                if let k = s.messages.firstIndex(where: { $0.id == id }) { s.messages[k].isRead = true }
             }
         }
     }

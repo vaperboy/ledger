@@ -7,9 +7,9 @@ final class EventJournalTests: XCTestCase {
     func testReportRouteMessageIsJournalledNotInboxed() throws {
         var e = try GameEngine.showcase(days: 45)
         _ = e.takeJournal()
-        let before = e.state.inbox.count
+        let before = e.state.messages.count
         e.update { s, _, _ in _ = s.addMessage(from: "Market", title: "Rival opens next to Test", body: "b") }
-        XCTAssertEqual(e.state.inbox.count, before)
+        XCTAssertEqual(e.state.messages.count, before)
         let j = e.takeJournal()
         XCTAssertEqual(j.count, 1)
         XCTAssertEqual(j.first?.kind, .message)

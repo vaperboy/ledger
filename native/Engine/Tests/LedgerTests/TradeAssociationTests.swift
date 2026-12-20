@@ -104,13 +104,13 @@ final class TradeAssociationTests: XCTestCase {
         let m4 = try XCTUnwrap(TradeAssociations.membership(e.state, companyID: id))
         XCTAssertEqual(m4.strikes, 1)
         XCTAssertEqual(m4.feesPaid, before.feesPaid + c.monthlyFee, accuracy: 0.001)
-        XCTAssertEqual(e.state.inbox.first?.title, "Warning from \(c.name)")
+        XCTAssertEqual(e.state.messages.first?.title, "Warning from \(c.name)")
         e.update { s, data, _ in s.week = joined + 8; TradeAssociations.weekly(&s, data: data) }
         XCTAssertEqual(TradeAssociations.membership(e.state, companyID: id)?.strikes, 2)
-        XCTAssertEqual(e.state.inbox.first?.title, "Fine from \(c.name)")
+        XCTAssertEqual(e.state.messages.first?.title, "Fine from \(c.name)")
         e.update { s, data, _ in s.week = joined + 12; TradeAssociations.weekly(&s, data: data) }
         XCTAssertNil(TradeAssociations.membership(e.state, companyID: id), "third failed check removes the member")
-        XCTAssertEqual(e.state.inbox.first?.title, "Removed from \(c.name)")
+        XCTAssertEqual(e.state.messages.first?.title, "Removed from \(c.name)")
         e.update { s, _, _ in result = TradeAssociations.join(&s, companyID: id, club: c, members: 20, tradeName: trade) }
         if case .refused = result {} else { XCTFail("a removed company waits before rejoining") }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")

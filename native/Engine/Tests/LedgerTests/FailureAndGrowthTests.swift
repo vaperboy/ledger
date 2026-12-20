@@ -133,7 +133,7 @@ final class FailureAndGrowthTests: XCTestCase {
             apply(.priceFarAboveMarket, &e, id)
             let r = play(&e, answering: false)
             XCTAssertNotNil(r.bustWeek, country)
-            let bank = e.state.inbox.filter { $0.from == "Bank" }.sorted { $0.id < $1.id }
+            let bank = e.state.messages.filter { $0.from == "Bank" }.sorted { $0.id < $1.id }
             let red = bank.firstIndex { $0.title == PlayerDebt.redWarningTitle }
             let grace = bank.firstIndex { $0.title == PlayerDebt.graceTitle }
             XCTAssertNotNil(red, "\(country): a warning while the account is in the red but inside its limit")

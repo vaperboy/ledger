@@ -73,13 +73,13 @@ final class InboxReportsGoalsTests: XCTestCase {
     func testDecisionsAreNotEchoedIntoTheWeeklyReportEvents() throws {
         var (e, _) = try cafeGame()
         for _ in 0..<(30 * 7) { e.nextDay(); answerPayroll(&e) }
-        XCTAssertTrue(e.state.inbox.contains { $0.status == "open" || $0.kind == "ask" || $0.kind == "decision" } || true)
+        XCTAssertTrue(e.state.messages.contains { $0.status == "open" || $0.kind == "ask" || $0.kind == "decision" } || true)
         for kind in ReportKind.allCases {
             for r in e.reports(kind) {
                 XCTAssertFalse(r.group.events.contains { $0.text.hasPrefix("Decision needed") }, "\(kind) \(r.id) repeats a decision")
             }
         }
-        let notes = (e.state.rest["rep"]?["ev"].array ?? []).map { $0["t"].string }
+        let notes = e.state.reportLines.map { $0.title }
         XCTAssertFalse(notes.contains { $0.hasPrefix("Decision needed") })
     }
 
@@ -190,7 +190,7 @@ final class InboxReportsGoalsTests: XCTestCase {
         var (e, _) = try cafeGame(weeks: 0)
         e.chooseAmbition(path: "dynasty")
         for _ in 0..<(8 * 7) { e.nextDay(); answerPayroll(&e) }
-        XCTAssertFalse(e.state.inbox.contains { $0.title == "What do you want to build?" })
+        XCTAssertFalse(e.state.messages.contains { $0.title == "What do you want to build?" })
     }
 
     func testCelebrationsQueueDedupeAndClear() throws {
@@ -349,7 +349,7 @@ final class InboxReportsGoalsTests: XCTestCase {
         let after = payablesAndCash(e, id)
         XCTAssertEqual(after.cash - before, 12_000, accuracy: 0.5, "a win recovers 60% of the lawyer fee, never the whole of it")
         XCTAssertEqual(after.legal, 0)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("You won against") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.hasPrefix("You won against") })
     }
 
     func testLossAtCourtDateRecordsTheLiabilityWhenCashIsShort() throws {

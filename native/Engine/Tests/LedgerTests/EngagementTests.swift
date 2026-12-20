@@ -100,16 +100,16 @@ final class EngagementTests: XCTestCase {
         var (e2, _) = try game()
         XCTAssertEqual(try XCTUnwrap(e2.deskOpenToday(realDay: day)).item.id, t.item.id)
 
-        let before = e.state.inbox.count
+        let before = e.state.messages.count
         let c = try XCTUnwrap(e.deskChoose(option: 0, realDay: day))
         XCTAssertFalse(e.deskWaiting(realDay: day), "the dot goes once decided")
         XCTAssertNil(e.deskChoose(option: 1, realDay: day), "one answer a day")
         XCTAssertEqual(e.deskPlayingOut, [t.item.title])
-        XCTAssertEqual(e.state.inbox.count, before, "nothing yet")
+        XCTAssertEqual(e.state.messages.count, before, "nothing yet")
         play(&e, days: c.days - 1)
-        XCTAssertFalse(e.state.inbox.contains { $0.from == "Desk" && $0.title.hasPrefix(t.item.title) }, "not before its morning")
+        XCTAssertFalse(e.state.messages.contains { $0.from == "Desk" && $0.title.hasPrefix(t.item.title) }, "not before its morning")
         play(&e, days: 1)
-        let msg = try XCTUnwrap(e.state.inbox.first { $0.from == "Desk" && $0.title == "\(t.item.title): how it turned out" })
+        let msg = try XCTUnwrap(e.state.messages.first { $0.from == "Desk" && $0.title == "\(t.item.title): how it turned out" })
         XCTAssertEqual(msg.companyID, id)
         XCTAssertTrue(e.deskPlayingOut.isEmpty)
         let story = try XCTUnwrap(e.deskPages().flatMap { $0.stories }.first { $0.id == t.item.id })
@@ -129,7 +129,7 @@ final class EngagementTests: XCTestCase {
         XCTAssertFalse(e.deskCovers().isEmpty, "three finished stories in one chapter come within 13 days")
         let done = try XCTUnwrap(e.deskPages().first { $0.finished })
         XCTAssertNotNil(done.week)
-        XCTAssertTrue(e.state.inbox.contains { $0.from == "Desk" && $0.title == "Notebook: \(done.chapter.name) is complete" })
+        XCTAssertTrue(e.state.messages.contains { $0.from == "Desk" && $0.title == "Notebook: \(done.chapter.name) is complete" })
         XCTAssertFalse(done.chapter.fact.isEmpty); XCTAssertFalse(done.chapter.cover.isEmpty)
     }
 
@@ -169,13 +169,13 @@ final class EngagementTests: XCTestCase {
             XCTAssertEqual(mods.last?["m"].double ?? 0, 1 + WeeklyFocus.effect, accuracy: 1e-9)
         }
         XCTAssertEqual(e.weeklyPlan.planned, 1)
-        play(&e, until: 21, "the outcome is told") { $0.state.feedLines.contains { $0.text.hasPrefix("Last week's plan") } }
+        play(&e, until: 21, "the outcome is told") { $0.state.newsMessages.contains { $0.title.hasPrefix("Last week's plan") } }
         XCTAssertEqual(e.weeklyPlanResults.count, 1)
         play(&e, until: 14, "the next plan") { $0.openDecisions.contains { $0.actionID == WeeklyFocus.action && $0.id != ask.id } }
         let next = try XCTUnwrap(e.openDecisions.first { $0.actionID == WeeklyFocus.action })
         play(&e, until: 21, "a newer plan after skipping one") { $0.openDecisions.contains { $0.actionID == WeeklyFocus.action && $0.id != next.id } }
         XCTAssertEqual(e.weeklyPlan.planned, 1)
-        XCTAssertNotEqual(e.state.inbox.first { $0.id == next.id }?.status, "open")
+        XCTAssertNotEqual(e.state.messages.first { $0.id == next.id }?.status, "open")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

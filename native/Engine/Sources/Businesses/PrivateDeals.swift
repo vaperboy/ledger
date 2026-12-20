@@ -57,7 +57,7 @@ public enum PrivateDeals {
         guard eligible(co, data: data) else { return }
         var sw = VolumeContracts.store(co)
         if !sw["lastP"].isNull && s.week - sw["lastP"].int < cooldownWeeks { return }
-        let waiting = s.inbox.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == action }.count
+        let waiting = s.messages.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == action }.count
         guard waiting < maxWaiting else { return }
         var h = HashedRandom("\(s.seed):pvo:\(s.week):\(co.id)")
         guard h.next() < chance(co) else { return }

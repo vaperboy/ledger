@@ -51,7 +51,7 @@ final class PlayerDealsTests: XCTestCase {
         XCTAssertFalse(e.addFranchiseApplicant(companyID: id, applicant: applicant("A1")), "once per player")
         XCTAssertTrue(e.addFranchiseApplicant(companyID: id, applicant: applicant("A2")))
         XCTAssertEqual(e.state.company(id)?.value("fr")["app"].array.count, 2)
-        XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.contains("A player wants a unit") })
+        XCTAssertTrue(e.state.messages.contains { $0.companyID == id && $0.title.contains("A player wants a unit") })
         e.setFranchiseApplications(companyID: id, open: false)
         XCTAssertFalse(e.addFranchiseApplicant(companyID: id, applicant: applicant("A3")), "closed brands take no new applicants")
         XCTAssertEqual(e.state.company(id)?.value("fr")["app"].array.count, 2, "applicants already waiting stay")

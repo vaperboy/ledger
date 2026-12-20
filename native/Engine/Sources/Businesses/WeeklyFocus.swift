@@ -41,7 +41,7 @@ public enum WeeklyFocus {
     public static func summary(_ s: GameState) -> Summary {
         let n = s.rest[StateKey.weeklyFocus]?["n"].int ?? 0
         let t = tier(n)
-        let msg = s.inbox.first { $0.status == "open" && $0.actionID == action }
+        let msg = s.messages.first { $0.status == "open" && $0.actionID == action }
         let text = t == 0 ? "Plan a few weeks and your routine starts to pay a little more."
             : "Your routine is settled: plans land about \(Int(jsRound(perkStep * Double(t) * 100)))% better."
         return Summary(planned: n, tier: t, toNext: t >= perkTiers ? nil : (t + 1) * perkEvery - n, openMessageID: msg?.id, perkText: text)
@@ -90,7 +90,7 @@ public enum WeeklyFocus {
     }
 
     static func offer(_ s: inout GameState, data: GameData) {
-        guard let co = Engagement.mainCompany(s), !s.inbox.contains(where: { $0.status == "open" && $0.actionID == action }) else { return }
+        guard let co = Engagement.mainCompany(s), !s.messages.contains(where: { $0.status == "open" && $0.actionID == action }) else { return }
         let opts = all.filter { $0.id != "train" || !s.staff(of: co).isEmpty }
         let strong = strength(s.rest[StateKey.weeklyFocus]?["n"].int ?? 0)
         var options: [JSONValue] = []

@@ -144,7 +144,7 @@ final class WorldLifeTests: XCTestCase {
         let score = LocalFame.score(e.state, city: city)
         XCTAssertGreaterThan(score, 40)
         XCTAssertEqual(LocalFame.demandFactor(e.state, city: city), 1 + score / 100 * LocalFame.demandCap, accuracy: 1e-12)
-        XCTAssertTrue((e.state.rest["news"]?.array ?? []).contains { $0["t"].string.contains("speaks well") })
+        XCTAssertTrue(e.state.worldNews.contains { $0.title.contains("speaks well") })
         let stats = try XCTUnwrap(e.companyOverviewStats(companyID: id))
         XCTAssertEqual(stats.localName?.word, score >= 70 ? "Beloved" : "Well regarded")
         var part: Double?
@@ -174,7 +174,7 @@ final class WorldLifeTests: XCTestCase {
         XCTAssertLessThan(LocalFame.score(e.state, city: city), -40)
         XCTAssertGreaterThanOrEqual(LocalFame.demandFactor(e.state, city: city), 0.95)
         XCTAssertLessThan(LocalFame.demandFactor(e.state, city: city), 1)
-        XCTAssertTrue((e.state.rest["news"]?.array ?? []).contains { $0["t"].string.contains("talking badly") })
+        XCTAssertTrue(e.state.worldNews.contains { $0.title.contains("talking badly") })
     }
 
     func testASpecialOrderIsOfferedRepeatablyAndIgnoringItCostsNothing() throws {
@@ -260,31 +260,31 @@ final class WorldLifeTests: XCTestCase {
         let list = MarketTips.candidates(e.state, data: e.data)
         XCTAssertTrue(list.contains { $0.id == "sup.up.\(id)" })
         XCTAssertEqual(MarketTips.best(e.state, data: e.data), MarketTips.best(e.state, data: e.data))
-        let before = (e.state.rest["news"]?.array ?? []).count
+        let before = e.state.worldNews.count
         e.update { s, data, _ in MarketTips.runDay(&s, data: data) }
-        let after = (e.state.rest["news"]?.array ?? []).count
+        let after = e.state.worldNews.count
         XCTAssertEqual(after, before + 1)
-        XCTAssertTrue((e.state.rest["news"]?.array.first?["t"].string ?? "").hasPrefix("Tip: "))
+        XCTAssertTrue((e.state.worldNews.first?.title ?? "").hasPrefix("Tip: "))
         e.update { s, data, _ in MarketTips.runDay(&s, data: data) }
-        XCTAssertEqual((e.state.rest["news"]?.array ?? []).count, after, "one tip a day")
+        XCTAssertEqual(e.state.worldNews.count, after, "one tip a day")
         e.update { s, data, _ in
             s.day = 1
             MarketTips.runDay(&s, data: data)
         }
-        let told: [JSONValue] = (e.state.rest["news"]?.array ?? []).filter { $0["t"].string.contains("Supplier prices for") }
+        let told: [Message] = e.state.worldNews.filter { $0.title.contains("Supplier prices for") }
         XCTAssertEqual(told.count, 1, "one report per subject a week")
-        XCTAssertLessThanOrEqual((e.state.rest["news"]?.array ?? []).count, after + 1)
+        XCTAssertLessThanOrEqual(e.state.worldNews.count, after + 1)
     }
 
     func testNewsKeepsTheLatestReportPerSubjectAWeek() throws {
         var e = try trading().0
         e.update { s, _, _ in
-            s.rest["news"] = .array([])
+            s.messages.removeAll { $0.kind == MessageKind.news }
             s.news("Tip: Something in town is lifting demand for Gym by about 19%. Be ready.")
             s.news("Tip: Something in town is lifting demand for Gym by about 25%. Be ready.")
             s.news("Tip: Demand for Gym is about 18% below normal this season.")
         }
-        let list: [String] = (e.state.rest["news"]?.array ?? []).map { $0["t"].string }
+        let list: [String] = e.state.worldNews.map { $0.title }
         XCTAssertEqual(list.count, 2)
         XCTAssertTrue(list.contains { $0.contains("25%") })
         XCTAssertFalse(list.contains { $0.contains("19%") })

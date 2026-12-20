@@ -58,13 +58,11 @@ public enum DecisionLinks {
 
 public extension GameEngine {
     mutating func answerDecision(messageID: Int, option: Int) -> DecisionAnswer {
-        guard let m = state.inbox.first(where: { (x: Message) -> Bool in x.id == messageID }), m.status == "open", m.options.indices.contains(option) else {
+        guard let m = state.messages.first(where: { (x: Message) -> Bool in x.id == messageID }), m.status == "open", m.options.indices.contains(option) else {
             return DecisionAnswer(applied: false, lines: [], link: nil)
         }
         let fx: JSONValue = m.options[option]["fx"]
-        let ids: Set<Int> = Set(state.inbox.map { (x: Message) -> Int in x.id })
-        let notes: Int = (state.rest[StateKey.weekReport]?["ev"].array ?? []).count
-        let feed: [FeedLine] = state.feedLines
+        let ids: Set<Int> = Set(state.messages.map { (x: Message) -> Int in x.id })
         let cashBefore: Double = state.cash
         let weekly: Double = m.companyID != 0 ? (state.company(m.companyID)?.lastWeekRevenue ?? 0) : 0
         let queued: Int = (state.rest[StateKey.decisionTimers]?["q"].array ?? []).count
@@ -76,11 +74,8 @@ public extension GameEngine {
         var cur: Currency = homeCurrency
         if let c = state.company(m.companyID) { cur = currency(for: c) }
         var lines: [String] = Self.effectLines(fx, worked: worked, currency: cur)
-        let newNotes: [JSONValue] = Array((state.rest[StateKey.weekReport]?["ev"].array ?? []).dropFirst(notes))
-        lines += newNotes.map { (n: JSONValue) -> String in n["t"].string }
-        let added: [FeedLine] = Self.feedAdded(feed, state.feedLines)
-        lines += added.map { (l: FeedLine) -> String in l.text }
-        lines += state.inbox.filter { (x: Message) -> Bool in !ids.contains(x.id) }.map { (x: Message) -> String in x.title }
+        let added: [Message] = state.messages.filter { (x: Message) -> Bool in !ids.contains(x.id) }.sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
+        lines += added.map { (x: Message) -> String in x.title }
         var seen: Set<String> = []
         lines = lines.filter { (l: String) -> Bool in !l.isEmpty && DecisionStory.isPlain(l) && seen.insert(l).inserted }
         let sequel: Bool = (state.rest[StateKey.decisionTimers]?["q"].array ?? []).count > queued
@@ -92,7 +87,7 @@ public extension GameEngine {
         }
         if m.actionID == DayMoves.action { lines = [DayMoves.queuedLine(m, option: option)] }
         if lines.isEmpty, let outcome = ManagerModel.emergencyOutcome(state, message: m, option: option) { lines = [outcome] }
-        let good: Bool = worked != false && !added.contains { (l: FeedLine) -> Bool in l.tone == "bad" }
+        let good: Bool = worked != false && !added.contains { (x: Message) -> Bool in x.tone == "bad" && x.list == .news }
         return DecisionAnswer(applied: true, lines: lines, link: link, good: good, cashChange: state.cash - cashBefore)
     }
 
@@ -107,15 +102,6 @@ public extension GameEngine {
         }
         out += EffectPreview.story(.object(base), currency: cur)
         return out
-    }
-
-    static func feedAdded(_ before: [FeedLine], _ after: [FeedLine]) -> [FeedLine] {
-        if before.isEmpty { return after }
-        for n in 0...after.count {
-            let keep: Int = after.count - n
-            if keep <= before.count && Array(after.prefix(keep)) == Array(before.suffix(keep)) { return Array(after.suffix(n)) }
-        }
-        return []
     }
 }
 

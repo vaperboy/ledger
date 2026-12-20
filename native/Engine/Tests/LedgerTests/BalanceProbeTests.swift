@@ -60,7 +60,7 @@ final class BalanceProbeTests: XCTestCase {
                 #else
                 getrusage(RUSAGE_SELF, &ru)
                 #endif
-                FileHandle.standardError.write("PROGRESS \(trade) seed \(seed) day \(day) maxrss \(ru.ru_maxrss) inbox \(e.state.inbox.count) people \(e.state.people.count)\n".data(using: .utf8)!)
+                FileHandle.standardError.write("PROGRESS \(trade) seed \(seed) day \(day) maxrss \(ru.ru_maxrss) inbox \(e.state.messages.count) people \(e.state.people.count)\n".data(using: .utf8)!)
             }
             BalanceProbeTests.drained {
                 e.nextDay()
@@ -100,7 +100,7 @@ final class BalanceProbeTests: XCTestCase {
         if ProcessInfo.processInfo.environment["LEDGER_PLAYTRACE"] != nil {
             print("PT \(trade) last year books:", co.activity.lastYear.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value / 1000))k" })
             print("PT \(trade) monthly profit k:", h.map { Int($0.profit / 1000) })
-            print("PT \(trade) notes:", e.state.inbox.filter { $0.companyID == id }.reversed().prefix(60).map { "w\($0.week) \($0.title)" })
+            print("PT \(trade) notes:", e.state.messages.filter { $0.companyID == id }.reversed().prefix(60).map { "w\($0.week) \($0.title)" })
         }
         return Outcome(trade: trade, invested: invested, profitY1: y1, profitY3: y3, value: v, cash: e.state.cash, status: co.status.rawValue, staff: e.state.staff(of: co).count)
     }
@@ -168,7 +168,7 @@ extension BalanceProbeTests {
             print("TRACE last year books:", y.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value / 1000))k" })
             print("TRACE calib: normalDemand=\(Int(bd.normalDemand)) cap=\(Int(bd.normalCapacity)) F=\(Int(bd.weeklyFixedCosts)) vc=\(bd.variableCostShare) margin=\(bd.margin) ticket=\(bd.ticket) size=\(co.size)")
         }
-        let notes = e.state.inbox.filter { $0.companyID == id }.prefix(40).map { "w\($0.week) \($0.title)" }
+        let notes = e.state.messages.filter { $0.companyID == id }.prefix(40).map { "w\($0.week) \($0.title)" }
         print("TRACE messages:", notes)
     }
 }

@@ -78,7 +78,6 @@ public enum StockInsurance {
                 let cur = World(state: s, data: data).currency(s.companies[i])
                 let tail = insured ? "The insurer paid \(cur.display(st.paid)); you bear \(cur.display(st.net))." : "It was not insured: \(cur.display(st.loss)) is a loss."
                 let body = "\(k.text) \(co.name) destroyed stock worth \(cur.display(st.loss)). \(tail)"
-                s.note(body, tone: "bad", companyID: id)
                 s.addMessage(kind: "info", from: "Your insurer", title: k.name == "fire" ? "Fire in the stock room" : k.name == "water" ? "Water damage to stock" : "Stock stolen",
                              body: body, companyID: id, tone: "bad")
                 break

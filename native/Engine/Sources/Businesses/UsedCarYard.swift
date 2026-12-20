@@ -311,7 +311,7 @@ extension UsedCarDealer {
 
     static func maybeOffer(_ s: inout GameState, _ i: Int, rnd: inout HashedRandom, data: GameData) {
         let co = s.companies[i]
-        guard !s.inbox.contains(where: { $0.status == "open" && $0.actionID == offerAction && $0.companyID == co.id }) else { return }
+        guard !s.messages.contains(where: { $0.status == "open" && $0.actionID == offerAction && $0.companyID == co.id }) else { return }
         let stuck = s.vehicleStock(of: co.id).filter { s.week - $0["wk"].int >= staleAfter + 2 && $0["job"].isNull && $0["res"].isNull }
         guard let c = stuck.max(by: { s.week - $0["wk"].int < s.week - $1["wk"].int }), rnd.next() < 0.2 else { return }
         let price = jsRound(c["fair"].double * (offerShare + offerSpread * rnd.next()))

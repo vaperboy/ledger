@@ -20,7 +20,7 @@ public enum PlayerDebt {
         TaxSettlement.collectIfRefused(&s, context: context)
         TaxSettlement.refresh(&s, data: data, context: context)
         CreditorPressure.weekly(&s, data: data)
-        let choosingTaxPayment = s.inbox.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }
+        let choosingTaxPayment = s.messages.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }
         if cannotPay(s) || (Banking.graceStarted(s) && s.cash < 0) {
             if !choosingTaxPayment { handleDebt(&s, data: data, context: context) }
         } else {

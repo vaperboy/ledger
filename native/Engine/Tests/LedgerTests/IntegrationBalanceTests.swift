@@ -173,14 +173,14 @@ final class IntegrationBalanceTests: XCTestCase {
         if case .refused = e.buyResearch(companyID: id, optionID: "forecast") {} else { XCTFail("already on its way") }
         if case .refused = e.buyResearch(companyID: id, optionID: "nope") {} else { XCTFail("unknown report") }
         XCTAssertTrue(e.research(companyID: id).isEmpty, "not yet")
-        let inbox = e.state.inbox.count
+        let inbox = e.state.messages.count
         for _ in 0..<(forecast.weeks + 1) { e.week() }
         let reports = e.research(companyID: id)
         XCTAssertEqual(reports.count, 1)
         XCTAssertEqual(reports[0].optionID, "forecast")
         XCTAssertTrue(reports[0].findings.count >= 2 && reports[0].findings.allSatisfy { !$0.isEmpty })
         XCTAssertTrue(reports[0].findings[0].contains("%"))
-        XCTAssertGreaterThan(e.state.inbox.count, inbox, "an inbox message tells you")
+        XCTAssertGreaterThan(e.state.messages.count, inbox, "an inbox message tells you")
         for o in ["rivals", "benchmark", "product"] {
             XCTAssertEqual(e.buyResearch(companyID: id, optionID: o), .applied)
         }

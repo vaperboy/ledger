@@ -20,7 +20,7 @@ public enum PlayerGoals {
         case "week": return !((s.rest[StateKey.reports]?[ReportKind.week.storeKey] ?? .null).array.isEmpty)
         case "sell": return L.contains { $0.value("chose").int != 0 || SalesItems.hasOwnPrices($0) }
         case "ad": return L.contains { $0.value("mkt").object.values.contains { $0["b"].double > 0 } }
-        case "inbox": return s.inbox.contains { !$0.options.isEmpty && $0.value("pick").int >= 0 && !$0.value("pick").isNull && !$0.flag("auto") && $0.value("mgrName").isNull }
+        case "inbox": return s.messages.contains { !$0.options.isEmpty && $0.value("pick").int >= 0 && !$0.value("pick").isNull && !$0.flag("auto") && $0.value("mgrName").isNull }
         case "profit": return L.contains { $0.activityHistory.contains { $0.profit > 0 } }
         case "mgr": return L.contains { $0.managerID != nil || !$0.value("asst").isNull }
         default: return false

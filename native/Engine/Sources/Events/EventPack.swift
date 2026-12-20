@@ -205,10 +205,10 @@ public enum EventPack {
     }
 
     static func mark(_ s: inout GameState, _ id: Int, _ e: PackEvent) {
-        if let k = s.inbox.firstIndex(where: { $0.id == id }) {
-            s.inbox[k].set("ev", e.id)
-            s.inbox[k].set("cat", e.event.category)
-            s.inbox[k].set("pk", 1)
+        if let k = s.messages.firstIndex(where: { $0.id == id }) {
+            s.messages[k].set("ev", e.id)
+            s.messages[k].set("cat", e.event.category)
+            s.messages[k].set("pk", 1)
         }
     }
 
@@ -231,7 +231,6 @@ public enum EventPack {
             if !cover.isEmpty { parts.append(cover) }
             let id = s.addMessage(from: co.name, title: title, body: parts.joined(separator: " "), companyID: co.id, tone: e.tone)
             mark(&s, id, e)
-            s.note(title, tone: e.tone, companyID: co.id)
             return
         }
         let options: [JSONValue] = e.event.options.map { o in
@@ -242,8 +241,8 @@ public enum EventPack {
             let pick = EventEngine.choose(co, options: options, ctx: ctx, quality: ManagerModel.quality(co, bdTrade, people: s.people), random: &s.random)
             let who = s.people[co.managerID ?? 0]?.name ?? "The manager"
             let id = s.addMessage(from: co.name, title: title, body: "\(who) chose: \(options[pick]["l"].string).", companyID: co.id, tone: e.tone, options: options)
-            if let k = s.inbox.firstIndex(where: { $0.id == id }) {
-                s.inbox[k].set("status", "done"); s.inbox[k].set("pick", pick); s.inbox[k].set("mgrName", who)
+            if let k = s.messages.firstIndex(where: { $0.id == id }) {
+                s.messages[k].set("status", "done"); s.messages[k].set("pick", pick); s.messages[k].set("mgrName", who)
             }
             mark(&s, id, e)
             EventEngine.apply(&s, companyIndex: i, options[pick]["fx"], ctx: ctx, event: e.event, data: data, context: fc)

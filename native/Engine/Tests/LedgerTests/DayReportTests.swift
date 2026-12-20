@@ -60,9 +60,9 @@ final class DayReportTests: XCTestCase {
         let before = e
         let out = e.nextDay()
         e.update { s, _, _ in
-            s.feedLine("A big order", tone: "good")
-            s.feedLine("A fine arrived", tone: "bad")
-            s.feedLine("Just so you know")
+            s.note("A big order", tone: "good")
+            s.note("A fine arrived", tone: "bad")
+            s.note("Just so you know")
         }
         let ask = Message(raw: ["title": .string("Approve the budget"), "tone": .string("n"), "status": .string("open"), "opts": .array([.option("Ok")])])
         let letter = Message(raw: ["title": .string("A letter"), "tone": .string("n"), "status": .string("done")])

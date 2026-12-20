@@ -44,7 +44,7 @@ public enum TaxSettlement {
 
     static func collectIfRefused(_ s: inout GameState, context: FinanceContext) {
         guard s.tax.pending > 0 else { return }
-        if s.inbox.contains(where: { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }) { return }
+        if s.messages.contains(where: { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }) { return }
         PersonalFinance.collectDeferred(&s, context: context)
     }
 

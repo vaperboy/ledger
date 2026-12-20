@@ -127,7 +127,7 @@ public extension GameEngine {
             s.endLeasedBuildings(of: co.id)
             s.companies[i].status = .sold
             s.stats.companiesSold += 1
-            for k in s.inbox.indices where s.inbox[k].companyID == co.id && s.inbox[k].status == "open" { s.inbox[k].set("status", "done") }
+            for k in s.messages.indices where s.messages[k].companyID == co.id && s.messages[k].status == "open" { s.messages[k].set("status", "done") }
             s.note("\(co.name) is closed down, its things sold and its debts paid.", companyID: co.id)
             done = true
         }

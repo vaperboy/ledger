@@ -52,7 +52,7 @@ final class BillsAndLoansTests: XCTestCase {
         co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(e.state.bills.owed("other", by: co.id), 5_100_000, accuracy: 2, "2 % late interest on the 5 000 000 left over")
         XCTAssertGreaterThan(co.activity.year["int"] ?? 0, 0)
-        XCTAssertTrue(e.state.feedLines.contains { $0.text.hasPrefix("Late fees") }, "late fees are a report line, not a message")
+        XCTAssertTrue(e.state.newsMessages.contains { $0.title.hasPrefix("Late fees") }, "late fees are a report line, not a message")
 
         e.update { s, _, ctx in
             let i = s.companyIndex(id)!

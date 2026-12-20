@@ -129,7 +129,7 @@ final class SupplierContractTests: XCTestCase {
         let good = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).first).good
         addProductionStock(&e, good: good, quantity: 40, unitCost: 0.4)
         XCTAssertEqual(e.supplierSetOwn(companyID: ids[0], good: good), .done)
-        let note = try XCTUnwrap(e.state.inbox.first { $0.title.contains("is a new business customer for") })
+        let note = try XCTUnwrap(e.state.messages.first { $0.title.contains("is a new business customer for") })
         XCTAssertTrue(note.body.contains("a week"))
         XCTAssertTrue(note.body.contains("expand") || note.body.contains("percent"))
     }
@@ -243,7 +243,7 @@ final class SupplierContractTests: XCTestCase {
         let renewed = try XCTUnwrap(SupplierBook.contract(e.state, companyID: ids[0], good: pick.good, key: pick.offer.sellerID))
         XCTAssertEqual(renewed.endWeek - renewed.startWeek, 13)
         XCTAssertGreaterThan(renewed.endWeek, e.state.week)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "A supply contract was renewed" })
+        XCTAssertTrue(e.state.messages.contains { $0.title == "A supply contract was renewed" })
     }
 
     func testASupplierWhoCannotDeliverLosesTheContractAfterThreeQuietWeeks() throws {
@@ -267,7 +267,7 @@ final class SupplierContractTests: XCTestCase {
             }
         }
         XCTAssertNil(SupplierBook.contract(e.state, companyID: ids[0], good: pick.good, key: pick.offer.sellerID))
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Your supplier stopped delivering" })
+        XCTAssertTrue(e.state.messages.contains { $0.title == "Your supplier stopped delivering" })
     }
 
     func testAContractedSellerDeliversFromItsStockEvenWithoutAPublicListing() throws {

@@ -98,7 +98,7 @@ final class CompetitorsTests: XCTestCase {
             s.rest[StateKey.cityMarkets]?[key] = m
         }
         XCTAssertLessThan(market(e, key)["pi"].double, before)
-        let lines = (e.state.rest[StateKey.weekReport]?["ev"].array ?? []).map { $0["t"].string }.filter { $0.contains(" cut prices in ") }
+        let lines = e.state.reportLines.map { $0.title }.filter { $0.contains(" cut prices in ") }
         let title = try XCTUnwrap(lines.first)
         XCTAssertTrue(names.contains { title.hasPrefix($0) }, "the message names the competitor that cut: \(title)")
         XCTAssertTrue(MarketEvents.events(e.state, limit: 20).contains { event in event.kind == .priceResponse && names.contains { event.title.hasPrefix($0) } })
@@ -129,7 +129,7 @@ final class CompetitorsTests: XCTestCase {
         let left = Competitors.members(e.state, key: key)
         XCTAssertEqual(left.count, 4)
         XCTAssertFalse(left.contains { $0.companyName == weakest.companyName }, "the competitor with the least money closes")
-        XCTAssertTrue((e.state.rest[StateKey.weekReport]?["ev"].array ?? []).contains { $0["t"].string.hasPrefix("\(weakest.companyName) closes down") })
+        XCTAssertTrue(e.state.reportLines.contains { $0.title.hasPrefix("\(weakest.companyName) closes down") })
     }
 
     func testARealPlayerTakesTheSeatOfTheWeakestComputerPlayer() throws {

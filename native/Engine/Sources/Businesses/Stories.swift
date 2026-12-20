@@ -184,9 +184,9 @@ public enum Stories {
     }
 
     static func quietDefaults(_ s: inout GameState, data: GameData) {
-        for k in s.inbox.indices where s.inbox[k].actionID == retAction && s.inbox[k].status == "done" && s.inbox[k].value("auto").double != 0 && s.inbox[k].value("done28").isNull {
-            s.inbox[k].set("done28", 1)
-            let msg = s.inbox[k]
+        for k in s.messages.indices where s.messages[k].actionID == retAction && s.messages[k].status == "done" && s.messages[k].value("auto").double != 0 && s.messages[k].value("done28").isNull {
+            s.messages[k].set("done28", 1)
+            let msg = s.messages[k]
             answer(&s, message: msg, option: 2, data: data)
         }
     }

@@ -67,7 +67,7 @@ final class ManagerVoiceTests: XCTestCase {
         var (e, id, _) = try managedCafe(seed: 5)
         e.setManagerAuthority(companyID: id, level: 0)
         for _ in 0..<(20 * 7) { e.nextDay() }
-        XCTAssertFalse(e.state.inbox.contains { $0.companyID == id && $0.title.hasSuffix(": what I did") })
+        XCTAssertFalse(e.state.messages.contains { $0.companyID == id && $0.title.hasSuffix(": what I did") })
         XCTAssertTrue((e.state.company(id)?.value("mgrLog").array ?? []).isEmpty)
     }
 
@@ -83,7 +83,7 @@ final class ManagerVoiceTests: XCTestCase {
             e.nextDay()
             for m in e.openDecisions where ["prop", "mgrraise", "mgrpoach", "staffx"].contains(m.actionID) { e.answer(messageID: m.id, option: 0) }
         }
-        for m in e.state.inbox where m.companyID == id && m.from == e.state.people[e.state.company(id)?.managerID ?? 0]?.name { perWeek[m.week, default: 0] += 1 }
+        for m in e.state.messages where m.companyID == id && m.from == e.state.people[e.state.company(id)?.managerID ?? 0]?.name { perWeek[m.week, default: 0] += 1 }
         XCTAssertLessThanOrEqual(perWeek.values.max() ?? 0, 3, "manager messages per week: \(perWeek)")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -98,7 +98,7 @@ final class ManagerVoiceTests: XCTestCase {
             for k in 0..<6000 where got == nil {
                 s.week = 60 + k
                 ManagerModel.rivalOffer(&s, companyIndex: ci, data: d)
-                got = s.inbox.last { $0.actionID == "mgrpoach" && $0.status == "open" }
+                got = s.messages.last { $0.actionID == "mgrpoach" && $0.status == "open" }
             }
         }
         let m = try XCTUnwrap(got, "an underpaid manager gets an offer")
@@ -108,7 +108,7 @@ final class ManagerVoiceTests: XCTestCase {
         XCTAssertGreaterThan(e.state.managerWage(ofBusiness: id), before)
         e.update { s, d, _ in ManagerModel.answer(&s, message: m, option: 1, data: d) }
         XCTAssertFalse(e.state.company(id)!.value("mgrNotice").isNull, "letting them go starts a notice")
-        let resign = e.state.inbox.last { $0.title.contains("has resigned") }
+        let resign = e.state.messages.last { $0.title.contains("has resigned") }
         XCTAssertNotNil(resign)
         XCTAssertTrue(ManagerVoice.variants(.resign, family: .general).contains { resign!.body.hasPrefix($0.replacingOccurrences(of: " {why}", with: "")) })
     }

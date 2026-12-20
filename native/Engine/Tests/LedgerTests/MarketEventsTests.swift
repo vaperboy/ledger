@@ -99,9 +99,9 @@ final class MarketEventsTests: XCTestCase {
 
     func testSaveReloadEqualityAndNoInboxSpam() throws {
         var (e, _) = try engineWithCafe(weeks: 3)
-        let inbox = e.state.inbox.count
+        let inbox = e.state.messages.count
         e.update { s, _, _ in MarketEvents.log(&s, .newCountry, title: "x", detail: "y", companyID: 2, amount: 4, tone: "n"); MarketEvents.notePayment(&s, companyID: 2, amount: 50_000_000, from: "A") }
-        XCTAssertEqual(e.state.inbox.count, inbox)
+        XCTAssertEqual(e.state.messages.count, inbox)
         let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
         XCTAssertEqual(MarketEvents.events(loaded, limit: 100), e.marketEvents(limit: 100))
         XCTAssertEqual(MarketEvents.largestPayment(loaded, companyID: nil)?.amount, 50_000_000)

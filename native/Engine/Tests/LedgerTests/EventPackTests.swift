@@ -41,10 +41,10 @@ final class EventPackTests: XCTestCase {
         var e = base
         var fresh: [Message] = []
         e.update { s, data, ctx in
-            let top: Int = s.inbox.map { $0.id }.max() ?? 0
+            let top: Int = s.messages.map { $0.id }.max() ?? 0
             guard let i = s.companyIndex(id) else { return }
             EventPack.fire(&s, companyIndex: i, ev, data: data, context: ctx)
-            fresh = s.inbox.filter { $0.id > top }
+            fresh = s.messages.filter { $0.id > top }
         }
         return (e, fresh)
     }
@@ -174,10 +174,10 @@ final class EventPackTests: XCTestCase {
                     wk = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i])).wk
                 }
                 e.update { s, data, ctx in
-                    let top: Int = s.inbox.map { $0.id }.max() ?? 0
+                    let top: Int = s.messages.map { $0.id }.max() ?? 0
                     guard let i = s.companyIndex(id) else { return }
                     EventPack.fire(&s, companyIndex: i, ev, data: data, context: ctx)
-                    fresh = s.inbox.filter { $0.id > top }
+                    fresh = s.messages.filter { $0.id > top }
                 }
                 if let m = fresh.first(where: { $0.status == "open" }) { e.answer(messageID: m.id, option: option) }
                 let after = e.state.cash ?? 0
@@ -200,12 +200,12 @@ final class EventPackTests: XCTestCase {
                 s.companies[i].set("ins", .object(["prop": .bool(insured)]))
                 before = s.cash
             }
-            let top: Int = e.state.inbox.map { $0.id }.max() ?? 0
+            let top: Int = e.state.messages.map { $0.id }.max() ?? 0
             e.update { s, data, ctx in
                 guard let i = s.companyIndex(id) else { return }
                 EventPack.fire(&s, companyIndex: i, ev, data: data, context: ctx)
             }
-            if let m = e.state.inbox.first(where: { $0.id > top && $0.status == "open" }) { e.answer(messageID: m.id, option: 0) }
+            if let m = e.state.messages.first(where: { $0.id > top && $0.status == "open" }) { e.answer(messageID: m.id, option: 0) }
             return before - (e.state.cash ?? 0)
         }
         XCTAssertLessThan(drop(insured: true), drop(insured: false))
@@ -220,7 +220,7 @@ final class EventPackTests: XCTestCase {
         }
         let a = try run(), b = try run()
         XCTAssertEqual(a, b)
-        XCTAssertEqual(a.inbox.filter { $0.value("pk").bool }.count, b.inbox.filter { $0.value("pk").bool }.count)
+        XCTAssertEqual(a.messages.filter { $0.value("pk").bool }.count, b.messages.filter { $0.value("pk").bool }.count)
     }
 
     func testEventsPerFiftyTwoWeeksAndTheGapBetweenThem() throws {
@@ -230,7 +230,7 @@ final class EventPackTests: XCTestCase {
             for _ in 0..<(26 * 7) { e.nextDay() }
             XCTAssertTrue(e.state.company(id)?.status.isLive ?? false, "round \(round)")
         }
-        let own = e.state.inbox.filter { $0.value("pk").bool && $0.companyID == id }.sorted { $0.week < $1.week }
+        let own = e.state.messages.filter { $0.value("pk").bool && $0.companyID == id }.sorted { $0.week < $1.week }
         let perYear = Double(own.count) / 2
         XCTAssertTrue(perYear >= 1 && perYear <= 14, "\(perYear) pack events a year")
         for (a, b) in zip(own, own.dropFirst()) { XCTAssertGreaterThanOrEqual(b.week - a.week, EventPack.gapWeeks, "\(a.title) / \(b.title)") }
@@ -249,7 +249,7 @@ final class EventPackTests: XCTestCase {
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
         }
         while e.state.week < 4 { e.nextDay() }
-        XCTAssertTrue(e.state.inbox.filter { $0.value("pk").bool && $0.tone == "bad" }.isEmpty)
+        XCTAssertTrue(e.state.messages.filter { $0.value("pk").bool && $0.tone == "bad" }.isEmpty)
     }
 
     func testCountryWideEventsHitEveryCompanyOfACountryOnTheSameWeek() throws {

@@ -67,7 +67,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
                 s.addMessage(kind: "decision", from: "Staff", title: "Fix the printer?", body: "It broke.", companyID: id, tone: "n", status: "open",
                              options: [.option("Fix it", "", effects: ["cash": -1000]), .option("Leave it", "", effects: [:])])
             }
-            return e.state.inbox.filter { $0.status == "open" && $0.title == "Fix the printer?" }
+            return e.state.messages.filter { $0.status == "open" && $0.title == "Fix the printer?" }
         }
         XCTAssertEqual(e.routeFreshDecisions(post()), 0)
         XCTAssertFalse(e.openDecisions.isEmpty)
@@ -78,7 +78,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
         e.setManagerBudget(companyID: id, budget: .normal)
         let fresh = Array(post().suffix(1))
         XCTAssertEqual(e.routeFreshDecisions(fresh), 1)
-        let done = try XCTUnwrap(e.state.inbox.first { $0.id == fresh[0].id })
+        let done = try XCTUnwrap(e.state.messages.first { $0.id == fresh[0].id })
         XCTAssertEqual(done.status, "done")
         XCTAssertFalse(done.handledBy.isEmpty)
         XCTAssertEqual(done.int("pick"), 1, "the manager takes the option that costs nothing")
@@ -137,7 +137,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
                 s.addMessage(kind: "decision", from: "Staff", title: title, body: "Needs a call.", companyID: id, tone: "n", status: "open",
                              options: [.option("Do it", "", effects: ["cash": .number(-cost)]), .option("Leave it", "", effects: [:])])
             }
-            return e.state.inbox.filter { $0.status == "open" && $0.title == title }
+            return e.state.messages.filter { $0.status == "open" && $0.title == title }
         }
         let limit = Budget.normal.spendLimit(e.homeCurrency)
         let small = post("Small spend", cost: limit * 0.1)

@@ -125,7 +125,7 @@ public extension GameEngine {
             if leaving > 0 { add(.staffLeaving, "\(leaving) working their notice at \(co.name)", "Replace them before they go.", 1, by: staffBoss) }
             if tired > 0 { add(.tired, "\(tired) worn out at \(co.name)", "Long hours raise mistakes and resignations.", 1, by: staffBoss) }
 
-            for m in s.inbox where m.status == "open" && m.companyID == co.id {
+            for m in s.messages where m.status == "open" && m.companyID == co.id {
                 mine.append(.init(id: "decision-\(m.id)", kind: .decision, companyID: co.id, messageID: m.id,
                                   title: m.title, detail: m.from, severity: 3, handledBy: TeamOverview.you, beyondAuthority: TeamOverview.escalations.contains(m.actionID)))
             }
@@ -172,7 +172,7 @@ public extension GameEngine {
             }
         }
 
-        for m in s.inbox where m.status == "open" && (m.companyID == 0 || s.company(m.companyID) == nil) {
+        for m in s.messages where m.status == "open" && (m.companyID == 0 || s.company(m.companyID) == nil) {
             issues.append(.init(id: "decision-\(m.id)", kind: .decision, companyID: nil, messageID: m.id, title: m.title, detail: m.from, severity: 3,
                                 handledBy: TeamOverview.you, beyondAuthority: TeamOverview.escalations.contains(m.actionID)))
         }

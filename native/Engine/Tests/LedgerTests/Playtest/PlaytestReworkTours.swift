@@ -117,7 +117,7 @@ final class PlaytestReworkTours: XCTestCase {
             if m.sev > 4 || m.sev < 0 { find(2, "severity out of range \(m.sev)") }
         }
         var open = Set<String>()
-        for m in s.inbox where m.status == "open" {
+        for m in s.messages where m.status == "open" {
             let key = "\(m.companyID)|\(m.title)"
             if !open.insert(key).inserted && !m.title.isEmpty { find(2, "two identical open decisions: \(normTitle(m.title, names: s.companies.map { $0.name }))") }
         }
@@ -339,7 +339,7 @@ final class PlaytestReworkTours: XCTestCase {
             for id in [a, b] { Payday.reportShort(&s, s.company(id)!, due: 5000, short: 1000, serious: false, data: d, context: c) }
         }
         let wkNow: Int = m.state.week
-        let shared: [Message] = m.state.inbox.filter { (x: Message) -> Bool in x.actionID == "pay29s" && x.week == wkNow }
+        let shared: [Message] = m.state.messages.filter { (x: Message) -> Bool in x.actionID == "pay29s" && x.week == wkNow }
         ex(shared.count == 1, "two short companies in one week share one notice")
     }
 

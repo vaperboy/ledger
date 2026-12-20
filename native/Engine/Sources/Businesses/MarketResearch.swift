@@ -84,7 +84,7 @@ public enum MarketResearch {
                 let rid = s.makeID()
                 list.append(.object(["i": .number(Double(rid)), "o": .string(id), "t": .string(c.1), "d": .number(Double(s.week * 7 + s.day)), "f": .array(lines.map { .string($0) })]))
                 let mid = s.addMessage(kind: "doc", from: "Market research", title: "\(c.1) ready for \(s.companies[i].name)", body: lines.joined(separator: "\n"), companyID: s.companies[i].id, tone: "good")
-                if let k = s.inbox.firstIndex(where: { $0.id == mid }) { s.inbox[k].doc = document(optionID: id, title: c.1, company: s.companies[i], reportID: rid, lines: lines, state: s) }
+                if let k = s.messages.firstIndex(where: { $0.id == mid }) { s.messages[k].doc = document(optionID: id, title: c.1, company: s.companies[i], reportID: rid, lines: lines, state: s) }
             }
             if list.count > keep { list.removeFirst(list.count - keep) }
             r["r"] = .array(list)

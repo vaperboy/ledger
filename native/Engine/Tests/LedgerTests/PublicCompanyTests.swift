@@ -69,7 +69,7 @@ final class PublicCompanyTests: XCTestCase {
         let after = try XCTUnwrap(ExchangeBook(e.state).instruments[PublicExchange.id(of: id)]).sentiment
         XCTAssertLessThan(after, before)
         let name = try XCTUnwrap(e.state.company(id)).name
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Quarterly results: \(name)" })
+        XCTAssertTrue(e.state.messages.contains { $0.title == "Quarterly results: \(name)" })
     }
 
     func testAGoodQuarterLiftsThePrice() throws {

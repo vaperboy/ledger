@@ -23,7 +23,7 @@ final class DecisionCardSummaryTests: XCTestCase {
     func testNoLeftYesRight() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()
-        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
+        e.update { (s: inout GameState, _, _) -> Void in s.messages.append(m) }
         let options = MBTalkRouter.decisionOptions(for: m, in: e)
         XCTAssertEqual(options.map { $0.title }, ["No", "Yes"])
         XCTAssertEqual(options.map { $0.role }, [.refusal, .positive])
@@ -32,7 +32,7 @@ final class DecisionCardSummaryTests: XCTestCase {
     func testCardCarriesEveryAnswerAndOneWaitingCount() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()
-        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
+        e.update { (s: inout GameState, _, _) -> Void in s.messages.append(m) }
         let s = DecisionCardSummary.make(m, in: e)
         XCTAssertEqual(Set(s.options.map { $0.title }), ["Yes", "No"])
         XCTAssertEqual(s.waiting, e.pendingDecisionCount)
@@ -88,7 +88,7 @@ final class DecisionCardSummaryTests: XCTestCase {
     func testChatAnswerAppliesOnce() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()
-        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
+        e.update { (s: inout GameState, _, _) -> Void in s.messages.append(m) }
         XCTAssertTrue(e.answerDecision(messageID: m.id, option: 0).applied)
         XCTAssertFalse(e.answerDecision(messageID: m.id, option: 0).applied)
     }
@@ -101,7 +101,7 @@ final class DecisionCardSummaryTests: XCTestCase {
     func testOpenDecisionHasNoInboxButtonsOfItsOwn() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()
-        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
+        e.update { (s: inout GameState, _, _) -> Void in s.messages.append(m) }
         let row = InboxRowSummary.make(m, in: e, pinned: false)
         XCTAssertTrue(row.isDecision)
         XCTAssertTrue(row.answers.isEmpty)

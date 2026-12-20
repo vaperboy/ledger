@@ -131,7 +131,7 @@ enum MBEventKit {
     }
 
     static func message(_ id: Int, _ ctx: MBEventContext) -> Message? {
-        ctx.engine.state.inbox.first { $0.id == id }
+        ctx.engine.state.messages.first { $0.id == id }
     }
 
     static func firstSentence(_ s: String) -> String {

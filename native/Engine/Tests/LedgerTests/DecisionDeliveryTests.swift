@@ -36,16 +36,17 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertEqual(route("Cafe", "A quiet week"), .inbox)
     }
 
-    func testAReportLineIsNoMessageAndIsNotRepeated() throws {
+    func testAReportLineIsOneNewsMessageAndIsNotRepeated() throws {
         var (e, id) = try cafe()
-        let before: Int = e.state.inbox.count
+        let before: Int = e.state.messages.count
         e.update { s, _, _ in
             s.addMessage(from: "Deliveries", title: "Parcel arrived", body: "b", companyID: id)
-            s.note("Parcel arrived")
+            s.note("Parcel arrived", companyID: id)
         }
-        XCTAssertEqual(e.state.inbox.count, before)
-        XCTAssertEqual(e.state.feedToday().map { $0.text }, ["Parcel arrived"])
-        XCTAssertEqual((e.state.rest["rep"]?["ev"].array ?? []).filter { $0["t"].string == "Parcel arrived" }.count, 1)
+        XCTAssertEqual(e.state.messages.count, before + 1)
+        XCTAssertEqual(e.state.inboxMessages.filter { $0.title == "Parcel arrived" }.count, 0)
+        XCTAssertEqual(e.state.feedToday().map { $0.title }, ["Parcel arrived"])
+        XCTAssertEqual(e.state.reportLines.filter { $0.title == "Parcel arrived" }.count, 1)
     }
 
     func testOneDecisionPopsUpAtATimeAndLaterMovesItToTheInbox() throws {
@@ -59,7 +60,7 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertTrue(e.suggestions(limit: 20).contains { $0.action == .openMessage(first) })
         e.deferDecision(messageID: first)
         XCTAssertFalse(e.popupDecisions.contains { $0.id == first })
-        let m = try XCTUnwrap(e.state.inbox.first { $0.id == first })
+        let m = try XCTUnwrap(e.state.messages.first { $0.id == first })
         XCTAssertEqual(e.decisionChannel(m), .inbox)
         XCTAssertFalse(e.suggestions(limit: 20).contains { $0.action == .openMessage(first) }, "Home no longer shows it")
         XCTAssertEqual(m.status, "open", "it can still be answered from the inbox")
@@ -88,7 +89,7 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertTrue(e.popupDecisions.contains { $0.id == plan }, "no Desk yet: it pops up on Home")
         UnlocksTests.level(&e, FeatureUnlocks.unlockLevel(.desk))
         XCTAssertFalse(e.popupDecisions.contains { $0.id == plan })
-        XCTAssertEqual(e.decisionChannel(try XCTUnwrap(e.state.inbox.first { $0.id == plan })), .desk)
+        XCTAssertEqual(e.decisionChannel(try XCTUnwrap(e.state.messages.first { $0.id == plan })), .desk)
     }
 
     func testAnAlertPopsUpOnceAndStaysAsAMessage() throws {
@@ -98,7 +99,7 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertEqual(e.popupAlerts.map { $0.id }, [id])
         e.markAlertShown(messageID: id)
         XCTAssertTrue(e.popupAlerts.isEmpty)
-        XCTAssertTrue(e.state.inbox.contains { $0.id == id })
+        XCTAssertTrue(e.state.messages.contains { $0.id == id })
     }
 }
 
@@ -112,7 +113,7 @@ final class InboxBadgeTests: XCTestCase {
 
     func testBadgeReachesZeroAfterReadingAndAnswering() throws {
         var (e, id) = try cafe()
-        e.update { s, _, _ in s.inbox.removeAll() }
+        e.update { s, _, _ in s.messages.removeAll() }
         XCTAssertEqual(e.inboxBadgeCount, 0)
         var ask = 0
         e.update { s, _, _ in
@@ -121,7 +122,7 @@ final class InboxBadgeTests: XCTestCase {
             s.addMessage(kind: "ask", from: "Weekly plan", title: "Weekly plan", body: "b", companyID: id, status: "open", options: [.option("Leave it")], action: WeeklyFocus.action, sev: 1)
         }
         XCTAssertEqual(e.inboxBadgeCount, 2)
-        e.update { s, _, _ in for i in s.inbox.indices where !DecisionPopups.countsForBadge(s.inbox[i]) { s.inbox[i].isRead = true } }
+        e.update { s, _, _ in for i in s.messages.indices where !DecisionPopups.countsForBadge(s.messages[i]) { s.messages[i].isRead = true } }
         XCTAssertEqual(e.inboxBadgeCount, 1)
         _ = e.answer(messageID: ask, option: 0)
         XCTAssertEqual(e.inboxBadgeCount, 0)
@@ -130,7 +131,7 @@ final class InboxBadgeTests: XCTestCase {
     func testTheWeeklyPlanNeverKeepsTheBadgeOn() throws {
         var (e, id) = try cafe()
         e.update { s, _, _ in
-            s.inbox.removeAll()
+            s.messages.removeAll()
             s.addMessage(kind: "ask", from: "Weekly plan", title: "Weekly plan", body: "b", companyID: id, status: "open", options: [.option("Leave it")], action: WeeklyFocus.action, sev: 1)
         }
         XCTAssertEqual(e.inboxBadgeCount, 0)
@@ -139,7 +140,7 @@ final class InboxBadgeTests: XCTestCase {
     func testAnOpenMessageWithNoOptionsDoesNotCount() throws {
         var (e, id) = try cafe()
         e.update { s, _, _ in
-            s.inbox.removeAll()
+            s.messages.removeAll()
             s.addMessage(kind: "ask", from: "Cafe", title: "t", body: "b", companyID: id, status: "open", options: [])
         }
         XCTAssertEqual(e.inboxBadgeCount, 0)

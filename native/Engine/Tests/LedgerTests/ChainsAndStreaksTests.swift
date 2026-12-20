@@ -53,7 +53,7 @@ final class ChainsAndStreaksTests: XCTestCase {
                 var asked: Message? = nil
                 e.update { s, data, ctx in
                     fire(step, &s, id, data: data, ctx: ctx)
-                    asked = s.inbox.first { $0.status == "open" && $0.str("ev") == "aft_" + kind }
+                    asked = s.messages.first { $0.status == "open" && $0.str("ev") == "aft_" + kind }
                 }
                 let m = try XCTUnwrap(asked, kind)
                 XCTAssertTrue(e.answer(messageID: m.id, option: n), "\(kind) option \(n)")
@@ -85,9 +85,9 @@ final class ChainsAndStreaksTests: XCTestCase {
             XCTAssertTrue(kinds(s, id).contains("breachclaim"))
             s.week += 20
             Aftermath.weekly(&s, data: data, context: ctx)
-            XCTAssertNotNil(s.inbox.first { $0.status == "open" && $0.str("ev") == "aft_breachclaim" })
+            XCTAssertNotNil(s.messages.first { $0.status == "open" && $0.str("ev") == "aft_breachclaim" })
         }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.str("ev") == "aft_breachclaim" })
+        let m = try XCTUnwrap(e.state.messages.first { $0.str("ev") == "aft_breachclaim" })
         XCTAssertTrue(e.answer(messageID: m.id, option: 2), "ignore the letters")
         XCTAssertTrue(kinds(e.state, id).contains("breachpress"), "ignoring them brings the reporter")
     }
@@ -97,7 +97,7 @@ final class ChainsAndStreaksTests: XCTestCase {
         var asked: Message? = nil
         e.update { s, data, ctx in
             fire(Aftermath.event("breachclaim")!, &s, id, data: data, ctx: ctx)
-            asked = s.inbox.first { $0.status == "open" && $0.str("ev") == "aft_breachclaim" }
+            asked = s.messages.first { $0.status == "open" && $0.str("ev") == "aft_breachclaim" }
         }
         XCTAssertTrue(e.answer(messageID: try XCTUnwrap(asked).id, option: 0))
         XCTAssertFalse(kinds(e.state, id).contains("breachpress"))
@@ -115,7 +115,7 @@ final class ChainsAndStreaksTests: XCTestCase {
             s.week += 5
             Aftermath.weekly(&s, data: data, context: ctx)
         }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.status == "open" && $0.str("ev") == "aft_suppnotice" })
+        let m = try XCTUnwrap(e.state.messages.first { $0.status == "open" && $0.str("ev") == "aft_suppnotice" })
         XCTAssertTrue(e.answer(messageID: m.id, option: 2), "ignore the letter")
         XCTAssertTrue(kinds(e.state, id).contains("suppstop"))
     }
@@ -154,17 +154,17 @@ final class ChainsAndStreaksTests: XCTestCase {
         early.update { s, data, ctx in
             XCTAssertFalse(EventEngine.isLateGame(s))
             fire(ev, &s, id, data: data, ctx: ctx)
-            XCTAssertEqual(s.inbox.first { $0.status == "open" && $0.str("ev") == "g_late" }?.options.count, ev.options.count)
+            XCTAssertEqual(s.messages.first { $0.status == "open" && $0.str("ev") == "g_late" }?.options.count, ev.options.count)
         }
         var (late, lid) = try engineWithCompany(trades: ["cafe", "tutor", "handy"])
         late.update { s, data, ctx in
             XCTAssertTrue(EventEngine.isLateGame(s))
             fire(ev, &s, lid, data: data, ctx: ctx)
-            let m = s.inbox.first { $0.status == "open" && $0.str("ev") == "g_late" && $0.companyID == lid }
+            let m = s.messages.first { $0.status == "open" && $0.str("ev") == "g_late" && $0.companyID == lid }
             XCTAssertEqual(m?.options.count, ev.options.count + 1)
             XCTAssertEqual(m?.options.last?["fx"]["tier"].int, 4)
         }
-        let m = try XCTUnwrap(late.state.inbox.first { $0.status == "open" && $0.str("ev") == "g_late" && $0.companyID == lid })
+        let m = try XCTUnwrap(late.state.messages.first { $0.status == "open" && $0.str("ev") == "g_late" && $0.companyID == lid })
         let cash = late.state.cash
         XCTAssertTrue(late.answer(messageID: m.id, option: m.options.count - 1))
         XCTAssertLessThan(late.state.cash, cash, "the extra answer costs money")
@@ -173,7 +173,7 @@ final class ChainsAndStreaksTests: XCTestCase {
             fire(ev, &s, lid, data: data, ctx: ctx)
             s.week += 10
             EventEngine.expire(&s, data: data, context: ctx)
-            let done = s.inbox.first { $0.str("ev") == "g_late" && $0.flag("auto") }
+            let done = s.messages.first { $0.str("ev") == "g_late" && $0.flag("auto") }
             XCTAssertNotNil(done)
             XCTAssertLessThan(done?.value("pick").int ?? 99, ev.options.count)
         }
@@ -241,7 +241,7 @@ final class ChainsAndStreaksTests: XCTestCase {
         e.update { s, _, _ in
             let opts = [JSONValue.option("A", "", effects: [:]), JSONValue.option("B", "", effects: [:])]
             let mid = s.addMessage(kind: "decision", from: "Test", title: "t", body: "", companyID: id, status: "open", options: opts, expiresWeek: s.week + 1)
-            if let k = s.inbox.firstIndex(where: { $0.id == mid }) { s.inbox[k].set("status", "done"); s.inbox[k].set("auto", 1); s.inbox[k].set("pick", 0) }
+            if let k = s.messages.firstIndex(where: { $0.id == mid }) { s.messages[k].set("status", "done"); s.messages[k].set("auto", 1); s.messages[k].set("pick", 0) }
             s.week += 2
         }
         let r = try XCTUnwrap(e.sinceYouLeft(lastSeenDay: seen))
@@ -255,7 +255,7 @@ final class ChainsAndStreaksTests: XCTestCase {
             let opts = [JSONValue.option("A", "", effects: [:]), JSONValue.option("B", "", effects: [:])]
             for n in 0..<3 {
                 let mid = s.addMessage(kind: "decision", from: "Test", title: "t\(n)", body: "", companyID: id, status: "open", options: opts)
-                if let k = s.inbox.firstIndex(where: { $0.id == mid }) { s.inbox[k].set("w", s.week); if n < 2 { s.inbox[k].handledBy = "Mia, manager" } }
+                if let k = s.messages.firstIndex(where: { $0.id == mid }) { s.messages[k].set("w", s.week); if n < 2 { s.messages[k].handledBy = "Mia, manager" } }
             }
         }
         let after = e.delegationCounts(firstWeek: 0, lastWeek: e.state.week)

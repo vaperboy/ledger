@@ -139,14 +139,14 @@ final class PlayBot {
                 continue
             }
             if job.policy == .passive { continue }
-            guard e.state.inbox.first(where: { $0.id == m.id })?.status == "open" else { continue }
+            guard e.state.messages.first(where: { $0.id == m.id })?.status == "open" else { continue }
             let opt = pick(m)
             let ok = e.answer(messageID: m.id, option: opt)
             answered += 1
             F.countTitle("ANSWERED " + (m.actionID.isEmpty ? m.str("ev") : m.actionID))
             if !ok {
                 find(1, "answer-rejected:\(m.actionID.isEmpty ? m.str("ev") : m.actionID)", "Answering decision returned false (nothing happened): \"\(normTitle(m.title, names: names))\" option \(opt)", "GameEngine.swift:answer / EventEngine.answer", "id=\(m.id) act=\(m.actionID) ev=\(m.str("ev")) cat=\(m.str("cat")) status=\(m.status) exp=\(m.expiresWeek ?? -1) week=\(e.state.week) co=\(m.companyID) opts=\(m.options.count)")
-            } else if e.state.inbox.first(where: { $0.id == m.id })?.status == "open" {
+            } else if e.state.messages.first(where: { $0.id == m.id })?.status == "open" {
                 find(1, "answer-still-open:\(m.actionID)", "Answered decision is still open: \"\(normTitle(m.title, names: names))\"", "EventEngine.answer", "id=\(m.id)")
             } else { bought() }
         }

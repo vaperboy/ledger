@@ -304,15 +304,15 @@ public enum EnergyModel {
         guard let i = s.companyIndex(m.companyID) else { return }
         let d = m.value("data")
         if d["done"].bool { return }
-        if let k = s.inbox.firstIndex(where: { $0.id == m.id }) { var dd = d; dd["done"] = 1; s.inbox[k].set("data", dd) }
+        if let k = s.messages.firstIndex(where: { $0.id == m.id }) { var dd = d; dd["done"] = 1; s.messages[k].set("data", dd) }
         choose(&s, companyIndex: i, field: d["f"].int, option: idx, sell: d["sell"].double)
     }
 
     public static func weeklyAfter(_ s: inout GameState, data: GameData) {
-        for k in s.inbox.indices {
-            let m = s.inbox[k]
+        for k in s.messages.indices {
+            let m = s.messages[k]
             guard m.actionID == "oil24", m.flag("auto"), !m.value("data")["done"].bool, let i = s.companyIndex(m.companyID) else { continue }
-            var d = m.value("data"); d["done"] = 1; s.inbox[k].set("data", d)
+            var d = m.value("data"); d["done"] = 1; s.messages[k].set("data", d)
             let fields = s.companies[i].value(CompanyKey.tradeModel)["fields"].array
             guard let f = fields.first(where: { $0["id"].int == d["f"].int }) else { continue }
             let opt = s.cash < f["capex"].double * 1.1 ? 1 : 0

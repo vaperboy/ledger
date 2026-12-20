@@ -25,12 +25,12 @@ public enum DecisionPopups {
 
 public extension GameEngine {
     var needsYou: [Message] {
-        state.inbox.filter { (m: Message) -> Bool in DecisionPopups.waiting(m) && DecisionPopups.channel(m, state) != .desk }
+        state.messages.filter { (m: Message) -> Bool in DecisionPopups.waiting(m) && DecisionPopups.channel(m, state) != .desk }
             .sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
     }
 
     var inboxBadgeCount: Int {
-        state.inbox.filter { (m: Message) -> Bool in DecisionPopups.countsForBadge(m) || (!m.isRead && m.status != "open") }.count
+        state.messages.filter { (m: Message) -> Bool in DecisionPopups.countsForBadge(m) || (!m.isRead && m.status != "open") }.count
     }
 
     var pendingDecisionCount: Int { needsYou.count + payrollAlerts().count }
@@ -40,17 +40,17 @@ public extension GameEngine {
     }
 
     var popupAlerts: [Message] {
-        state.inbox.filter { (m: Message) -> Bool in m.route == .alert && !m.alertShown && !m.isRead }
+        state.messages.filter { (m: Message) -> Bool in m.route == .alert && !m.alertShown && !m.isRead }
             .sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
     }
 
     func decisionChannel(_ m: Message) -> DecisionChannel { DecisionPopups.channel(m, state) }
 
     mutating func deferDecision(messageID: Int) {
-        update { s, _, _ in if let k = s.inbox.firstIndex(where: { (m: Message) -> Bool in m.id == messageID }) { s.inbox[k].deferred = true } }
+        update { s, _, _ in if let k = s.messages.firstIndex(where: { (m: Message) -> Bool in m.id == messageID }) { s.messages[k].deferred = true } }
     }
 
     mutating func markAlertShown(messageID: Int) {
-        update { s, _, _ in if let k = s.inbox.firstIndex(where: { (m: Message) -> Bool in m.id == messageID }) { s.inbox[k].alertShown = true } }
+        update { s, _, _ in if let k = s.messages.firstIndex(where: { (m: Message) -> Bool in m.id == messageID }) { s.messages[k].alertShown = true } }
     }
 }

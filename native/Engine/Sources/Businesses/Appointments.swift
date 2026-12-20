@@ -38,7 +38,7 @@ public enum Appointments {
     public static func propose(_ s: inout GameState, companyID: Int, personID: Int, monthlyWage w: Double, data: GameData) -> Bool {
         guard let ci = s.companyIndex(companyID), let mid = s.companies[ci].managerID, let mgr = s.people[mid], let p = s.people[personID], p.employerID == 0,
               s.companies[ci].value(CompanyKey.assistant)["npc"].int == 0,
-              !s.inbox.contains(where: { $0.companyID == companyID && $0.status == "open" && $0.actionID == kind }) else { return false }
+              !s.messages.contains(where: { $0.companyID == companyID && $0.status == "open" && $0.actionID == kind }) else { return false }
         let auth = authority(s, companyID: companyID, role: "assistant manager", data: data)
         guard auth.needsConfirmationFrom != nil else { return false }
         let co = s.companies[ci]

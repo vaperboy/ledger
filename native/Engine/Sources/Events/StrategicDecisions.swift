@@ -697,7 +697,6 @@ public enum StrategicDecisions {
         if def.opts.isEmpty {
             def.auto?(&s, x)
             s.addMessage(from: from, title: title, body: body, companyID: cid, tone: def.tone)
-            s.note(title, tone: def.tone, companyID: cid)
             return true
         }
         let options: [JSONValue]

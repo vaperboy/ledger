@@ -118,12 +118,12 @@ final class EnergyMarketTests: XCTestCase {
             st.rest["emkt"] = .object(["h": .array(Array(repeating: JSONValue.number(1), count: 12))])
             EnergyMarket.record(&st)
         }
-        let first = e.state.rest["news"]?.array.first?["t"].string ?? ""
+        let first = e.state.worldNews.first?.title ?? ""
         XCTAssertTrue(first.contains("dearer") && first.contains("30%"), first)
-        let count = e.state.rest["news"]?.array.count ?? 0
+        let count = e.state.worldNews.count
         e.update { st, _, _ in st.week += 1; EnergyMarket.record(&st) }
-        XCTAssertEqual(e.state.rest["news"]?.array.count ?? 0, count, "one item a quarter, not one every week")
+        XCTAssertEqual(e.state.worldNews.count, count, "one item a quarter, not one every week")
         e.update { st, _, _ in st.week += 12; st.economy.power = 0.8; EnergyMarket.record(&st) }
-        XCTAssertTrue((e.state.rest["news"]?.array.first?["t"].string ?? "").contains("cheaper"))
+        XCTAssertTrue((e.state.worldNews.first?.title ?? "").contains("cheaper"))
     }
 }

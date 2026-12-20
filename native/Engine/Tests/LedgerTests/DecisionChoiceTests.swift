@@ -30,7 +30,7 @@ final class DecisionChoiceTests: XCTestCase {
     }
 
     func openEvent(_ s: GameState, _ id: String) -> Message? {
-        s.inbox.first { (m: Message) -> Bool in m.status == "open" && m.str("ev") == id }
+        s.messages.first { (m: Message) -> Bool in m.status == "open" && m.str("ev") == id }
     }
 
     func testATestEventAppliesExactlyTheTappedAnswer() throws {
@@ -55,7 +55,7 @@ final class DecisionChoiceTests: XCTestCase {
             XCTAssertEqual(after.reputation > before.reputation, k == 0, "option \(k): reputation")
             XCTAssertEqual(after.awareness > before.awareness, k == 1, "option \(k): awareness")
             XCTAssertEqual(e.state.cash < cashBefore - 1, k == 2, "option \(k): cash")
-            let done = e.state.inbox.first { $0.id == m.id }
+            let done = e.state.messages.first { $0.id == m.id }
             XCTAssertEqual(done?.status, "done")
             XCTAssertEqual(done?.value("pick").int, k)
         }
@@ -81,7 +81,7 @@ final class DecisionChoiceTests: XCTestCase {
                     OwnerAttention.stamp(&s, companyID: id)
                 }
                 XCTAssertEqual(a.state.company(id), b.state.company(id), "\(ev.id): answer \(k) applied something other than its own effects")
-                XCTAssertEqual(a.state.inbox.first { $0.id == m.id }?.value("pick").int, k, ev.id)
+                XCTAssertEqual(a.state.messages.first { $0.id == m.id }?.value("pick").int, k, ev.id)
                 checked += 1
             }
         }
@@ -98,7 +98,7 @@ final class DecisionChoiceTests: XCTestCase {
             e.update { s, data, ctx in
                 let i = s.companyIndex(id)!
                 XCTAssertTrue(StrategicDecisions.fire(&s, def, companyIndex: i, data: data, context: ctx))
-                asked = s.inbox.first { $0.status == "open" && $0.actionID == StrategicDecisions.action }
+                asked = s.messages.first { $0.status == "open" && $0.actionID == StrategicDecisions.action }
             }
             let m = try XCTUnwrap(asked)
             XCTAssertTrue(e.answer(messageID: m.id, option: k))
@@ -126,7 +126,7 @@ final class DecisionChoiceTests: XCTestCase {
         let r = e.answerDecision(messageID: m.id, option: 1)
         XCTAssertTrue(r.applied)
         XCTAssertTrue(r.lines.contains("It worked out.") || r.lines.contains("It did not work out."), r.lines.joined(separator: " | "))
-        XCTAssertEqual(e.state.inbox.first { $0.id == m.id }?.value("pick").int, 1)
+        XCTAssertEqual(e.state.messages.first { $0.id == m.id }?.value("pick").int, 1)
         XCTAssertNil(e.state.rest[EventEngine.gambleKey])
         let n = quiet.answerDecision(messageID: m.id, option: 0)
         XCTAssertTrue(n.applied)
@@ -358,16 +358,16 @@ final class DecisionChoiceTests: XCTestCase {
             e.update { s, data, ctx in
                 let i = s.companyIndex(id)!
                 XCTAssertTrue(StrategicDecisions.fire(&s, def, companyIndex: i, data: data, context: ctx))
-                asked = s.inbox.first { $0.status == "open" && $0.actionID == StrategicDecisions.action }
+                asked = s.messages.first { $0.status == "open" && $0.actionID == StrategicDecisions.action }
             }
             let m = try XCTUnwrap(asked)
             XCTAssertTrue(e.answer(messageID: m.id, option: k))
-            let top = e.state.inbox.map { $0.id }.max() ?? 0
+            let top = e.state.messages.map { $0.id }.max() ?? 0
             e.update { s, data, ctx in
                 s.week += 1
                 StrategicDecisions.weekly(&s, data: data, context: ctx)
             }
-            let follow = e.state.inbox.filter { $0.id > top && $0.companyID == id && $0.title.hasPrefix("Inspection") }
+            let follow = e.state.messages.filter { $0.id > top && $0.companyID == id && $0.title.hasPrefix("Inspection") }
             XCTAssertEqual(follow.count, 1, "option \(k): one inspection result")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         }
@@ -385,7 +385,7 @@ final class DecisionChoiceTests: XCTestCase {
             XCTAssertLessThanOrEqual(near.count, StakeStories.perWindow, "weeks \(weeks)")
         }
         for (a, b) in zip(weeks, weeks.dropFirst()) { XCTAssertGreaterThanOrEqual(b - a, StakeStories.gapWeeks) }
-        let stories = e.state.inbox.filter { StakeStories.pool.contains($0.value("data")["id"].string) }
+        let stories = e.state.messages.filter { StakeStories.pool.contains($0.value("data")["id"].string) }
         XCTAssertLessThanOrEqual(stories.count, (48 / StakeStories.windowWeeks + 1) * StakeStories.perWindow)
     }
 }

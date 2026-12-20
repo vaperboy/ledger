@@ -14,7 +14,7 @@ public enum Press {
     }
 
     static func state(_ s: GameState) -> JSONValue {
-        s.rest[StateKey.press] ?? .object(["img": .object(["trust": 50, "bold": 50, "care": 50]), "iss": .array([]), "cand": .array([]), "top": .null, "lastInt": -99, "quote": .null])
+        s.rest[StateKey.press] ?? .object(["img": .object(["trust": 50, "bold": 50, "care": 50]), "iss": .array([]), "seen": 0, "top": .null, "lastInt": -99, "quote": .null])
     }
 
     public struct Image: Equatable, Sendable { public var trust: Double, bold: Double, care: Double }
@@ -32,11 +32,7 @@ public enum Press {
     }
 
     public static func add(_ s: inout GameState, priority: Double, head: String, deck: String = "") {
-        var p = state(s)
-        var c = p["cand"].array
-        c.append(.object(["pri": .number(priority), "head": .string(head), "deck": .string(deck), "w": .number(Double(s.week))]))
-        if c.count > 30 { c.removeFirst(c.count - 30) }
-        p["cand"] = .array(c); s.rest[StateKey.press] = p
+        s.addMessage(kind: MessageKind.press, from: "The press", title: head, body: deck, tone: "n", data: .object(["pri": .number(priority)]), route: .report)
     }
 
     public struct FrontPage: Equatable, Sendable { public var week: Int; public var headline: String; public var deck: String; public var side: [String] }
@@ -52,18 +48,22 @@ public enum Press {
     static func issue(_ s: inout GameState) {
         let sur = s.player.name.split(separator: " ").last.map(String.init) ?? s.player.name
         var p = state(s)
-        if !p["quote"].isNull {
-            let q = p["quote"].string
-            s.rest[StateKey.press] = p; add(&s, priority: 4.5, head: "\(sur): \"\(q)\"", deck: "An interview with \(s.player.name)."); p = state(s); p["quote"] = .null
+        var cands: [(pri: Double, head: String, deck: String)] = []
+        let seenID: Int = p["seen"].int
+        for m in s.messages(since: seenID) where m.kind == MessageKind.press && s.week - m.week <= 1 {
+            cands.append((m.value("data")["pri"].double, m.title, m.body))
         }
-        for n in (s.rest[StateKey.news]?.array ?? []).prefix(6) where n["w"].int == s.week && !n["t"].string.hasPrefix("Tip: ") { s.rest[StateKey.press] = p; add(&s, priority: 1, head: n["t"].string); p = state(s) }
+        if !p["quote"].isNull {
+            cands.append((4.5, "\(sur): \"\(p["quote"].string)\"", "An interview with \(s.player.name)."))
+            p["quote"] = .null
+        }
+        for m in s.worldNews.filter({ $0.week == s.week && !$0.title.hasPrefix("Tip: ") }).prefix(6) { cands.append((1, m.title, "")) }
         var printed: Set<String> = []
-        let cands = p["cand"].array.filter { s.week - $0["w"].int <= 1 }.sorted { $0["pri"].double > $1["pri"].double }
-            .filter { (c: JSONValue) -> Bool in printed.insert(NewsText.subject(c["head"].string)).inserted }
-        p["cand"] = .array([])
-        if let top = cands.first {
+        let ranked = cands.sorted { $0.pri > $1.pri }.filter { (c: (pri: Double, head: String, deck: String)) -> Bool in printed.insert(NewsText.subject(c.head)).inserted }
+        p["seen"] = .number(Double(s.nextID))
+        if let top = ranked.first {
             var iss = p["iss"].array
-            iss.insert(.object(["w": .number(Double(s.week)), "head": top["head"], "deck": top["deck"], "side": .array(cands.dropFirst().prefix(4).map { $0["head"] })]), at: 0)
+            iss.insert(.object(["w": .number(Double(s.week)), "head": .string(top.head), "deck": .string(top.deck), "side": .array(ranked.dropFirst().prefix(4).map { .string($0.head) })]), at: 0)
             if iss.count > 12 { iss.removeLast(iss.count - 12) }
             p["iss"] = .array(iss)
         }

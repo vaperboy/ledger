@@ -197,7 +197,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertEqual(co.ownership, 80, accuracy: 0.01)
         XCTAssertGreaterThan(e.state.cash, before, "the friend's price went to the company")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("joined") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.contains("joined") })
     }
 
     func testTheInviterChoosesShareAndPriceAndTheInviteeDecides() throws {
@@ -268,7 +268,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertNil(JointVenture.pendingVote(e.state, now: t0.timeIntervalSince1970))
         let item = try XCTUnwrap(e.jvMakeItem(companyID: id, kind: .price, steps: -1).item)
         guard case .called(let mid) = e.jvCallUrgent(companyID: id, by: member(friendA), reason: "Sales are falling", items: [item], now: t0) else { return XCTFail() }
-        let msg = try XCTUnwrap(e.state.inbox.first { $0.title.contains("called an emergency meeting") })
+        let msg = try XCTUnwrap(e.state.messages.first { $0.title.contains("called an emergency meeting") })
         XCTAssertEqual(msg.title, "CFO \(friendA.name) called an emergency meeting: Sales are falling")
         XCTAssertFalse(try XCTUnwrap(e.jointVenture(companyID: id)?.notes).isEmpty, "a local notification record exists")
         let pending = try XCTUnwrap(JointVenture.pendingVote(e.state, now: hours(1).timeIntervalSince1970))
@@ -425,7 +425,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertTrue(m.items[0].applied, m.items[0].result)
         XCTAssertEqual(e.state.company(id)!.status, .sold)
         XCTAssertEqual(e.state.cash - cash, value * JVRules.lowestSaleShare * 0.8, accuracy: max(5, value * 0.002), "the price times your share")
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("was sold to A buyer") }, "every owner's payout is recorded")
+        XCTAssertTrue(e.state.messages.contains { $0.title.contains("was sold to A buyer") }, "every owner's payout is recorded")
         XCTAssertNil(e.state.rest[StateKey.saleListings], "no old sale listing is made")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
@@ -440,12 +440,12 @@ final class JointVentureTests: XCTestCase {
         XCTAssertNotNil(e.jvOfferBuyBack(companyID: id, memberID: who, price: early.price, now: t0), "no offer inside the lock-up")
         XCTAssertNil(e.buyBackPrice(companyID: id, holder: friendA.name), "a partner's stake has no take-it price")
         XCTAssertFalse(e.buyBackStake(companyID: id, holder: friendA.name), "and cannot be bought without their yes")
-        let inbox = e.state.inbox.count
+        let inbox = e.state.messages.count
         XCTAssertNotNil(e.jvPartnerWantsOut(companyID: id, memberID: who))
-        XCTAssertEqual(e.state.inbox.count, inbox, "inside the lock-up nothing is sent")
+        XCTAssertEqual(e.state.messages.count, inbox, "inside the lock-up nothing is sent")
         tick(&e, weeks: JVRules.lockUpWeeks + 1)
         XCTAssertNil(e.jvPartnerWantsOut(companyID: id, memberID: who))
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("wants to sell") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.contains("wants to sell") })
         let terms = try XCTUnwrap(e.jvExitTerms(companyID: id, memberID: who))
         XCTAssertNil(terms.problem, terms.problem ?? "")
         XCTAssertNotNil(e.jvOfferBuyBack(companyID: id, memberID: who, price: terms.price * 3, now: t0), "an inflated offer is refused")
@@ -460,7 +460,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertNil(e.jvAnswerBuyBack(companyID: id, offerID: first.id, accept: false))
         XCTAssertEqual(e.state.cash, cash, "declined: nothing moved")
         XCTAssertEqual(e.state.company(id)!.ownership, 80, accuracy: 0.01)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("said no") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.contains("said no") })
         XCTAssertTrue(e.jvBuyBackOffers(companyID: id).isEmpty)
         XCTAssertNotNil(e.jvAnswerBuyBack(companyID: id, offerID: first.id, accept: true), "a declined offer cannot be accepted later")
 

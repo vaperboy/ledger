@@ -79,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v19_cafe"
+        let name = "save_native_v20_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -128,6 +128,52 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
     }
 
+    func testTheVersionNineteenGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
+        let name = "save_native_v19_cafe"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 19, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testTheOneMessageStoreUpgradeMovesEveryOldChannelInOnceAndMovesNoMoney() throws {
+        let env = try Self.fixture("save_native_v19_cafe")
+        var raw = try XCTUnwrap(env["state"]?.object)
+        let week: Int = raw["week"]?.int ?? 0
+        let oldInbox: [JSONValue] = raw["inbox"]?.array ?? []
+        raw["inbox"] = .array(oldInbox + [
+            .object(["id": 3, "kind": "info", "from": "Cafe", "title": "Parcel arrived", "body": "", "co": 0, "tone": "n", "status": "done", "w": .number(Double(week))])
+        ])
+        raw["news"] = .array([
+            .object(["w": .number(Double(week)), "t": "Parcel arrived", "tone": "n"]),
+            .object(["w": .number(Double(week)), "t": "Electricity is 5% dearer than three months ago.", "tone": "bad"])
+        ])
+        raw["rep"] = .object(["ev": .array([
+            .object(["t": "Parcel arrived", "tone": "n", "co": 0]),
+            .object(["t": "A worker left the farm", "tone": "bad", "co": 0])
+        ]), "w": .number(Double(week)), "from": .number(Double(week)), "nw0": 0, "cash0": 0])
+        raw["feedD"] = .array([.object(["w": .number(Double(week)), "d": 0, "t": "A worker left the farm", "tone": "bad", "co": 0])])
+        raw["evj"] = .array([.object(["k": "note", "id": 0, "f": "", "t": "x", "b": "", "tone": "n", "co": 0, "rt": "report", "w": .number(Double(week))])])
+        let upgraded = NativeSaveFormat.upgrade(raw, from: 19)
+        for key in ["inbox", "news", "feedD", "evj"] { XCTAssertNil(upgraded[key], key) }
+        XCTAssertNil(upgraded["rep"]?["ev"].array.first, "the report keeps no lines of its own")
+        let state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(upgraded)))
+        let titles = state.messages.map { $0.title }
+        XCTAssertEqual(titles.filter { $0 == "Parcel arrived" }.count, 1)
+        XCTAssertEqual(titles.filter { $0 == "A worker left the farm" }.count, 1)
+        XCTAssertEqual(titles.filter { $0.hasPrefix("Electricity is") }.count, 1)
+        XCTAssertEqual(state.messages.count, Set(state.messages.map { $0.id }).count, "ids stay unique")
+        XCTAssertTrue(state.worldNews.contains { $0.title.hasPrefix("Electricity is") })
+        XCTAssertTrue(state.reportLines.contains { $0.title == "A worker left the farm" })
+        XCTAssertTrue(state.journalIsEmpty, "nothing old is replayed as a fresh event")
+        XCTAssertEqual(Self.money(state), Self.money(raw: raw))
+    }
+
     func testOldRivalListsAreRetiredByTheUpgradeWithoutMovingMoneyOrMarketPressure() throws {
         let env = try Self.fixture("save_native_v18_cafe")
         var raw = try XCTUnwrap(env["state"]?.object)
@@ -168,8 +214,8 @@ final class SaveVersionTests: XCTestCase {
         let first = try XCTUnwrap(loaded.companies.first)
         XCTAssertEqual(first.priceLevel, 1, "a running price war is ended and the old price comes back")
         XCTAssertTrue(first.value(CompanyKey.flags)["pw"].isNull)
-        XCTAssertFalse(loaded.inbox.contains { $0.id == 99_001 }, "an open rival call is withdrawn")
-        XCTAssertTrue(loaded.inbox.contains { $0.id == 99_002 }, "a finished message stays")
+        XCTAssertFalse(loaded.messages.contains { $0.id == 99_001 }, "an open rival call is withdrawn")
+        XCTAssertTrue(loaded.messages.contains { $0.id == 99_002 }, "a finished message stays")
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), "no money moved")
     }
 
@@ -190,10 +236,10 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertEqual(loaded.rest[StateKey.closedSaleListings]?.array.first?["co"].int, id)
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), "no money moved")
         XCTAssertEqual(loaded.company(id)?.status, company["status"].string == "open" ? .open : loaded.company(id)?.status, "the company is still there")
-        let notes = loaded.inbox.count
+        let notes = loaded.messages.count
         CompanySale.weekly(&loaded, context: FinanceContext(countries: try CountryBook.bundled(), trades: try TradeCatalog.bundled()))
         XCTAssertNil(loaded.rest[StateKey.closedSaleListings], "the notice is given once")
-        XCTAssertGreaterThan(loaded.inbox.count, notes, "the owner is told the old sale was closed")
+        XCTAssertGreaterThan(loaded.messages.count, notes, "the owner is told the old sale was closed")
         XCTAssertEqual(loaded.cash, raw["cash"]?.double ?? 0, accuracy: 0.001)
     }
 

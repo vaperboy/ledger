@@ -70,10 +70,10 @@ public extension GameEngine {
             profit += made * rate
         }
         let moved = cashMoved(since: before.cashByEntity())
-        let feed: [FeedLine] = state.feedToday()
+        let feed: [Message] = state.feedToday()
         let nwBefore: Double = before.dayHistory.netWorth.last ?? netWorth.total
         let cashBefore: Double = before.dayHistory.cash.last ?? (dayHistory.cash.last ?? 0)
-        let owner: [Message] = fresh.filter { $0.isOwnerAddressed && $0.status != "open" }
+        let owner: [Message] = fresh.filter { $0.list == .inbox && $0.isOwnerAddressed && $0.status != "open" }
         return DayReport(
             week: state.week, day: state.day, dateLabel: GameCalendar.dateString(week: state.week, dayOffset: state.day),
             currencyCode: home.country.currencyCode, sales: sales, profit: profit, booked: group,
@@ -83,9 +83,9 @@ public extension GameEngine {
             cashEnd: state.cash,
             units: companies.reduce(0) { $0 + $1.units },
             companies: companies,
-            good: feed.filter { $0.tone == "good" }.map(\.text),
-            bad: feed.filter { $0.tone == "bad" }.map(\.text),
-            notes: feed.filter { $0.tone != "good" && $0.tone != "bad" }.map(\.text),
+            good: feed.filter { $0.tone == "good" }.map(\.title),
+            bad: feed.filter { $0.tone == "bad" }.map(\.title),
+            notes: feed.filter { $0.tone != "good" && $0.tone != "bad" }.map(\.title),
             messages: owner.map(\.title).filter { !$0.isEmpty },
             handled: fresh.filter { !$0.handledBy.isEmpty }.map { "\($0.handledBy): \($0.title)" },
             waiting: openDecisions.map(\.title).filter { !$0.isEmpty })

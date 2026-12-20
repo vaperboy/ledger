@@ -171,7 +171,7 @@ final class ManagerHiringTests: XCTestCase {
     }
 
     private func premisesMessage(_ e: GameEngine, _ id: Int) -> Message? {
-        e.state.inbox.first { $0.companyID == id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == "prem" }
+        e.state.messages.first { $0.companyID == id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == "prem" }
     }
 
     func testAProposalAppearsWhenDemandLimitedAndAcceptingRaisesCapacityAndRevenue() throws {
@@ -254,7 +254,7 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertEqual(after.managerID, succ, "the successor is installed when the manager leaves")
         XCTAssertFalse(e.state.staff(of: after).contains { $0.id == succ })
         XCTAssertNil(e.successor(companyID: id))
-        XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.contains("takes over") }, "with a transition message")
+        XCTAssertTrue(e.state.messages.contains { $0.companyID == id && $0.title.contains("takes over") }, "with a transition message")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

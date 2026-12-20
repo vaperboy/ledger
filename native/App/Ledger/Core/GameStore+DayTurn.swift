@@ -80,7 +80,7 @@ extension GameStore {
         if let m = events.stage { return .moment(title: m.title) }
         if recap != nil || dayReport != nil { return .recap }
         if let id = blockingMessageID {
-            let title: String = engine?.state.inbox.first { (m: Message) -> Bool in m.id == id }?.title ?? ""
+            let title: String = engine?.state.messages.first { (m: Message) -> Bool in m.id == id }?.title ?? ""
             return .decision(id: id, title: title.isEmpty ? "an open message" : title)
         }
         return nil

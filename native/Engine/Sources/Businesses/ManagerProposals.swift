@@ -41,9 +41,9 @@ extension ManagerModel {
     static let legacyProposalKinds: Set<String> = ["hire", "seas"]
 
     static func retireLegacyProposals(_ s: inout GameState, companyID: Int? = nil) {
-        for i in s.inbox.indices where s.inbox[i].status == "open" && (companyID == nil || s.inbox[i].companyID == companyID!) {
-            guard ["prop", "mprop"].contains(s.inbox[i].actionID), legacyProposalKinds.contains(s.inbox[i].value("data")["t"].string) else { continue }
-            s.inbox[i].status = "done"
+        for i in s.messages.indices where s.messages[i].status == "open" && (companyID == nil || s.messages[i].companyID == companyID!) {
+            guard ["prop", "mprop"].contains(s.messages[i].actionID), legacyProposalKinds.contains(s.messages[i].value("data")["t"].string) else { continue }
+            s.messages[i].status = "done"
         }
     }
 

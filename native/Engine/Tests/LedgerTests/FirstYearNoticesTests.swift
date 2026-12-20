@@ -31,7 +31,7 @@ final class FirstYearNoticesTests: XCTestCase {
     func testEachProtectionEndsWithOneInboxNotice() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "cafe")
-        func titles() -> [String] { e.state.inbox.map { $0.title } }
+        func titles() -> [String] { e.state.messages.map { $0.title } }
         let overdraftEnds = e.data.balance.firstYear.noOverdraftWeeks
         e.update { s, d, _ in
             s.rest["ldr"] = .object([:])
@@ -46,7 +46,7 @@ final class FirstYearNoticesTests: XCTestCase {
             if let i = s.companyIndex(id) { s.companies[i].status = .open; s.companies[i].openedWeek = 0 }
             s.week = 52; FirstYear.noticeSweep(&s, balance: d.balance); FirstYear.noticeSweep(&s, balance: d.balance)
         }
-        XCTAssertEqual(e.state.inbox.filter { $0.title.hasSuffix("has finished its first year") }.count, 1)
+        XCTAssertEqual(e.state.messages.filter { $0.title.hasSuffix("has finished its first year") }.count, 1)
     }
 
     func testALaterCompanyGetsItsOwnAnniversaryNotice() throws {
@@ -57,9 +57,9 @@ final class FirstYearNoticesTests: XCTestCase {
             if let i = s.companyIndex(id) { s.companies[i].status = .open; s.companies[i].openedWeek = 148 }
             FirstYear.noticeSweep(&s, balance: d.balance)
         }
-        let item = e.state.inbox.first { $0.title.hasSuffix("has finished its first year") }
+        let item = e.state.messages.first { $0.title.hasSuffix("has finished its first year") }
         XCTAssertEqual(item?.companyID, id)
-        XCTAssertFalse(e.state.inbox.contains { $0.title == "The first-year safety nets are off" }, "game-wide notices do not fire late")
+        XCTAssertFalse(e.state.messages.contains { $0.title == "The first-year safety nets are off" }, "game-wide notices do not fire late")
     }
 
     func testEveryEventWithOptionsOffersAChoice() throws {

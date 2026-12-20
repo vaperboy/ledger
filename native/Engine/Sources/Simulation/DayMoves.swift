@@ -249,13 +249,13 @@ public enum DayMoves {
     }
 
     public static func openCard(_ s: GameState) -> Message? {
-        s.inbox.first { (m: Message) -> Bool in m.status == "open" && m.actionID == action }
+        s.messages.first { (m: Message) -> Bool in m.status == "open" && m.actionID == action }
     }
 
     public static func openCard(_ s: inout GameState, data: GameData) {
         WorldWeek.openMarkets(&s, data: data)
         guard Gates.ladderOn(s), !s.isGameOver, openCard(s) == nil else { return }
-        s.inbox.removeAll { (m: Message) -> Bool in m.actionID == action }
+        s.messages.removeAll { (m: Message) -> Bool in m.actionID == action }
         let today: Int = s.week * 7 + s.day
         let last: Int? = s.rest[cadenceKey]?.int
         if let last, today - last < minGap { return }

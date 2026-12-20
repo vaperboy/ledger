@@ -104,7 +104,7 @@ final class BudgetTests: XCTestCase {
             let ci = s.companyIndex(id)!
             ManagerModel.propose(&s, ci, ManagerModel.Proposal(kind: "space", cost: limit * 2), manager, 0.5, data: d)
         }
-        XCTAssertNotNil(e.state.inbox.first { $0.companyID == id && $0.actionID == "prop" && $0.status == "open" }, "above the budget: the owner is asked")
+        XCTAssertNotNil(e.state.messages.first { $0.companyID == id && $0.actionID == "prop" && $0.status == "open" }, "above the budget: the owner is asked")
         e.setManagerBudget(companyID: id, budget: .free)
         let free = try XCTUnwrap(e.state.company(id))
         XCTAssertTrue(ManagerModel.withinBudget(free, amount: limit * 1000, e.state, data: e.data))

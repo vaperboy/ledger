@@ -20,7 +20,7 @@ public enum SessionHooks {
     static let banned: [String] = ["luxury", "award", "rival", "offer", "buy", "bid", "acqui", "sale", "weekly plan"]
 
     static func expiring(_ s: GameState) -> (message: Message, weeksLeft: Int)? {
-        let open: [Message] = s.inbox.filter { m in
+        let open: [Message] = s.messages.filter { m in
             guard m.status == "open", let e = m.expiresWeek, e > s.week else { return false }
             let t: String = m.title.lowercased()
             return !banned.contains { t.contains($0) }

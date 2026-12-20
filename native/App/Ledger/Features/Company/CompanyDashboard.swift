@@ -185,7 +185,7 @@ struct CompanyDashboardSummary: ScreenSummary {
                              sub: "\(Int(saturating: w.demand.rounded())) customers wanted to buy. " + limit,
                              action: machine ? "Equipment" : (label.isEmpty ? "Manage" : "Team"), target: target))
         }
-        let asks = e.state.inbox.filter { $0.companyID == co.id && $0.status == "open" }.sorted { $0.week > $1.week }
+        let asks = e.state.messages.filter { $0.companyID == co.id && $0.status == "open" }.sorted { $0.week > $1.week }
         let people = e.state.staff(of: co).filter { !$0.value("flag").isNull || $0.noticeWeeks > 0 || $0.sickUntilWeek != nil }.count
         let matters = e.teamOverview().issues.filter { $0.companyID == co.id && $0.needsOwner && [.tired, .managerLeaving, .managerWeak].contains($0.kind) }
         let runner: CompanyRunner.Reading = CompanyRunner.of(co, e)

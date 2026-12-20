@@ -23,15 +23,15 @@ final class DeskNoticesTests: XCTestCase {
     func testSeverityIsStoredOrDerived() throws {
         var s = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7).state
         let id = s.addMessage(from: "X", title: "t", body: "b", tone: "bad", sev: 3, aud: "finance")
-        XCTAssertEqual(s.inbox.first { $0.id == id }?.severity, 3)
-        XCTAssertFalse(s.inbox[0].isOwnerAddressed)
+        XCTAssertEqual(s.messages.first { $0.id == id }?.severity, 3)
+        XCTAssertFalse(s.messages[0].isOwnerAddressed)
         s.addMessage(from: "X", title: "t", body: "b", tone: "bad")
-        XCTAssertEqual(s.inbox[0].severity, 2)
-        XCTAssertTrue(s.inbox[0].isOwnerAddressed)
+        XCTAssertEqual(s.messages[0].severity, 2)
+        XCTAssertTrue(s.messages[0].isOwnerAddressed)
         s.addMessage(kind: "ask", from: "X", title: "t", body: "b", status: "open", options: [JSONValue.option("Ok")])
-        XCTAssertEqual(s.inbox[0].severity, 3)
+        XCTAssertEqual(s.messages[0].severity, 3)
         s.addMessage(from: "X", title: "t", body: "b")
-        XCTAssertEqual(s.inbox[0].severity, 1)
+        XCTAssertEqual(s.messages[0].severity, 1)
     }
 
     func testPayrollShortGoesToTheAccountantOncePerWeek() throws {
@@ -40,7 +40,7 @@ final class DeskNoticesTests: XCTestCase {
         e.update { s, d, c in
             for id in [a, b] { Payday.reportShort(&s, s.company(id)!, due: 5000, short: 1000, serious: false, data: d, context: c) }
         }
-        let msgs = e.state.inbox.filter { $0.actionID == "pay29s" }
+        let msgs = e.state.messages.filter { $0.actionID == "pay29s" }
         XCTAssertEqual(msgs.count, 1, "one notice a week for all companies")
         XCTAssertEqual(msgs[0].status, "done")
         XCTAssertFalse(msgs[0].handledBy.isEmpty, "the accountant is shown as handling it")
@@ -52,13 +52,13 @@ final class DeskNoticesTests: XCTestCase {
         var (e, a, _) = try game()
         e.update { s, _, _ in if let i = s.companyIndex(a) { s[staffAt: i].removeAll { $0.role == "acct" } } }
         e.update { s, d, c in Payday.reportShort(&s, s.company(a)!, due: 5000, short: 1000, serious: false, data: d, context: c) }
-        var m = try XCTUnwrap(e.state.inbox.first { $0.actionID == "pay29s" })
+        var m = try XCTUnwrap(e.state.messages.first { $0.actionID == "pay29s" })
         XCTAssertEqual(m.status, "open", "nobody answers for the desk")
         XCTAssertTrue(m.isOwnerAddressed)
         XCTAssertEqual(m.severity, 3)
         let before = e.state.cash
         XCTAssertTrue(e.answer(messageID: m.id, option: 0))
-        m = try XCTUnwrap(e.state.inbox.first { $0.id == m.id })
+        m = try XCTUnwrap(e.state.messages.first { $0.id == m.id })
         XCTAssertEqual(m.status, "done")
         XCTAssertEqual(e.state.cash, before, "acknowledging moves no money")
     }
@@ -74,7 +74,7 @@ final class DeskNoticesTests: XCTestCase {
     func testApplicantNoticeIsAddressedToTheHrDeskOnlyWhenSomebodyIsThere() throws {
         var (e, a, _) = try game()
         e.update { s, d, _ in JobAds.arrive(&s, companyIndex: s.companyIndex(a)!, role: "waiter", agency: false, boost: 0, data: d) }
-        var m = try XCTUnwrap(e.state.inbox.first { $0.title.hasSuffix("applied for Waiter / server") || $0.title.contains("applied for") })
+        var m = try XCTUnwrap(e.state.messages.first { $0.title.hasSuffix("applied for Waiter / server") || $0.title.contains("applied for") })
         XCTAssertTrue(m.isOwnerAddressed, "nobody answers for hr, so the owner has it")
         XCTAssertTrue(m.handledBy.isEmpty)
         XCTAssertEqual(m.value("data")["kind"].string, "applicant", "the applicant link survives")
@@ -83,7 +83,7 @@ final class DeskNoticesTests: XCTestCase {
             _ = d
         }
         e.update { s, d, _ in JobAds.arrive(&s, companyIndex: s.companyIndex(a)!, role: "waiter", agency: false, boost: 0, data: d) }
-        m = try XCTUnwrap(e.state.inbox.first { $0.title.contains("applied for") })
+        m = try XCTUnwrap(e.state.messages.first { $0.title.contains("applied for") })
         if !m.isOwnerAddressed { XCTAssertFalse(m.handledBy.isEmpty, "a desk notice shows who handled it") }
     }
 }

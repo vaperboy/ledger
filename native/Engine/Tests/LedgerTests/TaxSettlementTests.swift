@@ -22,9 +22,9 @@ final class TaxSettlementTests: XCTestCase {
             PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
             XCTAssertGreaterThan(s.tax.pending, 0)
             XCTAssertGreaterThanOrEqual(s.cash, -s.overdraftLimit, "the unpaid part is not charged to the account")
-            XCTAssertTrue(s.inbox.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction })
+            XCTAssertTrue(s.messages.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction })
         }
-        let id = e.state.inbox.first { $0.actionID == PersonalFinance.dueAction }!.id
+        let id = e.state.messages.first { $0.actionID == PersonalFinance.dueAction }!.id
         let owed = e.state.tax.pending
         XCTAssertTrue(e.answer(messageID: id, option: 2), "a payment plan is allowed")
         XCTAssertEqual(e.state.tax.pending, 0)
@@ -37,7 +37,7 @@ final class TaxSettlementTests: XCTestCase {
             s.tax.gains = ctx.homeCurrency(s).scaledPrice(100_000_000)
             PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
         }
-        let id = e.state.inbox.first { $0.actionID == PersonalFinance.dueAction }!.id
+        let id = e.state.messages.first { $0.actionID == PersonalFinance.dueAction }!.id
         let cash0 = e.state.cash, owed = e.state.tax.pending
         XCTAssertTrue(e.answer(messageID: id, option: 3))
         XCTAssertEqual(e.state.tax.pending, 0)
@@ -66,7 +66,7 @@ final class TaxSettlementTests: XCTestCase {
             while PersonalFinance.weeksToYearEnd(week: s.week) > 6 { s.week += 1 }
             s.tax.gains = ctx.homeCurrency(s).scaledPrice(10_000_000)
             TaxSettlement.refresh(&s, data: data, context: ctx)
-            XCTAssertTrue(s.inbox.contains { $0.title.contains("tax settlement") }, "an inbox warning")
+            XCTAssertTrue(s.messages.contains { $0.title.contains("tax settlement") }, "an inbox warning")
         }
     }
 }

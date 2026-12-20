@@ -44,7 +44,7 @@ public extension GameEngine {
             }
             let who: String = co.managerID.flatMap { state.people[$0]?.name }.map { "\($0), \(rank.title.lowercased())" } ?? rank.title.lowercased()
             if answer(messageID: m.id, option: best) {
-                update { s, _, _ in if let k = s.inbox.firstIndex(where: { $0.id == m.id }) { s.inbox[k].handledBy = who } }
+                update { s, _, _ in if let k = s.messages.firstIndex(where: { $0.id == m.id }) { s.messages[k].handledBy = who } }
                 taken += 1
             }
         }

@@ -155,7 +155,7 @@ final class PremisesLeaseTests: XCTestCase {
         XCTAssertNil(e.state.lease(on: building))
         XCTAssertNil(e.state.holdings.record(building)?.usedBy)
         XCTAssertFalse(e.state.premises(ofBusiness: id).hasPlace)
-        XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.contains("evicted") })
+        XCTAssertTrue(e.state.messages.contains { $0.companyID == id && $0.title.contains("evicted") })
     }
 
     func testPayingInFullClearsTheMissedCount() throws {

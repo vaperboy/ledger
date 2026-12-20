@@ -89,7 +89,7 @@ final class DataDecisionTests: XCTestCase {
             e.update { s, data, ctx in
                 guard let i = s.companyIndex(id) else { return }
                 _ = StrategicDecisions.fire(&s, DataDecisions.definition(spec), companyIndex: i, data: data, context: ctx)
-                asked = s.inbox.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
+                asked = s.messages.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
             }
             let m = try XCTUnwrap(asked, spec.id)
             prompts += 1
@@ -120,7 +120,7 @@ final class DataDecisionTests: XCTestCase {
                 e.update { s, data, ctx in
                     guard let i = s.companyIndex(id) else { return }
                     _ = StrategicDecisions.fire(&s, DataDecisions.definition(spec), companyIndex: i, data: data, context: ctx)
-                    asked = s.inbox.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
+                    asked = s.messages.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
                 }
                 let m = try XCTUnwrap(asked, spec.id)
                 XCTAssertTrue(e.answer(messageID: m.id, option: option), "\(spec.id) option \(option)")
@@ -145,7 +145,7 @@ final class DataDecisionTests: XCTestCase {
             }
             XCTAssertEqual(e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.count, before + 1, spec.id)
             for _ in 0..<(8 * 7) { e.nextDay() }
-            let done = e.state.inbox.first { $0.actionID == StrategicDecisions.action && $0.value("data")["id"].string == spec.id }
+            let done = e.state.messages.first { $0.actionID == StrategicDecisions.action && $0.value("data")["id"].string == spec.id }
             XCTAssertEqual(done?.status, "done", spec.id)
             XCTAssertEqual(done?.value("pick").int, spec.defaultChoice, spec.id)
             XCTAssertTrue(e.state.company(id)?.status.isLive ?? false, spec.id)
@@ -178,7 +178,7 @@ final class DataDecisionTests: XCTestCase {
             let strat = StrategicDecisions.definitions.filter { $0.cls == "strat" }
             XCTAssertFalse(StrategicDecisions.fireOne(&s, from: strat, companyIndex: i, data: data, context: ctx), "a decision is already waiting")
             XCTAssertTrue(StrategicDecisions.companyBusy(s, s.companies[i]))
-            for k in s.inbox.indices where s.inbox[k].actionID == StrategicDecisions.action && s.inbox[k].status == "open" { s.inbox[k].set("status", "done") }
+            for k in s.messages.indices where s.messages[k].actionID == StrategicDecisions.action && s.messages[k].status == "open" { s.messages[k].set("status", "done") }
             XCTAssertTrue(StrategicDecisions.companyBusy(s, s.companies[i]), "a few weeks must pass before the next one")
             s.week += DataDecisions.companyGapWeeks
             XCTAssertFalse(StrategicDecisions.companyBusy(s, s.companies[i]))
@@ -192,7 +192,7 @@ final class DataDecisionTests: XCTestCase {
             for _ in 0..<(26 * 7) { e.nextDay() }
         }
         let followUps: Set<String> = ["g_location", "t_antitrust"]
-        let asks = e.state.inbox.filter { $0.actionID == StrategicDecisions.action && $0.companyID == id && !followUps.contains($0.value("data")["id"].string) }.sorted { $0.week < $1.week }
+        let asks = e.state.messages.filter { $0.actionID == StrategicDecisions.action && $0.companyID == id && !followUps.contains($0.value("data")["id"].string) }.sorted { $0.week < $1.week }
         XCTAssertLessThanOrEqual(asks.count, 104 / DataDecisions.companyGapWeeks + 1)
         for (a, b) in zip(asks, asks.dropFirst()) { XCTAssertGreaterThanOrEqual(b.week - a.week, DataDecisions.companyGapWeeks, "\(a.title) / \(b.title)") }
         for m in asks where m.status == "open" { XCTAssertNotNil(m.expiresWeek) }
@@ -202,7 +202,7 @@ final class DataDecisionTests: XCTestCase {
         func run() throws -> [String] {
             var (e, id) = try engineWithCompany(seed: 515, weeks: 3)
             for _ in 0..<(60 * 7) { e.nextDay() }
-            return e.state.inbox.filter { $0.actionID == StrategicDecisions.action && $0.companyID == id }.map { "\($0.week):\($0.title)" }
+            return e.state.messages.filter { $0.actionID == StrategicDecisions.action && $0.companyID == id }.map { "\($0.week):\($0.title)" }
         }
         XCTAssertEqual(try run(), try run())
     }
@@ -215,7 +215,7 @@ final class DataDecisionTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             let spec = DataDecisions.specs.first { $0.id == "d_seo_promise" }!
             _ = StrategicDecisions.fire(&s, DataDecisions.definition(spec), companyIndex: i, data: data, context: ctx)
-            asked = s.inbox.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
+            asked = s.messages.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
         }
         let m = try XCTUnwrap(asked)
         XCTAssertEqual(StrategicDecisions.defaultOption(of: m), 2, "saying no to a doubtful pitch is the default")

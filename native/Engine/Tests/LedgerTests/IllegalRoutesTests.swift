@@ -231,7 +231,7 @@ final class IllegalRoutesTests: XCTestCase {
             s.week = 10 + GovInflation.lagWeeks
             GovernmentBridge.weekly(&s, data: d, context: c)
             XCTAssertGreaterThan(s.economy.inflationIndex, ix0)
-            XCTAssertTrue(s.rest["news"]?.array.contains { $0["t"].string.contains("stimulus") } ?? false, "printing is in the news")
+            XCTAssertTrue(s.worldNews.contains { $0.title.contains("stimulus") }, "printing is in the news")
         }
     }
 
@@ -326,7 +326,7 @@ final class IllegalRoutesTests: XCTestCase {
             XCTAssertEqual(w.justice.watchlist.first?.kind, .counterfeiting)
             XCTAssertTrue(w.justice.barred("me", .vote, week: 51))
             XCTAssertEqual(w.justice.count("me"), 1)
-            XCTAssertTrue(s.rest["news"]?.array.contains { $0["t"].string.contains("shut down") } ?? false)
+            XCTAssertTrue(s.worldNews.contains { $0.title.contains("shut down") })
         }
     }
 

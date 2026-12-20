@@ -57,5 +57,48 @@ public enum SaveMigrations {
             }
             return s
         },
+        SaveMigration("one-message-store") { state in
+            var s = state
+            var uid = s["uid"]?.int ?? 0
+            var stored: [Message] = (s["inbox"]?.array ?? []).map { (m: JSONValue) -> Message in Message(raw: m.object) }
+            var seen: Set<String> = []
+            func key(_ m: Message) -> String { "\(m.week)|\(m.companyID)|\(NewsText.subject(m.title))" }
+            stored = stored.filter { (m: Message) -> Bool in m.list == .inbox || seen.insert(key(m)).inserted }
+            func convert(_ kind: String, _ from: String, _ title: String, _ tone: String, _ company: Int, _ week: Int, _ extra: [String: JSONValue] = [:]) {
+                guard !title.isEmpty else { return }
+                var m = Message(raw: extra)
+                m.kind = kind; m.from = from; m.title = title; m.tone = tone.isEmpty ? "n" : tone; m.companyID = company
+                m.status = "done"; m.week = week; m.isRead = true; m.route = .report
+                guard seen.insert(key(m)).inserted else { return }
+                uid += 1
+                m.id = uid
+                stored.append(m)
+            }
+            let known: Int = s["week"]?.int ?? 0
+            for n in (s["news"]?.array ?? []).reversed() { convert(MessageKind.news, "News", n["t"].string, n["tone"].string, n["co"].int, n["w"].int) }
+            if let pressState = s[StateKey.press] {
+                for c in pressState["cand"].array {
+                    convert(MessageKind.press, "The press", c["head"].string, "n", 0, c["w"].int, ["data": .object(["pri": .number(c["pri"].double)]), "body": c["deck"]])
+                }
+                var cleaned = pressState.object
+                cleaned["cand"] = nil
+                cleaned["seen"] = .number(Double(uid))
+                s[StateKey.press] = .object(cleaned)
+            }
+            let reportStart: Int = uid
+            if var report = s[StateKey.weekReport]?.object {
+                let week: Int = report["w"]?.int ?? known
+                for n in (report["ev"]?.array ?? []) { convert(MessageKind.note, "", n["t"].string, n["tone"].string, n["co"].int, week) }
+                report["ev"] = nil
+                report["fromID"] = .number(Double(reportStart))
+                s[StateKey.weekReport] = .object(report)
+            }
+            stored.sort { (a: Message, b: Message) -> Bool in a.week != b.week ? a.week > b.week : a.id > b.id }
+            s[StateKey.messages] = .array(stored.map { (m: Message) -> JSONValue in .object(m.raw) })
+            s[StateKey.journalCursor] = .number(Double(uid))
+            s["uid"] = .number(Double(uid))
+            for k in ["inbox", "news", "feedD", "evj"] { s[k] = nil }
+            return s
+        },
     ]
 }

@@ -26,7 +26,7 @@ final class InboxSummaryTests: XCTestCase {
     func testDecisionRowComesFromManager() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]
-        e.update { s, _, _ in s.inbox = messages }
+        e.update { s, _, _ in s.messages = messages }
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 901 })
         XCTAssertEqual(row.sender, MBManager.name)
         XCTAssertNotNil(row.manager)
@@ -41,7 +41,7 @@ final class InboxSummaryTests: XCTestCase {
         note.status = "done"
         note.raw["opts"] = .array([])
         let messages: [Message] = [note]
-        e.update { s, _, _ in s.inbox = messages }
+        e.update { s, _, _ in s.messages = messages }
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 904 })
         XCTAssertEqual(row.sender, MBManager.name)
         XCTAssertEqual(row.onBehalf, "Ava Brown")
@@ -51,7 +51,7 @@ final class InboxSummaryTests: XCTestCase {
     func testOpenManagerDecisionIsShownOnTheDecisionCard() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]
-        e.update { s, _, _ in s.inbox = messages }
+        e.update { s, _, _ in s.messages = messages }
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 901 })
         XCTAssertTrue(row.isDecision)
         XCTAssertTrue(row.isOpen)
@@ -62,7 +62,7 @@ final class InboxSummaryTests: XCTestCase {
     func testPinnedRowsLeaveTheirSection() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901), question(id: 902)]
-        e.update { s, _, _ in s.inbox = messages }
+        e.update { s, _, _ in s.messages = messages }
         XCTAssertTrue(summary(e).pinned.isEmpty)
         let pinned = summary(e, pinned: [902])
         XCTAssertEqual(pinned.pinned.map { $0.id }, [902])
@@ -73,7 +73,7 @@ final class InboxSummaryTests: XCTestCase {
     func testHeaderAndHeroAgree() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]
-        e.update { s, _, _ in s.inbox = messages }
+        e.update { s, _, _ in s.messages = messages }
         let s = summary(e)
         XCTAssertEqual(s.waiting, e.pendingDecisionCount)
         XCTAssertEqual(s.payroll.count, e.payrollAlerts().count)
@@ -84,7 +84,7 @@ final class InboxSummaryTests: XCTestCase {
         var loan = question(id: 903)
         loan.title = "A loan payment is due"
         let messages: [Message] = [question(id: 901), loan]
-        e.update { s, _, _ in s.inbox = messages }
+        e.update { s, _, _ in s.messages = messages }
         let rows = summary(e).sections.flatMap { $0.rows }
         XCTAssertEqual(rows.count, 2)
         XCTAssertEqual(rows.first { $0.id == 903 }?.glyph, .bank)
@@ -96,7 +96,7 @@ final class InboxSummaryTests: XCTestCase {
         var handled = question(id: 902)
         handled.status = "done"
         let messages: [Message] = [question(id: 901), handled]
-        e.update { s, _, _ in s.inbox = messages }
+        e.update { s, _, _ in s.messages = messages }
         XCTAssertEqual(summary(e, filter: .needsYou).sections.flatMap { $0.rows }.map { $0.id }, [901])
         XCTAssertEqual(summary(e, filter: .handled).sections.flatMap { $0.rows }.map { $0.id }, [902])
         XCTAssertEqual(summary(e, filter: .all).sections.flatMap { $0.rows }.count, 2)

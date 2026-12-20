@@ -19,7 +19,7 @@ struct GroupDealsSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, memberIDs: [Int]) -> GroupDealsSummary {
         let ids: Set<Int> = Set(memberIDs)
-        let asks: [Ask] = e.state.inbox.filter { (m: Message) -> Bool in
+        let asks: [Ask] = e.state.messages.filter { (m: Message) -> Bool in
             m.status == "open" && ids.contains(m.companyID) && GroupEntityOwnership.isOwnerOffer(m)
         }.map { (m: Message) -> Ask in
             Ask(id: m.id, title: e.displayText(m.title, companyID: m.companyID), body: e.displayText(m.body, companyID: m.companyID),
@@ -103,7 +103,7 @@ struct GroupEntityOwnership: View {
     }
 
     private func ask(_ messageID: Int, _ i: Int) {
-        guard let m = store.engine?.state.inbox.first(where: { (x: Message) -> Bool in x.id == messageID }), m.options.indices.contains(i) else { return }
+        guard let m = store.engine?.state.messages.first(where: { (x: Message) -> Bool in x.id == messageID }), m.options.indices.contains(i) else { return }
         let label: String = engine.displayText(m.options[i]["l"].string, companyID: m.companyID)
         let need: DecisionConfirmation = DecisionConfirm.confirmation(for: m, option: i)
         let run: () -> Void = {

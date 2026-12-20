@@ -132,7 +132,6 @@ extension StrategicDecisions {
         let cur: Currency = x.cur
         func tell(_ title: String, _ body: String, _ tone: String) {
             s.addMessage(from: co.name, title: title, body: body, companyID: co.id, tone: tone)
-            s.note(title, tone: tone, companyID: co.id)
         }
         switch id {
         case "st_inspect_go":

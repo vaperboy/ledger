@@ -20,7 +20,7 @@ final class WorldAliveTests: XCTestCase {
     }
 
     private func messages(_ e: GameEngine, _ id: Int, containing text: String) -> [Message] {
-        e.state.inbox.filter { $0.companyID == id && $0.title.contains(text) }
+        e.state.messages.filter { $0.companyID == id && $0.title.contains(text) }
     }
 
     private func newState() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5) }

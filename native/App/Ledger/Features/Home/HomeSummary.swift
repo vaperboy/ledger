@@ -263,7 +263,7 @@ struct HomeSummary: Equatable, Sendable {
         } else {
             status = ("Open", .ok)
         }
-        let alert: Bool = e.state.inbox.contains { (m: Message) -> Bool in m.isAlert && m.status == "open" && m.companyID == co.id }
+        let alert: Bool = e.state.messages.contains { (m: Message) -> Bool in m.isAlert && m.status == "open" && m.companyID == co.id }
         let tail: [Double] = Array(history.suffix(4))
         let falling: Bool = tail.count == 4 && tail[0] > tail[1] && tail[1] > tail[2] && tail[2] > tail[3]
         let named: Bool = cards.contains { (ev: MBEvent) -> Bool in ev.companyID == co.id }

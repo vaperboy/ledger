@@ -82,7 +82,7 @@ final class JointVentureRemoteTests: XCTestCase {
         let mid = try XCTUnwrap(e.jointVenture(companyID: id)?.meetings.first { !$0.closed }?.id)
         XCTAssertTrue(e.jvDropItem(companyID: id, meetingID: mid, itemID: item.id, why: "The board is busy."))
         XCTAssertNil(e.jointVenture(companyID: id)?.meetings.first { $0.id == mid }, "an emptied meeting goes too")
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("Not put to the board") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.contains("Not put to the board") })
     }
 
     func testACompanyWithRealPartnersIsNotSoldThroughABroker() throws {
@@ -188,7 +188,7 @@ final class JointVentureRemoteTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash1, "nothing is taken for a call above the limit or for a stake never paid for")
         XCTAssertEqual(try XCTUnwrap(e.jvHoldings.first { $0.id == "ven-9" }).paid, paid1)
         XCTAssertEqual(JointVentureSettlements.skipped(e.state).count, 2)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("Capital call not paid") })
+        XCTAssertTrue(e.state.messages.contains { $0.title.hasPrefix("Capital call not paid") })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
@@ -213,6 +213,6 @@ final class JointVentureRemoteTests: XCTestCase {
         let row = OnlineSettlement(id: "d1", amount: 0, currency: e.homeCurrencyCode, kind: "venture_decision", label: "Passed: Pay a dividend (Fjord Bakery)",
                                    meta: .object(["ventureID": "ven-1", "passed": true]))
         e.bookOnlineSettlements([row])
-        XCTAssertTrue(e.state.inbox.contains { $0.body.contains("Pay a dividend") })
+        XCTAssertTrue(e.state.messages.contains { $0.body.contains("Pay a dividend") })
     }
 }

@@ -34,5 +34,5 @@ public extension GameEngine {
 }
 
 public extension GameEngine {
-    var ownerDecisions: [Message] { state.inbox.filter { $0.status == "open" && $0.isOwnerAddressed } }
+    var ownerDecisions: [Message] { state.messages.filter { $0.status == "open" && $0.isOwnerAddressed } }
 }

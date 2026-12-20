@@ -113,7 +113,7 @@ public enum JobAds {
         s.companies[ci].set("apl", .array(l))
         let roleName = data.catalog.tables.roles[role]?.name ?? role
         let id = s.addDeskNotice("hr", company: s.companies[ci], data: data, from: p.name, title: "\(p.name) applied for \(roleName)", body: "\(p.name) answered your \(agency ? "agency search" : "ad") for \(roleName) at \(s.companies[ci].name). See the applicants.", tone: "n", sev: 1)
-        if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("data", .object(["pid": .number(Double(p.id)), "kind": "applicant"])) }
+        if let k = s.messages.firstIndex(where: { $0.id == id }) { s.messages[k].set("data", .object(["pid": .number(Double(p.id)), "kind": "applicant"])) }
     }
 }
 

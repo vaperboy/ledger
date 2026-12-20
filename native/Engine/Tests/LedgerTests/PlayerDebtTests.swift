@@ -62,7 +62,7 @@ final class PlayerDebtTests: XCTestCase {
         XCTAssertTrue(PlayerDebt.cannotPay(e.state))
         e.runFailureChecks()
         XCTAssertEqual(Banking.graceUntil(e.state), e.state.week + Banking.graceWeeks)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == PlayerDebt.graceTitle })
+        XCTAssertTrue(e.state.messages.contains { $0.title == PlayerDebt.graceTitle })
         XCTAssertEqual(e.debtStanding.phase, .grace(weeksLeft: 4, until: e.state.week + 4))
         XCTAssertNotNil(e.debtStanding.warning)
         XCTAssertTrue(e.debtStanding.holdsLoansAndBigPurchases)
@@ -120,7 +120,7 @@ final class PlayerDebtTests: XCTestCase {
         e.update { s, _, _ in s.week += 3 }
         e.runFailureChecks()
         XCTAssertTrue(e.state.holdings.contains(stock))
-        XCTAssertTrue(e.state.inbox.contains { $0.title == PlayerDebt.finalWarningTitle })
+        XCTAssertTrue(e.state.messages.contains { $0.title == PlayerDebt.finalWarningTitle })
     }
 
     func testAfterGraceTheBankSellsTheIdleStockFirstAndStopsWhenTheDebtIsPaid() throws {
@@ -140,7 +140,7 @@ final class PlayerDebtTests: XCTestCase {
         XCTAssertTrue(e.state.holdings.contains(building))
         XCTAssertGreaterThanOrEqual(e.state.cash, 0)
         XCTAssertFalse(Banking.graceStarted(e.state), "the debt is cleared and the grace is over")
-        XCTAssertTrue(e.state.inbox.contains { $0.title == PlayerDebt.forcedSaleTitle && $0.body.contains("covered what you owed") })
+        XCTAssertTrue(e.state.messages.contains { $0.title == PlayerDebt.forcedSaleTitle && $0.body.contains("covered what you owed") })
     }
 
     func testTheBankPaysSeventyFivePercentOfTheValue() throws {
@@ -255,7 +255,7 @@ final class PlayerDebtTests: XCTestCase {
         e.runFailureChecks()
         XCTAssertNil(Banking.graceUntil(e.state))
         XCTAssertFalse(Banking.graceStarted(e.state))
-        XCTAssertTrue(e.state.inbox.contains { $0.title == PlayerDebt.backOnTrackTitle })
+        XCTAssertTrue(e.state.messages.contains { $0.title == PlayerDebt.backOnTrackTitle })
     }
 
     func testABusinessNeverGoesBustOnItsOwn() throws {
@@ -277,7 +277,7 @@ final class PlayerDebtTests: XCTestCase {
         e.runFailureChecks()
         e.update { s, _, _ in expireGrace(&s) }
         e.runFailureChecks()
-        let notice = try XCTUnwrap(e.state.inbox.first { $0.title == PlayerDebt.forcedSaleTitle })
+        let notice = try XCTUnwrap(e.state.messages.first { $0.title == PlayerDebt.forcedSaleTitle })
         XCTAssertTrue(notice.body.contains("75%"))
         XCTAssertTrue(notice.body.contains("unused stock"))
         XCTAssertFalse(notice.body.lowercased().contains("bankrupt"))

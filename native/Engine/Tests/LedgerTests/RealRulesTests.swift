@@ -64,8 +64,8 @@ final class RealRulesTests: XCTestCase {
             fired = StrategicDecisions.fire(&s, def, companyIndex: i, data: d, context: c)
         }
         XCTAssertFalse(fired, "no decision is raised")
-        XCTAssertFalse(e.state.inbox.contains { $0.status == "open" && $0.title.contains("breaks down") })
-        let info = try XCTUnwrap(e.state.inbox.first { $0.title.contains("repaired under warranty") })
+        XCTAssertFalse(e.state.messages.contains { $0.status == "open" && $0.title.contains("breaks down") })
+        let info = try XCTUnwrap(e.state.messages.first { $0.title.contains("repaired under warranty") })
         XCTAssertEqual(info.kind, "info")
         let down = e.state.equipmentUnits(of: id).object.values.flatMap { $0.array }.map { $0["down"].int }.filter { $0 > 0 }
         XCTAssertEqual(down.count, 1)
@@ -80,8 +80,8 @@ final class RealRulesTests: XCTestCase {
             guard let i = s.companyIndex(id), let def = StrategicDecisions.byID["s_breakdown"] else { return }
             XCTAssertTrue(StrategicDecisions.fire(&s, def, companyIndex: i, data: d, context: c))
         }
-        XCTAssertTrue(e.state.inbox.contains { $0.status == "open" && $0.title.contains("breaks down") })
-        XCTAssertFalse(e.state.inbox.contains { $0.title.contains("under warranty") })
+        XCTAssertTrue(e.state.messages.contains { $0.status == "open" && $0.title.contains("breaks down") })
+        XCTAssertFalse(e.state.messages.contains { $0.title.contains("under warranty") })
         XCTAssertEqual(e.state.cash, cash0, "nothing is paid until the owner chooses")
     }
 
@@ -106,7 +106,7 @@ final class RealRulesTests: XCTestCase {
         let person = try XCTUnwrap(cand.first)
         XCTAssertTrue(e.proposeAssistantManager(companyID: id, personID: person.id, monthlyWage: person.askingMonthlyWage))
         XCTAssertEqual(e.state.company(id)!.value("asst")["npc"].int, 0, "not hired before confirmation")
-        let m = try XCTUnwrap(e.state.inbox.first { $0.actionID == "asst" && $0.status == "open" })
+        let m = try XCTUnwrap(e.state.messages.first { $0.actionID == "asst" && $0.status == "open" })
         XCTAssertEqual(Delegation.level(of: m), 5, "with no CEO it reaches the owner")
         XCTAssertFalse(e.proposeAssistantManager(companyID: id, personID: person.id, monthlyWage: 1), "one open proposal at a time")
         var declined = e
@@ -124,7 +124,7 @@ final class RealRulesTests: XCTestCase {
             s.week += 5
             MarketResearch.weekly(&s, data: d)
         }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.kind == "doc" }, "\(e.state.inbox.prefix(4).map { $0.title }) \(e.state.company(id)!.value("res27"))")
+        let m = try XCTUnwrap(e.state.messages.first { $0.kind == "doc" }, "\(e.state.messages.prefix(4).map { $0.title }) \(e.state.company(id)!.value("res27"))")
         XCTAssertFalse(m.body.isEmpty, "the plain text stays as the fallback summary")
         let doc = try XCTUnwrap(e.messageDocument(messageID: m.id))
         XCTAssertEqual(doc.issuer, "Ledger Market Research")
@@ -134,7 +134,7 @@ final class RealRulesTests: XCTestCase {
         XCTAssertEqual(doc.sections.map { $0.heading }.last, "Recommendation")
         XCTAssertTrue(doc.sections.contains { $0.heading == "Prices" })
         let back = try JSONDecoder().decode(GameState.self, from: try JSONEncoder().encode(e.state))
-        XCTAssertEqual(back.inbox.first { $0.id == m.id }?.doc, doc)
+        XCTAssertEqual(back.messages.first { $0.id == m.id }?.doc, doc)
         var plainID = 0
         e.update { s, _, _ in plainID = s.addMessage(from: "Test", title: "Plain", body: "text") }
         XCTAssertNil(e.messageDocument(messageID: plainID))

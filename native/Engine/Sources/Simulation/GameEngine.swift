@@ -62,7 +62,7 @@ public struct GameEngine: Sendable {
         json["overdraftLimit"] = .number(currency.scaledPrice(10000))
         json["inv"] = .object(["crypto": .object([:]), "funds": .object([:]), "deposits": .array([])])
         json["mk"] = .object([:]); json["cos"] = .array([]); json["npcs"] = .object([:])
-        json["inbox"] = .array([]); json["news"] = .array([]); json["rep"] = .null
+        json[StateKey.messages] = .array([]); json["rep"] = .null
         json["hist"] = .object(["nw": .array([]), "cash": .array([])]); json["log"] = .array([])
         json["econ"] = .object(["phase": "steady", "dem": 1.0, "infl": 0.03, "fuel": 1.0, "mat": 1.0, "power": 1.0, "oil": 1.0, "housing": 1.0,
                                 "rate": .number(max(0.0025, country.startingPolicyRate)), "left": 12, "freight": 1.0])
@@ -144,7 +144,7 @@ public struct GameEngine: Sendable {
     @discardableResult
     public mutating func answer(messageID: Int, option: Int) -> Bool {
         let d = data, c = context, mk = marketing
-        let answeredCompany = state.inbox.first { $0.id == messageID }?.companyID
+        let answeredCompany = state.messages.first { $0.id == messageID }?.companyID
         let ok = EventEngine.answer(&state, messageID: messageID, option: option, data: d, context: c) { s, m, idx in
             if m.actionID == StrategicDecisions.action { StrategicDecisions.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if ManagerModel.handlesAnswer(m.actionID) { ManagerModel.answerGroup(&s, message: m, option: idx, data: d, context: c, marketing: mk); return true }
@@ -188,10 +188,10 @@ public struct GameEngine: Sendable {
     public var hasBlockingDecision: Bool { blockingMessage != nil }
 
     public var blockingMessage: Message? {
-        state.inbox.first { $0.status == "open" && events[$0.str("ev")]?.blocking == true }
+        state.messages.first { $0.status == "open" && events[$0.str("ev")]?.blocking == true }
     }
 
-    public var openDecisions: [Message] { state.inbox.filter { $0.status == "open" } }
+    public var openDecisions: [Message] { state.messages.filter { $0.status == "open" } }
 
     public struct DayOutcome: Sendable {
         public var newMessages: [Message]
@@ -201,7 +201,7 @@ public struct GameEngine: Sendable {
 
     @discardableResult
     public mutating func nextDay() -> DayOutcome {
-        let before = Set(state.inbox.map { $0.id })
+        let before = Set(state.messages.map { $0.id })
         state.dayMode = true
         var completed = false
         if state.isGameOver { return DayOutcome(newMessages: [], completedWeek: false, gameOver: true) }
@@ -227,12 +227,12 @@ public struct GameEngine: Sendable {
         sweepLevel()
         syncMissions()
         checkMilestones(weekClosed: completed)
-        routeFreshDecisions(state.inbox.filter { !before.contains($0.id) })
+        routeFreshDecisions(state.messages.filter { !before.contains($0.id) })
         DayMoves.assignManagers(&state, data: data)
         DayMoves.openCard(&state, data: data)
         Tutorial.advance(&state, from: .nextDay)
         settleTutorial()
-        let fresh = state.inbox.filter { !before.contains($0.id) }
+        let fresh = state.messages.filter { !before.contains($0.id) }
         return DayOutcome(newMessages: fresh, completedWeek: completed, gameOver: state.isGameOver)
     }
 
@@ -268,8 +268,7 @@ public struct GameEngine: Sendable {
     }
 
     mutating func openWeekReport() {
-        state.rest[StateKey.weekReport] = .object(["ev": .array([]), "w": .number(Double(state.week)), "from": .number(Double(state.week)),
-                                     "nw0": .number(netWorth.total), "cash0": .number(state.cash)])
+        state.markReport(netWorth: netWorth.total)
     }
 
     mutating func runCompanyModels(day: Int) {

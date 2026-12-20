@@ -150,6 +150,6 @@ final class ProductionWorkerLeavesTests: XCTestCase {
         XCTAssertEqual(after.workerCount, 3)
         XCTAssertGreaterThan(after.lastBatches, 0, "still running")
         XCTAssertGreaterThan(ProductionTestSupport.stock(e, "grain", in: setup.farm), grain * 0.9)
-        XCTAssertTrue((e.state.rest[StateKey.weekReport]?["ev"].array ?? []).contains { $0["t"].string.contains("A worker left the farm") })
+        XCTAssertTrue(e.state.reportLines.contains { $0.title.contains("A worker left the farm") })
     }
 }

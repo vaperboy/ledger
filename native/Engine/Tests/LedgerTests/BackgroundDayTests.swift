@@ -18,7 +18,7 @@ final class BackgroundDayTests: XCTestCase {
         XCTAssertEqual(x.state.cash, y.state.cash, file: file, line: line)
         XCTAssertEqual(x.state.week, y.state.week, file: file, line: line)
         XCTAssertEqual(x.state.day, y.state.day, file: file, line: line)
-        XCTAssertEqual(x.state.inbox.map(\.id), y.state.inbox.map(\.id), file: file, line: line)
+        XCTAssertEqual(x.state.messages.map(\.id), y.state.messages.map(\.id), file: file, line: line)
         XCTAssertEqual(x.state.loans, y.state.loans, file: file, line: line)
     }
 

@@ -16,11 +16,4 @@ extension FilmTests {
         app.buttons["world-tab-People"].tap()
         hold(2.5)
     }
-
-    func testF8cJ3_GovNews() {
-        launch(["-ui-open", "app:news", "-ui-slow", "1"])
-        hold(1.5)
-        app.buttons["news-section-government"].tap()
-        hold(3)
-    }
 }

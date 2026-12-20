@@ -266,7 +266,7 @@ extension ManagerModel {
     static func rivalOffer(_ s: inout GameState, companyIndex ci: Int, data: GameData) {
         let co = s.companies[ci]
         guard let mid = co.managerID, let n = s.people[mid], co.value(CompanyKey.managerNotice).isNull, s.week - co.int(CompanyKey.managerStartWeek) > 26 else { return }
-        let open = s.inbox.contains { $0.companyID == co.id && $0.status == "open" && $0.actionID == "mgrpoach" }
+        let open = s.messages.contains { $0.companyID == co.id && $0.status == "open" && $0.actionID == "mgrpoach" }
         let underpaid = s.managerWage(ofBusiness: co.id) < managerGoingRate(company: co, state: s, data: data) * 0.9
         guard !open, s.random.chance(0.0015 + (mood(co) < 45 ? 0.003 : 0) + (overall(n) > 70 ? 0.0015 : 0) + (underpaid ? 0.004 : 0)) else { return }
         let cur = World(state: s, data: data).currency(co)

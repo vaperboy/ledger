@@ -114,7 +114,7 @@ struct ResearchSheet: View {
     private func reportDocument(_ r: ResearchReport) -> InboxDocument? {
         let ref: String = "LMR-" + String(format: "%05d", r.id)
         guard let e = store.engine else { return nil }
-        for m in e.state.inbox where m.doc?.reference == ref { return m.doc }
+        for m in e.state.messages where m.doc?.reference == ref { return m.doc }
         return nil
     }
 

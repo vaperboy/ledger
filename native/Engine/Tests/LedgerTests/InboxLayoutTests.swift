@@ -18,10 +18,10 @@ final class InboxLayoutTests: XCTestCase {
             s.week = 12
             _ = s.addMessage(from: "Co", title: "Fresh news", body: "b")
             let handled = s.addMessage(kind: "decision", from: "Co", title: "Manager answered", body: "b", options: opts)
-            if let k = s.inbox.firstIndex(where: { $0.id == handled }) { s.inbox[k].set("mgrName", "Mia") }
+            if let k = s.messages.firstIndex(where: { $0.id == handled }) { s.messages[k].set("mgrName", "Mia") }
             _ = s.addMessage(from: "Co", title: "Finance desk note", body: "b", aud: "finance")
         }
-        let list: [Message] = e.state.inbox
+        let list: [Message] = e.state.messages
         let sections: [InboxSection] = InboxLayout.sections(list, week: 12)
         XCTAssertEqual(sections.map { $0.messages.count }.reduce(0, +), list.count)
         XCTAssertEqual(Set(sections.flatMap { $0.messages.map { $0.id } }).count, list.count)
@@ -41,7 +41,7 @@ final class InboxLayoutTests: XCTestCase {
             _ = s.addMessage(kind: "decision", from: "Co", title: "Later", body: "b", status: "open", options: opts, expiresWeek: s.week + 3)
             _ = s.addMessage(kind: "decision", from: "Co", title: "Sooner", body: "b", status: "open", options: opts, expiresWeek: s.week + 1)
         }
-        let sections: [InboxSection] = InboxLayout.sections(e.state.inbox, week: e.state.week)
+        let sections: [InboxSection] = InboxLayout.sections(e.state.messages, week: e.state.week)
         let needs: [String] = ids(sections, "needs")
         let sooner: Int = try XCTUnwrap(needs.firstIndex(of: "Sooner"))
         let later: Int = try XCTUnwrap(needs.firstIndex(of: "Later"))
@@ -62,7 +62,7 @@ final class InboxLayoutTests: XCTestCase {
             none = s.addMessage(from: "Somebody", title: "None", body: "b")
         }
         func target(_ mid: Int) -> InboxTarget? {
-            guard let m = e.state.inbox.first(where: { $0.id == mid }) else { return nil }
+            guard let m = e.state.messages.first(where: { $0.id == mid }) else { return nil }
             return InboxLayout.target(m, in: e.state)
         }
         XCTAssertEqual(target(staff), .company(id, "staff"))
@@ -78,7 +78,7 @@ final class InboxLayoutTests: XCTestCase {
         var e = try ScenarioTests.engine()
         var mid = 0
         e.update { s, _, _ in mid = s.addMessage(from: "Your insurer", title: "Cover", body: "b", companyID: 987_654, app: "atlas") }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.id == mid })
+        let m = try XCTUnwrap(e.state.messages.first { $0.id == mid })
         XCTAssertEqual(InboxLayout.target(m, in: e.state), .app("atlas"))
     }
 
@@ -86,7 +86,7 @@ final class InboxLayoutTests: XCTestCase {
         var e = try ScenarioTests.engine()
         var mid = 0
         e.update { s, _, _ in mid = s.addMessage(from: "Trophy wall", title: "Trophy", body: "b", route: .inbox) }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.id == mid })
+        let m = try XCTUnwrap(e.state.messages.first { $0.id == mid })
         XCTAssertEqual(InboxLayout.target(m, in: e.state), .app("profile"))
     }
 }

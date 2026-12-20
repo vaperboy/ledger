@@ -41,7 +41,7 @@ extension GameStore {
     func perform(_ a: MBEventAction, alarm: MBEvent? = nil) {
         switch a {
         case .answer(let id, let option):
-            let m: Message? = engine?.state.inbox.first { $0.id == id }
+            let m: Message? = engine?.state.messages.first { $0.id == id }
             let before: Set<Int> = Set(engine?.volumeContracts(companyID: m?.companyID ?? 0).map(\.id) ?? [])
             let r: DecisionAnswer? = act { $0.answerDecision(messageID: id, option: option) }
             if let r, r.applied, let m, let e = engine {
@@ -133,7 +133,7 @@ extension GameStore {
         events.saveKey = GameStore.saveID(e.state)
         drainJournal(.restore, netWorthBefore: 0)
         if let ctx = eventContext(.restore, netWorthBefore: 0) {
-            for m in ctx.engine.state.inbox where !m.alertShown && m.week >= ctx.engine.state.week - 1 {
+            for m in ctx.engine.state.messages where !m.alertShown && m.week >= ctx.engine.state.week - 1 {
                 post(MBEventRouter.event(for: .message(m), ctx))
             }
             for a in events.storedAlarms() {

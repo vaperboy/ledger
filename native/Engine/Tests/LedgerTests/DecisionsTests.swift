@@ -52,7 +52,7 @@ final class DecisionsTests: XCTestCase {
                 e.update { s, data, ctx in
                     guard let i = s.companyIndex(id) else { return }
                     if StrategicDecisions.fire(&s, def, companyIndex: i, data: data, context: ctx) { fired += 1 }
-                    asked = s.inbox.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
+                    asked = s.messages.first { $0.actionID == StrategicDecisions.action && $0.status == "open" }
                 }
                 if let m = asked { XCTAssertTrue(e.answer(messageID: m.id, option: option), def.id) }
                 e.update { s, data, ctx in StrategicDecisions.weekly(&s, data: data, context: ctx) }
@@ -97,7 +97,7 @@ final class DecisionsTests: XCTestCase {
         let got = Trophies.entries(e.state).filter { $0.reachedWeek != nil }
         XCTAssertFalse(got.isEmpty, "some trophy (first customer, first employee ...) is reached in 70 weeks")
         XCTAssertGreaterThan(Trophies.entries(e.state).count, 50)
-        let titles = e.state.inbox.map(\.title)
+        let titles = e.state.messages.map(\.title)
         XCTAssertFalse(titles.contains { $0 == "You are on the rich list" || $0.hasPrefix("Top ten in ") || $0.hasPrefix("The Top 50 of ") })
         XCTAssertFalse(Awards.years(e.state).isEmpty, "the year end passed, so the awards were held")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

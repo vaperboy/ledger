@@ -132,8 +132,8 @@ public extension GameEngine {
 
     mutating func markMessageRead(_ id: Int) {
         update { s, _, _ in
-            guard let i = s.inbox.firstIndex(where: { (m: Message) -> Bool in m.id == id }), !s.inbox[i].isRead else { return }
-            s.inbox[i].isRead = true
+            guard let i = s.messages.firstIndex(where: { (m: Message) -> Bool in m.id == id }), !s.messages[i].isRead else { return }
+            s.messages[i].isRead = true
         }
     }
 

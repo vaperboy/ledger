@@ -32,7 +32,7 @@ public enum StaffTalks {
 
     static let maxAsksPerWeek = 2
     static func askedThisWeek(_ s: GameState, companyID: Int) -> Int {
-        s.inbox.filter { $0.companyID == companyID && $0.actionID == "staffx" && $0.week == s.week }.count
+        s.messages.filter { $0.companyID == companyID && $0.actionID == "staffx" && $0.week == s.week }.count
     }
 
     static func ask(_ s: inout GameState, companyIndex i: Int, staffID: Int, fixed: Bool, data: GameData) {

@@ -16,7 +16,7 @@ final class PlaytestFixesTests: XCTestCase {
         XCTAssertGreaterThan(reached.count, 3, "every rung is still recorded")
         let told = e.takeCelebrations().filter { $0.kind == "trophy" && $0.detail.hasPrefix("Your net worth passed") }
         XCTAssertEqual(told.count, 1, "but the player is told once")
-        XCTAssertFalse(e.state.inbox.contains { $0.from == "Trophy wall" }, "the celebration tells it, not a message")
+        XCTAssertFalse(e.state.messages.contains { $0.from == "Trophy wall" }, "the celebration tells it, not a message")
     }
 
     func testBusinessLoanDecisionAgreesWithOffer() throws {

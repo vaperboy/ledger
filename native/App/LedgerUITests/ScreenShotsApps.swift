@@ -54,7 +54,7 @@ extension ScreenShotsTests {
         phoneApp("Inbox", "app-inbox")
         page("app-inbox-message") { inApp("no message row in the Inbox") { seekID("inbox-row") } }
         phoneApp("Inbox", "app-news", tab: "News")
-        for part in ["players", "government", "weather"] {
+        for part in ["players", "weather"] {
             appPart("app-news-" + part, "news-section-" + part, strip: "news-section-")
         }
         phoneApp("Notebook", "app-desk")

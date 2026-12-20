@@ -23,7 +23,7 @@ final class ConnectivityLinksTests: XCTestCase {
             ids.append(s.addMessage(from: "A stranger", title: "f", body: ""))
             ids.append(s.addMessage(from: "A stranger", title: "g", body: "", app: "news"))
         }
-        let links: [String] = ids.map { id in e.state.inbox.first { $0.id == id }!.appLink }
+        let links: [String] = ids.map { id in e.state.messages.first { $0.id == id }!.appLink }
         XCTAssertEqual(links, ["atlas", "bank", "accounting", "news", "", "", "news"])
     }
 
@@ -33,10 +33,10 @@ final class ConnectivityLinksTests: XCTestCase {
         e.update { s, _, _ in id = s.addMessage(from: "Your bank", title: "x", body: "") }
         let data: Data = try JSONEncoder().encode(e.state)
         let back: GameState = try JSONDecoder().decode(GameState.self, from: data)
-        XCTAssertEqual(back.inbox.first { $0.id == id }?.appLink, "bank")
+        XCTAssertEqual(back.messages.first { $0.id == id }?.appLink, "bank")
         let old: GameState = try Golden.state("save_cafe_week15")
-        XCTAssertTrue(old.inbox.allSatisfy { $0.appLink.isEmpty })
-        XCTAssertTrue(old.inbox.allSatisfy { $0.raw["ap"] == nil }, "an old save is written back without the new key")
+        XCTAssertTrue(old.messages.allSatisfy { $0.appLink.isEmpty })
+        XCTAssertTrue(old.messages.allSatisfy { $0.raw["ap"] == nil }, "an old save is written back without the new key")
     }
 
     func testEveryLadderGoalHasAKnownLink() throws {

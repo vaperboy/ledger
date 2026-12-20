@@ -105,26 +105,26 @@ final class HiringRebuildTests: XCTestCase {
     func testReminderGoesToOwnerWithoutManagerAndToManagerWithOne() throws {
         for withManager in [false, true] {
             var (e, id, pid, prid) = try promiseSetup(manager: withManager)
-            let before = Set(e.state.inbox.map { $0.id })
+            let before = Set(e.state.messages.map { $0.id })
             e.update { s, d, _ in PromiseReminders.weekly(&s, data: d) }
-            let fresh = e.state.inbox.filter { !before.contains($0.id) && $0.actionID == PromiseReminders.action }
+            let fresh = e.state.messages.filter { !before.contains($0.id) && $0.actionID == PromiseReminders.action }
             XCTAssertEqual(fresh.count, 1, "one reminder")
             XCTAssertEqual(fresh.first?.status, "open")
             XCTAssertEqual(fresh.first?.value("data")["prid"].int, prid)
             XCTAssertEqual(fresh.first?.value("data")["pid"].int, pid)
             e.update { s, d, _ in PromiseReminders.weekly(&s, data: d) }
-            XCTAssertEqual(e.state.inbox.filter { $0.actionID == PromiseReminders.action }.count, 1)
+            XCTAssertEqual(e.state.messages.filter { $0.actionID == PromiseReminders.action }.count, 1)
             let taken = e.routeFreshDecisions(fresh)
             if withManager {
                 XCTAssertEqual(taken, 1)
-                let m = e.state.inbox.first { $0.id == fresh[0].id }!
+                let m = e.state.messages.first { $0.id == fresh[0].id }!
                 XCTAssertEqual(m.status, "done")
                 XCTAssertTrue(m.handledBy.contains("manager"), m.handledBy)
                 XCTAssertEqual(e.promises(of: pid, companyID: id).first { $0.id == prid }?.status, "Fulfilled", "the manager keeps it")
             } else {
                 XCTAssertEqual(taken, 0)
-                XCTAssertEqual(e.state.inbox.first { $0.id == fresh[0].id }?.status, "open")
-                XCTAssertEqual(e.state.inbox.first { $0.id == fresh[0].id }?.handledBy, "")
+                XCTAssertEqual(e.state.messages.first { $0.id == fresh[0].id }?.status, "open")
+                XCTAssertEqual(e.state.messages.first { $0.id == fresh[0].id }?.handledBy, "")
             }
         }
     }
@@ -133,7 +133,7 @@ final class HiringRebuildTests: XCTestCase {
         var (e, id, pid, prid) = try promiseSetup(manager: false)
         e.update { s, d, _ in PromiseReminders.weekly(&s, data: d) }
         let wageBefore = e.state.staff(ofBusiness: id).first { $0.id == pid }!.monthlyWage
-        var msg = e.state.inbox.first { $0.actionID == PromiseReminders.action }!
+        var msg = e.state.messages.first { $0.actionID == PromiseReminders.action }!
         XCTAssertEqual(msg.options.count, 2)
         XCTAssertTrue(e.answer(messageID: msg.id, option: 0))
         XCTAssertEqual(e.promises(of: pid, companyID: id).first { $0.id == prid }?.status, "Fulfilled")
@@ -141,7 +141,7 @@ final class HiringRebuildTests: XCTestCase {
 
         (e, id, pid, prid) = try promiseSetup(manager: false)
         e.update { s, d, _ in PromiseReminders.weekly(&s, data: d) }
-        msg = e.state.inbox.first { $0.actionID == PromiseReminders.action }!
+        msg = e.state.messages.first { $0.actionID == PromiseReminders.action }!
         let due0 = e.promises(of: pid, companyID: id)[0].dueWeek
         XCTAssertTrue(e.answer(messageID: msg.id, option: 1))
         var p = e.promises(of: pid, companyID: id).first { $0.isOpen }!
@@ -150,7 +150,7 @@ final class HiringRebuildTests: XCTestCase {
         XCTAssertEqual(p.status, "Pending")
         XCTAssertEqual(e.state.staff(ofBusiness: id).first { $0.id == pid }!.int("denied"), 0)
         for _ in 0..<(7 * 3) { e.nextDay() }
-        let again = e.state.inbox.filter { $0.actionID == PromiseReminders.action && $0.status == "open" }
+        let again = e.state.messages.filter { $0.actionID == PromiseReminders.action && $0.status == "open" }
         XCTAssertEqual(again.count, 1)
         XCTAssertTrue(e.answer(messageID: again[0].id, option: 1))
         p = e.promises(of: pid, companyID: id).first { $0.isOpen }!
@@ -176,13 +176,13 @@ final class HiringRebuildTests: XCTestCase {
         XCTAssertGreaterThan(fee, 0)
         XCTAssertGreaterThan(e.jobAdFee(companyID: id, role: "lawyer"), fee, "a better-paid role costs more")
         let cash = e.state.cash
-        let msgs = e.state.inbox.count
+        let msgs = e.state.messages.count
         guard case .posted(let paid, let expected) = e.postJobAd(companyID: id, role: "barista") else { return XCTFail("not posted") }
         XCTAssertEqual(paid, fee)
         XCTAssertEqual(cash - e.state.cash, fee, accuracy: 0.5)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         XCTAssertEqual(e.applicants(companyID: id).count, 0, "nobody at once")
-        XCTAssertEqual(e.state.inbox.count, msgs)
+        XCTAssertEqual(e.state.messages.count, msgs)
         if case .posted = e.postJobAd(companyID: id, role: "barista") { XCTFail("double post") }
         var seenDay1 = 0
         for day in 1...(7 * 5) {
@@ -192,7 +192,7 @@ final class HiringRebuildTests: XCTestCase {
         let apps = e.applicants(companyID: id)
         XCTAssertEqual(apps.count, expected)
         XCTAssertLessThan(seenDay1, apps.count, "they keep arriving after the first week")
-        let applied = e.state.inbox.filter { $0.title.hasSuffix("applied for Barista") || $0.title.contains(" applied for ") }
+        let applied = e.state.messages.filter { $0.title.hasSuffix("applied for Barista") || $0.title.contains(" applied for ") }
         XCTAssertEqual(applied.count, expected)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

@@ -21,14 +21,28 @@ extension Message {
     public var deferred: Bool { get { flag("later") } set { set("later", newValue) } }
 
     public var alertShown: Bool { get { flag("seen") } set { set("seen", newValue) } }
+
+    public var list: MessageList {
+        if route == .decision || route == .alert || kind == MessageKind.doc || !options.isEmpty || status == "open" { return .inbox }
+        return .news
+    }
+
+    public var isLogLine: Bool { route == .report }
 }
 
-public struct FeedLine: Equatable, Sendable {
-    public var week: Int
-    public var day: Int
-    public var text: String
-    public var tone: String
-    public var companyID: Int
+public enum MessageList: String, Sendable, CaseIterable {
+    case inbox
+    case news
+}
+
+public enum MessageKind {
+    public static let info = "info"
+    public static let ask = "ask"
+    public static let decision = "decision"
+    public static let doc = "doc"
+    public static let note = "note"
+    public static let news = "news"
+    public static let press = "press"
 }
 
 public struct JournalEntry: Equatable, Sendable {
@@ -96,102 +110,26 @@ public enum NewsText {
 }
 
 extension GameState {
-    static let journalKey = "evj"
-    static let journalKeep = 200
-
-    private mutating func journal(_ e: JournalEntry) {
-        var list: [JSONValue] = rest[Self.journalKey]?.array ?? []
-        list.append(.object(["k": .string(e.kind.rawValue), "id": .number(Double(e.messageID)), "f": .string(e.from), "t": .string(e.title),
-                             "b": .string(e.body), "tone": .string(e.tone), "co": .number(Double(e.companyID)), "rt": .string(e.route.rawValue),
-                             "w": .number(Double(e.week))]))
-        if list.count > Self.journalKeep { list.removeFirst(list.count - Self.journalKeep) }
-        rest[Self.journalKey] = .array(list)
-    }
-
-    public var journalIsEmpty: Bool { rest[Self.journalKey] == nil }
-
-    public mutating func takeJournal() -> [JournalEntry] {
-        let list: [JSONValue] = rest[Self.journalKey]?.array ?? []
-        rest[Self.journalKey] = nil
-        return list.map { (x: JSONValue) -> JournalEntry in
-            JournalEntry(kind: JournalEntry.Kind(rawValue: x["k"].string) ?? .note, messageID: x["id"].int, from: x["f"].string, title: x["t"].string,
-                         body: x["b"].string, tone: x["tone"].string, companyID: x["co"].int, route: MessageRoute(rawValue: x["rt"].string) ?? .report,
-                         week: x["w"].int)
-        }
-    }
-
-    @discardableResult
-    private mutating func recordReportLine(_ text: String, tone: String, companyID: Int, journalled: Bool) -> Bool {
-        var rep = rest[StateKey.weekReport] ?? .object(["ev": .array([]), "w": .number(Double(week))])
-        var ev = rep["ev"].array
-        if ev.contains(where: { (x: JSONValue) -> Bool in x["t"].string == text }) { return false }
-        if journalled {
-            journal(JournalEntry(kind: .note, messageID: 0, from: "", title: text, body: "", tone: tone, companyID: companyID, route: .report, week: week))
-        }
-        if ev.count < 300 {
-            ev.append(.object(["t": .string(text), "tone": .string(tone), "co": .number(Double(companyID))]))
-            rep["ev"] = .array(ev)
-            rest[StateKey.weekReport] = rep
-        }
-        return true
-    }
+    public static let newsKept = 300
+    static let newsWeeksKept = 10
 
     public mutating func note(_ text: String, tone: String = "n", companyID: Int = 0) {
-        recordReportLine(text, tone: tone, companyID: companyID, journalled: true)
+        addMessage(kind: MessageKind.note, from: "", title: text, body: "", companyID: companyID, tone: tone, route: .report)
     }
 
     public mutating func news(_ text: String, tone: String = "n", companyID: Int = 0) {
-        var list = rest[StateKey.news]?.array ?? []
-        let subject: String = NewsText.subject(text)
-        let now: Int = week
-        list.removeAll { (x: JSONValue) -> Bool in x["w"].int == now && NewsText.subject(x["t"].string) == subject }
-        var item: [String: JSONValue] = ["w": .number(Double(week)), "t": .string(text), "tone": .string(tone)]
-        if companyID != 0 { item["co"] = .number(Double(companyID)) }
-        list.insert(.object(item), at: 0)
-        if list.count > 60 { list.removeLast(list.count - 60) }
-        rest[StateKey.news] = .array(list)
+        addMessage(kind: MessageKind.news, from: "News", title: text, body: "", companyID: companyID, tone: tone, route: .report)
     }
-
-    static let feedKey = "feedD"
-    static let feedKeep = 150
-
-    public mutating func feedLine(_ text: String, tone: String = "n", companyID: Int = 0) {
-        var list: [JSONValue] = rest[Self.feedKey]?.array ?? []
-        list.append(.object(["w": .number(Double(week)), "d": .number(Double(day)), "t": .string(text), "tone": .string(tone), "co": .number(Double(companyID))]))
-        if list.count > Self.feedKeep { list.removeFirst(list.count - Self.feedKeep) }
-        rest[Self.feedKey] = .array(list)
-    }
-
-    public var feedLines: [FeedLine] {
-        (rest[Self.feedKey]?.array ?? []).map { (x: JSONValue) -> FeedLine in
-            FeedLine(week: x["w"].int, day: x["d"].int, text: x["t"].string, tone: x["tone"].string, companyID: x["co"].int)
-        }
-    }
-
-    public func feedToday() -> [FeedLine] { feedLines.filter { (l: FeedLine) -> Bool in l.week == week && l.day == day } }
 
     @discardableResult
-    public mutating func addMessage(kind: String = "info", from: String, title: String, body: String, companyID: Int = 0,
+    public mutating func addMessage(kind: String = MessageKind.info, from: String, title: String, body: String, companyID: Int = 0,
                                     tone: String = "n", status: String = "done", options: [JSONValue] = [], action: String? = nil,
                                     data: JSONValue = .null, expiresWeek: Int? = nil, app: String? = nil,
                                     sev: Int? = nil, aud: String? = nil, handledBy: String? = nil, route: MessageRoute? = nil) -> Int {
         let owner: Bool = (aud ?? "").isEmpty || aud == "owner"
         let r: MessageRoute = route ?? MessageRoutes.classify(kind: kind, from: from, title: title, status: status, hasOptions: !options.isEmpty,
                                                               tone: tone, sev: sev ?? 0, ownerAddressed: owner)
-        let id: Int = makeID()
-        switch r {
-        case .drop:
-            return id
-        case .report:
-            recordReportLine(title, tone: tone, companyID: companyID, journalled: false)
-            feedLine(title, tone: tone, companyID: companyID)
-            journal(JournalEntry(kind: .message, messageID: id, from: from, title: title, body: body, tone: tone, companyID: companyID, route: .report, week: week))
-            return id
-        case .decision, .alert, .inbox:
-            break
-        }
         var m = Message(raw: [:])
-        m.id = id
         m.kind = kind
         m.from = from
         m.title = title
@@ -212,9 +150,76 @@ extension GameState {
         if let handledBy, !handledBy.isEmpty { m.handledBy = handledBy }
         let link: String = app ?? (companyID == 0 ? Self.senderApp(from) : "")
         if !link.isEmpty { m.appLink = link }
-        inbox.insert(m, at: 0)
-        journal(JournalEntry(kind: .message, messageID: m.id, from: from, title: title, body: body, tone: tone, companyID: companyID, route: r, week: week))
+        if m.list == .news, let k = sameEventIndex(m) {
+            messages[k].title = title
+            messages[k].tone = tone
+            if !body.isEmpty { messages[k].body = body }
+            return messages[k].id
+        }
+        m.id = makeID()
+        if r == .drop { return m.id }
+        messages.insert(m, at: 0)
         return m.id
+    }
+
+    private func sameEventIndex(_ m: Message) -> Int? {
+        let subject: String = NewsText.subject(m.title)
+        for k in messages.indices {
+            let other: Message = messages[k]
+            if other.week < m.week { return nil }
+            if other.week == m.week, other.list == .news, other.companyID == m.companyID, NewsText.subject(other.title) == subject { return k }
+        }
+        return nil
+    }
+
+    public var inboxMessages: [Message] { messages.filter { (m: Message) -> Bool in m.list == .inbox } }
+
+    public var worldNews: [Message] { messages.filter { (m: Message) -> Bool in m.kind == MessageKind.news } }
+
+    public var newsMessages: [Message] { messages.filter { (m: Message) -> Bool in m.list == .news } }
+
+    public func messages(since id: Int, list: MessageList? = nil) -> [Message] {
+        messages.filter { (m: Message) -> Bool in m.id > id && (list == nil || m.list == list) }.sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
+    }
+
+    public mutating func markReport(netWorth: Double) {
+        rest[StateKey.weekReport] = .object(["w": .number(Double(week)), "from": .number(Double(week)), "fromID": .number(Double(nextID)),
+                                             "nw0": .number(netWorth), "cash0": .number(cash)])
+    }
+
+    public var reportFromID: Int { rest[StateKey.weekReport]?["fromID"].int ?? 0 }
+
+    public var reportLines: [Message] { messages(since: reportFromID, list: .news) }
+
+    public func feedToday() -> [Message] {
+        newsMessages.filter { (m: Message) -> Bool in m.week == week && m.arrivedDay == day }.sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
+    }
+
+    var journalCursor: Int { rest[StateKey.journalCursor]?.int ?? 0 }
+
+    private func unseenJournal() -> [Message] {
+        messages(since: journalCursor).filter { (m: Message) -> Bool in m.kind != MessageKind.news && m.kind != MessageKind.press }
+    }
+
+    public var journalIsEmpty: Bool { unseenJournal().isEmpty }
+
+    public mutating func takeJournal() -> [JournalEntry] {
+        let list: [Message] = unseenJournal()
+        rest[StateKey.journalCursor] = .number(Double(nextID))
+        return list.map { (m: Message) -> JournalEntry in
+            JournalEntry(kind: m.kind == MessageKind.note ? .note : .message, messageID: m.id, from: m.from, title: m.title, body: m.body, tone: m.tone,
+                         companyID: m.companyID, route: m.route, week: m.week)
+        }
+    }
+
+    public mutating func trimNews() {
+        let oldest: Int = week - Self.newsWeeksKept
+        var kept: Int = 0
+        messages.removeAll { (m: Message) -> Bool in
+            guard m.list == .news else { return false }
+            kept += 1
+            return kept > Self.newsKept || m.week < oldest
+        }
     }
 
     static func senderApp(_ from: String) -> String {
@@ -228,5 +233,4 @@ extension GameState {
         default: return ""
         }
     }
-
 }

@@ -20,6 +20,6 @@ public extension GameEngine {
     }
 
     func messageDocument(messageID: Int) -> InboxDocument? {
-        state.inbox.first { $0.id == messageID }?.doc
+        state.messages.first { $0.id == messageID }?.doc
     }
 }

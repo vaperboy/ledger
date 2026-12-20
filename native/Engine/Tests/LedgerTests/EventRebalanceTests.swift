@@ -29,9 +29,9 @@ final class EventRebalanceTests: XCTestCase {
         }
         var bad = 0
         while e.state.week < 4 {
-            let before = e.state.inbox.count
+            let before = e.state.messages.count
             e.nextDay()
-            bad += e.state.inbox.prefix(max(0, e.state.inbox.count - before)).filter { $0.tone == "bad" && $0.companyID == id && $0.str("ev") != "" }.count
+            bad += e.state.messages.prefix(max(0, e.state.messages.count - before)).filter { $0.tone == "bad" && $0.companyID == id && $0.str("ev") != "" }.count
         }
         XCTAssertEqual(bad, 0)
     }
@@ -71,11 +71,11 @@ final class EventRebalanceTests: XCTestCase {
             s.week = 8
             XCTAssertTrue(EventEngine.takeBadSlot(&s, companyID: 99, eventID: "g_theft"))
             XCTAssertFalse(EventEngine.takeBadSlot(&s, companyID: id, eventID: "g_theft"))
-            let before = s.inbox.count
+            let before = s.messages.count
             s.week = 9
             let i = s.companyIndex(id)!
             EventEngine.fireDeferred(&s, companyIndex: i, library: lib, data: data, context: ctx)
-            XCTAssertGreaterThan(s.inbox.count, before, "the put-off event arrives the next week")
+            XCTAssertGreaterThan(s.messages.count, before, "the put-off event arrives the next week")
             XCTAssertTrue(s.rest["evBad"]?["later"].array.isEmpty ?? true)
         }
     }
@@ -101,17 +101,17 @@ final class EventRebalanceTests: XCTestCase {
         e.update { s, _, _ in
             let opts = [JSONValue.option("Take the hit", "", effects: [:]), JSONValue.option("Pay", "", effects: ["cash": .number(-1)])]
             plain = s.addMessage(kind: "decision", from: "Test", title: "plain", body: "", status: "open", options: opts)
-            if let k = s.inbox.firstIndex(where: { $0.id == plain }) { s.inbox[k].set("ev", "g_power") }
+            if let k = s.messages.firstIndex(where: { $0.id == plain }) { s.messages[k].set("ev", "g_power") }
         }
         XCTAssertFalse(e.hasBlockingDecision, "a non-blocking decision does not block")
         e.update { s, _, _ in
             let opts = [JSONValue.option("Take the hit", "", effects: [:]), JSONValue.option("Pay", "", effects: [:])]
             blocking = s.addMessage(kind: "decision", from: "Test", title: "blocking", body: "", status: "open", options: opts)
-            if let k = s.inbox.firstIndex(where: { $0.id == blocking }) { s.inbox[k].set("ev", "g_it") }
+            if let k = s.messages.firstIndex(where: { $0.id == blocking }) { s.messages[k].set("ev", "g_it") }
         }
         XCTAssertTrue(e.hasBlockingDecision)
         e.update { s, _, _ in
-            if let k = s.inbox.firstIndex(where: { $0.id == blocking }) { s.inbox[k].set("status", "done") }
+            if let k = s.messages.firstIndex(where: { $0.id == blocking }) { s.messages[k].set("status", "done") }
         }
         XCTAssertFalse(e.hasBlockingDecision, "answered: Play is free again")
     }

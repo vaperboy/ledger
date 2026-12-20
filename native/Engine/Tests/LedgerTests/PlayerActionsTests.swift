@@ -176,7 +176,7 @@ final class FinanceOverviewTests: XCTestCase {
             let c = GameCalendar.civilFromDays(t)
             let co = try XCTUnwrap(e.state.company(cid))
             let cfg = Payday.config(co, today: t)
-            return (e.state.inbox.filter { $0.actionID.hasPrefix("pay29") }.count, cfg.paidMonth == c.year * 12 + c.month - 1, cfg.lateSince != nil)
+            return (e.state.messages.filter { $0.actionID.hasPrefix("pay29") }.count, cfg.paidMonth == c.year * 12 + c.month - 1, cfg.lateSince != nil)
         }
         let r = try run()
         XCTAssertEqual(r.asks, 0, "payroll is never put to the owner")

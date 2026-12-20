@@ -42,7 +42,7 @@ final class FairRulesTests: XCTestCase {
             let before = s.rest["mkt"]?["regime"].string ?? ""
             s.week += 1
             Markets.weekly(&s)
-            for n in s.rest["news"]?.array ?? [] where n["t"].string.hasPrefix("MARKET WARNING") { lastWarn = max(lastWarn, n["w"].int) }
+            for n in s.worldNews where n.title.hasPrefix("MARKET WARNING") { lastWarn = max(lastWarn, n.week) }
             let after = s.rest["mkt"]?["regime"].string ?? ""
             if after != before, after == "crash" || after == "bear" {
                 bad += 1

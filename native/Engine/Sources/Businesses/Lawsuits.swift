@@ -147,15 +147,15 @@ public enum Lawsuits {
     }
 
     static func markDone(_ s: inout GameState, messageID: Int) {
-        guard let k = s.inbox.firstIndex(where: { $0.id == messageID }) else { return }
-        var d = s.inbox[k].value("data"); d["done"] = true; s.inbox[k].set("data", d)
+        guard let k = s.messages.firstIndex(where: { $0.id == messageID }) else { return }
+        var d = s.messages[k].value("data"); d["done"] = true; s.messages[k].set("data", d)
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
-        for k in s.inbox.indices {
-            let m = s.inbox[k]
+        for k in s.messages.indices {
+            let m = s.messages[k]
             guard m.actionID == "sue16", m.status == "done", m.int("pick") == -1 || m.flag("auto"), !m.value("data")["done"].bool, let i = s.companyIndex(m.companyID) else { continue }
-            var d = m.value("data"); d["done"] = true; s.inbox[k].set("data", d)
+            var d = m.value("data"); d["done"] = true; s.messages[k].set("data", d)
             lose(&s, m.companyID, d, data: data)
             let cur = World(state: s, data: data).currency(s.companies[i])
             s.addMessage(from: s.companies[i].name, title: "Lost by default: \(d["who"].string)",

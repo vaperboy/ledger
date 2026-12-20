@@ -118,7 +118,7 @@ enum MBDecisionEvents {
             guard case .journal(let j) = src else { return nil }
             let note = j.body.isEmpty ? j.title : j.body
             let found: Message? = EventRows.expiredTitle(note).flatMap { t in
-                ctx.engine.state.inbox.first { $0.title == t && $0.companyID == j.companyID }
+                ctx.engine.state.messages.first { $0.title == t && $0.companyID == j.companyID }
             }
             if let found, ctx.engine.decisionChannel(found) == .home { return nil }
             var e = MBEventKit.base(row, id: "expired-\(MBEventKit.stableID(note))", ctx)

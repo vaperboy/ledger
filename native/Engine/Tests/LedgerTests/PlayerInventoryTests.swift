@@ -52,7 +52,7 @@ final class PlayerInventoryTests: XCTestCase {
         XCTAssertLessThan(got.cond, got.seen, "the real condition is below what it looked like")
         XCTAssertTrue(e.inventoryHeld(dealID: "d1") == 0)
         XCTAssertEqual(e.state.cash, cash0 - paidInternal, accuracy: 2, "paid once, not twice")
-        XCTAssertTrue(e.state.inbox.contains { $0.body.contains("worse shape") }, "the buyer is told about the hidden condition")
+        XCTAssertTrue(e.state.messages.contains { $0.body.contains("worse shape") }, "the buyer is told about the hidden condition")
         balanced(e, "purchase")
     }
 
@@ -107,11 +107,11 @@ final class PlayerInventoryTests: XCTestCase {
 
     func testNoticeBecomesAnInboxMessageWithTheMarketplaceLink() throws {
         var (e, _) = try game()
-        let n0 = e.state.inbox.count
+        let n0 = e.state.messages.count
         let row = OnlineSettlement(id: "n1", amount: 0, currency: e.homeCurrencyCode, kind: "market_notice", label: "Someone wants to buy your car.", meta: .object(["title": "Deal request: Old car", "tone": "n"]))
         _ = e.bookOnlineSettlements([row])
-        XCTAssertEqual(e.state.inbox.count, n0 + 1)
-        let m = try XCTUnwrap(e.state.inbox.first)
+        XCTAssertEqual(e.state.messages.count, n0 + 1)
+        let m = try XCTUnwrap(e.state.messages.first)
         XCTAssertEqual(m.title, "Deal request: Old car")
         XCTAssertEqual(m.appLink, "marketplace")
     }

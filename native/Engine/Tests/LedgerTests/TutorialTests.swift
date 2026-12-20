@@ -141,9 +141,9 @@ final class TutorialTests: XCTestCase {
     func testReadingMailNeverMovesTheGuide() throws {
         var e = try fresh()
         e.update { s, _, _ in s.addMessage(from: "Bank", title: "First news", body: "Info") }
-        let id = try XCTUnwrap(e.state.inbox.first { !$0.isRead }?.id)
+        let id = try XCTUnwrap(e.state.messages.first { !$0.isRead }?.id)
         e.markMessageRead(id)
-        XCTAssertTrue(e.state.inbox.first { $0.id == id }?.isRead ?? false)
+        XCTAssertTrue(e.state.messages.first { $0.id == id }?.isRead ?? false)
         XCTAssertEqual(e.tutorialStep, .setPrice)
     }
 

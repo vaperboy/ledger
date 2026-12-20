@@ -35,7 +35,7 @@ final class AftermathTests: XCTestCase {
         Aftermath.weekly(&s, data: data, context: ctx)
     }
     func openAft(_ s: GameState, _ id: Int, _ kind: String) -> Message? {
-        s.inbox.first { $0.companyID == id && $0.status == "open" && $0.str("ev") == "aft_" + kind }
+        s.messages.first { $0.companyID == id && $0.status == "open" && $0.str("ev") == "aft_" + kind }
     }
     func hasMod(_ s: GameState, _ id: Int, _ key: String) -> Bool { s.company(id)!.value("mods").array.contains { $0["k"].string == key } }
 
@@ -53,7 +53,7 @@ final class AftermathTests: XCTestCase {
                     let i = s.companyIndex(id)!
                     let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
                     EventEngine.fire(&s, companyIndex: i, template, ctx: c, data: data, context: ctx)
-                    asked = s.inbox.first { $0.status == "open" && $0.str("ev") == "aft_" + kind }
+                    asked = s.messages.first { $0.status == "open" && $0.str("ev") == "aft_" + kind }
                 }
                 let m = try XCTUnwrap(asked, kind)
                 XCTAssertNotNil(m.expiresWeek, "\(kind) has a deadline")
@@ -73,15 +73,15 @@ final class AftermathTests: XCTestCase {
             XCTAssertEqual(kinds(s, id), ["premium", "copycat"])
             Lawsuits.lose(&s, id, .object(["claim": 1000, "who": "B", "big": true]), data: data)
             XCTAssertEqual(AftermathQueue.pending(s, companyID: id).count, 2)
-            XCTAssertTrue((s.rest["rep"]?["ev"].array ?? []).contains { $0["co"].int == id && $0["t"].string.contains("press") }, "the report mentions it")
+            XCTAssertTrue(s.reportLines.contains { $0.companyID == id && $0.title.contains("press") }, "the report mentions it")
 
             fireDue(&s, data: data, ctx: ctx)
             XCTAssertTrue(AftermathQueue.pending(s, companyID: id).isEmpty, "processed once")
             XCTAssertNotNil(openAft(s, id, "premium"))
-            XCTAssertTrue(s.inbox.contains { $0.companyID == id && $0.actionID == "sue16" && $0.status == "open" }, "a new claim arrives")
+            XCTAssertTrue(s.messages.contains { $0.companyID == id && $0.actionID == "sue16" && $0.status == "open" }, "a new claim arrives")
             XCTAssertFalse(AftermathQueue.schedule(&s, companyID: id, kind: "premium", delay: 1))
         }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.str("ev") == "aft_premium" })
+        let m = try XCTUnwrap(e.state.messages.first { $0.str("ev") == "aft_premium" })
         XCTAssertTrue(e.answer(messageID: m.id, option: 1))
         let flags = e.state.company(id)!.value("flags")
         XCTAssertEqual(flags["premUp"].double, 0.08, accuracy: 1e-9)
@@ -101,7 +101,7 @@ final class AftermathTests: XCTestCase {
             XCTAssertNil(openAft(s, id, "relapse"))
             XCTAssertLessThan(s.company(id)!.reputation, repBefore)
             XCTAssertTrue(hasMod(s, id, "dem") && hasMod(s, id, "cap"))
-            XCTAssertTrue((s.rest["rep"]?["ev"].array ?? []).contains { $0["co"].int == id && $0["t"].string.contains("No answer in time") })
+            XCTAssertTrue(s.reportLines.contains { $0.companyID == id && $0.title.contains("No answer in time") })
         }
     }
 
@@ -129,7 +129,7 @@ final class AftermathTests: XCTestCase {
             XCTAssertEqual(kinds(s, id), ["shortage", "negotiate"])
         }
         e.update { s, data, ctx in fireDue(&s, data: data, ctx: ctx) }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.str("ev") == "aft_negotiate" && $0.status == "open" })
+        let m = try XCTUnwrap(e.state.messages.first { $0.str("ev") == "aft_negotiate" && $0.status == "open" })
         let cashBefore = e.state.cash
         XCTAssertTrue(e.answer(messageID: m.id, option: 1))
         XCTAssertLessThan(e.state.cash, cashBefore, "the deposit is paid")
@@ -147,7 +147,7 @@ final class AftermathTests: XCTestCase {
             fireDue(&s, data: data, ctx: ctx)
             XCTAssertNotNil(openAft(s, id, "secreview"))
         }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.str("ev") == "aft_secreview" && $0.status == "open" })
+        let m = try XCTUnwrap(e.state.messages.first { $0.str("ev") == "aft_secreview" && $0.status == "open" })
         XCTAssertTrue(e.answer(messageID: m.id, option: 2))
         let cy = e.state.company(id)!.value("cy56")
         XCTAssertGreaterThanOrEqual(cy["lvl"].int, 2)
@@ -168,7 +168,7 @@ final class AftermathTests: XCTestCase {
             fireDue(&s, data: data, ctx: ctx)
             for k in ["distressed", "bulk", "premises"] { XCTAssertNotNil(openAft(s, id, k), k) }
         }
-        let m = try XCTUnwrap(e.state.inbox.first { $0.str("ev") == "aft_distressed" && $0.status == "open" })
+        let m = try XCTUnwrap(e.state.messages.first { $0.str("ev") == "aft_distressed" && $0.status == "open" })
         let cash = e.state.cash
         XCTAssertTrue(e.answer(messageID: m.id, option: 2))
         XCTAssertLessThan(e.state.cash, cash)

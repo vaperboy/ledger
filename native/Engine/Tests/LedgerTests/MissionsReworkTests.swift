@@ -99,8 +99,8 @@ final class MissionsReworkTests: XCTestCase {
         let fresh = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         _ = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 1)
         let afterNorway = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
-        XCTAssertEqual(afterNorway.state.rest["news"]?.array.first?["t"].string, fresh.state.rest["news"]?.array.first?["t"].string)
-        XCTAssertFalse(afterNorway.state.rest["news"]?.array.first?["t"].string.contains("\u{00A0}%") ?? true)
+        XCTAssertEqual(afterNorway.state.worldNews.first?.title, fresh.state.worldNews.first?.title)
+        XCTAssertFalse(afterNorway.state.worldNews.first?.title.contains("\u{00A0}%") ?? true)
     }
 
     func testEarnedAwardsAndOldQueueEntriesStayAsTheyWere() throws {

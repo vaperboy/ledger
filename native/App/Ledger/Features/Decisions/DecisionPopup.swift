@@ -53,7 +53,7 @@ struct DecisionPopupCard: View {
                 laterButton
             }
         case .message(let id):
-            if let e = store.engine, let m = e.state.inbox.first(where: { (x: Message) -> Bool in x.id == id }) {
+            if let e = store.engine, let m = e.state.messages.first(where: { (x: Message) -> Bool in x.id == id }) {
                 let summary: DecisionCardSummary = DecisionCardSummary.make(m, in: e)
                 DecisionPanel(summary: summary, currencyCode: e.homeCurrency.country.currencyCode, animatesIn: false, onResolved: { settle(item) })
                 if board.lingering != id { laterButton }

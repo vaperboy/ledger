@@ -54,7 +54,7 @@ struct InboxView: View {
     }
 
     private func ask(_ r: InboxRowSummary, _ index: Int) {
-        guard let e = store.engine, let message = e.state.inbox.first(where: { $0.id == r.id }), message.options.indices.contains(index) else { return }
+        guard let e = store.engine, let message = e.state.messages.first(where: { $0.id == r.id }), message.options.indices.contains(index) else { return }
         let opt: JSONValue = message.options[index]
         let label: String = e.displayText(opt["l"].string, companyID: message.companyID)
         pending = PendingAction(title: label, message: e.displayText(opt["d"].string, companyID: message.companyID), button: label, alwaysAsk: true) {
@@ -83,7 +83,7 @@ struct InboxView: View {
     }
 
     @ViewBuilder private func rowView(_ r: InboxRowSummary) -> some View {
-        if showsCard(r), let e = store.engine, let m = e.state.inbox.first(where: { $0.id == r.id }) {
+        if showsCard(r), let e = store.engine, let m = e.state.messages.first(where: { $0.id == r.id }) {
             DecisionPanel(summary: DecisionCardSummary.make(m, in: e), currencyCode: e.homeCurrency.country.currencyCode, linksToInbox: false)
                 .id(r.id)
         } else {
@@ -124,8 +124,8 @@ struct InboxView: View {
     }
 
     private func markAllRead() {
-        let n: Int = store.engine?.state.inbox.filter { !DecisionPopups.countsForBadge($0) && !$0.isRead }.count ?? 0
-        store.act { (e: inout GameEngine) in e.update { s, _, _ in for i in s.inbox.indices where !DecisionPopups.countsForBadge(s.inbox[i]) { s.inbox[i].isRead = true } } }
+        let n: Int = store.engine?.state.messages.filter { !DecisionPopups.countsForBadge($0) && !$0.isRead }.count ?? 0
+        store.act { (e: inout GameEngine) in e.update { s, _, _ in for i in s.messages.indices where !DecisionPopups.countsForBadge(s.messages[i]) { s.messages[i].isRead = true } } }
         store.show("Marked \(n) message\(n == 1 ? "" : "s") as read. Open decisions stay open.", tone: "n")
         showOptions = false
     }
@@ -135,7 +135,7 @@ struct InboxView: View {
         query = ""
         companyFilter = nil
         tab = .all
-        if let i = store.engine?.state.inbox.firstIndex(where: { $0.id == id }) { limit = max(limit, i + store.openDecisionCount + 20) }
+        if let i = store.engine?.state.inboxMessages.firstIndex(where: { $0.id == id }) { limit = max(limit, i + store.openDecisionCount + 20) }
         scrollTarget = id
     }
 
@@ -284,7 +284,7 @@ struct InboxView: View {
     }
 
     @ViewBuilder private var detailSheet: some View {
-        if let e = store.engine, let id = detailID, let m = e.state.inbox.first(where: { $0.id == id }), let d = m.doc {
+        if let e = store.engine, let id = detailID, let m = e.state.messages.first(where: { $0.id == id }), let d = m.doc {
             InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {

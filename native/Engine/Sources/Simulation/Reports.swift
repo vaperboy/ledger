@@ -127,7 +127,7 @@ public enum Reports {
             guard !text.isEmpty, !routine, tone == "good" || tone == "bad", seen.insert(text).inserted else { return }
             a.events.append(ReportEvent(text: text, tone: tone, companyID: co, week: s.week))
         }
-        for n in (s.rest[StateKey.weekReport]?["ev"].array ?? []) { add(n["t"].string, n["tone"].string, n["co"].int) }
+        for n in s.reportLines { add(n.title, n.tone, n.companyID) }
         a.events = a.events.prefix(24).map { $0 }
         return a
     }

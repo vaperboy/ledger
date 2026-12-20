@@ -72,7 +72,7 @@ final class ModelRulesTests: XCTestCase {
             s.addMessage(kind: "ask", from: "Club", title: "Bid", body: "", companyID: id, tone: "n", status: "open", options: [.option("Sell"), .option("Keep")],
                          action: "club24", data: .object(["who": "A", "to": "B", "fee": 500, "pts": 5, "xw": 0.01]), expiresWeek: s.week + 2)
             s.companies[i].activity.week = [:]
-            FootballModel.answerBid(&s, message: s.inbox.last!, option: 0)
+            FootballModel.answerBid(&s, message: s.messages.last!, option: 0)
             let fm2 = s.companies[i].value("fm")
             XCTAssertEqual(fm2["book"].double, 150, accuracy: 1e-9)
             XCTAssertEqual(fm2["amort"][0]["a"].double, 5, accuracy: 1e-9)

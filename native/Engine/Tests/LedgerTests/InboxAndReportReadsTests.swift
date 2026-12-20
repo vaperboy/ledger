@@ -34,10 +34,10 @@ final class InboxAndReportReadsTests: XCTestCase {
             id = s.addMessage(kind: "ask", from: "X", title: "Offer", body: "", status: "open", options: [.option("Accept"), .option("Decline")],
                               action: "ctv", data: .object(["k": "offer", "u": 1, "who": "Y", "when": 3]), expiresWeek: s.week + 2)
         }
-        let m = e.state.inbox.first { $0.id == id }!
+        let m = e.state.messages.first { $0.id == id }!
         XCTAssertNil(e.answeredOutcome(m))
         XCTAssertTrue(e.answer(messageID: id, option: 1))
-        let done = e.state.inbox.first { $0.id == id }!
+        let done = e.state.messages.first { $0.id == id }!
         XCTAssertEqual(e.answeredOutcome(done), "You chose: Decline")
     }
 

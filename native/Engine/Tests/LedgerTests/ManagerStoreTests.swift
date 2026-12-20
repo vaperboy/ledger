@@ -97,7 +97,7 @@ final class ManagerStoreTests: XCTestCase {
             }
             Budget.migrate(&s)
         }
-        let open = e.state.inbox.filter { $0.companyID == id && $0.from == "M" && $0.status == "open" }.map { $0.title }
+        let open = e.state.messages.filter { $0.companyID == id && $0.from == "M" && $0.status == "open" }.map { $0.title }
         XCTAssertEqual(open, ["eq"], "only the equipment question is still open")
     }
 }

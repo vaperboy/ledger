@@ -18,6 +18,7 @@ struct NewsStorySummary: Equatable, Sendable, Identifiable {
     var kicker: String
     var tone: String
     var dateText: String
+    var body: String
 }
 
 struct NewsFrontSummary: ScreenSummary {
@@ -82,7 +83,7 @@ struct NewsFrontSummary: ScreenSummary {
         case "good": kicker = "Good news"
         default: kicker = "Report"
         }
-        return NewsStorySummary(id: UpdateFeed.newsKey(n), text: n.text, kicker: kicker, tone: n.tone, dateText: GameCalendar.dateString(week: n.week))
+        return NewsStorySummary(id: UpdateFeed.newsKey(n), text: n.text, kicker: kicker, tone: n.tone, dateText: GameCalendar.dateString(week: n.week), body: n.body)
     }
 
     private static func icon(_ kind: String) -> MBIcon {
@@ -144,13 +145,12 @@ struct NewsView: View {
     @State private var story: NewsReadItem?
 
     enum NewsSection: String, CaseIterable, Identifiable {
-        case world, players, government, weather
+        case world, players, weather
         var id: String { rawValue }
         var shortTitle: String {
             switch self {
             case .world: return "World"
             case .players: return "Players"
-            case .government: return "Government"
             case .weather: return "Weather"
             }
         }
@@ -169,7 +169,6 @@ struct NewsView: View {
                         switch n {
                         case .world: world(s)
                         case .players: PlayerNewsSection()
-                        case .government: governmentSection
                         case .weather: WeatherSection()
                         }
                     }
@@ -183,10 +182,6 @@ struct NewsView: View {
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
         }
-    }
-
-    @ViewBuilder private var governmentSection: some View {
-        if let e = store.engine { GovernmentNewsSection(engine: e) }
     }
 
     private func masthead(_ s: NewsFrontSummary) -> some View {
@@ -234,7 +229,7 @@ struct NewsView: View {
     private func readItem(_ n: NewsStorySummary) -> NewsReadItem {
         let cut: Range<String.Index>? = n.text.count > 60 ? n.text.range(of: ". ") : nil
         let headline: String = cut.map { String(n.text[..<$0.lowerBound]) } ?? n.text
-        let rest: [String] = cut.map { [String(n.text[$0.upperBound...])] } ?? []
+        let rest: [String] = (cut.map { [String(n.text[$0.upperBound...])] } ?? []) + (n.body.isEmpty ? [] : [n.body])
         return NewsReadItem(id: n.id, headline: headline, caption: n.kicker + " \u{00B7} " + n.dateText, detail: rest, tone: n.tone, isNew: store.isNew(.inbox, "n" + n.id))
     }
 

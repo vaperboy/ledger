@@ -103,7 +103,7 @@ struct ManagerSheet: View {
         let months: Int = max(0, e.state.week - started) / 4
         let notice: JSONValue = co.value("mgrNotice")
         let fresh: [String] = co.value("mgrLog").array.map { (j: JSONValue) -> String in j["t"].string }
-        let report: Message? = e.state.inbox.last(where: { (x: Message) -> Bool in x.companyID == id && x.title.hasSuffix(": what I did") })
+        let report: Message? = e.state.messages.last(where: { (x: Message) -> Bool in x.companyID == id && x.title.hasSuffix(": what I did") })
         let reported: [String] = report.map { (r: Message) -> [String] in
             r.body.split(separator: "\n").map { String($0) }.filter { $0.hasPrefix("\u{2022}") }.map { String($0.dropFirst(2)) }
         } ?? []

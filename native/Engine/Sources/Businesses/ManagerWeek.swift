@@ -138,7 +138,7 @@ extension ManagerModel {
         let key = dp.kind + dp.role
         var fl = co.value(CompanyKey.flags)
         var last = fl["propLast"]
-        if s.inbox.contains(where: { $0.companyID == co.id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == dp.kind }) { return }
+        if s.messages.contains(where: { $0.companyID == co.id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == dp.kind }) { return }
         guard Double(s.week) - (last[key].isNull ? -99 : last[key].double) >= 20 else { return }
         last[key] = .number(Double(s.week)); fl["propLast"] = last; fl["mgrCool"] = 3; s.companies[ci].set(CompanyKey.flags, fl)
         let cur = World(state: s, data: data).currency(co)

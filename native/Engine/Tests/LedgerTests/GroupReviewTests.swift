@@ -222,7 +222,7 @@ final class GroupReviewTests: XCTestCase {
         XCTAssertEqual(value(r, "sales"), r.sales)
         assertLetterHonest(r)
         XCTAssertEqual(r.closing, "Tester")
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Your annual report for 2027 is ready" })
+        XCTAssertTrue(e.state.messages.contains { $0.title == "Your annual report for 2027 is ready" })
         XCTAssertNil(r.yearGrade)
         XCTAssertTrue(r.letter.contains { $0.contains("no quarterly targets") })
     }

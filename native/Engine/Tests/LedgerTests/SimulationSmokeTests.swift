@@ -132,7 +132,7 @@ extension SimulationSmokeTests {
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if d % 7 == 6 {
                 let co = e.state.company(id)!
-                print("DEBUG week \(d / 7) staff=\(e.state.staff(of: co).count) status=\(co.status.rawValue) cash=\(Int(e.state.cash)) aware=\(Int(co.awareness)) payGap=\(co.num("payGap")) notes=\((e.state.rest["rep"]?["ev"].array ?? []).map { $0["t"].string }.joined(separator: " | ").prefix(300))")
+                print("DEBUG week \(d / 7) staff=\(e.state.staff(of: co).count) status=\(co.status.rawValue) cash=\(Int(e.state.cash)) aware=\(Int(co.awareness)) payGap=\(co.num("payGap")) notes=\(e.state.reportLines.map { $0.title }.joined(separator: " | ").prefix(300))")
             }
         }
     }
@@ -150,8 +150,8 @@ extension SimulationSmokeTests {
             for _ in 0..<(26 * 7) {
                 e.nextDay()
                 for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-                for ev in (e.state.rest["rep"]?["ev"].array ?? []) {
-                    let t = ev["t"].string
+                for ev in e.state.reportLines {
+                    let t = ev.title
                     if t.contains("left") || t.contains("quit") || t.contains("notice") { causes[String(t.prefix(40)), default: 0] += 1; sawLeave = true }
                 }
             }
@@ -280,7 +280,7 @@ extension SimulationSmokeTests {
             var seen = Set<Int>()
             for _ in 0..<(26 * 7) {
                 e.nextDay()
-                for m in e.state.inbox where !seen.contains(m.id) {
+                for m in e.state.messages where !seen.contains(m.id) {
                     seen.insert(m.id)
                     let key = m.title.replacingOccurrences(of: #"[A-Z][a-z]+ [A-Z][a-z]+"#, with: "NAME", options: .regularExpression)
                         .replacingOccurrences(of: #"[0-9][0-9 ,.]*"#, with: "N", options: .regularExpression)
@@ -403,7 +403,7 @@ extension SimulationSmokeTests {
         guard case .success(let id) = e.startCompany(tradeID: "restaurant", cityID: e.state.player.cityID) else { return }
         for d in 0..<(20 * 7) {
             e.nextDay()
-            if d % 14 == 0 { let c = e.state.company(id)!; print("PAYDBG wk=\(e.state.week) st=\(c.status) staff=\(e.state.staff(of: c).count) cash=\(Int(e.state.cash)) msgs=\(e.state.inbox.filter { $0.actionID.hasPrefix("pay") }.map { $0.actionID + ":" + $0.status })") }
+            if d % 14 == 0 { let c = e.state.company(id)!; print("PAYDBG wk=\(e.state.week) st=\(c.status) staff=\(e.state.staff(of: c).count) cash=\(Int(e.state.cash)) msgs=\(e.state.messages.filter { $0.actionID.hasPrefix("pay") }.map { $0.actionID + ":" + $0.status })") }
         }
     }
 }
