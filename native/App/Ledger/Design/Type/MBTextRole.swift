@@ -8,24 +8,24 @@ enum MBTextRole: CaseIterable {
 
     var size: CGFloat {
         switch self {
-        case .displayFigure: return 40
-        case .heroFigure: return 30
-        case .bigFigure: return 24
-        case .cardFigure: return 20
-        case .rowFigure: return 17
-        case .smallFigure: return 13
-        case .momentTitle: return 26
-        case .screenTitle: return 17
-        case .cardTitle: return 17
-        case .name: return 16
-        case .body: return 16
-        case .bodyStrong: return 16
-        case .caption: return 13
+        case .displayFigure: return 28
+        case .heroFigure: return 22
+        case .bigFigure: return 20
+        case .cardFigure: return 16
+        case .rowFigure: return 15
+        case .smallFigure: return 12
+        case .momentTitle: return 20
+        case .screenTitle: return 16
+        case .cardTitle: return 15
+        case .name: return 15
+        case .body: return 14
+        case .bodyStrong: return 14
+        case .caption: return 12
         case .micro: return 12
         case .overline: return 12
-        case .buttonL: return 17
-        case .button: return 15
-        case .buttonS: return 13
+        case .buttonL: return 15
+        case .button: return 14
+        case .buttonS: return 12
         case .pill: return 12
         }
     }
@@ -67,24 +67,24 @@ enum MBTextRole: CaseIterable {
 
     var lineHeight: CGFloat {
         switch self {
-        case .displayFigure: return 44
-        case .heroFigure: return 34
-        case .bigFigure: return 28
-        case .cardFigure: return 24
-        case .rowFigure: return 22
-        case .smallFigure: return 18
-        case .momentTitle: return 32
-        case .screenTitle: return 22
-        case .cardTitle: return 22
-        case .name: return 21
-        case .body: return 22
-        case .bodyStrong: return 22
-        case .caption: return 18
+        case .displayFigure: return 32
+        case .heroFigure: return 26
+        case .bigFigure: return 24
+        case .cardFigure: return 20
+        case .rowFigure: return 20
+        case .smallFigure: return 16
+        case .momentTitle: return 26
+        case .screenTitle: return 21
+        case .cardTitle: return 20
+        case .name: return 20
+        case .body: return 20
+        case .bodyStrong: return 20
+        case .caption: return 16
         case .micro: return 16
         case .overline: return 16
-        case .buttonL: return 22
-        case .button: return 20
-        case .buttonS: return 18
+        case .buttonL: return 20
+        case .button: return 18
+        case .buttonS: return 16
         case .pill: return 16
         }
     }

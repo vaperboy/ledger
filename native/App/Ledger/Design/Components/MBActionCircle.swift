@@ -14,9 +14,9 @@ struct MBActionCircle: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            VStack(spacing: 8) {
-                MBIconView(icon, size: 22, color: locked ? MB.inkFaint : MB.brassHi)
-                    .frame(width: 58, height: 58)
+            VStack(spacing: MB.Space.xs) {
+                MBIconView(icon, size: MB.Icon.l, color: locked ? MB.inkFaint : MB.brassHi)
+                    .frame(width: 48, height: 48)
                     .mbLiquidGlass(Circle(), fallback: MB.glassButtonFill)
                 .overlay(alignment: .topTrailing) {
                     if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4) }

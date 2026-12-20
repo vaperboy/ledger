@@ -7,23 +7,23 @@ extension MB {
         static let xs: CGFloat = 4
         static let snug: CGFloat = 6
         static let s: CGFloat = 8
-        static let gutter: CGFloat = 12
-        static let m: CGFloat = 12
-        static let fieldInset: CGFloat = 14
-        static let l: CGFloat = 16
-        static let page: CGFloat = 20
-        static let stageSide: CGFloat = 26
-        static let xl: CGFloat = 32
-        static let xxl: CGFloat = 40
-        static let stageFoot: CGFloat = 50
+        static let gutter: CGFloat = 10
+        static let m: CGFloat = 10
+        static let fieldInset: CGFloat = 12
+        static let l: CGFloat = 12
+        static let page: CGFloat = 16
+        static let stageSide: CGFloat = 20
+        static let xl: CGFloat = 24
+        static let xxl: CGFloat = 32
+        static let stageFoot: CGFloat = 40
         static let touch: CGFloat = 44
-        static let row: CGFloat = 52
+        static let row: CGFloat = 44
     }
 
     enum Radius {
-        static let card: CGFloat = 18
-        static let stage: CGFloat = 26
-        static let well: CGFloat = 14
+        static let card: CGFloat = 14
+        static let stage: CGFloat = 20
+        static let well: CGFloat = 12
         static let control: CGFloat = 12
         static let thumb: CGFloat = 9
         static let slot: CGFloat = 6
@@ -41,8 +41,8 @@ extension MB {
     }
 
     enum Icon {
-        static let s: CGFloat = 14
-        static let m: CGFloat = 18
-        static let l: CGFloat = 22
+        static let s: CGFloat = 13
+        static let m: CGFloat = 16
+        static let l: CGFloat = 20
     }
 }
