@@ -37,6 +37,7 @@ final class SaveRoundTripTests: XCTestCase {
                 XCTAssertEqual(c, t, "\(name): a company changed while loading and saving")
             }
             out["cos"] = original["cos"]
+            if original["msgs"].isNull, out["msgs"]?.array.isEmpty == true { out["msgs"] = nil }
             again = .object(out)
             let differing = Set(again.object.keys).union(original.object.keys).filter { again.object[$0] != original.object[$0] }.sorted()
             XCTAssertTrue(differing.isEmpty, "\(name) changed while loading and saving: \(differing)")

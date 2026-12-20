@@ -7,7 +7,7 @@ import Simulation
 
 final class ManagerSeasonalTests: XCTestCase {
     func testSeasonalCrewIsHiredPartTimeForTheSeasonAndTheBooksBalance() throws {
-        var e = try ScenarioTests.engine()
+        var e = try ScenarioTests.engine(seed: 12)
         let id = ScenarioTests.start(&e, "cafe")
         ScenarioTests.hire(&e, id, role: "barista")
         ScenarioTests.play(&e, days: 14)

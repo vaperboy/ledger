@@ -28,6 +28,8 @@ extension Message {
     }
 
     public var isLogLine: Bool { route == .report }
+
+    var isPlainLine: Bool { list == .news && actionID.isEmpty && value("data").isNull && value("ev").isNull }
 }
 
 public enum MessageList: String, Sendable, CaseIterable {
@@ -150,7 +152,7 @@ extension GameState {
         if let handledBy, !handledBy.isEmpty { m.handledBy = handledBy }
         let link: String = app ?? (companyID == 0 ? Self.senderApp(from) : "")
         if !link.isEmpty { m.appLink = link }
-        if m.list == .news, let k = sameEventIndex(m) {
+        if m.isPlainLine, let k = sameEventIndex(m) {
             messages[k].title = title
             messages[k].tone = tone
             if !body.isEmpty { messages[k].body = body }
@@ -167,7 +169,7 @@ extension GameState {
         for k in messages.indices {
             let other: Message = messages[k]
             if other.week < m.week { return nil }
-            if other.week == m.week, other.list == .news, other.companyID == m.companyID, NewsText.subject(other.title) == subject { return k }
+            if other.week == m.week, other.isPlainLine, other.companyID == m.companyID, NewsText.subject(other.title) == subject { return k }
         }
         return nil
     }

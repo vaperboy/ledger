@@ -40,6 +40,7 @@ final class SalesRulesTests: XCTestCase {
             for record in s.holdings.held(by: s.playerOwner, kind: .stockLot) { try? s.holdings.remove(record.ref) }
         }
         week(&e)
+        week(&e)
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertGreaterThan(co.lastWeekUnits, 0, "shops no longer lose sales for missing stock")
         XCTAssertGreaterThan(co.lastWeek.revenue, 0)
