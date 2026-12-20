@@ -54,9 +54,7 @@ public struct MarketSellableProperty: Equatable, Sendable, Identifiable {
     public var countryCode: String
     public var usage: String
     public var saleBand: MarketReferenceBand
-    public var rentBand: MarketReferenceBand?
     public var saleBlock: String?
-    public var rentBlock: String?
 
     public var id: Int { ref.id }
     public var isPlot: Bool { ref.kind == .plot }
@@ -150,16 +148,7 @@ public extension GameEngine {
             var saleBlock: String?
             let saleTry = isPlot ? trial.listPlotForSale(plot: record.ref, price: saleBand.referencePrice) : trial.listBuildingForSale(building: record.ref, price: saleBand.referencePrice)
             if case .refused(let text) = saleTry { saleBlock = text }
-            var rentBand: MarketReferenceBand?
-            var rentBlock: String?
-            if !isPlot, let rent = marketReference(asset: record.ref, rent: true) {
-                let band = state.referenceBand(.kind(.buildingForRent), countryCode: country, base: rent.referencePrice, ageYears: 0)
-                rentBand = band
-                var rentTrial = self
-                if case .refused(let text) = rentTrial.listBuildingForRent(building: record.ref, monthlyRent: band.referencePrice, termMonths: 12) { rentBlock = text }
-            }
-            return MarketSellableProperty(ref: record.ref, title: state.marketPropertyTitle(record), countryCode: country, usage: marketUsageText(record), saleBand: saleBand,
-                                          rentBand: rentBand, saleBlock: saleBlock, rentBlock: rentBlock)
+            return MarketSellableProperty(ref: record.ref, title: state.marketPropertyTitle(record), countryCode: country, usage: marketUsageText(record), saleBand: saleBand, saleBlock: saleBlock)
         }
     }
 
@@ -187,7 +176,7 @@ public extension GameEngine {
         }.map { MarketAttachTarget(id: $0.id, name: $0.name) }
     }
 
-    private func marketUsageText(_ record: HoldingRecord) -> String {
+    func marketUsageText(_ record: HoldingRecord) -> String {
         if let businessID = record.usedBy { return "Used by " + (state.company(businessID)?.name ?? "a business") }
         if state.lease(on: record.ref) != nil { return "Let out" }
         return "Empty"

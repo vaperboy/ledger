@@ -44,6 +44,7 @@ public struct MarketReferenceBand: Equatable, Sendable {
 
 public extension GameEngine {
     func marketListings(kind: ListingKind, countryCode: String? = nil) -> [MarketListingRow] {
+        guard kind != .buildingForRent else { return [] }
         let catalog = MarketCatalog(state: state, data: data)
         let world = state.marketWorld
         let today = state.marketToday
@@ -61,7 +62,18 @@ public extension GameEngine {
         let today = state.marketToday
         let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
         return world.market.listings
-            .filter { $0.seller == state.playerOwner && $0.isLive(on: today) }
+            .filter { $0.seller == state.playerOwner && $0.kind != .buildingForRent && $0.isLive(on: today) }
+            .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
+            .sorted { $0.id < $1.id }
+    }
+
+    func myPlaceListings() -> [MarketListingRow] {
+        let catalog = MarketCatalog(state: state, data: data)
+        let world = state.marketWorld
+        let today = state.marketToday
+        let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
+        return world.market.listings
+            .filter { $0.seller == state.playerOwner && $0.kind == .buildingForRent && $0.isLive(on: today) }
             .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
             .sorted { $0.id < $1.id }
     }
