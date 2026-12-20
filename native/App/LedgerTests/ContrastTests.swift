@@ -117,4 +117,44 @@ final class ContrastTests: XCTestCase {
     func testAlarmSeal() {
         expect(MB.alarmInk, MB.alarmLo, "alarmInk on alarmLo")
     }
+
+    private var textInks: [(String, Color)] {
+        [("ink", MB.ink), ("inkBright", MB.inkBright), ("inkSoft", MB.inkSoft), ("inkFaint", MB.inkFaint), ("brass", MB.brass), ("brassHi", MB.brassHi), ("brassPale", MB.brassPale), ("gain", MB.gain), ("loss", MB.loss), ("caution", MB.caution), ("info", MB.info)]
+    }
+
+    private var surfaces: [(String, Color)] {
+        [("ground", MB.ground), ("cardFill", MB.cardFill), ("well", MB.well), ("glassFill", MB.glassFill), ("glassFillStrong", MB.glassFillStrong), ("chromeTop", MB.chromeTop), ("pillTop", MB.pillTop)]
+    }
+
+    func testEveryTextTokenOnEverySurfaceInDark() {
+        for (inkName, ink) in textInks {
+            for (surfaceName, surface) in surfaces {
+                expect(ink, surface, over: surface, "\(inkName) on \(surfaceName) dark")
+            }
+        }
+    }
+
+    func testEveryTextTokenOnEverySurfaceInLight() {
+        style = .light
+        defer { style = .dark }
+        for (inkName, ink) in textInks {
+            for (surfaceName, surface) in surfaces where surfaceName != "chromeTop" && surfaceName != "pillTop" && surfaceName != "ground" {
+                expect(ink, surface, over: MB.paper, "\(inkName) on \(surfaceName) light")
+            }
+        }
+    }
+
+    func testBadgeNumberOnBadge() {
+        expect(MB.badgeInk, MB.badge, "badgeInk on badge")
+    }
+
+    func testAlarmInkOnAlarmSeal() {
+        expect(MB.alarmInk, MB.alarm, "alarmInk on alarm")
+    }
+
+    func testBankCardTextOnGoldUnderSheen() {
+        for (name, gold) in [("bankGold1", MB.bankGold1), ("bankGold2", MB.bankGold2), ("bankGold3", MB.bankGold3)] {
+            expect(MB.inkBright, MB.bankSpecular, over: gold, "inkBright on \(name) with sheen")
+        }
+    }
 }

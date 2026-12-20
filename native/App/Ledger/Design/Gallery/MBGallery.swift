@@ -66,7 +66,7 @@ private enum GalleryTokens {
         token("MB.brassPale", 0xF6E2B2), token("MB.brassSpark", 0xFFF1CC), token("MB.brassLine", 0xE9CE98),
         token("MB.brassInk", 0x1A1308), token("MB.brassWash", 0xD6B889, 0.07), token("MB.brassWashEdge", 0xD6B889, 0.30),
         token("MB.selectedEdge", 0xD6B889, 0.55), token("MB.buttonTint", 0xD6B889, 0.10), token("MB.buttonTintSoft", 0xD6B889, 0.06),
-        token("MB.bankGold1", 0x8A6A2B), token("MB.bankGold2", 0x6E5222), token("MB.bankGold3", 0x3E2D10),
+        token("MB.bankGold1", 0x735720), token("MB.bankGold2", 0x5C4519), token("MB.bankGold3", 0x33250D),
         token("MB.bankSpecular", 0xFFF1CC, 0.10), token("MB.sheen", 0xFFFFFF, 0.30),
     ]
 
@@ -80,7 +80,7 @@ private enum GalleryTokens {
     ]
 
     static let alarm: [GalleryToken] = [
-        token("MB.alarm", 0xE5463A), token("MB.alarmHi", 0xFF7A68), token("MB.alarmLo", 0x7A1810),
+        token("MB.alarm", 0xC7261B), token("MB.alarmHi", 0xFF7A68), token("MB.alarmLo", 0x7A1810),
         token("MB.alarmGround", 0x120605), token("MB.alarmInk", 0xFFE9E4), token("MB.alarmGlow", 0xE5463A, 0.40),
     ]
 
