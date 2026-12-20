@@ -212,6 +212,23 @@ begin
   if r ->> 'status' <> 'open' then raise exception 'a share with more to sell cannot list again: %', r; end if;
 end $$;
 
+do $$
+declare s uuid := pg_temp.id('seller'); b uuid := pg_temp.id('buyer'); lid uuid; r jsonb; off uuid; bb numeric;
+begin
+  perform pg_temp.as_user(s);
+  lid := (pg_temp.pub('seed1.C5', 30000, 30000, 1, 1) ->> 'id')::uuid;
+  perform pg_temp.as_user(b);
+  bb := private.money_balance(b);
+  r := public.run_once('buy-company-001', 'buy_company_listing', jsonb_build_object('listing', lid), 'device-buyer-01');
+  off := (r ->> 'offerID')::uuid;
+  if r ->> 'status' <> 'paid' or bb - private.money_balance(b) <> 30000 then raise exception 'buy through the dispatcher: %', r; end if;
+  r := public.run_once('buy-company-001', 'buy_company_listing', jsonb_build_object('listing', lid), 'device-buyer-01');
+  if (r ->> 'replayed')::boolean is not true or bb - private.money_balance(b) <> 30000 then raise exception 'a replayed buy paid twice: %', r; end if;
+  perform pg_temp.as_user(s);
+  r := public.run_once('confirm-company-01', 'confirm_company_release', jsonb_build_object('offer', off), 'device-seller-01');
+  if r ->> 'status' <> 'accepted' then raise exception 'confirm through the dispatcher: %', r; end if;
+end $$;
+
 create table pg_temp.rls_seen (listings int, offers int);
 grant all on pg_temp.rls_seen to authenticated;
 select set_config('request.jwt.claim.sub', pg_temp.id('other')::text, true);

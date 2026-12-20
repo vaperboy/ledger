@@ -236,3 +236,19 @@ revoke execute on function public.publish_company_listing(text, text, text, text
 grant execute on function public.publish_company_listing(text, text, text, text, text, numeric, numeric, integer, jsonb, numeric, numeric), public.withdraw_company_listing(text),
   public.company_market(), public.buy_company_listing(uuid, uuid), public.confirm_company_release(uuid), public.fail_company_release(uuid),
   public.reverse_company_purchase(uuid) to authenticated;
+
+do $$
+declare ops text := pg_get_functiondef('private.money_ops()'::regprocedure); marker text := $a$array['wallet_deposit',$a$;
+        def text := pg_get_functiondef('private.dispatch(text, jsonb, text)'::regprocedure);
+        dmarker text := $a$    else raise exception 'unknown_action' using errcode = 'P0001';
+$a$;
+        dadded text := $a$    when 'buy_company_listing' then r := public.buy_company_listing((a ->> 'listing')::uuid, md5(p_request)::uuid);
+    when 'confirm_company_release' then r := public.confirm_company_release((a ->> 'offer')::uuid);
+    when 'fail_company_release' then r := public.fail_company_release((a ->> 'offer')::uuid);
+$a$;
+begin
+  if position(marker in ops) = 0 then raise exception 'money_ops has changed'; end if;
+  if position(dmarker in def) = 0 then raise exception 'dispatch has changed'; end if;
+  execute replace(ops, marker, $a$array['buy_company_listing', 'confirm_company_release', 'fail_company_release', 'wallet_deposit',$a$);
+  execute replace(def, dmarker, dadded || dmarker);
+end $$;
