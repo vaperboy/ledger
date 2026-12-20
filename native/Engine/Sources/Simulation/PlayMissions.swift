@@ -309,8 +309,9 @@ public enum PlayMissions {
             root[p.storeKey] = set
             s.rest[storeKey] = root
             let xp: Int = rewardXP(p, tier)
-            PlayerLevel.award(&s, xp)
-            return .claimed(title: title, xp: xp, gold: rewardGold(p, tier))
+            let key: String = "\(p.storeKey)|\(set["i"].int)|\(id)"
+            guard let paid = Rewards.grant(&s, source: .mission, key: key, xp: xp, gold: rewardGold(p, tier)) else { return .notReady }
+            return .claimed(title: title, xp: paid.xp, gold: paid.gold)
         }
         return .notReady
     }

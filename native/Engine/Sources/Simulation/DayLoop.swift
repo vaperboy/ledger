@@ -201,7 +201,7 @@ public enum DayLoop {
         var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, profit: 0, effects: effects, quality: q, xp: 0, drops: [])
         if played || customers > 0 {
             result.xp = dayXP
-            PlayerLevel.award(&s, dayXP, play: true)
+            Rewards.grant(&s, source: .day, key: "\(s.week)|\(s.day)", xp: dayXP, play: true)
             if let v = customerDrop { result.drops.append(.customer(v)) }
             var drops = HashedRandom("\(s.seed):ddrop:\(s.week):\(s.day)")
             var kind: DayDropKind = DayDrops.rollKind(quality: q, &drops)

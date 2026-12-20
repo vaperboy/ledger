@@ -90,6 +90,7 @@ public enum PlayerGoals {
     @discardableResult
     public static func ladderSweep(_ s: inout GameState, currency cur: Currency) -> [String] {
         guard s.rest["ldr"] != nil else { return [] }
+        s.transient.ladderSweeps += 1
         var finished: [String] = []
         for g in ladderList where s.rest["ldr"]?["done"][g.id].isNull ?? true {
             guard ladderCondition(g.id, s) else {
@@ -99,7 +100,7 @@ public enum PlayerGoals {
             var l = s.rest["ldr"] ?? .object([:])
             var d = l["done"]; d[g.id] = .object(["w": .number(Double(s.week)), "u": .number(1)]); l["done"] = d
             s.rest["ldr"] = l
-            PlayerLevel.award(&s, PlayerLevel.ladderXP)
+            Rewards.grant(&s, source: .ladder, key: g.id, xp: PlayerLevel.ladderXP)
             Celebrations.add(&s, kind: "goal", title: g.title, detail: g.past, reward: g.reward, art: "goal." + g.id, tier: 1)
             finished.append(g.id)
         }

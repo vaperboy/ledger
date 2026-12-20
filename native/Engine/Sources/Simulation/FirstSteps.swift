@@ -113,9 +113,10 @@ public enum FirstSteps {
         var root: JSONValue = s.rest[storeKey] ?? .object([:])
         root["c"] = .array(root["c"].array + [.string(step.rawValue)])
         s.rest[storeKey] = root
-        PlayerLevel.award(&s, xp)
+        let paid: RewardGrant? = Rewards.grant(&s, source: .firstStep, key: step.rawValue, xp: xp, gold: gold)
         sync(&s)
-        return .claimed(step: step, title: step.title, xp: xp, gold: gold)
+        guard let paid else { return .notReady }
+        return .claimed(step: step, title: step.title, xp: paid.xp, gold: paid.gold)
     }
 }
 

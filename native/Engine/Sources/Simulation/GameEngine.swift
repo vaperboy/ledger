@@ -210,7 +210,6 @@ public struct GameEngine: Sendable {
             state.day += 1
         } else {
             closeReportPeriods()
-            sweepLadder()
             openWeekReport()
             state.week += 1
             state.day = 0

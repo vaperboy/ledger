@@ -161,10 +161,12 @@ public enum Trophies {
                 if rungs.last == t.id { continue }
                 if rungs.contains(t.id) { told.removeAll { $0 == t.id } }
             }
-            let chainGold: Int = got.reduce(0) { $0 + (milestoneGold[$1] ?? 0) }
+            var paidGold: [String: Int] = [:]
+            for id in got { if let g = milestoneGold[id], RewardLedger.claim(&s, source: .trophy, key: id) { paidGold[id] = g } }
+            let chainGold: Int = got.reduce(0) { $0 + (paidGold[$1] ?? 0) }
             for id in told {
                 if let t = all.first(where: { $0.id == id }) {
-                    let gold: Int = netWorthChain.contains { $0.contains(id) } ? chainGold : (milestoneGold[id] ?? 0)
+                    let gold: Int = netWorthChain.contains { $0.contains(id) } ? chainGold : (paidGold[id] ?? 0)
                     s.addMessage(from: "Trophy wall", title: t.name, body: rec[id]["t"].string, tone: "good")
                     s.note("Trophy: \(t.name)", tone: "good")
                     Celebrations.add(&s, kind: "trophy", title: t.name, detail: rec[id]["t"].string, reward: gold > 0 ? "+\(gold) gold" : "", art: "trophy." + t.group, tier: 2)

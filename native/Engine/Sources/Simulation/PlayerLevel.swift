@@ -121,7 +121,7 @@ public enum PlayerLevel {
         if seen == s.week { return }
         v["wk"] = .number(Double(s.week))
         s.rest["lvl"] = v
-        if let seen, s.week > seen { award(&s, weekXP, play: true) }
+        if let seen, s.week > seen { Rewards.grant(&s, source: .week, key: String(s.week), xp: weekXP, play: true) }
     }
 }
 
