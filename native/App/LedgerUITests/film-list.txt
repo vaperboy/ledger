@@ -102,6 +102,7 @@ testF61_ContinueVeil 6 1
 testF62_FoundingMoment 16 4
 testF63_FoundingMomentReduced 4 1
 testF64_LaunchReduced 4 1
+testF65_FirstLaunchCold
 testF65_FounderSign 12 4
 testF66_FoundLater 8 1
 testF67_Spotlight 4 2

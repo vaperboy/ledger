@@ -802,6 +802,13 @@ final class FilmTests: XCTestCase {
         hold(4)
     }
 
+    func testF65_FirstLaunchCold() {
+        app = XCUIApplication()
+        app.launchArguments = ["-showcase", "-ui-first-launch", "-ui-calm", "-ui-no-tracking", "-ui-slow", "4"]
+        app.launch()
+        hold(14)
+    }
+
     func testF64_LaunchReduced() {
         launchWithoutHome(["-ui-reduce-motion", "YES"])
         hold(4)
