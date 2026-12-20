@@ -98,6 +98,7 @@ struct TradeBuySheet: View {
         switch row.kind {
         case .buildingForRent: return "Rent for \(store.unitPrice(quote.total)) a month"
         case .wholeBusiness: return "Buy the business for \(store.unitPrice(quote.total))"
+        case .businessShare: return "Buy \(TradeWords.share(row.sharePercent ?? 0)) for \(store.unitPrice(quote.total))"
         default: return "Buy for \(store.unitPrice(quote.total))"
         }
     }

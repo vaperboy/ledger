@@ -1,6 +1,8 @@
 import Foundation
 import GameCore
 import Businesses
+import Events
+import Finance
 import PlayerMarket
 
 extension GameState {
@@ -98,6 +100,10 @@ extension GameState {
 
     private func sellerStillHolds(_ listing: Listing) -> Bool {
         if listing.seller == MarketFiller.owner { return true }
+        if listing.kind == .businessShare {
+            guard let share = listing.bundle?.share else { return false }
+            return CompanySale.shareProblem(self, companyID: share.companyID, percent: share.percent) == nil
+        }
         if listing.kind == .goods, let good = listing.good {
             return marketStock(of: listing.seller, good: good, countryCode: listing.countryCode) >= listing.quantity
         }
@@ -129,6 +135,13 @@ extension GameState {
             if listing.kind == .wholeBusiness { world.businessListings[listingID] = nil }
             if listing.kind == .wholeBusiness { releaseLeasedPremises(of: listing) }
             applyMarketOutcome(outcome, world: &world, soldCompanyID: soldCompany)
+            if listing.kind == .businessShare, let share = listing.bundle?.share {
+                let price = listing.totalPrice
+                let context = FinanceContext(countries: catalog.data.countries, trades: catalog.data.catalog)
+                CompanySale.completeMarketShareSale(&self, companyID: share.companyID, percent: share.percent, price: price,
+                                                    received: CentRounding.cents(price - SaleFee.onSale(of: price)),
+                                                    buyer: BusinessShareBuyer.name(buyer, countries: catalog.data.countries), context: context)
+            }
             return .success(())
         }
     }

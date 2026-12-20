@@ -21,6 +21,7 @@ struct TradeListingCard: View {
         case .goods: return TradeWords.quantity(row.quantity, unit: row.unitName) + " available"
         case .equipmentOrVehicle: return TradeWords.age(row.ageYears) + (row.quantity > 1 ? " \u{00B7} \(row.quantity) available" : "")
         case .buildingForRent: return "Lease of " + TradeWords.months(row.leaseTermMonths ?? 12)
+        case .businessShare: return TradeWords.share(row.sharePercent ?? 0) + " of the business \u{00B7} " + TradeWords.daysLeft(row.daysLeft)
         default: return TradeWords.daysLeft(row.daysLeft)
         }
     }

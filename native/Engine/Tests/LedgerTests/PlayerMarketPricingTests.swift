@@ -127,7 +127,8 @@ final class PlayerMarketPricingTests: XCTestCase {
             ListingRequest(seller: MarketFixtures.alice, kind: .buildingForSale, countryCode: "NO", assets: [building], unitPrice: 500_000),
             ListingRequest(seller: MarketFixtures.alice, kind: .buildingForRent, countryCode: "NO", assets: [AssetRef(kind: .building, id: 3)], unitPrice: 2000, leaseTermMonths: 12),
             ListingRequest(seller: MarketFixtures.alice, kind: .plot, countryCode: "NO", assets: [AssetRef(kind: .plot, id: 4)], unitPrice: 90_000),
-            ListingRequest(seller: MarketFixtures.alice, kind: .wholeBusiness, countryCode: "NO", unitPrice: 300_000, bundle: BusinessBundle(buildings: [AssetRef(kind: .building, id: 5)]))
+            ListingRequest(seller: MarketFixtures.alice, kind: .wholeBusiness, countryCode: "NO", unitPrice: 300_000, bundle: BusinessBundle(buildings: [AssetRef(kind: .building, id: 5)])),
+            ListingRequest(seller: MarketFixtures.alice, kind: .businessShare, countryCode: "NO", unitPrice: 80_000, bundle: .share(companyID: 1, percent: 25))
         ]
         var state = MarketState()
         for request in requests {

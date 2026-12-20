@@ -37,7 +37,7 @@ struct TradeMineView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(row.title).mbText(.name)
-                    Text(TradeWords.title(of: row.kind) + (row.kind == .goods ? " \u{00B7} " + TradeWords.quantity(row.quantity, unit: row.unitName) : "")).mbText(.caption, color: MB.inkSoft)
+                    Text(TradeWords.title(of: row.kind) + (row.kind == .goods ? " \u{00B7} " + TradeWords.quantity(row.quantity, unit: row.unitName) : "") + (row.sharePercent.map { (p: Int) -> String in " \u{00B7} " + TradeWords.share(p) } ?? "")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
                 Text(store.unitPrice(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)

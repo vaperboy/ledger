@@ -32,7 +32,7 @@ public extension GameEngine {
         if q.problem == nil, isListedInMarketplace(companyID: companyID) { q.problem = "It is for sale in Marketplace: withdraw that first." }
         return q
     }
-    func isListedInMarketplace(companyID: Int) -> Bool { state.businessListingsLive.contains { $0.companyID == companyID } }
+    func isListedInMarketplace(companyID: Int) -> Bool { state.businessListingsLive.contains { $0.companyID == companyID } || state.liveShareListing(companyID: companyID) != nil }
     @discardableResult
     mutating func goPublic(companyID: Int, percent: Int) -> CompanySale.StartResult {
         var r = CompanySale.StartResult.refused("Not possible.")

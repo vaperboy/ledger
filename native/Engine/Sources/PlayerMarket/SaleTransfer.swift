@@ -16,6 +16,8 @@ enum SaleTransfer {
             return startLease(state: state, listing: listing, tenant: buyer, today: today)
         case .wholeBusiness:
             return business(state: state, listing: listing, buyer: buyer)
+        case .businessShare:
+            return (state, [])
         }
     }
 

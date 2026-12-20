@@ -20,6 +20,9 @@ enum ListingValidation {
         case .wholeBusiness:
             guard let bundle = request.bundle else { return .missingBundle }
             if bundle.movingAssets.isEmpty || request.quantity != 1 { return .wrongAssets }
+        case .businessShare:
+            guard let share = request.bundle?.share, request.bundle?.movingAssets.isEmpty == true, request.assets.isEmpty, request.quantity == 1 else { return .wrongAssets }
+            if !(1...99).contains(share.percent) { return .wrongAssets }
         }
         return nil
     }

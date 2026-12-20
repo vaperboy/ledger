@@ -22,7 +22,7 @@ enum BusinessBids {
     }
 
     static func weekly(_ s: inout GameState, data: GameData) {
-        guard !SaleListings.requested(s).isEmpty || s.marketWorld.market.listings.contains(where: { $0.kind == .wholeBusiness && $0.seller == s.playerOwner }) else { return }
+        guard !SaleListings.requested(s).isEmpty || s.marketWorld.market.listings.contains(where: { ($0.kind == .wholeBusiness || $0.kind == .businessShare) && $0.seller == s.playerOwner }) else { return }
         let catalog = MarketCatalog(state: s, data: data)
         var world = s.marketWorld
         listRequested(&s, world: &world, catalog: catalog)
@@ -37,6 +37,21 @@ enum BusinessBids {
             guard let companyID = world.businessListings[listing.id], s.company(companyID)?.status.isLive == true else { continue }
             guard roll(listingID: listing.id, week: s.week) < weeklyChance else { continue }
             let worth = CompanySale.estimatedValue(s, companyID: companyID, data: catalog.data)
+            guard takes(price: listing.unitPrice, worth: worth, draw: roll(listingID: listing.id &+ 7, week: s.week)) else { continue }
+            world.computerCash[buyerID, default: 0] = listing.totalPrice
+            _ = s.marketBuy(listingID: listing.id, buyer: buyer, quantity: nil, buyerCountryCode: listing.countryCode, world: &world, catalog: catalog)
+            world.computerCash[buyerID] = nil
+        }
+        runShares(&s, world: &world, catalog: catalog)
+    }
+
+    static func runShares(_ s: inout GameState, world: inout MarketWorld, catalog: MarketCatalog) {
+        let today = s.marketToday
+        let open = world.market.listings.filter { $0.kind == .businessShare && $0.seller == s.playerOwner && $0.isLive(on: today) && today - $0.listedOnDay >= quietDays }
+        for listing in open.sorted(by: { $0.id < $1.id }) {
+            guard let share = listing.bundle?.share, s.company(share.companyID)?.status.isLive == true else { continue }
+            guard roll(listingID: listing.id, week: s.week) < weeklyChance else { continue }
+            let worth = s.businessShareWorth(companyID: share.companyID, percent: share.percent, data: catalog.data)
             guard takes(price: listing.unitPrice, worth: worth, draw: roll(listingID: listing.id &+ 7, week: s.week)) else { continue }
             world.computerCash[buyerID, default: 0] = listing.totalPrice
             _ = s.marketBuy(listingID: listing.id, buyer: buyer, quantity: nil, buyerCountryCode: listing.countryCode, world: &world, catalog: catalog)

@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import PlayerMarket
@@ -76,6 +77,8 @@ enum TradeWords {
         }
     }
 
+    static func share(_ percent: Int) -> String { Figures.percentPoints(Double(percent), decimals: 0) }
+
     static func months(_ n: Int) -> String { n == 1 ? "1 month" : "\(n) months" }
 
     static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.formatted() : "\(n.formatted()) \(unit)" }
@@ -88,6 +91,7 @@ enum TradeWords {
         case .buildingForRent: return "Building for rent"
         case .plot: return "Plot"
         case .wholeBusiness: return "Business"
+        case .businessShare: return "Share of a business"
         }
     }
 }
@@ -102,7 +106,7 @@ enum TradePicture {
         case .buildingForSale, .buildingForRent, .plot:
             let variant: Int = 1 + Int(ArtLibrary.stableHash(String(row.id)) % 12)
             return ArtLibrary.premisesSource(ArtLibrary.premisesKey(kind: premisesKind(row), squareMetres: nil, variant: variant))
-        case .goods, .wholeBusiness:
+        case .goods, .wholeBusiness, .businessShare:
             return nil
         }
     }
@@ -110,7 +114,7 @@ enum TradePicture {
     static func icon(_ kind: ListingKind) -> MBIcon {
         switch kind {
         case .equipmentOrVehicle, .goods: return .cart
-        case .wholeBusiness: return .storefront
+        case .wholeBusiness, .businessShare: return .storefront
         default: return .building
         }
     }

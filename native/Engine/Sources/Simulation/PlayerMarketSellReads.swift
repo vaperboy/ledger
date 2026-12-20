@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Businesses
+import Events
 import PlayerMarket
 
 public enum MarketMachineState: Equatable, Sendable {
@@ -71,8 +72,12 @@ public struct MarketSellableBusiness: Equatable, Sendable, Identifiable {
     public var loanBalance: Double
     public var band: MarketReferenceBand
     public var block: String?
+    public var largestShare: Int
+    public var shareBlock: String?
 
     public var id: Int { companyID }
+    public var canSellWhole: Bool { block == nil }
+    public var percentCeiling: Int { canSellWhole ? 100 : max(1, largestShare) }
 }
 
 public extension GameEngine {
@@ -164,7 +169,9 @@ public extension GameEngine {
             if case .refused(let text) = trial.listBusinessForSale(companyID: company.id, price: band.referencePrice) { block = text }
             return MarketSellableBusiness(companyID: company.id, name: company.name, countryCode: company.countryCode, buildingCount: bundle.buildings.count + bundle.leaseIDs.count,
                                           machineCount: bundle.equipment.count, staffCount: bundle.staffContracts.count, loanCount: loans.count,
-                                          loanBalance: loans.reduce(0) { $0 + $1.balance }, band: band, block: block)
+                                          loanBalance: loans.reduce(0) { $0 + $1.balance }, band: band, block: block,
+                                          largestShare: CompanySale.largestShareSold(state, companyID: company.id),
+                                          shareBlock: state.businessShareProblem(companyID: company.id, percent: CompanySale.smallestShareSold))
         }
     }
 

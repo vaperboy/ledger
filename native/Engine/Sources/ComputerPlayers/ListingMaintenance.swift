@@ -61,7 +61,7 @@ enum ListingMaintenance {
             guard let asset = listing.assets.first,
                   let building = context.holdings.buildings.first(where: { $0.asset == asset }) else { return nil }
             return PriceSetting.nudged(value: building.estimatedMonthlyRent, reference: reference, temperament: temperament)
-        case .buildingForSale, .plot, .wholeBusiness:
+        case .buildingForSale, .plot, .wholeBusiness, .businessShare:
             return nil
         }
     }

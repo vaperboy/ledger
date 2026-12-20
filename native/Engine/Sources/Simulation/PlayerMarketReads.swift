@@ -31,6 +31,7 @@ public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var deliveryDays: Int
     public var shippingPerUnit: Double
     public var businessCompanyID: Int?
+    public var sharePercent: Int?
 
     public var band: MarketReferenceBand { MarketReferenceBand(referencePrice: referencePrice, lowestPrice: lowestPrice, highestPrice: highestPrice, fromTrades: true) }
 }
@@ -135,7 +136,7 @@ extension GameState {
                                 referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: max(0, listing.expiresOnDay - marketToday),
                                 leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears,
                                 good: listing.good, unitName: listing.kind == .goods ? listing.good.flatMap { catalog.production.good($0) }.map { $0.unit.marketName } ?? "" : "",
-                                assets: listing.assets, deliveryDays: quote?.days ?? 0, shippingPerUnit: quote?.shippingCost ?? 0, businessCompanyID: world.businessListings[listing.id])
+                                assets: listing.assets, deliveryDays: quote?.days ?? 0, shippingPerUnit: quote?.shippingCost ?? 0, businessCompanyID: world.businessListings[listing.id] ?? listing.bundle?.share?.companyID, sharePercent: listing.bundle?.share?.percent)
     }
 
     func marketTitle(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> String {
@@ -146,6 +147,9 @@ extension GameState {
             return listing.assets.first.flatMap { holdings.record($0) }.map(marketPropertyTitle) ?? "Property"
         case .wholeBusiness:
             return world.businessListings[listing.id].flatMap { company($0)?.name } ?? "A business"
+        case .businessShare:
+            guard let share = listing.bundle?.share else { return "A share of a business" }
+            return "\(share.percent)% of \(company(share.companyID)?.name ?? "a business")"
         }
     }
 
@@ -164,7 +168,7 @@ extension ListingKind {
     var governmentRole: ComputerLandlords.GovernmentRole {
         switch self {
         case .goods, .equipmentOrVehicle: return .imports
-        case .buildingForSale, .buildingForRent, .plot, .wholeBusiness: return .land
+        case .buildingForSale, .buildingForRent, .plot, .wholeBusiness, .businessShare: return .land
         }
     }
 }

@@ -7,7 +7,9 @@ struct TradeBrowseSummary: ScreenSummary {
     var countryName = ""
 
     static func make(_ e: GameEngine, kind: ListingKind, countryCode: String) -> TradeBrowseSummary {
-        TradeBrowseSummary(rows: MarketplaceBridge.isListedInMarketplace(kind) ? e.marketListings(kind: kind, countryCode: countryCode).filter { !$0.isMine } : [], countryName: e.marketCountryName(countryCode))
+        let kinds: [ListingKind] = kind == .wholeBusiness ? [.wholeBusiness, .businessShare] : [kind]
+        let rows: [MarketListingRow] = kinds.filter { MarketplaceBridge.isListedInMarketplace($0) }.flatMap { (k: ListingKind) -> [MarketListingRow] in e.marketListings(kind: k, countryCode: countryCode).filter { !$0.isMine } }
+        return TradeBrowseSummary(rows: rows, countryName: e.marketCountryName(countryCode))
     }
 }
 

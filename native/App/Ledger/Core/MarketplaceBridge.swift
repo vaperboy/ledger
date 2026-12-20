@@ -54,7 +54,7 @@ enum MarketplaceBridge {
     static func isListedInMarketplace(_ kind: ListingKind) -> Bool {
         switch kind {
         case .goods: return false
-        case .equipmentOrVehicle, .buildingForSale, .buildingForRent, .plot, .wholeBusiness: return true
+        case .equipmentOrVehicle, .buildingForSale, .buildingForRent, .plot, .wholeBusiness, .businessShare: return true
         }
     }
 

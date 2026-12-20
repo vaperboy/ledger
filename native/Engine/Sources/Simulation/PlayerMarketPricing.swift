@@ -32,6 +32,9 @@ extension GameState {
             return value > 0 ? CentRounding.cents(value * MarketCatalog.fairRentShare) : nil
         case .wholeBusiness:
             return bundle.map { marketBusinessValue($0, catalog: catalog, countryCode: countryCode) }
+        case .businessShare:
+            guard let share = bundle?.share else { return nil }
+            return CentRounding.cents(marketBusinessValue(businessBundle(share.companyID), catalog: catalog, countryCode: countryCode) * Double(share.percent) / 100)
         }
     }
 
