@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 20 Dec 2026, owner: real players can list and buy whole businesses and shares from each other in Marketplace (server support, payment and ownership handed over safely; new server change, owner applies).
 - 20 Dec 2026, owner (next work):
   - Merge into one: money figures (weekly cost of a business, net worth, business money stores, leases); rewards (one XP and gold grant, ladder checked once a week); events and decisions (one decision system, with the pop-up stage); report sentences (one source, with the daily report stage).
   - One balance pass after overpricing: fix the game rules until every parked balance test passes, with before and after numbers.
