@@ -107,8 +107,10 @@ final class ProjectTradeTests: XCTestCase {
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
         }
         var sent = 0, results = 0
+        var announced = false
         for _ in 0..<(3 * 52 * 7) {
             e.nextDay()
+            if !announced { announced = e.state.messages.contains { $0.title.hasPrefix("Award:") || $0.title.hasPrefix("Not awarded:") } }
             for m in e.openDecisions { e.answer(messageID: m.id, option: 0) }
             if e.state.day == 0, let board = e.projectBoard(companyID: id) {
                 for t in board.tenders where t.qualifies && t.myBid == nil {
@@ -118,8 +120,7 @@ final class ProjectTradeTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(sent, 0, "no tender could be bid for in three years")
-        let titles = e.state.messages.map { $0.title }
-        XCTAssertTrue(titles.contains { $0.hasPrefix("Award:") || $0.hasPrefix("Not awarded:") }, "no award was announced")
+        XCTAssertTrue(announced, "no award was announced")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
