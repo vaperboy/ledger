@@ -22,15 +22,15 @@ final class DeskNoticesTests: XCTestCase {
 
     func testSeverityIsStoredOrDerived() throws {
         var s = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7).state
-        let id = s.addMessage(from: "X", title: "t", body: "b", tone: "bad", sev: 3, aud: "finance")
+        let id = s.addMessage(from: "X", title: "t1", body: "b", tone: "bad", sev: 3, aud: "finance")
         XCTAssertEqual(s.messages.first { $0.id == id }?.severity, 3)
         XCTAssertFalse(s.messages[0].isOwnerAddressed)
-        s.addMessage(from: "X", title: "t", body: "b", tone: "bad")
+        s.addMessage(from: "X", title: "t2", body: "b", tone: "bad")
         XCTAssertEqual(s.messages[0].severity, 2)
         XCTAssertTrue(s.messages[0].isOwnerAddressed)
-        s.addMessage(kind: "ask", from: "X", title: "t", body: "b", status: "open", options: [JSONValue.option("Ok")])
+        s.addMessage(kind: "ask", from: "X", title: "t3", body: "b", status: "open", options: [JSONValue.option("Ok")])
         XCTAssertEqual(s.messages[0].severity, 3)
-        s.addMessage(from: "X", title: "t", body: "b")
+        s.addMessage(from: "X", title: "t4", body: "b")
         XCTAssertEqual(s.messages[0].severity, 1)
     }
 

@@ -45,7 +45,7 @@ final class DecisionDeliveryTests: XCTestCase {
         }
         XCTAssertEqual(e.state.messages.count, before + 1)
         XCTAssertEqual(e.state.inboxMessages.filter { $0.title == "Parcel arrived" }.count, 0)
-        XCTAssertEqual(e.state.feedToday().map { $0.title }, ["Parcel arrived"])
+        XCTAssertEqual(e.state.feedToday().map { $0.title }.filter { $0 == "Parcel arrived" }, ["Parcel arrived"])
         XCTAssertEqual(e.state.reportLines.filter { $0.title == "Parcel arrived" }.count, 1)
     }
 

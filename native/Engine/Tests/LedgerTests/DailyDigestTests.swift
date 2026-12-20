@@ -11,6 +11,7 @@ final class DailyDigestTests: XCTestCase {
     func testTheDayCarriesReportLinesNotTheTextOfMessagesOrDecisions() throws {
         var e = try newEngine()
         e.update { s, _, _ in
+            s.messages = []
             s.note("A big order", tone: "good")
             s.note("A fine arrived", tone: "bad")
             s.note("Just so you know")
@@ -26,16 +27,18 @@ final class DailyDigestTests: XCTestCase {
     func testNewMessagesAreCountedNotRepeated() throws {
         let e = try newEngine()
         let ask = Message(raw: ["title": .string("Approve the budget"), "tone": .string("n"), "status": .string("open"), "opts": .array([.option("Ok")])])
-        let one = Message(raw: ["title": .string("A rival opened"), "tone": .string("bad"), "status": .string("done")])
-        let two = Message(raw: ["title": .string("A letter"), "tone": .string("n"), "status": .string("done")])
+        let one = Message(raw: ["kind": .string("doc"), "title": .string("A survey"), "tone": .string("n"), "status": .string("done")])
+        let two = Message(raw: ["kind": .string("doc"), "title": .string("A letter"), "tone": .string("n"), "status": .string("done")])
+        let plain = Message(raw: ["title": .string("A rival opened"), "tone": .string("bad"), "status": .string("done")])
         XCTAssertNil(e.dailyDigest(fresh: [ask]).newInboxTitle)
         XCTAssertEqual(e.dailyDigest(fresh: [one]).newInboxTitle, "1 message")
-        XCTAssertEqual(e.dailyDigest(fresh: [one, two, ask]).newInboxTitle, "2 messages")
+        XCTAssertEqual(e.dailyDigest(fresh: [one, two, ask, plain]).newInboxTitle, "2 messages", "plain information is News, not a message")
         XCTAssertFalse(e.dailyDigest(fresh: []).bestDayOfWeek)
     }
 
     func testNoCompaniesAndNoMessagesIsAnEmptyDay() throws {
-        let e = try newEngine()
+        var e = try newEngine()
+        e.update { s, _, _ in s.messages = [] }
         let d = e.dailyDigest(fresh: [])
         XCTAssertEqual(d.sales, 0)
         XCTAssertEqual(d.revenue, 0)

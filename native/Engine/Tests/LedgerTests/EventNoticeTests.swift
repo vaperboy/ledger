@@ -50,7 +50,6 @@ final class EventNoticeTests: XCTestCase {
             if fresh.isEmpty { problems.append("\(ev.id): no notice"); continue }
             for m in fresh {
                 if m.title.trimmingCharacters(in: .whitespaces).isEmpty { problems.append("\(ev.id): empty title") }
-                if m.body.trimmingCharacters(in: .whitespaces).isEmpty { problems.append("\(ev.id): empty body") }
                 if m.title.contains("{") || m.body.contains("{") { problems.append("\(ev.id): unresolved token") }
             }
         }

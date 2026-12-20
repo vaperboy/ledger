@@ -96,7 +96,7 @@ public extension GameEngine {
         var digest = DailyDigest(dateLabel: GameCalendar.dateString(week: state.week, dayOffset: state.day), sales: sales, revenue: revenue,
                                  bestCompany: live.count > 1 ? best?.name : nil, bestSales: best?.units ?? 0,
                                  wentWell: Array(good.prefix(2)), staffMessages: Array(bad.prefix(3)), decisionsOpen: openDecisions.count)
-        let newMessages: Int = fresh.filter { $0.list == .inbox && $0.isOwnerAddressed }.count
+        let newMessages: Int = fresh.filter { $0.list == .inbox && $0.route != .decision && $0.isOwnerAddressed }.count
         digest.newInboxTitle = newMessages == 0 ? nil : newMessages == 1 ? "1 message" : "\(newMessages) messages"
         digest.bestDayOfWeek = state.day > 1 && revenue > 0 && revenue > earlierBest
         digest.handled = fresh.filter { !$0.handledBy.isEmpty }.map { "\($0.handledBy): \($0.title)" }

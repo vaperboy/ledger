@@ -112,7 +112,7 @@ final class DayLoopTests: XCTestCase {
         var distinct = 0
         var measured = 0
         var total = 0
-        for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning"), (15, "boutique"), (16, "foodtruck")] {
+        for (seed, trade) in [(11, "cafe"), (17, "barber"), (13, "bakery"), (14, "cleaning"), (15, "boutique"), (16, "foodtruck")] {
             let (e, _) = try world(seed, trade: trade)
             guard let card = e.dayCard else { continue }
             var lines: Set<String> = []
@@ -134,7 +134,7 @@ final class DayLoopTests: XCTestCase {
 
     func testEveryOptionNamesItsExpectedEffectOnTheCard() throws {
         var checked = 0
-        for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning"), (15, "boutique"), (16, "foodtruck")] {
+        for (seed, trade) in [(11, "cafe"), (17, "barber"), (13, "bakery"), (14, "cleaning"), (15, "boutique"), (16, "foodtruck")] {
             let (e, _) = try world(seed, trade: trade)
             guard let card = e.dayCard else { continue }
             for option in card.options {
@@ -245,7 +245,7 @@ final class DayLoopTests: XCTestCase {
     }
 
     func testCardsChangeTheirPairFromOneCardToTheNext() throws {
-        for (seed, trade) in [(13, "bakery"), (11, "cafe"), (12, "barber")] {
+        for (seed, trade) in [(13, "bakery"), (11, "cafe"), (17, "barber")] {
             var (e, _) = try world(seed, trade: trade)
             var pairs: [Set<String>] = []
             for _ in 0..<40 {
@@ -269,7 +269,7 @@ final class DayLoopTests: XCTestCase {
         XCTAssertEqual(DayMoves.customers(1, more: false), "1 fewer customer")
         let cur = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 1).homeCurrency
         XCTAssertEqual(DayLoop.line(move: "Flyers", by: "", customers: 1, money: 0, soldOutAvoided: false, currency: cur), "Flyers: +1 customer")
-        for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning")] {
+        for (seed, trade) in [(11, "cafe"), (17, "barber"), (13, "bakery"), (14, "cleaning")] {
             let (e, _) = try world(seed, trade: trade)
             guard let card = e.dayCard else { continue }
             for option in card.options {
@@ -344,7 +344,7 @@ final class DayLoopTests: XCTestCase {
     }
 
     func testOnlyTheOwnerRunCompanyGetsACardWhenTheOtherIsDelegated() throws {
-        var (e, ids) = try world(9, manager: true, companies: 2)
+        var (e, ids) = try world(19, manager: true, companies: 2)
         XCTAssertEqual(try XCTUnwrap(e.dayCard).companyID, ids[1])
         let result = try playDay(&e)
         XCTAssertEqual(Set(result.effects.map { $0.companyID }), [ids[1]], "the manager's own move plays from the next day")

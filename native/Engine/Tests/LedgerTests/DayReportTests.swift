@@ -65,7 +65,7 @@ final class DayReportTests: XCTestCase {
             s.note("Just so you know")
         }
         let ask = Message(raw: ["title": .string("Approve the budget"), "tone": .string("n"), "status": .string("open"), "opts": .array([.option("Ok")])])
-        let letter = Message(raw: ["title": .string("A letter"), "tone": .string("n"), "status": .string("done")])
+        let letter = Message(raw: ["title": .string("A letter"), "tone": .string("n"), "kind": .string("doc"), "status": .string("done")])
         let r = e.dayReport(from: before, fresh: out.newMessages + [ask, letter])
         XCTAssertTrue(r.good.contains("A big order"))
         XCTAssertTrue(r.bad.contains("A fine arrived"))
