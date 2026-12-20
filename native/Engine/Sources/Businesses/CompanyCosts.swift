@@ -73,12 +73,12 @@ public enum CompanyCosts {
     static func leaseInstalments(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         let id = s.companies[i].id
         for (_, monthly) in s.equipmentLeaseMonthly(of: s.companies[i].id).object.sorted(by: { $0.key < $1.key }) where monthly.double > 0 {
-            let amount = monthly.double / 4.33
+            let amount = LeaseTerms.weekly(monthly: monthly.double)
             Payments.companyPays(&s, companyID: id, amount: amount, category: "oth")
             Vat.input(&s, companyIndex: i, net: amount, data: data)
         }
         for v in s.vehicles(of: s.companies[i].id) where v["mode"].string == "lease" {
-            let amount = v["lease"].double * 12 / 52
+            let amount = LeaseTerms.weekly(monthly: v["lease"].double)
             Payments.companyPays(&s, companyID: id, amount: amount, category: "oth")
             Vat.input(&s, companyIndex: i, net: amount, data: data)
         }

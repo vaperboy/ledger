@@ -31,7 +31,7 @@ public enum PremisesLease {
                 lease.startDay = lease.termEndDay
                 s.replaceLease(lease)
             }
-            total += lease.monthlyRent * 12 / 52
+            total += LeaseTerms.weekly(monthly: lease.monthlyRent)
         }
         guard total > 0 else { return }
         var co = s.companies[i]

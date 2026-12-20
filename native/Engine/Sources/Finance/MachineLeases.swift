@@ -7,7 +7,6 @@ public enum MachineLeases {
     public static let vehicleMonthlyShare = 0.0215
     public static let buyoutShare = 0.25
     public static let earlyReturnMonths = 3
-    public static let monthsPerWeek = 4.33
 
     public static func monthly(price: Double, isVehicle: Bool) -> Double {
         jsRound(price * (isVehicle ? vehicleMonthlyShare : equipmentMonthlyShare))

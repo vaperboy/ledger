@@ -80,7 +80,7 @@ public enum PremisesProposals {
             guard gain > 0 else { continue }
             let moving = cur.scaledPrice(1500) + cur.scaledPrice(12) * fromM2
             let oneOff = t.deposit - refund + t.fitOut + moving
-            let weekly = gain * margin - (t.monthlyRent - rentBefore) * 12 / 52
+            let weekly = gain * margin - LeaseTerms.weekly(monthly: t.monthlyRent - rentBefore)
             guard weekly > 0 else { continue }
             let plan = Plan(companyID: companyID, listingIndex: l.index, placeName: l.name, landlord: l.landlord, fromSquareMetres: fromM2, toSquareMetres: l.squareMetres,
                             fromPlaces: info.capacity, toPlaces: toPlaces, unmetUnitsPerWeek: unmet, extraUnitsPerWeek: gain, extraCapacityPercent: cap > 0 ? gain / cap * 100 : 0,

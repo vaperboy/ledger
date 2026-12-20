@@ -24,7 +24,7 @@ public struct BusinessPremises: Equatable, Sendable {
 
     public var hasPlace: Bool { squareMetres > 0 }
     public var rentPerM2Year: Double { squareMetres > 0 ? monthlyRent * 12 / squareMetres : 0 }
-    public var weeklyRent: Double { owned ? 0 : monthlyRent * 12 / 52 }
+    public var weeklyRent: Double { owned ? 0 : LeaseTerms.weekly(monthly: monthlyRent) }
     public var isRented: Bool { hasPlace && !owned }
 }
 

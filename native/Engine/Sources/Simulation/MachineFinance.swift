@@ -109,7 +109,7 @@ extension GameState {
 
     private mutating func markLeased(_ ref: AssetRef, quote: MachineQuote, name: String) {
         setBuildingDetail(ref, MachineLeaseDetail.monthly, .number(quote.leaseMonthly))
-        setBuildingDetail(ref, MachineLeaseDetail.endWeek, .number(Double(week) + Double(quote.termMonths) * MachineLeases.monthsPerWeek))
+        setBuildingDetail(ref, MachineLeaseDetail.endWeek, .number(Double(week + LeaseTerms.weeks(months: quote.termMonths))))
         setBuildingDetail(ref, MachineLeaseDetail.price, .number(quote.price))
         setBuildingDetail(ref, MachineLeaseDetail.name, .string(name))
     }
