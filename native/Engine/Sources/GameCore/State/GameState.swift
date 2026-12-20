@@ -36,6 +36,7 @@ public struct GameState: Codable, Equatable, Sendable {
 
     public struct Transient: Equatable, Sendable {
         public var simulatingWeek = false
+        public var dayNetWorth: DayNetWorth?
         public var worlds = StoredWorldCache()
         public init() {}
         public static func == (lhs: Transient, rhs: Transient) -> Bool { lhs.simulatingWeek == rhs.simulatingWeek }

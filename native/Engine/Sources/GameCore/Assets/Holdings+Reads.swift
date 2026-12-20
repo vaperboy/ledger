@@ -26,8 +26,4 @@ extension Holdings {
     public func assetValue(of owner: OwnerRef, valuation: (HoldingRecord) -> Double) -> Double {
         held(by: owner).reduce(0) { $0 + valuation($1) }
     }
-
-    public func netWorth(of owner: OwnerRef, cash: Double, debts: Double, valuation: (HoldingRecord) -> Double) -> Double {
-        assetValue(of: owner, valuation: valuation) + cash - debts
-    }
 }

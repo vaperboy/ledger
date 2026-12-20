@@ -85,15 +85,10 @@ final class HoldingsTests: XCTestCase {
         XCTAssertTrue(h.held(by: .venture(4)).isEmpty)
     }
 
-    func testNetWorthIsAssetsPlusCashMinusDebts() throws {
+    func testAssetValueSumsWhatTheOwnerHolds() throws {
         let h = try sample()
         let values: [AssetRef: Double] = [building: 500, truck: 40, oven: 25]
-        let worth = h.netWorth(of: me, cash: 100, debts: 60) { values[$0.ref] ?? 0 }
-        XCTAssertEqual(worth, 580, accuracy: 0.001)
+        XCTAssertEqual(h.assetValue(of: me) { values[$0.ref] ?? 0 }, 540, accuracy: 0.001)
         XCTAssertEqual(h.assetValue(of: rival) { values[$0.ref] ?? 0 }, 25, accuracy: 0.001)
-    }
-
-    func testNetWorthCanBeNegative() {
-        XCTAssertEqual(Holdings().netWorth(of: me, cash: 10, debts: 50) { _ in 1 }, -40, accuracy: 0.001)
     }
 }

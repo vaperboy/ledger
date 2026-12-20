@@ -131,7 +131,7 @@ public struct GameEngine: Sendable {
     public var date: String { GameCalendar.dateString(week: state.week, dayOffset: state.day) }
 
     mutating func snapshot() {
-        let nw = netWorth.total
+        let nw = Valuation.measureNetWorth(state, trades: data.catalog, forGoals: false).total
         state.netWorthHistory.append(jsRound(nw))
         if state.netWorthHistory.count > 520 { state.netWorthHistory.remove(at: 1) }
         state.stats.peakNetWorth = max(state.stats.peakNetWorth, nw)
@@ -261,6 +261,7 @@ public struct GameEngine: Sendable {
         if let from = state.rest[StateKey.weekWorkedOutUntil], !from.isNull, state.week < from.int { return }
         let day = state.day
         state.transient.simulatingWeek = true
+        Valuation.recordDayNetWorth(&state, trades: data.catalog)
         PlayerMarketWeek.arrive(&state)
         runCompanyModels(day: day)
         runWorldProcesses(day: day)

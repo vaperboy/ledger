@@ -4,22 +4,6 @@ import GameCore
 import Finance
 import Ventures
 
-public struct NetWorth: Equatable, Sendable {
-    public var personal: Double
-    public var crypto: Double
-    public var funds: Double
-    public var companies: Double
-    public var luxury: Double
-    public var debt: Double
-    public var pendingTax: Double
-    public var exchange: Double = 0
-    public var heldInBids: Double = 0
-
-    public var totalAssets: Double { personal + heldInBids + crypto + funds + companies + luxury + exchange }
-    public var total: Double { totalAssets - debt - pendingTax }
-    public var investments: Double { crypto + funds + exchange }
-}
-
 public extension GameState {
     var accountBalance: Double { cash }
     var accountHeldInBids: Double { rest["aucHold"]?.double ?? 0 }
@@ -99,6 +83,15 @@ public enum Valuation {
     }
 
     public static func netWorth(_ s: GameState, trades: any TradeCatalogProviding, forGoals: Bool = false) -> NetWorth {
+        if !forGoals, s.transient.simulatingWeek, let day = s.transient.dayNetWorth, day.week == s.week, day.day == s.day { return day.reading }
+        return measureNetWorth(s, trades: trades, forGoals: forGoals)
+    }
+
+    public static func recordDayNetWorth(_ s: inout GameState, trades: any TradeCatalogProviding) {
+        s.transient.dayNetWorth = DayNetWorth(week: s.week, day: s.day, reading: measureNetWorth(s, trades: trades, forGoals: false))
+    }
+
+    public static func measureNetWorth(_ s: GameState, trades: any TradeCatalogProviding, forGoals: Bool) -> NetWorth {
         var crypto = 0.0, funds = 0.0
         let cryptoPrices = s.rest[StateKey.crypto]?.object ?? [:]
         let inv = s.rest[StateKey.investments] ?? .null
