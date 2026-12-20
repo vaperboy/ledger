@@ -245,6 +245,12 @@ public enum Competitors {
         return false
     }
 
+    static func appeal(_ member: Member) -> Double {
+        var a = 1 + (1 - member.priceFactor) * 0.6
+        if member.fortune < 0.4 { a *= clamp(0.7 + 0.3 * (member.fortune + 0.6), 0.7, 1) } else if member.fortune > 2 { a *= 1.05 }
+        return a
+    }
+
     public static func price(_ co: Company, _ member: Member, _ w: World) -> Double {
         guard let bd = w.trade(co) else { return 0 }
         return Pricing.ticket(co, bd, w) / max(0.01, Pricing.priceIndex(co, w)) * member.priceFactor

@@ -33,6 +33,30 @@ final class CompetitorsTests: XCTestCase {
         }
     }
 
+    func testNamedCompetitorsPricesMoveTheCityShareAndTheDemandOfAnOverpricedShop() throws {
+        var (e, id, key) = try engine(crowd: 5, pi: 1, strength: 0.5)
+        materialise(&e, id, key)
+        func factor(priceLevel: Double, competitors pf: Double) throws -> (Double, Double) {
+            var s = e.state
+            var m = s.rest[StateKey.cityMarkets]?[key] ?? .null
+            m[Competitors.membersKey] = .array(m[Competitors.membersKey].array.map { var x = $0; x["pf"] = .number(pf); return x })
+            s.rest[StateKey.cityMarkets]?[key] = m
+            let i = try XCTUnwrap(s.companyIndex(id))
+            s.companies[i].priceLevel = priceLevel
+            let w = World(state: s, data: e.data)
+            let co = s.companies[i]
+            let bd = try XCTUnwrap(e.data.catalog[co.type])
+            return (CityShare.factor(co, w), DemandModel.compute(co, bd, w).part("city share") ?? 1)
+        }
+        let fair = try factor(priceLevel: 0, competitors: 1)
+        let overpriced = try factor(priceLevel: 3, competitors: 1)
+        let cheapRivals = try factor(priceLevel: 0, competitors: 0.85)
+        XCTAssertLessThan(overpriced.0, fair.0)
+        XCTAssertLessThan(cheapRivals.0, fair.0)
+        XCTAssertGreaterThanOrEqual(overpriced.0, 1 - e.data.balance.cityMarket.shareCap)
+        XCTAssertEqual(overpriced.1, overpriced.0, accuracy: 1e-12)
+    }
+
     func testAnOldCrowdBecomesNamedComputerPlayersWithTheSamePressure() throws {
         var (e, id, key) = try engine(crowd: 5, pi: 1.02, strength: 0.55)
         materialise(&e, id, key)

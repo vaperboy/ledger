@@ -229,8 +229,11 @@ public enum SalesItems {
     }
 
     public static func shape(_ co: Company, _ bd: Trade, _ w: World) -> DemandShape {
+        let members = Competitors.members(w.state, for: co)
+        let size = members.reduce(0.0) { $0 + max(0.05, $1.size) }
+        let avg = size > 0 ? members.reduce(0.0) { $0 + max(0.05, $1.size) * $1.priceFactor } / size : 1
         let quality = 1 + 0.2 * clamp((co.quality - 50) / 50, -1, 1)
-        return DemandShape(elasticity: max(0.8, bd.elasticity), reference: clamp(quality, 0.8, 1.3))
+        return DemandShape(elasticity: max(0.8, bd.elasticity), reference: clamp(pow(max(0.1, avg), 0.6) * quality, 0.8, 1.3))
     }
 
     public static func position(priceRatio r: Double, shape: DemandShape) -> Double { r / shape.reference - 1 }

@@ -175,6 +175,9 @@ final class MoneyLiteralLintTests: XCTestCase {
         "Artifacts.swift": ["5_000": "gold value of an artifact, not game money", "1_500": "gold value of an artifact, not game money"],
         "PlayerRhythm.swift": ["3600": "seconds in an hour (clock arithmetic, not money)", "86400": "seconds in a day", "2400": "seconds of waking jitter (40 minutes)"],
         "TransportCost.swift": ["8000": "kilometres between unknown countries (distance, not money)", "6371": "earth radius in kilometres", "4500": "kilometres at which a shipment stops going by road", "2500": "fixed fee at the reference price level, multiplied by the price level where used", "1500": "fixed fee at the reference price level, multiplied by the price level where used", "1200": "fixed customs fee at the reference price level, multiplied by the price level in use", "1000": "per 1 000 km (distance unit, not money)"],
+        "Competitors.swift": ["1_000_000_000": "scale of a hashed fraction turned into an id or seed, not money", "1000": "rounding of a factor to three decimals and the rounding step of a displayed price (to the nearest thousand), not an amount"],
+        "BusinessBids.swift": ["2_654_435_761": "hash arithmetic, not money", "40_503": "hash arithmetic, not money", "1000": "resolution of a hashed draw between 0 and 1, not money"],
+        "CompanySaleSettlement.swift": ["10000": "ratio: a share of ownership as a percent with two decimals, not an amount"],
         "PlayerDeals.swift": ["1000": "rounding step of a counter offer in the deal's own currency, not an amount"],
         
         "IllegalRoutes.swift": ["20_000": "cost at the reference level; scaled with scaledPrice where charged", "30_000": "cost at the reference level; scaled with scaledPrice where charged", "60_000": "cost at the reference level; scaled with scaledPrice where charged"],
