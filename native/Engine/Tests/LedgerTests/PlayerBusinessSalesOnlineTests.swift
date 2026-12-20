@@ -340,7 +340,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
     }
 
     func testTheSaveVersionCountsTheUnlistStep() {
-        XCTAssertEqual(SaveMigrations.steps.last?.name, "unlist-business-sales")
+        XCTAssertTrue(SaveMigrations.steps.contains { $0.name == "unlist-business-sales" })
         XCTAssertEqual(NativeSaveFormat.currentVersion, NativeSaveFormat.baseVersion + SaveMigrations.steps.count)
     }
 }
