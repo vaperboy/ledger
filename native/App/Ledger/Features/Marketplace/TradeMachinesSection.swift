@@ -16,7 +16,7 @@ struct TradeMachinesSection: View {
     var body: some View {
         let summary = store.summary("trade.machines") { TradeMachinesSummary.make($0) }
         if let summary, !summary.machines.isEmpty {
-            TradePanel(title: "Spare machines and vehicles") {
+            TradePanel(title: "Machines and vehicles") {
                 ForEach(summary.machines) { (m: MarketOwnedMachine) in
                     machineRow(m)
                     if m.id != summary.machines.last?.id { MBHairline() }
@@ -34,30 +34,26 @@ struct TradeMachinesSection: View {
     }
 
     private func machineRow(_ m: MarketOwnedMachine) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(m.name).mbText(.name)
-                Spacer(minLength: MB.Space.s)
-                Text(TradeWords.age(m.ageYears)).mbText(.caption, color: MB.inkSoft)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Button { sell(m.ref) } label: {
+                MBRow(title: m.name, subtitle: TradeWords.age(m.ageYears) + " \u{00B7} " + stateText(m), chevron: m.band != nil)
             }
-            Text(stateText(m)).mbText(.caption, color: m.state == .idle ? MB.caution : MB.inkSoft)
-            WrapRow(spacing: MB.Space.s) {
-                if m.state == .idle {
+            .buttonStyle(MBRowButtonStyle())
+            .disabled(m.band == nil)
+            .accessibilityIdentifier("trade-machine-sell-\(m.id)")
+            if m.state == .idle && !m.attachTargets.isEmpty {
+                WrapRow(spacing: MB.Space.s) {
                     ForEach(m.attachTargets) { (t: MarketAttachTarget) in
-                        Button("Put it to work in \(t.name)") { attach(m, t.id) }
-                            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        Button("Use in \(t.name)") { attach(m, t.id) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                            .lineLimit(1)
                             .accessibilityIdentifier("trade-machine-attach-\(m.id)-\(t.id)")
                     }
                 }
-                if m.band != nil {
-                    Button("Sell") { sell(m.ref) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("trade-machine-sell-\(m.id)")
-                }
+                .padding(.horizontal, MB.Space.l)
             }
-            if let why = refusals[m.id] { Text(why).mbText(.caption, color: MB.caution) }
+            if let why = refusals[m.id] { Text(why).mbText(.caption, color: MB.caution).padding(.horizontal, MB.Space.l) }
         }
-        .padding(.vertical, MB.Space.xs)
     }
 
     private func attach(_ m: MarketOwnedMachine, _ companyID: Int) {

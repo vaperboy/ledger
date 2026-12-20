@@ -15,6 +15,7 @@ extension FeatureToursTests {
             for control in ["mk-search", "mk-chip-All"] {
                 guard has(control, wait: 2) else { return .fail("no \(control): \(signature().text)") }
             }
+            snap("market-browse")
             return health("marketplace browse")
         }
         step("market: a machine of yours can be listed inside the price band") {

@@ -82,12 +82,14 @@ enum TradePicture {
         case .equipmentOrVehicle:
             let parts: [String] = (row.good?.rawValue ?? "").split(separator: ".", maxSplits: 2).map(String.init)
             let family: String = parts.count == 3 ? parts[2] : (parts.count == 2 ? parts[1] : row.title)
-            return MarketPhoto.source(family: family, art: "", seed: String(row.id))
+            return MarketPhoto.engineEquipment(family: family, isVehicle: row.assets.first?.kind == .vehicle, seed: String(row.id))
         case .buildingForSale, .buildingForRent, .plot:
             let variant: Int = 1 + Int(ArtLibrary.stableHash(String(row.id)) % 12)
             return ArtLibrary.premisesSource(ArtLibrary.premisesKey(kind: premisesKind(row), squareMetres: nil, variant: variant))
-        case .goods, .wholeBusiness, .businessShare:
-            return nil
+        case .goods:
+            return MarketPhoto.source(listing: MarketListing(row))
+        case .wholeBusiness, .businessShare:
+            return MarketPhoto.business(seed: String(row.id))
         }
     }
 

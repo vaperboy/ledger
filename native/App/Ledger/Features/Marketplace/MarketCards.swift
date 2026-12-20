@@ -28,6 +28,40 @@ enum MarketPhoto {
         let key: String = art.isEmpty ? ListingFormat.photoKey(family, seed) : ArtLibrary.vehicleCell(art)
         return ArtLibrary.cellSource(.items, key) ?? ArtAsset.source(ListingFormat.photo(family))
     }
+
+    private static let fallbackCells: [String: [String]] = [
+        "car": ["car_compact", "car_estate", "car_suv", "car_luxury"], "van": ["van_l", "van_box", "truck_s", "truck_h", "pickup"],
+        "plane": ["plane_s"], "boat": ["ship_s", "ship_l", "ferry"],
+        "equipment": ["handyman_tool_kit", "construction", "factory", "kiosk_counter", "restaurant", "hardware"],
+    ]
+
+    private static let luxuryFallback: [String] = ["watches-1", "watches-2", "jewellery-1", "art-1", "yachtjet-1", "homes-2"]
+
+    static func player(kind: String, family: String, ref: String, seed: String) -> ArtSource? {
+        if kind == "luxury" {
+            for id in [ref, family] where !id.isEmpty {
+                if let found = ArtLibrary.luxurySource(itemID: id) { return found }
+            }
+            return ArtLibrary.cellSource(.luxury, luxuryFallback[Int(ArtLibrary.stableHash(seed) % UInt64(luxuryFallback.count))])
+        }
+        for name in [family, ref, family.lowercased()] where !name.isEmpty {
+            if let found = ArtAsset.source(ArtAsset.equipment(name)) { return found }
+            if let key = ArtLibrary.itemKey(group: "", familyKey: name, seed: seed), let found = ArtLibrary.cellSource(.items, key) { return found }
+            if let direct = ArtLibrary.cellSource(.items, name) { return direct }
+        }
+        let pool: [String] = fallbackCells[kind] ?? fallbackCells["equipment"] ?? []
+        guard !pool.isEmpty else { return nil }
+        return ArtLibrary.cellSource(.items, pool[Int(ArtLibrary.stableHash(seed) % UInt64(pool.count))])
+    }
+
+    static func engineEquipment(family: String, isVehicle: Bool, seed: String) -> ArtSource? {
+        source(family: family, art: "", seed: seed) ?? player(kind: isVehicle ? "van" : "equipment", family: "", ref: "", seed: seed)
+    }
+
+    static func business(seed: String) -> ArtSource? {
+        let variant: Int = 1 + Int(ArtLibrary.stableHash(seed) % 12)
+        return ArtLibrary.premisesSource(ArtLibrary.premisesKey(kind: "shop", squareMetres: nil, variant: variant))
+    }
 }
 
 struct MarketCard: View {

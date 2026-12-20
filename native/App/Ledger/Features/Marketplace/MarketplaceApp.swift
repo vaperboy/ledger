@@ -90,7 +90,6 @@ struct MarketplaceApp: View {
     @State private var recentOnly = false
     @State private var onlineOnly = false
     @State private var countryCode: String?
-    @State private var picking = false
     @State private var sorting = false
     @State private var filtering = false
     @State private var sheet: TradeSheet?
@@ -98,7 +97,6 @@ struct MarketplaceApp: View {
     @State private var focus: MarketEquipmentFocus?
     @State private var playerItems: [MarketItem] = []
     @State private var remembered: [String: MarketItem] = [:]
-    private let storeSession = StoreSession.shared
 
     private var mode: MarketMode { selection.marketMode }
 
@@ -118,19 +116,11 @@ struct MarketplaceApp: View {
                     .padding(.bottom, MB.Space.xs)
             }, trailing: { if currentSection == .auctions { AuctionsCashPill() } })
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
-            .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
-                MarketPickItemSheet(model: players, onPick: { (id: String) in
-                    picking = false
-                    open(.inventory(id))
-                })
-                .environment(store)
-            }
             .mbSheet(isPresented: $sorting, title: "Sort", detent: .fit) { sortSheet }
             .mbSheet(isPresented: $filtering, title: "Filter", detent: .fit) { filterSheet }
             .mbSheet(item: $sheet, title: sheetTitle, detent: .full) { (item: TradeSheet) in sheetBody(item).environment(store) }
             .task { await players.watch(online) }
             .task { await keepBusinessesFresh() }
-            .task { if !storeSession.loaded { await storeSession.load() } }
             .task { landOnEquipment() }
             .onAppear { recomputePlayers() }
             .onChange(of: players.listings) { _, _ in recomputePlayers() }
@@ -249,7 +239,7 @@ struct MarketplaceApp: View {
         case .deals:
             MarketDealsView(model: players)
         case .sell:
-            MarketSellView(model: players, gold: storeSession.gold, onChoose: { picking = true }, onSell: { (target: TradeSheet) in sheet = target }, onOpenItem: { (id: String) in open(.inventory(id)) })
+            MarketSellView(model: players, onSell: { (target: TradeSheet) in sheet = target }, onOpenItem: { (id: String) in open(.inventory(id)) })
         case .mine:
             MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { sheet = .picker }, model: players)
         }

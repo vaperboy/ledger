@@ -53,6 +53,10 @@ struct MarketMyListings: View {
         } ?? []
         let items: [MarketItem] = (summary?.items ?? []) + players
         MBScroll {
+            Text(items.isEmpty ? "Your listings" : (items.count == 1 ? "1 listing" : "\(items.count) listings")).mbText(.screenTitle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("mk-my-listings")
             Button("List something for sale") { sellSomething() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("trade-new-listing")
@@ -71,7 +75,6 @@ struct MarketMyListings: View {
             if let deliveries = summary?.deliveries, !deliveries.isEmpty { deliveryPanel(deliveries) }
         }
         .refreshable { await model.refresh(online) }
-        .accessibilityIdentifier("mk-my-listings")
     }
 
     private func deliveryPanel(_ rows: [MarketDeliveryRow]) -> some View {

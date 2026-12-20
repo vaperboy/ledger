@@ -4,16 +4,17 @@ import PlayerMarket
 import Simulation
 
 struct TradeSellPicker: View {
+    var includeMachines = true
     var choose: (TradeSellTarget) -> Void
     @Environment(GameStore.self) private var store
 
     var body: some View {
         let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
         if let summary {
-            let empty: Bool = summary.machines.isEmpty && summary.properties.isEmpty && summary.businesses.isEmpty
+            let empty: Bool = (summary.machines.isEmpty || !includeMachines) && summary.properties.isEmpty && summary.businesses.isEmpty
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                if empty { MBEmptyState.nothingYet(title: "You have nothing to sell yet. Machines, buildings, plots and businesses show up here.") }
-                if !summary.machines.isEmpty {
+                if empty && includeMachines { MBEmptyState.nothingYet(title: "You have nothing to sell yet. Machines, buildings, plots and businesses show up here.") }
+                if includeMachines && !summary.machines.isEmpty {
                     TradePanel(title: "Machines and vehicles") {
                         ForEach(summary.machines) { (m: MarketOwnedMachine) in
                             pickRow(title: m.name, detail: TradeWords.age(m.ageYears), block: m.block ?? (m.band == nil ? "It cannot be priced." : nil), id: "machine-\(m.id)") { choose(.machine(m.ref)) }

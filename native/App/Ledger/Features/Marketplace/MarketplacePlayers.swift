@@ -707,92 +707,83 @@ struct MarketSellView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
-    var gold: Int
-    var onChoose: () -> Void
     var onSell: (TradeSheet) -> Void
     var onOpenItem: (String) -> Void
 
+    @State private var pending: PendingAction? = nil
+
     var body: some View {
         if let e = store.engine {
+            let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
+            let items: [InventoryItem] = e.inventoryItems
+            let pieces: [Luxury.Piece] = Luxury.pieces(e.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && e.luxurySaleProblem(pieceID: p.id) == nil }
+            let nothing: Bool = (summary?.machines.isEmpty ?? true) && (summary?.properties.isEmpty ?? true) && (summary?.businesses.isEmpty ?? true) && items.isEmpty && pieces.isEmpty
             MBScroll {
-                goldCard
+                Text("What you can sell").mbText(.screenTitle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("mk-sell")
+                if nothing {
+                    MBEmptyState(drawing: .emptyMarketplace, title: "Nothing to sell yet. Buy something here, or move a vehicle or machine in from a company.", action: nil)
+                        .frame(maxWidth: .infinity, minHeight: 320)
+                        .accessibilityIdentifier("empty-marketplace")
+                }
                 TradeMachinesSection(sell: { (ref: AssetRef) in onSell(.sell(.machine(ref))) })
-                inventory(e)
+                TradeSellPicker(includeMachines: false, choose: { (t: TradeSellTarget) in onSell(.sell(t)) })
+                if !items.isEmpty || !pieces.isEmpty { ownedPanel(e, items, pieces) }
             }
             .refreshable { await model.refresh(online) }
             .mbLive(topics: [.market], screen: .marketOrExchange) { await model.refresh(online) }
-            .accessibilityIdentifier("mk-sell")
+            .mbConfirm($pending)
         }
     }
 
-    private var goldCard: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("List an item").mbText(.name)
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text("Gold").mbText(.caption)
-                Text(gold.formatted()).mbText(.rowFigure)
+    private func ownedPanel(_ e: GameEngine, _ items: [InventoryItem], _ pieces: [Luxury.Piece]) -> some View {
+        TradePanel(title: "Items you own") {
+            ForEach(items) { (i: InventoryItem) in
+                inventoryRow(e, i)
+                if i.id != items.last?.id || !pieces.isEmpty { MBHairline() }
             }
-            .accessibilityElement(children: .combine)
-            Button("Choose an item") {
-                MBHaptics.play(.tick)
-                onChoose()
-            }
-            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-            .accessibilityIdentifier("mk-new-listing")
-            Button("Sell a machine, building, plot or business") {
-                MBHaptics.play(.tick)
-                onSell(.picker)
-            }
-            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-            .accessibilityIdentifier("mk-sell-other")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
-        .mbCard(lift: .flat)
-    }
-
-    @ViewBuilder private func inventory(_ e: GameEngine) -> some View {
-        let items: [InventoryItem] = e.inventoryItems
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack {
-                Text("Inventory").mbText(.name)
-                Spacer(minLength: MB.Space.s)
-                if !items.isEmpty {
-                    MBMoney(amount: e.inventoryWorth, currency: e.homeCurrency, role: .rowFigure, kind: .amount, countsUp: true)
-                }
-            }
-            Text("Things you own and can sell, repair or keep.").mbText(.caption)
-            if items.isEmpty {
-                MBEmptyState(drawing: .emptyMarketplace, title: "Buy something here, or move a vehicle or machine in from a company.", action: nil)
-                    .frame(maxWidth: .infinity, minHeight: 360)
-                    .padding(.top, MB.Space.xxl)
-                    .accessibilityIdentifier("empty-marketplace")
-            } else {
-                LazyVStack(spacing: MB.Space.xs) {
-                    ForEach(items) { (i: InventoryItem) in inventoryRow(e, i) }
-                }
-                .padding(.vertical, MB.Space.s)
-                .mbCard(lift: .flat)
+            ForEach(pieces) { (p: Luxury.Piece) in
+                vaultRow(e, p)
+                if p.id != pieces.last?.id { MBHairline() }
             }
         }
     }
 
     private func inventoryRow(_ e: GameEngine, _ i: InventoryItem) -> some View {
-        let photo: ArtSource? = MarketPhoto.source(family: i.family, art: "", seed: i.id)
+        let photo: ArtSource? = MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id)
         return Button {
             MBHaptics.play(.tick)
             onOpenItem(i.id)
         } label: {
-            MBRow(title: i.title, subtitle: statusText(i), leading: {
-                ArtImage(source: photo, size: CGSize(width: 36, height: 36), shape: .rounded(8)) {
-                    MBIconView(.cart, size: 16, color: MB.inkFaint)
+            MBRow(title: i.title, subtitle: statusText(i), chevron: true, leading: {
+                ArtImage(source: photo, size: CGSize(width: 44, height: 44), shape: .rounded(10)) {
+                    MBIconView(.cart, size: 18, color: MB.inkFaint)
                 }
             }, trailing: {
                 MBMoney(amount: i.value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
             })
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("mk-inv-\(i.id)")
+    }
+
+    private func vaultRow(_ e: GameEngine, _ p: Luxury.Piece) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            askMove(p)
+        } label: {
+            MBRow(title: p.item.name, subtitle: "In your vault", chevron: true, leading: {
+                ArtImage(source: ArtLibrary.luxurySource(itemID: p.item.id), size: CGSize(width: 44, height: 44), shape: .rounded(10)) {
+                    MBIconView(.diamond, size: 18, color: MB.inkFaint)
+                }
+            }, trailing: {
+                MBMoney(amount: p.value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
+            })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("mk-vault-\(p.id)")
     }
 
     private func statusText(_ i: InventoryItem) -> String {
@@ -800,77 +791,13 @@ struct MarketSellView: View {
         if i.inRepair { return "In repair" }
         return ListingFormat.condition(i.cond)
     }
-}
-
-struct MarketPickItemSheet: View {
-    @Environment(GameStore.self) var store
-    @ObservedObject var model: PlayerMarketModel
-    var onPick: (String) -> Void
-
-    @State private var pending: PendingAction? = nil
-
-    private let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)]
-
-    var body: some View {
-        let e: GameEngine? = store.engine
-        let free: [InventoryItem] = (e?.inventoryItems ?? []).filter { (i: InventoryItem) -> Bool in i.isFree }
-        let pieces: [Luxury.Piece] = e.map { (g: GameEngine) -> [Luxury.Piece] in Luxury.pieces(g.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && g.luxurySaleProblem(pieceID: p.id) == nil } } ?? []
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            if free.isEmpty && pieces.isEmpty {
-                MBEmptyState.nothingYet(title: "Move a vehicle or machine in from a company, or buy something here.", action: nil)
-            } else if let e {
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
-                        ForEach(free) { (i: InventoryItem) in
-                            card(title: i.title, value: i.value, photo: MarketPhoto.source(family: i.family, art: "", seed: i.id), e: e) { onPick(i.id) }
-                        }
-                        ForEach(pieces) { (p: Luxury.Piece) in
-                            card(title: p.item.name, value: p.value, photo: nil, e: e) { askMove(p) }
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
-            }
-        }
-        .padding(MB.Space.page)
-        .mbConfirm($pending)
-    }
-
-    private func card(title: String, value: Double, photo: ArtSource?, e: GameEngine, action: @escaping () -> Void) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Color.clear
-                    .aspectRatio(1, contentMode: .fit)
-                    .overlay {
-                        GeometryReader { geo in
-                            ArtImage(source: photo, size: geo.size, shape: .rounded(0)) {
-                                MBIconView(.cart, size: 24, color: MB.inkFaint).frame(width: geo.size.width, height: geo.size.height)
-                            }
-                        }
-                    }
-                    .clipped()
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
-                    MBMoney(amount: value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
-                }
-                .padding(MB.Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .mbCard(lift: .flat)
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        }
-        .buttonStyle(MBPressStyle())
-    }
 
     private func askMove(_ p: Luxury.Piece) {
         pending = PendingAction(title: "Move \(p.item.name) to your inventory?", message: "It leaves your vault so you can list it.", button: "Move it") {
             let before: Set<String> = Set((store.engine?.inventoryItems ?? []).map { (i: InventoryItem) -> String in i.id })
             let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.moveLuxuryToInventory(pieceID: p.id) }
             if let why = r?.reason { store.show(why, tone: "bad"); return }
-            if let made = store.engine?.inventoryItems.first(where: { (i: InventoryItem) -> Bool in !before.contains(i.id) }) { onPick(made.id) }
+            if let made = store.engine?.inventoryItems.first(where: { (i: InventoryItem) -> Bool in !before.contains(i.id) }) { onOpenItem(made.id) }
         }
     }
 }
@@ -889,7 +816,7 @@ struct InventoryItemPage: View {
     var body: some View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
             MBScroll {
-                BrandHero(source: MarketPhoto.source(family: i.family, art: "", seed: i.id), fallbackIcon: .cart)
+                BrandHero(source: MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id), fallbackIcon: .cart)
                     .overlay(alignment: .bottomTrailing) {
                         if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
                     }
