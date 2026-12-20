@@ -114,8 +114,8 @@ public enum JointVenture {
 
     public static func state(_ co: Company) -> State? {
         let v = co.value("jv")
-        guard !v.isNull, let d = try? JSONEncoder().encode(v) else { return nil }
-        return try? JSONDecoder().decode(State.self, from: d)
+        guard !v.isNull else { return nil }
+        return v.decoded(as: State.self)
     }
     static func save(_ s: inout GameState, _ i: Int, _ st: State) {
         var st = st

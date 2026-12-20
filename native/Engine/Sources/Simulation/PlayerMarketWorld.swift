@@ -30,9 +30,9 @@ struct MarketWorld: Codable, Equatable, Sendable {
 
 extension GameState {
     var marketWorld: MarketWorld {
-        get { rest[StateKey.playerMarket]?.decoded(as: MarketWorld.self) ?? MarketWorld() }
+        get { storedWorld(StateKey.playerMarket, MarketWorld.self) ?? MarketWorld() }
         set {
-            rest[StateKey.playerMarket] = JSONValue(encoding: newValue)
+            storeWorld(StateKey.playerMarket, newValue)
             if let next = newValue.deliveries.map(\.arrivesOnDay).min() {
                 rest[StateKey.playerMarketNextDelivery] = .number(Double(next))
             } else {

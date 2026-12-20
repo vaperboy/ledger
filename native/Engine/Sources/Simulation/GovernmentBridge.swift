@@ -19,8 +19,7 @@ public struct GovernmentWorld: Codable, Equatable, Sendable {
 public extension GameState {
     var governmentWorld: GovernmentWorld? {
         get {
-            guard let v = rest["gov"], let d = try? JSONEncoder().encode(v) else { return nil }
-            return try? JSONDecoder().decode(GovernmentWorld.self, from: d)
+            rest["gov"]?.decoded(as: GovernmentWorld.self)
         }
         set {
             guard let n = newValue, let d = try? JSONEncoder().encode(n), let v = try? JSONDecoder().decode(JSONValue.self, from: d) else { rest["gov"] = nil; return }

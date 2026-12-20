@@ -39,7 +39,7 @@ public struct PitchWorld: Codable, Equatable, Sendable {
 
 public extension GameState {
     var pitchWorld: PitchWorld {
-        get { rest[StateKey.pitchWorld]?.decoded(as: PitchWorld.self) ?? PitchWorld() }
-        set { rest[StateKey.pitchWorld] = JSONValue(encoding: newValue) }
+        get { storedWorld(StateKey.pitchWorld, PitchWorld.self) ?? PitchWorld() }
+        set { storeWorld(StateKey.pitchWorld, newValue) }
     }
 }

@@ -194,8 +194,8 @@ public enum TradeAssociations {
 
     public static func membership(_ s: GameState, companyID: Int) -> AssociationMembership? {
         let v = s.rest["assoc"]?["m"]["\(companyID)"] ?? .null
-        guard !v.isNull, let d = try? JSONEncoder().encode(v) else { return nil }
-        return try? JSONDecoder().decode(AssociationMembership.self, from: d)
+        guard !v.isNull else { return nil }
+        return v.decoded(as: AssociationMembership.self)
     }
 
     static func store(_ s: inout GameState, companyID: Int, _ m: AssociationMembership?) {

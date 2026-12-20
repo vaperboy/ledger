@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
 - Features with no files: 0.
-- Files read: app 663, engine 826, tours 77, migrations 134, server functions 11, SQL tests 63.
-- Shared infrastructure files (design system, core, test kits; not a feature): 275.
+- Files read: app 663, engine 827, tours 77, migrations 134, server functions 11, SQL tests 63.
+- Shared infrastructure files (design system, core, test kits; not a feature): 276.
 - Orphans (match no feature and no shared group): 29.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -554,7 +554,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine:
   - `E:Countries/`: CityMarket, Country, CountryBook, CountryTraits, Currency, Taxes, TextTokens, VehicleRules
   - `E:Countries/Resources/`: city_market.json, countries.json, country_traits.json
-  - `E:GameCore/`: BusinessHealth, BusinessHealthWire, Celebrations, DeterministicRandom, Formula, GameCalendar, HashedRandom, JSMath, JSONRecord, JSONValue+Codable, JSONValue, Notices, Policy, TradeFacts, WorldRules
+  - `E:GameCore/`: BusinessHealth, BusinessHealthWire, Celebrations, DeterministicRandom, Formula, GameCalendar, HashedRandom, JSMath, JSONRecord, JSONValue, JSONValueCoding, Notices, Policy, StoredWorldCache, TradeFacts, WorldRules
   - `E:GameCore/Assets/`: AssetRef, GoodID, HoldingRecord+Lease, HoldingRecord+Security, HoldingRecord, Holdings+Reads, Holdings+Save, Holdings, HoldingsError, Lease+Save, Lease, MarketCalendar
   - `E:GameCore/State/`: ActivityFigures, BusinessPremises, Company, GameState+EquipmentHoldings, GameState+Holdings, GameState+Locations, GameState+MachineRecords, GameState+Premises, GameState+PremisesWrites, GameState+StaffContracts, GameState, LegacyHoldings, PeriodTotals, PlayerBills+Standing, PlayerBills, PlayerBooks, Receivable, Records, SaveKeys, Staff
 

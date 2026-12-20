@@ -58,12 +58,11 @@ public enum Reports {
     }
 
     static func read<T: Decodable>(_ v: JSONValue?, as: T.Type = T.self) -> T? {
-        guard let v, !v.isNull, let d = try? JSONEncoder().encode(v) else { return nil }
-        return try? JSONDecoder().decode(T.self, from: d)
+        guard let v, !v.isNull else { return nil }
+        return v.decoded(as: T.self)
     }
     static func write<T: Encodable>(_ x: T) -> JSONValue {
-        guard let d = try? JSONEncoder().encode(x), let v = try? JSONDecoder().decode(JSONValue.self, from: d) else { return .null }
-        return v
+        JSONValue(encoding: x)
     }
 
     static func stored(_ s: GameState, _ kind: ReportKind) -> [PeriodReport] {

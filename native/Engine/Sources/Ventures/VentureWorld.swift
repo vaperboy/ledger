@@ -32,8 +32,8 @@ public struct VentureWorld: Codable, Equatable, Sendable {
 
 public extension GameState {
     var ventureWorld: VentureWorld {
-        get { rest[StateKey.ventureWorld]?.decoded(as: VentureWorld.self) ?? VentureWorld() }
-        set { rest[StateKey.ventureWorld] = JSONValue(encoding: newValue) }
+        get { storedWorld(StateKey.ventureWorld, VentureWorld.self) ?? VentureWorld() }
+        set { storeWorld(StateKey.ventureWorld, newValue) }
     }
 }
 
