@@ -1,4 +1,3 @@
-import Countries
 import XCTest
 
 extension FeatureToursTests {
@@ -35,7 +34,7 @@ extension FeatureToursTests {
                 let to: XCUICoordinate = o.withOffset(CGVector(dx: w.minX + w.width * 0.95, dy: w.minY + w.height * y))
                 from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0)
                 pause(1)
-                if !has("bank-tab-Loans", wait: 1) || gridUp() { return .fail("a drag from the middle at \(Figures.percent(y, decimals: 0)) closed the screen") }
+                if !has("bank-tab-Loans", wait: 1) || gridUp() { return .fail("a drag from the middle at \(Int((y * 100).rounded())) per cent of the height closed the screen") }
             }
             swipeBackFromEdge()
             return gridUp(4) ? .pass() : .fail("the edge swipe did not close it: " + signature().text)
