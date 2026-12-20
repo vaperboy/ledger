@@ -7,13 +7,11 @@ import SwiftUI
 
     private(set) var moment: FoundingMoment.Summary?
     private(set) var phase: Phase = .idle
-    var engineReady = true
     var targets: [Int: CGRect] = [:]
     private(set) var arriving: Int?
     @ObservationIgnored private var events: MBEventCenter?
 
     var isActive: Bool { moment != nil }
-    var holdsSetup: Bool { moment?.first == true }
 
     func begin(_ m: FoundingMoment.Summary, events: MBEventCenter) {
         moment = m
@@ -22,10 +20,6 @@ import SwiftUI
         targets = [:]
         self.events = events
         events.beginTask("founding")
-    }
-
-    func attach(companyID: Int) {
-        moment?.companyID = companyID
     }
 
     func leave(store: GameStore) {

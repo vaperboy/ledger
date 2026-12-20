@@ -12,6 +12,8 @@ enum FirstRunFlags {
 
 enum CoachStop: Hashable {
     case nextDay, homeCompany, dayResult
+    case startBusiness, tradeList, foundContinue, foundReview, foundPay
+    case supplierList
     case firstItemRow, itemPrice
     case manageEquipment, manageSuppliers, teamHire
     case tabBar, customTab, tabItem(String)
@@ -81,6 +83,30 @@ enum CoachTours {
     static func tutorial(_ step: TutorialStep) -> [CoachMark] {
         let home: CoachStop = .tabItem(AppTab.company.rawValue)
         switch step {
+        case .chooseTrade:
+            return [
+                CoachMark(stop: .foundContinue, text: "Tap Continue to set up this company."),
+                CoachMark(stop: .tradeList, text: "Pick a trade. Payback is how long it takes to earn the start-up cost back."),
+                CoachMark(stop: .startBusiness, text: "Tap Start a business to pick your first trade."),
+                CoachMark(stop: home, text: "Go Home to start your first business."),
+                CoachMark(stop: .back, text: "Go back Home to start your first business."),
+            ]
+        case .setUpCompany:
+            return [
+                CoachMark(stop: .foundReview, text: "Choose a name, how you sell and your place, then tap Review."),
+                CoachMark(stop: .foundContinue, text: "Tap Continue to set up this company."),
+                CoachMark(stop: .tradeList, text: "Pick a trade to set up."),
+                CoachMark(stop: .startBusiness, text: "Tap Start a business to pick your first trade."),
+                CoachMark(stop: home, text: "Go Home to start your first business."),
+            ]
+        case .signCompany:
+            return [
+                CoachMark(stop: .foundPay, text: "Check the total, then tap Found to open your company."),
+                CoachMark(stop: .foundReview, text: "Tap Review to check the total."),
+                CoachMark(stop: .foundContinue, text: "Tap Continue to set up this company."),
+                CoachMark(stop: .startBusiness, text: "Tap Start a business to pick your first trade."),
+                CoachMark(stop: home, text: "Go Home to start your first business."),
+            ]
         case .setPrice:
             return [
                 CoachMark(stop: .itemPrice, text: "Set your price, then save."),
@@ -106,6 +132,15 @@ enum CoachTours {
                 CoachMark(stop: home, text: "Go Home, then open your company."),
                 CoachMark(stop: .back, text: "Go back, then open your company."),
             ]
+        case .suppliers:
+            return [
+                CoachMark(stop: .supplierList, text: "Suppliers sell you stock online. Each need has one supplier on a rolling contract, and buying together earns a group discount. Tap a need to compare suppliers."),
+                CoachMark(stop: .manageSuppliers, text: "Tap Suppliers to see who sells you stock online."),
+                CoachMark(stop: .companyTabs, text: "Tap Manage to find your suppliers."),
+                CoachMark(stop: .homeCompany, text: "Open your company to see its suppliers."),
+                CoachMark(stop: home, text: "Go Home, then open your company."),
+                CoachMark(stop: .back, text: "Go back, then open your company."),
+            ]
         case .nextDay:
             return [
                 CoachMark(stop: .nextDay, text: "Play the day: tap Next day."),
@@ -122,7 +157,6 @@ enum CoachTours {
     }
 
     private static let destinations: [(feature: LevelFeature, trigger: CoachTrigger, stop: CoachStop, fallback: CoachStop?)] = [
-        (.suppliers, .anywhere, .manageSuppliers, nil),
         (.phone, .tab(.phone), .tabItem(AppTab.phone.rawValue), nil),
         (.store, .tab(.custom), .customTab, .tabBar),
         (.newCompany, .tab(.group), .tabItem(AppTab.group.rawValue), nil),

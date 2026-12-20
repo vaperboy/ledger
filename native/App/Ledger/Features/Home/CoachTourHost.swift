@@ -80,6 +80,14 @@ private struct CoachTourLayer: View {
         return list.first
     }
 
+    private func guidePrimary(_ step: TutorialStep?, _ mark: CoachMark) -> MBSpotlightStep? {
+        switch step {
+        case .readResult?: return MBSpotlightStep(title: "Got it", action: { store.tutorialSaw(.result) })
+        case .suppliers? where mark.stop == .supplierList: return MBSpotlightStep(title: "Got it", action: { store.tutorialSaw(.suppliers) })
+        default: return nil
+        }
+    }
+
     private func guideMark(_ step: TutorialStep, _ geo: GeometryProxy) -> (mark: CoachMark, hole: CGRect)? {
         for m in CoachTours.tutorial(step) {
             if let r = onScreen(m, geo) { return (m, r.insetBy(dx: -4, dy: -4)) }
@@ -102,7 +110,7 @@ private struct CoachTourLayer: View {
             ZStack {
                 if drawn, step != nil, let g = guide {
                     MBSpotlight(hole: g.hole, advice: g.mark.text,
-                                primary: step == .readResult ? MBSpotlightStep(title: "Got it", action: { store.tutorialSaw(.result) }) : nil,
+                                primary: guidePrimary(step, g.mark),
                                 skip: MBSpotlightStep(title: "Skip", action: skipTutorial),
                                 idle: idleKey == key)
                         .transition(.opacity)
@@ -122,10 +130,7 @@ private struct CoachTourLayer: View {
                 markIndex = 0
             }
         }
-        .onAppear {
-            let live: Bool = store.engine?.state.companies.contains(where: { (c: Company) -> Bool in c.status.isLive }) ?? false
-            if store.tutorialActive && !live { store.tutorialFinish() }
-        }
+        .onAppear { store.tutorialSettle() }
     }
 
     private func settle(_ key: String) async {

@@ -13,6 +13,12 @@ extension GameStore {
         noteTutorialDone()
     }
 
+    func tutorialSettle() {
+        guard tutorialActive else { return }
+        act { (e: inout GameEngine) in e.settleTutorial() }
+        noteTutorialDone()
+    }
+
     func tutorialFinish(quiet: Bool = false) {
         guard tutorialActive else { return }
         if quiet, let e = engine { UserDefaults.standard.set(true, forKey: GameStore.tutorialDoneKey(e.state)) }

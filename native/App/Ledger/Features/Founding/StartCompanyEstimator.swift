@@ -68,3 +68,9 @@ enum StartText {
         return est.someNeverPayBack && est.paybackLow != nil ? base + ", some runs never" : base
     }
 }
+
+enum FoundingRefresh {
+    static func key(draft: NewCompanyDraft, cash: Double, estimatesDone: Int) -> String {
+        "\(draft.tradeID)|\(draft.cityID)|\(String(describing: draft.pick))|\(draft.choices)|\(Int(cash))|\(estimatesDone)"
+    }
+}

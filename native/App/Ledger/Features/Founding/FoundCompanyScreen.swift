@@ -26,7 +26,7 @@ struct FoundCompanyScreen: View {
     @State private var showDetails = false
 
     private var key: String {
-        "\(draft.tradeID)|\(draft.cityID)|\(String(describing: draft.pick))|\(draft.choices)|\(Int(summary?.cash ?? 0))|\(estimator.done.count / 4)"
+        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, estimatesDone: estimator.done.count)
     }
 
     var body: some View {
@@ -79,6 +79,8 @@ struct FoundCompanyScreen: View {
     private var currency: Currency? { summary?.currency ?? store.engine?.homeCurrency }
 
     private func go(_ next: Step) {
+        if step == .trade && next == .setup { store.tutorialSaw(.tradeList) }
+        if step == .setup && next == .sign { store.tutorialSaw(.setupForm) }
         MBHaptics.play(.pressMain)
         MBSound.play(.tapMain)
         withAnimation(MBMotion.enter) { step = next }
@@ -207,6 +209,7 @@ struct FoundCompanyScreen: View {
         TradeChoiceCard(choice: t, selected: t.id == draft.tradeID, currency: s.currency) { select(t) }
             .equatable()
             .animation(MBMotion.fade, value: t.payback)
+            .coachAnchor(.tradeList, enabled: t.id == s.trades.first(where: { $0.choosable })?.id)
     }
 
     private func stockTitle(_ s: SetupChoices.Stock) -> String { s == .full ? "Full stock" : s == .half ? "Half" : "None" }
@@ -372,16 +375,19 @@ struct FoundCompanyScreen: View {
             Button(selectedChoice.map { "Continue · \($0.name)" } ?? "Choose a trade") { go(.setup) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(selectedChoice == nil)
+                .coachAnchor(.foundContinue, enabled: selectedChoice != nil)
                 .accessibilityIdentifier("new-company-start")
         case .setup:
             Button("Review") { go(.sign) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(blockedReason != nil)
+                .coachAnchor(.foundReview, enabled: blockedReason == nil)
                 .accessibilityIdentifier("new-company-review")
         case .sign:
             Button("Found") { found() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(blockedReason != nil || founding)
+                .coachAnchor(.foundPay, enabled: blockedReason == nil && !founding)
                 .accessibilityIdentifier("new-company-pay")
         }
     }
@@ -391,6 +397,7 @@ struct FoundCompanyScreen: View {
         founding = true
         refusal = nil
         let cashBefore: Double = s.cash
+        let first: Bool = !e.state.companies.contains { $0.status.isLive }
         let tradeName: String = e.data.catalog[draft.tradeID]?.name ?? ""
         let request = FoundingRequest(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: draft.name.trimmingCharacters(in: .whitespaces), pick: draft.pick, choices: draft.choices)
         switch CompanyFounding.commit(request, store: store) {
@@ -400,8 +407,8 @@ struct FoundCompanyScreen: View {
             FoundingCenter.shared.begin(FoundingMoment.Summary(
                 companyName: name, tradeID: draft.tradeID, tradeName: tradeName, cityName: s.cityName, cost: plan.payToday,
                 cashBefore: cashBefore, cashAfter: state.map { Payments.liquid($0) } ?? cashBefore, loan: 0, currency: s.currency,
-                dateText: GameCalendar.dateString(week: state?.week ?? 0, dayOffset: state?.day ?? 0), first: false, companyID: id,
-                opensLine: "Opens when set-up is done"), events: store.events)
+                dateText: GameCalendar.dateString(week: state?.week ?? 0, dayOffset: state?.day ?? 0), first: first, companyID: id,
+                opensLine: state?.companies.first { $0.id == id }?.status == .open ? "Opens today" : "Opens when set-up is done"), events: store.events)
             if let note { store.tell("", note, tone: "warn") }
             Task {
                 await MBMotion.sleep(0.25)

@@ -318,10 +318,11 @@ struct StartCompanyCard: View {
 
     var body: some View {
         MBEmptyState(drawing: .emptyHome, title: "Pick a trade, see the full start-up cost, then decide.",
-                     actionTitle: "Start a business", action: { store.push(.newCompany) })
+                     actionTitle: "Start a business", action: { store.push(.newCompany) }, actionID: "home-start-business")
             .frame(maxWidth: .infinity)
             .padding(MB.Space.l)
             .mbGlassPanel(radius: MB.Radius.card)
+            .coachAnchor(.startBusiness)
             .accessibilityIdentifier("empty-home")
     }
 }

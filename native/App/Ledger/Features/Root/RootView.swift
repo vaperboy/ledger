@@ -20,7 +20,7 @@ struct RootView: View {
             Group {
                 if TestHooks.shared.urlsAllowed && (TestHooks.shared.firstLaunch || TestHooks.shared.forceTitle) {
                     StartView()
-                } else if let e = store.engine, !store.isLoadingSave, !FoundingCenter.shared.holdsSetup || FoundingCenter.shared.phase == .travelling {
+                } else if let e = store.engine, !store.isLoadingSave {
                     if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
                 } else if !store.isLoadingSave {
                     StartView().onAppear { Perf.launchEnded() }

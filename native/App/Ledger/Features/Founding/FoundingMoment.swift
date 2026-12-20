@@ -241,7 +241,7 @@ struct FoundingMoment: View {
 
     private var continueButton: some View {
         Button {
-            if center.engineReady { center.leave(store: store) }
+            center.leave(store: store)
         } label: {
             HStack(spacing: MB.Space.s) {
                 Text("Continue")
@@ -252,8 +252,6 @@ struct FoundingMoment: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
-        .environment(\.mbButtonLoading, !center.engineReady)
-        .disabled(!center.engineReady)
         .accessibilityIdentifier("founding-continue")
         .opacity(chromeOut ? 0 : 1)
     }

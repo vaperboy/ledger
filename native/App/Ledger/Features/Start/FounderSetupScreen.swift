@@ -6,16 +6,13 @@ import Businesses
 import Simulation
 
 enum FounderStep: Int, CaseIterable {
-    case face, name, country, trade, company, sign
+    case face, name, country
 
     var title: String {
         switch self {
         case .face: return "Your face"
         case .name: return "Your name"
         case .country: return "Where you live"
-        case .trade: return "What you open"
-        case .company: return "Your company"
-        case .sign: return "Sign your card"
         }
     }
 }
@@ -31,12 +28,6 @@ struct FounderDraft: Equatable {
     var look = AvatarLook()
     var username = ""
     var countryCode = ""
-    var tradeID = ""
-    var companyName = ""
-    var channel: SalesChannel = .consumers
-    var termsCash: Double?
-    var termsLoan: Double?
-    var termsCost: Double?
 }
 
 struct FounderSetupScreen: View {
@@ -54,12 +45,6 @@ struct FounderSetupScreen: View {
     @State private var wardrobe: WardrobeSummary?
     @State private var query = ""
     @State private var country: Country?
-    @State private var currency: Currency?
-    @State private var tradesByCountry: [String: [StarterTrade]] = [:]
-    @State private var tradeName = ""
-    @State private var suggestion = ""
-    @State private var termsFailed = false
-    @State private var termsTask: Task<Void, Never>?
     @State private var cardStage: MBFounderCard.Stage
     @State private var leaving = false
     @State private var startFailed = false
@@ -100,16 +85,13 @@ struct FounderSetupScreen: View {
         checker.canUse || (checker.verdict == .unchanged && ProfileRules.problem(with: draft.username) == nil)
     }
 
-    private var trades: [StarterTrade]? { tradesByCountry[draft.countryCode] }
-    private var asksChannel: Bool { SalesChannel.options(tradeID: draft.tradeID).count > 1 }
-
     private var card: MBFounderCard.Summary {
         MBFounderCard.Summary(
             name: step.rawValue >= FounderStep.name.rawValue || startStep != .face ? ProfileRules.clean(draft.username) : "",
             look: cardStage == .blank ? nil : draft.look,
             flag: country?.flag ?? "",
             country: country?.name ?? "",
-            tradeLine: draft.tradeID.isEmpty ? "" : tradeName + " owner",
+            tradeLine: "",
             founderSince: Self.since,
             netWorth: nil, currencyCode: nil, level: nil, trophies: [])
     }
@@ -150,11 +132,10 @@ struct FounderSetupScreen: View {
         .keyboardDismissable(showsDone: false)
         .submitLabel(.done)
         .onSubmit { KeyboardDismiss.hide() }
-        .task(id: draft.countryCode) { await loadTrades(draft.countryCode) }
         .mbSheet(isPresented: $startFailed, title: "Could not start") {
             VStack(spacing: MB.Space.l) {
                 Text("Your career could not be started. Nothing was saved.").mbText(.body, color: MB.inkSoft)
-                Button("Try again") { startFailed = false; sign() }
+                Button("Try again") { startFailed = false; begin() }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
             }
         }
@@ -170,7 +151,7 @@ struct FounderSetupScreen: View {
             MBRoundButton(icon: .back, label: "Back") { back() }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(step.title).mbText(.screenTitle)
-                Text("Step \(step.rawValue + 1) of 6").mbText(.caption, color: MB.inkSoft)
+                Text("Step \(step.rawValue + 1) of \(FounderStep.allCases.count)").mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: 0)
         }
@@ -183,9 +164,6 @@ struct FounderSetupScreen: View {
         case .face: faceStep
         case .name: nameStep
         case .country: countryStep
-        case .trade: tradeStep
-        case .company: companyStep
-        case .sign: signStep
         }
     }
 
@@ -201,25 +179,10 @@ struct FounderSetupScreen: View {
                 .disabled(!nameOK)
                 .accessibilityIdentifier("founder-next-name")
         case .country:
-            Button("Next") { MBHaptics.play(.tick); advance(to: .trade) }
+            Button("Start") { MBHaptics.play(.tick); begin() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .disabled(country == nil)
-                .accessibilityIdentifier("founder-next-country")
-        case .trade:
-            VStack(spacing: MB.Space.s) {
-                if !draft.tradeID.isEmpty { termsSummary }
-                Button("Next") { MBHaptics.play(.tick); advance(to: .company) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .disabled(draft.termsCash == nil)
-                    .accessibilityIdentifier("trade-open")
-            }
-        case .company:
-            Button("Next") { MBHaptics.play(.tick); advance(to: .sign) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("setup-next")
-        case .sign:
-            MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold, identifier: "setup-start") { sign() }.direct()
-                .disabled(signing)
+                .disabled(country == nil || signing)
+                .accessibilityIdentifier("founder-start")
         }
     }
 
@@ -301,150 +264,9 @@ struct FounderSetupScreen: View {
     private func chooseCountry(_ c: Country) {
         MBHaptics.play(.select)
         MBSound.play(.select)
-        if draft.countryCode != c.code {
-            draft.tradeID = ""
-            draft.termsCash = nil
-            draft.termsLoan = nil
-            draft.termsCost = nil
-        }
         draft.countryCode = c.code
         country = c
-        currency = Currency(country: c, rates: ExchangeRates())
         withAnimation(MBMotion.enter) { cardStage = .filling }
-    }
-
-    private func loadTrades(_ code: String) async {
-        guard !code.isEmpty, tradesByCountry[code] == nil else { return }
-        let list: [StarterTrade] = await Task.detached { GameEngine.startableTrades(countryCode: code) }.value
-        tradesByCountry[code] = list
-    }
-
-    private var tradeStep: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            if let list = trades {
-                if list.isEmpty {
-                    MBEmptyState.nothingFound(title: "No trade can open in this country yet.", actionTitle: "Choose another country", action: { go(to: .country) })
-                } else {
-                    LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
-                        ForEach(list) { (t: StarterTrade) in tradeCard(t) }
-                    }
-                    Text("Bigger trades open as you level up.").mbText(.caption, color: MB.inkFaint)
-                }
-            } else {
-                LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
-                    ForEach(0..<6, id: \.self) { _ in MBSkeletonCard(kind: .half) }
-                }
-            }
-        }
-    }
-
-    private func tradeCard(_ t: StarterTrade) -> some View {
-        let on: Bool = draft.tradeID == t.id
-        return Button { chooseTrade(t) } label: {
-            VStack(spacing: MB.Space.xs) {
-                MBCrestWell(art: .file("trade.\(t.id)"), size: .s78, label: t.name)
-                Text(t.name).mbText(.name)
-                Text(t.line).mbText(.caption, color: MB.inkSoft).lineLimit(4).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
-                if let cost = t.startUpCost, let currency {
-                    MBRollingFigure(value: cost, currency: currency, role: .rowFigure, kind: .cost)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 204, alignment: .top)
-            .mbCard()
-            .overlay { if on { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.rim) } }
-        }
-        .buttonStyle(MBPressStyle())
-        .disabled(t.startUpCost == nil)
-        .accessibilityHint(t.startUpCost == nil ? "This trade cannot be priced here." : "")
-        .accessibilityIdentifier("trade-" + t.id)
-    }
-
-    private func chooseTrade(_ t: StarterTrade) {
-        MBHaptics.play(.select)
-        MBSound.play(.select)
-        draft.tradeID = t.id
-        tradeName = t.name
-        loadTerms()
-    }
-
-    private func loadTerms() {
-        let code: String = draft.countryCode
-        let id: String = draft.tradeID
-        draft.termsCash = nil
-        draft.termsLoan = nil
-        draft.termsCost = nil
-        termsFailed = false
-        termsTask?.cancel()
-        termsTask = Task {
-            let found: (terms: (cash: Double, loan: Double, cost: Double)?, name: String) = await Task.detached { () -> (terms: (cash: Double, loan: Double, cost: Double)?, name: String) in
-                (GameEngine.startingTerms(countryCode: code, tradeID: id), GameEngine.suggestedCompanyName(countryCode: code, tradeID: id))
-            }.value
-            guard !Task.isCancelled, id == draft.tradeID else { return }
-            if let terms = found.terms {
-                draft.termsCash = terms.cash
-                draft.termsLoan = terms.loan
-                draft.termsCost = terms.cost
-                if draft.companyName.isEmpty || draft.companyName == suggestion { draft.companyName = found.name }
-                suggestion = found.name
-            } else {
-                termsFailed = true
-            }
-        }
-    }
-
-    private var termsSummary: some View {
-        VStack(spacing: MB.Space.s) {
-            if termsFailed {
-                Text("This trade could not be priced. Try again.").mbText(.caption, color: MB.loss)
-                Button("Try again") { loadTerms() }.buttonStyle(MBSecondaryButtonStyle(size: .small))
-            } else if let cost = draft.termsCost, let cash = draft.termsCash, let currency {
-                MBRow(title: "Start-up cost") { MBRollingFigure(value: cost, currency: currency, role: .rowFigure, kind: .cost) }
-                if let loan = draft.termsLoan, loan > 0 {
-                    MBRow(title: "The bank lends") { MBMoney(amount: loan, currency: currency) }
-                }
-                MBRow(title: "Left in your account") { MBMoney(amount: cash, currency: currency) }
-            } else {
-                MBSkeletonCard(kind: .strip)
-            }
-        }
-        .padding(MB.Space.m)
-        .mbWell()
-        .transition(.mbCard)
-    }
-
-    private var companyStep: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBField(text: $draft.companyName)
-                .textInputAutocapitalization(.words)
-                .accessibilityIdentifier("setup-company-name")
-            Text("Leave it as it is, or type your own.").mbText(.caption, color: MB.inkSoft)
-            if asksChannel { SalesChannelPicker(tradeID: draft.tradeID, channel: $draft.channel) }
-        }
-    }
-
-    private var signStep: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("What happens next").mbText(.cardTitle).padding(.bottom, MB.Space.s)
-                MBRow(title: "Your first company") { Text(finalName).mbText(.body, color: MB.inkSoft) }
-                if let currency {
-                    MBRow(title: "Start-up cost") { MBMoney(amount: draft.termsCost ?? 0, currency: currency) }
-                    if let loan = draft.termsLoan, loan > 0 {
-                        MBRow(title: "The bank lends") { MBMoney(amount: loan, currency: currency) }
-                    }
-                    MBRow(title: "Left in your account") { MBMoney(amount: draft.termsCash ?? 0, currency: currency) }
-                }
-                if asksChannel { MBRow(title: "How you sell") { Text(draft.channel.title).mbText(.body, color: MB.inkSoft) } }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-            Text("You can change your face and name later in Profile.").mbText(.caption, color: MB.inkFaint)
-        }
-    }
-
-    private var finalName: String {
-        let n: String = draft.companyName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return n.isEmpty ? suggestion : n
     }
 
     private func back() {
@@ -459,35 +281,21 @@ struct FounderSetupScreen: View {
         withAnimation(MBMotion.enter) { step = next }
     }
 
-    private func sign() {
+    private func begin() {
         guard !signing else { return }
         signing = true
-        let name: String = finalName
-        let channel: SalesChannel = asksChannel ? draft.channel : (SalesChannel.options(tradeID: draft.tradeID).first ?? .consumers)
         cardStage = .signed
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(750))
             cardStage = .stamped
-            FoundingCenter.shared.engineReady = false
             store.errorText = nil
             try? await Task.sleep(for: .milliseconds(550))
-            if let currency {
-                withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.exit) { leaving = true }
-                FoundingCenter.shared.begin(FoundingMoment.Summary(
-                    companyName: name, tradeID: draft.tradeID, tradeName: tradeName,
-                    cityName: country?.cities.first?.name ?? "your city",
-                    cost: draft.termsCost ?? 0, cashBefore: (draft.termsCash ?? 0) + (draft.termsCost ?? 0), cashAfter: draft.termsCash ?? 0,
-                    loan: draft.termsLoan ?? 0, currency: currency, dateText: Self.since, first: true, companyID: nil, opensLine: "Opens today"),
-                    events: store.events)
-            }
-            let ok: Bool = await store.newGame(name: ProfileLocal.shared.name, countryCode: draft.countryCode, story: .fresh, tradeID: draft.tradeID, companyName: name, channel: channel)
-            FoundingCenter.shared.engineReady = true
+            withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.exit) { leaving = true }
+            let ok: Bool = await store.newGame(name: ProfileLocal.shared.name, countryCode: draft.countryCode, story: .loan)
             if ok {
-                if let id = store.engine?.state.companies.first?.id { FoundingCenter.shared.attach(companyID: id) }
                 ads.resetForNewSave()
             } else {
                 store.errorText = nil
-                if FoundingCenter.shared.isActive { FoundingCenter.shared.landed() }
                 leaving = false
                 cardStage = .filling
                 signing = false

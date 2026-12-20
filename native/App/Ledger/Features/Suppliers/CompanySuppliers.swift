@@ -45,6 +45,7 @@ struct CompanySuppliers: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .coachAnchor(.supplierList, enabled: store.tutorialStep == .suppliers)
     }
 
     @ViewBuilder private func section(_ title: String, _ rows: [SupplierGoodRow], _ cur: Currency) -> some View {
