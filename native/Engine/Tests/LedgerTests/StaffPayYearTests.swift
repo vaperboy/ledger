@@ -76,11 +76,11 @@ final class StaffPayYearTests: XCTestCase {
     }
 
     func testAManagedShopWithBonusPlansPerksAndExpensesForAYear() throws {
-        var othWith = 0.0, othWithout = 0.0
-        defer { XCTAssertGreaterThan(othWith, othWithout, "the training allowance is booked as an expense (over the three seeds: one seed's other costs also move with its random events)") }
+        var othExtra: [Double] = []
+        defer { XCTAssertGreaterThan(othExtra.sorted()[othExtra.count / 2], 0, "the training allowance is booked as an expense (median over the three seeds: one seed's other costs also move with its random events)") }
         for seed in [3, 7, 11] {
             let with = try cafeYear(seed: seed, plans: true), without = try cafeYear(seed: seed, plans: false)
-            othWith += with.oth; othWithout += without.oth
+            othExtra.append(with.oth - without.oth)
             print("YEAR cafe seed \(seed): plans: revenue \(Int(with.rev)) wages \(Int(with.wages)) other \(Int(with.oth)) bonus paid \(with.bonusSeen) | none: revenue \(Int(without.rev)) wages \(Int(without.wages)) other \(Int(without.oth))")
             XCTAssertEqual(with.gaps, 0, "seed \(seed)"); XCTAssertEqual(without.gaps, 0)
             XCTAssertLessThan(with.wages, without.wages * 1.5, "seed \(seed)")

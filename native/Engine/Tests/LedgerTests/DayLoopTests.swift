@@ -207,7 +207,7 @@ final class DayLoopTests: XCTestCase {
         var topTotal = 0.0
         var bottomTotal = 0.0
         var days = 0
-        for seed in 50..<90 {
+        for seed in 50..<250 {
             let (e, ids) = try world(seed)
             guard let card = e.dayCard, let co = e.state.company(ids[0]), let bd = e.data.catalog[co.type],
                   let o = DailyTrade.outlook(e.state, co, bd, data: e.data, fromToday: false) else { continue }

@@ -156,10 +156,10 @@
   }
  },
  "demandLevel": {
-  "boutique": 2.6,
+  "boutique": 3.6,
   "brewery": 2.98,
   "cardealer": 3.1,
-  "carrepair": 2.4,
+  "carrepair": 12.0,
   "factory": 2.3,
   "grocery": 1.9,
   "hardware": 2.05,
@@ -191,7 +191,7 @@
   "handy": 1.3,
   "photo": 1.45,
   "usedcar": 2.4,
-  "gym": 3.0
+  "gym": 7.0
  },
  "priceRetuned": [
   "bakery",
