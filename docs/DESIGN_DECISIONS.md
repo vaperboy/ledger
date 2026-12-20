@@ -6,6 +6,12 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 20 Dec 2026, owner (Marketplace and start-up):
+  - Government sells every machine model in any quantity ("In stock"); the buyer picks how many at the same unit price. Identical machines from players get a quantity picker up to how many were listed.
+  - Your own listings show in Marketplace browse, tagged "Your listing"; tapping opens edit price / withdraw. "My listings" stays.
+  - One Marketplace with one listing card and one buy sheet; mockup first, approved before coding.
+  - De-lag: listings preload in the background at sign-in and are kept between launches, so Marketplace opens instantly and refreshes quietly; buying and listing update the screen at once (money held), the server confirms in the background, and a refusal is undone with a short message.
+  - Only one loading screen at start-up: the main "Loading your game" screen.
 - 20 Dec 2026, owner: real players can list and buy whole businesses and shares from each other in Marketplace (server support, payment and ownership handed over safely; new server change, owner applies).
 - 20 Dec 2026, owner (next work):
   - Merge into one: money figures (weekly cost of a business, net worth, business money stores, leases); rewards (one XP and gold grant, ladder checked once a week); events and decisions (one decision system, with the pop-up stage); report sentences (one source, with the daily report stage).
