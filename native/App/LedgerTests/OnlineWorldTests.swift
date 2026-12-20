@@ -91,7 +91,7 @@ final class OnlineWorldTests: XCTestCase {
         _ = try await s.createProfile(adultConfirmed: true)
         let company = OnlineCompany(id: "own.1", name: "Old Bakery", trade: "Bakery", city: "Leeds", countryCode: "UK", health: .thriving)
         _ = try await s.updateMyProfile(ProfileUpdate(companies: [company], level: 9, badges: ["First Profit", "Ten Hires"], gameWeek: 120))
-        let fresh = OnlineCompany(id: "own.1", name: "New Cafe", trade: "Cafe", city: "Leeds", countryCode: "UK", health: .new)
+        let fresh = OnlineCompany(id: "own.1", name: "New Cafe", trade: "Cafe", city: "Leeds", countryCode: "UK", health: .fresh)
         let p = try await s.updateMyProfile(ProfileUpdate(companies: [fresh], level: 1, badges: ["Debt Free"], gameWeek: 2))
         XCTAssertEqual(p.level, 9)
         XCTAssertEqual(p.gameWeek, 120)
