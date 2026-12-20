@@ -21,7 +21,7 @@ Audit of `main` at 187ecdec (build 68, Suppliers), 19 Dec 2026. Sources: code re
 | Luxury, football club, AirStay | Present; PARKED_FEATURES proposes hiding them |
 | Rivals, computer players, real players | Done 20 Dec: one competitor system (`Businesses/Competitors.swift`); computer players and real players are the only rivals; the feature id stays `rivals` at level 8 and reads "Competing players" |
 | Marketplace | Two buying entries (Buy and Deals for personal items, Trade for the player market) |
-| Founding | Two flows (`FounderSetupScreen`, `FoundCompanyScreen`) |
+| Founding | Done 20 Dec: one flow (`Founding/FoundCompanyScreen`) at first run and from Home; first run only asks face, name and country (`Start/FounderSetupScreen`), then the tutorial guides the full flow |
 | Store, gold, boxes, pass, plans | StoreKit 2 wired to server validation; MISSING.md "mock" note is stale |
 | Friends, groups, chat, auctions, elections | Code present; depend on migrations that are not confirmed live |
 | Sound | 28 cues defined, 0 audio files in the repository: the game is silent |
@@ -102,7 +102,7 @@ Not a duplicate after checking: `PlayerGameOver.check` and `CreditorPressure.wee
 
 ### App
 1. Money shown by six formatters; one copied word for word in `Founding/FoundingMoment` and `Design/Events/MBMoment` (checked). Percent about 12 private versions with different signs, decimals and wording; weeks text three; time-ago three.
-2. Start a company two flows (`Start/FounderSetupScreen`, `Founding/FoundCompanyScreen`) with separate trade pickers and pricing.
+2. Done 20 Dec: start a company has one flow (`Founding/FoundCompanyScreen`); the old first-run trade picker, company and sign steps are deleted; trade cards show a payback figure once its trial run ends (the card list now refreshes after every finished estimate, not every fourth).
 3. Marketplace: one entry, but two buy sheets and two sets of listing cards (`MarketTrade` vs `Marketplace`).
 4. Small: debt notice drawn twice (`HomeDebtCard`, `BankDebtNotice`); `MBTicker` used only by the gallery while the market draws its own; `AppleStartGate` builds its own full-screen notice; feedback form built in two places; project profit computed in two views.
 5. Drawn parts (banners, rows, avatars, pop-ups, talk hosts, cards, statement lines): see the systems plan in IMPROVEMENT_ROADMAP.
