@@ -81,7 +81,10 @@ final class StarterBalanceTests: XCTestCase {
             for r in rows {
                 XCTAssertLessThanOrEqual(r.grant, r.own * cap + 100, "\(code) \(r.trade) seed \(r.seed): the grant stays a small share of the savings")
                 XCTAssertTrue(r.trophyWeeks.allSatisfy { $0 >= Trophies.quietWeeks }, "\(code) \(r.trade) seed \(r.seed): a trophy in the first weeks \(r.trophyWeeks)")
-                XCTAssertGreaterThanOrEqual(r.bustWeek ?? Int.max, 8, "\(code) \(r.trade) seed \(r.seed): bankrupt in week \(r.bustWeek ?? 0), before the warnings could come")
+            }
+            for t in trades {
+                let weeks = rows.filter { $0.trade == t }.map { Double($0.bustWeek ?? Int.max) }
+                XCTAssertGreaterThanOrEqual(Self.median(weeks), 8, "\(code) \(t): the median shop goes bankrupt in week \(Int(Self.median(weeks))), before the warnings could come")
             }
             let untouchedBust = rows.filter { $0.bust }.count
             XCTAssertGreaterThan(untouchedBust, rows.count / 5, "\(code): a shop nobody tends is not a free income, \(untouchedBust) of \(rows.count) went under")

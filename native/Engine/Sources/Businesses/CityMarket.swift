@@ -201,7 +201,7 @@ public enum CityShare {
     }
 
     public static func pool(_ co: Company, _ w: World) -> Pool? {
-        let members = Array(Competitors.members(w.state, for: co).prefix(poolSize))
+        let members = Array(Competitors.members(w.state, for: co).filter { !$0.cheapEntrant }.prefix(poolSize))
         guard !members.isEmpty else { return nil }
         let tables = w.balance.cityMarket
         let outlets: [Company] = w.state.companies.filter { (c: Company) -> Bool in

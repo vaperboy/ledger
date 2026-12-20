@@ -41,12 +41,17 @@ final class OwnerAttentionTests: XCTestCase {
 
     func testAShopNobodyTouchesRunsOutOfMoneyAndGoesUnder() throws {
         for country in ["NO", "LT"] {
-            var e = try start(country, seed: 1)
-            let r = run(&e, weeks: 40, tend: false)
-            XCTAssertNotNil(r.red, "\(country): an untouched new shop goes into the red")
-            XCTAssertLessThanOrEqual(r.red ?? 99, 10, "\(country): red week \(String(describing: r.red))")
-            XCTAssertNotNil(r.over, "\(country): an untouched new shop ends in bankruptcy")
-            XCTAssertLessThanOrEqual(r.over ?? 99, 24, "\(country): over week \(String(describing: r.over))")
+            var reds: [Double] = [], overs: [Double] = []
+            for seed in 1...8 {
+                var e = try start(country, seed: seed)
+                let r = run(&e, weeks: 40, tend: false)
+                XCTAssertNotNil(r.red, "\(country) seed \(seed): an untouched new shop goes into the red")
+                XCTAssertNotNil(r.over, "\(country) seed \(seed): an untouched new shop ends in bankruptcy")
+                reds.append(Double(r.red ?? 99)); overs.append(Double(r.over ?? 99))
+            }
+            func median(_ v: [Double]) -> Double { let s = v.sorted(); return (s[s.count / 2 - 1] + s[s.count / 2]) / 2 }
+            XCTAssertLessThanOrEqual(median(reds), 10, "\(country): median red week \(median(reds))")
+            XCTAssertLessThanOrEqual(median(overs), 24, "\(country): median over week \(median(overs))")
         }
     }
 

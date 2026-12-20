@@ -162,6 +162,7 @@ final class AppointmentServicesTests: XCTestCase {
             }
         }
         c.w6week()
+        traded(&c, cid, units: 300)
         let office = try facts("Office contract (per month)", c, cid)
         XCTAssertTrue(office.isContract)
         XCTAssertGreaterThan(office.members, 0, "sites on contract")

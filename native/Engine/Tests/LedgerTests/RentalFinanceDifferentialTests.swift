@@ -7,7 +7,7 @@ import Finance
 final class RentalFinanceDifferentialTests: XCTestCase {
     func loaded() throws -> (GameState, JSONValue, GameData) {
         var s = try Golden.state("rf_save", oldBills: true)
-        if var mk = s.rest["mk"] { for k in mk.object.keys { mk[k]["riv"] = .array([]) }; s.rest["mk"] = mk }
+        if var mk = s.rest["mk"] { for k in mk.object.keys { mk[k][Competitors.membersKey] = .array([]) }; s.rest["mk"] = mk }
         s.useOriginalInflation()
         return (s, try Golden.load("rf_oracle"), try GameData.bundled())
     }

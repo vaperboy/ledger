@@ -229,7 +229,7 @@ public enum SalesItems {
     }
 
     public static func shape(_ co: Company, _ bd: Trade, _ w: World) -> DemandShape {
-        let members = Competitors.members(w.state, for: co)
+        let members = Competitors.members(w.state, for: co).filter { !$0.cheapEntrant }
         let size = members.reduce(0.0) { $0 + max(0.05, $1.size) }
         let avg = size > 0 ? members.reduce(0.0) { $0 + max(0.05, $1.size) * $1.priceFactor } / size : 1
         let quality = 1 + 0.2 * clamp((co.quality - 50) / 50, -1, 1)
