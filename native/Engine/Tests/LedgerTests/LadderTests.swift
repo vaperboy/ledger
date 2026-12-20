@@ -53,6 +53,7 @@ final class LadderTests: XCTestCase {
                 }
                 if let m = e.openDecisions.first(where: { $0.actionID == FirstYear.frozenAction }) { answered = e.answer(messageID: m.id, option: 0) }
             }
+            if day % 7 == 0 { e.markOwnerAction(id) }
             ScenarioTests.play(&e, days: 1)
             if !stoppedAds, Gates.goalDone(e.state, 5) { stoppedAds = true; for k in channels { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: 0) } }
             if !alone, Gates.goalDone(e.state, 3), let st = e.state.staff(ofBusiness: id).first { alone = true; e.dismissStaff(companyID: id, staffID: st.id) }

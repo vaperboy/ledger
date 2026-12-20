@@ -41,6 +41,7 @@ final class PlaytestTests: XCTestCase {
         let start = e.netWorth.total
         var bankrupt: Int? = nil
         for day in 0..<364 {
+            if day % 7 == 0, let id = e.state.companies.first?.id { e.markOwnerAction(id) }
             if tended, day % 7 == 0, day > 0 { tendWeek(&e) }
             e.nextDay()
             if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }

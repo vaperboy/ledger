@@ -146,7 +146,10 @@
    "fixed": 1350
   },
   "grocery": {
-   "cogs": 0.57
+   "cogs": 0.657,
+   "tw": {
+    "shrink": 0.115
+   }
   },
   "cardealer": {
    "cogs": 0.72
@@ -178,7 +181,7 @@
   "travel": 3.0,
   "insbroker": 3.4,
   "finbroker": 2.3,
-  "cafe": 0.7,
+  "cafe": 1.35,
   "barber": 1.0,
   "cleaning": 3.45,
   "carclean": 2.25,
