@@ -55,18 +55,19 @@ do $$
 declare s uuid := pg_temp.id('s'); b uuid := pg_temp.id('b'); oid uuid; r jsonb; lid uuid;
 begin
   perform pg_temp.as_user(s);
-  perform public.publish_company_listing('own.1', 'Sela Seller Works', 'Factory', 'NO', 'NOK', 100000, 100000, 14, '{"name":"Sela Seller Works"}'::jsonb, 0.25);
+  perform public.publish_company_listing('own.1', 'Sela Seller Works', 'Factory', 'NO', 'NOK', 100000, 100000, 14, '{"name":"Sela Seller Works"}'::jsonb, 0.25, 0.5);
   select id into lid from public.company_listings where owner_id = s;
   perform pg_temp.as_user(b);
   r := public.company_market();
   if not exists (select 1 from jsonb_array_elements(r -> 'listings') e where e ->> 'id' = lid::text and (e ->> 'share')::numeric = 0.25) then raise exception 'stake listing missing: %', r; end if;
-  oid := (public.make_company_offer(lid, 100000, 1000000) ->> 'id')::uuid;
+  oid := (public.buy_company_listing(lid, gen_random_uuid()) ->> 'offerID')::uuid;
   perform pg_temp.as_user(s);
-  r := public.answer_company_offer(oid, true);
+  r := public.confirm_company_release(oid);
   if r ->> 'status' <> 'accepted' then raise exception 'stake sale gave %', r; end if;
   if not exists (select 1 from public.settlements where recipient_id = s and kind = 'company_stake_sale' and (meta ->> 'share')::numeric = 0.25) then raise exception 'seller stake sale not settled'; end if;
   if not exists (select 1 from public.settlements where recipient_id = b and kind = 'company_stake_purchase' and meta ->> 'offerID' = oid::text) then raise exception 'buyer stake not settled'; end if;
-  if exists (select 1 from jsonb_array_elements(public.company_market() -> 'sold') e where e #>> '{}' = 'own.1') then raise exception 'a sold stake would remove the whole company'; end if;
-  perform public.publish_company_listing('own.1', 'Sela Seller Works', 'Factory', 'NO', 'NOK', 100000, 100000, 14, '{"name":"Sela Seller Works"}'::jsonb, 0.2);
+  update public.settlements set claimed_at = now() where recipient_id = s and kind = 'company_release';
+  if exists (select 1 from jsonb_array_elements(public.company_market() -> 'mine') e where e ->> 'key' = 'own.1') then raise exception 'a sold stake would still show as for sale'; end if;
+  perform public.publish_company_listing('own.1', 'Sela Seller Works', 'Factory', 'NO', 'NOK', 100000, 100000, 14, '{"name":"Sela Seller Works"}'::jsonb, 0.2, 0.25);
   if (select status from public.company_listings where id = lid) <> 'open' then raise exception 'a company with a sold stake cannot list another'; end if;
 end $$;

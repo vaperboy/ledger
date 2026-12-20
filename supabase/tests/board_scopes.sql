@@ -65,14 +65,13 @@ begin
   insert into public.company_offers (id, listing_id, buyer_id, price) values (o, l, a, 1000);
   perform pg_temp.as_user(b);
   r := public.chat_since('deal:' || o::text, 0);
-  if jsonb_array_length(r -> 'messages') <> 1 or (r #>> '{messages,0,kind}') <> 'offer' or (r #>> '{messages,0,data,line}') <> 'Stake bid'
-     or (r #>> '{messages,0,sender}') <> a::text or (r #>> '{messages,0,data,details,1,value}') <> '30%' then raise exception 'offer card: %', r; end if;
+  if jsonb_array_length(r -> 'messages') <> 0 then raise exception 'a company sale posts no bid cards any more: %', r; end if;
   perform pg_temp.as_user(c);
   perform pg_temp.fails(format('select public.chat_since(%L, 0)', 'deal:' || o::text), 'not_your_thread');
   update public.company_offers set status = 'accepted' where id = o;
   perform pg_temp.as_user(a);
   r := public.chat_since('deal:' || o::text, 0);
-  if jsonb_array_length(r -> 'messages') <> 2 or (r #>> '{messages,1,kind}') <> 'system' or (r #>> '{messages,1,data,decision}') <> 'signed' then raise exception 'decision: %', r; end if;
+  if jsonb_array_length(r -> 'messages') <> 0 then raise exception 'a company sale posts no decision lines any more: %', r; end if;
 end $$;
 
 do $$
@@ -103,5 +102,5 @@ begin
   r := public.send_chat('deal:' || o::text, 'figures', '', '{}'::jsonb, 'deal-figures-1');
   if r ->> 'id' is null then raise exception 'figures were refused in a deal thread: %', r; end if;
   r := public.chat_since('deal:' || o::text, 0);
-  if (select count(*) from jsonb_array_elements(r -> 'messages') x where x ->> 'kind' = 'offer') <> 1 then raise exception 'deal thread offer cards: %', r; end if;
+  if (select count(*) from jsonb_array_elements(r -> 'messages') x where x ->> 'kind' = 'offer') <> 0 then raise exception 'deal thread offer cards: %', r; end if;
 end $$;
