@@ -28,7 +28,7 @@ public enum SaveMigrations {
         SaveMigration("retire-old-rivals") { state in
             var s = state
             for key in ["rivals", "g27", "rvs", "rivSeq", "mwatch", "st27"] { s[key] = nil }
-            let retiredMarketKeys = ["riv", "hire", "vac", "gone", "str16"]
+            let retiredMarketKeys = ["riv", "hire", "vac", "gone"]
             if var markets = s[StateKey.cityMarkets]?.object {
                 for (key, var m) in markets.map({ ($0.key, $0.value.object) }) {
                     for k in retiredMarketKeys { m[k] = nil }
@@ -41,7 +41,7 @@ public enum SaveMigrations {
                     var company = companies[i].object, flags = company["flags"]?.object ?? [:]
                     if let previous = flags["pw"]?["prev"], !previous.isNull { company["price"] = previous }
                     if let previous = flags["match27"]?["prev"], !previous.isNull { company["price"] = previous }
-                    for k in ["pw", "match27", "brand27", "lastCall"] { flags[k] = nil }
+                    for k in ["pw", "match27", "brand27"] { flags[k] = nil }
                     if company["flags"] != nil { company["flags"] = .object(flags) }
                     companies[i] = .object(company)
                 }

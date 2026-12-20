@@ -168,7 +168,6 @@ final class SaveVersionTests: XCTestCase {
         let first = try XCTUnwrap(loaded.companies.first)
         XCTAssertEqual(first.priceLevel, 1, "a running price war is ended and the old price comes back")
         XCTAssertTrue(first.value(CompanyKey.flags)["pw"].isNull)
-        XCTAssertTrue(first.value(CompanyKey.flags)["lastCall"].isNull)
         XCTAssertFalse(loaded.inbox.contains { $0.id == 99_001 }, "an open rival call is withdrawn")
         XCTAssertTrue(loaded.inbox.contains { $0.id == 99_002 }, "a finished message stays")
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), "no money moved")
