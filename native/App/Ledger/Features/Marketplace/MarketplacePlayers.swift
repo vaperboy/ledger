@@ -843,8 +843,7 @@ struct MarketPickItemSheet: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: MarketCard.bandHeight)
+                    .aspectRatio(1, contentMode: .fit)
                     .overlay {
                         GeometryReader { geo in
                             ArtImage(source: photo, size: geo.size, shape: .rounded(0)) {

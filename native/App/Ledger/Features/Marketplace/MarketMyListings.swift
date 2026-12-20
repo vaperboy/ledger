@@ -27,12 +27,12 @@ struct MarketMyListingsSummary: ScreenSummary {
 
 enum MarketOwnWrite {
     @MainActor static func renew(_ store: GameStore, _ id: Int) async -> MarketActionResult {
-        if store.engine?.serverListingID(forLocal: id) != nil { return await PlayerMarketGateway.shared.renew(store: store, listingID: id) }
+        if store.engine?.serverListingID(forLocal: id) != nil || store.engine?.heldListingKey(forLocal: id) != nil { return await PlayerMarketGateway.shared.renew(store: store, listingID: id) }
         return store.act { (e: inout GameEngine) -> MarketActionResult in e.renewMarketListing(id) } ?? .refused("The game is not loaded.")
     }
 
     @MainActor static func withdraw(_ store: GameStore, _ id: Int) async -> MarketActionResult {
-        if store.engine?.serverListingID(forLocal: id) != nil { return await PlayerMarketGateway.shared.withdraw(store: store, listingID: id) }
+        if store.engine?.serverListingID(forLocal: id) != nil || store.engine?.heldListingKey(forLocal: id) != nil { return await PlayerMarketGateway.shared.withdraw(store: store, listingID: id) }
         return store.act { (e: inout GameEngine) -> MarketActionResult in e.withdrawMarketListing(id) } ?? .refused("The game is not loaded.")
     }
 }

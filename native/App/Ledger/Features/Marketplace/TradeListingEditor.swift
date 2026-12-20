@@ -201,6 +201,14 @@ struct TradeListingEditor: View {
             })
             return
         }
+        if case .business(let id) = chosen {
+            let percent: Int = spec.sharePercent
+            refusal = await store.tradeActOnline("Listed.", { await PlayerMarketGateway.shared.listBusiness(store: store, companyID: id, percent: percent, price: each) }, then: { (_: MarketActionResult) in
+                popupClose?()
+                listed()
+            })
+            return
+        }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in
             switch chosen {
             case .good: return .refused("That is gone.")
