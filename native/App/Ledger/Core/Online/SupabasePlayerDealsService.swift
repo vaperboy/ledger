@@ -137,6 +137,11 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
+    func reverse(offerID: String) async throws {
+        guard live else { throw OnlineError.offline }
+        _ = try await online.rpcData("reverse_company_purchase", ["p_offer": offerID])
+    }
+
     func apply(franchise l: PlayerDeals.FranchiseListing, applicant a: PlayerDeals.PlayerApplicant) async throws {
         guard l.fromServer, live else { return }
         let args: [String: Any] = ["p_listing": l.id, "p_city": String(a.cityID.prefix(64)), "p_capital": a.capital, "p_skill": a.skill,

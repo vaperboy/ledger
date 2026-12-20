@@ -29,6 +29,7 @@ protocol PlayerDealsService: AnyObject {
     func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws
     func answer(applicant profileCode: String, companyID: Int, accepted: Bool)
     func taken(_ token: String)
+    func reverse(offerID: String) async throws
 
 }
 
@@ -38,6 +39,7 @@ extension PlayerDealsService {
     func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws {}
     func answer(applicant profileCode: String, companyID: Int, accepted: Bool) {}
     func taken(_ token: String) {}
+    func reverse(offerID: String) async throws {}
 }
 
 final class OfflinePlayerDealsService: PlayerDealsService {
