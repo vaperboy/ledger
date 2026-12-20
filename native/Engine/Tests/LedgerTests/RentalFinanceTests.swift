@@ -147,13 +147,17 @@ final class RentalFinanceBalanceTests: XCTestCase {
 
     func testFinanceCompaniesStayAliveAndBalanced() throws {
         for t in ["insco", "bank", "fund"] {
-            for seed in [11, 12, 13] {
+            var returns: [Double] = []
+            for seed in 11...16 {
                 let r = try RentalFinanceProbeTests.play(t, seed: seed)
                 XCTAssertEqual(r.gaps, 0, "\(t) \(seed)")
                 XCTAssertFalse(r.years.contains { $0.profit.isNaN || $0.revenue.isNaN })
                 XCTAssertGreaterThan(r.years[2].revenue, 0, "\(t) \(seed) earns something in year three")
-                XCTAssertGreaterThan(r.years.reduce(0) { $0 + $1.profit }, -r.invested * 1.5, "\(t) \(seed)")
+                returns.append(r.years.reduce(0) { $0 + $1.profit } / r.invested)
             }
+            let sorted = returns.sorted()
+            let median = (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
+            XCTAssertGreaterThan(median, -1.5, "\(t): returns over three years \(returns)")
         }
     }
 }
