@@ -20,7 +20,7 @@ public enum SalesItems {
 
     public static func ceiling(for bd: Trade) -> Double { tradeCeilings[bd.id] ?? familyCeilings[bd.family] ?? priceCeiling }
     public static func range(for bd: Trade) -> ClosedRange<Double> { priceFloor...ceiling(for: bd) }
-    static let demandRange = 0.4...2.5
+    static let demandRange = 0.02...2.5
     public static let maxItems = 12
     static let key = "items27"
 
@@ -223,9 +223,10 @@ public enum SalesItems {
     public struct DemandShape: Equatable, Sendable {
         public var elasticity: Double
         public var reference: Double
-        public init(elasticity: Double, reference: Double) { self.elasticity = elasticity; self.reference = reference }
+        public var brand: Double
+        public init(elasticity: Double, reference: Double, brand: Double = 0) { self.elasticity = elasticity; self.reference = reference; self.brand = brand }
         public static let standard = DemandShape(elasticity: 1.5, reference: 1)
-        static let belowFactor = 0.75, aboveFactor = 1.3
+        static let belowFactor = 0.75, aboveFactor = 1.3, brandSoftening = 0.3
     }
 
     public static func shape(_ co: Company, _ bd: Trade, _ w: World) -> DemandShape {
@@ -233,14 +234,15 @@ public enum SalesItems {
         let size = members.reduce(0.0) { $0 + max(0.05, $1.size) }
         let avg = size > 0 ? members.reduce(0.0) { $0 + max(0.05, $1.size) * $1.priceFactor } / size : 1
         let quality = 1 + 0.2 * clamp((co.quality - 50) / 50, -1, 1)
-        return DemandShape(elasticity: max(0.8, bd.elasticity), reference: clamp(pow(max(0.1, avg), 0.6) * quality, 0.8, 1.3))
+        return DemandShape(elasticity: max(0.8, bd.elasticity), reference: clamp(pow(max(0.1, avg), 0.6) * quality, 0.8, 1.3), brand: Pricing.brandPull(co))
     }
 
     public static func position(priceRatio r: Double, shape: DemandShape) -> Double { r / shape.reference - 1 }
 
     static func curve(_ r: Double, _ shape: DemandShape) -> Double {
         let x = r / shape.reference
-        return pow(x, -shape.elasticity * (x < 1 ? DemandShape.belowFactor : DemandShape.aboveFactor))
+        let factor = x < 1 ? DemandShape.belowFactor : DemandShape.aboveFactor * (1 - DemandShape.brandSoftening * shape.brand)
+        return pow(x, -shape.elasticity * factor)
     }
 
     public static func demandMultiplier(priceRatio r: Double, shape: DemandShape = .standard) -> Double {

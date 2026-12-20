@@ -145,6 +145,8 @@ public enum Pricing {
         var m2 = clamp(0.8 + 0.3 * SeededNoise.wave(seed: w.state.seed, key: "el\(co.id)", week: w.week)
                        + 0.4 * (SeededNoise.smooth(seed: w.state.seed, key: "el\(co.id)", week: w.week, span: 6) - 0.5), 0.2, 1.4)
         if w.balance.priceLevel(multiplier: companyPriceMultiplier(co, w.balance)) > 0 && co.quality > 68 { m2 *= 0.6 }
-        return pow(pd, m2 - 1)
+        let items = SalesItems.demandFactor(co, bd, w) * SalesItems.rangeFactor(co, bd)
+        guard items > 0, items < 1 else { return pow(pd, m2 - 1) }
+        return pow(pd / items, m2 - 1)
     }
 }

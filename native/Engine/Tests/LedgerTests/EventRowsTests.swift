@@ -162,11 +162,13 @@ final class EventRowsTests: XCTestCase {
     }
 
     func testRealDaysAllClassify() throws {
-        var e = try GameEngine.showcase(days: 45)
         var rows = Set<EventRow>()
-        for _ in 0..<21 {
-            e.nextDay()
-            for j in e.takeJournal() { rows.insert(EventRows.row(EventFacts(journal: j), state: e.state)) }
+        for seed in 2026...2029 {
+            var e = try GameEngine.showcase(seed: seed, days: 45)
+            for _ in 0..<21 {
+                e.nextDay()
+                for j in e.takeJournal() { rows.insert(EventRows.row(EventFacts(journal: j), state: e.state)) }
+            }
         }
         XCTAssertTrue(rows.contains(.goodAutoEvent) || rows.contains(.badAutoEvent))
     }

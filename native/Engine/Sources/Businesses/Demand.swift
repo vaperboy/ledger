@@ -164,7 +164,8 @@ public enum DemandModel {
         }
         if let pk = way("peak"), pk.peakMonths.contains(GameCalendar.month(week: w.week) + 1) { f *= 1 + (pk.options["b"] ?? 0.3) }
         if way("emergency") != nil, on["emergency"].bool { f *= 1.07 }
-        let referral = way("referral") != nil ? s["ref"].double : 0
+        let priceHold = min(1, SalesItems.demandFactor(co, bd, w))
+        let referral = way("referral") != nil ? s["ref"].double * priceHold : 0
         let contracts = s["ct"].array.reduce(0) { $0 + $1["u"].double }
         let oneOffs = s["one"].array.filter { $0["w"].int == w.week }.reduce(0) { $0 + $1["u"].double }
         r.customers = d0 * f + referral

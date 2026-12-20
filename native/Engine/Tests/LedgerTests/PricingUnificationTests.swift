@@ -73,6 +73,27 @@ final class PricingUnificationTests: XCTestCase {
         XCTAssertGreaterThan(dearer, cheaper, "a 10% step above loses more than the same step below gains")
     }
 
+    func testDemandKeepsFallingAsThePriceRisesForEveryElasticity() {
+        for ela in [0.8, 1.2, 1.5, 2.2] {
+            let sh = SalesItems.DemandShape(elasticity: ela, reference: 1)
+            var last = 1.0
+            for r in stride(from: 1.1, through: 2.5, by: 0.1) {
+                let m = SalesItems.demandMultiplier(priceRatio: r, shape: sh)
+                XCTAssertLessThan(m, last, "elasticity \(ela): demand at \(r)x did not fall")
+                last = m
+            }
+        }
+    }
+
+    func testABetterKnownBrandLosesFewerCustomersWhenItChargesMore() {
+        let unknown = SalesItems.DemandShape(elasticity: 1.5, reference: 1, brand: 0)
+        let famous = SalesItems.DemandShape(elasticity: 1.5, reference: 1, brand: 1)
+        for r in [1.1, 1.3, 1.6] {
+            XCTAssertGreaterThan(SalesItems.demandMultiplier(priceRatio: r, shape: famous), SalesItems.demandMultiplier(priceRatio: r, shape: unknown))
+        }
+        XCTAssertEqual(SalesItems.demandMultiplier(priceRatio: 1, shape: famous), 1)
+    }
+
     func testItemsUseTheTradesElasticity() throws {
         let (e, id) = try engine()
         let co = e.state.company(id)!, w = World(state: e.state, data: e.data)
