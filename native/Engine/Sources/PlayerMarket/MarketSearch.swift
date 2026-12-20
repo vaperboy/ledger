@@ -16,7 +16,7 @@ public struct MarketSearchEntry: Equatable, Sendable {
 
 public enum MarketSearch {
     private static let letters: [(from: String, to: String)] = [
-        ("\u{00F8}", "o"), ("\u{00E6}", "ae"), ("\u{0153}", "oe"), ("\u{00DF}", "ss"), ("\u{0142}", "l"), ("\u{0111}", "d"), ("\u{00F0}", "d"), ("\u{00FE}", "th"),
+        ("ø", "o"), ("æ", "ae"), ("œ", "oe"), ("ß", "ss"), ("ł", "l"), ("đ", "d"), ("ð", "d"), ("þ", "th"),
     ]
 
     public static func normalise(_ text: String) -> String {

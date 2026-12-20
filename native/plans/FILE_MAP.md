@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
 - Features with no files: 0.
-- Files read: app 663, engine 833, tours 77, migrations 134, server functions 12, SQL tests 64.
+- Files read: app 661, engine 834, tours 77, migrations 134, server functions 12, SQL tests 64.
 - Shared infrastructure files (design system, core, test kits; not a feature): 278.
-- Orphans (match no feature and no shared group): 31.
+- Orphans (match no feature and no shared group): 39.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
 | Luxury | phone app | 4 | 2 | 0 | 2 |
-| Marketplace | phone app | 26 | 33 | 25 | 1 |
+| Marketplace | phone app | 16 | 34 | 25 | 1 |
 | AirStay | phone app | 2 | 1 | 1 | 1 |
 | Rankings | phone app | 7 | 0 | 1 | 0 |
 | Inbox | phone app | 10 | 0 | 1 | 2 |
@@ -148,11 +148,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/MarketTrade/`: TradeBuySheet, TradeKit, TradeListingCard, TradeListingEditor, TradeMachinesSection, TradeMarketView, TradeMineView, TradeSellPicker, TradeSummaries
-  - `A:Features/Marketplace/`: MarketCards, MarketplaceApp, MarketplaceListing, MarketplaceMoves, MarketplacePlayers
+  - `A:Features/Marketplace/`: MarketCards, MarketplaceApp, MarketplaceMoves, MarketplacePlayers
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
-  - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
+  - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
 - Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock
 - Server SQL tests: market, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended
 - Tours: FeatureToursMarket
@@ -568,8 +567,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**App (2)**
+**App (10)**
 - `A:Features/AirStay/`: AirStayLettings
+- `A:Features/Marketplace/`: MarketItems, MarketListingPage, MarketMyListings, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
 - `A:Features/Settings/`: FeedbackEntry
 
 **Server migrations (11)**

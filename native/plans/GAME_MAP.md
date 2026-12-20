@@ -46,7 +46,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Insurance (atlas) | Money | One list of policies for all companies, each row names its company; insurer, law firm and cyber below. The one home for insurance. Level 6. |
 | Invest (market) | Invest | Tabs: Overview, Invest, Exchange, Prices, Players. Pitch and ventures live here. Level 1. |
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
-| Marketplace | Shops | Player to player. Sections: Trade, Buy, Auctions, Deals, Sell. Trade tabs: Goods, Machines & vehicles, Buildings, Plots, Businesses, My listings. Level 13 (Auctions level 7). |
+| Marketplace | Shops | Player to player. Sections: Browse, Auctions, Deals, Sell, My listings. Browse is one search bar plus category chips (Machines, Vehicles, Places, Businesses, Luxury) over every listing, your own tagged Your listing; the government shop is one In stock card with a quantity picker. Level 13 (Auctions level 7). |
 | AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
 | Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
@@ -56,7 +56,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Settings | You | Spending confirmations, reminders and alerts, tutorial replay, account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 
-Tabs inside apps are `PhoneTab`: Buy and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
+Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listings) and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
 
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
@@ -173,7 +173,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 2. Businesses still carry money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift`, `Payments.companyPays`, per-company `ownership`, `ownerNetFlow`, bills and tax. The plan says businesses hold no money.
 3. Rivals are one system (`E:Businesses/Competitors`, `RealPlayers`): computer players and real players compete near a business; `LevelFeature.rivals` (level 8) is shown as "Competing players".
 4. AirStay still runs on `E:Businesses/PlaceMarket.swift`, not on Marketplace buildings.
-5. Marketplace Trade tab and phone app are both named Marketplace, but the Buy and Deals sections still serve personal items; Trade is the player market. Two entry points for buying.
+5. Marketplace is one screen: Browse, Auctions, Deals, Sell, My listings (done 20 Dec).
 6. World has no player entry (admin only). Matches the plan, but the news Government tab is read-only.
 7. Today's shelf code (`A:Features/Store/StoreFeatured.swift`) and Admin "Bots" tab are still present; daily deals live on `engine/patch-store`, computer-player admin on `engine/patch-leftovers`.
 8. Insurance unlock text still says "cover your companies"; phone and Insurance app are the one home, but company pages may still show cover until `engine/patch-ux3` merges.
