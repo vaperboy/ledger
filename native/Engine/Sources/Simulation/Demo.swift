@@ -23,8 +23,14 @@ public extension GameEngine {
             _ = e.startCompany(tradeID: trade, cityID: e.state.player.cityID)
         }
         if wealthy { let extra = e.luxuryGateThreshold * 1.5; e.update { s, _, _ in Ledger.move(&s, extra, why: "Showcase funds") } }
+        for company in e.state.companies {
+            for choice in e.salesItemChoices(companyID: company.id) where !choice.isOffered {
+                _ = e.setItemOffered(companyID: company.id, itemID: choice.id, on: true)
+            }
+        }
         e.resetHistory()
-        for _ in 0..<days {
+        for day in 0..<days {
+            if day % 7 == 0 { for company in e.state.companies { e.markOwnerAction(company.id) } }
             e.nextDay()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if e.state.isGameOver { break }
@@ -49,7 +55,6 @@ public extension GameEngine {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set(CompanyKey.shareholders, .array([.object(["name": "Ann Partner", "pct": 15, "in": 0, "k27": "quiet", "sat": 60, "w0": 0])]))
             s.companies[i].ownership = 85
-            s.companies[i].activityHistory = (0..<3).map { ActivityMonth(monthIndex: $0, revenue: 3_400, profit: 180) }
         }
     }
 

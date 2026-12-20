@@ -109,7 +109,7 @@
   },
   "boutique": {
    "capD": 300,
-   "cogs": 0.4,
+   "cogs": 0.3,
    "fixed": 7500
   },
   "foodtruck": {
@@ -190,7 +190,8 @@
   "bakery": 0.24,
   "handy": 1.3,
   "photo": 1.45,
-  "usedcar": 2.4
+  "usedcar": 2.4,
+  "gym": 3.0
  },
  "priceRetuned": [
   "bakery",
