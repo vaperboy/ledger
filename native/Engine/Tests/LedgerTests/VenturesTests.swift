@@ -26,7 +26,6 @@ final class VenturesTests: XCTestCase {
         let offers = e.privateEquityOffers()
         XCTAssertEqual(offers.count, 4)
         XCTAssertEqual(e.commitToFund(offerID: offers[2].id, amount: offers[2].minimum), .ok)
-        _ = e.startSale(companyID: id, percent: 10, method: .offers)
         e.setDividendPolicy(companyID: id, policy: "low")
         for _ in 0..<(60 * 7) { e.nextDay() }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")

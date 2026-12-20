@@ -23,11 +23,6 @@ final class MoneyLoopCompanyDealsRound2Tests: XCTestCase {
 
     private func worth(_ e: GameEngine, _ id: Int) -> Double { CompanySale.estimatedValue(e.state, companyID: id, data: e.data) }
 
-    private func shownToPlayers(_ e: inout GameEngine, _ id: Int, ask: Double) throws -> PlayerDeals.CompanyListing {
-        XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .offers), .started)
-        return try XCTUnwrap(e.companyListing(companyID: id, ownerID: "o1", ownerName: "Olga", profileCode: "PO", linkKey: "key-o", askPrice: ask), "no player listing could be made")
-    }
-
     private func marketReference(_ e: GameEngine, _ id: Int) throws -> Double {
         var probe = e
         guard case .refused(let text) = probe.listBusinessForSale(companyID: id, price: 1), let open = text.lastIndex(of: "("), let close = text.lastIndex(of: ")"),
@@ -36,84 +31,6 @@ final class MoneyLoopCompanyDealsRound2Tests: XCTestCase {
     }
 
     private func liveCompanies(_ e: GameEngine) -> Int { e.state.companies.filter { $0.status.isLive }.count }
-
-    func testBuyingAPlayerCompanyAtItsAskLeavesNetWorthNoHigher() throws {
-        for factor in [0.9, 1.0, 1.2] {
-            var (e, id) = try shop()
-            let ask = (worth(e, id) * factor / 1000).rounded() * 1000
-            let listing = try shownToPlayers(&e, id, ask: ask)
-            let a = MoneyLoop.book(e)
-            guard case .ok = e.buyPlayerCompany(listing, price: ask, buyerLinkKeys: []) else { XCTFail("purchase at \(MoneyLoop.money(ask)) refused"); continue }
-            let b = MoneyLoop.book(e)
-            XCTAssertLessThanOrEqual(b.worth, a.worth + MoneyLoop.tolerance, "company worth \(MoneyLoop.money(worth(e, id))) bought at \(MoneyLoop.money(ask)): net worth went from \(MoneyLoop.money(a.worth)) to \(MoneyLoop.money(b.worth))")
-            XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        }
-    }
-
-    func testBuyingAPlayerCompanyAtTheLowestPriceTheSellerWouldTakeLeavesNetWorthNoHigher() throws {
-        var (e, id) = try shop()
-        let value = worth(e, id)
-        let listing = try shownToPlayers(&e, id, ask: value * 0.5)
-        let a = MoneyLoop.book(e)
-        let price = (min(listing.askPrice, max(PlayerDeals.value(listing) * PlayerDeals.sellerFloor, listing.askPrice * 0.8)) / 1000).rounded(.up) * 1000
-        guard case .ok = e.buyPlayerCompany(listing, price: price, buyerLinkKeys: []) else { return XCTFail("purchase at \(MoneyLoop.money(price)) refused") }
-        let b = MoneyLoop.book(e)
-        XCTAssertLessThanOrEqual(b.worth, a.worth + MoneyLoop.tolerance, "company worth \(MoneyLoop.money(value)) bought at \(MoneyLoop.money(price)): net worth went from \(MoneyLoop.money(a.worth)) to \(MoneyLoop.money(b.worth))")
-    }
-
-    func testBuyingAPlayerCompanyAtAnyPriceThatIsNotAPriceCreatesNothing() throws {
-        for price in [-1, 0, Double.nan, .infinity, -.infinity, 1e-9] as [Double] {
-            var (e, id) = try shop()
-            let listing = try shownToPlayers(&e, id, ask: 500_000)
-            let a = MoneyLoop.book(e)
-            let count = liveCompanies(e)
-            let r = e.buyPlayerCompany(listing, price: price, buyerLinkKeys: [])
-            let b = MoneyLoop.book(e)
-            XCTAssertFalse(b.cash.isNaN || b.worth.isNaN, "price \(price): cash or net worth is not a number")
-            XCTAssertLessThanOrEqual(b.worth, a.worth + MoneyLoop.tolerance, "price \(price) (\(r)): net worth rose by \(MoneyLoop.money(b.worth - a.worth)), companies \(count) to \(liveCompanies(e))")
-            XCTAssertLessThanOrEqual(b.cash, a.cash + MoneyLoop.tolerance, "price \(price) (\(r)): cash rose by \(MoneyLoop.money(b.cash - a.cash))")
-        }
-    }
-
-    func testBuyingAPlayerCompanyThenSellingItStraightBackNeverRaisesNetWorth() throws {
-        var (e, id) = try shop()
-        let ask = (worth(e, id) / 1000).rounded() * 1000
-        let listing = try shownToPlayers(&e, id, ask: ask)
-        let a = MoneyLoop.book(e)
-        guard case .ok(let bought) = e.buyPlayerCompany(listing, price: ask, buyerLinkKeys: []) else { return XCTFail("purchase refused") }
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(bought) else { return }
-            s.companies[i].openedWeek = s.week - 200
-        }
-        guard e.startSale(companyID: bought, percent: 100, method: .offers) == .started else { throw XCTSkip("the new company cannot be sold straight away") }
-        let value = worth(e, bought)
-        let price = (value / 1000).rounded(.down) * 1000
-        guard e.addPlayerSaleOffer(companyID: bought, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: price), let offer = e.saleListing(companyID: bought)?.offers.first else { throw XCTSkip("no offer could be placed on the new company") }
-        _ = e.acceptBuyerOffer(companyID: bought, offerID: offer.id)
-        let b = MoneyLoop.book(e)
-        XCTAssertLessThanOrEqual(b.worth, a.worth + MoneyLoop.tolerance, "bought for \(MoneyLoop.money(ask)), sold for \(MoneyLoop.money(price)): net worth went from \(MoneyLoop.money(a.worth)) to \(MoneyLoop.money(b.worth))")
-    }
-
-    func testBuyingYourOwnCompanyListingThroughTheLinkKeyCheckIsRefused() throws {
-        var (e, id) = try shop()
-        let listing = try shownToPlayers(&e, id, ask: 400_000)
-        let a = MoneyLoop.book(e)
-        let r = e.buyPlayerCompany(listing, price: 400_000, buyerLinkKeys: [listing.linkKey])
-        XCTAssertEqual(r, .notAllowed("Not available: linked account"))
-        MoneyLoop.noGain("buying a linked account's listing", from: a, to: MoneyLoop.book(e))
-    }
-
-    func testPlayerCompanyBuyPlanCostsAtLeastThePrice() throws {
-        var (e, id) = try shop()
-        let listing = try shownToPlayers(&e, id, ask: 400_000)
-        for price in [1.0, 400_000, 1e12] {
-            guard let plan = e.playerCompanyBuyPlan(listing, price: price) else { continue }
-            XCTAssertGreaterThanOrEqual(plan.cashNeeded, price, "buying at \(price) needs only \(plan.cashNeeded)")
-        }
-        for price in [-1, 0, Double.nan, .infinity] as [Double] {
-            XCTAssertNil(e.playerCompanyBuyPlan(listing, price: price), "a buy plan was made for price \(price)")
-        }
-    }
 
     func testListingABusinessForSaleAtAnyPriceNeverPaysMoreThanItsWorthAfterEightWeeks() throws {
         let (base, id) = try shop()

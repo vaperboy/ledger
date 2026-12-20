@@ -2,6 +2,8 @@ import XCTest
 import GameCore
 import Finance
 import Businesses
+import Countries
+import Events
 @testable import SaveSystem
 import Simulation
 
@@ -77,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v17_cafe"
+        let name = "save_native_v18_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -98,6 +100,43 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertEqual(again, loaded, name)
         XCTAssertEqual(Self.money(again), Self.money(raw: raw), name)
         XCTAssertTrue(Ledger.gaps(again).map(\.holder) == Ledger.gaps(loaded).map(\.holder), name)
+    }
+
+    func testThePreviousFormatGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
+        let name = "save_native_v17_cafe"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 17, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testOldSaleListingsAreClosedByTheUpgradeWithoutMovingMoneyAndTheOwnerIsTold() throws {
+        let env = try Self.fixture("save_native_v17_cafe")
+        var raw = try XCTUnwrap(env["state"]?.object)
+        let company = try XCTUnwrap(raw["cos"]?.array.first)
+        let id = company["id"].int
+        raw[StateKey.saleListings] = .array([.object(["co": .number(Double(id)), "m": "private", "w0": 3, "d0": 1, "pct": 100, "pl": 400,
+                                                      "offers": .array([.object(["id": 5, "name": "Bea", "price": 90_000, "exp": 99, "ctr": 0, "pcode": "PB"])])])])
+        var old = env
+        old["state"] = .object(raw)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(old, in: dir)
+        var loaded = try store.load()
+        XCTAssertNil(loaded.rest[StateKey.saleListings], "the old sale record is gone")
+        XCTAssertEqual(loaded.rest[StateKey.closedSaleListings]?.array.first?["co"].int, id)
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), "no money moved")
+        XCTAssertEqual(loaded.company(id)?.status, company["status"].string == "open" ? .open : loaded.company(id)?.status, "the company is still there")
+        let notes = loaded.inbox.count
+        CompanySale.weekly(&loaded, context: FinanceContext(countries: try CountryBook.bundled(), trades: try TradeCatalog.bundled()))
+        XCTAssertNil(loaded.rest[StateKey.closedSaleListings], "the notice is given once")
+        XCTAssertGreaterThan(loaded.inbox.count, notes, "the owner is told the old sale was closed")
+        XCTAssertEqual(loaded.cash, raw["cash"]?.double ?? 0, accuracy: 0.001)
     }
 
     func testBusinessColourAndIconAreOptionalKeysThatOldSavesLoadWithoutAndNewOnesKeep() throws {

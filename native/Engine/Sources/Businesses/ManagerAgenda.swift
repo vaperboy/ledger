@@ -164,7 +164,7 @@ extension ManagerModel {
     }
 
     @discardableResult
-    static func listForSale(_ s: inout GameState, companyID: Int) -> Bool { SaleListings.start(&s, companyID: companyID, route: "broker") }
+    static func listForSale(_ s: inout GameState, companyID: Int) -> Bool { SaleListings.request(&s, companyID: companyID) }
 
     static func addFollowUp(_ s: inout GameState, key: String, text: String, companyID: Int, check: String?) {
         var b = board(s, key: key)

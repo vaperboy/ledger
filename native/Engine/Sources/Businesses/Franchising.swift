@@ -617,7 +617,6 @@ public enum Franchising {
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         FranchiseBrands.weekly(&s, data: data)
-        PlayerDeals.weekly(&s)
         for i in s.companies.indices {
             let co = s.companies[i]
             if co.status == .bust && co.value(CompanyKey.franchisor)["on"].bool {

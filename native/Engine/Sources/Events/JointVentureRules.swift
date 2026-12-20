@@ -135,7 +135,7 @@ public enum JVRules {
         case .dividend: return "\(money(amount)) is paid out to all owners by their shares. The company keeps two weeks of costs in the bank."
         case .price: return steps < 0 ? "Prices go down one step: more customers, less money on each sale." : "Prices go up one step: less volume, more money on each sale."
         case .hire: return "A manager is hired at the going rate and runs the company day to day. Their pay comes out of the company."
-        case .sell: return "The company is listed with a broker (4% fee). Offers come in over the next weeks; you answer them for all owners, and none below \(Int(lowestSaleShare * 100))% of its value is accepted. When it sells, every owner is paid by their shares."
+        case .sell: return "The company is sold at once to a buyer for \(Int(lowestSaleShare * 100))% of its value. Every owner is paid by their shares."
         case .partner: return "\(name) is invited to join for \(Int(pct.rounded()))% of the company, paying \(money(price)). New shares are made, so every owner's share becomes a little smaller."
         case .dissolve: return "The company is closed. Its real value is paid out to the owners by their shares. Nobody gets a premium."
         case .policy: return "The dividend policy becomes: \(name). From then on it is paid each quarter to all owners by their shares."

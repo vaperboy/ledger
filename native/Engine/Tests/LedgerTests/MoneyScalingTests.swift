@@ -178,7 +178,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "PlayerRhythm.swift": ["3600": "seconds in an hour (clock arithmetic, not money)", "86400": "seconds in a day", "2400": "seconds of waking jitter (40 minutes)"],
         "TransportCost.swift": ["8000": "kilometres between unknown countries (distance, not money)", "6371": "earth radius in kilometres", "4500": "kilometres at which a shipment stops going by road", "2500": "fixed fee at the reference price level, multiplied by the price level where used", "1500": "fixed fee at the reference price level, multiplied by the price level where used", "1200": "fixed customs fee at the reference price level, multiplied by the price level in use", "1000": "per 1 000 km (distance unit, not money)"],
         "PlayerDeals.swift": ["1000": "rounding step of a counter offer in the deal's own currency, not an amount"],
-        "CompanySalePlayers.swift": ["1000": "rounding step of a displayed price (to the nearest thousand), not an amount"],
+        
         "IllegalRoutes.swift": ["20_000": "cost at the reference level; scaled with scaledPrice where charged", "30_000": "cost at the reference level; scaled with scaledPrice where charged", "60_000": "cost at the reference level; scaled with scaledPrice where charged"],
         "GovernmentMachineShop.swift": ["1_000_000_000": "first id of the machine shops a government creates, an id range, not money"],
         "GovernmentBridge.swift": ["1_000_000_000": "fallback money supply of a government created on the spot, the reference economy's billion"],

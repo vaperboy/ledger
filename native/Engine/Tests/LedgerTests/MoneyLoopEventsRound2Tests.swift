@@ -37,10 +37,10 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
             s.companies[i].openedWeek = s.week - 200
             s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 60_000, profit: 9_000, retained: 0) }
         }
-        XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .offers), .started)
         let price = (CompanySale.estimatedValue(e.state, companyID: id, data: e.data) * 0.3 / 1000).rounded(.down) * 1000
-        guard e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: price), let offer = e.saleListing(companyID: id)?.offers.first,
-              e.acceptBuyerOffer(companyID: id, offerID: offer.id) != nil else { throw SetupFailure("no outside shareholder could be created") }
+        var sold = false
+        e.update { s, d, c in sold = CompanySale.completeServerStakeSale(&s, companyID: id, price: price, share: 0.3, buyer: "Bea", data: d, context: c) }
+        guard sold else { throw SetupFailure("no outside shareholder could be created") }
         XCTAssertLessThan(try XCTUnwrap(e.state.company(id)).ownership, 100)
         return (e, id)
     }

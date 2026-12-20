@@ -702,9 +702,13 @@ public enum JointVenture {
             default: return (false, "The manager found would not take the job at the going rate. Put it again.")
             }
         case .sell:
-            if let why = SaleListings.routeProblem(s, companyID: co.id, route: "private", pct: 100, board: true) { return (false, why) }
-            let started = SaleListings.start(&s, companyID: co.id, route: "private", extra: ["jv": .number(1)])
-            return started ? (true, "\(co.name) is put on the market. Offers come to its Sell page for you to answer for all owners; none under \(Int(JVRules.lowestSaleShare * 100))% of its value is accepted. When it sells, every owner is paid by their shares.") : (false, "\(co.name) cannot be listed now.")
+            guard SaleListings.canSell(s, companyID: co.id) else { return (false, "\(co.name) cannot be sold now.") }
+            let value = companyValue(s, s.companies[i], data: data)
+            let price = jsRound(value * JVRules.lowestSaleShare)
+            s.rest["jvgo"] = .number(Double(co.id))
+            let done = CompanySale.complete(&s, companyIndex: i, buyer: "A buyer", price: price, data: data, context: fc)
+            s.rest["jvgo"] = nil
+            return done == nil ? (false, "\(co.name) cannot be sold now.") : (true, "\(co.name) was sold for \(cur.display(price)). Every owner is paid by their shares.")
         case .partner:
             if let why = inviteProblem(s, co, st, linkKey: it.linkKey, pct: it.pct, price: it.price, mock: it.mock, myLinkKeys: [], data: data) { return (false, why) }
             makeInvite(&s, i, &st, playerID: it.playerID, name: it.name, linkKey: it.linkKey, role: it.role, mock: it.mock, pct: it.pct, price: it.price)

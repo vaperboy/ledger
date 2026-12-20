@@ -402,47 +402,31 @@ final class JointVentureTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)!.status, .sold)
     }
 
-    private func putOffer(_ e: inout GameEngine, _ id: Int, price: Double) {
-        e.update { s, _, _ in
-            var list = s.rest["sales"]?.array ?? []
-            guard let k = list.firstIndex(where: { $0["co"].int == id }) else { return }
-            list[k]["offers"] = .array([.object(["id": 901, "k": "private", "name": "Acme Buyers", "price": .number(price), "note": "", "exp": .number(Double(s.week + 6)), "ctr": 0])])
-            s.rest["sales"] = .array(list)
-        }
-    }
-
     func testOwnerCannotSellACompanyWithPartnersWithoutTheBoard() throws {
         var (e, id) = try makeCompany(seed: 90)
-        XCTAssertNil(SaleListings.routeProblem(e.state, companyID: id, route: "broker", pct: 100), "alone, the owner sells as before")
+        XCTAssertNil(SaleListings.boardBlock(e.state, companyID: id), "alone, the owner sells as before")
         try join(&e, id, friendA, pct: 20)
-        XCTAssertNotNil(SaleListings.routeProblem(e.state, companyID: id, route: "broker", pct: 100))
-        guard case .refused = e.startSale(companyID: id, percent: 100, method: .offers) else { return XCTFail("the board decides") }
-        guard case .refused = e.startSale(companyID: id, percent: 100, method: .bidding, reserve: 1_000) else { return XCTFail("the board decides") }
+        XCTAssertNotNil(SaleListings.boardBlock(e.state, companyID: id))
+        guard case .refused = e.listBusinessForSale(companyID: id, price: 1_000) else { return XCTFail("the board decides") }
+        var requested = true
+        e.update { s, _, _ in requested = SaleListings.request(&s, companyID: id) }
+        XCTAssertFalse(requested, "a manager cannot list a company with partners")
         XCTAssertEqual(e.state.company(id)!.status, .open)
     }
 
-    func testPassedSellItemListsTheCompanyAndOnlyAFairOfferClosesIt() throws {
+    func testPassedSellItemSellsTheCompanyForAFairShareOfItsValueAndEveryOwnerIsPaid() throws {
         var (e, id) = try makeCompany(seed: 91)
         try join(&e, id, friendA, pct: 20)
         let item = try XCTUnwrap(e.jvMakeItem(companyID: id, kind: .sell).item)
+        let value = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
+        let cash = e.state.cash
         guard case .called(let mid) = e.jvCallUrgent(companyID: id, reason: "Time to sell", items: [item], now: t0) else { return XCTFail() }
         let m = try meeting(e, id, mid)
         XCTAssertTrue(m.items[0].applied, m.items[0].result)
-        XCTAssertTrue(SaleListings.isBoardListing(e.state, companyID: id))
-        let value = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
-        putOffer(&e, id, price: value * 0.5)
-        var low: Double?
-        e.update { s, d, c in low = CompanySale.accept(&s, companyID: id, offerID: 901, data: d, context: c) }
-        XCTAssertNil(low, "a lowball offer is not taken for the other owners")
-        XCTAssertEqual(e.state.company(id)!.status, .open)
-        putOffer(&e, id, price: value * 0.95)
-        let cash = e.state.cash
-        var got: Double?
-        e.update { s, d, c in got = CompanySale.accept(&s, companyID: id, offerID: 901, data: d, context: c) }
-        XCTAssertNotNil(got)
         XCTAssertEqual(e.state.company(id)!.status, .sold)
-        XCTAssertGreaterThan(e.state.cash, cash)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("was sold to Acme Buyers") }, "every owner's payout is recorded")
+        XCTAssertEqual(e.state.cash - cash, value * JVRules.lowestSaleShare * 0.8, accuracy: max(5, value * 0.002), "the price times your share")
+        XCTAssertTrue(e.state.inbox.contains { $0.title.contains("was sold to A buyer") }, "every owner's payout is recorded")
+        XCTAssertNil(e.state.rest[StateKey.saleListings], "no old sale listing is made")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

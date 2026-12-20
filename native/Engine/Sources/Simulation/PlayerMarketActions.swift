@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Businesses
+import Events
 import PlayerMarket
 
 public enum MarketActionResult: Equatable, Sendable {
@@ -72,6 +73,9 @@ public extension GameEngine {
     @discardableResult
     mutating func listBusinessForSale(companyID: Int, price: Double) -> MarketActionResult {
         guard let company = state.company(companyID), company.status.isLive else { return .refused("That business is gone.") }
+        if let why = SaleListings.boardBlock(state, companyID: companyID) { return .refused(why) }
+        if Shareholders.isBlocked(state, companyID: companyID) { return .refused("The other owners block big moves for now.") }
+        if company.ownership < 99.99 { return .refused("Other owners hold part of \(company.name). It cannot be listed whole.") }
         return list(soldCompanyID: companyID) { s in
             ListingRequest(seller: s.playerOwner, kind: .wholeBusiness, countryCode: company.countryCode, unitPrice: price, bundle: s.businessBundle(companyID))
         }

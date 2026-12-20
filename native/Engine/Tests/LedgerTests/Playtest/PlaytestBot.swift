@@ -490,7 +490,6 @@ final class PlayBot {
 
     func reworkWeek(_ w: Int) {
         guard let co = e.state.company(mainID), co.status == .open else { return }
-        let routes = ["private", "auction", "stake"]
         if w == 12, co.managerID == nil, let c = e.searchManagers(companyID: mainID), let p = c.first {
             if e.hireManager(personID: p.id, companyID: mainID, monthlyWage: p.askingMonthlyWage * 1.3) == .ok { managerHired[mainID] = w; structural() }
         }
@@ -508,57 +507,29 @@ final class PlayBot {
             structural()
         }
         if w == 40 {
-            saleRoute = routes[job.seed % routes.count]; saleStartWeek = w
-            let v = CompanySale.estimatedValue(e.state, companyID: mainID, data: e.data)
-            let ok: Bool
-            switch saleRoute {
-            case "auction": ok = e.startSale(companyID: mainID, percent: 100, method: .bidding, reserve: max(1, v * 0.3)) == .started
-            case "stake": ok = e.startSale(companyID: mainID, percent: 25, method: .offers) == .started
-            default: ok = e.startSale(companyID: mainID, percent: 100, method: .offers) == .started
-            }
-            if !ok { find(2, "sale-start:\(saleRoute)", "Sale route \(saleRoute) refused for an open trading company", "SaleListings.routeProblem", "") }
+            saleRoute = "marketplace"; saleStartWeek = w
+            let ok = e.listBusinessAtMarketPrice(companyID: mainID, markup: 0.6).listingID != nil
+            if !ok { find(2, "sale-start:\(saleRoute)", "Marketplace listing refused for an open trading company", "listBusinessForSale", "") }
             structural()
         }
     }
 
     func saleWeek() {
-        guard job.scenario == .rework, saleStartWeek > 0, soldWeek == 0, let l = e.saleListing(companyID: mainID) else {
+        guard job.scenario == .rework, saleStartWeek > 0, soldWeek == 0, e.isListedInMarketplace(companyID: mainID) || e.state.company(mainID)?.status == .sold else {
             if job.scenario == .rework, soldWeek > 0, e.state.week == soldWeek + 4 { checkAfterSale() }
             return
         }
         let w = e.state.week
-        if l.offers.isEmpty { marketBids(l) }
-        if saleRoute == "auction", l.round < 3, w - saleStartWeek < 6 { return }
-        guard let best = e.saleListing(companyID: mainID)?.offers.max(by: { $0.price < $1.price }) else {
-            if w - saleStartWeek > 70 { find(3, "sale-no-offer:\(saleRoute)", "No offer in 70 weeks on route \(saleRoute)", "CompanySale.weekly", ""); soldWeek = -1 }
+        let nw0 = e.netWorth.total
+        guard e.state.company(mainID)?.status == .sold else {
+            if w - saleStartWeek > 70 { find(3, "sale-no-bid:\(saleRoute)", "No computer bid in 70 weeks on a business listed below its value", "BusinessBids.run", ""); soldWeek = -1 }
             return
         }
-        let nw0 = e.netWorth.total
-        let stakeSale = saleRoute == "stake"
-        let got = saleRoute == "auction" ? e.hammerSale(companyID: mainID) : e.acceptBuyerOffer(companyID: mainID, offerID: best.id)
         structural(); bought()
-        guard let got, got > 0 else { find(1, "sale-accept-failed:\(saleRoute)", "Accepting the best offer on route \(saleRoute) returned nothing", "CompanySale.accept", ""); return }
         soldWeek = w
-        let st = e.state.company(mainID)?.status
-        if stakeSale { if st != .open { find(1, "stake-sold-whole", "A stake sale changed the company's status to \(String(describing: st))", "CompanySale.sellPart", "") } }
-        else if st != .sold { find(1, "sale-not-sold:\(saleRoute)", "Company status after the sale is \(String(describing: st))", "CompanySale.complete", "") }
-        if e.saleListing(companyID: mainID) != nil { find(1, "listing-stays", "Listing stays after a completed sale on route \(saleRoute)", "CompanySale.accept/withdraw", "") }
+        if e.isListedInMarketplace(companyID: mainID) { find(1, "listing-stays", "Listing stays after a completed sale", "BusinessBids.run", "") }
         let nw1 = e.netWorth.total
-        if abs(nw1 - nw0) > max(cur.scaledPrice(500_000), 0.6 * abs(nw0)) { find(3, "sale-nw:\(saleRoute)", "Net worth moved \(Int(nw0)) -> \(Int(nw1)) by a sale of \(Int(got))", "Valuation vs CompanySale price", "") }
-    }
-
-    func marketBids(_ l: CompanySale.Listing) {
-        guard let co = e.state.company(mainID) else { return }
-        let whole = CompanySale.estimatedValue(e.state, companyID: mainID, data: e.data)
-        let worth = l.pct < 100 ? whole * Double(l.pct) / 100 * co.ownership / 100 : whole
-        let bidders = [CompanySale.PlayerBuyer(name: "Playtest player \(job.seed)", profileCode: "P\(job.seed)"),
-                       CompanySale.PlayerBuyer(name: "Playtest bot \(job.seed)", profileCode: "B\(job.seed)")]
-        for (n, b) in bidders.enumerated() {
-            let price = max(l.reserve, worth * (0.9 + 0.05 * Double(n)))
-            if !e.addPlayerSaleOffer(companyID: mainID, buyer: b, price: price) {
-                find(2, "sale-bid-refused:\(saleRoute)", "A player or bot bid on route \(saleRoute) was refused", "CompanySale.addPlayerOffer", "")
-            }
-        }
+        if abs(nw1 - nw0) > max(cur.scaledPrice(500_000), 0.6 * abs(nw0)) { find(3, "sale-nw:\(saleRoute)", "Net worth moved \(Int(nw0)) -> \(Int(nw1)) by a sale", "Valuation vs Marketplace price", "") }
     }
 
     func checkAfterSale() {

@@ -85,17 +85,6 @@ final class PlaytestNumbersTests: XCTestCase {
             XCTAssertEqual(r.profit, e.dayResult?.profit ?? r.profit, accuracy: 0.51, "day \(day)")
         }
     }
-
-    func testListingRemembersTheDayItWentOnTheMarket() throws {
-        var (e, id) = try playerEngine()
-        for _ in 0..<(7 * 3 + 2) { e.nextDay() }
-        let day = e.state.day
-        XCTAssertGreaterThan(day, 0)
-        e.update { s, _, _ in XCTAssertTrue(CompanySale.startListing(&s, companyID: id)) }
-        let listing = try XCTUnwrap(CompanySale.listing(e.state, companyID: id))
-        XCTAssertEqual(listing.since, e.state.week)
-        XCTAssertEqual(listing.sinceDay, day)
-    }
 }
 
 final class GroupStateTests: XCTestCase {

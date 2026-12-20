@@ -20,7 +20,7 @@ enum PlayerCompanyDeals {
         }
         if item.kind == "company_stake_sale" {
             guard amount > 0, let id = companyID(listingKey: item.meta["listingKey"].string, s) else { return false }
-            return CompanySale.completeServerStakeSale(&s, companyID: id, price: amount, buyer: item.meta["buyer"].string.isEmpty ? "another player" : item.meta["buyer"].string,
+            return CompanySale.completeServerStakeSale(&s, companyID: id, price: amount, share: item.meta["share"].double, buyer: item.meta["buyer"].string.isEmpty ? "another player" : item.meta["buyer"].string,
                                                        data: data, context: fc)
         }
         if item.kind == "company_stake_purchase" {

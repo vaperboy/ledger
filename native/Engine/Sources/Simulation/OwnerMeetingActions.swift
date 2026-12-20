@@ -27,20 +27,17 @@ public extension GameEngine {
 
 public extension GameEngine {
     func maximumDividend(companyID: Int) -> Double { state.company(companyID).map { JointVenture.payoutRoom(state, $0, context) } ?? 0 }
-    func saleQuote(companyID: Int, percent: Int, method: CompanySale.Method) -> CompanySale.Quote? {
-        CompanySale.quote(state, companyID: companyID, pct: percent, method: method, data: data, context: context)
+    func publicQuote(companyID: Int, percent: Int) -> CompanySale.PublicQuote? {
+        guard var q = CompanySale.publicQuote(state, companyID: companyID, pct: percent, data: data, context: context) else { return nil }
+        if q.problem == nil, isListedInMarketplace(companyID: companyID) { q.problem = "It is for sale in Marketplace: withdraw that first." }
+        return q
     }
-    func saleListing(companyID: Int) -> CompanySale.Listing? { CompanySale.listing(state, companyID: companyID) }
+    func isListedInMarketplace(companyID: Int) -> Bool { state.businessListingsLive.contains { $0.companyID == companyID } }
     @discardableResult
-    mutating func startSale(companyID: Int, percent: Int, method: CompanySale.Method, reserve: Double = 0) -> CompanySale.StartResult {
+    mutating func goPublic(companyID: Int, percent: Int) -> CompanySale.StartResult {
         var r = CompanySale.StartResult.refused("Not possible.")
-        update { s, d, c in r = CompanySale.start(&s, companyID: companyID, pct: percent, method: method, reserve: reserve, data: d, context: c) }
-        return r
-    }
-    @discardableResult
-    mutating func hammerSale(companyID: Int) -> Double? {
-        var r: Double?
-        update { s, d, c in r = CompanySale.hammer(&s, companyID: companyID, data: d, context: c) }
+        if isListedInMarketplace(companyID: companyID) { return .refused("It is for sale in Marketplace: withdraw that first.") }
+        update { s, d, c in r = CompanySale.goPublic(&s, companyID: companyID, pct: percent, data: d, context: c) }
         return r
     }
 }

@@ -4,8 +4,6 @@ import Countries
 import Finance
 
 public enum PlayerDeals {
-    public static let offerDays: [Int] = [1, 3, 7, 14, 30]
-    public static let biddingDays = 21
 
     public static func today(_ s: GameState) -> Int { s.week * 7 + s.day }
 
@@ -185,11 +183,6 @@ public enum PlayerDeals {
         public func isOpen(today: Int) -> Bool { today <= expiresDay }
     }
 
-    public static func value(_ l: CompanyListing) -> Double {
-        Valuation.worth(yearlyProfit: l.yearlyProfit, multiple: l.tradeMultiple,
-                        assets: max(0, l.netAssets), debts: max(0, l.debt))
-    }
-
     public static func withBalanceSheet(_ l: CompanyListing, _ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> CompanyListing {
         var x = l
         x.debt = s.debt(onAssetsOf: co.id)
@@ -198,55 +191,11 @@ public enum PlayerDeals {
         return x
     }
 
-    public static let sellerFloor = 0.85
     public static let integrationShare = 0.04
     public static let loyaltyDip = 0.12
     public static let loyaltyDipWeeks = 10
 
-    public enum Reply: Equatable, Sendable {
-        case accept
-        case counter(Double)
-        case refuse
-    }
-
-    public static func reply(to offer: Double, on l: CompanyListing, round: Int) -> Reply {
-        guard offer.isFinite, offer > 0 else { return .refuse }
-        let lowest = max(value(l) * sellerFloor, l.askPrice * 0.8)
-        if offer >= min(l.askPrice, lowest) { return .accept }
-        guard round < 3, offer >= lowest * 0.85 else { return .refuse }
-        return .counter(min(l.askPrice, ((lowest + l.askPrice) / 2 / 1000).rounded(.up) * 1000))
-    }
-
-    public struct BuyPlan: Equatable, Sendable {
-        public var price: Double
-        public var startupMoney: Double
-        public var integration: Double
-        public var cashNeeded: Double
-        public var affordable: Bool
-        public var cash: Double
-    }
-
-    public static func buyPlan(_ s: GameState, listing l: CompanyListing, price: Double, data: GameData) -> BuyPlan? {
-        guard let bd = data.catalog[l.tradeID], price > 0, price.isFinite else { return nil }
-        let size = clamp(l.size * 0.8, bd.minSize, bd.maxSize)
-        guard let est = CompanySetup.estimate(tradeID: l.tradeID, cityID: l.cityID, size: size, countryCode: l.countryCode, state: s, data: data) else { return nil }
-        let startup = jsRound(est.total * 1.15)
-        let integration = jsRound(price * integrationShare)
-        let need = price + startup + integration
-        let cash = Payments.liquid(s)
-        return BuyPlan(price: price, startupMoney: startup, integration: integration, cashNeeded: need, affordable: cash >= need, cash: cash)
-    }
-
     public enum BuyResult: Equatable, Sendable { case ok(companyID: Int), notEnoughCash, notAllowed(String) }
-
-    public static func buy(_ s: inout GameState, listing l: CompanyListing, price: Double, buyerLinkKeys: Set<String>, data: GameData, context fc: FinanceContext) -> BuyResult {
-        if buyerLinkKeys.contains(l.linkKey) { return .notAllowed("Not available: linked account") }
-        if !l.isOpen(today: today(s)) { return .notAllowed("This listing has ended.") }
-        guard reply(to: price, on: l, round: 0) == .accept else { return .notAllowed("The seller would not take that.") }
-        guard let plan = buyPlan(s, listing: l, price: price, data: data) else { return .notAllowed("This business cannot be set up here.") }
-        guard plan.affordable else { return .notEnoughCash }
-        return bookPurchase(&s, listing: l, paid: price, data: data, context: fc)
-    }
 
     @discardableResult
     public static func bookPurchase(_ s: inout GameState, listing l: CompanyListing, paid price: Double, data: GameData, context fc: FinanceContext) -> BuyResult {
@@ -268,47 +217,5 @@ public enum PlayerDeals {
         }
         s.note("You bought \(l.companyName) from \(l.ownerName). Its customers now belong to you.", tone: "good", companyID: id)
         return .ok(companyID: id)
-    }
-
-    public static func listing(_ s: GameState, companyID: Int, ownerID: String, ownerName: String, profileCode: String, linkKey: String, askPrice: Double, data: GameData) -> CompanyListing? {
-        guard let co = s.company(companyID), co.status.isLive, let until = playerListingUntil(s, companyID: companyID), until >= today(s) else { return nil }
-        let rev = (co.activity.year["rev"] ?? 0) > 0 ? co.activity.year["rev"]! : co.lastWeekRevenue * 52
-        let l = CompanyListing(id: "C\(co.id)", ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, companyName: co.name, tradeID: co.type, cityID: co.cityID,
-                               countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: Valuation.tradingProfit(co, week: s.week), staff: s.staff(of: co).count,
-                               reputation: co.reputation, weeksTrading: max(0, s.week - (co.openedWeek ?? s.week)), askPrice: askPrice, expiresDay: until)
-        var x = withBalanceSheet(l, co, state: s, trades: data.catalog)
-        x.share = listedShare(s, co)
-        return x
-    }
-
-    static func listedShare(_ s: GameState, _ co: Company) -> Double {
-        guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == co.id }), !raw["pct"].isNull, raw["pct"].int < 100 else { return 1 }
-        return Double(raw["pct"].int) / 100 * co.ownership / 100
-    }
-
-    public static func playerListingUntil(_ s: GameState, companyID: Int) -> Int? {
-        guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }), !raw["pl"].isNull else { return nil }
-        return raw["pl"].int
-    }
-
-    @discardableResult
-    public static func showToPlayers(_ s: inout GameState, companyID: Int, days: Int) -> Bool {
-        guard offerDays.contains(days) || days == biddingDays else { return false }
-        var list = s.rest[StateKey.saleListings]?.array ?? []
-        guard let k = list.firstIndex(where: { $0["co"].int == companyID }) else { return false }
-        list[k]["pl"] = .number(Double(today(s) + days))
-        s.rest[StateKey.saleListings] = .array(list)
-        return true
-    }
-
-    public static func weekly(_ s: inout GameState) {
-        let now = today(s)
-        var list = s.rest[StateKey.saleListings]?.array ?? []
-        var changed = false
-        for k in list.indices where !list[k]["pl"].isNull && list[k]["pl"].int < now {
-            list[k]["pl"] = .null
-            changed = true
-        }
-        if changed { s.rest[StateKey.saleListings] = .array(list) }
     }
 }

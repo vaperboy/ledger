@@ -252,121 +252,39 @@ final class PlaytestReworkTours: XCTestCase {
         ex(passed, "co-owners agree to replace the CEO of a company that loses money", sev: 3)
     }
 
-    func waitForOffer(_ e: inout GameEngine, _ id: Int, weeks: Int = 40) -> CompanySale.Offer? {
-        for week in 0..<weeks {
-            if let o = e.saleListing(companyID: id)?.offers.first { return o }
-            run(&e, weeks: 1)
-            guard let l = e.saleListing(companyID: id) else { return nil }
-            if week == 2, l.offers.isEmpty {
-                let whole = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
-                let own = e.state.company(id)?.ownership ?? 100
-                let worth = l.pct < 100 ? whole * Double(l.pct) / 100 * own / 100 : whole
-                _ = e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Tour player", profileCode: "P9"), price: max(l.reserve, worth * 0.9))
-                _ = e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Tour bot", profileCode: "B9"), price: max(l.reserve, worth * 0.95))
-            }
-        }
-        return e.saleListing(companyID: id)?.offers.first
-    }
-
     func netBook(_ e: GameEngine, _ id: Int) -> Double { e.state.cash }
 
     func soldClean(_ e: GameEngine, _ id: Int, _ what: String) {
         ex(e.state.company(id)?.status == .sold, "\(what): company is marked sold (\(e.state.company(id)?.status.rawValue ?? "nil"))")
-        ex(e.saleListing(companyID: id) == nil, "\(what): listing is gone after the sale")
+        ex(!e.isListedInMarketplace(companyID: id), "\(what): listing is gone after the sale")
         ex(Ledger.gaps(e.state).isEmpty, "\(what): ledger consistent after the sale", sev: 1)
-    }
-
-    func startOffers(_ e: inout GameEngine, _ id: Int, percent: Int = 100) -> Bool {
-        e.startSale(companyID: id, percent: percent, method: .offers) == .started
     }
 
     func testSaleQuotes() throws {
         tour = "SaleQuotes"
         let (e, id) = try fixture(manager: true, accountant: true, weeks: 14)
-        for m in CompanySale.Method.allCases {
-            guard let q = e.saleQuote(companyID: id, percent: 40, method: m) else { find(2, "no quote for \(m)"); continue }
-            ex(q.pct == 40, "\(m): quote keeps the chosen stake")
-            ex(q.youGet <= q.expected + 0.5 && q.tax >= 0 && q.fee >= 0, "\(m): you get no more than the expected price")
-            ex(q.problem != nil || m != .ipo || q.ownershipAfter > 50, "\(m): a public offering keeps you above half")
-        }
-        ex(e.saleQuote(companyID: id, percent: 3, method: .offers)?.pct == 10, "the smallest part to sell is ten percent")
-        for pct in [10, 25, 50, 100] {
-            var f = e
-            ex(f.startSale(companyID: id, percent: pct, method: .offers) == .started, "\(pct)% on offer starts for an open trading company")
-        }
+        guard let q = e.publicQuote(companyID: id, percent: 40) else { return find(2, "no public quote") }
+        ex(q.pct == 40, "the quote keeps the chosen stake")
+        ex(q.youGet <= q.expected + 0.5 && q.tax >= 0 && q.fee >= 0, "you get no more than the expected price")
+        ex(q.problem != nil || q.ownershipAfter > 50, "a public offering keeps you above half")
+        ex(e.publicQuote(companyID: id, percent: 3)?.pct == 10, "the smallest part to sell is ten percent")
     }
 
-    func testSaleHandshakeAndBroker() throws {
-        tour = "SaleHandshakeBroker"
-        for route in ["private"] {
-            var (e, id) = try fixture(manager: true, accountant: true, weeks: 16, seed: seedOffset(route))
-            guard startOffers(&e, id) else { find(2, "\(route): startSale refused for an open trading company"); continue }
-            ex(e.saleListing(companyID: id)?.route == route, "\(route): listing carries its route")
-            ex(!startOffers(&e, id), "\(route): a second listing of the same company is refused")
-            guard let off = waitForOffer(&e, id) else { find(2, "\(route): no offer in 40 weeks"); continue }
-            ex(off.price > 0 && off.expiresWeek > e.state.week - 1, "\(route): offer has a price and a future expiry")
-            var f = e
-            f.askBuyer(companyID: id, offerID: off.id, question: "staff")
-            f.askBuyer(companyID: id, offerID: off.id, question: "payment")
-            let low = f.counterBuyer(companyID: id, offerID: off.id, price: off.price * 0.9)
-            ex(low != CompanySale.TalkResult.refused, "\(route): a counter below the offer is not refused (\(low))", sev: 3)
-            let nw0 = netBook(e, id)
-            let got = e.acceptBuyerOffer(companyID: id, offerID: off.id)
-            ex(got != nil && got! > 0, "\(route): accept pays out (\(String(describing: got)))")
-            soldClean(e, id, route)
-            ex(netBook(e, id) > nw0, "\(route): the owner has more personal money after the sale")
-            run(&e, weeks: 10)
-            let open = e.openDecisions.filter { $0.companyID == id }
-            ex(open.isEmpty, "\(route): nothing stays open for a sold company (\(open.map { $0.title }.prefix(2)))")
-            saves(e, "after \(route) sale")
-        }
+    func testMarketplaceBusinessSale() throws {
+        tour = "MarketplaceBusinessSale"
         var (e, id) = try fixture(manager: true, accountant: true, weeks: 16)
-        _ = startOffers(&e, id)
-        if let off = waitForOffer(&e, id) {
-            e.declineSaleOffer(companyID: id, offerID: off.id)
-            ex(!(e.saleListing(companyID: id)?.offers.contains { $0.id == off.id } ?? false), "declined offer is removed")
-            ex(e.acceptBuyerOffer(companyID: id, offerID: off.id) == nil, "a declined offer cannot be accepted")
+        let listed = e.listBusinessAtMarketPrice(companyID: id, markup: 0.6)
+        guard let listingID = listed.listingID else { return find(2, "the business could not be listed in Marketplace: \(listed)") }
+        ex(e.isListedInMarketplace(companyID: id), "the listing shows in Marketplace")
+        ex(e.listBusinessAtMarketPrice(companyID: id).isRefused, "a second listing of the same company is refused")
+        var soldIn = 0
+        for week in 1...60 {
+            run(&e, weeks: 1)
+            if e.state.company(id)?.status == .sold { soldIn = week; break }
+            if !e.isListedInMarketplace(companyID: id) { _ = e.renewMarketListing(listingID); _ = e.listBusinessAtMarketPrice(companyID: id, markup: 0.6) }
         }
-        run(&e, weeks: 8)
-        for o in e.saleListing(companyID: id)?.offers ?? [] { ex(o.expiresWeek > e.state.week, "no offer outlives its expiry (\(o.expiresWeek) vs \(e.state.week))") }
-        if let l = e.saleListing(companyID: id) { ex(l.offers.count <= 4, "at most four offers at once (\(l.offers.count))") }
-    }
-
-    func seedOffset(_ s: String) -> Int { 5 }
-
-    func testSaleAuction() throws {
-        tour = "SaleAuction"
-        var (e, id) = try fixture(manager: true, accountant: true, weeks: 16)
-        let v = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
-        guard e.startSale(companyID: id, percent: 100, method: .bidding, reserve: v * 0.3) == .started else { return find(2, "startBidding refused for an open company") }
-        var l = e.saleListing(companyID: id)!
-        ex(l.round == 1 && l.offers.isEmpty, "round 1 has no invented bidders (\(l.offers.count))")
-        ex(!e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Low", profileCode: "P0"), price: v * 0.1), "a bid under the reserve is refused")
-        ex(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Ann", profileCode: "P1"), price: v * 0.6), "a bid over the reserve is taken")
-        ex(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bo", profileCode: "P2"), price: v * 0.7), "a second bid is taken")
-        l = e.saleListing(companyID: id)!
-        do { var f = e; let n0 = netBook(f, id); let got = f.hammerSale(companyID: id); ex(got != nil && got! > 0 && netBook(f, id) > n0, "hammer in round 1 sells"); soldClean(f, id, "hammer r1") }
-        run(&e, weeks: 1)
-        l = e.saleListing(companyID: id) ?? l
-        ex(l.round <= 3, "no more than three rounds (\(l.round))")
-        let n0 = netBook(e, id)
-        let got = e.hammerSale(companyID: id)
-        ex(got != nil && netBook(e, id) > n0, "hammer after waiting sells (got \(String(describing: got)))")
-        soldClean(e, id, "hammer after wait")
-        ex((got ?? 0) > 0, "auction proceeds positive")
-        run(&e, weeks: 6)
-        saves(e, "after auction")
-        var (g, gid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 8)
-        let gv = CompanySale.estimatedValue(g.state, companyID: gid, data: g.data)
-        _ = g.startSale(companyID: gid, percent: 100, method: .bidding, reserve: gv * 0.3)
-        run(&g, weeks: 12)
-        ex(g.saleListing(companyID: gid) == nil, "an unattended auction does not stay listed after 12 weeks")
-        var (h, hid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 9)
-        _ = h.startSale(companyID: hid, percent: 100, method: .bidding, reserve: gv * 50)
-        let hh = h.playtestHash
-        ex(h.hammerSale(companyID: hid) == nil && h.playtestHash == hh, "hammer with no bids over the reserve does nothing")
-        var (k, kid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 10)
-        ex(k.startSale(companyID: kid, percent: 25, method: .bidding, reserve: gv * 0.05) != .started, "a stake does not go to auction")
+        ex(soldIn > 0, "a computer buyer bids on a fairly priced business within 60 weeks")
+        if soldIn > 0 { soldClean(e, id, "marketplace sale"); saves(e, "after the marketplace sale") }
     }
 
     func payrollShort(_ e: inout GameEngine, _ id: Int, fraction: Double) -> [Message] {
@@ -450,8 +368,9 @@ final class PlaytestReworkTours: XCTestCase {
         for p in pend where ["chain", "franchise", "abroad", "research"].contains(p.id) { find(2, "player-level unlock \(p.id) is announced again for the second company") }
         for p in e.pendingUnlocks() { e.markUnlockShown(id: p.id, companyID: p.companyID) }
         ex(e.pendingUnlocks().isEmpty, "marking every unlock shown clears the list")
-        if startOffers(&e, a), let off = waitForOffer(&e, a, weeks: 40) {
-            _ = e.acceptBuyerOffer(companyID: a, offerID: off.id)
+        var sold = false
+        e.update { s, d, c in sold = CompanySale.completeServerSale(&s, companyID: a, price: CompanySale.estimatedValue(s, companyID: a, data: d), buyer: "Tour buyer", data: d, context: c) }
+        if sold {
             for id in ["chain", "franchise", "abroad", "research"] {
                 let mine = later.first { $0.id == id }?.unlocked ?? false
                 if mine { ex(e.unlockState(companyID: b).first { $0.id == id }?.unlocked == true, "\(id) stays open after the company that earned it is sold") }

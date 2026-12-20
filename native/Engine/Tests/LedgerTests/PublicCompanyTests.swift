@@ -31,12 +31,12 @@ final class PublicCompanyTests: XCTestCase {
 
     func testGoingPublicSellsAStakeAtADiscountAndKeepsControl() throws {
         var (e, id) = try bigCompany()
-        let q = try XCTUnwrap(e.saleQuote(companyID: id, percent: 30, method: .ipo))
+        let q = try XCTUnwrap(e.publicQuote(companyID: id, percent: 30))
         XCTAssertNil(q.problem, q.problem ?? "")
         let o = try XCTUnwrap(PublicCompany.offering(e.state, companyID: id, pct: 30, data: e.data, context: e.context))
         XCTAssertEqual(o.offerPrice / o.sharePrice, 1 - PublicCompany.discount, accuracy: 0.001)
         let cash0 = e.state.cash
-        XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         XCTAssertTrue(e.isListed(companyID: id))
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.ownership, 70, accuracy: 0.5)
@@ -48,16 +48,16 @@ final class PublicCompanyTests: XCTestCase {
 
     func testOwnerCannotSellBelowAMajority() throws {
         let (e, id) = try bigCompany()
-        let q = try XCTUnwrap(e.saleQuote(companyID: id, percent: 60, method: .ipo))
+        let q = try XCTUnwrap(e.publicQuote(companyID: id, percent: 60))
         XCTAssertNotNil(q.problem)
-        let ok = try XCTUnwrap(e.saleQuote(companyID: id, percent: 49, method: .ipo))
+        let ok = try XCTUnwrap(e.publicQuote(companyID: id, percent: 49))
         XCTAssertNil(ok.problem, ok.problem ?? "")
         XCTAssertGreaterThan(ok.ownershipAfter, PublicRules.controlAbove)
     }
 
     func testABadQuarterPostsResultsAndPushesThePriceDown() throws {
         var (e, id) = try bigCompany()
-        XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             let good = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
@@ -74,7 +74,7 @@ final class PublicCompanyTests: XCTestCase {
 
     func testAGoodQuarterLiftsThePrice() throws {
         var (e, id) = try bigCompany()
-        XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             let old = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 20_000_000, profit: 3_000_000, retained: 0) }
@@ -88,7 +88,7 @@ final class PublicCompanyTests: XCTestCase {
 
     func testTheBoardPaysTheDividendOncePerQuarterByThePayoutYouChose() throws {
         var (e, id) = try bigCompany()
-        XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         XCTAssertEqual(e.setDividendPolicy(companyID: id, policy: "mid"), .applied)
         let cash0 = e.state.cash
         quarterDay(&e, id: id)
@@ -102,7 +102,7 @@ final class PublicCompanyTests: XCTestCase {
 
     func testNoDividendWithoutAPayoutChoice() throws {
         var (e, id) = try bigCompany()
-        XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         let cash0 = e.state.cash
         quarterDay(&e, id: id)
         XCTAssertEqual(e.state.cash, cash0, accuracy: 0.5)
@@ -111,7 +111,7 @@ final class PublicCompanyTests: XCTestCase {
     func testBigChangesAreRestrictedWhileTheSharesArePublic() throws {
         var (e, id) = try bigCompany()
         XCTAssertNil(PublicRules.restriction(e.state, companyID: id, change: .close))
-        XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         XCTAssertNotNil(PublicRules.restriction(e.state, companyID: id, change: .close))
         XCTAssertNotNil(PublicRules.restriction(e.state, companyID: id, change: .sellAssets))
         guard case .restricted = e.closeCompany(companyID: id, weeks: 4) else { return XCTFail("a listed company cannot be closed") }
@@ -121,7 +121,7 @@ final class PublicCompanyTests: XCTestCase {
     func testSoldStakesReduceYourShareOfTheCompanyAndItsProfit() throws {
         var (e, id) = try bigCompany()
         let before = try XCTUnwrap(e.state.company(id)).ownership
-        XCTAssertEqual(e.startSale(companyID: id, percent: 40, method: .ipo), .started)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 40), .started)
         let after = try XCTUnwrap(e.state.company(id)).ownership
         XCTAssertEqual(after, before * 0.6, accuracy: 0.5)
         XCTAssertGreaterThan(Shareholders.outside(try XCTUnwrap(e.state.company(id))), 39)

@@ -5,49 +5,7 @@ import Finance
 import Businesses
 
 public enum CompanySale {
-    public struct Offer: Identifiable, Equatable {
-        public var id: Int
-        public var buyer: String
-        public var price: Double
-        public var note: String
-        public var expiresWeek: Int
-        public var countered: Bool
-        public var maxPrice: Double = 0
-        public var patience: Int = 3
-        public var talk: [TalkLine] = []
-        public var serverID: String = ""
-    }
-    public struct TalkLine: Equatable {
-        public var mine: Bool
-        public var system: Bool = false
-        public var text: String
-    }
-    public struct Listing: Equatable {
-        public var companyID: Int
-        public var since: Int
-        public var sinceDay: Int = 0
-        public var offers: [Offer]
-        public var pct: Int = 100
-        public var route: String = "private"
-        public var reserve: Double = 0
-        public var round: Int = 0
-        public var hasFee: Bool { route == "auction" }
-    }
-
-    public static let biddingFee = 0.03
     public static let youngWeeks = 52
-
-    public static func listing(_ s: GameState, companyID: Int) -> Listing? {
-        guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }) else { return nil }
-        return Listing(companyID: companyID, since: raw["w0"].int, sinceDay: raw["d0"].int,
-                       offers: raw["offers"].array.map {
-                           Offer(id: $0["id"].int, buyer: $0["name"].string, price: $0["price"].double, note: $0["note"].string,
-                                 expiresWeek: $0["exp"].int, countered: $0["ctr"].bool, maxPrice: $0["max"].double,
-                                 patience: $0["pat"].isNull ? 3 : $0["pat"].int,
-                                 talk: $0["talk"].array.map { TalkLine(mine: $0["me"].bool, system: $0["sys"].bool, text: $0["t"].string) }, serverID: $0["srv"].string)
-                       }, pct: raw["pct"].isNull ? 100 : raw["pct"].int,
-                       route: raw["m"].string == "auction" ? "auction" : "private", reserve: raw["res"].double, round: raw["rnd"].int)
-    }
 
     public static func estimatedValue(_ s: GameState, companyID: Int, data: GameData) -> Double {
         guard let co = s.company(companyID) else { return 0 }
@@ -55,63 +13,6 @@ public enum CompanySale {
     }
 
     public static func canSell(_ s: GameState, companyID: Int) -> Bool { SaleListings.canSell(s, companyID: companyID) }
-
-    static func write(_ s: inout GameState, _ list: [JSONValue]) { s.rest[StateKey.saleListings] = .array(list) }
-
-    @discardableResult
-    public static func startListing(_ s: inout GameState, companyID: Int, pct: Int = 100) -> Bool {
-        SaleListings.start(&s, companyID: companyID, route: "private", pct: pct) && PlayerDeals.showToPlayers(&s, companyID: companyID, days: PlayerDeals.offerDays.max() ?? 30)
-    }
-
-    public static func withdraw(_ s: inout GameState, companyID: Int) {
-        write(&s, (s.rest[StateKey.saleListings]?.array ?? []).filter { $0["co"].int != companyID })
-    }
-
-    static func update(_ s: inout GameState, companyID: Int, _ body: (inout JSONValue) -> Void) {
-        var list = s.rest[StateKey.saleListings]?.array ?? []
-        if let k = list.firstIndex(where: { $0["co"].int == companyID }) { body(&list[k]); write(&s, list) }
-    }
-
-    public static func decline(_ s: inout GameState, companyID: Int, offerID: Int) {
-        update(&s, companyID: companyID) { l in l["offers"] = .array(l["offers"].array.filter { $0["id"].int != offerID }) }
-    }
-
-    @discardableResult
-    public static func accept(_ s: inout GameState, companyID: Int, offerID: Int, data: GameData, context fc: FinanceContext) -> Double? {
-        guard let l = listing(s, companyID: companyID), let o = l.offers.first(where: { $0.id == offerID }), let i = s.companyIndex(companyID) else { return nil }
-        if !o.serverID.isEmpty { return nil }
-        if Shareholders.isBlocked(s, companyID: companyID) { return nil }
-        let board = SaleListings.isBoardListing(s, companyID: companyID)
-        if l.pct >= 100 {
-            if !board, SaleListings.boardBlock(s, companyID: companyID) != nil { return nil }
-            if board {
-                let floor = estimatedValue(s, companyID: companyID, data: data) * JVRules.lowestSaleShare
-                if o.price < floor {
-                    s.note("The board of \(s.companies[i].name) will not sell for less than \(Int(JVRules.lowestSaleShare * 100))% of what it is worth. Wait for a better offer.", tone: "n", companyID: companyID)
-                    return nil
-                }
-                s.rest["jvgo"] = .number(Double(companyID))
-            }
-        }
-        defer { if board { s.rest["jvgo"] = nil } }
-        let fee = l.hasFee ? jsRound(o.price * biddingFee) : 0
-        if l.pct < 100 {
-            sellPart(&s, companyIndex: i, pct: Double(l.pct), amount: o.price - fee, buyer: o.buyer, data: data, context: fc)
-            withdraw(&s, companyID: companyID)
-            return o.price - fee
-        }
-        guard let got = complete(&s, companyIndex: i, buyer: o.buyer, price: o.price, data: data, context: fc) else { return nil }
-        if fee > 0 { Payments.playerPays(&s, fee, label: "Bidding fee") }
-        if o.price > s.companies[i].injectedCapital * 1.3 { Funding.bump(&s, "exits") }
-        withdraw(&s, companyID: companyID)
-        return got - fee
-    }
-
-    @discardableResult
-    public static func hammer(_ s: inout GameState, companyID: Int, data: GameData, context fc: FinanceContext) -> Double? {
-        guard let l = listing(s, companyID: companyID), let best = l.offers.max(by: { $0.price < $1.price }) else { return nil }
-        return accept(&s, companyID: companyID, offerID: best.id, data: data, context: fc)
-    }
 
     @discardableResult
     static func complete(_ s: inout GameState, companyIndex i: Int, buyer: String, price: Double, data: GameData, context fc: FinanceContext) -> Double? {
@@ -153,79 +54,7 @@ public enum CompanySale {
         s.note("Sold \(Int(pct))% of your shares in \(co.name) to \(buyer) for \(fc.currency(co.countryCode, s).display(amount)).", tone: "good", companyID: co.id)
     }
 
-    public static func talkAsk(_ s: inout GameState, companyID: Int, offerID: Int, question: String) {
-        guard listing(s, companyID: companyID)?.offers.contains(where: { $0.id == offerID }) == true else { return }
-        let staffAnswer = "I want to run it as it is."
-        let payAnswer = "Cash on closing."
-        updateOffer(&s, companyID: companyID, offerID: offerID) { off in
-            var talk = off["talk"].array
-            talk.append(.object(["me": 1, "t": .string(question == "staff" ? "What happens to my staff?" : "How would you pay?")]))
-            talk.append(.object(["me": 0, "t": .string(question == "staff" ? staffAnswer : payAnswer)]))
-            off["talk"] = .array(talk)
-        }
-    }
-
-    public enum TalkResult: Equatable { case unchanged, agreed(Double), stretched(Double), refused, walkedAway }
-
-    @discardableResult
-    public static func talkCounter(_ s: inout GameState, companyID: Int, offerID: Int, price: Double) -> TalkResult {
-        guard price.isFinite, abs(price) <= 1e15, let l = listing(s, companyID: companyID), let o = l.offers.first(where: { $0.id == offerID }) else { return .unchanged }
-        let ask = (price / 1000).rounded() * 1000
-        let mx = o.maxPrice > 0 ? o.maxPrice : (o.price * (1 + s.random.range(0.02, 0.14)) / 1000).rounded() * 1000
-        var newPrice = o.price, result = TalkResult.unchanged, reply = ""
-        var talk = Negotiation.State()
-        var walked = false
-        let t = Negotiation.temperament(personality: nil, key: "sale:\(offerID)")
-        let patience = Negotiation.patience(rank: "deal", temperament: t)
-        var left = o.patience
-        if ask <= o.price { reply = "That is what we offered. Shall we sign?" }
-        else {
-            let stored = s.rest[StateKey.saleListings]?.array.first(where: { $0["co"].int == companyID })?["offers"].array.first(where: { $0["id"].int == offerID })?["neg"] ?? .null
-            if !stored.isNull { talk = Negotiation.State(json: stored) }
-            let position = Negotiation.Position(opening: o.price, reservation: mx, direction: .lower)
-            let reply0 = Negotiation.respond(offer: ask, position: position, temperament: t, rank: "deal", state: &talk, week: s.week, step: 1000, random: &s.random)
-            left = max(0, patience - talk.round)
-            switch reply0.answer {
-            case .accept: newPrice = ask; reply = "Fine. \(Int(ask)) it is."; result = .agreed(ask); talk = Negotiation.State()
-            case .counter(let c):
-                if reply0.unrealistic || c.amount <= o.price { reply = "We stay at \(Int(o.price)). That is what it is worth to us."; result = .refused }
-                else { newPrice = min(mx, c.amount); reply = "We can stretch to \(Int(newPrice)). That is about as far as we go."; result = .stretched(newPrice) }
-            case .refuse: reply = "That is far above what it is worth to us."; result = .refused
-            case .walkAway: walked = true
-            }
-        }
-        updateOffer(&s, companyID: companyID, offerID: offerID) { off in
-            var tl = off["talk"].array
-            tl.append(.object(["me": 1, "t": .string("I want \(Int(ask)).")]))
-            tl.append(.object(["me": 0, "t": .string(walked ? "I have heard enough. We are done." : reply)]))
-            off["talk"] = .array(tl)
-            off["max"] = .number(mx); off["price"] = .number(newPrice); off["pat"] = .number(Double(left))
-            if talk.isOpen { off["neg"] = talk.json } else { off["neg"] = .null }
-        }
-        if walked {
-            decline(&s, companyID: companyID, offerID: offerID)
-            s.note("\(o.buyer) walked away.", tone: "n", companyID: companyID)
-            return .walkedAway
-        }
-        return result
-    }
-
-    static func updateOffer(_ s: inout GameState, companyID: Int, offerID: Int, _ body: (inout JSONValue) -> Void) {
-        update(&s, companyID: companyID) { l in
-            var offers = l["offers"].array
-            if let k = offers.firstIndex(where: { $0["id"].int == offerID }) { body(&offers[k]); l["offers"] = .array(offers) }
-        }
-    }
-
-    public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        for raw in s.rest[StateKey.saleListings]?.array ?? [] {
-            let id = raw["co"].int
-            guard let i = s.companyIndex(id), s.companies[i].status.isLive else { withdraw(&s, companyID: id); continue }
-            let route = raw["m"].string
-            if route == "auction" { biddingWeek(&s, companyIndex: i, raw: raw, data: data, context: fc); continue }
-            let offers = raw["offers"].array.filter { s.week < $0["exp"].int }
-            update(&s, companyID: id) { $0["offers"] = .array(offers) }
-        }
+    public static func weekly(_ s: inout GameState, context fc: FinanceContext) {
         var keep: [JSONValue] = []
         for d in s.rest["deferred"]?.array ?? [] {
             guard s.week >= d["w"].int else { keep.append(d); continue }
@@ -233,102 +62,52 @@ public enum CompanySale {
             s.note("The money still owed for \(d["name"].string) has been paid.", tone: "good")
         }
         s.rest["deferred"] = keep.isEmpty ? nil : .array(keep)
+        announceClosedListings(&s)
     }
 
-    @discardableResult
-    public static func startBidding(_ s: inout GameState, companyID: Int, reserve: Double, data: GameData, context fc: FinanceContext) -> Bool {
-        guard let i = s.companyIndex(companyID), reserve > 0, SaleListings.routeProblem(s, companyID: companyID, route: "auction", pct: 100) == nil else { return false }
-        guard SaleListings.start(&s, companyID: companyID, route: "auction", pct: 100, extra: ["res": .number(reserve), "rnd": 0]),
-              PlayerDeals.showToPlayers(&s, companyID: companyID, days: PlayerDeals.biddingDays) else { return false }
-        s.note("\(s.companies[i].name) is open for bids. Players and company bots can bid for three weeks.", tone: "n", companyID: companyID)
-        biddingWeek(&s, companyIndex: i, raw: (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }) ?? .null, data: data, context: fc)
-        return true
-    }
-
-    static func biddingWeek(_ s: inout GameState, companyIndex i: Int, raw: JSONValue, data: GameData, context fc: FinanceContext) {
-        let co = s.companies[i], id = co.id
-        let left = raw["offers"].array.filter { s.week < $0["exp"].int }
-        let r = min(3, raw["rnd"].int + 1)
-        if r >= 3 && left.isEmpty && PlayerDeals.playerListingUntil(s, companyID: id).map({ $0 < PlayerDeals.today(s) }) ?? true {
-            withdraw(&s, companyID: id)
-            s.note("The bidding for \(co.name) ended with no sale.", tone: "n", companyID: id)
-            return
-        }
-        update(&s, companyID: id) { l in l["rnd"] = .number(Double(r)); l["offers"] = .array(left) }
-        if r == 1 && !raw["heard"].bool {
-            update(&s, companyID: id) { $0["heard"] = .number(1) }
-            let m = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
-            s.companies[i].set(CompanyKey.mood, clamp(m - 8, 0, 100))
+    static func announceClosedListings(_ s: inout GameState) {
+        guard let closed = s.rest[StateKey.closedSaleListings]?.array else { return }
+        s.rest[StateKey.closedSaleListings] = nil
+        for entry in closed {
+            let name = entry["name"].string
+            s.addMessage(from: "Marketplace", title: "The old sale of \(name) was closed",
+                         body: "Selling now happens in Marketplace only. No money moved and \(name) is still yours. List it in Marketplace to sell it.", companyID: entry["co"].int)
         }
     }
 
-    public enum Method: String, CaseIterable, Sendable { case offers, bidding, ipo }
-
-    public struct Quote: Equatable, Sendable {
-        public var method: Method
+    public struct PublicQuote: Equatable, Sendable {
         public var pct: Int
         public var companyValue: Double
-        public var stakeValue: Double
         public var expected: Double
         public var fee: Double
         public var tax: Double
         public var youGet: Double
         public var ownershipAfter: Double
-        public var reserve: Double
         public var problem: String?
         public var lines: [String]
     }
 
-    public static func quote(_ s: GameState, companyID: Int, pct: Int, method: Method, data: GameData, context fc: FinanceContext) -> Quote? {
+    public static func publicQuote(_ s: GameState, companyID: Int, pct: Int, data: GameData, context fc: FinanceContext) -> PublicQuote? {
         guard let co = s.company(companyID) else { return nil }
         let p = min(100, max(10, pct))
         let value = max(0, Valuation.companyValue(co, state: s, trades: data.catalog))
-        let share = Double(p) / 100
-        let stake = value * co.ownership / 100 * share
-        let basis = max(0, co.injectedCapital) * co.ownership / 100 * share
-        let rate = fc.homeCountry(s).capitalGainsTax
-        var q = Quote(method: method, pct: p, companyValue: value, stakeValue: stake, expected: 0, fee: 0, tax: 0, youGet: 0,
-                      ownershipAfter: co.ownership * (1 - share), reserve: 0, problem: nil, lines: [])
-        switch method {
-        case .offers:
-            q.problem = SaleListings.routeProblem(s, companyID: companyID, route: "private", pct: p) ?? (Shareholders.isBlocked(s, companyID: companyID) ? "The other owners block big moves for now." : nil)
-            q.expected = stake * 0.9
-            q.lines = ["Buyers make offers over the next weeks. You can answer, counter or wait. Nothing is paid before you accept."]
-        case .bidding:
-            q.problem = p < 100 ? "Only a whole company goes to bidding." : SaleListings.routeProblem(s, companyID: companyID, route: "auction", pct: p) ?? (Shareholders.isBlocked(s, companyID: companyID) ? "The other owners block big moves for now." : nil)
-            q.expected = stake
-            q.fee = q.expected * biddingFee
-            q.reserve = ((p == 100 ? value : stake) * 0.85 / 1000).rounded() * 1000
-            q.lines = ["Players and company bots bid for three weeks. You set the lowest price you accept, and a fee of \(Int(biddingFee * 100))% is paid when it sells."]
-        case .ipo:
-            q.problem = PublicCompany.problem(s, companyID: companyID, pct: p, data: data, context: fc)
-            if let o = PublicCompany.offering(s, companyID: companyID, pct: p, data: data, context: fc) {
-                q.expected = o.gross; q.fee = o.fee; q.tax = o.tax; q.youGet = o.net; q.ownershipAfter = o.ownershipAfter
-                q.lines = ["New owners buy at \(Int(PublicCompany.discount * 100))% under the fair price. You keep control while you hold more than half.",
-                           "After the listing the company publishes results every quarter and the board pays a dividend by the payout you choose."]
-                return q
-            }
+        var q = PublicQuote(pct: p, companyValue: value, expected: 0, fee: 0, tax: 0, youGet: 0, ownershipAfter: co.ownership * (1 - Double(p) / 100),
+                            problem: PublicCompany.problem(s, companyID: companyID, pct: p, data: data, context: fc), lines: [])
+        if let o = PublicCompany.offering(s, companyID: companyID, pct: p, data: data, context: fc) {
+            q.expected = o.gross; q.fee = o.fee; q.tax = o.tax; q.youGet = o.net; q.ownershipAfter = o.ownershipAfter
+            q.lines = ["New owners buy at \(Int(PublicCompany.discount * 100))% under the fair price. You keep control while you hold more than half.",
+                       "After the listing the company publishes results every quarter and the board pays a dividend by the payout you choose."]
         }
-        let gain = max(0, q.expected - q.fee - basis)
-        q.tax = gain * rate
-        q.youGet = q.expected - q.fee - q.tax
         return q
     }
 
     public enum StartResult: Equatable, Sendable { case started, refused(String) }
 
     @discardableResult
-    public static func start(_ s: inout GameState, companyID: Int, pct: Int, method: Method, reserve: Double, data: GameData, context fc: FinanceContext) -> StartResult {
-        guard let q = quote(s, companyID: companyID, pct: pct, method: method, data: data, context: fc) else { return .refused("No such company.") }
+    public static func goPublic(_ s: inout GameState, companyID: Int, pct: Int, data: GameData, context fc: FinanceContext) -> StartResult {
+        guard let q = publicQuote(s, companyID: companyID, pct: pct, data: data, context: fc) else { return .refused("No such company.") }
         if let why = q.problem { return .refused(why) }
-        switch method {
-        case .offers:
-            return startListing(&s, companyID: companyID, pct: q.pct) ? .started : .refused("It cannot be put on the market now.")
-        case .bidding:
-            return startBidding(&s, companyID: companyID, reserve: reserve > 0 ? reserve : q.reserve, data: data, context: fc) ? .started : .refused("Bidding could not start.")
-        case .ipo:
-            if let why = PublicCompany.goPublic(&s, companyID: companyID, pct: q.pct, data: data, context: fc) { return .refused(why) }
-            return .started
-        }
+        if let why = PublicCompany.goPublic(&s, companyID: companyID, pct: q.pct, data: data, context: fc) { return .refused(why) }
+        return .started
     }
 }

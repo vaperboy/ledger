@@ -80,7 +80,7 @@ public enum Awards {
     }
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        CompanySale.weekly(&s, data: data, context: fc)
+        CompanySale.weekly(&s, context: fc)
         yearly(&s, data: data, context: fc)
         Trophies.check(&s, data: data, context: fc)
     }

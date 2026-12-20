@@ -34,7 +34,6 @@ public enum PublicCompany {
         guard let co = s.company(companyID) else { return "No such company." }
         if co.status != .open { return "The company must be open to go public." }
         if PublicExchange.isRegistered(s, companyID: companyID) { return "It is already on the exchange." }
-        if SaleListings.isListed(s, companyID: companyID) { return "It is already on the market: withdraw that first." }
         if SaleListings.boardBlock(s, companyID: companyID) != nil { return "\(co.name) has partners. It goes public only when a board meeting votes for it." }
         if Shareholders.isBlocked(s, companyID: companyID) { return "The other owners block big moves for now." }
         let age = s.week - co.foundedWeek

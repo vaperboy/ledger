@@ -7,19 +7,7 @@ import Events
 
 public extension GameEngine {
 
-    mutating func askBuyer(companyID: Int, offerID: Int, question: String) { update { s, _, _ in CompanySale.talkAsk(&s, companyID: companyID, offerID: offerID, question: question) } }
-    @discardableResult
-    mutating func counterBuyer(companyID: Int, offerID: Int, price: Double) -> CompanySale.TalkResult {
-        var r = CompanySale.TalkResult.unchanged
-        update { s, _, _ in r = CompanySale.talkCounter(&s, companyID: companyID, offerID: offerID, price: price) }
-        return r
-    }
-
     var founderRecord: Funding.Record { Funding.record(state) }
-    @discardableResult
-    mutating func declineSaleOffer(companyID: Int, offerID: Int) -> SettingResult {
-        applySetting(probe: { s in .object(["offers": .number(Double(CompanySale.listing(s, companyID: companyID)?.offers.count ?? -1))]) }) { s, _, _ in CompanySale.decline(&s, companyID: companyID, offerID: offerID) }
-    }
     func isListed(companyID: Int) -> Bool { PublicRules.isListed(state, companyID: companyID) }
 
     func owners(companyID: Int) -> [Shareholders.Holder] { Shareholders.holders(state, companyID: companyID) }
@@ -40,13 +28,6 @@ public extension GameEngine {
     func buyBackPrice(companyID: Int, holder: String) -> Double? { Shareholders.buyBackPrice(state, companyID: companyID, holder: holder, data: data) }
     @discardableResult
     mutating func buyBackStake(companyID: Int, holder: String) -> Bool { var ok = false; update { s, d, _ in ok = Shareholders.buyBack(&s, companyID: companyID, holder: holder, data: d) }; return ok }
-
-    @discardableResult
-    mutating func acceptBuyerOffer(companyID: Int, offerID: Int) -> Double? {
-        var r: Double?
-        update { s, d, c in r = CompanySale.accept(&s, companyID: companyID, offerID: offerID, data: d, context: c) }
-        return r
-    }
 
     func capTable(companyID: Int) -> CapTable.Table? { state.company(companyID).map { CapTable.table($0) } }
     var privateEquityOffersOnTable: [PrivateEquity.Offer] { PrivateEquity.offersOnTable(state) }

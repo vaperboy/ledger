@@ -6,7 +6,6 @@ public enum SaleListings {
         guard let co = s.company(companyID) else { return false }
         return (co.status == .open || co.status == .closed) && s.companies.filter { $0.status.isLive }.count > 0
     }
-    public static func isListed(_ s: GameState, companyID: Int) -> Bool { (s.rest[StateKey.saleListings]?.array ?? []).contains { $0["co"].int == companyID } }
 
     public static func boardBlock(_ s: GameState, companyID: Int) -> String? {
         guard let co = s.company(companyID) else { return nil }
@@ -15,26 +14,17 @@ public enum SaleListings {
         if (s.rest["jvgo"]?.int ?? 0) == companyID { return nil }
         return "\(co.name) has partners. It is sold only when a board meeting votes for it."
     }
-    public static func isBoardListing(_ s: GameState, companyID: Int) -> Bool {
-        (s.rest[StateKey.saleListings]?.array ?? []).contains { $0["co"].int == companyID && $0["jv"].int == 1 }
-    }
 
-    public static func routeProblem(_ s: GameState, companyID: Int, route: String, pct: Int, board: Bool = false) -> String? {
-        if pct >= 100, !board, let why = boardBlock(s, companyID: companyID) { return why }
-        guard let co = s.company(companyID), canSell(s, companyID: companyID) else { return "This company cannot be sold now." }
-        if isListed(s, companyID: companyID) { return "It is already on the market." }
-        if pct < 100 {
-            if co.ownership * Double(pct) / 100 > co.ownership - 1 { return "You must keep at least 1%." }
-        }
-        return nil
-    }
-
-    @discardableResult
-    public static func start(_ s: inout GameState, companyID: Int, route: String, pct: Int = 100, extra: [String: JSONValue] = [:]) -> Bool {
-        guard routeProblem(s, companyID: companyID, route: route, pct: pct, board: extra["jv"] != nil) == nil else { return false }
-        var rec: [String: JSONValue] = ["co": .number(Double(companyID)), "m": .string(route), "w0": .number(Double(s.week)), "d0": .number(Double(s.day)), "pct": .number(Double(pct)), "offers": .array([])]
-        for (k, v) in extra { rec[k] = v }
-        s.rest[StateKey.saleListings] = .array((s.rest[StateKey.saleListings]?.array ?? []) + [.object(rec)])
+    public static func request(_ s: inout GameState, companyID: Int) -> Bool {
+        guard canSell(s, companyID: companyID), boardBlock(s, companyID: companyID) == nil else { return false }
+        var ids = s.rest[StateKey.listingRequests]?.array ?? []
+        if ids.contains(where: { $0.int == companyID }) { return true }
+        ids.append(.number(Double(companyID)))
+        s.rest[StateKey.listingRequests] = .array(ids)
         return true
     }
+
+    public static func requested(_ s: GameState) -> [Int] { (s.rest[StateKey.listingRequests]?.array ?? []).map { $0.int } }
+
+    public static func clearRequests(_ s: inout GameState) { s.rest[StateKey.listingRequests] = nil }
 }

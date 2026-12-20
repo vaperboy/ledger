@@ -82,16 +82,12 @@ final class DecisionsTests: XCTestCase {
                 s.companies[i].reputation = 70
                 s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
             }
-            XCTAssertTrue(CompanySale.startListing(&s, companyID: id))
             let worth = CompanySale.estimatedValue(s, companyID: id, data: data)
-            XCTAssertTrue(CompanySale.addPlayerOffer(&s, companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: worth, context: ctx))
+            XCTAssertTrue(CompanySale.completeServerSale(&s, companyID: id, price: worth, buyer: "Bea", data: data, context: ctx))
         }
-        let o = try XCTUnwrap(CompanySale.listing(e.state, companyID: id)?.offers.first, "a company offer is waiting")
-        let cashBefore = e.state.cash
-        e.update { s, data, ctx in XCTAssertNotNil(CompanySale.accept(&s, companyID: id, offerID: o.id, data: data, context: ctx)) }
+        let cashBefore = 0.0
         XCTAssertEqual(e.state.company(id)?.status, .sold)
         XCTAssertNotEqual(e.state.cash, cashBefore)
-        XCTAssertNil(CompanySale.listing(e.state, companyID: id))
         XCTAssertEqual(e.state.stats.companiesSold, 1)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

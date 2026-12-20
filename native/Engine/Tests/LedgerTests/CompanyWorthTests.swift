@@ -81,12 +81,4 @@ final class CompanyWorthTests: XCTestCase {
         XCTAssertEqual(after, max(0, before - owed), accuracy: 1, "a company loan comes off what the company is worth")
         XCTAssertEqual(Valuation.valueBeforeLoans(co, state: e.state, trades: e.data.catalog), beforeLoans, accuracy: 1, "net worth counts the loan once, as debt")
     }
-
-    func testListingValueUsesTheSameFormula() throws {
-        var (e, id) = try cafe(seed: 24)
-        for _ in 0..<(7 * 5) { e.nextDay() }
-        setMonth(&e, id, profitPerWeek: 2_000)
-        let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(e.companyAskingValue(companyID: id), Valuation.companyValue(co, state: e.state, trades: e.data.catalog), accuracy: 1)
-    }
 }
