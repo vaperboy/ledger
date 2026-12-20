@@ -10,6 +10,7 @@ extension GameEngine {
         update { s, _, _ in
             guard let i = s.companyIndex(companyID) else { return }
             var k = s.companies[i].value("knob"); k[knob] = .number(Double(option)); s.companies[i].set("knob", k)
+            OwnerAttention.stamp(&s, companyID: companyID)
         }
     }
 }

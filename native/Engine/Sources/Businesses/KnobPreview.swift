@@ -52,6 +52,7 @@ public extension KnobChange {
             }
         }
         proposed.companies[i].set(CompanyKey.documents, docs)
+        if value != old { OwnerAttention.stamp(&proposed, companyID: companyID) }
 
         var nowW: [Week] = [], afterW: [Week] = []
         for ahead in 0..<previewHorizon {

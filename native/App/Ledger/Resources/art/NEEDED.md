@@ -19,6 +19,7 @@ These legendary items are marked animated. No loop files exist and the app does 
 | `backdrop.gold.backdrop.nebula.anim.mp4` | Nebula (backdrop) | 768 x 384 px (2:1) |
 | `backdrop.gold.backdrop.opera.anim.mp4` | Opera house (backdrop) | 768 x 384 px (2:1) |
 | `backdrop.gold.backdrop.crystalcave.anim.mp4` | Crystal cave (backdrop) | 768 x 384 px (2:1) |
+| `backdrop.gold.coll.springlux.anim.mp4` | Spring Luxury (backdrop) | 768 x 384 px (2:1) |
 | `flair.gold.flair.sun.anim.mp4` | Rich-list sun (richListFlair) | 512 x 512 px (1:1) |
 | `flair.gold.flair.diamond.anim.mp4` | Diamond (richListFlair) | 512 x 512 px (1:1) |
 | `flair.gold.flair.phoenix.anim.mp4` | Phoenix (richListFlair) | 512 x 512 px (1:1) |
