@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -148,7 +149,7 @@ struct BuildPlotRow: View {
     var body: some View {
         BuildPropertyRow(
             icon: .pin, title: "Plot in \(plot.district)", subtitle: "\(plot.cityName) \u{00B7} \(Int(saturating: plot.sizeM2.rounded())) m\u{00B2} \u{00B7} bought for \(plot.intendedKind.title.lowercased())",
-            figure: store.short(plot.value), note: "value", progress: nil, warning: false, identifier: "build-plot-\(plot.id)", route: .plot(plot.id)
+            figure: store.compact(plot.value), note: "value", progress: nil, warning: false, identifier: "build-plot-\(plot.id)", route: .plot(plot.id)
         )
     }
 }
@@ -159,7 +160,7 @@ struct BuildProjectRow: View {
     var body: some View {
         BuildPropertyRow(
             icon: project.kind.icon, title: project.isUpgrade ? "\(project.kind.title) upgrade" : "New \(project.kind.title.lowercased())",
-            subtitle: "\(project.statusText) \u{00B7} \(project.weeksText)", figure: "\(Int(saturating: (project.progress * 100).rounded()))%", note: project.district,
+            subtitle: "\(project.statusText) \u{00B7} \(project.weeksText)", figure: "\(Figures.percent(project.progress, decimals: 0))", note: project.district,
             progress: project.progress, warning: project.wait != .none, identifier: "build-project-\(project.id)", route: .buildProject(project.id)
         )
     }
@@ -171,7 +172,7 @@ struct BuildBuildingRow: View {
 
     private var subtitle: String {
         var parts: [String] = [building.usage.title, building.conditionText]
-        if building.usage == .townTenants { parts.append("\(Int(saturating: (building.occupancy * 100).rounded()))% full") }
+        if building.usage == .townTenants { parts.append("\(Figures.percent(building.occupancy, decimals: 0)) full") }
         if building.isProduction { parts.append(building.lines.isEmpty ? "no production line" : "\(building.lines.count) \(building.lines.count == 1 ? "line" : "lines")") }
         if building.insured { parts.append("insured") }
         return parts.joined(separator: " \u{00B7} ")
@@ -179,8 +180,8 @@ struct BuildBuildingRow: View {
 
     var body: some View {
         BuildPropertyRow(
-            icon: building.kind.icon, title: "\(building.kind.title) in \(building.district)", subtitle: subtitle, figure: store.short(building.value),
-            note: building.monthlyRent > 0 ? "+\(store.short(building.monthlyRent))/mo" : "value", progress: nil, warning: building.condition < 25,
+            icon: building.kind.icon, title: "\(building.kind.title) in \(building.district)", subtitle: subtitle, figure: store.compact(building.value),
+            note: building.monthlyRent > 0 ? "+\(store.compact(building.monthlyRent))/mo" : "value", progress: nil, warning: building.condition < 25,
             identifier: "build-building-\(building.id)", route: .building(building.id)
         )
     }
@@ -190,10 +191,10 @@ extension BuildBuildingRead {
     var conditionText: String {
         let percent: Int = Int(saturating: condition.rounded())
         switch condition {
-        case 80...: return "good \(percent)%"
-        case 50..<80: return "fair \(percent)%"
-        case 25..<50: return "poor \(percent)%"
-        default: return "run down \(percent)%"
+        case 80...: return "good \(Figures.percentPoints(Double(percent), decimals: 0))"
+        case 50..<80: return "fair \(Figures.percentPoints(Double(percent), decimals: 0))"
+        case 25..<50: return "poor \(Figures.percentPoints(Double(percent), decimals: 0))"
+        default: return "run down \(Figures.percentPoints(Double(percent), decimals: 0))"
         }
     }
 }

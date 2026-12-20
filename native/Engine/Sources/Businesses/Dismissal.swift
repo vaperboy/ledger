@@ -72,7 +72,7 @@ public enum Dismissal {
             let cur = World(state: s, data: data).currency(s.companies[ci])
             comp = cur.roundedStep(s.random.range(m.monthlyWage * 2, m.monthlyWage * 4), about: 100)
             Payments.companyPays(&s, companyID: companyID, amount: comp, category: "fine", label: "Unfair dismissal settlement")
-            s.note("\(name) claimed unfair dismissal. \(s.companies[ci].name) paid \(cur.display(comp)) in compensation.", tone: "bad", companyID: companyID)
+            s.note("\(name) claimed unfair dismissal. \(s.companies[ci].name) paid \(cur.amount(comp)) in compensation.", tone: "bad", companyID: companyID)
         }
         return Outcome(quote: q, claimedUnfairDismissal: claims, compensation: comp)
     }

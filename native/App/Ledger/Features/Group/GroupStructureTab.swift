@@ -60,8 +60,8 @@ struct StructureSummary: ScreenSummary {
             let crest: MBArtKey = companyID.map { (id: Int) -> MBArtKey in EmpireArt.company(id, in: e) } ?? EmpireArt.trade("")
             var week: Double? = nil
             if let c = n.companyID { week = weekChange([c]) }
-            if let week { changeTexts[n.id] = (week >= 0 ? "+" : "-") + e.homeCurrency.short(abs(week)) + " this week" }
-            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.short(n.value), weekChange: week, entityID: own ? target?.id : nil, own: own)
+            if let week { changeTexts[n.id] = (week >= 0 ? "+" : "-") + e.homeCurrency.compact(abs(week)) + " this week" }
+            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.compact(n.value), weekChange: week, entityID: own ? target?.id : nil, own: own)
         }
         var auto = Set<String>()
         for n in nodes where n.health == .struggling || n.waitingDecisions > 0 {

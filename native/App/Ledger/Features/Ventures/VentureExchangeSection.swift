@@ -71,7 +71,7 @@ struct VentureExchangeSection: View {
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 MBRow(title: r.name, subtitle: pitchSubtitle(r, currency), chevron: true) {
-                    if r.mineBacked > 0 { Text(currency.short(r.mineBacked)).mbText(.rowFigure, color: MB.ink) }
+                    if r.mineBacked > 0 { Text(currency.compact(r.mineBacked)).mbText(.rowFigure, color: MB.ink) }
                 }
                 if r.phase == .open { MBProgressBar(fraction: r.progress).padding(.horizontal, MB.Space.m).padding(.bottom, MB.Space.xs) }
             }
@@ -109,7 +109,7 @@ struct VentureExchangeSection: View {
         return "\(VentureFormat.price(r.pricePerShare, currency)) a share \u{00B7} \(owners)\(closing)"
     }
 
-    private func percent(_ v: Double) -> String { NumberStyle.home.percentPoints(v, decimals: 1) }
+    private func percent(_ v: Double) -> String { Figures.percentPoints(v, decimals: 1) }
 }
 
 enum VentureFormat {

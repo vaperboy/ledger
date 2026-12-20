@@ -192,7 +192,7 @@ public enum EventPack {
         let risky = hasLoss(e.event.automaticEffects) || e.event.options.contains { hasLoss($0.effects) }
         if !risky { return "" }
         if co.value(CompanyKey.insurance)[e.event.category].bool {
-            return "Your \(name) insurance covers most of a loss, after an excess of \(currency.display(currency.scaledPrice(10000)))."
+            return "Your \(name) insurance covers most of a loss, after an excess of \(currency.amount(currency.scaledPrice(10000)))."
         }
         return "You have no \(name) insurance, so a loss comes out of your account."
     }

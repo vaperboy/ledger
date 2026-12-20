@@ -21,7 +21,7 @@ extension PlayerCardData {
                               levelText: "Level \(e.playerLevel.level)",
                               avatar: avatar,
                               worn: worn,
-                              figures: [PlayerCardFigure(title: "Net worth", value: store.short(e.netWorth.total)),
+                              figures: [PlayerCardFigure(title: "Net worth", value: store.compact(e.netWorth.total)),
                                         PlayerCardFigure(title: "Companies", value: "\(live)"),
                                         PlayerCardFigure(title: "Weeks played", value: "\(e.state.week)")],
                               hallOfFame: e.inHallOfFame,

@@ -139,7 +139,7 @@ struct CompanyManagement: View {
         let jobs = a["duties"].array.compactMap { d in ManagerModel.assistantDuties.first { $0.key == d.string }?.title.lowercased() }
         return ManagementRow(name: n.name, role: "Assistant manager", scope: "store",
                              line: jobs.isEmpty ? "No jobs picked yet: pick up to two." : "Looks after " + jobs.joined(separator: " and "),
-                             lineTint: jobs.isEmpty ? MB.caution : MB.inkFaint, wage: cur.short(a["wage"].double), face: n.faceKey)
+                             lineTint: jobs.isEmpty ? MB.caution : MB.inkFaint, wage: cur.compact(a["wage"].double), face: n.faceKey)
     }
 }
 
@@ -169,7 +169,7 @@ struct AssistantSheet: View {
 
     @ViewBuilder private func manage(_ co: Company, _ a: JSONValue, _ n: Person, _ cur: Currency) -> some View {
         let asstNote: String = "\(co.name) · works a full week and takes jobs off \(co.managerID == nil ? "your" : "the manager's") plate. They advise; you decide."
-        PersonCard(name: n.name, role: "Assistant manager", scope: "store", note: asstNote, wage: cur.short(a["wage"].double), chevron: false, roleKey: "assistant-manager", face: n.faceKey)
+        PersonCard(name: n.name, role: "Assistant manager", scope: "store", note: asstNote, wage: cur.compact(a["wage"].double), chevron: false, roleKey: "assistant-manager", face: n.faceKey)
         let picked: Int = a["duties"].array.count
         TeamGroup(title: "Jobs", trailing: {
             HStack(spacing: MB.Space.xs) {
@@ -217,10 +217,10 @@ struct AssistantSheet: View {
                 MBIconView(.arrowRight, size: MB.Icon.m, color: MB.loss).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
                 Text("Let \(first) go").mbText(.cardFigure, color: MB.ink)
             }
-            Text("About one month of pay (\(cur.short(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").")
+            Text("About one month of pay (\(cur.compact(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").")
                 .mbText(.caption, color: MB.inkSoft)
             Button("Let \(first) go…") {
-                pending = PendingAction(title: "Let \(n.name) go?", message: "About one month of pay (\(cur.short(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").",
+                pending = PendingAction(title: "Let \(n.name) go?", message: "About one month of pay (\(cur.compact(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").",
                                         button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
                     store.act { $0.dismissAssistant(companyID: co.id) }
                     let gone = store.engine?.state.company(co.id)?.value("asst")["npc"].int ?? 0 == 0
@@ -241,10 +241,10 @@ struct AssistantSheet: View {
         }
         Text("Works alongside the team and takes up to two jobs off \(co.managerID == nil ? "your" : "the manager's") plate: complaints and equipment. Paid more than a worker, less than a manager. They advise; you decide.")
             .mbText(.caption, color: MB.inkSoft)
-        Button(candidates.isEmpty ? "Job ad · \(cur.short(fee))" : "New job ad · \(cur.short(fee))") {
-            pending = PendingAction(title: "Place a job ad?", message: "Cost: \(cur.short(fee)). Benefit: a shortlist of applicants. Risk: none may suit.", button: "Pay \(cur.short(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
-                if let list = store.act({ $0.searchAssistants(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; MBHaptics.play(.tick); store.show("\(list.count) applicants. Job ad paid: \(cur.short(fee)).", tone: "n") }
-                else { MBHaptics.play(.refuse); store.show("Not enough cash for the job ad (\(cur.short(fee))).", tone: "warn") }
+        Button(candidates.isEmpty ? "Job ad · \(cur.compact(fee))" : "New job ad · \(cur.compact(fee))") {
+            pending = PendingAction(title: "Place a job ad?", message: "Cost: \(cur.compact(fee)). Benefit: a shortlist of applicants. Risk: none may suit.", button: "Pay \(cur.compact(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
+                if let list = store.act({ $0.searchAssistants(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; MBHaptics.play(.tick); store.show("\(list.count) applicants. Job ad paid: \(cur.compact(fee)).", tone: "n") }
+                else { MBHaptics.play(.refuse); store.show("Not enough cash for the job ad (\(cur.compact(fee))).", tone: "warn") }
             }
         }.buttonStyle(MBQuietButtonStyle(textOnly: true))
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
@@ -276,7 +276,7 @@ struct AssistantSheet: View {
                     Text(CandidateClaims.line(e, p)).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: 8)
-                Text(cur.short(wage)).mbText(.rowFigure, color: MB.ink)
+                Text(cur.compact(wage)).mbText(.rowFigure, color: MB.ink)
             }
             Button("Appoint (proposal to \(who))") {
                 let ok: Bool = store.act { $0.proposeAssistantManager(companyID: cid, personID: pid, monthlyWage: wage) } ?? false

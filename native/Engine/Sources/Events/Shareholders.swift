@@ -71,7 +71,7 @@ public enum Shareholders {
         if h["pct"].double >= 20 {
             var f = s.companies[i].value(CompanyKey.flags); f["boardSeat"] = .number(max(0, (f["boardSeat"].isNull ? 1 : f["boardSeat"].double) - 1)); s.companies[i].set(CompanyKey.flags, f)
         }
-        s.note("You now own \(Int(saturating: s.companies[i].ownership.rounded()))% of \(s.companies[i].name).", tone: "good", companyID: companyID)
+        s.note("You now own \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)) of \(s.companies[i].name).", tone: "good", companyID: companyID)
         return true
     }
 
@@ -99,11 +99,11 @@ public enum Shareholders {
                 let pay = min(amt, JointVenture.payoutRoom(s, co, fc))
                 if pay > 0, Payments.payDividend(&s, companyID: co.id, amount: pay) == .ok {
                     paid = pay
-                    s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).display(pay)) under the policy its owners voted for.", tone: "good", companyID: co.id)
+                    s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).amount(pay)) under the policy its owners voted for.", tone: "good", companyID: co.id)
                 }
             } else if amt > 0 {
                 s.addMessage(kind: "ask", from: "Shareholders of \(co.name)", title: "Dividend for \(co.name) this quarter?",
-                             body: "By the policy (\((policyNames[pol] ?? "").lowercased())) the dividend is \(fc.currency(co.countryCode, s).display(amt)).",
+                             body: "By the policy (\((policyNames[pol] ?? "").lowercased())) the dividend is \(fc.currency(co.countryCode, s).amount(amt)).",
                              companyID: co.id, tone: "n", status: "open", options: ["Pay it", "Pay half", "Not this quarter"].map { .option($0) }, action: action,
                              data: .object(["co": .number(Double(co.id)), "kind": .string("divq"), "amt": .number(amt)]), expiresWeek: s.week + 4)
             }
@@ -144,9 +144,9 @@ public enum Shareholders {
         let cur = fc.currency(co.countryCode, s)
         let pr = max(0, co.activityHistory.suffix(12).reduce(0) { $0 + $1.profit }), v0 = max(0, Valuation.companyValue(co, state: s, trades: data.catalog))
         let pw = power(co), o = outside(co)
-        let tail = pw.kind == .control ? " Outside owners hold \(Int(saturating: o.rounded()))%, so they can push this through without you."
-            : pw.kind == .block ? " They hold \(Int(saturating: o.rounded()))% between them and can block your big moves if you refuse."
-            : " They hold \(Int(saturating: o.rounded()))%. If you refuse, they may sell their stake to someone else."
+        let tail = pw.kind == .control ? " Outside owners hold \(Figures.percentPoints(o, decimals: 0)), so they can push this through without you."
+            : pw.kind == .block ? " They hold \(Figures.percentPoints(o, decimals: 0)) between them and can block your big moves if you refuse."
+            : " They hold \(Figures.percentPoints(o, decimals: 0)). If you refuse, they may sell their stake to someone else."
         let name = unhappy["name"].string
         var title = "", body = "", opts: [String] = [], kind = "", amt = 0.0
         let hist3 = co.activityHistory.suffix(3)
@@ -157,16 +157,16 @@ public enum Shareholders {
             opts = ["Replace the manager", "Give them three more months", "Refuse"]; kind = "mgr"
         } else if k == "div" {
             amt = (pr * 0.5 / 1000).rounded() * 1000
-            title = "\(name) wants a dividend from \(co.name)"; body = "They want \(cur.display(amt)) paid out (half of last year's profit) and a policy of regular dividends."
+            title = "\(name) wants a dividend from \(co.name)"; body = "They want \(cur.amount(amt)) paid out (half of last year's profit) and a policy of regular dividends."
             opts = ["Pay it, and set 50% as policy", "Pay half now", "Refuse: no payout"]; kind = "div"
         } else if k == "growth" {
             amt = (max(cur.scaledPrice(50000), co.lastWeekRevenue * 6) / 1000).rounded() * 1000
-            title = "\(name) wants \(co.name) to grow faster"; body = "They want \(cur.display(amt)) spent on marketing over the next three months, or a second site."
+            title = "\(name) wants \(co.name) to grow faster"; body = "They want \(cur.amount(amt)) spent on marketing over the next three months, or a second site."
             opts = ["Agree to the marketing push", "Show them your own plan", "Refuse"]; kind = "growth"
         } else if k == "exit" {
             amt = (v0 * unhappy["pct"].double / 100 * 1.1 / 1000).rounded() * 1000
             title = "\(name) wants out of \(co.name)"
-            body = "They have held their \(NumberStyle.home.percentPoints(unhappy["pct"].double, decimals: 1)) for \(Int(saturating: (Double(s.week - unhappy["w0"].int) / 52).rounded())) years and want their money back: sell the company, or buy their stake for about \(cur.display(amt))."
+            body = "They have held their \(Figures.percentPoints(unhappy["pct"].double, decimals: 1)) for \(Int(saturating: (Double(s.week - unhappy["w0"].int) / 52).rounded())) years and want their money back: sell the company, or buy their stake for about \(cur.amount(amt))."
             opts = ["Buy their stake", "Sell the whole company", "Refuse"]; kind = "exit"
         } else { return }
         s.addMessage(kind: "ask", from: "\(name), shareholder", title: title, body: body + tail, companyID: co.id, tone: "bad", status: "open",
@@ -202,7 +202,7 @@ public enum Shareholders {
             guard idx == 0 || idx == 1 else { return }
             let amt = idx == 0 ? d["amt"].double : (d["amt"].double / 2000).rounded() * 1000
             let r = Payments.payDividend(&s, companyID: id, amount: amt)
-            if r == .ok { s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).display(amt)).", tone: "good", companyID: id) }
+            if r == .ok { s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).amount(amt)).", tone: "good", companyID: id) }
             else { s.note("\(co.name) could not pay: not enough cash.", tone: "bad", companyID: id) }
         case "growth":
             if idx == 0 {
@@ -232,10 +232,10 @@ public enum Shareholders {
                 if Payments.liquid(s) >= amt, CapTable.table(co).holders.contains(where: { $0.name == hn }) {
                     Payments.playerPays(&s, amt, label: "Bought \(hn)'s stake in \(co.name)", companyID: id)
                     CapTable.buyFromHolder(&s, i, holder: hn)
-                    s.note("You bought \(hn)'s stake in \(co.name) before it could be sold on. You now own \(Int(saturating: s.companies[i].ownership.rounded()))%.", tone: "good", companyID: id)
+                    s.note("You bought \(hn)'s stake in \(co.name) before it could be sold on. You now own \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)).", tone: "good", companyID: id)
                     return
                 }
-                s.note("You could not pay \(fc.currency(co.countryCode, s).display(amt)), so the stake goes to the other buyer.", tone: "bad", companyID: id)
+                s.note("You could not pay \(fc.currency(co.countryCode, s).amount(amt)), so the stake goes to the other buyer.", tone: "bad", companyID: id)
             }
             completeHolderSale(&s, i, d, data: data)
         case "exit":
@@ -243,10 +243,10 @@ public enum Shareholders {
             let list = co.value(CompanyKey.shareholders).array
             if idx == 0, let k = list.firstIndex(where: { $0["name"].string == hn }) {
                 let h = list[k], amt = d["amt"].double
-                if Payments.liquid(s) < amt { s.note("You do not have \(fc.currency(co.countryCode, s).display(amt)) to buy the stake.", tone: "bad", companyID: id); refused(&s, i, d, data: data, context: fc); return }
+                if Payments.liquid(s) < amt { s.note("You do not have \(fc.currency(co.countryCode, s).amount(amt)) to buy the stake.", tone: "bad", companyID: id); refused(&s, i, d, data: data, context: fc); return }
                 Payments.playerPays(&s, amt, label: "Bought \(hn)'s stake in \(co.name)", companyID: id)
                 CapTable.buyFromHolder(&s, i, holder: hn)
-                s.note("You bought back \(NumberStyle.home.percentPoints(h["pct"].double, decimals: 1)) of \(co.name). You now own \(Int(saturating: s.companies[i].ownership.rounded()))%.", tone: "good", companyID: id)
+                s.note("You bought back \(Figures.percentPoints(h["pct"].double, decimals: 1)) of \(co.name). You now own \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)).", tone: "good", companyID: id)
                 return
             }
             if idx == 1 { sellOut(&s, i, why: "The owners agreed to sell", data: data, context: fc); return }
@@ -284,9 +284,9 @@ public enum Shareholders {
         let cur = fc.currency(co.countryCode, s)
         let shares = CapTable.table(s.companies[i]).holders.first { $0.name == old }?.shares ?? 0
         s.addMessage(kind: "ask", from: "\(old), shareholder", title: "\(old) wants to sell its stake in \(co.name)",
-                     body: "\(old) holds \(shares) shares (\(NumberStyle.home.percentPoints(list[k]["pct"].double, decimals: 1))) and has found a buyer: \(buyer). You may buy the stake first for about \(cur.display(price)); if you do not answer, the sale goes ahead and neither you nor the company receives anything.",
+                     body: "\(old) holds \(shares) shares (\(Figures.percent(list[k]["pct"].double / 100, decimals: 1))) and has found a buyer: \(buyer). You may buy the stake first for about \(cur.amount(price)); if you do not answer, the sale goes ahead and neither you nor the company receives anything.",
                      companyID: co.id, tone: "n", status: "open",
-                     options: [.option("Buy the stake first for \(cur.short(price))"), .option("Let them sell to \(buyer)")], action: action,
+                     options: [.option("Buy the stake first for \(cur.amount(price))"), .option("Let them sell to \(buyer)")], action: action,
                      data: .object(["co": .number(Double(co.id)), "kind": "rofr", "amt": .number(price), "hn": .string(old), "buyer": .string(buyer)]), expiresWeek: s.week + 3)
     }
 
@@ -310,7 +310,7 @@ public enum Shareholders {
         let price = jsRound(v * 0.98)
         let mine = price * co.ownership / 100
         if CompanySale.complete(&s, companyIndex: i, buyer: "A competitor", price: price, data: data, context: fc) != nil {
-            s.addMessage(from: "Shareholders of \(co.name)", title: "\(co.name) is sold", body: "\(why). A competitor paid \(fc.currency(co.countryCode, s).display(price)); your \(Int(saturating: co.ownership.rounded()))% came to \(fc.currency(co.countryCode, s).display(mine)).", companyID: co.id)
+            s.addMessage(from: "Shareholders of \(co.name)", title: "\(co.name) is sold", body: "\(why). A competitor paid \(fc.currency(co.countryCode, s).amount(price)); your \(Figures.percentPoints(co.ownership, decimals: 0)) came to \(fc.currency(co.countryCode, s).amount(mine)).", companyID: co.id)
         }
     }
 

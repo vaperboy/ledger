@@ -1,3 +1,4 @@
+import Countries
 import XCTest
 import GameCore
 import Simulation
@@ -39,7 +40,7 @@ final class SupplierListModelTests: XCTestCase {
         XCTAssertEqual(SupplierListModel.ageText(establishedWeek: 0, week: 52), "1 year old")
         XCTAssertEqual(SupplierListModel.ageText(establishedWeek: nil, week: 52), "")
         XCTAssertEqual(SupplierListModel.reliabilityText(nil), "No deliveries yet")
-        XCTAssertEqual(SupplierListModel.reliabilityText(0.956), "96 percent on time")
+        XCTAssertEqual(SupplierListModel.reliabilityText(0.956), "96% on time")
         XCTAssertEqual(SupplierListModel.clientsText(count: 3, limit: 8), "3 of 8")
         XCTAssertEqual(SupplierListModel.clientsText(count: 3, limit: nil), "3")
     }

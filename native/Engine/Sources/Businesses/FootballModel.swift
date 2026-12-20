@@ -325,13 +325,13 @@ public enum FootballModel {
         let need = (listed ? 1.0 : 2.3) * (1.1 - rel / 400)
         let debt = clubDebt(club, seed: s.seed)
         func net(_ p: Double) -> Double { max(round100k(p - debt), round100k(val * 0.1)) }
-        let tail = debt > 0 ? " On top, you take over \(cur.short(debt)) of club debt." : ""
+        let tail = debt > 0 ? " On top, you take over \(cur.amount(debt)) of club debt." : ""
         if mult >= need && (listed || s.random.chance(0.1)) {
-            return Offer(answer: .accept, price: net(price), debt: debt, message: "The owners agree to sell at \(cur.short(net(price)))." + tail)
+            return Offer(answer: .accept, price: net(price), debt: debt, message: "The owners agree to sell at \(cur.amount(net(price)))." + tail)
         }
         if listed && mult >= need * 0.88 {
             let p2 = round100k(val * need)
-            return Offer(answer: .counter, price: net(p2), debt: debt, message: "The owners will sell for \(cur.short(net(p2))) and not less." + tail)
+            return Offer(answer: .counter, price: net(p2), debt: debt, message: "The owners will sell for \(cur.amount(net(p2))) and not less." + tail)
         }
         let ign = club["ign"].double + 1
         update { $0["ign"] = .number(ign); $0["rel"] = .number(max(0, $0["rel"].double - 5)) }
@@ -367,7 +367,7 @@ public enum FootballModel {
             l.monthlyPayment = Banking.payment(principal: debt, margin: l.margin, months: 240, state: s)
             s.loans.append(l)
             setClub(&s, country.code, id: clubID) { $0["debt"] = 0 }
-            s.note("\(club["name"].string) comes with \(fc.currency(country.code, s).short(debt)) of debt, repaid over twenty years. Clubs rarely profit from football alone: plan to put in cash or sell players.", tone: "n", companyID: id)
+            s.note("\(club["name"].string) comes with \(fc.currency(country.code, s).amount(debt)) of debt, repaid over twenty years. Clubs rarely profit from football alone: plan to put in cash or sell players.", tone: "n", companyID: id)
         }
         return .ok(id)
     }
@@ -617,10 +617,10 @@ public enum FootballModel {
                 let who = Hiring.personName(country, &s.random)
                 let to = s.random.pick(brandWords) + " " + s.random.pick(bidderSuffixes)
                 let cur = Currency(country: country, rates: ExchangeRates(drift: s.exchangeRates.values))
-                s.addMessage(kind: "ask", from: co.name, title: "\(to) bid \(cur.short(fee)) for \(who)",
+                s.addMessage(kind: "ask", from: co.name, title: "\(to) bid \(cur.amount(fee)) for \(who)",
                              body: "\(who) is one of your \(pts > 4 ? "best players" : "regular starters"). Selling brings cash now but weakens the team until you replace him.",
                              companyID: co.id, tone: "n", status: "open",
-                             options: [.option("Sell for \(cur.short(fee))", "Cash now, weaker squad."), .option("Keep him", "No change.")],
+                             options: [.option("Sell for \(cur.amount(fee))", "Cash now, weaker squad."), .option("Keep him", "No change.")],
                              action: "club24", data: .object(["who": .string(who), "to": .string(to), "fee": .number(fee), "pts": .number(pts), "xw": .number(xw2)]), expiresWeek: s.week + 2)
             }
         }

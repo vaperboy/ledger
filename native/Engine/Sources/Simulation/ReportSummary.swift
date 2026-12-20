@@ -4,8 +4,8 @@ import Countries
 
 public enum ReportSummary {
     public static func sentences(_ r: PeriodReport, currency cur: Currency) -> [String] {
-        func amount(_ v: Double) -> String { cur.short(abs(v)) }
-        func pct(_ x: Double) -> String { abs(x) < 0.1 ? NumberStyle.home.percentPoints(abs(x) * 100, decimals: 1) : "\(Int(saturating: (abs(x) * 100).rounded()))%" }
+        func amount(_ v: Double) -> String { cur.amount(abs(v)) }
+        func pct(_ x: Double) -> String { abs(x) < 0.1 ? Figures.percent(abs(x), decimals: 1) : "\(Figures.percent(abs(x), decimals: 0))" }
         let noun = r.kind.noun
         let g = r.group
         let net = g.pnl.netProfit
@@ -43,12 +43,12 @@ public enum ReportSummary {
         let rev = g.pnl.revenue
         let costs = g.pnl.costLines.filter { $0.amount > 0 }.sorted { $0.amount != $1.amount ? $0.amount > $1.amount : $0.id < $1.id }
         if rev > 0, let top = costs.first {
-            var s = "\(top.label) took \(Int(saturating: (top.amount / rev * 100).rounded()))% of revenue"
+            var s = "\(top.label) took \(Figures.percent(top.amount / rev, decimals: 0)) of revenue"
             if let p = prev, p.pnl.revenue > 0, let was = p.pnl.costLines.first(where: { $0.id == top.id }) {
                 let before = was.amount / p.pnl.revenue, now = top.amount / rev
-                if abs(now - before) >= 0.02 { s += " (\(Int(saturating: (before * 100).rounded()))% last \(noun))" }
+                if abs(now - before) >= 0.02 { s += " (\(Figures.percent(before, decimals: 0)) last \(noun))" }
             }
-            if costs.count > 1 { s += ", then \(costs[1].label.lowercased()) at \(Int(saturating: (costs[1].amount / rev * 100).rounded()))%" }
+            if costs.count > 1 { s += ", then \(costs[1].label.lowercased()) at \(Figures.percent(costs[1].amount / rev, decimals: 0))" }
             out.append(s + ".")
         } else if rev <= 0, g.pnl.costs > 0 {
             out.append("Costs were \(amount(g.pnl.costs)) with no revenue yet.")

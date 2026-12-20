@@ -187,7 +187,7 @@ enum WeatherText {
         Measurement(value: t.rounded(), unit: UnitTemperature.celsius)
             .formatted(.measurement(width: .narrow, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
     }
-    static func pct(_ f: Double) -> String { (f >= 1 ? "+" : "−") + "\(Int(saturating: (abs(f - 1) * 100).rounded()))%" }
+    static func pct(_ f: Double) -> String { (f >= 1 ? "+" : "−") + "\(Figures.percent(abs(f - 1), decimals: 0))" }
     static func icon(_ kind: String) -> MBIcon {
         switch kind {
         case "sun", "heat": return .sun

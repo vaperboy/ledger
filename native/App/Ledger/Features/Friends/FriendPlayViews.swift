@@ -47,7 +47,7 @@ struct FriendPlayGroups: View {
 
     private var model: FriendPlayModel { FriendPlayModel.shared }
 
-    private func percent(_ g: Double) -> String { NumberStyle.home.percentPoints(g * 100, decimals: 1, signed: true) }
+    private func percent(_ g: Double) -> String { Figures.percentChange(g, decimals: 1) }
 
     private func direction(_ g: Double) -> MBPill.Direction { g > 0 ? .up : (g < 0 ? .down : .flat) }
 
@@ -97,7 +97,7 @@ struct FriendPlayGroups: View {
             let prize: String = GoldCosmetics.cosmetic(g.reward)?.item.title ?? ""
             OnlineGroup(title: "Shared goal", footer: prize.isEmpty ? "You already own every reward on offer." : "Everyone who plays adds the units they sold. Reach the target together for \(prize).") {
                 HStack(spacing: MB.Space.l) {
-                    MBRingGauge(value: fraction, label: "Shared goal", tone: .brass, size: .s64, centre: "\(Int(fraction * 100))%")
+                    MBRingGauge(value: fraction, label: "Shared goal", tone: .brass, size: .s64, centre: "\(Figures.percent(fraction, decimals: 0))")
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
                         Text("Sell \(Int(saturating: g.target)) units together this week").mbText(.body)
                         Text("\(Int(saturating: g.total)) of \(Int(saturating: g.target)) units").mbText(.caption).monospacedDigit()
@@ -146,7 +146,7 @@ struct RacePodium: View {
                 VStack(spacing: MB.Space.xs) {
                     avatar(r)
                     Text(r.isYou ? "You" : r.name).mbText(.caption).lineLimit(1)
-                    MBPill(text: NumberStyle.home.percentPoints(r.growth * 100, decimals: 1, signed: true), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
+                    MBPill(text: Figures.percentChange(r.growth, decimals: 1), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
                     Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
                         .frame(maxWidth: .infinity)
                         .frame(height: Self.heights[place] ?? 44)

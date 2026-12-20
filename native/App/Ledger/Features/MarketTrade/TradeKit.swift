@@ -181,13 +181,13 @@ struct TradeBand: View {
 
     var body: some View {
         MarketBandBar(low: band.lowestPrice, high: band.highestPrice, dayLow: band.referencePrice, dayHigh: band.referencePrice, close: min(max(price, band.lowestPrice), band.highestPrice),
-                      lowText: store.priced(band.lowestPrice), highText: store.priced(band.highestPrice),
-                      spoken: "Price \(store.priced(price)). Market price \(store.priced(band.referencePrice)), allowed from \(store.priced(band.lowestPrice)) to \(store.priced(band.highestPrice)).")
+                      lowText: store.unitPrice(band.lowestPrice), highText: store.unitPrice(band.highestPrice),
+                      spoken: "Price \(store.unitPrice(price)). Market price \(store.unitPrice(band.referencePrice)), allowed from \(store.unitPrice(band.lowestPrice)) to \(store.unitPrice(band.highestPrice)).")
     }
 }
 
 extension GameStore {
-    func priced(_ v: Double) -> String { engine?.homeCurrency.priced(v) ?? String(Int(saturating: v)) }
+    func unitPrice(_ v: Double) -> String { engine?.homeCurrency.unitPrice(v) ?? String(Int(saturating: v)) }
 
     @discardableResult
     func tradeAct(_ done: String, _ body: (inout GameEngine) -> MarketActionResult, then: (MarketActionResult) -> Void = { _ in }) -> String? {

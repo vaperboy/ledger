@@ -86,7 +86,7 @@ struct PreviewRows: Equatable, Sendable {
     init() {}
 
     init(_ c: ContractTalk.Consequences, _ cur: Currency) {
-        func signed(_ v: Double) -> String { (v > 0 ? "+" : "") + cur.short(v) }
+        func signed(_ v: Double) -> String { (v > 0 ? "+" : "") + cur.compact(v) }
         blocked = c.blocked
         costBefore = c.costBefore
         costAfter = c.costAfter
@@ -184,14 +184,14 @@ struct ContractTalkSummary: ScreenSummary {
         r.symbol = cur.country.currencySymbol
         r.rate = cur.rate
         r.pay = isManager ? e.state.managerWage(ofBusiness: co.id) : (m?.monthlyWage ?? 0)
-        r.payNow = cur.short(r.pay)
+        r.payNow = cur.compact(r.pay)
         r.hoursNow = m?.weeklyHours ?? 0
         r.hoursLine = m?.weeklyHours.map { "\(Int(saturating: $0.rounded())) h a week" } ?? ""
         r.termsOpen = e.staffTermsUnlocked(companyID: companyID)
         let handler = e.contractHandler(companyID: companyID)
         r.hasHandler = handler != nil
         r.handlerLine = handler.flatMap { (h: ContractTalk.Handler) -> String? in
-            isManager ? nil : "\(h.name) may settle up to \(cur.short(h.payLimit)) a month (\(h.level >= 2 ? "free budget" : "normal budget")); above that it comes to you."
+            isManager ? nil : "\(h.name) may settle up to \(cur.compact(h.payLimit)) a month (\(h.level >= 2 ? "free budget" : "normal budget")); above that it comes to you."
         } ?? "Every change is agreed here."
         let talk = e.contractTalk(personID: personID)
         let asked = talk?.proposal.topic
@@ -210,8 +210,8 @@ struct ContractTalkSummary: ScreenSummary {
             q.isRequest = t.isRequest
             q.isFinal = t.isFinal
             switch t.proposal.topic {
-            case .payRise: q.figureText = "+\(NumberStyle.home.percentPoints(t.proposal.amount * 100, decimals: 1)) on their pay"
-            case .promotion: q.figureText = "\(cur.display(t.proposal.amount)) a month for the new post"
+            case .payRise: q.figureText = "+\(Figures.percent(t.proposal.amount, decimals: 1)) on their pay"
+            case .promotion: q.figureText = "\(cur.amount(t.proposal.amount)) a month for the new post"
             case .hours: q.figureText = "\(Int(saturating: t.proposal.amount.rounded())) hours a week"
             case .payBasis: q.figureText = "A fixed monthly salary"
             default: q.figureText = t.proposal.topic.title
@@ -228,11 +228,11 @@ struct ContractTalkSummary: ScreenSummary {
                     case .payRise:
                         let p = max(0.005, (v * 200).rounded() / 200)
                         r.partWay.append(p)
-                        r.partWayTitles.append("+\(NumberStyle.home.percentPoints(p * 100, decimals: 1))")
+                        r.partWayTitles.append("+\(Figures.percent(p, decimals: 1))")
                     case .promotion:
                         let p = cur.roundedStep(v, about: 500)
                         r.partWay.append(p)
-                        r.partWayTitles.append(cur.short(p))
+                        r.partWayTitles.append(cur.compact(p))
                     default:
                         let h = max(5, v.rounded())
                         r.partWay.append(h)
@@ -412,14 +412,14 @@ extension MBTalkRouter {
         }
         func marked(_ on: Bool, _ text: String) -> String { on ? "Selected" : text }
         func rateOptions(_ values: [Double]) {
-            for v in values { add("rate:\(v)", "\(Int(saturating: (v * 100).rounded()))%", marked(abs(i.rate - v) < 0.0001, "")) }
+            for v in values { add("rate:\(v)", "\(Figures.percent(v, decimals: 0))", marked(abs(i.rate - v) < 0.0001, "")) }
         }
         if let q = s.request, q.isRequest {
             add("agree", "Agree \u{00B7} \(q.figureText)", "", .positive, holds: true)
             let moved = i.topic == q.topic && s.partWay.indices.contains { k in abs(partValue(i, q.topic) - s.partWay[k]) < 0.0001 }
             for (k, v) in s.partWay.enumerated() {
                 let share = [25, 50, 75][k]
-                add("part:\(k)", "Meet them part way (\(share)%)", marked(abs(partValue(i, q.topic) - v) < 0.0001 && i.topic == q.topic, s.partWayTitles[k]))
+                add("part:\(k)", "Meet them part way (\(Figures.percentPoints(Double(share), decimals: 0)))", marked(abs(partValue(i, q.topic) - v) < 0.0001 && i.topic == q.topic, s.partWayTitles[k]))
             }
             if moved { add("answer", "Answer with \(contractMoved(s))", "", .positive, holds: true) }
             if q.delayUntil == 0 { add("delay", "Delay \(ContractTalk.delayWeeks) weeks", "", .postpone) }
@@ -433,7 +433,7 @@ extension MBTalkRouter {
         if let q = s.request, q.amount > 0 {
             for (k, v) in s.partWay.enumerated() {
                 let share = [25, 50, 75][k]
-                add("part:\(k)", "Meet them part way (\(share)%)", marked(abs(partValue(i, q.topic) - v) < 0.0001 && i.topic == q.topic, s.partWayTitles[k]))
+                add("part:\(k)", "Meet them part way (\(Figures.percentPoints(Double(share), decimals: 0)))", marked(abs(partValue(i, q.topic) - v) < 0.0001 && i.topic == q.topic, s.partWayTitles[k]))
             }
             add("drop", "Drop this talk")
             return out
@@ -448,7 +448,7 @@ extension MBTalkRouter {
         switch i.topic {
         case .payRise:
             for v in [0.03, 0.06, 0.10, 0.15] {
-                add("pct:\(v)", "+\(Int(saturating: (v * 100).rounded()))%", marked(abs(i.percent - v) < 0.0001, ""))
+                add("pct:\(v)", "\(Figures.percentChange(v, decimals: 0))", marked(abs(i.percent - v) < 0.0001, ""))
             }
         case .promotion:
             for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
@@ -460,7 +460,7 @@ extension MBTalkRouter {
         case .hours:
             for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
             if i.choice == "percent" {
-                for v in [20.0, 50.0, 80.0, 100.0] { add("wp:\(v)", "\(Int(v)) percent", marked(abs(i.workPercent - v) < 0.0001, "")) }
+                for v in [20.0, 50.0, 80.0, 100.0] { add("wp:\(v)", "\(Figures.percentPoints(v, decimals: 0))", marked(abs(i.workPercent - v) < 0.0001, "")) }
             }
             if i.choice == "hours" {
                 add("h:-5", "5 hours fewer")
@@ -505,7 +505,7 @@ extension MBTalkRouter {
         guard let q = s.request else { return "this" }
         let i = s.input
         switch q.topic {
-        case .payRise: return "+\(NumberStyle.home.percentPoints(i.percent * 100, decimals: 1))"
+        case .payRise: return "+\(Figures.percent(i.percent, decimals: 1))"
         case .promotion: return "\(s.symbol)\(Int((i.pay / (s.rate > 0 ? s.rate : 1)).rounded()).formatted()) a month"
         default: return "\(Int(saturating: i.hours.rounded())) hours a week"
         }

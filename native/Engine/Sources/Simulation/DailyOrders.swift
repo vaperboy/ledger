@@ -49,8 +49,8 @@ public enum DailyOrders {
         guard active(s) == nil, !hasOpenOffer(s), let o = offer(s, data: data), let co = s.company(o.companyID) else { return }
         let cur = World(state: s, data: data).currency(co)
         let title = "\(o.customer) wants a special order from \(co.name)"
-        let body = "Reach \(Int(saturating: o.target)) units sold by the end of next week (a normal week is about \(Int(saturating: o.base.rounded()))) and \(o.customer) adds a bonus of \(cur.display(o.bonus)). Ignore it and nothing happens."
-        let detail = "Bonus \(cur.display(o.bonus)) if you reach \(Int(saturating: o.target)) units."
+        let body = "Reach \(Int(saturating: o.target)) units sold by the end of next week (a normal week is about \(Int(saturating: o.base.rounded()))) and \(o.customer) adds a bonus of \(cur.amount(o.bonus)). Ignore it and nothing happens."
+        let detail = "Bonus \(cur.amount(o.bonus)) if you reach \(Int(saturating: o.target)) units."
         let info: JSONValue = .object(["kind": .string("dorder"), "co": .number(Double(co.id)), "who": .string(o.customer),
                                        "target": .number(o.target), "bonus": .number(o.bonus)])
         s.addMessage(kind: "ask", from: o.customer, title: title, body: body, companyID: co.id, tone: "n", status: "open",
@@ -81,7 +81,7 @@ public enum DailyOrders {
         if s.week == due, co.lastWeekUnits >= a["target"].double {
             Payments.companyReceives(&s, companyID: id, amount: a["bonus"].double, category: "rev", label: "Special order: \(who)")
             let cur = World(state: s, data: data).currency(co)
-            s.note("\(who) paid a bonus of \(cur.display(a["bonus"].double)) for the special order at \(co.name).", tone: "good", companyID: id)
+            s.note("\(who) paid a bonus of \(cur.amount(a["bonus"].double)) for the special order at \(co.name).", tone: "good", companyID: id)
         } else {
             s.note("The special order from \(who) was not filled. No harm done.", tone: "n", companyID: id)
         }

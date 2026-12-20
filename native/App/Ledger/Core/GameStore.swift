@@ -244,7 +244,7 @@ final class GameStore {
         StoreSession.shared.purse = { [weak self] () -> AuctionPurse? in
             guard let e = self?.engine else { return nil }
             let cur: Currency = e.homeCurrency
-            return AuctionPurse(cash: e.auctionBalance, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate) })
+            return AuctionPurse(cash: e.auctionBalance, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.amount(Double(n) * cur.rate) })
         }
         StoreSession.shared.cashText = { [weak self] (amount: Int) -> String in self?.engine?.boxCashText(amount) ?? String(amount) }
         StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.whenIdle { self?.settleAuctionCash(amount, claimID: id, label: label) } }
@@ -269,7 +269,7 @@ final class GameStore {
 
     func claimBoxMoney(_ amount: Int, claimID: String) {
         guard let paid = act({ $0.claimBoxMoney(amount, claimID: claimID) }) ?? nil, paid > 0 else { return }
-        if let cur = engine?.homeCurrency { tell("Prize paid", "+" + cur.display(paid) + " from your box.", tone: "good") }
+        if let cur = engine?.homeCurrency { tell("Prize paid", "+" + cur.amount(paid) + " from your box.", tone: "good") }
     }
 
     var hasGame: Bool { engine != nil }
@@ -295,10 +295,10 @@ final class GameStore {
     }
     var hasSavedGame: Bool { saves?.hasSave() ?? false }
 
-    func money(_ v: Double) -> String { (engine?.homeCurrency.display(v) ?? String(Int(saturating: v))) }
-    func short(_ v: Double) -> String { (engine?.homeCurrency.short(v) ?? String(Int(saturating: v))) }
-    func money(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).display(v) ?? String(Int(saturating: v))) }
-    func short(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).short(v) ?? String(Int(saturating: v))) }
+    func amount(_ v: Double) -> String { (engine?.homeCurrency.amount(v) ?? String(Int(saturating: v))) }
+    func compact(_ v: Double) -> String { (engine?.homeCurrency.compact(v) ?? String(Int(saturating: v))) }
+    func amount(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).amount(v) ?? String(Int(saturating: v))) }
+    func compact(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).compact(v) ?? String(Int(saturating: v))) }
 
     func loadCurrent() async {
         guard let saves else { return }

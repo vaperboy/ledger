@@ -41,14 +41,14 @@ struct BusinessResultsView: View {
     }
 
     private func periodRow(_ id: String, _ order: Int, _ title: String, _ f: BusinessResultFigures, _ cur: Currency) -> some View {
-        MBRow(title: title, subtitle: "Sales " + cur.short(f.sales), trailing: {
+        MBRow(title: title, subtitle: "Sales " + cur.compact(f.sales), trailing: {
             VStack(alignment: .trailing, spacing: 0) {
                 MBMoney(amount: f.estimatedProfit, currency: cur, role: .rowFigure, kind: .change, countsUp: true)
                 Text("est. profit").mbText(.micro, color: MB.inkFaint)
             }
         })
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), sales \(cur.short(f.sales)), estimated profit \(cur.short(f.estimatedProfit, signed: true))")
+        .accessibilityLabel("\(title), sales \(cur.compact(f.sales)), estimated profit \(cur.change(f.estimatedProfit, compact: true))")
         .accessibilityIdentifier("business-results-" + id)
         .mbStagger(order)
     }

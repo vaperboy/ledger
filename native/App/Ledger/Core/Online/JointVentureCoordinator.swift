@@ -418,7 +418,7 @@ final class JointVentureCoordinator {
             let company: String = e.state.company(companyID)?.name ?? "the company"
             let problem: String? = store.act { (g: inout GameEngine) -> String? in g.jvRespond(companyID: companyID, inviteID: inv.id, accept: reply == .accepted) } ?? nil
             if let problem { store.tell("\(name) could not join", problem, tone: "warn"); continue }
-            if reply == .accepted { store.tell("\(name) joined \(company)", "\(name) paid and now owns \(NumberStyle.home.percentPoints(inv.pct, decimals: 1)) of \(company). They cannot sell before the lock-up ends.", tone: "good") }
+            if reply == .accepted { store.tell("\(name) joined \(company)", "\(name) paid and now owns \(Figures.percentPoints(inv.pct, decimals: 1)) of \(company). They cannot sell before the lock-up ends.", tone: "good") }
             else { store.tell("\(name) said no", "\(name) turned down the offer to join \(company).") }
         }
     }

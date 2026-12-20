@@ -1,4 +1,5 @@
 #if DEBUG
+import Countries
 import SwiftUI
 import UIKit
 import Observation
@@ -437,7 +438,7 @@ enum GalleryCatalog {
                     guard c.kind == .glow, let last = c.points.last else { return }
                     c.points.append(last + 3_200)
                 },
-                chart("gauge", "Gauge", "A gauge going from 20 to 80 percent.") { (c: GalleryChartState) in
+                chart("gauge", "Gauge", "A gauge going from 20 to 80%.") { (c: GalleryChartState) in
                     c.gauge = 0.2
                     c.show(.gauge)
                     Task { @MainActor in
@@ -445,7 +446,7 @@ enum GalleryCatalog {
                         c.gauge = 0.8
                     }
                 },
-                chart("thin", "Thinning gauge", "Time left going from 50 to 20 percent.") { (c: GalleryChartState) in
+                chart("thin", "Thinning gauge", "Time left going from 50 to 20%.") { (c: GalleryChartState) in
                     c.thin = 0.5
                     c.show(.thin)
                     Task { @MainActor in
@@ -470,7 +471,7 @@ enum GalleryCatalog {
             GallerySection(id: "grid", title: "Grid", entries: [
                 grid("gallery-grid-reorder", "Grid reorder", "The third card becomes wide and moves to the top."),
                 grid("gallery-grid-insert", "Grid insert", "A card inserted at the second place."),
-                grid("gallery-portrait", "Portrait", "The expiry ring thinning from 60 to 20 percent."),
+                grid("gallery-portrait", "Portrait", "The expiry ring thinning from 60 to 20%."),
                 grid("gallery-states", "States", "An empty state, a skeleton and a locked card."),
             ]),
             GallerySection(id: "toasts", title: "Toasts", entries: [

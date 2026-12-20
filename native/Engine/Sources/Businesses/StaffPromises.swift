@@ -106,7 +106,7 @@ public enum StaffPromises {
             case nil: name = "a benefit"
             }
             return "\(name) by \(by)."
-        case .percentageChange: return "A working percentage of \(d.detail) percent by \(by)."
+        case .percentageChange: return "A working percentage of \(Figures.percentPoints(Double(d.detail) ?? 0, decimals: 1)) by \(by)."
         }
     }
 

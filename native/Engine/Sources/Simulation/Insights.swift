@@ -140,25 +140,25 @@ public extension GameEngine {
             if cap > 0, D > cap * 1.12, util > 0.93 { out.append(Insight(id: "cap", symbol: "gauge.with.dots.needle.100percent", text: "Capacity is limiting sales: about \(Int(saturating: jsRound(D - cap))) customers a week are turned away. More staff or equipment would add revenue.", tone: .warn)) }
             else if cap > 0, util < 0.5 {
                 let limit = salesLimit(co)
-                let used = "Only \(Int(saturating: jsRound(util * 100)))% of capacity is used. "
+                let used = "Only \(Figures.percent(util, decimals: 0)) of capacity is used. "
                 if limit.kind == .held { out.append(Insight(id: "slack", symbol: "person.3", text: used + limit.text + ".", tone: .warn)) }
                 else { out.append(Insight(id: "slack", symbol: "person.3", text: used + "Demand is the limit: price, marketing and reputation matter more than hiring.", tone: .neutral)) }
             }
         }
         let rev = co.activity.month["rev"] ?? 0, wages = co.activity.month["wages"] ?? 0, rent = co.activity.month["rent"] ?? 0
-        if rev > 0, wages / rev > 0.55 { out.append(Insight(id: "wages", symbol: "banknote", text: "Wages are \(Int(saturating: jsRound(wages / rev * 100)))% of this month's revenue, which leaves little for profit.", tone: .warn)) }
-        if rev > 0, rent / rev > 0.2 { out.append(Insight(id: "rent", symbol: "building", text: "Rent takes \(Int(saturating: jsRound(rent / rev * 100)))% of revenue this month.", tone: .warn)) }
+        if rev > 0, wages / rev > 0.55 { out.append(Insight(id: "wages", symbol: "banknote", text: "Wages are \(Figures.percent(wages / rev, decimals: 0)) of this month's revenue, which leaves little for profit.", tone: .warn)) }
+        if rev > 0, rent / rev > 0.2 { out.append(Insight(id: "rent", symbol: "building", text: "Rent takes \(Figures.percent(rent / rev, decimals: 0)) of revenue this month.", tone: .warn)) }
         let hist = co.activityHistory
         if hist.count >= 3, let before = state.books.cash(atMonth: hist[hist.count - 3].monthIndex), state.cash < before * 0.8, state.cash > 0, hist.last!.revenue > 0 {
-            out.append(Insight(id: "cash", symbol: "arrow.down.right", text: "Cash has fallen over the last three months, from \(cur.short(before)) to \(cur.short(state.cash)).", tone: .warn))
+            out.append(Insight(id: "cash", symbol: "arrow.down.right", text: "Cash has fallen over the last three months, from \(cur.amount(before)) to \(cur.amount(state.cash)).", tone: .warn))
         }
         if state.cash < 0 { out.append(Insight(id: "overdrawn", symbol: "exclamationmark.triangle", text: "The account is overdrawn. Put money in before the next payday.", tone: .bad)) }
         if let g = companyHealth(co).revenueGrowth, abs(g) > 0.08 {
-            out.append(Insight(id: "growth", symbol: g > 0 ? "chart.line.uptrend.xyaxis" : "chart.line.downtrend.xyaxis", text: "Revenue is \(g > 0 ? "up" : "down") \(Int(saturating: jsRound(abs(g) * 100)))% on the previous three months.", tone: g > 0 ? .good : .warn))
+            out.append(Insight(id: "growth", symbol: g > 0 ? "chart.line.uptrend.xyaxis" : "chart.line.downtrend.xyaxis", text: "Revenue is \(g > 0 ? "up" : "down") \(Figures.percent(abs(g), decimals: 0)) on the previous three months.", tone: g > 0 ? .good : .warn))
         }
         if let bd = data.catalog[co.type], co.status == .open, !special {
             let rival = Competition.rivalFactor(co, w)
-            if rival < 0.8 { out.append(Insight(id: "rivals", symbol: "person.2", text: "Competitors are taking about \(Int(saturating: jsRound((1 - rival) * 100)))% of the customers you would otherwise have. Their prices and number matter here.", tone: .warn)) }
+            if rival < 0.8 { out.append(Insight(id: "rivals", symbol: "person.2", text: "Competitors are taking about \(Figures.percent((1 - rival), decimals: 0)) of the customers you would otherwise have. Their prices and number matter here.", tone: .warn)) }
             _ = bd
         }
         let open = co.value(CompanyKey.complaints).array.filter { $0["st"].string == "open" }.count
@@ -171,16 +171,16 @@ public extension GameEngine {
             let ra = a.reduce(0) { $0 + $1.revenue }, rb = b.reduce(0) { $0 + $1.revenue }
             let ma = ra > 0 ? a.reduce(0) { $0 + $1.profit } / ra : 0, mb = rb > 0 ? b.reduce(0) { $0 + $1.profit } / rb : 0
             if ra > rb * 1.05, mb - ma > 0.04 {
-                out.append(Insight(id: "margin", symbol: "arrow.down.forward.and.arrow.up.backward", text: "Revenue is growing, but the profit margin fell from \(Int(saturating: jsRound(mb * 100)))% to \(Int(saturating: jsRound(ma * 100)))%: costs are rising faster than sales.", tone: .warn))
+                out.append(Insight(id: "margin", symbol: "arrow.down.forward.and.arrow.up.backward", text: "Revenue is growing, but the profit margin fell from \(Figures.percent(mb, decimals: 0)) to \(Figures.percent(ma, decimals: 0)): costs are rising faster than sales.", tone: .warn))
             }
             let profit3 = a.reduce(0) { $0 + $1.profit }
             if profit3 > 0, let c0 = b.last.flatMap({ state.books.cash(atMonth: $0.monthIndex) }), state.cash < c0 * 0.85 {
-                out.append(Insight(id: "cashprofit", symbol: "arrow.left.arrow.right", text: "The company made \(cur.short(profit3)) in three months, yet cash fell from \(cur.short(c0)) to \(cur.short(state.cash)): repayments, purchases or payouts exceed earnings.", tone: .warn))
+                out.append(Insight(id: "cashprofit", symbol: "arrow.left.arrow.right", text: "The company made \(cur.amount(profit3)) in three months, yet cash fell from \(cur.amount(c0)) to \(cur.amount(state.cash)): repayments, purchases or payouts exceed earnings.", tone: .warn))
             }
         }
         if co.status.isLive, let big = financeOverview(companyID: co.id).upcoming.filter({ $0.daysAway <= 31 && $0.essential }).max(by: { $0.amount < $1.amount }),
            big.amount > max(0, state.cash) * 0.6, big.amount > weeklyCost(co) {
-            out.append(Insight(id: "bigpay", symbol: "calendar.badge.exclamationmark", text: "\(big.title) of \(cur.short(big.amount)) is due \(big.daysAway <= 0 ? "today" : "in \(big.daysAway) days"); the account holds \(cur.short(max(0, state.cash))).", tone: big.amount > state.cash ? .bad : .warn))
+            out.append(Insight(id: "bigpay", symbol: "calendar.badge.exclamationmark", text: "\(big.title) of \(cur.amount(big.amount)) is due \(big.daysAway <= 0 ? "today" : "in \(big.daysAway) days"); the account holds \(cur.amount(max(0, state.cash))).", tone: big.amount > state.cash ? .bad : .warn))
         }
         out += rentalFinanceInsights(for: co)
         out += projectInsights(for: co)

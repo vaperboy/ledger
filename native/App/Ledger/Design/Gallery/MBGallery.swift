@@ -34,7 +34,7 @@ private struct GalleryToken: Identifiable {
 
 private func token(_ name: String, _ hex: UInt32, _ alpha: Double = 1) -> GalleryToken {
     let code: String = String(format: "%06X", hex)
-    let hexText: String = alpha < 1 ? "#\(code) @\(Int((alpha * 100).rounded()))%" : "#\(code)"
+    let hexText: String = alpha < 1 ? "#\(code) @\(Figures.percent(alpha, decimals: 0))" : "#\(code)"
     return GalleryToken(name: name, color: Color(hex: hex, opacity: alpha), hex: hexText)
 }
 

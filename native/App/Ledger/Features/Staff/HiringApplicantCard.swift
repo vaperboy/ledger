@@ -58,7 +58,7 @@ struct ApplicantCard: View {
                         if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
                     }
                     Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text(currency.short(a.ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(currency.compact(a.ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 }
                 .contentShape(Rectangle())
@@ -97,7 +97,7 @@ struct ApplicantCard: View {
                 }
             }
             if a.trialLines.isEmpty {
-                Button("Trial week \u{00B7} \(currency.short(a.trialCost))") { onTrial() }
+                Button("Trial week \u{00B7} \(currency.compact(a.trialCost))") { onTrial() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
             }
         }
@@ -111,12 +111,12 @@ enum ApplicantTrial {
         let pid = a.id
         return PendingAction(
             title: "Pay for a trial week with \(a.name)?",
-            message: "Cost: \(cur.short(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
-            button: "Pay \(cur.short(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
+            message: "Cost: \(cur.compact(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
+            button: "Pay \(cur.compact(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
                 if let seen = store.act({ $0.startTrialWeek(personID: pid, companyID: companyID) }) ?? nil {
                     store.show(seen.first?.text ?? "The trial week is done.", tone: "n")
                 } else {
-                    store.show("Could not arrange a trial week: it was done already, or the company needs \(cur.short(cost)) in cash.", tone: "warn")
+                    store.show("Could not arrange a trial week: it was done already, or the company needs \(cur.compact(cost)) in cash.", tone: "warn")
                 }
             }
     }

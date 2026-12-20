@@ -31,7 +31,7 @@ public extension ManagerModel {
 
         static func describe(steps: Int, share: Double) -> String {
             let price = steps == 0 ? "at the market price" : steps < 0 ? "one step under the market price" : "one step over the market price"
-            return "Prices \(price); marketing up to \(Int(saturating: jsRound(share * 100)))% of revenue."
+            return "Prices \(price); marketing up to \(Figures.percent(share, decimals: 0)) of revenue."
         }
     }
 
@@ -61,15 +61,15 @@ public extension ManagerModel {
         let b = budget(of: co)
         let revenue = recentMonthlyRevenue(co)
         out.append(Order(key: .budget, title: "Budget", value: b.title,
-                         detail: "\(firstName(n.name)) \(b.text)." + (b == .normal ? " Up to \(cur.short(b.spendLimit(cur, monthlyRevenue: revenue))) for one purchase." : "")))
+                         detail: "\(firstName(n.name)) \(b.text)." + (b == .normal ? " Up to \(cur.amount(b.spendLimit(cur, monthlyRevenue: revenue))) for one purchase." : "")))
         let rows = StaffingPlan.plan(s, companyID: companyID, data: data).filter { !$0.seasonal && $0.role != StaffingPlan.managerRole }
         let target = rows.reduce(0) { $0 + $1.target }, filled = rows.reduce(0) { $0 + min($1.filled, $1.target) }, open = rows.reduce(0) { $0 + $1.vacancies }
         out.append(Order(key: .headcount, title: "Headcount", value: rows.isEmpty ? "None" : "\(filled) of \(target)",
                          detail: open > 0 ? "\(open) \(open == 1 ? "post is" : "posts are") open and \(firstName(n.name)) is hiring. Targets are set role by role." : "Every post is filled. Targets are set role by role."))
-        let bonus = s.managerProfitShare(ofBusiness: co.id) > 0 ? " and \(Int(saturating: jsRound(s.managerProfitShare(ofBusiness: co.id) * 100)))% of profit" : ""
+        let bonus = s.managerProfitShare(ofBusiness: co.id) > 0 ? " and \(Figures.percent(s.managerProfitShare(ofBusiness: co.id), decimals: 0)) of profit" : ""
         let raise = b.payLimit(cur, monthlyRevenue: revenue)
-        out.append(Order(key: .pay, title: "Pay and bonus", value: "\(cur.display(s.managerWage(ofBusiness: co.id))) a month\(bonus)",
-                         detail: b == .tight ? "Every raise comes to you." : b == .free ? "\(firstName(n.name)) settles pay on their own." : "Raises up to \(cur.short(raise)) a month are settled without asking."))
+        out.append(Order(key: .pay, title: "Pay and bonus", value: "\(cur.amount(s.managerWage(ofBusiness: co.id))) a month\(bonus)",
+                         detail: b == .tight ? "Every raise comes to you." : b == .free ? "\(firstName(n.name)) settles pay on their own." : "Raises up to \(cur.amount(raise)) a month are settled without asking."))
         let weeks = max(0, s.week - (co.value(CompanyKey.managerStartWeek).isNull ? 0 : co.int(CompanyKey.managerStartWeek)))
         out.append(Order(key: .replace, title: "Replace", value: "\(n.name), \(weeks >= 52 ? "\(weeks / 52) yr" : "\(weeks) wk") in the post",
                          detail: "Let them go with three months of pay and search for a successor."))

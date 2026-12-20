@@ -150,7 +150,7 @@ struct RecapSummary: Equatable, Sendable, Identifiable {
 
     private static func taxLines(_ e: GameEngine, _ cur: Currency) -> [TaxLine] {
         guard let b = e.lastTaxAssessment(), e.state.week - b.week <= 8 else { return [] }
-        return TaxExplainer.lines(b, country: e.context.homeCountry(e.state)) { (v: Double) -> String in cur.short(v) }
+        return TaxExplainer.lines(b, country: e.context.homeCountry(e.state)) { (v: Double) -> String in cur.compact(v) }
     }
 
     private static func cards(_ e: GameEngine, _ r: PeriodReport, recap: WeekRecap?, headline: Double) -> [RecapCardSummary] {

@@ -104,7 +104,7 @@ struct LiveListingCard: View {
     private var spoken: String {
         let price: String = MBMoneyFormat.parts(listing.price * currency.rate, currency: currency, signed: false, short: false).spoken
         let pct: String = NumberStyle.home.number(abs(listing.change * 100), decimals: 1)
-        return listing.name + ", " + price + ", " + (listing.change >= 0 ? "up " : "down ") + pct + " percent"
+        return listing.name + ", " + price + ", " + (listing.change >= 0 ? "up " : "down ") + pct + "%"
     }
 
     var body: some View {
@@ -130,7 +130,7 @@ struct LiveListingCard: View {
                     if history.count >= 2 {
                         MBSparkline(points: history, tone: marketTone(listing.change >= 0)).frame(width: 64, height: 28)
                     }
-                    Text("Cap " + currency.short(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
+                    Text("Cap " + currency.compact(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
                         .mbText(.caption, color: MB.inkSoft)
                 }
             }
@@ -287,7 +287,7 @@ struct ExchangeLivePage: View {
                         MBRollingFigure(value: h.value * cur.rate, currency: cur, role: .rowFigure)
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.short(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft)
+                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.compact(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft)
                         Spacer(minLength: MB.Space.s)
                         MBMoney(amount: result * cur.rate, currency: cur, role: .caption, kind: .change)
                     }

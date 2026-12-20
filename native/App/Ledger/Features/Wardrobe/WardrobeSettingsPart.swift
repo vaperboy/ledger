@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 
 struct WardrobeSettingsPart: View {
@@ -14,7 +15,7 @@ struct WardrobeSettingsPart: View {
                     HStack(spacing: MB.Space.m) {
                         Text("Volume").mbText(.micro, color: MB.inkSoft)
                         MBSlider(value: $volume, range: 0...1, step: 0.1, marks: [], label: "Volume")
-                        Text("\(Int((volume * 100).rounded()))%").mbText(.smallFigure, color: MB.ink)
+                        Text("\(Figures.percent(volume, decimals: 0))").mbText(.smallFigure, color: MB.ink)
                             .frame(minWidth: 44, alignment: .trailing)
                     }
                 }

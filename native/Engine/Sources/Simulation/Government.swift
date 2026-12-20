@@ -159,7 +159,7 @@ public struct Government: Codable, Equatable, Sendable {
         if let last = cur.lastChangeWeek, week - last < rules.taxGapWeeks { throw GovError.tooSoon(weeksLeft: rules.taxGapWeeks - (week - last)) }
     }
 
-    func pct(_ x: Double) -> String { NumberStyle.home.percentPoints(x * 100, decimals: 1) }
+    func pct(_ x: Double) -> String { Figures.percent(x, decimals: 1) }
 
     @discardableResult public mutating func proposePriceSupport(by account: String, tradeID: String, percent: Double, weeklyBudget: Double, weeks: Int, week: Int) throws -> Int {
         guard isPresident(account, week: week) else { throw GovError.notPresident }
@@ -177,10 +177,10 @@ public struct Government: Codable, Equatable, Sendable {
     }
 
     static func checkSupport(percent: Double, budget: Double, weeks: Int, treasury: Double, rules: WorldRules = WorldRules.defaults) throws {
-        guard rules.supportPercentRange.contains(percent) else { throw GovError.overLimit("Support is 1% to \(Int((rules.supportPercentRange.upperBound * 100).rounded()))% of sales.") }
+        guard rules.supportPercentRange.contains(percent) else { throw GovError.overLimit("Support is 1% to \(Figures.percent(rules.supportPercentRange.upperBound, decimals: 0)) of sales.") }
         guard (1...rules.supportWeeksMax).contains(weeks) else { throw GovError.overLimit("Support runs 1 to \(rules.supportWeeksMax) weeks.") }
         guard budget > 0, budget <= treasury * rules.supportBudgetShare else {
-            throw GovError.unrealistic("The weekly budget may not exceed \(Int((rules.supportBudgetShare * 100).rounded()))% of what the treasury holds.")
+            throw GovError.unrealistic("The weekly budget may not exceed \(Figures.percent(rules.supportBudgetShare, decimals: 0)) of what the treasury holds.")
         }
     }
 

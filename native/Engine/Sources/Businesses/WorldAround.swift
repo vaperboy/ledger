@@ -266,8 +266,8 @@ public enum WorldAround {
         let cost = a.cost > 0 ? cur.scaledPrice(a.cost) : 0
         var n2 = net(s); n2["ask"] = .number(Double(s.week)); n2["la"][c.id] = .number(Double(s.week)); s.rest[StateKey.contacts] = n2
         s.addMessage(kind: "ask", from: c.name, title: "\(c.name) \(a.text)",
-                     body: "\(c.organisation). " + (cost > 0 ? "It would cost about \(cur.display(cost)). " : "") + "Help now and they owe you one.", tone: "n", status: "open",
-                     options: [.option("Help now" + (cost > 0 ? " · \(cur.display(cost))" : "")), .option("Promise to help later"), .option("Say no")],
+                     body: "\(c.organisation). " + (cost > 0 ? "It would cost about \(cur.amount(cost)). " : "") + "Help now and they owe you one.", tone: "n", status: "open",
+                     options: [.option("Help now" + (cost > 0 ? " · \(cur.amount(cost))" : "")), .option("Promise to help later"), .option("Say no")],
                      action: "fav31", data: .object(["who": .string(c.id), "name": .string(c.name), "role": .string(c.role.rawValue), "t": .string(a.text.replacingOccurrences(of: "asks you to ", with: "")), "give": .string(a.give), "cost": .number(cost)]),
                      expiresWeek: s.week + 2)
     }

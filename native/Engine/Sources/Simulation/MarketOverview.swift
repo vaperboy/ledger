@@ -134,7 +134,7 @@ public extension GameEngine {
         let dips = marketAssets.filter { !$0.closed && ($0.monthChange ?? 0) <= -0.05 }
         let deepest: ([MarketAsset]) -> MarketAsset? = { $0.min { ($0.monthChange ?? 0, $0.id) < ($1.monthChange ?? 0, $1.id) } }
         if let d = deepest(dips.filter { $0.kind != .crypto }) ?? deepest(dips.filter { $0.kind == .crypto }) {
-            others.append(MarketOpportunity(id: "dip:\(d.id)", kind: .fundDip, title: "\(d.name) is down \(Int(saturating: (abs(d.monthChange ?? 0) * 100).rounded()))%",
+            others.append(MarketOpportunity(id: "dip:\(d.id)", kind: .fundDip, title: "\(d.name) is down \(Figures.percent(abs(d.monthChange ?? 0), decimals: 0))",
                                             detail: "Over the last four weeks. Risk: \(d.risk.rawValue.lowercased()).", companyID: nil, cityID: nil,
                                             countryCode: nil, tradeID: nil, assetID: d.id, amount: d.price))
         }
@@ -182,7 +182,7 @@ public extension GameEngine {
                 if let u = under, let id = u.competitorID {
                     let gap = mine > 0 ? 1 - (u.priceIndex ?? mine) / mine : 0
                     out.append(MarketThreat(id: "under:\(p.companyID):\(id)", kind: .undercut, title: "\(u.name) undercuts \(p.name)",
-                                            detail: "About \(Int(saturating: (gap * 100).rounded()))% cheaper than you.",
+                                            detail: "About \(Figures.percent(gap, decimals: 0)) cheaper than you.",
                                             companyID: p.companyID, competitorID: id, severity: clamp(u.share + max(0, gap), 0, 1)))
                 }
             }

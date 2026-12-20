@@ -243,7 +243,7 @@ struct MBAlarmCard: View {
             Text("50%").mbText(.micro, color: MB.alarmInk)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Votes, \(Int((t.yes / total * 100).rounded())) percent in favour")
+        .accessibilityLabel("Votes, \(Figures.percent(t.yes / total, decimals: 0)) in favour")
     }
 
     private var choices: some View {

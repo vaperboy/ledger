@@ -136,7 +136,7 @@ public struct WeekRecap: Equatable, Sendable {
 public extension GameEngine {
     func weekStoryInput(for r: PeriodReport) -> WeekStoryInput {
         let cur = homeCurrency
-        func amount(_ v: Double) -> String { cur.short(abs(v)) }
+        func amount(_ v: Double) -> String { cur.amount(abs(v)) }
         let g = r.group
         let profit: Double = g.pnl.netProfit
         let hist: [PeriodReport] = Array(reports(r.kind).filter { $0.id < r.id }.suffix(12))
@@ -223,7 +223,7 @@ public extension GameEngine {
     }
 
     private func signedAmount(_ v: Double) -> String {
-        let t: String = homeCurrency.short(abs(v))
+        let t: String = homeCurrency.amount(abs(v))
         return (v < 0 ? "-" : "+") + t
     }
 
@@ -263,7 +263,7 @@ public extension GameEngine {
         if earlier.count >= 2, profit > 0, let top = earlier.max(), profit > top { return "Best \(r.kind.noun) so far" }
         let million: Double = homeCurrency.scaledPrice(1_000_000)
         if r.netWorthStart.total < million && r.netWorthEnd.total >= million {
-            return "Net worth passed " + homeCurrency.short(million)
+            return "Net worth passed " + homeCurrency.amount(million)
         }
         return nil
     }

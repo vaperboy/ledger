@@ -24,7 +24,7 @@ final class CareerProbe: XCTestCase {
                 _ = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, name: "T\(d)")
             }
             if e.state.isGameOver { broke = true; break }
-            if d % 364 == 0 { out.append(cur.short(Valuation.netWorth(e.state, trades: e.data.catalog).total - nw0)) }
+            if d % 364 == 0 { out.append(cur.compact(Valuation.netWorth(e.state, trades: e.data.catalog).total - nw0)) }
         }
         return out.joined(separator: " / ") + (broke ? " BROKE wk \(e.state.week)" : "") + " n=\(Gates.companiesOwned(e.state)) rank=\(e.playerRank.title)"
     }

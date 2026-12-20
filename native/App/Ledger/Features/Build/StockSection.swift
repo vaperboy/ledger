@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Production
@@ -21,7 +22,7 @@ struct StockSection: View {
                         Spacer()
                         Text("\(item.quantity.buildQuantity) \(item.unit.title)").mbText(.rowFigure, color: MB.inkBright)
                     }
-                    Text("Worth \(store.short(item.value)). The town pays \(store.short(item.townPrice)) each for leftovers.\(item.perishable && !building.isCold ? " Spoils without cold storage." : "")")
+                    Text("Worth \(store.compact(item.value)). The town pays \(store.compact(item.townPrice)) each for leftovers.\(item.perishable && !building.isCold ? " Spoils without cold storage." : "")")
                         .mbText(.caption, color: item.perishable && !building.isCold ? MB.caution : MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: MB.Space.s) {
@@ -38,7 +39,7 @@ struct StockSection: View {
             if building.isCold {
                 Text("Cold storage installed. Food keeps.").mbText(.caption, color: MB.gain)
             } else {
-                MBConfirmButton(title: "Add cold storage \u{00B7} \(store.short(building.coldStorageFee))", doneTitle: "Installed") { installCold() }
+                MBConfirmButton(title: "Add cold storage \u{00B7} \(store.compact(building.coldStorageFee))", doneTitle: "Installed") { installCold() }
                     .disabled((store.engine?.state.cash ?? 0) < building.coldStorageFee)
             }
         }
@@ -78,13 +79,13 @@ struct SellLeftoversSheet: View {
         if let item {
             let chosen: Double = min(amount ?? item.quantity, item.quantity)
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                Text("The town buys leftovers at 40 percent of the normal price. Better prices come from selling to other players.")
+                Text("The town buys leftovers at 40% of the normal price. Better prices come from selling to other players.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(chosen.buildQuantity) \(item.unit.title) of \(item.name)").mbText(.cardTitle)
                     Spacer()
-                    Text(store.short(chosen * item.townPrice)).mbText(.rowFigure, color: MB.gain)
+                    Text(store.compact(chosen * item.townPrice)).mbText(.rowFigure, color: MB.gain)
                 }
                 MBSlider(value: Binding(get: { chosen }, set: { (v: Double) in amount = v.rounded() }), range: 1...max(item.quantity.rounded(.down), 1), step: 1, marks: [], label: "Quantity to sell")
                     .accessibilityIdentifier("sell-quantity")

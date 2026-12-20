@@ -233,7 +233,7 @@ public enum ProjectTenders {
                              body: "\(co.name) won with \(pts) points out of 100 (\(all.count) \(all.count == 1 ? "bid" : "bids")). \(t.isVolume ? VolumeTenders.startText(t) : "Work starts now.")",
                              companyID: cid, tone: "good", status: "done")
             } else {
-                let weights = t.priceWeight >= 1 ? ", on price alone." : ". Price counted \(Int(saturating: jsRound(t.priceWeight * 100)))%, quality \(Int(saturating: jsRound((1 - t.priceWeight) * 100)))%."
+                let weights = t.priceWeight >= 1 ? ", on price alone." : ". Price counted \(Figures.percent(t.priceWeight, decimals: 0)), quality \(Figures.percent((1 - t.priceWeight), decimals: 0))."
                 s.addMessage(from: t.buyer, title: "Not awarded: \(t.title)",
                              body: "\(co.name) came \(ordinal(place)) of \(all.count) with \(pts) points. The winner had \(Int(saturating: jsRound(win.score * 100)))\(weights)",
                              companyID: cid, tone: "bad", status: "done")

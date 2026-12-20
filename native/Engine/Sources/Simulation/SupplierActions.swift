@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 import Businesses
@@ -347,7 +348,7 @@ extension GameState {
         let used = min(100, Int((Double(SupplierBook.promisedOwn(self, good: good)) / Double(max(1, capacity)) * 100).rounded()))
         let nearlyFull = Double(used) >= SupplierRules.nearlyFullShare * 100
         _ = addMessage(kind: "info", from: buyer.name, title: "\(buyer.name) is a new business customer for \(name)",
-                       body: "It orders \(order) a week. Your production holds \(capacity) and about \(used) percent is promised." + (nearlyFull ? " It is nearly full. Expand, or open another location in the same chain, to take more customers." : ""),
+                       body: "It orders \(order) a week. Your production holds \(capacity) and about \(Figures.percentPoints(Double(used), decimals: 0)) is promised." + (nearlyFull ? " It is nearly full. Expand, or open another location in the same chain, to take more customers." : ""),
                        companyID: buyer.id, tone: "n")
     }
 }

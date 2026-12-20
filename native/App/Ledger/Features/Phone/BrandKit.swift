@@ -167,15 +167,15 @@ struct BrandPayerMenu: View {
 
     private func subtitle(_ choice: BrandPayer) -> String {
         guard let currency = MBReceiptMoney.currency(choice.currencyCode, store) else { return "" }
-        if choice.shortBy > 0 { return "Your account needs " + currency.short(choice.shortBy) + " more" }
-        return abs(choice.after - choice.cash) > 0.5 ? "Your account after: " + currency.short(choice.after) : ""
+        if choice.shortBy > 0 { return "Your account needs " + currency.compact(choice.shortBy) + " more" }
+        return abs(choice.after - choice.cash) > 0.5 ? "Your account after: " + currency.compact(choice.after) : ""
     }
 
     private func pick(_ choice: BrandPayer) {
         if choice.shortBy > 0 {
             MBSound.play(.refuse)
             if let currency = MBReceiptMoney.currency(choice.currencyCode, store) {
-                store.show("Your account needs " + currency.short(choice.shortBy) + " more", tone: "warn")
+                store.show("Your account needs " + currency.compact(choice.shortBy) + " more", tone: "warn")
             }
             return
         }
@@ -208,9 +208,9 @@ struct BrandPayerChips: View {
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                         MBMoney(amount: pick.cash, currency: currency, role: .smallFigure, kind: .amount)
                         if pick.shortBy > 0 {
-                            Text("Needs " + currency.short(pick.shortBy) + " more").mbText(.micro, color: MB.caution)
+                            Text("Needs " + currency.compact(pick.shortBy) + " more").mbText(.micro, color: MB.caution)
                         } else {
-                            Text("After " + currency.short(pick.after)).mbText(.micro, color: MB.inkSoft)
+                            Text("After " + currency.compact(pick.after)).mbText(.micro, color: MB.inkSoft)
                         }
                     }
                 }
@@ -227,7 +227,7 @@ struct BrandPayerChips: View {
             if short {
                 MBSound.play(.refuse)
                 if let currency {
-                    store.show(choice.name + " needs " + currency.short(choice.shortBy) + " more", tone: "warn")
+                    store.show(choice.name + " needs " + currency.compact(choice.shortBy) + " more", tone: "warn")
                 }
             } else if !isSelected {
                 MBHaptics.play(.select)

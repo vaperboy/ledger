@@ -34,9 +34,4 @@ public enum Engagement {
                 return ra != rb ? ra < rb : a.id > b.id
             }
     }
-
-    static func percentText(_ share: Double) -> String {
-        let n = Int(jsRound(share * 100))
-        return n > 0 ? "+\(n)%" : n < 0 ? "\(n)%" : "0%"
-    }
 }

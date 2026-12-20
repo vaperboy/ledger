@@ -77,7 +77,7 @@ public extension GameEngine {
         else if let until = Banking.graceUntil(state) { refusal = "The bank lends again once your grace period ends on \(GameCalendar.dateString(week: until))." }
         else if kind == "secured", let record = security.flatMap({ state.holdings.record($0) }), !record.meetsSecurityConditions { refusal = "A building that secures a loan must be insured." }
         else if offer.maximum <= 0 { refusal = "The bank would not lend to you at the moment." }
-        else if offer.maximum < minimum { refusal = "The bank would lend less than its smallest loan (\(cur.display(minimum)))." }
+        else if offer.maximum < minimum { refusal = "The bank would lend less than its smallest loan (\(cur.amount(minimum)))." }
         let approved = refusal == nil
         let atMax = approved ? offer.maximum : 0
         let probe = loanApplicationQuote(kind: kind, amount: max(minimum, atMax), termMonths: defaultTerm, security: security)
@@ -86,14 +86,14 @@ public extension GameEngine {
             return LoanExample(termMonths: t, monthlyPayment: q.monthlyPayment, totalInterest: q.totalInterest)
         } : []
         var conditions = [
-            "The loan owed is the full amount you choose; the arrangement fee of \(NumberStyle.home.percentPoints(probe.feeRate * 100, decimals: 2)) is taken when the money is paid out.",
+            "The loan owed is the full amount you choose; the arrangement fee of \(Figures.percent(probe.feeRate, decimals: 2)) is taken when the money is paid out.",
             "Interest follows the central bank rate plus the bank's margin for credit band \(offer.creditBand). The instalment is re-worked every month at that month's rate.",
             "Instalments are taken on the last day of each month. A payment the account cannot cover lowers the credit score.",
         ]
         if kind == "cons" {
             conditions.append("An unsecured loan can be up to \(Int(Banking.incomeMultiple)) times your yearly income, less what you already owe without security.")
         } else {
-            conditions.append("A secured loan can be up to \(Int((LoanSecurityRule.lendingShare * 100).rounded())) percent of the value of what secures it. A building that secures a loan must stay insured.")
+            conditions.append("A secured loan can be up to \(Figures.percent(LoanSecurityRule.lendingShare, decimals: 0)) of the value of what secures it. A building that secures a loan must stay insured.")
         }
         let accounts: [LoanPayoutAccount] = [LoanPayoutAccount(id: .current, name: "Your account", balance: state.cash)]
         return LoanAssessment(kind: kind, borrowerName: state.player.name, approved: approved, refusal: refusal, minimum: minimum, maximum: atMax,

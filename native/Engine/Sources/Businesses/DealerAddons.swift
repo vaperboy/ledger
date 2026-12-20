@@ -290,7 +290,7 @@ public enum DealerAddons {
         let cfg = settings(co), bench = benchmark(co, state: s, data: data)
         let w = warrantyQuote(price: price, car: car, cfg: cfg), l = loanQuote(price: price, car: car, cfg: cfg, bench: bench), q = insuranceQuote(price: price, car: car, cfg: cfg)
         func isSet(_ a: DealerAddon) -> Bool { phase(co, a, week: s.week) == .approved }
-        let pct: (Double) -> String = { NumberStyle.home.percentPoints($0 * 100, decimals: 1) }
+        let pct: (Double) -> String = { Figures.percent($0, decimals: 1) }
         let wOn = cfg.warrantyOn && isSet(.warranty), lOn = cfg.loanOn && isSet(.loan), iOn = cfg.insuranceOn && isSet(.insurance)
         let pFin = l.need * l.prefer
         return [
@@ -352,7 +352,7 @@ public enum DealerAddons {
                 if rApprove < l.approval {
                     Payments.companyReceives(&s, companyID: companyID, amount: l.commission, category: "rev", label: "Finance commission: \(name)")
                     res.financedAmount = l.financed; res.financeCommission = jsRound(l.commission)
-                    res.lines.append("Financed \(cur.display(l.financed)) through the bank; commission \(cur.display(jsRound(l.commission)))")
+                    res.lines.append("Financed \(cur.amount(l.financed)) through the bank; commission \(cur.amount(jsRound(l.commission)))")
                     bump(&s, i, "fn", 1); bump(&s, i, "fa", l.financed); bump(&s, i, "fc", jsRound(l.commission))
                     var f = s.companies[i].value(CompanyKey.dealerAddons)["fin"].array
                     f.append(.object(["id": .number(nextID(&s, i)), "wk": .number(Double(s.week)), "car": .string(name), "amt": .number(l.financed), "apr": .number(l.apr), "com": .number(jsRound(l.commission))]))
@@ -391,7 +391,7 @@ public enum DealerAddons {
                 put(&s, i, ["wty"], .array(list))
                 bump(&s, i, "wn", 1)
                 res.warrantyMonths = months; res.warrantyReserve = reserve
-                res.lines.append("\(months) months warranty" + (extra ? ", extension sold for \(cur.display(w.extraPrice))" : " included") + "; reserve \(cur.display(reserve))")
+                res.lines.append("\(months) months warranty" + (extra ? ", extension sold for \(cur.amount(w.extraPrice))" : " included") + "; reserve \(cur.amount(reserve))")
             }
         }
         if on(.insurance) {
@@ -409,7 +409,7 @@ public enum DealerAddons {
                 put(&s, i, ["pol"], .array(list))
                 bump(&s, i, "pn", 1); bump(&s, i, "pc", q.commission)
                 res.policyNumber = no; res.insuranceCommission = q.commission
-                res.lines.append("Insurance policy \(no); commission \(cur.display(q.commission))")
+                res.lines.append("Insurance policy \(no); commission \(cur.amount(q.commission))")
             }
         }
         return res

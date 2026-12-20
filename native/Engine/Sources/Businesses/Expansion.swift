@@ -35,9 +35,9 @@ public enum Expansion {
         let profitNow = history.isEmpty ? 0 : history.reduce(0) { $0 + $1.profit } / Double(history.count) * 12 / 52
         let needed = start + reserve
         var advice: [String] = []
-        if free < needed { advice.append("Keep \(w.currency(co).short(needed)) free before you open: \(w.currency(co).short(start)) to open and \(w.currency(co).short(reserve)) to carry it for about \(weeks) weeks.") }
+        if free < needed { advice.append("Keep \(w.currency(co).amount(needed)) free before you open: \(w.currency(co).amount(start)) to open and \(w.currency(co).amount(reserve)) to carry it for about \(weeks) weeks.") }
         if history.count < 6 || profitNow <= 0 { advice.append("Your current outlet is not yet making a steady profit. A second one doubles the bills before it brings in money.") }
-        if cannibal > 0.05 { advice.append("Same city: it will take about \(Int(saturating: (cannibal * 100).rounded()))% of the customers the two would otherwise share. Another city shares none.") }
+        if cannibal > 0.05 { advice.append("Same city: it will take about \(Figures.percent(cannibal, decimals: 0)) of the customers the two would otherwise share. Another city shares none.") }
         advice.append("Expect it to lose money for the first \(weeks / 2) weeks and carry itself after about \(weeks).")
         return Readiness(startCost: start, rampWeeks: weeks, rampReserve: reserve, cashNeeded: needed, cannibalisation: cannibal, cashFree: free, weeklyProfitNow: profitNow,
                          enoughCash: free >= needed, advice: advice)

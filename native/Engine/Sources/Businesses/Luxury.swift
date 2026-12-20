@@ -268,7 +268,7 @@ public enum Luxury {
                 list[n]["vy"] = .number(Double(GameCalendar.year(week: s.week)))
                 let q = jsRound(clamp(1 + s.random.gauss() * 0.28, 0.3, 1.5) * 100) / 100
                 list[n]["vint"] = .number(q)
-                s.addMessage(kind: "info", from: "Your vineyard", title: "Harvest: " + vintageWord(q), body: "This year's wine will sell for about \(Int(q * 100))% of a normal year.", tone: q >= 0.85 ? "good" : "bad")
+                s.addMessage(kind: "info", from: "Your vineyard", title: "Harvest: " + vintageWord(q), body: "This year's wine will sell for about \(Figures.percent(q, decimals: 0)) of a normal year.", tone: q >= 0.85 ? "good" : "bad")
                 changed = true
             }
             if changed { save(&s, list) }

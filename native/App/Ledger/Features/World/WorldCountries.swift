@@ -80,7 +80,7 @@ struct WorldCountriesPage: View {
 
     private func countryRow(_ c: MarketUI.CountryLine) -> some View {
         let pop: String = c.population >= 10 ? String(format: "%.0f m", c.population) : String(format: "%.1f m", c.population)
-        let tax: String = "tax " + NumberStyle.home.percent(c.profitTax, decimals: 0)
+        let tax: String = "tax " + Figures.percent(c.profitTax, decimals: 0)
         let value: String = c.yourCompanies > 0 ? c.yourCompanies.countText("company", plural: "companies") : (c.isHome ? "Home" : "")
         return Button { open(.country(c.id)) } label: {
             MBRow(title: c.name + (c.isHome && c.yourCompanies > 0 ? " \u{00B7} home" : ""),
@@ -174,9 +174,9 @@ struct CountryPageSummary: ScreenSummary {
             Figure(label: "Demand", value: MarketWords.level(c.marketStrength)),
             Figure(label: "Wages", value: MarketWords.cost(c.wageLevel)),
             Figure(label: "Rents", value: MarketWords.cost(c.rentLevel)),
-            Figure(label: "Tax on profit", value: NumberStyle.home.percent(c.profitTax, decimals: 0)),
-            Figure(label: "Dividend tax", value: NumberStyle.home.percent(c.dividendTax, decimals: 0)),
-            Figure(label: "Employer costs", value: NumberStyle.home.percent(c.employerSocial, decimals: 0)),
+            Figure(label: "Tax on profit", value: Figures.percent(c.profitTax, decimals: 0)),
+            Figure(label: "Dividend tax", value: Figures.percent(c.dividendTax, decimals: 0)),
+            Figure(label: "Employer costs", value: Figures.percent(c.employerSocial, decimals: 0)),
         ]
         return CountryPageSummary(known: true, name: c.name, region: c.region, flag: c.flag, population: pop, currency: c.currencyCode, figures: figures,
                                   here: here, cities: cities, expanders: expanders, isHome: code == e.state.homeCountryCode)
@@ -410,7 +410,7 @@ struct WorldPeopleSummary: ScreenSummary {
         }
         let owned: [Owned] = e.mapOwnership().map { (n: WorldAround.OwnershipNode) -> Owned in
             Owned(id: n.id, name: n.name,
-                  line: n.trade + (n.ownership < 100 ? " \u{00B7} you own \(Int(saturating: n.ownership.rounded()))%" : ""), value: n.value, depth: n.depth)
+                  line: n.trade + (n.ownership < 100 ? " \u{00B7} you own \(Figures.percentPoints(n.ownership, decimals: 0))" : ""), value: n.value, depth: n.depth)
         }
         let places: [Place] = e.mapPresence().map { (p: WorldAround.CountryPresence) -> Place in
             let cities: [Row] = p.cities.filter { (c: WorldAround.CityTile) -> Bool in c.companies > 0 }.map { (c: WorldAround.CityTile) -> Row in
@@ -544,7 +544,7 @@ struct WorldAroundView: View {
                 LazyVStack(spacing: 0) {
                     ForEach(s.owned) { (n: WorldPeopleSummary.Owned) in
                         MBRow(title: n.name, subtitle: n.line) {
-                            Text(store.short(n.value)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
+                            Text(store.compact(n.value)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
                         }
                         .padding(.leading, CGFloat(max(0, n.depth - 1)) * MB.Space.l)
                     }

@@ -26,7 +26,7 @@ struct DocumentSignSheet: View {
         Group {
             if let f = summary?.form, let co = store.engine?.state.company(companyID) {
                 SignPopup(title: f.name, to: f.issuer, note: f.note,
-                          fee: f.fee > 0 ? store.short(f.fee, in: co) : "Free",
+                          fee: f.fee > 0 ? store.compact(f.fee, in: co) : "Free",
                           wait: f.weeks == 0 ? "at once" : "in about \(f.weeks) weeks",
                           button: f.status == "rejected" ? "Sign and apply again" : "Sign and send",
                           caption: f.weeks == 0 ? "The authority approves it as soon as you send it." : "The authority answers in about \(f.weeks) weeks.",
@@ -42,7 +42,7 @@ struct DocumentSignSheet: View {
             store.show("\(f.name): approved.", tone: "good")
             onApproved?()
         case .notEnoughCash?:
-            store.show("Not enough cash in \(co.name) for the \(store.short(f.fee, in: co)) fee.", tone: "warn")
+            store.show("Not enough cash in \(co.name) for the \(store.compact(f.fee, in: co)) fee.", tone: "warn")
         default:
             store.show("That application is already in.", tone: "warn")
         }
@@ -139,7 +139,7 @@ struct CompanyLicences: View {
                 }
             }
             Spacer(minLength: MB.Space.s)
-            Text(l.form.fee > 0 ? store.short(l.form.fee, in: company) : "Free").mbText(.rowFigure)
+            Text(l.form.fee > 0 ? store.compact(l.form.fee, in: company) : "Free").mbText(.rowFigure)
         }
         .padding(MB.Space.m)
         .mbCard(lift: .flat)

@@ -11,7 +11,7 @@ public enum Franchising {
     static func receive(_ s: inout GameState, _ id: Int, _ amount: Double, _ category: String?, _ label: String? = nil) {
         Payments.companyReceives(&s, companyID: id, amount: amount, category: category, label: label)
     }
-    static func money(_ s: GameState, _ fc: FinanceContext, _ co: Company, _ v: Double) -> String { fc.currency(co.countryCode, s).short(v) }
+    static func money(_ s: GameState, _ fc: FinanceContext, _ co: Company, _ v: Double) -> String { fc.currency(co.countryCode, s).amount(v) }
     static func season(_ bd: Trade, week: Int, data: GameData) -> Double {
         (data.catalog.tables.seasons[bd.seasonKey] ?? Array(repeating: 1, count: 12))[GameCalendar.month(week: week)]
     }
@@ -214,7 +214,7 @@ public enum Franchising {
             let say = ["l25": "If you lent me a quarter of the setup, I could do it.", "l50": "If you lent me half of the setup, or covered half of it, I could do it.",
                        "none": "Even with help I do not have enough of my own to open a unit. Perhaps when I have saved more."][hint]!
             let tail = hint == "none" ? say : (t.help == hint ? "Could you waive the fee as well?" : say)
-            return TalkAnswer(ok: false, text: "I have \(cur.short(a.capital)) of my own. On these terms I would need about \(cur.short(max(0, sm.need))), with something left for the first months. \(tail)",
+            return TalkAnswer(ok: false, text: "I have \(cur.amount(a.capital)) of my own. On these terms I would need about \(cur.amount(max(0, sm.need))), with something left for the first months. \(tail)",
                               hint: (t.help == hint || hint == "none") ? nil : hint)
         }
         if sm.theirs <= 0 { return TalkAnswer(ok: false, text: "I ran the numbers. With these costs I would lose money every year. The royalty and the share would have to come down.", hint: nil) }

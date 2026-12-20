@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -24,7 +25,7 @@ struct BuyPlotSheet: View {
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if let land {
-                Text("Land on sale in \(land.countryName): \(Int((land.share * 100).rounded()))% left").mbText(.caption, color: MB.inkSoft)
+                Text("Land on sale in \(land.countryName): \(Figures.percent(land.share, decimals: 0)) left").mbText(.caption, color: MB.inkSoft)
                     .accessibilityIdentifier("land-left")
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -48,14 +49,14 @@ struct BuyPlotSheet: View {
                 ForEach(offers) { (o: PlotOfferRead) in
                     MBChoiceRow(
                         title: o.district, subtitle: "\(Int(saturating: o.sizeM2.rounded())) m\u{00B2} \u{00B7} land value index \(o.valueIndex.formatted(.number.precision(.fractionLength(2))))",
-                        trailing: store.short(o.price), selected: o.district == district
+                        trailing: store.compact(o.price), selected: o.district == district
                     ) { district = o.district }
                     .accessibilityIdentifier("plot-district-\(o.district)")
                 }
             }
         }
         .mbSheetFooter {
-            BuildHoldFooter(title: "Buy \(offer.map { store.short($0.price) } ?? "")", doneTitle: "Bought", whyNot: whyText) {
+            BuildHoldFooter(title: "Buy \(offer.map { store.compact($0.price) } ?? "")", doneTitle: "Bought", whyNot: whyText) {
                 buy(city)
             }
         }

@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -23,7 +24,7 @@ struct RentSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(store.short(current)).mbText(.heroFigure, color: MB.inkBright)
+                        Text(store.compact(current)).mbText(.heroFigure, color: MB.inkBright)
                         Text("per \(building.unitSingular), a month").mbText(.caption, color: MB.inkSoft)
                     }
                     MBSlider(value: Binding(get: { current }, set: { (v: Double) in rent = v.rounded() }), range: (fair * 0.4).rounded()...(fair * 2).rounded(), step: max(1, (fair / 50).rounded()),
@@ -31,8 +32,8 @@ struct RentSheet: View {
                         .accessibilityIdentifier("rent-slider")
                 }
                 BuildSection(title: "Expected") {
-                    BuildFigureLine(label: "Full", value: "\(Int(saturating: ((forecast?.occupancy ?? 0) * 100).rounded()))%")
-                    BuildFigureLine(label: "Rent coming in", value: "\(store.short(forecast?.monthlyIncome ?? 0)) a month", tint: MB.gain)
+                    BuildFigureLine(label: "Full", value: "\(Figures.percent(forecast?.occupancy ?? 0, decimals: 0))")
+                    BuildFigureLine(label: "Rent coming in", value: "\(store.compact(forecast?.monthlyIncome ?? 0)) a month", tint: MB.gain)
                     Text("Tenants move in and out slowly, over several weeks.").mbText(.micro, color: MB.inkFaint)
                 }
             }

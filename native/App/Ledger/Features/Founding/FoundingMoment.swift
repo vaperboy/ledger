@@ -226,11 +226,11 @@ struct FoundingMoment: View {
     }
 
     private func styled(_ s: Summary) -> AttributedString {
-        let lends: String = s.loan > 0 ? "The bank lends " + moneyText(s.loan, s.currency) + ". " : ""
-        var out = AttributedString(s.companyName + " opens in " + s.cityName + ". " + lends + moneyText(s.cashAfter, s.currency) + " stays in your account.")
+        let lends: String = s.loan > 0 ? "The bank lends " + s.currency.amount(s.loan) + ". " : ""
+        var out = AttributedString(s.companyName + " opens in " + s.cityName + ". " + lends + s.currency.amount(s.cashAfter) + " stays in your account.")
         out.font = MBFont.font(MBTextRole.body, type).weight(.medium)
         out.foregroundColor = MB.inkSoft
-        for run in [s.companyName, s.cityName, moneyText(s.cashAfter, s.currency)] {
+        for run in [s.companyName, s.cityName, s.currency.amount(s.cashAfter)] {
             if let r = out.range(of: run) {
                 out[r].font = MBFont.font(.bodyStrong, type)
                 out[r].foregroundColor = MB.ink
@@ -302,11 +302,6 @@ struct FoundingMoment: View {
         }
         MBHaptics.play(.close)
         center.landed()
-    }
-
-    private func moneyText(_ v: Double, _ currency: Currency) -> String {
-        let p = MBMoneyFormat.parts(v, currency: currency, signed: false, short: false)
-        return p.symbolTrails ? p.sign + p.digits + p.suffix + " " + p.symbol : p.sign + p.symbol + p.digits + p.suffix
     }
 
     private func spoken(_ s: Summary) -> String {

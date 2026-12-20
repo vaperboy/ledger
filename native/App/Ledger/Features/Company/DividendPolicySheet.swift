@@ -26,7 +26,7 @@ struct DividendPolicySheet: View {
                         MBChip(title: Shareholders.policyNames[p] ?? p, isSelected: chosen == p) { pick(p) }
                     }
                 }
-                MBRingGauge(value: payout, label: "Paid out", tone: .brass, size: .s64, centre: "\(Int((payout * 100).rounded()))%")
+                MBRingGauge(value: payout, label: "Paid out", tone: .brass, size: .s64, centre: "\(Figures.percent(payout, decimals: 0))")
             }
             Text(blurb(chosen)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }

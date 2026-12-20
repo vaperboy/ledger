@@ -187,12 +187,12 @@ struct MBWelcomeBack: View {
                     HStack {
                         Text("Processing").mbText(.overline, color: MB.inkSoft)
                         Spacer()
-                        Text("\(Int((progress * 100).rounded()))%").mbText(.overline, color: MB.inkSoft)
+                        Text("\(Figures.percent(progress, decimals: 0))").mbText(.overline, color: MB.inkSoft)
                     }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Processing")
-                .accessibilityValue("Processing, \(Int((progress * 100).rounded())) percent")
+                .accessibilityValue("Processing, \(Figures.percent(progress, decimals: 0))")
             }
             Text(summary.motto).mbText(.caption, color: MB.inkFaint)
         }

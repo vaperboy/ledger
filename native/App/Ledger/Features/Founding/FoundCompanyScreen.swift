@@ -246,7 +246,7 @@ struct FoundCompanyScreen: View {
             .mbCard()
     }
 
-    private func short(_ v: Double) -> String { currency?.display(v) ?? "" }
+    private func short(_ v: Double) -> String { currency?.amount(v) ?? "" }
 
     @ViewBuilder private var setupStep: some View {
         if let s = summary, let plan = s.plan, let t = store.engine?.data.catalog[draft.tradeID] {

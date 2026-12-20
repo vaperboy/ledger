@@ -80,11 +80,11 @@ struct CompanySoftwareSection: View {
             }
             MBSegmented(selection: $model, items: SoftwareProducts.models.map(\.id),
                         title: { (id: String) -> String in SoftwareProducts.models.first { $0.id == id }?.name ?? id }, label: "Customers pay")
-            Text("List price \(cur.short(SoftwareProducts.listPrice(model, scale: cur.scaledPrice)))\(model == "once" ? " once" : " a year") · one coder, about \(cur.short(coder)) a month. A test version comes at half way; your companies can try it from the equipment shop.")
+            Text("List price \(cur.compact(SoftwareProducts.listPrice(model, scale: cur.scaledPrice)))\(model == "once" ? " once" : " a year") · one coder, about \(cur.compact(coder)) a month. A test version comes at half way; your companies can try it from the equipment shop.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Start building") {
-                pending = PendingAction(title: "Build \(kindName) software in \(co.name)?", message: "It starts with one coder at about \(cur.short(coder)) a month from your account, until you change the team. Nothing sells until it is published.", button: "Start", amount: coder, currency: cur, tone: .investment, icon: "chevron.left.forwardslash.chevron.right") {
+                pending = PendingAction(title: "Build \(kindName) software in \(co.name)?", message: "It starts with one coder at about \(cur.compact(coder)) a month from your account, until you change the team. Nothing sells until it is published.", button: "Start", amount: coder, currency: cur, tone: .investment, icon: "chevron.left.forwardslash.chevron.right") {
                     let ok = store.act { $0.startSoftware(companyID: co.id, type: type, model: model) } ?? false
                     if ok {
                         MBHaptics.play(.outcomeGood)
@@ -116,7 +116,7 @@ struct CompanySoftwareSection: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: p.progress, label: "Build progress", tone: .brass, size: .s96, style: .segments(10),
-                            centre: "\(Int((p.progress * 100).rounded()))%")
+                            centre: "\(Figures.percent(p.progress, decimals: 0))")
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name).mbText(.cardTitle, color: MB.ink)
                     Text(phase).mbText(.caption, color: MB.inkSoft)
@@ -125,8 +125,8 @@ struct CompanySoftwareSection: View {
             }
             HStack(alignment: .top, spacing: MB.Space.m) {
                 figure("Customers", "\(p.customers)")
-                figure("Sales last week", cur.short(p.weeklyRevenue))
-                figure("Team cost a month", cur.short(Double(p.coders) * coder))
+                figure("Sales last week", cur.compact(p.weeklyRevenue))
+                figure("Team cost a month", cur.compact(Double(p.coders) * coder))
             }
             HStack {
                 Text("Coders").mbText(.caption, color: MB.inkSoft)
@@ -152,8 +152,8 @@ struct CompanySoftwareSection: View {
                 Spacer(minLength: MB.Space.s)
                 MBSegmented(selection: Binding<Int>(get: { p.internalPercent }, set: { (pct: Int) in
                     store.act { $0.setSoftwareInternalPercent(companyID: co.id, percent: pct) }
-                    store.saved("\(pct)% of the product's capacity goes to your own companies.")
-                }), items: [0, 50, 100], title: { (pct: Int) -> String in "\(pct)%" }, style: .range, label: "Your companies pay")
+                    store.saved("\(Figures.percentPoints(Double(pct), decimals: 0)) of the product's capacity goes to your own companies.")
+                }), items: [0, 50, 100], title: { (pct: Int) -> String in "\(Figures.percentPoints(Double(pct), decimals: 0))" }, style: .range, label: "Your companies pay")
                 .frame(maxWidth: 200)
             }
         }

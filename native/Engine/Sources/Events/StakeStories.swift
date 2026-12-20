@@ -90,7 +90,7 @@ extension StrategicDecisions {
                          let wk = EventEngine.context(for: s.companies[i], state: s, data: data, country: k).wk
                          return .object(["v": num(r1000(wk * 13 * 0.25))]) },
                      title: { co, _, _ in "A large customer offers \(co.name) a three-month contract" },
-                     body: { _, d, cur in "The work is worth about \(cur.display(d["v"].double)) over three months. Late or short deliveries cost a penalty and they talk about it." },
+                     body: { _, d, cur in "The work is worth about \(cur.amount(d["v"].double)) over three months. Late or short deliveries cost a penalty and they talk about it." },
                      opts: [
                         Opt(label: "Turn it down", detail: "Nothing changes.") { _, _ in },
                         Opt(label: "Sign for the full volume", detail: "About a quarter more work for three months. Needs room in the schedule.") { s, x in
@@ -144,7 +144,7 @@ extension StrategicDecisions {
                 let fine: Double = jsRound(max(cur.scaledPrice(3000), wk * (d["m"].string == "own" ? 0.8 : 0.4)))
                 pay(&s, x, fine, "fine", "Inspection fine")
                 rep(&s, x, -3)
-                tell("Inspection failed at \(co.name)", "Fine \(cur.display(fine)), and the report is public.", "bad")
+                tell("Inspection failed at \(co.name)", "Fine \(cur.amount(fine)), and the report is public.", "bad")
             }
         case "st_viral_go":
             let m: String = d["m"].string
@@ -166,7 +166,7 @@ extension StrategicDecisions {
                 pay(&s, x, fine, "fine", "Contract penalty")
                 rep(&s, x, -3)
                 dem(&s, x, full ? 0.8 : 0.9, 11)
-                tell("Late deliveries on the contract at \(co.name)", "The customer charged a penalty of \(cur.display(fine)) and cut the order back.", "bad")
+                tell("Late deliveries on the contract at \(co.name)", "The customer charged a penalty of \(cur.amount(fine)) and cut the order back.", "bad")
             } else {
                 rep(&s, x, full ? 2 : 1)
                 tell("The contract at \(co.name) is going well", "Deliveries are on time. The customer is talking about renewing.", "good")

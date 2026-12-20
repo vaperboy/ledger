@@ -36,6 +36,9 @@ RULES = [
     ("store-heading", r"\.(tell|show)\(\s*\"(Done|Problem)\"", []),
     ("drag-dismiss", r"navigationTransition\(|matchedTransitionSource\(|\bmbGrow\w*|\bmbTravel\w*|\bMBTravel\w*|\bMBGrow\w*|mbZoomNamespace|\.zoom\(sourceID|interactiveDismissDisabled\(false|UIPanGestureRecognizer\(", ["Design/Navigation/SwipeBack.swift"]),
     ("legacy-name", r"\bTheme\.|\bTextStep\b|\.textStyle\(|\.capsLabel\(|\.popupText\(|\bHaptics\.|\bSoundCues?\b|\bOutsidePalette\b|\.outsideScreen\(|\.appScreen\(|\.ledgerBackground\(|\.centerSheet\(|\.confirmAction\(|\bPressableStyle\b|\bCountedFigure\b|\bLedgerGlyph\b|\bGlyphView\b|\bGlyph\.|\bEmptyState\(|\bLoadingState\(|\bNoteCard\(|\bAcctNotice\(|\bLockedBlock\b|\bLedgerField\(|\.glassSurface\(|\.elevation\(|\bMotion\.", []),
+    ("percent-word", r"[0-9)\"] percent\b(?!age)", []),
+    ("percent-by-hand", r"\)%[\"\s)]|[0-9]%\\\(|%%\"|NumberStyle\.home\.percent|\.percentPoints\(\s*[A-Za-z.]+\s*\*\s*100", []),
+    ("money-by-hand", r"NumberStyle\.home\.grouped\(|\.currencyCode\s*\+|\+\s*\w+\.currencyCode|\.(display|short|priced|signedShort)\(|\\\(\w+\.country\.currencyCode\)|\.formatted\(\.currency|\.currency\(code:", ["Design/Type/MBMoneyFormat.swift"]),
 ]
 GONE = [
     "Design/Theme.swift",

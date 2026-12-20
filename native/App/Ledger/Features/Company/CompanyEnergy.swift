@@ -109,7 +109,7 @@ struct CompanyEnergy: View {
             store.show("Ordered \(Int(mw)) MW. Construction has started.", tone: "good")
         } else {
             MBHaptics.play(.refuse)
-            store.show("The company does not have \(cur.short(cost)) in cash. Put money in under Finances.", tone: "warn")
+            store.show("The company does not have \(cur.compact(cost)) in cash. Put money in under Finances.", tone: "warn")
         }
     }
 
@@ -132,7 +132,7 @@ struct CompanyEnergy: View {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
                     HStack(spacing: MB.Space.l) {
                         VStack(spacing: MB.Space.xs) {
-                            MBRingGauge(value: share, label: "Output", tone: .brass, size: .s96, centre: "\(Int((share * 100).rounded()))%")
+                            MBRingGauge(value: share, label: "Output", tone: .brass, size: .s96, centre: "\(Figures.percent(share, decimals: 0))")
                             Text("\(Int(saturating: p.megawatts.rounded())) MW installed").mbText(.caption, color: MB.inkSoft)
                         }
                         if p.building > 0 {
@@ -150,10 +150,10 @@ struct CompanyEnergy: View {
                         EnergyFigure(label: "Output last week", value: "\(Int(saturating: p.outputMWh.rounded())) MWh")
                     }
                     MBRow(title: "Average price", subtitle: "Sold at the power market price, less what is hedged.") {
-                        Text(cur.short(p.averagePrice) + " / MWh").mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
+                        Text(cur.compact(p.averagePrice) + " / MWh").mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
                     }
                     MBRow(title: "Market price index") {
-                        Text(NumberStyle.home.percent(index, decimals: 0) + " of normal")
+                        Text(Figures.percent(index, decimals: 0) + " of normal")
                             .mbText(.rowFigure, color: index < 0.85 ? MB.caution : index > 1.15 ? MB.gain : MB.inkBright).monospacedDigit()
                     }
                 }
@@ -168,7 +168,7 @@ struct CompanyEnergy: View {
                     MBStepper(value: $blocks, range: 1...20, label: "Megawatts to order, in blocks of 5")
                 }
                 MBMoney(amount: cost, currency: cur, role: .bigFigure, kind: .cost)
-                Text("\(cur.short(perMW)) per MW. New capacity takes \(buildWeeks) weeks to build and only then produces. Output follows the weather and the season.")
+                Text("\(cur.compact(perMW)) per MW. New capacity takes \(buildWeeks) weeks to build and only then produces. Output follows the weather and the season.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 MBConfirmButton(title: "Order \(Int(mw)) MW", doneTitle: "Ordered") { order(mw, cost: cost, cur) }
@@ -209,7 +209,7 @@ struct CompanyEnergy: View {
             store.show("Stake acquired.", tone: "good")
         default:
             MBHaptics.play(.refuse)
-            store.show("The company needs \(cur.short(cost)) in cash.", tone: "warn")
+            store.show("The company needs \(cur.compact(cost)) in cash.", tone: "warn")
         }
     }
 
@@ -242,10 +242,10 @@ struct CompanyEnergy: View {
                 HStack(alignment: .top, spacing: MB.Space.m) {
                     EnergyFigure(label: "Fields", value: "\(fields.filter { $0.state != "depleted" }.count)")
                     EnergyFigure(label: "Last week", value: "\(Int(saturating: company.lastWeekUnits.rounded())) kbbl")
-                    EnergyFigure(label: "Oil price per barrel", value: cur.short(price))
+                    EnergyFigure(label: "Oil price per barrel", value: cur.compact(price))
                 }
                 MBRow(title: "Market index", subtitle: "Taxes on oil are very high. Term contracts take part of the swing out.") {
-                    Text(NumberStyle.home.percent(index, decimals: 0) + " of normal")
+                    Text(Figures.percent(index, decimals: 0) + " of normal")
                         .mbText(.rowFigure, color: index < 0.85 ? MB.caution : index > 1.15 ? MB.gain : MB.inkBright).monospacedDigit()
                 }
             }
@@ -264,7 +264,7 @@ struct CompanyEnergy: View {
                     .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: MB.Space.s) {
                     ForEach([2000.0, 5000, 10000], id: \.self) { (k: Double) in
-                        MBChip(title: "\(Int(k / 1000)) M bbl · " + cur.short(engine.oilStakePrice(thousandBarrels: k)), isSelected: stakeKbbl == k) { stakeKbbl = k }
+                        MBChip(title: "\(Int(k / 1000)) M bbl · " + cur.compact(engine.oilStakePrice(thousandBarrels: k)), isSelected: stakeKbbl == k) { stakeKbbl = k }
                     }
                 }
                 MBConfirmButton(title: "Buy a stake", doneTitle: "Bought") { buyStake(stakeKbbl, cost: stakeCost, cur) }
@@ -320,7 +320,7 @@ struct CompanySalmon: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 EnergyFigure(label: "Fish", value: String(format: "%.0f k", cohorts.reduce(0) { $0 + $1.fish } / 1000))
                 EnergyFigure(label: "Biomass", value: "\(Int(saturating: fm["bio"].double.rounded())) t")
-                EnergyFigure(label: "Price a kilo", value: cur.short(engine.salmonPricePerKilo()))
+                EnergyFigure(label: "Price a kilo", value: cur.compact(engine.salmonPricePerKilo()))
             }
             .energyCard()
             if cohorts.isEmpty {

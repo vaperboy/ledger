@@ -11,7 +11,7 @@ struct BigMeetingOfferBlock: View {
     var body: some View {
         let o: StakeOffer = offer
         let cur: Currency? = store.engine?.homeCurrency
-        let tidy: (Double) -> String = { (v: Double) -> String in cur?.short(v) ?? "" }
+        let tidy: (Double) -> String = { (v: Double) -> String in cur?.compact(v) ?? "" }
         let holds: Bool = cur.map { o.own > ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: $0) } ?? false
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
@@ -30,7 +30,7 @@ struct BigMeetingOfferBlock: View {
                 }
                 Spacer(minLength: MB.Space.s)
             }
-            Text("\(o.pct)% of \(o.target) for \(tidy(o.price)): \(tidy(o.own)) from your cash, the bank lends \(tidy(o.borrow)) over 10 years.")
+            Text("\(Figures.percentPoints(Double(o.pct), decimals: 0)) of \(o.target) for \(tidy(o.price)): \(tidy(o.own)) from your cash, the bank lends \(tidy(o.borrow)) over 10 years.")
                 .mbText(.body, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Pays about \(tidy(o.yearlyProfitShare)) a year in profit share; its value moves with the market.").mbText(.caption, color: MB.inkSoft)
@@ -64,10 +64,10 @@ struct BigMeetingOfferBlock: View {
         switch store.act({ $0.acceptBigMeetingOffer() }) {
         case .ok?:
             MBHaptics.play(.outcomeGood)
-            store.show("You bought \(o.pct)% of \(o.target).", tone: "good")
+            store.show("You bought \(Figures.percentPoints(Double(o.pct), decimals: 0)) of \(o.target).", tone: "good")
         case .needsOwnMoney(let need)?:
             MBHaptics.play(.refuse)
-            store.show("You need \(cur?.short(need) ?? "") in cash.", tone: "warn")
+            store.show("You need \(cur?.compact(need) ?? "") in cash.", tone: "warn")
         default:
             store.show("The offer has gone.", tone: "warn")
         }

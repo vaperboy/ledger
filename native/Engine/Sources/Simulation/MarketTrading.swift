@@ -61,7 +61,7 @@ public extension GameEngine {
             let m = n >= 5 && h[n - 5] > 0 ? h[n - 1] / h[n - 5] - 1 : nil
             return (w, m)
         }
-        let fundNote = "Broker fee 0.1%, at least \(cur.display(Brokerage.brokerFee(0, currency: cur)))."
+        let fundNote = "Broker fee 0.1%, at least \(cur.amount(Brokerage.brokerFee(0, currency: cur)))."
         for sym in Markets.fundSymbols {
             let h = Markets.fundHistory(state, sym)
             let c = changes(h)
@@ -81,7 +81,7 @@ public extension GameEngine {
         if let a = FinanceManager.account(state) {
             out.append(MarketAsset(id: "managed:fm", kind: .managedFund, symbol: a.mandate.title, name: "Managed by \(a.name)", price: 1, weekChange: nil, monthChange: nil,
                                    history: [], risk: a.mandate == .cautious ? .low : a.mandate == .balanced ? .medium : .high, closed: false,
-                                   costNote: "A yearly fee of \(NumberStyle.home.percent(a.fee, decimals: 1)) of the money managed."))
+                                   costNote: "A yearly fee of \(Figures.percent(a.fee, decimals: 1)) of the money managed."))
         }
         return out
     }
@@ -110,7 +110,7 @@ public extension GameEngine {
             case "managed":
                 if FinanceManager.account(state) == nil { q.refusal = "You have no fund manager. Hire one first." }
                 else if amt <= 0 { q.refusal = "Enter an amount." }
-                else if state.cash < amt { q.refusal = "Your fund manager is paid from the current account, which holds \(cur.display(max(0, state.cash)))." }
+                else if state.cash < amt { q.refusal = "Your fund manager is paid from the current account, which holds \(cur.amount(max(0, state.cash)))." }
                 q.price = 1; q.tradePrice = 1; q.units = amt; q.feeLabel = "Yearly fee"
                 q.available = state.cash
             default:
@@ -155,7 +155,7 @@ public extension GameEngine {
                 q.fee = t.fee; q.feeLabel = kind == .crypto ? "Fee" : "Broker fee"
                 q.spreadCost = max(0, q.amount - t.amount)
                 q.cashChange = t.amount - t.fee
-                if q.units > 0, t.amount <= t.fee { q.refusal = "That sale is smaller than the fee of \(homeCurrency.display(t.fee))." }
+                if q.units > 0, t.amount <= t.fee { q.refusal = "That sale is smaller than the fee of \(homeCurrency.amount(t.fee))." }
                 if p.delisted { q.refusal = "Trading in \(p.symbol) has stopped." }
             case "managed":
                 q.feeLabel = "No fee"

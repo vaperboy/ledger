@@ -112,7 +112,7 @@ private struct CustomerRatingCard: View {
 
     private func splitLabel(_ title: String, _ share: Double, _ tint: Color) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(NumberStyle.home.percentPoints(share * 100, decimals: 0)).mbText(.rowFigure, color: tint)
+            Text(Figures.percent(share, decimals: 0)).mbText(.rowFigure, color: tint)
             Text(title).mbText(.caption, color: MB.inkSoft)
         }
     }
@@ -196,13 +196,13 @@ private struct WhoBuysCard: View {
         switch mix.kind {
         case .consumers: return "Simulated shoppers buy from you"
         case .businesses: return "Only real companies buy from you"
-        case .mixed: return NumberStyle.home.percent(mix.consumerShare, decimals: 0) + " consumers, " + NumberStyle.home.percent(1 - mix.consumerShare, decimals: 0) + " businesses"
+        case .mixed: return Figures.percent(mix.consumerShare, decimals: 0) + " consumers, " + Figures.percent(1 - mix.consumerShare, decimals: 0) + " businesses"
         }
     }
 
     var body: some View {
         HStack(spacing: MB.Space.l) {
-            MBRingGauge(value: 1 - mix.consumerShare, label: "Business", tone: .brass, size: .s44, centre: NumberStyle.home.percentPoints((1 - mix.consumerShare) * 100, decimals: 0))
+            MBRingGauge(value: 1 - mix.consumerShare, label: "Business", tone: .brass, size: .s44, centre: Figures.percent((1 - mix.consumerShare), decimals: 0))
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Who buys").mbText(.cardTitle, color: MB.ink)
                 Text(headline).mbText(.rowFigure, color: MB.ink)
@@ -238,7 +238,7 @@ private struct CustomerSalesCard: View {
                     Text(caption).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer()
-                Text(weeks.last.map { currency.short($0) + " last week" } ?? "No sales yet").mbText(.caption, color: MB.inkSoft)
+                Text(weeks.last.map { currency.compact($0) + " last week" } ?? "No sales yet").mbText(.caption, color: MB.inkSoft)
             }
             if weeks.count >= 2 { MBSparkline(points: weeks, spoken: title + " sales by week").frame(height: 40) }
         }
@@ -288,10 +288,10 @@ private struct CustomerAccountCard: View {
                     .mbGaugeSettle(account.relationship)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(account.name).mbText(.name, color: MB.ink)
-                    Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.short(account.totalPaid))")
+                    Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.compact(account.totalPaid))")
                         .mbText(.caption, color: MB.inkSoft)
                     if account.owed > 0 || account.lateRun > 0 {
-                        Text((account.owed > 0 ? "Still owes you \(cur.short(account.owed)) on invoices" : "Nothing owed now")
+                        Text((account.owed > 0 ? "Still owes you \(cur.compact(account.owed)) on invoices" : "Nothing owed now")
                              + (account.lateRun > 0 ? " \u{00B7} paid late \(account.lateRun) time\(account.lateRun == 1 ? "" : "s") in a row" : ""))
                             .mbText(.caption, color: account.lateRun > 0 ? MB.caution : MB.inkSoft)
                     }
@@ -303,11 +303,11 @@ private struct CustomerAccountCard: View {
             MBSegmented(
                 selection: Binding(get: { account.discount }, set: { setDiscount($0) }),
                 items: KeyAccounts.discounts,
-                title: { "\($0)%" },
+                title: { "\(Figures.percentPoints(Double($0), decimals: 0))" },
                 style: .range,
                 label: "Discount for \(account.name)")
             HStack {
-                Button("Dinner \u{00B7} " + cur.short(cur.scaledPrice(6000))) { dinner() }
+                Button("Dinner \u{00B7} " + cur.compact(cur.scaledPrice(6000))) { dinner() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 Spacer()
                 Button("End contract") { askEnd(cur) }
@@ -322,7 +322,7 @@ private struct CustomerAccountCard: View {
     private func setDiscount(_ d: Int) {
         let account = entry.account
         store.act { $0.setAccountDiscount(companyID: company.id, accountID: account.id, percent: d) }
-        store.saved("\(account.name): \(d == 0 ? "full price" : "\(d)% off")")
+        store.saved("\(account.name): \(d == 0 ? "full price" : "\(Figures.percentPoints(Double(d), decimals: 0)) off")")
     }
 
     private func dinner() {
@@ -340,7 +340,7 @@ private struct CustomerAccountCard: View {
         let account = entry.account
         pending = PendingAction(
             title: "End the contract with \(account.name)?",
-            message: "Their regular orders stop at once and you would have to win them over again to get them back." + (account.owed > 0 ? " They still owe you \(cur.short(account.owed)) on invoices." : ""),
+            message: "Their regular orders stop at once and you would have to win them over again to get them back." + (account.owed > 0 ? " They still owe you \(cur.compact(account.owed)) on invoices." : ""),
             button: "End", destructive: true, tone: .warning, icon: "xmark.circle") {
             if store.act({ $0.dropAccount(companyID: company.id, accountID: account.id) }) == true {
                 MBHaptics.play(.refuse)

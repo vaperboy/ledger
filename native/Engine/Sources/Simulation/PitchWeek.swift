@@ -66,7 +66,7 @@ enum PitchWeek {
             pitches.replace(outcome.pitch)
             state.applyPitchPayments(outcome.payments, name: pitch.name, world: &pitches, market: &market)
             if pitch.founder == state.playerOwner {
-                state.note("\(ComputerLandlords.stateFundName) backed \(pitch.name) with \(currency.display(pick.amount)).", tone: "good")
+                state.note("\(ComputerLandlords.stateFundName) backed \(pitch.name) with \(currency.amount(pick.amount)).", tone: "good")
             }
         }
     }

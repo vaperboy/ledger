@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import Simulation
 
@@ -22,7 +23,7 @@ struct StoreBanner: View {
     var buy: () -> Void
 
     var body: some View {
-        StoreOfferCard(title: deal.item.item.title, fact: "\(deal.percent)% off, was \(deal.basePrice.formatted()) gold", tag: "Deal of the day") {
+        StoreOfferCard(title: deal.item.item.title, fact: "\(Figures.percentPoints(Double(deal.percent), decimals: 0)) off, was \(deal.basePrice.formatted()) gold", tag: "Deal of the day") {
             HStack(spacing: MB.Space.m) {
                 StoreScene(item: deal.item)
                     .frame(width: 96, height: 96)
@@ -58,7 +59,7 @@ struct StoreDealsSection: View {
                 StoreSectionHeader(title: "Daily deals", ends: ends)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: max(2, deals.count)), spacing: MB.Space.gutter) {
                     ForEach(Array(deals.enumerated()), id: \.element.id) { (i: Int, d: StoreDeal) in
-                        StoreCard(name: d.item.item.title, fact: "\(d.percent)% off, was \(d.basePrice.formatted())", rarity: MBRarity(d.item.rarity), art: .cover(aspect: 0.86), flat: true,
+                        StoreCard(name: d.item.item.title, fact: "\(Figures.percentPoints(Double(d.percent), decimals: 0)) off, was \(d.basePrice.formatted())", rarity: MBRarity(d.item.rarity), art: .cover(aspect: 0.86), flat: true,
                                   price: StorePricePill(gold: d.price), action: { ask(.deal(d)) }) {
                             StoreScene(item: d.item)
                         }
@@ -104,7 +105,7 @@ struct StoreSetsSection: View {
 
     var body: some View {
         if let starter {
-            StoreCard(size: .wide, name: "Starter pack", fact: StorePurchase.boxText(starter) + ", \(starter.percent)% off, was \(starter.singlesPrice.formatted())", tag: "One per player",
+            StoreCard(size: .wide, name: "Starter pack", fact: StorePurchase.boxText(starter) + ", \(Figures.percentPoints(Double(starter.percent), decimals: 0)) off, was \(starter.singlesPrice.formatted())", tag: "One per player",
                       price: StorePricePill(gold: starter.price), action: { ask(.starter(starter)) }) {
                 BoxPicture(kind: starter.boxes.first?.kind ?? .cabinet, size: 64)
             }
@@ -126,7 +127,7 @@ struct StoreSetsSection: View {
 
     private func setFact(_ b: ItemBundle) -> String {
         let count: String = b.items.count == GoldDeals.bundleSize ? "\(b.items.count) items" : "\(b.items.count) items you do not have"
-        return count + ", \(b.percent)% off, was \(b.singlesPrice.formatted())"
+        return count + ", \(Figures.percentPoints(Double(b.percent), decimals: 0)) off, was \(b.singlesPrice.formatted())"
     }
 }
 

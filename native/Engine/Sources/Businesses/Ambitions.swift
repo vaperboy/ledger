@@ -105,7 +105,7 @@ public enum Ambitions {
         let F = Facts(s, data)
         let cur = Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
         func K(_ v: Double) -> Double { cur.scaledPrice(v) }
-        func ms(_ v: Double) -> String { cur.display(K(v)) }
+        func ms(_ v: Double) -> String { cur.amount(K(v)) }
         let f = t < 3 ? 1.0 : pow(3, Double(t - 2))
         let lg = f > 1 ? log(f) / log(3) : 0
         let done = state(s)["done"]
@@ -142,12 +142,12 @@ public enum Ambitions {
     public static func perkText(_ k: String, level t: Int) -> String {
         let l = min(2, max(0, t))
         switch k {
-        case "titan": return "Group trade: your suppliers work \([5, 8, 12][l])% cheaper for your own companies."
+        case "titan": return "Group trade: your suppliers work \(Figures.percentPoints(Double([5, 8, 12][l]), decimals: 0)) cheaper for your own companies."
         case "dynasty": return "Loyalty: rivals find it harder to poach your managers, and lenders trust you (\([0.2, 0.35, 0.5][l]) points lower interest)."
         case "dominator": return "Deal maker."
         case "champion": return "Craft: quality settles \([2, 3, 4][l]) points higher in all your companies."
         case "financier": return "Credit: you borrow \([0.3, 0.5, 0.8][l]) points cheaper."
-        default: return "Global reach: setting up abroad costs \([20, 35, 50][l])% less."
+        default: return "Global reach: setting up abroad costs \(Figures.percentPoints(Double([20, 35, 50][l]), decimals: 0)) less."
         }
     }
 

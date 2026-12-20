@@ -311,7 +311,7 @@ struct MarketExchangePage: View {
                 .mbCard(lift: .flat)
             }
             ForEach(s.listed) { (r: ExchangeRow) in
-                MBRow(title: r.name, subtitle: "\(r.mine.formatted()) shares \u{00B7} worth " + s.currency.short(r.value))
+                MBRow(title: r.name, subtitle: "\(r.mine.formatted()) shares \u{00B7} worth " + s.currency.compact(r.value))
             }
         }
     }
@@ -369,7 +369,7 @@ struct MarketAllocationBar: View {
     private var colors: [Color] { [MB.brassHi, MB.info, MB.gain, MB.series4, MB.series5] }
 
     private var spoken: String {
-        "Allocation: " + lines.map { (p: PositionLine) -> String in "\(p.name) \(Int((p.fraction * 100).rounded())) percent" }.joined(separator: ", ")
+        "Allocation: " + lines.map { (p: PositionLine) -> String in "\(p.name) \(Figures.percent(p.fraction, decimals: 0))" }.joined(separator: ", ")
     }
 
     var body: some View {
@@ -411,7 +411,7 @@ struct ExchangeShareCard: View {
     private var spoken: String {
         let price: String = MBMoneyFormat.parts(row.close, currency: currency, signed: false, short: false).spoken
         let pct: String = NumberStyle.home.number(abs(row.change * 100), decimals: 1)
-        var s: String = row.name + ", " + price + ", " + (row.change >= 0 ? "up " : "down ") + pct + " percent"
+        var s: String = row.name + ", " + price + ", " + (row.change >= 0 ? "up " : "down ") + pct + "%"
         if row.mine > 0 { s += ", you hold \(row.mine)" }
         return s
     }
@@ -524,7 +524,7 @@ struct ExchangePositionCard: View {
                     MBMoney(amount: line.value, currency: currency, role: .rowFigure)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text("\(line.shares.formatted()) shares \u{00B7} paid " + currency.short(line.cost)).mbText(.caption, color: MB.inkSoft)
+                    Text("\(line.shares.formatted()) shares \u{00B7} paid " + currency.compact(line.cost)).mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     MBMoney(amount: line.result, currency: currency, role: .caption, kind: .change)
                     if let share { Text("(" + MarketFormat.percent(share) + ")").mbText(.caption, color: MB.change(line.result)) }

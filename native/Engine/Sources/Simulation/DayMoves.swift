@@ -106,9 +106,9 @@ public enum DayMove: String, CaseIterable, Sendable {
         let money: Double = jsRound(f.net - idle.net)
         var parts: [String] = []
         if customers != 0 { parts.append(DayMoves.customers(abs(customers), more: customers > 0)) }
-        if abs(money) >= 1 { parts.append(cur.display(money, signed: true) + " profit") }
+        if abs(money) >= 1 { parts.append(cur.change(money) + " profit") }
         if parts.isEmpty { parts.append("no change") }
-        let costLine: String = c > 0 ? " Costs " + cur.display(c) + "." : ""
+        let costLine: String = c > 0 ? " Costs " + cur.amount(c) + "." : ""
         return "About " + parts.joined(separator: ", ") + " today." + costLine + lastingLine
     }
 }

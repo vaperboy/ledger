@@ -6,10 +6,6 @@ import Simulation
 import OnlineLogic
 
 enum ListingFormat {
-    static func money(_ v: Double, _ code: String) -> String {
-        NumberStyle.home.grouped(v) + "\u{00A0}" + code
-    }
-
     static func lastSeen(_ at: Double?, online: Bool) -> String {
         if online { return "Online now" }
         guard let at else { return "Offline" }
@@ -285,7 +281,7 @@ final class PlayerMarketModel: ObservableObject {
 extension GameStore {
     func marketShort(_ v: Double, code: String) -> String {
         guard let e = engine, let cur = MBReceiptMoney.currency(code, self) else { return "" }
-        return cur.short(e.internalAmount(v, currency: code))
+        return cur.compact(e.internalAmount(v, currency: code))
     }
 
     func marketDate() -> String {
@@ -1053,7 +1049,7 @@ struct InventoryItemPage: View {
     }
 
     private func facts(_ e: GameEngine, _ i: InventoryItem) -> [(label: String, value: String)] {
-        var f: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(i.cond)), (label: "Paid", value: store.short(i.paid))]
+        var f: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(i.cond)), (label: "Paid", value: store.compact(i.paid))]
         if i.age > 0 { f.append((label: "Age", value: "\(i.age) years")) }
         if i.km > 0 { f.append((label: "Distance", value: "\(i.km.formatted()) km")) }
         return f
@@ -1069,7 +1065,7 @@ struct InventoryItemPage: View {
                     VStack(spacing: MB.Space.xs) {
                         ForEach(offers) { (o: InventoryRepairOffer) in
                             Button { askRepair(i, o) } label: {
-                                MBRow(title: o.shopName, subtitle: "\(o.weeks.weeksText) \u{00B7} worth \(store.short(o.valueGain)) more") {
+                                MBRow(title: o.shopName, subtitle: "\(o.weeks.weeksText) \u{00B7} worth \(store.compact(o.valueGain)) more") {
                                     MBMoney(amount: o.price, currency: e.homeCurrency, role: .rowFigure, kind: .cost)
                                 }
                             }
@@ -1084,7 +1080,7 @@ struct InventoryItemPage: View {
     }
 
     private func askRepair(_ i: InventoryItem, _ o: InventoryRepairOffer) {
-        pending = PendingAction(title: "Repair", message: "\(o.shopName) repairs it in \(o.weeks) weeks for \(store.short(o.price)). It should be worth about \(store.short(o.valueGain)) more.",
+        pending = PendingAction(title: "Repair", message: "\(o.shopName) repairs it in \(o.weeks) weeks for \(store.compact(o.price)). It should be worth about \(store.compact(o.valueGain)) more.",
                                 button: "Repair", amount: o.price) {
             let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.startInventoryRepair(itemID: i.id, shopID: o.shopID) }
             if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("Off to \(o.shopName) for \(o.weeks) weeks.", tone: "good") }

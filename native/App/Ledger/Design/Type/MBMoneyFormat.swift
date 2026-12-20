@@ -46,6 +46,10 @@ enum MBMoneyFormat {
         return symbolTrails(symbol) ? sign + body + "\u{00A0}" + symbol : sign + symbol + body
     }
 
+    static func amount(_ value: Double, symbol: String) -> String {
+        placed((value < 0 ? "\u{2212}" : "") + NumberStyle.home.grouped(abs(value)), symbol: symbol)
+    }
+
     static let words: [String: String] = [
         "GBP": "pounds", "EUR": "euros", "USD": "dollars", "CAD": "Canadian dollars",
         "AUD": "Australian dollars", "SGD": "Singapore dollars", "JPY": "yen", "KRW": "won",
@@ -55,7 +59,7 @@ enum MBMoneyFormat {
 
     static func parts(_ amount: Double, currency: Currency, signed: Bool, short: Bool) -> MBMoneyParts {
         let magnitude = abs(amount)
-        var text = short ? currency.short(magnitude) : currency.display(magnitude)
+        var text = short ? currency.compact(magnitude) : currency.amount(magnitude)
         let symbol = currency.country.currencySymbol
 
         let sign: String

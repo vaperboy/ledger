@@ -153,8 +153,8 @@ public enum PersonalFinance {
 
     static func askHowToPay(_ s: inout GameState, owed: Double, currency cur: Currency) {
         s.tax.pending = owed
-        s.addMessage(kind: "ask", from: "Tax office", title: "Tax bill of \(cur.display(owed)) is more than your accounts hold",
-                     body: "Your account did not cover the year's personal tax, and \(cur.display(owed)) is still owed. Choose how to settle it within \(decisionWeeks) weeks. "
+        s.addMessage(kind: "ask", from: "Tax office", title: "Tax bill of \(cur.amount(owed)) is more than your accounts hold",
+                     body: "Your account did not cover the year's personal tax, and \(cur.amount(owed)) is still owed. Choose how to settle it within \(decisionWeeks) weeks. "
                          + "Otherwise it is taken from your account and the bank's overdraft rules apply.",
                      tone: "bad", status: "open",
                      options: [.option("Sell investments", "Funds, shares and crypto are sold for as much as it takes. The tax on the gains is paid at once."),
@@ -170,7 +170,7 @@ public enum PersonalFinance {
         Payments.playerPays(&s, owed, label: "Annual tax: balance collected")
         s.stats.taxPaid += owed
         s.tax.pending = 0
-        s.note("The tax office collected the unpaid \(context.homeCurrency(s).display(owed)) from your account.", tone: "bad")
+        s.note("The tax office collected the unpaid \(context.homeCurrency(s).amount(owed)) from your account.", tone: "bad")
     }
 
     public static func creditLine(_ s: GameState, base: Double, netWorth: Double) -> Double {
@@ -182,16 +182,16 @@ public enum PersonalFinance {
                                dividendTax: Double, interest: Double, wealth: Double, currency cur: Currency) -> String {
         var parts: [String] = []
         if incomeTax > 0 || withheld > 0 {
-            parts.append("income tax \(cur.display(incomeTax)) on \(cur.display(income))" + (withheld != 0 ? " (\(cur.display(withheld)) already withheld)" : ""))
+            parts.append("income tax \(cur.amount(incomeTax)) on \(cur.amount(income))" + (withheld != 0 ? " (\(cur.amount(withheld)) already withheld)" : ""))
         }
         if dividendTax > 0 {
-            parts.append("dividend tax \(cur.display(dividendTax)) on \(cur.display(dividends))" + (shield > 0 ? " (\(cur.display(shield)) tax-free)" : ""))
+            parts.append("dividend tax \(cur.amount(dividendTax)) on \(cur.amount(dividends))" + (shield > 0 ? " (\(cur.amount(shield)) tax-free)" : ""))
         }
-        if gains > 0 { parts.append("tax on gains \(cur.display(gains))") }
-        if interest > 0 { parts.append("tax on interest \(cur.display(interest))") }
-        if wealth > 0 { parts.append("wealth tax \(cur.display(wealth))") }
-        let settle = due < 0 ? "refund of \(cur.display(-due))" : "balance of \(cur.display(due))"
-        return "Personal tax for the year: \(cur.display(annual)), of which \(cur.display(paidEarlier)) was paid as it arose, so a \(settle) is settled now"
+        if gains > 0 { parts.append("tax on gains \(cur.amount(gains))") }
+        if interest > 0 { parts.append("tax on interest \(cur.amount(interest))") }
+        if wealth > 0 { parts.append("wealth tax \(cur.amount(wealth))") }
+        let settle = due < 0 ? "refund of \(cur.amount(-due))" : "balance of \(cur.amount(due))"
+        return "Personal tax for the year: \(cur.amount(annual)), of which \(cur.amount(paidEarlier)) was paid as it arose, so a \(settle) is settled now"
             + (parts.isEmpty ? "" : ". " + parts.joined(separator: ", ")) + "."
     }
 }

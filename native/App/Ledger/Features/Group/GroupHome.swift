@@ -99,12 +99,12 @@ struct GroupOverviewTab: View {
         let trend: [Double] = summary.trend
         let value: Double = engine.netWorth.companies
         let change: MBHeadlineChange? = trend.count >= 2
-            ? .against(trend[trend.count - 1] - trend[trend.count - 2], { (v: Double) -> String in currency.short(v) }, since: "yesterday") : nil
+            ? .against(trend[trend.count - 1] - trend[trend.count - 2], { (v: Double) -> String in currency.compact(v) }, since: "yesterday") : nil
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBHeadline(label: "Group value", amount: value, currency: currency, change: change)
                 .accessibilityIdentifier("group-value")
             MBFigureList(rows: [
-                MBFigureItem(label: "Estimated profit this month", value: currency.short(summary.profit, signed: true), tint: MB.change(summary.profit)),
+                MBFigureItem(label: "Estimated profit this month", value: currency.change(summary.profit, compact: true), tint: MB.change(summary.profit)),
                 MBFigureItem(label: "Companies", value: "\(summary.companies)"),
             ], more: more(currency), identifier: "group-figures")
             if (summary.trend.min() ?? 0) < (summary.trend.max() ?? 0) { valueChart(currency) }
@@ -114,8 +114,8 @@ struct GroupOverviewTab: View {
     private func more(_ currency: Currency) -> [MBFigureItem] {
         var out: [MBFigureItem] = [MBFigureItem(label: "Staff", value: "\(summary.staff)")]
         if let low = summary.trend.min(), let high = summary.trend.max(), summary.trend.count >= 2 {
-            out.append(MBFigureItem(label: "Lowest in \(summary.trend.count) days", value: currency.short(low)))
-            out.append(MBFigureItem(label: "Highest in \(summary.trend.count) days", value: currency.short(high)))
+            out.append(MBFigureItem(label: "Lowest in \(summary.trend.count) days", value: currency.compact(low)))
+            out.append(MBFigureItem(label: "Highest in \(summary.trend.count) days", value: currency.compact(high)))
         }
         return out
     }
@@ -126,7 +126,7 @@ struct GroupOverviewTab: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Group value, last \(summary.trend.count) days").mbText(.cardTitle, color: MB.inkBright)
             MBSparkline(points: summary.trend, tone: (summary.trend.last ?? 0) >= (summary.trend.first ?? 0) ? .gain : .loss,
-                        spoken: "Low \(currency.short(low)), high \(currency.short(high))")
+                        spoken: "Low \(currency.compact(low)), high \(currency.compact(high))")
                 .frame(height: 44)
         }
         .padding(MB.Space.l)
@@ -185,7 +185,7 @@ struct GroupPeopleSummary: ScreenSummary {
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupPeopleSummary {
         let ov: TeamOverview = e.teamOverview()
         let cur: Currency = e.homeCurrency
-        func short(_ v: Double) -> String { cur.short(v) }
+        func short(_ v: Double) -> String { cur.compact(v) }
         var faces: [Int: String] = [:]
         var byName: [String: String] = [:]
         for (id, p) in e.state.people {

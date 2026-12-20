@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Businesses
@@ -58,13 +59,13 @@ struct TimelineSummary: ScreenSummary {
         guard let l = e.projectTimelines().first(where: { $0.id == lineID }), let co = e.state.company(l.companyID) else { return nil }
         let now = e.state.week
         let currency = e.currency(for: co)
-        let short: (Double) -> String = { (v: Double) -> String in currency.short(v) }
+        let short: (Double) -> String = { (v: Double) -> String in currency.compact(v) }
         var figures: [TimelineFigure] = [TimelineFigure(label: l.kind == .development ? "Expected sales" : l.kind == .tender || l.kind == .bid ? "Worth" : "Contract", value: short(l.value))]
         if let c = l.costSoFar {
             figures.append(TimelineFigure(label: l.kind == .bid ? "Bid cost" : "Cost so far", value: short(c),
                                    sub: l.costBudget.map { l.kind == .bid ? "" : "of about \(short($0))" } ?? ""))
         } else if let r = l.receivedSoFar {
-            figures.append(TimelineFigure(label: "Paid so far", value: short(r), sub: l.value > 0 ? "\(Int(saturating: (r / l.value * 100).rounded()))% of the contract" : ""))
+            figures.append(TimelineFigure(label: "Paid so far", value: short(r), sub: l.value > 0 ? "\(Figures.percent(r / l.value, decimals: 0)) of the contract" : ""))
         } else if let b = l.costBudget {
             figures.append(TimelineFigure(label: "Cost to bid", value: short(b)))
         }

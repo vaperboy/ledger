@@ -40,7 +40,7 @@ struct TradeMineView: View {
                     Text(TradeWords.title(of: row.kind) + (row.kind == .goods ? " \u{00B7} " + TradeWords.quantity(row.quantity, unit: row.unitName) : "")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(store.priced(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)
+                Text(store.unitPrice(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)
             }
             if row.kind == .goods { TradeBand(band: row.band, price: row.unitPrice) } else { TradeFairness(row: row) }
             Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)

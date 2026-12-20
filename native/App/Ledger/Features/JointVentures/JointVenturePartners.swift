@@ -51,7 +51,7 @@ struct JointVenturePartnersCard: View {
                     ForEach(stakes) { (s: JointVenture.Stake) in stakeRow(s, offer: offers.first { $0.memberID == s.id }, cur: cur) }
                     ForEach(sent) { (inv: JointVenture.Invite) in
                         MBRow(title: inv.name,
-                              subtitle: "Offered \(NumberStyle.home.percentPoints(inv.pct, decimals: 0)) for \(cur.display(inv.price)) · until \(GameCalendar.dateString(week: inv.expires))",
+                              subtitle: "Offered \(Figures.percentPoints(inv.pct, decimals: 0)) for \(cur.amount(inv.price)) · until \(GameCalendar.dateString(week: inv.expires))",
                               leading: { Circle().strokeBorder(MB.hairStrong, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 36, height: 36) },
                               trailing: { MBStatusPill(text: "Invited", state: .live) })
                     }
@@ -87,9 +87,9 @@ struct JointVenturePartnersCard: View {
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {
         let until: String = s.lockAt.map { (t: Double) -> String in JVClock.text(Date(timeIntervalSince1970: t)) } ?? GameCalendar.dateString(week: s.lockUntil)
-        var subtitle: String = "\(s.roleTitle) · \(NumberStyle.home.percentPoints(s.pct, decimals: 1))"
+        var subtitle: String = "\(s.roleTitle) · \(Figures.percentPoints(s.pct, decimals: 1))"
         if s.locked { subtitle += " · Locked until \(until)" }
-        if let offer { subtitle += " · Your offer of \(cur.display(offer.price)) is open until \(JVClock.text(Date(timeIntervalSince1970: offer.expiresAt)))" }
+        if let offer { subtitle += " · Your offer of \(cur.amount(offer.price)) is open until \(JVClock.text(Date(timeIntervalSince1970: offer.expiresAt)))" }
         let id: Int = company.id
         return partnerLink(s) {
             MBRow(title: s.isYou ? "\(s.name) (you)" : s.name, subtitle: subtitle,
@@ -300,7 +300,7 @@ struct JVInviteSheet: View {
         }
         segments.append(OwnershipBar.Segment(id: "new", label: picked.map { jvFirstName($0.displayName) } ?? "Friend", percent: pct, isYou: false))
         return JVSection(title: "Share", trailing: {
-            valueEntry(shown: "\(Self.pctString(pct))%", text: $pctText, editing: $editingPct, suffix: "%", prefix: "", identifier: "jv-pct",
+            valueEntry(shown: Figures.percentPoints(pct, decimals: 1), text: $pctText, editing: $editingPct, suffix: "%", prefix: "", identifier: "jv-pct",
                        onBegin: { pctText = Self.pctString(pct) }, onCommit: { commitPct() })
                 .onChange(of: pctText) { _, _ in if editingPct, let v = typedPct() { pct = v } }
         }) {
@@ -313,7 +313,7 @@ struct JVInviteSheet: View {
         let b: ClosedRange<Double> = band(e)
         let marks: [MBSliderMark] = b.contains(1) ? [MBSliderMark(value: 1, label: "Fair")] : []
         return JVSection(title: "Price", trailing: {
-            valueEntry(shown: cur.display(price), text: $priceText, editing: $editingPrice, suffix: "", prefix: cur.country.currencySymbol, identifier: "jv-price",
+            valueEntry(shown: cur.amount(price), text: $priceText, editing: $editingPrice, suffix: "", prefix: cur.country.currencySymbol, identifier: "jv-price",
                        onBegin: {}, onCommit: { commitPrice(e, cur, fair: fair) })
                 .onChange(of: priceText) { _, _ in
                     if editingPrice, fair > 0, let v = typedPrice(e, cur, fair: fair) { factor = v / fair }
@@ -346,7 +346,7 @@ struct JVInviteSheet: View {
     private var summaryLine: String {
         guard let e = store.engine, let f = picked, let co = e.state.company(companyID) else { return "Pick a friend" }
         let fair: Double = e.jvFairPrice(companyID: companyID, pct: pct)
-        return "\(jvFirstName(f.displayName)) gets \(Self.pctString(pct))% for \(e.currency(for: co).display(privatePrice(e, fair: fair)))"
+        return "\(jvFirstName(f.displayName)) gets \(Figures.percentPoints(pct, decimals: 1)) for \(e.currency(for: co).amount(privatePrice(e, fair: fair)))"
     }
 
     @ViewBuilder private var footer: some View {
@@ -422,15 +422,15 @@ struct JVBuybackSheet: View {
                 HStack {
                     Text("Your offer").mbText(.name)
                     Spacer(minLength: MB.Space.s)
-                    Text(cur.display(price)).mbText(.rowFigure)
+                    Text(cur.amount(price)).mbText(.rowFigure)
                 }
                 MBSlider(value: $factor, range: band, step: 0.05, marks: band.contains(1) ? [MBSliderMark(value: 1, label: "Fair")] : [], label: "Your offer")
-                Text("Their shares are worth \(cur.display(terms.price)) now. A higher offer is more likely to be accepted. The offer stays open for a week unless you withdraw it.")
+                Text("Their shares are worth \(cur.amount(terms.price)) now. A higher offer is more likely to be accepted. The offer stays open for a week unless you withdraw it.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 Color.clear.frame(height: 0)
                     .mbSheetFooter {
-                        Button("Send offer of \(cur.display(price))") { send(price, terms.name) }
+                        Button("Send offer of \(cur.amount(price))") { send(price, terms.name) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .large))
                             .accessibilityIdentifier("jv-buyback-send")
                     }

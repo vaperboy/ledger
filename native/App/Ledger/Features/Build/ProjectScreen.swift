@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -41,8 +42,8 @@ struct ProjectScreen: View {
                 managerCard(project)
             }
             BuildSection(title: "Cost") {
-                BuildFigureLine(label: "Build cost", value: store.short(project.buildCost))
-                if project.mode == .projectManager { BuildFigureLine(label: "Project manager fee, paid at the start", value: store.short(project.managerFee)) }
+                BuildFigureLine(label: "Build cost", value: store.compact(project.buildCost))
+                if project.mode == .projectManager { BuildFigureLine(label: "Project manager fee, paid at the start", value: store.compact(project.managerFee)) }
                 BuildFigureLine(label: "Delayed so far", value: project.delayedWeeks == 1 ? "1 week" : "\(project.delayedWeeks) weeks", tint: project.delayedWeeks > 0 ? MB.caution : MB.ink)
             }
         }
@@ -51,7 +52,7 @@ struct ProjectScreen: View {
     private func progressCard(_ project: BuildProjectRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(Int(saturating: (project.progress * 100).rounded()))%").mbText(.heroFigure, color: MB.inkBright)
+                Text("\(Figures.percent(project.progress, decimals: 0))").mbText(.heroFigure, color: MB.inkBright)
                 Spacer()
                 Text(project.weeksText).mbText(.rowFigure)
             }
@@ -81,7 +82,7 @@ struct ProjectScreen: View {
             }
             if !missing.isEmpty {
                 Text("Buy from the town at its price now, or from other players on the market. Materials in your yard are delivered to the site every week.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBConfirmButton(title: "Buy the rest \u{00B7} \(store.short(cost))", doneTitle: "Bought") { buy(missing) }
+                MBConfirmButton(title: "Buy the rest \u{00B7} \(store.compact(cost))", doneTitle: "Bought") { buy(missing) }
                     .disabled(cost > cash)
                 if cost > cash { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
             }
@@ -112,7 +113,7 @@ struct ProjectScreen: View {
                 HStack {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(b.name).mbText(.name)
-                        Text(elsewhere ? "Works on another build" : "\(store.short(b.monthlyWage)) a month").mbText(.caption, color: MB.inkSoft)
+                        Text(elsewhere ? "Works on another build" : "\(store.compact(b.monthlyWage)) a month").mbText(.caption, color: MB.inkSoft)
                     }
                     Spacer()
                     MBSwitch(isOn: Binding(get: { here }, set: { (on: Bool) in assign(project, b.id, on) }), label: "Assign \(b.name)")
@@ -153,7 +154,7 @@ struct BuilderCrewSheet: View {
                     HStack {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(b.name).mbText(.name)
-                            Text("\(store.short(b.monthlyWage)) a month \u{00B7} \(b.projectID == nil ? "free" : "on a build")").mbText(.caption, color: MB.inkSoft)
+                            Text("\(store.compact(b.monthlyWage)) a month \u{00B7} \(b.projectID == nil ? "free" : "on a build")").mbText(.caption, color: MB.inkSoft)
                         }
                         Spacer()
                         Button("Dismiss") { dismiss(b) }
@@ -161,7 +162,7 @@ struct BuilderCrewSheet: View {
                             .accessibilityIdentifier("crew-dismiss-\(b.id)")
                     }
                 }
-                Button("Hire a builder \u{00B7} \(store.short(overview.newBuilderMonthlyWage)) a month") { hire(overview.builders.count + 1) }
+                Button("Hire a builder \u{00B7} \(store.compact(overview.newBuilderMonthlyWage)) a month") { hire(overview.builders.count + 1) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("crew-hire")
             }

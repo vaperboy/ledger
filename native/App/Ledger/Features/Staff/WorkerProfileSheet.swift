@@ -189,10 +189,10 @@ struct WorkerProfileSummary: ScreenSummary {
             InfoRow(id: "hours", label: "Hours worked", value: "\(Int(saturating: p.hoursWorked.rounded()))", sub: "In all, since they started")
         ]
         if extras, let plan = s.bonusPlan {
-            rows.append(InfoRow(id: "bonus", label: "Bonus plan", value: plan, sub: s.bonusPaidThisYear > 0 ? "\(cur.short(s.bonusPaidThisYear)) paid this year" : "Nothing paid yet this year"))
+            rows.append(InfoRow(id: "bonus", label: "Bonus plan", value: plan, sub: s.bonusPaidThisYear > 0 ? "\(cur.compact(s.bonusPaidThisYear)) paid this year" : "Nothing paid yet this year"))
         }
         if extras, !s.perks.isEmpty {
-            rows.append(InfoRow(id: "perks", label: "Perks", value: s.perks.joined(separator: ", "), sub: "Worth about \(cur.short(s.perksWorth)) a month to them, counted as pay"))
+            rows.append(InfoRow(id: "perks", label: "Perks", value: s.perks.joined(separator: ", "), sub: "Worth about \(cur.compact(s.perksWorth)) a month to them, counted as pay"))
         }
         if extras, !s.expenses.isEmpty {
             rows.append(InfoRow(id: "expenses", label: "Expenses paid", value: s.expenses.joined(separator: ", "), sub: ""))
@@ -277,7 +277,7 @@ struct WorkerCourseStep: View {
                 }
                 if let c = s.courses.first(where: { $0.id == course }) {
                     Text("It may also change nothing, and a good result may tempt a competitor to poach them.").mbText(.caption, color: MB.caution)
-                    Button("Pay \(cur.short(c.cost))") { send(c) }
+                    Button("Pay \(cur.compact(c.cost))") { send(c) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("worker-course-pay")
                 }
@@ -556,10 +556,10 @@ struct WorkerProfileBody: View {
     }
 
     private func letGo(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
-        let range: String = " and win \(cur.short(s.compensationLow)) to \(cur.short(s.compensationHigh))"
+        let range: String = " and win \(cur.compact(s.compensationLow)) to \(cur.compact(s.compensationHigh))"
         let risk: String = s.documented ? "Two warnings or theft are on file, so this is easy to defend." : "Nothing documented: they may claim unfair dismissal\(range)."
         return VStack(spacing: MB.Space.m) {
-            Text("Notice and severance of \(cur.display(s.severance)) is paid. \(risk)")
+            Text("Notice and severance of \(cur.amount(s.severance)) is paid. \(risk)")
                 .mbText(.caption, color: s.documented ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
             MBConfirmButton(title: "Let \(s.firstName) go", doneTitle: "Let go", tone: .danger, identifier: "worker-letgo") { dismissStaff(s, cur) }
@@ -576,8 +576,8 @@ struct WorkerProfileBody: View {
         }
         TeamWallMemory.shared.expectLeave(companyID: companyID, ids: [employeeID])
         let text: String = r.claimedUnfairDismissal
-            ? "\(s.name) is gone, and claimed unfair dismissal: \(cur.display(r.compensation)) paid on top of \(cur.display(r.severance)) severance."
-            : (r.severance > 0 ? "\(s.name) has left. Severance paid: \(cur.display(r.severance))." : "\(s.name) has left.")
+            ? "\(s.name) is gone, and claimed unfair dismissal: \(cur.amount(r.compensation)) paid on top of \(cur.amount(r.severance)) severance."
+            : (r.severance > 0 ? "\(s.name) has left. Severance paid: \(cur.amount(r.severance))." : "\(s.name) has left.")
         store.show(text, tone: r.claimedUnfairDismissal ? "bad" : "n")
         onGone()
     }

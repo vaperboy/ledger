@@ -45,7 +45,7 @@ struct ManagerCandidateChecks: View {
     private func checkReferences(fee: Double) {
         let ok = store.act { $0.checkManagerReferences(personID: person.id, companyID: companyID) } ?? false
         if !ok { MBHaptics.play(.refuse) }
-        store.show(ok ? "References are in: you can see whether the CV holds. Paid \(currency.short(fee))." : "Not enough cash for the reference check (\(currency.short(fee))).", tone: ok ? "n" : "warn")
+        store.show(ok ? "References are in: you can see whether the CV holds. Paid \(currency.compact(fee))." : "Not enough cash for the reference check (\(currency.compact(fee))).", tone: ok ? "n" : "warn")
     }
 
     private var seenLines: [String] {
@@ -82,7 +82,7 @@ struct ManagerCandidateChecks: View {
                         .accessibilityIdentifier("manager-trial-week")
                 }
                 if !checked {
-                    Button("References \u{00B7} \(currency.short(fee))") { checkReferences(fee: fee) }
+                    Button("References \u{00B7} \(currency.compact(fee))") { checkReferences(fee: fee) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .accessibilityIdentifier("manager-references")
                 }

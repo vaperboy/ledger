@@ -127,10 +127,10 @@ extension ManagerModel {
         case .accept: return accept(grudging: false)
         case .counter(let k):
             let ask = wage(for: k.amount)
-            return .counter(ask, k.isFinal ? "That is my last word on this: \(cur.display(ask)) a month." : "I was hoping for more for this job. Make it \(cur.display(ask)) and we have a deal.")
+            return .counter(ask, k.isFinal ? "That is my last word on this: \(cur.amount(ask)) a month." : "I was hoping for more for this job. Make it \(cur.amount(ask)) and we have a deal.")
         case .refuse:
             let ask = wage(for: position.opening)
-            return .counter(ask, "That is not much for this much responsibility. I would want \(cur.display(ask)) a month.")
+            return .counter(ask, "That is not much for this much responsibility. I would want \(cur.amount(ask)) a month.")
         case .walkAway: return accept(grudging: true)
         }
     }
@@ -142,7 +142,7 @@ extension ManagerModel {
         let moved = CapTable.award(&s, i, percent: min(percent, s.companies[i].ownership - 1), to: n.name, extra: ["npc": .number(Double(personID)), "mood": 70])
         let pct = Double(moved) / Double(total) * 100
         if moved <= 0 { return "" }
-        return " \(firstName(n.name)) now owns \(Int(pct))% of \(s.companies[i].name)."
+        return " \(firstName(n.name)) now owns \(Figures.percentPoints(pct, decimals: 0)) of \(s.companies[i].name)."
     }
 
     static func applyPromotion(_ s: inout GameState, _ c: Candidate, post: PromotionPost, wage w: Double, terms u: PromotionTerms, data: GameData) -> String {
@@ -173,7 +173,7 @@ extension ManagerModel {
             appoint(&s, companyIndex: ti, person: n, wage: w, data: data)
             setBudget(&s, companyID: post.companyID, budget: u.budget, data: data)
             s.companies[ti].set(CompanyKey.mood, max(mood(s.companies[ti]), 62))
-            s.note("\(first) now manages \(s.companies[ti].name) on \(cur.display(w)) a month.", tone: "good", companyID: post.companyID)
+            s.note("\(first) now manages \(s.companies[ti].name) on \(cur.amount(w)) a month.", tone: "good", companyID: post.companyID)
             return "\(first) now manages \(s.companies[ti].name)." + (shares ? giveShares(&s, companyID: post.companyID, personID: n.id, percent: u.sharesPercent) : "")
         }
         if n.value("stats").isNull { ensureStats(&n, role: c.role) }
@@ -231,11 +231,11 @@ extension ManagerModel {
             let bef = Array(h.filter { $0.monthIndex < mi }.suffix(3)), aft = Array(h.filter { $0.monthIndex >= mi }.suffix(3))
             func av(_ L: [ActivityMonth], _ f: (ActivityMonth) -> Double) -> Double? { L.isEmpty ? nil : L.reduce(0) { $0 + f($1) } / Double(L.count) }
             let rb = av(bef) { $0.revenue }, ra = av(aft) { $0.revenue }, pb = av(bef) { $0.profit }, pa = av(aft) { $0.profit }
-            sections.append(("Results", [("Revenue before", rb.map { cur.short($0) } ?? "-"), ("Revenue now", ra.map { cur.short($0) } ?? "-"), ("Profit before", pb.map { cur.short($0) } ?? "-"), ("Profit now", pa.map { cur.short($0) } ?? "-"),
+            sections.append(("Results", [("Revenue before", rb.map { cur.amount($0) } ?? "-"), ("Revenue now", ra.map { cur.amount($0) } ?? "-"), ("Profit before", pb.map { cur.amount($0) } ?? "-"), ("Profit now", pa.map { cur.amount($0) } ?? "-"),
                                           ("Customer rating", NumberStyle.home.number(Pricing.rating(co), decimals: 1)), ("Staff mood", mood(co) < 40 ? "Unhappy" : mood(co) < 60 ? "Uneasy" : mood(co) < 80 ? "Content" : "Happy"), ("Staff", "\(s.staff(of: co).count) people")]))
             score = c.skill + (h.suffix(3).allSatisfy { $0.profit > 0 } && !h.isEmpty ? 8 : -8)
         } else if let m = s.staff(of: co).first(where: { $0.id == personID }) {
-            sections.append(("Work", [("Costs you", cur.short(m.monthlyWage) + "/mo"), ("Performance now", StandingWords.reputation(c.skill)), ("Better since they started", m.skillGain >= 5 ? "Clearly better" : m.skillGain > 0.5 ? "A little better" : "No change"),
+            sections.append(("Work", [("Costs you", cur.amount(m.monthlyWage) + "/mo"), ("Performance now", StandingWords.reputation(c.skill)), ("Better since they started", m.skillGain >= 5 ? "Clearly better" : m.skillGain > 0.5 ? "A little better" : "No change"),
                                       ("Warnings", "\(m.int("warn"))"), ("Late this quarter", "\(m.int("late"))")]))
             score = c.skill * 0.6 + leadership(c.n) * 40
         }

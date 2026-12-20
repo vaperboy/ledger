@@ -50,14 +50,14 @@ public enum PriceMoves {
                     Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Consumer authority: misleading discount")
                     s.companies[i].reputation = clamp(s.companies[i].reputation - 3, 0, 100)
                     s.addMessage(from: "Consumer authority", title: "Misleading sale at \(co.name)",
-                                 body: "Your \(c["pct"].int)% off was measured against a price you raised \(c["fake"].int) weeks before. The before-price must be the price of the last 30 days. Fine: \(cur.display(fine)).",
+                                 body: "Your \(Figures.percentPoints(Double(c["pct"].int), decimals: 0)) off was measured against a price you raised \(c["fake"].int) weeks before. The before-price must be the price of the last 30 days. Fine: \(cur.amount(fine)).",
                                  companyID: co.id, tone: "bad")
                 }
             } else {
                 if let bd = data.catalog[co.type], ["retail", "venue", "prod"].contains(bd.family) {
                     addModifier(&s, i, key: "dem", multiplier: 1 - c["pct"].double / 100 * 0.35, weeks: 1)
                 }
-                s.note("The \(c["pct"].int)% discount at \(co.name) has ended.", tone: "n", companyID: co.id)
+                s.note("The \(Figures.percentPoints(Double(c["pct"].int), decimals: 0)) discount at \(co.name) has ended.", tone: "n", companyID: co.id)
                 s.companies[i].set(CompanyKey.campaign, .null)
             }
         }
@@ -110,7 +110,7 @@ public enum PriceMoves {
         var h = HashedRandom("\(seed):g16:\(key):\(k.id):\(week / 4)")
         let a = h.next(), b = h.next()
         let off = (a - 0.5) * 2 * (1 - k.skill) * unit * 2.2 * (b < k.skill ? 0.4 : 1), w = unit * (0.35 + (1 - k.skill) * 2)
-        func f(_ x: Double) -> String { (sign && x > 0 ? "+" : x < 0 ? "−" : "") + "\(Int(saturating: jsRound(abs(x) * 100)))%" }
+        func f(_ x: Double) -> String { (sign && x > 0 ? "+" : x < 0 ? "−" : "") + "\(Figures.percent(abs(x), decimals: 0))" }
         return f(v + off - w / 2) + " to " + f(v + off + w / 2)
     }
 }

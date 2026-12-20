@@ -61,12 +61,12 @@ struct ExchangePriceBoard: View {
         let percent: Int = Int((snap.priceIndex * 100).rounded())
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: min(1, snap.priceIndex / 2), label: "Electricity price", tone: snap.priceIndex > 1.15 ? .caution : .brass, size: .s64, centre: "\(percent)%")
+                MBRingGauge(value: min(1, snap.priceIndex / 2), label: "Electricity price", tone: snap.priceIndex > 1.15 ? .caution : .brass, size: .s64, centre: "\(Figures.percentPoints(Double(percent), decimals: 0))")
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("of normal").mbText(.caption, color: MB.inkSoft)
                     Text("Demand \(snap.demandWord.lowercased()), supply \(snap.supplyWord.lowercased())").mbText(.caption, color: MB.inkSoft)
                     HStack(spacing: MB.Space.s) {
-                        MBPill(text: NumberStyle.home.percentPoints(snap.change * 100, decimals: 0, signed: true), direction: priceDirection(snap.direction))
+                        MBPill(text: Figures.percentChange(snap.change, decimals: 0), direction: priceDirection(snap.direction))
                         Text("in 12 weeks").mbText(.caption, color: MB.inkSoft)
                     }
                 }
@@ -95,8 +95,8 @@ struct ExchangePriceBoard: View {
                         MBSparkline(points: history, tone: priceTone(r.direction)).frame(width: 64, height: 30)
                     }
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBRollingFigure(value: r.index * 100, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v, decimals: 0) }).mbText(.rowFigure)
-                        MBPill(text: NumberStyle.home.percentPoints(r.change * 100, decimals: 0, signed: true), direction: priceDirection(r.direction))
+                        MBRollingFigure(value: r.index * 100, format: { (v: Double) -> String in Figures.percentPoints(v, decimals: 0) }).mbText(.rowFigure)
+                        MBPill(text: Figures.percentChange(r.change, decimals: 0), direction: priceDirection(r.direction))
                     }
                 }
             }

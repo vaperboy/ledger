@@ -102,7 +102,7 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         let suggested: [String] = ranked.count >= 3 ? StartEstimate.ranked(ranked).prefix(3).map { $0.facts.tradeID } : []
         let plan: NewCompanyPlan? = draft.plan(e)
         let costs: StartUpCostBreakdown? = draft.costs(e)
-        let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.display(costs?.shareCapital ?? 0)) is registered as your investment and stays in your account." : ""
+        let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.amount(costs?.shareCapital ?? 0)) is registered as your investment and stays in your account." : ""
         return FoundCompanySummary(
             cash: cash, currency: currency, cities: cities,
             cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",
@@ -116,9 +116,9 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         guard let c = r.startUpCost else { return "Cannot be priced here." }
         if !r.isFunded {
             let short: Double = max(0, (r.minimumCost ?? c) - cash)
-            return "Needs \(currency.display(short)) more than you have to start"
+            return "Needs \(currency.amount(short)) more than you have to start"
         }
-        if cash < c { return "Recommended \(currency.display(c)); you can start with less" }
+        if cash < c { return "Recommended \(currency.amount(c)); you can start with less" }
         return nil
     }
 }

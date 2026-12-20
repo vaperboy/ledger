@@ -26,7 +26,7 @@ public enum Milestones {
         while i < 80, threshold(i, cur) <= reach { reached.append(.number(Double(today))); top = i; i += 1 }
         if top >= 0 {
             m["r"] = .array(reached)
-            if !firstCheck { Celebrations.add(&s, kind: "milestone", title: "Net worth passed \(cur.display(threshold(top, cur)))", detail: "Reached on day \(today + 1) of your game", art: "milestone.networth", tier: 2) }
+            if !firstCheck { Celebrations.add(&s, kind: "milestone", title: "Net worth passed \(cur.amount(threshold(top, cur)))", detail: "Reached on day \(today + 1) of your game", art: "milestone.networth", tier: 2) }
         }
         if weekClosed {
             let gain = nw - m["w"].double

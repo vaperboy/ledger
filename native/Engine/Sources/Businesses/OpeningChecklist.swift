@@ -47,18 +47,18 @@ public enum OpeningChecklist {
             let ok = st["st"].string == "ok"
             let fee = Documents.cost(d, company: co, bd, w)
             out.append(Item(id: "doc:\(d)", title: dd.name, isDone: ok,
-                            detail: st["st"].string == "applied" ? "In progress" : (fee > 0 ? "Fee \(w.currency(co).display(fee))" : "Free"), cost: st["st"].string == "ok" || st["st"].string == "applied" ? 0 : fee))
+                            detail: st["st"].string == "applied" ? "In progress" : (fee > 0 ? "Fee \(w.currency(co).amount(fee))" : "Free"), cost: st["st"].string == "ok" || st["st"].string == "applied" ? 0 : fee))
         }
         if !["rent", "fin", "energy"].contains(bd.family) {
             if let kind = bd.premisesKind, kind != "none", kind != "home" {
                 let m2 = w.state.premises(of: co).squareMetres
                 let cheapest = m2 > 0 ? nil : cheapestPremisesCost(co, bd, w)
-                out.append(Item(id: "prem", title: "Premises", isDone: m2 > 0, detail: m2 > 0 ? "\(Int(m2)) m²" : (cheapest.map { "From \(w.currency(co).display($0)) up front" } ?? "Not chosen"), cost: cheapest ?? 0))
+                out.append(Item(id: "prem", title: "Premises", isDone: m2 > 0, detail: m2 > 0 ? "\(Int(m2)) m²" : (cheapest.map { "From \(w.currency(co).amount($0)) up front" } ?? "Not chosen"), cost: cheapest ?? 0))
             }
             for e in bd.equipment where e.isRequired {
                 let done = CapacityModel.equipmentCount(w.state, co, e) >= 1
                 let price = done ? 0.0 : equipmentCost(e, co, w)
-                out.append(Item(id: "eq:\(e.id)", title: e.name, isDone: done, detail: done ? "" : "From \(w.currency(co).display(price))", cost: price))
+                out.append(Item(id: "eq:\(e.id)", title: e.name, isDone: done, detail: done ? "" : "From \(w.currency(co).amount(price))", cost: price))
             }
         }
         out += RentalFinance.checklist(co, bd, w)
@@ -67,7 +67,7 @@ public enum OpeningChecklist {
         if stock > 0 {
             let ok = w.state.cash >= stock
             out.append(Item(id: "stockcash", title: "Cash for opening stock", isDone: ok,
-                            detail: ok ? "Ready" : "Needs \(w.currency(co).display(stock)) in the company", cost: ok ? 0 : stock))
+                            detail: ok ? "Ready" : "Needs \(w.currency(co).amount(stock)) in the company", cost: ok ? 0 : stock))
         }
         return out
     }

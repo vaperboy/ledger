@@ -140,8 +140,8 @@ final class PartnerSharesModel: ObservableObject {
 }
 
 enum PartnerShareText {
-    static func money(_ v: Double, _ code: String) -> String { ListingFormat.money(v, code) }
-    static func percent(_ p: Double) -> String { NumberStyle.home.percentPoints(p, decimals: p < 10 && p != p.rounded() ? 1 : 0) }
+    static func money(_ v: Double, _ code: String) -> String { Currency.amount(v, code: code) }
+    static func percent(_ p: Double) -> String { Figures.percentPoints(p, decimals: p < 10 && p != p.rounded() ? 1 : 0) }
 
     static func countdown(to end: Date, from now: Date = Date()) -> String {
         let left: Int = Int(end.timeIntervalSince(now))

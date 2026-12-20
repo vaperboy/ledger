@@ -5,7 +5,7 @@ struct MBChatOfferCard: View {
     let offer: MBChatOffer
 
     private func headline(_ v: Double) -> String {
-        let number: String = MBMoneyFormat.placed(NumberStyle.home.grouped(v), symbol: offer.symbol)
+        let number: String = MBMoneyFormat.amount(v, symbol: offer.symbol)
         return offer.unit.isEmpty ? number : "\(number) \(offer.unit)"
     }
 

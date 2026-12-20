@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -46,7 +47,7 @@ struct UpgradeSheet: View {
                 }
             }
             .mbSheetFooter {
-                BuildHoldFooter(title: "Upgrade \u{00B7} \(store.short(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: kinds.isEmpty ? nil : why?.message) {
+                BuildHoldFooter(title: "Upgrade \u{00B7} \(store.compact(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: kinds.isEmpty ? nil : why?.message) {
                     start(scope, target)
                 }
                 .disabled(kinds.isEmpty)
@@ -59,10 +60,10 @@ struct UpgradeSheet: View {
     private func quoteLines(_ quote: BuildQuote) -> some View {
         let feePercent: Int = quote.buildCost > 0 ? Int(saturating: (quote.managerFee / quote.buildCost * 100).rounded()) : 0
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            BuildFigureLine(label: "Build cost", value: store.short(quote.buildCost))
-            if quote.permitFee > 0 { BuildFigureLine(label: "Permit", value: store.short(quote.permitFee)) }
-            if mode == .projectManager { BuildFigureLine(label: "Project manager fee (\(feePercent)%)", value: store.short(quote.managerFee), tint: MB.caution) }
-            BuildFigureLine(label: "Paid now", value: store.short(quote.upfront), tint: MB.inkBright)
+            BuildFigureLine(label: "Build cost", value: store.compact(quote.buildCost))
+            if quote.permitFee > 0 { BuildFigureLine(label: "Permit", value: store.compact(quote.permitFee)) }
+            if mode == .projectManager { BuildFigureLine(label: "Project manager fee (\(Figures.percentPoints(Double(feePercent), decimals: 0)))", value: store.compact(quote.managerFee), tint: MB.caution) }
+            BuildFigureLine(label: "Paid now", value: store.compact(quote.upfront), tint: MB.inkBright)
             BuildFigureLine(label: "Time", value: "\(quote.permitWeeks + quote.weeks) weeks")
         }
         .padding(MB.Space.l)

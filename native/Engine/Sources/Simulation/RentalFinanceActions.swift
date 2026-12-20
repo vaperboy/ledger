@@ -166,7 +166,7 @@ public extension GameEngine {
         if bd.family == "rent", let pf = propertyPortfolio(companyID: co.id) {
             if pf.rows.isEmpty { out.append(Insight(id: "prop", symbol: "building.2", text: "No property owned. Buy one under Properties to earn rent.", tone: .bad)) }
             else {
-                if pf.occupancy < 0.8 { out.append(Insight(id: "vacancy", symbol: "door.left.hand.open", text: "\(Int(saturating: jsRound((1 - pf.occupancy) * 100)))% of your space is empty. Lower rents, keep the place in good condition and market it.", tone: .warn)) }
+                if pf.occupancy < 0.8 { out.append(Insight(id: "vacancy", symbol: "door.left.hand.open", text: "\(Figures.percent((1 - pf.occupancy), decimals: 0)) of your space is empty. Lower rents, keep the place in good condition and market it.", tone: .warn)) }
                 if pf.staffCover < 0.8 { out.append(Insight(id: "cover", symbol: "person.badge.clock", text: "Too few caretakers and property managers for the portfolio: vacancy and wear rise, and part of the rent goes to an outside firm.", tone: .warn)) }
                 if let worn = pf.rows.filter({ $0.condition < 0.5 }).first { out.append(Insight(id: "worn", symbol: "wrench.and.screwdriver", text: "\(worn.name) is worn. Renovating restores condition and adds to its value.", tone: .warn)) }
                 if pf.mortgages > 0, pf.grossYield < (state.economy.policyRate + 0.012) * pf.mortgages / max(1, pf.totalValue) {
@@ -181,12 +181,12 @@ public extension GameEngine {
             switch b.kind {
             case .insurer:
                 if b.policies > 0, b.solvency >= 0.8, b.solvency < 1.2 { out.append(Insight(id: "solvency", symbol: "gauge.with.dots.needle.33percent", text: "Solvency is thin: your capital must cover the claims you may face, and the regulator steps in if it gets much lower.", tone: .warn)) }
-                if b.lossRatio > 0.9 { out.append(Insight(id: "claims", symbol: "doc.text.magnifyingglass", text: "Claims take \(Int(saturating: jsRound(b.lossRatio * 100)))% of premiums. Raise prices, tighten underwriting or hire claims staff.", tone: .warn)) }
+                if b.lossRatio > 0.9 { out.append(Insight(id: "claims", symbol: "doc.text.magnifyingglass", text: "Claims take \(Figures.percent(b.lossRatio, decimals: 0)) of premiums. Raise prices, tighten underwriting or hire claims staff.", tone: .warn)) }
                 let any = insuranceProducts(companyID: co.id).contains { $0.isOffered }
                 if !any { out.append(Insight(id: "products", symbol: "shield", text: "No insurance products on sale. Choose products under Insurance.", tone: .bad)) }
             case .bank:
-                out.append(Insight(id: "capital", symbol: "building.columns", text: "Capital ratio \(NumberStyle.home.percent(b.capitalRatio, decimals: 1)) against a minimum of \(NumberStyle.home.percent(b.requiredRatio, decimals: 0)); \(cur.short(b.loans)) lent against \(cur.short(b.deposits)) of deposits.", tone: b.capitalRatio < b.requiredRatio * 0.7 ? .warn : .neutral))
-                if b.centralBankLoan > 0 { out.append(Insight(id: "cbfacility", symbol: "arrow.down.to.line", text: "Borrowing \(cur.short(b.centralBankLoan)) from the central bank after withdrawals. It is repaid as deposits return.", tone: .warn)) }
+                out.append(Insight(id: "capital", symbol: "building.columns", text: "Capital ratio \(Figures.percent(b.capitalRatio, decimals: 1)) against a minimum of \(Figures.percent(b.requiredRatio, decimals: 0)); \(cur.amount(b.loans)) lent against \(cur.amount(b.deposits)) of deposits.", tone: b.capitalRatio < b.requiredRatio * 0.7 ? .warn : .neutral))
+                if b.centralBankLoan > 0 { out.append(Insight(id: "cbfacility", symbol: "arrow.down.to.line", text: "Borrowing \(cur.amount(b.centralBankLoan)) from the central bank after withdrawals. It is repaid as deposits return.", tone: .warn)) }
             case .fund:
                 if b.unitValue < b.highWaterMark * 0.97 { out.append(Insight(id: "hwm", symbol: "chart.line.downtrend.xyaxis", text: "The fund is below its high-water mark: no performance fee until it recovers.", tone: .neutral)) }
             }

@@ -337,8 +337,8 @@ final class DayDropsTests: XCTestCase {
                 let unitCost = try XCTUnwrap(ItemModels.liveProfit(e.state, companyID: id, itemID: item.id, price: o.unitPrice, data: e.data)).cost
                 XCTAssertEqual(o.cost / Double(o.quantity) / cur.rate, (unitCost / cur.rate).rounded(), accuracy: 1e-6)
                 XCTAssertTrue(o.detail.contains("\(o.quantity) \u{00D7} \(item.name)"), o.detail)
-                XCTAssertTrue(o.detail.contains(cur.display(o.unitPrice) + " each"), o.detail)
-                XCTAssertTrue(o.detail.contains(cur.display(o.revenue - o.cost, signed: true)), o.detail)
+                XCTAssertTrue(o.detail.contains(cur.amount(o.unitPrice) + " each"), o.detail)
+                XCTAssertTrue(o.detail.contains(cur.change(o.revenue - o.cost)), o.detail)
                 checked += 1
             }
         }

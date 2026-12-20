@@ -108,12 +108,12 @@ public enum PremisesProposals {
         s.companies[ci].set(CompanyKey.flags, fl)
         let cur = World(state: s, data: data).currency(co)
         let places = (p.fromPlaces != nil && p.toPlaces != nil) ? " It seats \(p.toPlaces!) people instead of \(p.fromPlaces!)." : ""
-        let rent = p.rentChangeMonthly >= 0 ? "rent up \(cur.display(p.rentChangeMonthly)) a month" : "rent down \(cur.display(-p.rentChangeMonthly)) a month"
+        let rent = p.rentChangeMonthly >= 0 ? "rent up \(cur.amount(p.rentChangeMonthly)) a month" : "rent down \(cur.amount(-p.rentChangeMonthly)) a month"
         let body = "We are turning away about \(Int(saturating: p.unmetUnitsPerWeek.rounded())) sales a week because the place is full. \(p.placeName) (\(p.landlord)) is \(Int(p.toSquareMetres)) m2 instead of \(Int(p.fromSquareMetres)) m2:" +
-            " about \(Int(saturating: p.extraCapacityPercent.rounded()))% more capacity,\(places) \(rent). It should add about \(cur.display(p.projectedWeeklyProfitUplift * 52 / 12)) profit a month once we are in, and the move costs about \(cur.display(p.oneOffCost)) (deposit, fit-out and moving)."
+            " about \(Figures.percentPoints(p.extraCapacityPercent, decimals: 0)) more capacity,\(places) \(rent). It should add about \(cur.amount(p.projectedWeeklyProfitUplift * 52 / 12)) profit a month once we are in, and the move costs about \(cur.amount(p.oneOffCost)) (deposit, fit-out and moving)."
         let l = p.listing
         s.addMessage(kind: "ask", from: n.name, title: "Move \(co.name) to bigger premises?", body: body, companyID: co.id, tone: "n", status: "open",
-                     options: [.option("Approve the move", "About \(cur.display(p.oneOffCost)) once; \(rent)."), .option("Not now", "I will not ask again for a year.")],
+                     options: [.option("Approve the move", "About \(cur.amount(p.oneOffCost)) once; \(rent)."), .option("Not now", "I will not ask again for a year.")],
                      action: "prop",
                      data: .object(["t": .string(kind), "kind": .string(kind), "co": .number(Double(co.id)), "amt": .number(p.oneOffCost), "li": .number(Double(l.index)), "ln": .string(l.name),
                                     "lm": .number(l.squareMetres), "lr": .number(l.rentFactor), "ll": .number(l.location), "ld": .string(l.landlord), "lb": .number(Double(l.building.id)),
@@ -164,7 +164,7 @@ public enum PremisesProposals {
         let refund = current.isRented ? current.deposit : 0
         let need = max(0, t.deposit + t.fitOut + moving - refund)
         if Payments.liquid(s) < need {
-            s.note("\(co.name) could not move: \(cur.display(need)) is needed and you do not have it.", tone: "bad", companyID: companyID)
+            s.note("\(co.name) could not move: \(cur.amount(need)) is needed and you do not have it.", tone: "bad", companyID: companyID)
             return false
         }
         let fromM2 = current.squareMetres

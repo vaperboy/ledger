@@ -267,7 +267,7 @@ public enum VolumeContracts {
                     s.bills.setReceivables(recv, of: co.id)
                     var body = "The \(name.lowercased()) ends with it."
                     if owed > 0 {
-                        let shown = World(state: s, data: data).currency(co).display(owed)
+                        let shown = World(state: s, data: data).currency(co).amount(owed)
                         body += " The unpaid invoices (about \(shown)) will probably never be paid."
                     }
                     s.addMessage(from: co.name, title: "\(who) has gone under", body: body, companyID: co.id, tone: "bad")

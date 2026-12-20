@@ -23,14 +23,14 @@ struct ManagerCandidateCard: View {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(person.name).mbText(.name).lineLimit(1)
                         Text(presents).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                        Text(currency.short(ask) + " a month").mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        Text(currency.compact(ask) + " a month").mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: MB.Space.xs)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(MBPressStyle())
-            .accessibilityLabel(person.name + ", " + role + ", " + presents + ", asks " + currency.short(ask) + " a month")
+            .accessibilityLabel(person.name + ", " + role + ", " + presents + ", asks " + currency.compact(ask) + " a month")
             .accessibilityHint("Opens the details")
             .accessibilityIdentifier("manager-candidate-\(person.id)")
             Button("Hire") { openHire?(request) }

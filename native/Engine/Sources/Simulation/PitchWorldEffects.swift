@@ -53,7 +53,7 @@ extension GameState {
         let me = playerOwner
         let mine = conversion.venture.capTable.fraction(of: me)
         if mine > 0 {
-            note("\(pitch.name) reached its goal and is now a venture. You own \(NumberStyle.home.percentPoints(mine * 100, decimals: 1)).", tone: "good")
+            note("\(pitch.name) reached its goal and is now a venture. You own \(Figures.percent(mine, decimals: 1)).", tone: "good")
         }
         pitches.trimClosed()
     }

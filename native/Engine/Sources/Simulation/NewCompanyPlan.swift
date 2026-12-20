@@ -199,12 +199,12 @@ public extension GameEngine {
         let cur = homeCurrency
         var risks: [String] = []
         if available < total + outlay {
-            risks.append("Below the recommended start-up investment (\(cur.short(total + outlay)), you have \(cur.short(available))). Only what the paperwork and place need is taken now; buy equipment and hire as the money comes in.")
+            risks.append("Below the recommended start-up investment (\(cur.amount(total + outlay)), you have \(cur.amount(available))). Only what the paperwork and place need is taken now; buy equipment and hire as the money comes in.")
         }
         if est.wait > 0 {
-            risks.append("A long licence is needed. Wages and rent while you wait (\(cur.short(est.wait))) are already in the cost, and the company earns nothing until it is approved.")
+            risks.append("A long licence is needed. Wages and rent while you wait (\(cur.amount(est.wait))) are already in the cost, and the company earns nothing until it is approved.")
         }
-        risks.append("Share capital of \(cur.short(est.shareCapital)) is locked into the limited company. Profit is taxed in the company and again when you take it out.")
+        risks.append("Share capital of \(cur.amount(est.shareCapital)) is locked into the limited company. Profit is taxed in the company and again when you take it out.")
         if kind == .home { risks.append("It starts at home with no rent. From four people on the team, morale and quality slip every week until you move into a place of its own.") }
         if (chosen?.buy ?? false) { risks.append("Buying ties up the down payment and leaves a 15-year mortgage; selling later takes the market's price, not what you paid.") }
         risks.append("It earns nothing until it is set up and open; most new businesses need months to break even.")
@@ -255,7 +255,7 @@ public extension GameEngine {
         var out: [PlanAlternative] = []
         func offer(_ id: String, _ title: String, _ detail: String, _ p: NewCompanyPlan?) {
             guard let p, p.neededNow < plan.neededNow - 1 else { return }
-            out.append(PlanAlternative(id: id, title: title, detail: detail + " Needs \(cur.short(p.neededNow)) instead of \(cur.short(plan.neededNow)).", needed: p.neededNow, saving: plan.neededNow - p.neededNow))
+            out.append(PlanAlternative(id: id, title: title, detail: detail + " Needs \(cur.amount(p.neededNow)) instead of \(cur.amount(plan.neededNow)).", needed: p.neededNow, saving: plan.neededNow - p.neededNow))
         }
         if plan.choices.optionalEquipment || plan.choices.stock != .none || plan.choices.team == .standard {
             var c = plan.choices

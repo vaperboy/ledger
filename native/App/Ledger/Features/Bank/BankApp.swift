@@ -16,8 +16,8 @@ struct BankRequest: Equatable {
 struct BankFmt {
     var store: GameStore
     var company: Company?
-    func short(_ v: Double) -> String { company.map { store.short(v, in: $0) } ?? store.short(v) }
-    func full(_ v: Double) -> String { company.map { store.money(v, in: $0) } ?? store.money(v) }
+    func short(_ v: Double) -> String { company.map { store.compact(v, in: $0) } ?? store.compact(v) }
+    func full(_ v: Double) -> String { company.map { store.amount(v, in: $0) } ?? store.amount(v) }
     func currency(_ e: GameEngine) -> Currency { company.map { e.currency(for: $0) } ?? e.homeCurrency }
 }
 

@@ -59,7 +59,7 @@ extension FeatureToursTests {
             let cards: [Hit] = hits().filter { (h: Hit) -> Bool in h.id.hasPrefix("equipment-unit-") || h.id.hasPrefix("equipment-vehicle-") }
             attachSettledScreen("layout-equipment")
             guard !cards.isEmpty else { return .skip("no equipment cards") }
-            let bad: [String] = cards.filter { (h: Hit) -> Bool in !h.label.contains("Condition") || !h.label.contains("percent") }.map { (h: Hit) -> String in h.label }
+            let bad: [String] = cards.filter { (h: Hit) -> Bool in !h.label.contains("Condition") || !h.label.contains("%") }.map { (h: Hit) -> String in h.label }
             return bad.isEmpty ? .pass("\(cards.count) cards") : .fail("cards without a condition: \(bad.prefix(2))")
         }
     }

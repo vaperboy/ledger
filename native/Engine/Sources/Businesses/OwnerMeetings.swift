@@ -105,8 +105,8 @@ public enum OwnerMeetings {
         f.notice = s.staff(of: co).filter { $0.noticeWeeks > 0 }.count
         return f
     }
-    static func pct(_ v: Double) -> String { "\(Int(saturating: jsRound(v * 100)))%" }
-    static func money(_ f: Facts, _ v: Double) -> String { v < 0 ? "-" + f.cur.short(-v) : f.cur.short(v) }
+    static func pct(_ v: Double) -> String { "\(Figures.percent(v, decimals: 0))" }
+    static func money(_ f: Facts, _ v: Double) -> String { v < 0 ? "-" + f.cur.amount(-v) : f.cur.amount(v) }
     static func moodWord(_ m: Double) -> String { m >= 70 ? "high" : m >= 50 ? "fine" : m >= 35 ? "low" : "bad" }
 
     static func suggestion(_ f: Facts) -> String {
@@ -136,10 +136,10 @@ public enum OwnerMeetings {
         }()
         let dir = directive(co)
         let now = ManagerModel.budget(of: co)
-        var L: [String] = ["Over three months we took in \(f.cur.short(f.r3)) and \(f.p3 >= 0 ? "made \(f.cur.short(f.p3))" : "lost \(f.cur.short(-f.p3))").\(trend)"]
-        if f.util > 0 { L.append("We are using about \(pct(f.util)) of what we can deliver and \(Int(saturating: jsRound(f.awareness)))% of the area knows us.") }
+        var L: [String] = ["Over three months we took in \(f.cur.amount(f.r3)) and \(f.p3 >= 0 ? "made \(f.cur.amount(f.p3))" : "lost \(f.cur.amount(-f.p3))").\(trend)"]
+        if f.util > 0 { L.append("We are using about \(pct(f.util)) of what we can deliver and \(Figures.percentPoints(f.awareness, decimals: 0)) of the area knows us.") }
         L.append(f.cash + f.avgProfit * 3 < 0 ? "At this pace cash runs short within three months (cash now \(money(f, f.cash)))."
-                 : "Cash stays positive for the next three months (about \(money(f, f.cash + f.avgProfit * 3))). Loans: \(f.debt > 0 ? f.cur.short(f.debt) : "none").")
+                 : "Cash stays positive for the next three months (about \(money(f, f.cash + f.avgProfit * 3))). Loans: \(f.debt > 0 ? f.cur.amount(f.debt) : "none").")
         L.append("\(f.staff) \(f.staff == 1 ? "person" : "people") on the team, \(f.notice) working their notice. Mood is \(moodWord(f.mood)).")
         L.append("I would lean toward: \(directiveLabel(suggestion(f)).lowercased()). Direction now: \(dir.map { directiveLabel($0).lowercased() } ?? "not set"). Budget now: \(now.title.lowercased()), \(now.text).")
         var C: [Choice] = []

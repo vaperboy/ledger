@@ -161,14 +161,14 @@ public enum GroupReview {
         return (x / unit).rounded(.down) * unit
     }
 
-    static func percent(_ share: Double) -> String { "\(Int((share * 100).rounded())) percent" }
+    static func percent(_ share: Double) -> String { "\(Figures.percent(share, decimals: 0))" }
 
     static func options(_ f: QuarterFigures, cur: Currency) -> [ReviewTarget] {
         var out: [ReviewTarget] = []
         if f.sales > 0 {
             var t = ReviewTarget(kind: .sales)
             t.start = f.sales; t.goal = roundUp(f.sales * 1.03); t.stretch = roundUp(f.sales * 1.08)
-            t.nowText = cur.short(f.sales); t.goalText = "Sales of at least \(cur.short(t.goal))"; t.stretchText = "\(cur.short(t.stretch)) beats it"
+            t.nowText = cur.amount(f.sales); t.goalText = "Sales of at least \(cur.amount(t.goal))"; t.stretchText = "\(cur.amount(t.stretch)) beats it"
             out.append(t)
         }
         do {
@@ -177,7 +177,7 @@ public enum GroupReview {
             t.start = base
             t.goal = base > 0 ? roundDown(base) : 0
             t.stretch = base > 0 ? roundUp(base * 1.1) : cur.scaledPrice(5000)
-            t.nowText = cur.short(base); t.goalText = "Cash not below \(cur.short(t.goal))"; t.stretchText = "\(cur.short(t.stretch)) beats it"
+            t.nowText = cur.amount(base); t.goalText = "Cash not below \(cur.amount(t.goal))"; t.stretchText = "\(cur.amount(t.stretch)) beats it"
             out.append(t)
         }
         do {
@@ -201,7 +201,7 @@ public enum GroupReview {
     static func resultText(_ t: ReviewTarget, value: Double?, cur: Currency) -> String {
         guard let v = value else { return "no sales to measure" }
         switch t.kind {
-        case .sales, .cash: return cur.short(v)
+        case .sales, .cash: return cur.amount(v)
         case .hire: return "\(Int(v)) on the payroll"
         case .costs: return "\(percent(v)) of sales"
         }

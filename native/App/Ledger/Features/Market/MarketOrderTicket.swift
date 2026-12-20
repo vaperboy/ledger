@@ -207,9 +207,9 @@ struct OrderPreview: Equatable {
     static func refusalText(_ why: OrderRefusal, _ cur: Currency) -> String {
         switch why {
         case .outsideBand(let lo, let hi): return why.words + " Today that is " + MBMoneyFormat.price(lo, cur).text + " to " + MBMoneyFormat.price(hi, cur).text + "."
-        case .notEnoughCash(let n): return why.words + " It needs " + cur.short(n) + " with the fee."
-        case .tooSmall(let m): return why.words + " The smallest is " + cur.short(m) + "."
-        case .positionLimit(let m): return why.words + " The most is " + cur.short(m) + "."
+        case .notEnoughCash(let n): return why.words + " It needs " + cur.compact(n) + " with the fee."
+        case .tooSmall(let m): return why.words + " The smallest is " + cur.compact(m) + "."
+        case .positionLimit(let m): return why.words + " The most is " + cur.compact(m) + "."
         default: return why.words
         }
     }
@@ -222,17 +222,17 @@ struct OrderPreview: Equatable {
         let fee: Double = ExchangeRules.fee(gross, currency: cur)
         if side == .buy {
             out.append("Your order waits for \(when). It fills only if the price closes at or below " + MBMoneyFormat.price(px, cur).text + ".")
-            out.append("The most you pay is " + cur.short(gross + fee) + ", fee of " + cur.short(fee) + " included. The cash leaves your account only if it fills.")
+            out.append("The most you pay is " + cur.compact(gross + fee) + ", fee of " + cur.compact(fee) + " included. The cash leaves your account only if it fills.")
             if px < row.dayLow { out.append("Your price is under the lowest close allowed next time (" + MBMoneyFormat.price(row.dayLow, cur).text + "), so it cannot fill at the next close.") }
         } else {
             out.append("Your order waits for \(when). It fills only if the price closes at or above " + MBMoneyFormat.price(px, cur).text + ".")
             let net: Double = gross - fee
             if row.kind == "own" {
-                out.append("At least " + cur.short(net) + " comes to you after the fee. The shares leave your stake, and you always keep a majority. The whole sale counts as a gain for tax.")
+                out.append("At least " + cur.compact(net) + " comes to you after the fee. The shares leave your stake, and you always keep a majority. The whole sale counts as a gain for tax.")
             } else if let pos = ExchangeBook(e.state).positions[row.id], pos.shares > 0 {
                 let basis: Double = pos.cost * Double(shares) / Double(pos.shares)
                 let gain: Double = net - basis
-                out.append("At least " + cur.short(net) + " comes to you after the fee: " + MarketFormat.money(gain, cur) + " against what they cost. Gains are taxed.")
+                out.append("At least " + cur.compact(net) + " comes to you after the fee: " + MarketFormat.money(gain, cur) + " against what they cost. Gains are taxed.")
             }
             if px > row.dayHigh { out.append("Your price is above the highest close allowed next time (" + MBMoneyFormat.price(row.dayHigh, cur).text + "), so it cannot fill at the next close.") }
         }
@@ -274,7 +274,7 @@ struct OrderPreview: Equatable {
         let check: PrivateEquity.CommitCheck = e.fundCommitCheck(offerID: o.id, amount: o.minimum * Self.multiples[index])
         var refusal: String? = nil
         if check.result == .notRichEnough {
-            refusal = "Funds take a commitment only from investors worth \(NumberStyle.home.number(PrivateEquity.netWorthMultiple, decimals: 1)) times that amount. The most you can commit now is \(cur.short(check.largestCommitment))."
+            refusal = "Funds take a commitment only from investors worth \(NumberStyle.home.number(PrivateEquity.netWorthMultiple, decimals: 1)) times that amount. The most you can commit now is \(cur.compact(check.largestCommitment))."
         } else if check.result == .tooSmall {
             refusal = "That is below the fund's smallest commitment."
         } else if check.result != .ok {
@@ -540,13 +540,13 @@ struct MarketOrderTicket: View {
         guard let c = cur else { return nil }
         switch kind {
         case .buyAsset: return nil
-        case .sellPosition: return { (v: Double) -> String in "\(Int((v * 100).rounded()))%" }
+        case .sellPosition: return { (v: Double) -> String in "\(Figures.percent(v, decimals: 0))" }
         case .exchange, .live: return { (v: Double) -> String in "\(Int(v).formatted()) shares" }
         case .fundCommit(let id):
             let minimum: Double = store.engine?.privateEquityOffersOnTable.first(where: { (x: PrivateEquity.Offer) -> Bool in x.id == id })?.minimum ?? 0
             return { (v: Double) -> String in
                 let i: Int = min(max(Int(v), 0), MarketOrderModel.multiples.count - 1)
-                return c.short(minimum * MarketOrderModel.multiples[i])
+                return c.compact(minimum * MarketOrderModel.multiples[i])
             }
         case .fundSale: return { (v: Double) -> String in NumberStyle.home.number(v, decimals: 2) + "\u{00D7}" }
         }
@@ -670,9 +670,9 @@ struct MarketOrderTicket: View {
         case .countered(let c):
             if let cu = cur {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text("The buyer offers \(cu.short(c)) instead, the most they will pay this week.")
+                    Text("The buyer offers \(cu.compact(c)) instead, the most they will pay this week.")
                         .mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    MBConfirmButton(title: "Sell for \(cu.short(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }.direct()
+                    MBConfirmButton(title: "Sell for \(cu.compact(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }.direct()
                 }
                 .padding(MB.Space.l)
                 .mbCard(lift: .flat)
@@ -724,7 +724,7 @@ struct MarketOrderTicket: View {
         let m: Double = c / max(1, q.proceeds)
         let out: VentureSale.Outcome? = store.act { (e: inout GameEngine) -> VentureSale.Outcome? in e.sellFundStake(fundID: id, askingMultiplier: m) } ?? nil
         switch out {
-        case .sold(let v)?: model.phase = .filled("Sold for \(cu.short(v)).")
+        case .sold(let v)?: model.phase = .filled("Sold for \(cu.compact(v)).")
         case .declined(let why)?, .unavailable(let why)?: model.phase = .declined(why)
         case .counter(let n)?: model.phase = .countered(n)
         case nil: model.phase = .failed("That fund could not be sold.")
@@ -774,7 +774,7 @@ struct MarketOrderTicket: View {
             let index: Int = min(max(Int(model.amount), 0), MarketOrderModel.multiples.count - 1)
             let amount: Double = o.minimum * MarketOrderModel.multiples[index]
             switch store.act({ (g: inout GameEngine) -> PrivateEquity.CommitResult in g.commitToFund(offerID: id, amount: amount) }) {
-            case .ok?: return .filled("You committed \(cu.short(amount)) to \(o.name).")
+            case .ok?: return .filled("You committed \(cu.compact(amount)) to \(o.name).")
             case .tooSmall?: return .failed("That is below the fund's smallest commitment.")
             case .notRichEnough?: return .failed("Your net worth is too small for that commitment.")
             default: return .failed("That fund is no longer open.")
@@ -783,7 +783,7 @@ struct MarketOrderTicket: View {
             let m: Double = model.amount
             let out: VentureSale.Outcome? = store.act { (g: inout GameEngine) -> VentureSale.Outcome? in g.sellFundStake(fundID: id, askingMultiplier: m) } ?? nil
             switch out {
-            case .sold(let v)?: return .filled("Sold for \(cu.short(v)).")
+            case .sold(let v)?: return .filled("Sold for \(cu.compact(v)).")
             case .counter(let c)?: return .countered(c)
             case .declined(let why)?, .unavailable(let why)?: return .declined(why)
             case nil: return .failed("That fund could not be sold.")

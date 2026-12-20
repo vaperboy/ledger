@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -69,7 +70,7 @@ struct BuildingScreen: View {
     private func overviewCard(_ building: BuildBuildingRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(store.short(building.value)).mbText(.heroFigure, color: MB.inkBright)
+                Text(store.compact(building.value)).mbText(.heroFigure, color: MB.inkBright)
                 Spacer()
                 Text("worth now").mbText(.caption, color: MB.inkSoft)
             }
@@ -77,7 +78,7 @@ struct BuildingScreen: View {
             HStack {
                 Text("Condition \(building.conditionText)").mbText(.caption, color: building.condition < 25 ? MB.caution : MB.inkSoft)
                 Spacer()
-                Text("Upkeep \(store.short(building.weeklyUpkeep)) a week").mbText(.caption, color: MB.inkSoft)
+                Text("Upkeep \(store.compact(building.weeklyUpkeep)) a week").mbText(.caption, color: MB.inkSoft)
             }
             Text("Upkeep is paid every week and keeps the condition up. A run-down building earns less rent and is worth less.").mbText(.micro, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             BuildFigureLine(label: "Size", value: "\(building.floors) \(building.floors == 1 ? "floor" : "floors") on \(Int(saturating: building.sizeM2.rounded())) m\u{00B2}")
@@ -95,10 +96,10 @@ struct BuildingScreen: View {
             Text(building.usage.title).mbText(.cardTitle).accessibilityIdentifier("building-usage")
             switch building.usage {
             case .townTenants:
-                BuildFigureLine(label: "Rent per \(building.unitSingular)", value: "\(store.short(building.rentPerUnit)) a month")
-                BuildFigureLine(label: "Fair rent here", value: store.short(building.fairRentPerUnit))
-                BuildFigureLine(label: "Occupancy", value: "\(Int(saturating: (building.occupancy * 100).rounded()))%")
-                BuildFigureLine(label: "Rent coming in", value: "\(store.short(building.monthlyRent)) a month", tint: MB.gain)
+                BuildFigureLine(label: "Rent per \(building.unitSingular)", value: "\(store.compact(building.rentPerUnit)) a month")
+                BuildFigureLine(label: "Fair rent here", value: store.compact(building.fairRentPerUnit))
+                BuildFigureLine(label: "Occupancy", value: "\(Figures.percent(building.occupancy, decimals: 0))")
+                BuildFigureLine(label: "Rent coming in", value: "\(store.compact(building.monthlyRent)) a month", tint: MB.gain)
                 Button("Change the rent") { sheet = .rent }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("building-change-rent")
@@ -134,7 +135,7 @@ struct BuildingScreen: View {
             HStack {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(building.insured ? "Insured" : "Not insured").mbText(.name)
-                    Text("\(store.short(building.monthlyPremium)) a month. Pays for fire and storm damage, minus a deductible.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text("\(store.compact(building.monthlyPremium)) a month. Pays for fire and storm damage, minus a deductible.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.s)
                 MBSwitch(isOn: Binding(get: { building.insured }, set: { (on: Bool) in insure(on) }), label: "Insured")

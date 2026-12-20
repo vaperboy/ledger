@@ -61,7 +61,7 @@ struct PromiseMaker: View {
         } else if kind == .percentageChange {
             WrapRow(spacing: MB.Space.xs) {
                 ForEach(percents.filter { abs($0 - current) > 0.5 }, id: \.self) { p in
-                    HireChip(title: "\(Int(p)) percent", on: detail == String(Int(p))) { MBHaptics.play(.step); detail = String(Int(p)) }
+                    HireChip(title: "\(Figures.percentPoints(p, decimals: 0))", on: detail == String(Int(p))) { MBHaptics.play(.step); detail = String(Int(p)) }
                 }
             }
         }

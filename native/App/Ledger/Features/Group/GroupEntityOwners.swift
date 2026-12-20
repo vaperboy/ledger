@@ -32,7 +32,7 @@ struct EntityOwnersSummary: ScreenSummary {
             let cur = e.currency(for: c)
             let last = e.lastDividendDecision(companyID: c.id)
             let paid: Double = last?.paid ?? 0
-            func payout(_ percent: Double) -> String? { paid > 0 ? cur.short(paid * percent / 100) : nil }
+            func payout(_ percent: Double) -> String? { paid > 0 ? cur.compact(paid * percent / 100) : nil }
             var owners = [Owner(id: "you", name: "You", percent: c.ownership, payoutText: payout(c.ownership))]
             for h in e.owners(companyID: c.id).sorted(by: { $0.pct > $1.pct }) {
                 owners.append(Owner(id: h.name, name: h.name, percent: h.pct, payoutText: payout(h.pct)))
@@ -40,7 +40,7 @@ struct EntityOwnersSummary: ScreenSummary {
             let policy = e.dividendPolicy(companyID: c.id)
             let lastText: String
             if let last {
-                lastText = (last.paid > 0 ? "Last payout \(cur.short(last.paid))" : "Last quarter skipped") + " on profit \(cur.short(last.profit))"
+                lastText = (last.paid > 0 ? "Last payout \(cur.compact(last.paid))" : "Last quarter skipped") + " on profit \(cur.compact(last.profit))"
             } else {
                 lastText = "No dividend paid yet"
             }
@@ -87,7 +87,7 @@ private struct OwnersCard: View {
             VStack(spacing: 0) {
                 ForEach(Array(line.owners.enumerated()), id: \.element.id) { (n: Int, o: EntityOwnersSummary.Owner) in
                     if n > 0 { MBHairline() }
-                    MBRow(title: o.name, subtitle: "\(Int(o.percent.rounded()))%", leading: {
+                    MBRow(title: o.name, subtitle: "\(Figures.percentPoints(o.percent, decimals: 0))", leading: {
                         Circle().fill(MBShareBar.palette[n % MBShareBar.palette.count]).frame(width: 10, height: 10)
                     }, trailing: {
                         if let text = o.payoutText { Text(text).mbText(.rowFigure, color: MB.gain) }

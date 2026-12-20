@@ -62,7 +62,7 @@ struct NewItemSheet: View {
     }
 
     private func figures(_ o: NewItemOption, _ cur: Currency) -> String {
-        let profit: String = o.profitChange.map { (v: Double) -> String in (v >= 0 ? "+" : "\u{2212}") + cur.short(abs(v)) + " a week" } ?? "-"
+        let profit: String = o.profitChange.map { (v: Double) -> String in (v >= 0 ? "+" : "\u{2212}") + cur.compact(abs(v)) + " a week" } ?? "-"
         let market: String = o.marketChange.map { (v: Double) -> String in NumberStyle.home.number(v, decimals: 1, signed: true) + " pts" } ?? "-"
         return profit + " \u{00B7} " + market
     }

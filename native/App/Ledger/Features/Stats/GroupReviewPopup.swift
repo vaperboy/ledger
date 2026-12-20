@@ -102,8 +102,8 @@ struct GroupReviewSheet: View {
         guard let b = before, let share = ReportMath.share(now, b), abs(share) >= 0.005 else { return nil }
         let up: Bool = share > 0
         let good: Bool = lowerIsBetter ? !up : up
-        let text: String = NumberStyle.home.percentPoints(abs(share) * 100, decimals: 0)
-        let spoken: String = (up ? "up " : "down ") + NumberStyle.home.number(abs(share) * 100) + " percent"
+        let text: String = Figures.percent(abs(share), decimals: 0)
+        let spoken: String = (up ? "up " : "down ") + Figures.percent(abs(share), decimals: 1)
         return MBPill(text: text, direction: good ? .up : .down, spoken: spoken)
     }
 
@@ -120,12 +120,12 @@ struct GroupReviewSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Last quarter").mbText(.cardTitle, color: MB.ink)
             MBRowStack {
-                row("Sales", store.short(f.sales), move(f.sales, p?.sales))
-                row("Profit after tax", store.short(f.profit), move(f.profit, p?.profit))
+                row("Sales", store.compact(f.sales), move(f.sales, p?.sales))
+                row("Profit after tax", store.compact(f.profit), move(f.profit, p?.profit))
                 if let share = f.costShare {
-                    row("Costs against sales", NumberStyle.home.percentPoints(share * 100, decimals: 0), move(share, p?.costShare, lowerIsBetter: true))
+                    row("Costs against sales", Figures.percent(share, decimals: 0), move(share, p?.costShare, lowerIsBetter: true))
                 }
-                row("Cash in the group", store.short(f.cashEnd), move(f.cashEnd, p?.cashEnd))
+                row("Cash in the group", store.compact(f.cashEnd), move(f.cashEnd, p?.cashEnd))
                 row("People on the payroll", "\(f.staff)", move(Double(f.staff), p.map { Double($0.staff) }))
                 row("What customers think of you", f.opinionMove > 0 ? "Improving" : (f.opinionMove < 0 ? "Slipping" : "Steady"))
                 if f.companies >= 2, !f.bestName.isEmpty { row("Best company", f.bestName) }

@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import Simulation
 
@@ -24,7 +25,7 @@ struct HomeOfferCard: View {
                             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(deal.item.item.title).mbText(.name).lineLimit(1)
-                            Text("\(deal.percent)% off, \(deal.price.formatted()) gold").mbText(.caption, color: MB.brass).lineLimit(2)
+                            Text("\(Figures.percentPoints(Double(deal.percent), decimals: 0)) off, \(deal.price.formatted()) gold").mbText(.caption, color: MB.brass).lineLimit(2)
                         }
                         Spacer(minLength: MB.Space.s)
                     }

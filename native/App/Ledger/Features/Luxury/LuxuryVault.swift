@@ -109,7 +109,7 @@ struct LuxuryVaultTab: View {
     private func header(_ s: LuxuryVaultSummary, _ currency: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBHeroFigure(label: "Collection worth", amount: s.worth, currency: currency, delta: s.count > 0 ? s.change : nil, deltaCaption: "on what you paid")
-            Text((s.count == 1 ? "1 piece" : "\(s.count) pieces") + " \u{00B7} " + currency.short(s.upkeep) + " a month to keep")
+            Text((s.count == 1 ? "1 piece" : "\(s.count) pieces") + " \u{00B7} " + currency.compact(s.upkeep) + " a month to keep")
                 .mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,7 +149,7 @@ struct LuxuryInspectSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, piece p: Luxury.Piece) -> LuxuryInspectSummary {
         let cur: Currency = e.homeCurrency
-        func short(_ v: Double) -> String { cur.short(v) }
+        func short(_ v: Double) -> String { cur.compact(v) }
         let rec: JSONValue? = e.state.rest["lux"]?.array.first { $0["id"].int == p.id }
         let vintage: String = rec.flatMap { r in r["vint"].isNull ? nil : Luxury.vintageWord(r["vint"].double) } ?? "A normal year until the harvest"
         let castleOpen: Bool = (rec?["mode"].string ?? "open") != "private"
@@ -284,8 +284,8 @@ struct LuxuryInspectSheet: View {
 
     private func askDinner(_ q: LuxuryInspectSummary.DinnerQuote, _ e: GameEngine) {
         pending = PendingAction(title: "Host a dinner on board?",
-                                message: "Costs \(store.short(q.cost)) from your cash. Warms the three suppliers you know least. Possible once every four weeks.",
-                                button: "Host for \(store.short(q.cost))", amount: q.cost, currency: e.homeCurrency, tone: .prestige, icon: "wineglass") {
+                                message: "Costs \(store.compact(q.cost)) from your cash. Warms the three suppliers you know least. Possible once every four weeks.",
+                                button: "Host for \(store.compact(q.cost))", amount: q.cost, currency: e.homeCurrency, tone: .prestige, icon: "wineglass") {
             switch store.act({ $0.hostYachtDinner() }) {
             case .ok(let guests)?: store.show(guests.isEmpty ? "A quiet evening on board: you know nobody to invite yet." : "Aboard: " + guests.joined(separator: ", ") + ".", tone: "good")
             case .wait?: store.show("Your last dinner was less than four weeks ago.", tone: "warn")
@@ -318,7 +318,7 @@ struct LuxuryInspectSheet: View {
 
     @ViewBuilder private func footer(_ s: LuxuryInspectSummary) -> some View {
         if let quote = s.sellQuote {
-            MBConfirmButton(title: "Sell for " + store.short(quote), doneTitle: "Sold", tone: .danger, identifier: "luxury-sell", action: { sell(s) })
+            MBConfirmButton(title: "Sell for " + store.compact(quote), doneTitle: "Sold", tone: .danger, identifier: "luxury-sell", action: { sell(s) })
         } else {
             Text("Not for sale now.").mbText(.caption, color: MB.inkFaint)
         }
@@ -334,7 +334,7 @@ struct LuxuryInspectSheet: View {
         }
         sealed = true
         withAnimation(MBMotion.dim) { grey = true }
-        store.show("Sold for \(store.money(v)).", tone: "good")
+        store.show("Sold for \(store.amount(v)).", tone: "good")
         Task { @MainActor in
             await MBMotion.sleep(0.9)
             dismiss()

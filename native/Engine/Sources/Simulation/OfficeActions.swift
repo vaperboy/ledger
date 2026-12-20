@@ -65,7 +65,7 @@ public extension GameEngine {
         case .done: return ruling(.carried, ManagerModel.meetingDone(d.kind))
         case .refused(let why): return ruling(.refused, why)
         case .voteFailed(let pct):
-            return ruling(.votedDown, line: "\(subject) rejected by the owners: \(pct)% for.")
+            return ruling(.votedDown, line: "\(subject) rejected by the owners: \(Figures.percentPoints(Double(pct), decimals: 0)) for.")
         case .declined, .gone: return nil
         }
     }

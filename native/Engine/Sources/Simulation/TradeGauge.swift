@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 import Businesses
@@ -66,7 +67,7 @@ private struct Reading {
     var hasData = true
 }
 
-private func percent(_ f: Double) -> String { "\(Int((min(1, max(0, f.isFinite ? f : 0)) * 100).rounded()))%" }
+private func percent(_ f: Double) -> String { "\(Figures.percent(min(1, max(0, f.isFinite ? f : 0)), decimals: 0))" }
 private func count(_ x: Double) -> String { "\(Int(x.rounded()))" }
 
 private extension GameEngine {
@@ -170,7 +171,7 @@ private extension GameEngine {
                            caption: "of \(units) homes", hasData: !board.developments.isEmpty)
         }
         let started = board.jobs.filter { $0.started }.count
-        return Reading(label: "Jobs on site", fraction: share, centre: "\(started)", caption: "crew \(Int((share * 100).rounded()))% busy",
+        return Reading(label: "Jobs on site", fraction: share, centre: "\(started)", caption: "crew \(Figures.percent(share, decimals: 0)) busy",
                        hasData: weekly || started > 0)
     }
 

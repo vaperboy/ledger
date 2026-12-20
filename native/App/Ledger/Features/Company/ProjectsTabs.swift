@@ -107,7 +107,7 @@ struct BidsSummary: ScreenSummary {
 
     private static func fromLine(_ l: ProjectTimeline, _ co: Company, _ now: Int, _ e: GameEngine) -> ActiveVenture {
         let currency = e.currency(for: co)
-        let short: (Double) -> String = { (v: Double) -> String in currency.short(v) }
+        let short: (Double) -> String = { (v: Double) -> String in currency.compact(v) }
         let done: Int = l.stages.filter { (s: ProjectTimeline.Stage) -> Bool in s.state == .done }.count
         let current: ProjectTimeline.Stage? = l.stages.first { (s: ProjectTimeline.Stage) -> Bool in s.state == .current }
         let step: String = current.map { (s: ProjectTimeline.Stage) -> String in "Next: " + s.name.lowercased() } ?? (done == l.stages.count ? "Complete" : "")
@@ -261,7 +261,7 @@ struct ProjectsFinishedTab: View {
             if !devs.isEmpty {
                 Text("Developments · \(devs.count)").mbText(.cardTitle)
                 ForEach(devs, id: \.f.id) { x in
-                    MBRow(title: x.f.name, subtitle: "\(x.co.name) · sold for \(store.short(x.f.revenue, in: x.co)) · cost \(store.short(x.f.cost, in: x.co))") {
+                    MBRow(title: x.f.name, subtitle: "\(x.co.name) · sold for \(store.compact(x.f.revenue, in: x.co)) · cost \(store.compact(x.f.cost, in: x.co))") {
                         MBMoney(amount: x.f.revenue - x.f.cost, currency: engine.currency(for: x.co), role: .rowFigure, kind: .change)
                     }
                     .id("\(x.co.id)-\(x.f.id)")
@@ -276,7 +276,7 @@ struct ProjectsFinishedTab: View {
             if !results.isEmpty {
                 Text("Tender results").mbText(.cardTitle).padding(.top, MB.Space.s)
                 ForEach(results.prefix(12), id: \.t.id) { x in
-                    MBRow(title: x.t.title, subtitle: "\(x.co.name) · \(x.t.buyer) · worth \(store.short(x.t.worth, in: x.co))") {
+                    MBRow(title: x.t.title, subtitle: "\(x.co.name) · \(x.t.buyer) · worth \(store.compact(x.t.worth, in: x.co))") {
                         MBStatusPill(text: x.t.outcome == "won" ? "Won" : x.t.outcome == "lost" ? "Lost" : "Closed", state: x.t.outcome == "won" ? .ok : .closed)
                     }
                     .id("\(x.co.id)-\(x.t.id)")

@@ -8,18 +8,18 @@ public enum EffectPreview {
         var out: [String] = []
         if !fx["gamble"].isNull {
             let g = fx["gamble"]
-            out.append("A gamble: \(Int(saturating: (g["p"].double * 100).rounded()))% chance of the good outcome")
+            out.append("A gamble: \(Figures.percent(g["p"].double, decimals: 0)) chance of the good outcome")
             out += lines(g["ok"], currency: currency).map { "If it works: " + $0 }
             out += lines(g["bad"], currency: currency).map { "If not: " + $0 }
         }
-        func money(_ v: Double) -> String { currency.display(whole(v, currency)) }
+        func money(_ v: Double) -> String { currency.amount(whole(v, currency)) }
         let cash = fx["cash"].double
         if cash < 0 { out.append("Costs \(money(-cash))") } else if cash > 0 { out.append("Brings in \(money(cash))") }
         if fx["loss"].double != 0 { out.append("Risk of a loss up to \(money(abs(fx["loss"].double)))") }
         if fx["fine"].double != 0 { out.append("Fine of \(money(fx["fine"].double))") }
         func sign(_ v: Double, _ what: String) { if v != 0 { out.append("\(v > 0 ? "+" : "−")\(Int(saturating: abs(v).rounded())) \(what)") } }
         if !fx["tied"].isNull { out.append("Ties up \(money(fx["tied"]["a"].double)) in stock or credit for \(fx["tied"]["w"].int) weeks") }
-        if fx["raise"].double > 0 { out.append("Pay up \(Int(saturating: (fx["raise"].double * 100).rounded()))% for good") }
+        if fx["raise"].double > 0 { out.append("Pay up \(Figures.percent(fx["raise"].double, decimals: 0)) for good") }
         if fx["close"].double > 0 { out.append("Closed for \(Int(saturating: fx["close"].double.rounded())) week(s)") }
         sign(fx["rep"].double, "reputation")
         sign(fx["aware"].double, "awareness")
@@ -28,7 +28,7 @@ public enum EffectPreview {
             let v = fx[key]
             if v.isNull { return }
             let m = v[0].double, w = Int(saturating: v[1].double.rounded())
-            out.append("\(what) \(m >= 1 ? "+" : "−")\(Int(saturating: (abs(m - 1) * 100).rounded()))% for \(w) week\(w == 1 ? "" : "s")")
+            out.append("\(what) \(m >= 1 ? "+" : "−")\(Figures.percent(abs(m - 1), decimals: 0)) for \(w) week\(w == 1 ? "" : "s")")
         }
         timed("dem", "Demand"); timed("cap", "Capacity"); timed("price", "Prices"); timed("cogsUp", "Cost of sales")
         if fx["pr"].double != 0 { out.append("Price level \(fx["pr"].double > 0 ? "up" : "down")") }
@@ -37,7 +37,7 @@ public enum EffectPreview {
         if fx["brk"].bool { out.append("Equipment may break") }
         if fx["ill"].double != 0 { out.append("Disease risk in the pens rises for a few weeks") }
         if fx["fixeq"].double != 0 { out.append("Repairs your worst equipment") }
-        if fx["premUp"].double != 0 { out.append("Insurance premiums +\(Int(saturating: (fx["premUp"].double * 100).rounded()))% for \(fx["premWeeks"].int) weeks") }
+        if fx["premUp"].double != 0 { out.append("Insurance premiums \(Figures.percentChange(fx["premUp"].double, decimals: 0)) for \(fx["premWeeks"].int) weeks") }
         if fx["cyberLvl"].double != 0 { out.append("IT security raised (monthly fee applies)") }
         if fx["cyberTrain"].bool { out.append("Staff security training") }
         if fx["cyberTarget"].bool { out.append("Attack odds x1.8 for 26 weeks") }
@@ -82,7 +82,7 @@ public enum EffectPreview {
         if fx["warn"].bool { out.append("A warning goes on record, and some customers stay away.") }
         if money {
             let spent: Double = -fx["cash"].double + abs(fx["fine"].double)
-            if spent >= 1 { out.append("It cost you \(currency.display(spent)).") } else if spent <= -1 { out.append("It brought in \(currency.display(-spent)).") }
+            if spent >= 1 { out.append("It cost you \(currency.amount(spent)).") } else if spent <= -1 { out.append("It brought in \(currency.amount(-spent)).") }
             if fx["loss"].double != 0 { out.append("There may be a loss to cover.") }
         }
         return out

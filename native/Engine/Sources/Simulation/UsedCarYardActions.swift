@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 import Businesses
@@ -8,7 +9,7 @@ public extension GameEngine {
         var ok = false
         let before = state.company(companyID).map { UsedCarDealer.markup($0) }
         update { s, _, _ in ok = UsedCarDealer.setMarkup(&s, companyID: companyID, percent: percent) }
-        if !ok { return .refused("Only a used car dealer sets a markup, between -50 and 300 percent.") }
+        if !ok { return .refused("Only a used car dealer sets a markup, between -50 and 300%.") }
         return before == percent ? .unchanged : .applied
     }
 

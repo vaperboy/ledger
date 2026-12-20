@@ -30,8 +30,8 @@ struct CompanyRenameHost: ViewModifier {
             let cost: Double = e.renameCost(companyID: co.id)
             let clean: String = name.trimmingCharacters(in: .whitespaces)
             Group {
-                let note: String = left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.display(cost))."
-                                            : "Costs \(cur.display(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks."
+                let note: String = left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.amount(cost))."
+                                            : "Costs \(cur.amount(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks."
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     MBField(text: $name)
                         .accessibilityIdentifier("company-name-field")

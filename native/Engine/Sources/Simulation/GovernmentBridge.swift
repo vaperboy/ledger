@@ -122,7 +122,7 @@ public enum GovernmentBridge {
         let c = citizen(s, w)
         try g.validateStand(c, promises: promises, week: s.week)
         let fee = candidacyFee(s, context: context)
-        guard s.cash >= fee else { throw GovError.cannotAfford("Standing costs \(context.homeCurrency(s).display(fee)) and it is not refunded.") }
+        guard s.cash >= fee else { throw GovError.cannotAfford("Standing costs \(context.homeCurrency(s).amount(fee)) and it is not refunded.") }
         Payments.playerPays(&s, fee, label: "Candidacy fee")
         try g.stand(c, manifesto: manifesto, promises: promises, fee: fee, week: s.week)
         g.settleByRules(week: s.week)
@@ -214,7 +214,7 @@ public enum GovernmentBridge {
             _ = w.justice.record(account: w.account, name: w.name, kind: kind.convictionKind, summary: "\(kind.title) traced back to you", fine: paid,
                                  country: cc, week: s.week, tradeBanWeeks: DirtyTrick.banWeeks, grave: false)
             w.government = g
-            s.addMessage(from: "Authorities", title: "Dirty trick traced", body: "\(kind.title) was traced back to \(s.companies[i].name). Fine \(context.currency(cc, s).display(paid)) and a \(DirtyTrick.banWeeks)-week trading ban.",
+            s.addMessage(from: "Authorities", title: "Dirty trick traced", body: "\(kind.title) was traced back to \(s.companies[i].name). Fine \(context.currency(cc, s).amount(paid)) and a \(DirtyTrick.banWeeks)-week trading ban.",
                          companyID: companyID, tone: "bad")
         }
         s.governmentWorld = w
@@ -261,7 +261,7 @@ public enum GovernmentBridge {
         let cash0 = s.cash
         _ = Payments.companyPays(&s, companyID: id, amount: owed, category: "fine", label: "Audit: illegal takings")
         let paid = max(0, cash0 - s.cash)
-        var body = "An audit of \(name) found \(a.route.title.lowercased()). It must hand back and pay \(cur.display(paid))."
+        var body = "An audit of \(name) found \(a.route.title.lowercased()). It must hand back and pay \(cur.amount(paid))."
         if a.suspends, s.companies[i].status == .open {
             s.companies[i].status = .closed
             s.companies[i].set(CompanyKey.closedWeeksLeft, RouteRules.suspensionWeeks); s.companies[i].set("closeTot", RouteRules.suspensionWeeks); s.companies[i].set(CompanyKey.idle, 0)
@@ -292,6 +292,6 @@ public enum GovernmentBridge {
         g.log("system", "audit", "\(name): level \(a.level)", week: week)
         w.government = g
         s.addMessage(from: "Authorities", title: "Audit at \(name)", body: body, companyID: id, tone: "bad")
-        s.note("Audit at \(name): \(cur.display(paid)) paid.", tone: "bad", companyID: id)
+        s.note("Audit at \(name): \(cur.amount(paid)) paid.", tone: "bad", companyID: id)
     }
 }

@@ -96,7 +96,7 @@ struct DayReportTable: View {
         if let onSelect {
             Button { MBHaptics.play(.tick); onSelect(co) } label: { row }
                 .buttonStyle(MBRowButtonStyle())
-                .accessibilityLabel(co.name + ", earned " + cur.short(co.sales) + ", cost " + cur.short(co.costs) + ", result " + cur.short(co.profit))
+                .accessibilityLabel(co.name + ", earned " + cur.compact(co.sales) + ", cost " + cur.compact(co.costs) + ", result " + cur.compact(co.profit))
                 .accessibilityIdentifier("day-report-company-\(co.id)")
         } else {
             row.accessibilityIdentifier("day-report-company-\(co.id)")

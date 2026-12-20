@@ -49,7 +49,7 @@ extension MBTalkRouter {
     static func contractWithCustomer(_ c: ContractRow, currency: Currency? = nil) -> MBTalk {
         let party = MBTalkParty(name: c.customer, role: "Customer", icon: MBIcon.document)
         let id = "contract.\(c.id)"
-        func money(_ v: Double) -> String { currency?.display(v) ?? "\(Int(saturating: v))" }
+        func money(_ v: Double) -> String { currency?.amount(v) ?? "\(Int(saturating: v))" }
         let details: [MBChatOffer.Detail] = [
             MBChatOffer.Detail(label: "Price per unit", value: money(c.price) + c.discountText),
             MBChatOffer.Detail(label: "Term left", value: c.weeksLeft.weeksText + c.extText),
@@ -138,7 +138,7 @@ struct CompanyContracts: View {
         .navigationDestination(item: $chat) { (row: ContractRow) in
             ContractChatHost(companyID: company.id, row: row) { (done: ContractRow) -> Void in
                 withAnimation(MBMotion.exit) { _ = leaving.insert(done.id) }
-                let pen = store.short(done.endPenalty, in: company)
+                let pen = store.compact(done.endPenalty, in: company)
                 store.show("Contract with \(done.customer) ended. Penalty about \(pen).", tone: "n")
             }
         }
@@ -157,7 +157,7 @@ struct CompanyContracts: View {
                 id: c.id, name: c.name, customer: c.customer, buyerIsPlayer: c.buyerIsPlayer, unitsPerWeek: c.units,
                 reliabilityWord: c.reliabilityWord,
                 worthAYear: d.worthAYear, price: d.price,
-                discountText: c.discount > 0.0005 ? " · \(Int(saturating: (c.discount * 100).rounded()))% below list" : c.discount < -0.0005 ? " · above list" : "",
+                discountText: c.discount > 0.0005 ? " · \(Figures.percent(c.discount, decimals: 0)) below list" : c.discount < -0.0005 ? " · above list" : "",
                 extText: c.extensionsLeft > 0 ? " · \(c.extensionsLeft) extension\(c.extensionsLeft == 1 ? "" : "s") left" : "",
                 weeksLeft: d.weeksLeft, paymentWeeks: c.paymentWeeks, outstanding: d.outstanding, warnings: Int(c.warnings),
                 higherQuality: c.higherQuality, endWeek: c.endWeek, termMonths: term,
@@ -293,15 +293,15 @@ struct CompanyContracts: View {
 
     private func details(_ c: ContractRow) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            line("Price per unit", store.money(c.price, in: company) + c.discountText)
-            line("Worth a year", store.short(c.worthAYear, in: company))
+            line("Price per unit", store.amount(c.price, in: company) + c.discountText)
+            line("Worth a year", store.compact(c.worthAYear, in: company))
             line("Term left", c.weeksLeft.weeksText + c.extText)
             line("Customer pays after", c.paymentWeeks.weeksText)
-            line("Unpaid invoices", store.short(c.outstanding, in: company))
+            line("Unpaid invoices", store.compact(c.outstanding, in: company))
             line("Warnings", "\(c.warnings) of 12" + (c.higherQuality ? " · higher quality promised" : ""))
             Text("Below 85% served: a penalty at 6 warnings, cancelled at 12.").mbText(.caption, color: MB.inkSoft)
                 .padding(.top, MB.Space.s)
-            Text("Ending it now costs a penalty of about \(store.short(c.endPenalty, in: company)) (10% of four weeks' business) and hurts your name.")
+            Text("Ending it now costs a penalty of about \(store.compact(c.endPenalty, in: company)) (10% of four weeks' business) and hurts your name.")
                 .mbText(.caption, color: MB.loss).padding(.top, MB.Space.s)
         }
     }

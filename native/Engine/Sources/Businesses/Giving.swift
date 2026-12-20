@@ -152,9 +152,9 @@ public enum Giving {
             st["rep"] = .object(rep.object)
             f["given"] = .number(f["given"].double + grant); f["next"] = .number(Double(s.week + 52)); st["found"] = f; s.rest[StateKey.giving] = st
             let sur = surname(s)
-            Ambitions.addLegacy(&s, points: jsRound(min(200, grant / mil * 4)), text: "The \(sur) Foundation gave \(cur.display(grant))", path: "give")
+            Ambitions.addLegacy(&s, points: jsRound(min(200, grant / mil * 4)), text: "The \(sur) Foundation gave \(cur.amount(grant))", path: "give")
             Press.moveImage(&s, "care", by: 2)
-            s.addMessage(kind: "info", from: "The \(sur) Foundation", title: "The foundation gave \(cur.display(grant)) this year",
+            s.addMessage(kind: "info", from: "The \(sur) Foundation", title: "The foundation gave \(cur.amount(grant)) this year",
                          body: "Grants to schools, clubs and people in need in \(cs.map { $0.name }.joined(separator: ", ")).", tone: "good")
         }
     }

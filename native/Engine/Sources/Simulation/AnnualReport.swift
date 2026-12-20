@@ -96,7 +96,7 @@ public enum AnnualReports {
     }
 
     private static func fig(_ r: inout AnnualReport, _ key: String, _ value: Double, _ cur: Currency) -> String {
-        let text = cur.short(value)
+        let text = cur.amount(value)
         r.figures.append(AnnualReport.Figure(key: key, value: value, text: text))
         return text
     }

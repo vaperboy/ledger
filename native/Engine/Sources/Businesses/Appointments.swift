@@ -44,9 +44,9 @@ public enum Appointments {
         let co = s.companies[ci]
         let cur = World(state: s, data: data).currency(co)
         s.addMessage(kind: "ask", from: mgr.name, title: "Hire \(p.name) as assistant manager of \(co.name)?",
-                     body: "\(mgr.name) wants \(p.name) as assistant manager at \(cur.display(w)) a month. A manager cannot make this hire alone: it needs your confirmation.",
+                     body: "\(mgr.name) wants \(p.name) as assistant manager at \(cur.amount(w)) a month. A manager cannot make this hire alone: it needs your confirmation.",
                      companyID: companyID, tone: "n", status: "open",
-                     options: [.option("Confirm the hire", "\(cur.display(w)) a month."), .option("Decline", "No assistant for now.")],
+                     options: [.option("Confirm the hire", "\(cur.amount(w)) a month."), .option("Decline", "No assistant for now.")],
                      action: kind, data: .object(["t": .string(kind), "kind": .string(kind), "co": .number(Double(companyID)), "npc": .number(Double(personID)),
                                                   "wage": .number(w)]), expiresWeek: s.week + 3)
         return true

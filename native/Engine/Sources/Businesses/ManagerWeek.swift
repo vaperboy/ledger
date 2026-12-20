@@ -30,11 +30,11 @@ extension ManagerModel {
             let ask = cur.roundedStep(s.managerWage(ofBusiness: co.id) * pct, about: 100)
             var request = ContractTalk.Talk(opener: .employee, proposal: ContractTalk.Proposal(.payRise, amount: pct), week: s.week)
             request.ask = pct; request.reason = "A year in the role."
-            let raiseSay = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .raise, vars: ["up": cur.display(ask), "pct": "\(Int(pct * 100))%"])
+            let raiseSay = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .raise, vars: ["up": cur.amount(ask), "pct": "\(Figures.percent(pct, decimals: 0))"])
             ContractTalk.store(request, &s, personID: mid)
             s.addMessage(kind: "ask", from: n.name, title: "\(n.name) asks for a raise at \(co.name)", body: raiseSay,
                          companyID: co.id, tone: "n", status: "open",
-                         options: [.option("Grant the raise", "+\(cur.display(ask))/month"), .option("Delay \(ContractTalk.delayWeeks) weeks", "If you do not answer, they feel turned down."), .option("Decline", "They may leave")],
+                         options: [.option("Grant the raise", "+\(cur.amount(ask))/month"), .option("Delay \(ContractTalk.delayWeeks) weeks", "If you do not answer, they feel turned down."), .option("Decline", "They may leave")],
                          action: "mgrraise", data: .object(["ask": .number(ask), "npc": .number(Double(mid))]), expiresWeek: s.week + 3)
         }
         if s.companies[ci].value(CompanyKey.managerNotice).isNull && mood(s.companies[ci]) < 25 && s.random.chance(0.02) {
@@ -63,7 +63,7 @@ extension ManagerModel {
             if s.random.chance(2.0 / 3) {
                 let c = jsRound(r * s.random.range(0.02, 0.07))
                 Payments.companyPays(&s, companyID: co.id, amount: c, category: "loss", label: "Manager mistake")
-                s.note("\(n.name) made a costly mistake at \(co.name) (\(cur.display(c))).", tone: "bad", companyID: co.id)
+                s.note("\(n.name) made a costly mistake at \(co.name) (\(cur.amount(c))).", tone: "bad", companyID: co.id)
             } else {
                 PriceMoves.step(&s, companyID: co.id, up: s.random.chance(0.5), data: data)
                 s.note("\(n.name) mis-set prices at \(co.name).", tone: "bad", companyID: co.id)
@@ -99,14 +99,14 @@ extension ManagerModel {
                 let had = m.noticeWeeks > 0
                 StaffTalks.raise(&s, companyIndex: ci, staffID: m.id, percent: target / m.monthlyWage - 1, data: data)
                 if had { s.note("\(nn.name) withdrew the notice after the raise.", tone: "good", companyID: co.id) }
-                s.note("\(n.name) raised \(nn.name)'s pay at \(co.name) to \(cur.display(target)).", tone: "n", companyID: co.id)
+                s.note("\(n.name) raised \(nn.name)'s pay at \(co.name) to \(cur.amount(target)).", tone: "n", companyID: co.id)
             } else if let k = s[staffAt: ci].firstIndex(where: { $0.id == m.id }) {
                 var st = s[staffAt: ci]; st[k].set("askW", s.week); s[staffAt: ci] = st
                 let roleName = data.catalog.tables.roles[m.role]?.name ?? m.role
                 s.addMessage(kind: "ask", from: n.name, title: "Pay review: \(nn.name) at \(co.name)",
-                             body: "\(nn.name) (\(roleName)) \(reason). I negotiated it down to \(cur.display(target)) per month (+\(cur.display(d))).",
+                             body: "\(nn.name) (\(roleName)) \(reason). I negotiated it down to \(cur.amount(target)) per month (+\(cur.amount(d))).",
                              companyID: co.id, tone: "n", status: "open",
-                             options: [.option("Approve", "+\(cur.display(d))/month"), .option("Not now", "May leave")],
+                             options: [.option("Approve", "+\(cur.amount(d))/month"), .option("Not now", "May leave")],
                              action: "staffx", data: .object(["t": "raise", "sid": .number(Double(m.id)), "w": .number(target)]), expiresWeek: s.week + 3)
             }
         }
@@ -157,14 +157,14 @@ extension ManagerModel {
         case "eq", "veh", "space":
             let eqName = data.catalog[co.type]?.equipment.first { $0.id == dp.id }?.name ?? "equipment"
             title = dp.kind == "eq" ? "Buy \(eqName) for \(co.name)" : dp.kind == "veh" ? "Add a vehicle at \(co.name)" : "Expand the premises of \(co.name)"
-            body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .equip, vars: ["role": dp.kind == "space" ? "space" : eqName.lowercased(), "util": utilText, "cost": cur.display(dp.cost)])
-            opts = [.option("Approve", "About \(cur.display(dp.cost))"), .option("Decline")]
+            body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .equip, vars: ["role": dp.kind == "space" ? "space" : eqName.lowercased(), "util": utilText, "cost": cur.amount(dp.cost)])
+            opts = [.option("Approve", "About \(cur.amount(dp.cost))"), .option("Decline")]
         case "cut":
             title = "Reduce staffing at \(co.name)"; body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .cut, vars: ["util": utilText])
             opts = [.option("Approve: let someone go", "Cut payroll; severance applies."), .option("Keep staff")]
         case "ad":
-            title = "Start advertising at \(co.name)"; body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .ad, vars: ["cost": cur.display(dp.cost)])
-            opts = [.option("Approve", "About \(cur.display(dp.cost))"), .option("Decline")]
+            title = "Start advertising at \(co.name)"; body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .ad, vars: ["cost": cur.amount(dp.cost)])
+            opts = [.option("Approve", "About \(cur.amount(dp.cost))"), .option("Decline")]
         default: return
         }
         s.addMessage(kind: "ask", from: n.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: opts, action: "prop",
@@ -258,7 +258,7 @@ extension ManagerModel {
                     if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + (marketing.channels[ch]?.minimumWeeks ?? 4)))]) }
                     else { mkt[ch]["b"] = .number(next) }
                     s.companies[ci].set(CompanyKey.marketing, mkt)
-                    say = "I raised the \(marketing.channels[ch]?.name ?? ch) budget to \(cur.display(next)) a week."
+                    say = "I raised the \(marketing.channels[ch]?.name ?? ch) budget to \(cur.amount(next)) a week."
                 } else { say = "We are already spending the most that channel makes sense for." }
             case "mkt_less":
                 var mkt = co.value(CompanyKey.marketing)
@@ -269,7 +269,7 @@ extension ManagerModel {
                         let lower = (marketing.channels[ch]?.budgets(in: cur) ?? []).reversed().first(where: { $0 < mkt[ch]["b"].double }) ?? 0
                         if lower > 0 { mkt[ch]["b"] = .number(lower) } else { mkt = Marketing.removing(mkt, ch) }
                         s.companies[ci].set(CompanyKey.marketing, mkt)
-                        say = "I cut \(marketing.channels[ch]?.name ?? ch) to " + (lower > 0 ? "\(cur.display(lower)) a week." : "nothing.")
+                        say = "I cut \(marketing.channels[ch]?.name ?? ch) to " + (lower > 0 ? "\(cur.amount(lower)) a week." : "nothing.")
                     }
                 } else { say = "We are not spending anything on marketing." }
             default: return nil

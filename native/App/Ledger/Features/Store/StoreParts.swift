@@ -16,7 +16,7 @@ enum StoreText {
         return "\(s)s"
     }
 
-    static let goldRule = "Gold buys cosmetics, boxes and in-game money. It cannot be cashed out, and money bought with gold stays in the game. Artifacts are traded for cash in auctions, which take a \(AuctionRules.feePercent)% fee out of the economy."
+    static let goldRule = "Gold buys cosmetics, boxes and in-game money. It cannot be cashed out, and money bought with gold stays in the game. Artifacts are traded for cash in auctions, which take a \(Figures.percentPoints(Double(AuctionRules.feePercent), decimals: 0)) fee out of the economy."
 }
 
 struct LockNote: View {
@@ -69,7 +69,7 @@ struct BoxOddsTable: View {
                         Circle().fill(tone.vivid).frame(width: 10, height: 10)
                             .mbGlow(tone.vivid.opacity(tone.glowOpacity), radius: tone.glowRadius)
                     } trailing: {
-                        Text(NumberStyle.home.percentPoints(rarities[i].percent, decimals: 2)).mbText(.rowFigure).monospacedDigit()
+                        Text(Figures.percentPoints(rarities[i].percent, decimals: 2)).mbText(.rowFigure).monospacedDigit()
                     }
                 }
             }
@@ -83,7 +83,7 @@ struct BoxOddsTable: View {
                         HStack {
                             Text(lines[i].title).mbText(.caption)
                             Spacer()
-                            Text(NumberStyle.home.percentPoints(lines[i].percent, decimals: 2)).mbText(.caption).monospacedDigit()
+                            Text(Figures.percentPoints(lines[i].percent, decimals: 2)).mbText(.caption).monospacedDigit()
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -104,12 +104,12 @@ struct BoxWorthText: View {
 
     private var valueNote: String {
         if kind.isCardPack {
-            return "A card pack holds one card and no gold or cash. About \(NumberStyle.home.percentPoints(BoxOdds.animatedPercent(kind), decimals: 1)) of these packs hold an animated card. The pack costs \(StoreText.gold(kind.price)); the cards are numbered and can be sold at auction for cash."
+            return "A card pack holds one card and no gold or cash. About \(Figures.percent(BoxOdds.animatedPercent(kind) / 100, decimals: 1)) of these packs hold an animated card. The pack costs \(StoreText.gold(kind.price)); the cards are numbered and can be sold at auction for cash."
         }
         let avg: Double = BoxOdds.expectedGold(kind)
         let avgText: String = NumberStyle.home.number(avg, decimals: 1)
         let money: String = BoxOdds.moneyPercent(kind) > 0
-            ? " About \(NumberStyle.home.percentPoints(BoxOdds.moneyPercent(kind), decimals: 2)) of boxes hold a cash prize for your game account, never more than \(StoreSession.shared.cashText?(BoxOdds.largestMoney(kind)) ?? "\(BoxOdds.largestMoney(kind)) in the reference economy, scaled to your country's money"). Gold can also buy game money in the Store, but a prize is never turned into gold."
+            ? " About \(Figures.percent(BoxOdds.moneyPercent(kind) / 100, decimals: 2)) of boxes hold a cash prize for your game account, never more than \(StoreSession.shared.cashText?(BoxOdds.largestMoney(kind)) ?? "\(BoxOdds.largestMoney(kind)) in the reference economy, scaled to your country's money"). Gold can also buy game money in the Store, but a prize is never turned into gold."
             : ""
         if kind.isPaid {
             return "Gold prizes are small: the most a gold prize holds is \(StoreText.gold(BoxOdds.largestGold(kind))), and on average a box returns \(avgText) gold for a price of \(StoreText.gold(kind.price)). The value is in the cosmetics, the artifacts you can sell at auction for cash, and now and then a cash prize." + money

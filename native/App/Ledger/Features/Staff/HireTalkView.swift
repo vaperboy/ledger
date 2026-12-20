@@ -144,7 +144,7 @@ enum HireTerms {
         return o.payBases.first { (b: HireOption) -> Bool in (b.id == "fix") == wantFix }?.title ?? p.rawValue
     }
 
-    static func percentText(_ v: Double) -> String { "\(Int(saturating: v.rounded()))%" }
+    static func percentText(_ v: Double) -> String { "\(Figures.percentPoints(v, decimals: 0))" }
 
     static func groups(_ s: HireTalkSummary, _ d: HireDraft) -> [HireTermGroup] {
         guard let o = s.options else { return [] }
@@ -273,17 +273,17 @@ extension MBTalkRouter {
             let picks: [(Int, String)] = [(-1, "Below the rate"), (0, "The going rate"), (1, "Above the rate")]
             for pick in picks {
                 let wage: Double = HireTalkSummary.tierWage(market: s.market, tier: pick.0, cur: cur)
-                out.append(MBChatOption(id: "tier.\(pick.0)", title: pick.1, consequence: "\(cur.short(wage)) a month", role: .positive, blockedReason: s.problem))
+                out.append(MBChatOption(id: "tier.\(pick.0)", title: pick.1, consequence: "\(cur.compact(wage)) a month", role: .positive, blockedReason: s.problem))
             }
         } else {
-            var consequence: String = "Costs you \(cur.short(s.monthlyCost)) a month in all, \(s.hourlyText) an hour"
+            var consequence: String = "Costs you \(cur.compact(s.monthlyCost)) a month in all, \(s.hourlyText) an hour"
             if s.lifted { consequence += ". Lifted to the minimum wage." }
-            out.append(MBChatOption(id: "offer", title: "Offer \(cur.short(s.shownOffer)) a month", consequence: consequence, role: .positive, blockedReason: s.problem))
+            out.append(MBChatOption(id: "offer", title: "Offer \(cur.compact(s.shownOffer)) a month", consequence: consequence, role: .positive, blockedReason: s.problem))
             if let ask = s.ask {
                 let middle: Double = ((ask + s.market) / 2).rounded()
-                out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.short(middle))", consequence: "\(cur.short(middle)) a month", role: .positive, blockedReason: s.problem))
+                out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.compact(middle))", consequence: "\(cur.compact(middle)) a month", role: .positive, blockedReason: s.problem))
             }
-            out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.short(s.market))", consequence: "\(cur.short(s.market)) a month", role: .positive, blockedReason: s.problem))
+            out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.compact(s.market))", consequence: "\(cur.compact(s.market)) a month", role: .positive, blockedReason: s.problem))
             if s.ask == nil { out.append(MBChatOption(id: "ask", title: "Hear their ask", role: .neutral)) }
             out.append(MBChatOption(id: "terms", title: "Change the terms", role: .neutral))
         }
@@ -313,7 +313,7 @@ extension MBTalkRouter {
     static func hireOfferMessage(id: String, kind: String, amount: Double, s: HireTalkSummary, draft: HireDraft, decision: MBChatOffer.Decision?) -> MBChatMessage {
         let cur: Currency = s.currency.value
         var details: [MBChatOffer.Detail] = []
-        if s.recruits { details.append(MBChatOffer.Detail(label: "One-off hiring cost", value: cur.short(Hiring.recruitmentFee(monthlyWage: amount)))) }
+        if s.recruits { details.append(MBChatOffer.Detail(label: "One-off hiring cost", value: cur.compact(Hiring.recruitmentFee(monthlyWage: amount)))) }
         if let o = s.options, HireTerms.has(o, "contractType") {
             details.append(MBChatOffer.Detail(label: "Contract", value: o.contractKinds.first { (k: HireOption) -> Bool in k.id == draft.kind.rawValue }?.title ?? draft.kind.rawValue))
             if draft.pay != .usual { details.append(MBChatOffer.Detail(label: "Pay basis", value: HireTerms.basisTitle(draft.pay, o))) }
@@ -545,7 +545,7 @@ struct HireTalkHost: View {
         input.acts += 1
         let cur: Currency = s.currency.value
         let said = HireOutcomeWords.line(result, name: s.name, cur: cur, hourFactor: HireTalkSummary.hourFactor)
-        store.outcome(chosen: "Offer \(cur.short(wage)) a month", result: said.text)
+        store.outcome(chosen: "Offer \(cur.compact(wage)) a month", result: said.text)
         switch result {
         case .hired:
             mode = .closed
@@ -581,7 +581,7 @@ struct HireTalkHost: View {
     }
 
     private func joinLater(_ req: HireRequest, _ s: HireTalkSummary, _ wage: Double) {
-        let text: String = "\(req.roleTitle) \u{00B7} \(s.currency.value.short(wage)) a month"
+        let text: String = "\(req.roleTitle) \u{00B7} \(s.currency.value.compact(wage)) a month"
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(900))
             req.onHired()

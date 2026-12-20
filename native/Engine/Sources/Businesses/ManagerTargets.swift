@@ -276,13 +276,13 @@ public enum ManagerTargets {
                          tone: all == res.count ? "good" : all > 0 ? "n" : "bad", status: "done", sev: 1)
         }
         if let first = years.first {
-            let body = years.map { "\($0.name): sales \(cur.display($0.rev)) of \(cur.display($0.budget.0)), profit \(cur.display($0.profit)) of \(cur.display($0.budget.1))" }.joined(separator: " · ") + "."
+            let body = years.map { "\($0.name): sales \(cur.amount($0.rev)) of \(cur.amount($0.budget.0)), profit \(cur.amount($0.profit)) of \(cur.amount($0.budget.1))" }.joined(separator: " · ") + "."
             var desk: Desk?
             for ci in live where desk == nil { desk = Delegation.desk("finance", in: s.companies[ci], state: s, data: data) }
             s.addMessage(kind: "info", from: "Your accountant", title: "The year \(first.yr) against the budgets", body: body, tone: years.allSatisfy { $0.okR && $0.okP } ? "good" : "n", status: "done", sev: 1, aud: desk == nil ? "owner" : "finance", handledBy: desk?.label)
         }
         if !asks.isEmpty {
-            let body = asks.compactMap { id in s.company(id).map { "\($0.name): sales \(cur.display(record($0)["y"]["rev"].double)), profit \(cur.display(record($0)["y"]["profit"].double))" } }.joined(separator: " · ") + ". Their drafts, from last year and what they think they can do."
+            let body = asks.compactMap { id in s.company(id).map { "\($0.name): sales \(cur.amount(record($0)["y"]["rev"].double)), profit \(cur.amount(record($0)["y"]["profit"].double))" } }.joined(separator: " · ") + ". Their drafts, from last year and what they think they can do."
             s.addMessage(kind: "ask", from: "Your managers", title: "Budgets for \(yr) to approve", body: body, tone: "n", status: "open",
                          options: [.option("Approve them", "The managers like a budget they made.")],
                          action: "tg58bud", data: .object(["cos": .array(asks.map { .number(Double($0)) }), "yr": .number(Double(yr))]), expiresWeek: s.week + 4)

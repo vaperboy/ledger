@@ -39,7 +39,7 @@ struct TenderBid: Equatable, Hashable, Sendable, Identifiable {
         let room = max(0, 1 - lw["util"].double)
         let load = e.contractLoad(companyID: company.id)
         let capText: String = cap > 0
-            ? "\(Int(saturating: (share * 100).rounded()))% (with contracts \(Int(saturating: ((load.capacityShare + share) * 100).rounded()))%)"
+            ? "\(Figures.percent(share, decimals: 0)) (with contracts \(Figures.percent((load.capacityShare + share), decimals: 0)))"
             : "\(NumberStyle.home.number(t.unitsPerWeek, decimals: 1)) units a week"
         return TenderBid(id: "\(company.id)-\(t.id)", companyID: company.id, tenderID: t.id, title: t.title, buyer: t.buyer,
                          companyName: company.name, currencyCode: e.currency(for: company).country.currencyCode, worthTotal: t.worth,
@@ -62,7 +62,6 @@ struct TenderBid: Equatable, Hashable, Sendable, Identifiable {
     var isVolume: Bool { years != nil }
 }
 
-private func percent(_ f: Double) -> Int { Int(saturating: (f * 100).rounded()) }
 
 extension MBTalkRouter {
     static let tenderFactors: ClosedRange<Double> = 0.85...1.10
@@ -70,13 +69,13 @@ extension MBTalkRouter {
     static func tender(_ b: TenderBid, priceFactor: Double, higherQuality: Bool, currency: Currency? = nil) -> MBTalk {
         let party = MBTalkParty(name: b.buyer, role: "Tender", icon: .building)
         let id = "tender.\(b.id)"
-        func money(_ v: Double) -> String { currency?.display(v) ?? "\(Int(saturating: v))" }
+        func money(_ v: Double) -> String { currency?.amount(v) ?? "\(Int(saturating: v))" }
         var messages: [MBChatMessage] = [
             MBChatMessage(id: id + ".0", kind: .theirs, sender: party,
                           text: "We are inviting bids for \(b.title). Bids close in \(b.weeksToBid) weeks, award \(GameCalendar.dateString(week: b.awardWeek)).")
         ]
         var details: [MBChatOffer.Detail] = [
-            MBChatOffer.Detail(label: "Scored on", value: b.priceWeight >= 1 ? "Price only" : "Price \(percent(b.priceWeight))% · quality \(percent(1 - b.priceWeight))%")
+            MBChatOffer.Detail(label: "Scored on", value: b.priceWeight >= 1 ? "Price only" : "Price \(Figures.percent(b.priceWeight, decimals: 0)) · quality \(Figures.percent(1 - b.priceWeight, decimals: 0))")
         ]
         if let years = b.years {
             details.append(MBChatOffer.Detail(label: "Term", value: "\(years) years" + (b.extensions > 0 ? ", up to \(b.extensions) one-year extensions" : "")))
@@ -100,7 +99,7 @@ extension MBTalkRouter {
                           options: [MBChatOption(id: "back", title: "Back", role: .postpone)])
         }
         if let mine = b.myBid {
-            messages.append(MBChatMessage(id: id + ".5", kind: .theirs, sender: party, text: "Your bid is in at \(percent(mine))% of list."))
+            messages.append(MBChatMessage(id: id + ".5", kind: .theirs, sender: party, text: "Your bid is in at \(Figures.percent(mine, decimals: 0)) of list."))
             return MBTalk(id: id, kind: .tender, party: party, title: b.title, status: .needsAnswer, messages: messages, options: [
                 MBChatOption(id: "withdraw", title: "Take the bid back", role: .refusal),
                 MBChatOption(id: "back", title: "Back", role: .postpone)
@@ -115,7 +114,7 @@ extension MBTalkRouter {
     }
 
     static func options(_ b: TenderBid, higherQuality: Bool, currency: Currency?) -> [MBChatOption] {
-        let cost = currency?.display(b.bidCost) ?? "\(Int(saturating: b.bidCost))"
+        let cost = currency?.amount(b.bidCost) ?? "\(Int(saturating: b.bidCost))"
         return [
             MBChatOption(id: "send", title: "Send the bid at this price", consequence: "Writing the bid costs \(cost)", role: .positive, cost: b.bidCost, holds: true),
             MBChatOption(id: "quality", title: higherQuality ? "Drop the quality promise" : "Commit to higher quality",
@@ -182,7 +181,7 @@ struct TenderChatHost: View {
         HStack {
             Text(bid.isVolume ? "Worth a year at your price" : "Worth at your price").mbText(.caption, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
-            Text(currency?.short(yearWorth) ?? "\(Int(saturating: yearWorth))")
+            Text(currency?.compact(yearWorth) ?? "\(Int(saturating: yearWorth))")
                 .mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
                 .contentTransition(.numericText())
         }
@@ -220,10 +219,10 @@ struct TenderChatHost: View {
             let date = GameCalendar.dateString(week: bid.awardWeek)
             switch r {
             case .sent?:
-                closingToast = "Bid sent at \(percent(pf))% of list. The result comes on \(date)."
+                closingToast = "Bid sent at \(Figures.percent(pf, decimals: 0)) of list. The result comes on \(date)."
                 return step(base, [line("Received. The result comes on \(date).", .theirs)], options: [], status: .waiting)
             case .notEnoughCash?:
-                let cost = currency?.short(bid.bidCost) ?? "\(Int(saturating: bid.bidCost))"
+                let cost = currency?.compact(bid.bidCost) ?? "\(Int(saturating: bid.bidCost))"
                 return step(base, [line("Not enough in your account to write the bid (\(cost)).")],
                             options: MBTalkRouter.options(bid, higherQuality: quality, currency: currency), status: .needsAnswer)
             case .notQualified(let why)?:
@@ -251,7 +250,7 @@ struct TenderCard: View {
                 }
                 Spacer(minLength: MB.Space.s)
                 if let mine = bid.myBid {
-                    MBStatusPill(text: "Bid \(percent(mine))%", state: .live)
+                    MBStatusPill(text: "Bid \(Figures.percent(mine, decimals: 0))", state: .live)
                 } else {
                     Text("\(bid.weeksToBid) wk to bid").mbText(.caption, color: bid.weeksToBid <= 1 ? MB.caution : MB.inkSoft)
                 }
@@ -270,6 +269,6 @@ struct TenderCard: View {
 
     private var worthText: String {
         guard let e = store.engine, let co = e.state.company(bid.companyID) else { return "\(Int(saturating: bid.worthTotal)) \(bid.currencyCode)" }
-        return e.currency(for: co).short(bid.worthTotal)
+        return e.currency(for: co).compact(bid.worthTotal)
     }
 }

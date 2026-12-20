@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 
@@ -149,11 +150,11 @@ extension AuctionRules {
     }
 
     public static var quickSaleText: String {
-        "A quick sale pays \(quickSalePercent)% of the market value at once, with no fee."
+        "A quick sale pays \(Figures.percentPoints(Double(quickSalePercent), decimals: 0)) of the market value at once, with no fee."
     }
 
     public static var feeText: String {
-        "A sale costs the seller a fee of \(feePercent)% of the price. The fee is taken out of the game for good."
+        "A sale costs the seller a fee of \(Figures.percentPoints(Double(feePercent), decimals: 0)) of the price. The fee is taken out of the game for good."
     }
 
     public struct ListingPreview: Equatable, Sendable {

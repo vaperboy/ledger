@@ -91,7 +91,7 @@ public struct GameEngine: Sendable {
         if story == .loan {
             let sized = StartLoanSizing.loan(base: loan, state: state, country: country, data: data, currency: currency)
             StartLoanSizing.raise(&state, to: sized, country: country)
-            state.note("Welcome to Ledger. You have a start-up loan of \(currency.display(sized)). Tap Start a business on Home to open your first business.", tone: "good")
+            state.note("Welcome to Ledger. You have a start-up loan of \(currency.amount(sized)). Tap Start a business on Home to open your first business.", tone: "good")
         } else if story == .fresh {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             if let tradeID {
@@ -100,16 +100,16 @@ public struct GameEngine: Sendable {
                 state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. The guide shows your first steps.", tone: "good")
             } else {
                 guard LifeStories.applySavings(&state, data: data, context: ctx) else { throw CocoaError(.fileReadUnknown) }
-                state.note("Welcome to Ledger. You have \(currency.display(state.cash)) in savings, and the bank lends what your first business costs beyond them. Tap Start a business on Home.", tone: "good")
+                state.note("Welcome to Ledger. You have \(currency.amount(state.cash)) in savings, and the bank lends what your first business costs beyond them. Tap Start a business on Home.", tone: "good")
             }
             if tutorial { Tutorial.start(&state) }
         } else {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             guard LifeStories.applyHeir(&state, data: data, context: ctx) else { throw CocoaError(.fileReadUnknown) }
-            state.note("Welcome to Ledger. The family café is yours, open and trading, with \(currency.display(state.cash)) in your account and no loan.", tone: "good")
+            state.note("Welcome to Ledger. The family café is yours, open and trading, with \(currency.amount(state.cash)) in your account and no loan.", tone: "good")
         }
         let bank = country.pack["authorities"]["cb"].string
-        state.news("\(bank): policy rate unchanged at \(NumberStyle.home.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
+        state.news("\(bank): policy rate unchanged at \(Figures.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
         var engine = GameEngine(state: state, data: data, events: events, marketing: marketing)
         engine.openReportBaselines()
         engine.settleTutorial()

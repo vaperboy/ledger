@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import Simulation
 
@@ -89,7 +90,7 @@ struct StoreSummary: ScreenSummary {
         guard let b = session.featuredBundle else { return OfferSummary() }
         let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
         let closed: Bool = limit?.soldOut ?? false
-        return OfferSummary(kind: .bundle, title: "\(b.count) \(b.kind.title) boxes", fact: "\(b.savingPercent)% off", art: b.offerArt, bundle: b,
+        return OfferSummary(kind: .bundle, title: "\(b.count) \(b.kind.title) boxes", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off", art: b.offerArt, bundle: b,
                             back: closed ? limit?.back : nil, ends: closed ? nil : limit?.resets)
     }
 
@@ -101,7 +102,7 @@ struct StoreSummary: ScreenSummary {
         return rest.enumerated().map { (i: Int, b: BoxBundle) -> BundleSummary in
             let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
             let closed: Bool = limit?.soldOut ?? false
-            return BundleSummary(bundle: b, title: "\(b.count) \(b.kind.title) boxes", fact: "\(b.savingPercent)% off",
+            return BundleSummary(bundle: b, title: "\(b.count) \(b.kind.title) boxes", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off",
                                  counter: limit.map { (l: ServerStoreInfo.OfferLimit) -> String in "\(max(0, l.left)) of \(l.cap) left" } ?? "",
                                  back: closed ? limit?.back : nil, wide: hasLead && i == 0)
         }
@@ -123,7 +124,7 @@ struct StoreSummary: ScreenSummary {
             let closed: Bool = limit?.soldOut ?? false
             out.append(MoneySummary(id: pack.id, pack: pack, isFree: false, name: pack.name, fact: cash ? StorePurchase.moneyText(pack) : "",
                                     counter: limit.map { (l: ServerStoreInfo.OfferLimit) -> String in "\(max(0, l.left)) of \(l.cap) left" } ?? "",
-                                    tag: pack.bonusPercent > 0 ? "+\(pack.bonusPercent)%" : nil, back: closed ? limit?.back : nil,
+                                    tag: pack.bonusPercent > 0 ? "\(Figures.percentChange(Double(pack.bonusPercent) / 100, decimals: 0))" : nil, back: closed ? limit?.back : nil,
                                     open: cash && !closed))
         }
         return out

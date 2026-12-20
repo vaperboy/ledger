@@ -90,18 +90,18 @@ struct FoundingDetailsSheet: View {
                 MBHairline()
                 detailRow("You have now", nil) { MBMoney(amount: plan.available, currency: currency, role: .rowFigure, kind: .amount) }
                 MBHairline()
-                detailRow("Left in your account", (plan.keepsReserve ? "Above" : "Below") + " the \(currency.display(plan.personalReserve)) you keep for yourself.") {
+                detailRow("Left in your account", (plan.keepsReserve ? "Above" : "Below") + " the \(currency.amount(plan.personalReserve)) you keep for yourself.") {
                     MBMoney(amount: plan.accountsAfter, currency: currency, role: .rowFigure, kind: .amount)
                 }
                 if plan.shortfall > 0 {
-                    Text("Short by \(currency.display(plan.shortfall)). The paperwork and the place are paid first; the rest waits until the money is there.")
+                    Text("Short by \(currency.amount(plan.shortfall)). The paperwork and the place are paid first; the rest waits until the money is there.")
                         .mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
                 }
                 if customAmount {
                     Button("Keep my reserve") { useReserve() }
                         .buttonStyle(MBQuietButtonStyle())
                 } else if plan.shortfall > 0 && plan.available - plan.registrationAndCapital > plan.intoCompany {
-                    Text("You can put in all your money, \(currency.display(max(0, plan.available - plan.registrationAndCapital))), and keep no reserve.")
+                    Text("You can put in all your money, \(currency.amount(max(0, plan.available - plan.registrationAndCapital))), and keep no reserve.")
                         .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     Button("Use all my money") { useAll() }
                         .buttonStyle(MBQuietButtonStyle())

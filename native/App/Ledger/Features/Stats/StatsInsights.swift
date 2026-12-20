@@ -28,7 +28,7 @@ struct StatsInsightsCards: View {
                 Text("Net worth over time").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
                 if summary.series365.count >= 2 {
-                    MBPill(text: store.short(abs(summary.change365)), direction: direction(summary.change365))
+                    MBPill(text: store.compact(abs(summary.change365)), direction: direction(summary.change365))
                 }
             }
             MBGlowChart(points: summary.series365, range: .year, labels: ["", "", "", ""], valueLabels: ["", "", "", ""])
@@ -49,7 +49,7 @@ struct StatsInsightsCards: View {
             ForEach(summary.moves) { (m: InsightsSummary.Move) in
                 VStack(spacing: 0) {
                     MBRow(title: m.name, trailing: {
-                        MBPill(text: store.short(abs(m.amount)), direction: direction(m.amount))
+                        MBPill(text: store.compact(abs(m.amount)), direction: direction(m.amount))
                     })
                     bar(m, top: top)
                 }

@@ -260,7 +260,7 @@ enum MarketData {
         guard let r = store.act({ (g: inout GameEngine) -> MarketTradeResult in g.marketBuy(asset: asset.id, owner: owner, amount: amount) }) else {
             return .refused("No game is open.")
         }
-        if r.done { return .done("\(ownerName(e, owner) == "You" ? "Bought" : ownerName(e, owner) + " bought") \(cur.display(amount)) of \(asset.name).") }
+        if r.done { return .done("\(ownerName(e, owner) == "You" ? "Bought" : ownerName(e, owner) + " bought") \(cur.amount(amount)) of \(asset.name).") }
         return .refused(r.refusal ?? "The purchase did not go through.")
     }
 
@@ -271,7 +271,7 @@ enum MarketData {
         guard let r = store.act({ (g: inout GameEngine) -> MarketTradeResult in g.marketSell(position: p.id, units: p.engineUnits * f) }) else {
             return .refused("No game is open.")
         }
-        if r.done { return .done("Sold \(p.name): \(cur.display(r.cashChange)) received, result \(MarketFormat.money(r.realizedGain, cur)).") }
+        if r.done { return .done("Sold \(p.name): \(cur.amount(r.cashChange)) received, result \(MarketFormat.money(r.realizedGain, cur)).") }
         return .refused(r.refusal ?? "The sale did not go through.")
     }
 
@@ -315,7 +315,7 @@ enum MarketData {
         }
     }
 
-    private static func pct(_ v: Double) -> String { v < 0.1 ? NumberStyle.home.percentPoints(v * 100, decimals: 1) : NumberStyle.home.percentPoints(v * 100, decimals: 0) }
+    private static func pct(_ v: Double) -> String { v < 0.1 ? Figures.percent(v, decimals: 1) : Figures.percent(v, decimals: 0) }
 
     static func whatWins(_ e: GameEngine, _ co: Company) -> [String] {
         var out: [String] = []
@@ -400,11 +400,11 @@ enum MarketData {
 
 enum MarketFormat {
     static func percent(_ share: Double, decimals: Int = 1) -> String {
-        NumberStyle.home.percent(share, decimals: decimals, signed: true)
+        Figures.percentChange(share, decimals: decimals)
     }
 
     static func money(_ v: Double, _ cur: Currency) -> String {
-        cur.short(v, signed: true)
+        cur.change(v, compact: true)
     }
 
     static func points(_ v: Double) -> String {

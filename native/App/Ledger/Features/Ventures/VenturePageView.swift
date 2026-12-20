@@ -52,8 +52,8 @@ struct VenturePageView: View {
     private func hero(_ p: VenturePage, _ c: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(p.mineShares > 0 ? "You own" : "Worth in all").mbText(.caption, color: MB.inkSoft)
-            Text(p.mineShares > 0 ? NumberStyle.home.percentPoints(p.minePercent, decimals: 1) : c.short(p.worth)).mbText(.heroFigure, color: MB.inkBright)
-            if p.mineShares > 0 { Text("Your shares are worth \(c.short(p.mineValue))").mbText(.caption, color: MB.inkSoft) }
+            Text(p.mineShares > 0 ? Figures.percentPoints(p.minePercent, decimals: 1) : c.compact(p.worth)).mbText(.heroFigure, color: MB.inkBright)
+            if p.mineShares > 0 { Text("Your shares are worth \(c.compact(p.mineValue))").mbText(.caption, color: MB.inkSoft) }
         }
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,9 +66,9 @@ struct VenturePageView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("The venture").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
             MBRowStack {
-                MBRow(title: "Its own account") { Text(c.short(p.cash)).mbText(.rowFigure, color: MB.ink) }
-                if p.debts > 0 { MBRow(title: "Debts") { Text(c.short(p.debts)).mbText(.rowFigure, color: MB.ink) } }
-                MBRow(title: "Worth in all") { Text(c.short(p.worth)).mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Its own account") { Text(c.compact(p.cash)).mbText(.rowFigure, color: MB.ink) }
+                if p.debts > 0 { MBRow(title: "Debts") { Text(c.compact(p.debts)).mbText(.rowFigure, color: MB.ink) } }
+                MBRow(title: "Worth in all") { Text(c.compact(p.worth)).mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Price of a share", subtitle: priceRange(p, c)) { Text(VentureFormat.price(p.pricePerShare, c)).mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Shares you hold") { Text("\(p.mineShares.formatted()) of \(p.totalShares.formatted())").mbText(.rowFigure, color: MB.ink) }
             }
@@ -91,7 +91,7 @@ struct VenturePageView: View {
             MBRowStack {
                 ForEach(p.owners) { (o: VentureOwnerLine) in
                     MBRow(title: o.name, subtitle: o.isBoard ? "Board \u{00B7} \(o.shares.formatted()) shares" : "\(o.shares.formatted()) shares") {
-                        Text(NumberStyle.home.percentPoints(o.percent, decimals: 1)).mbText(.rowFigure, color: MB.ink)
+                        Text(Figures.percentPoints(o.percent, decimals: 1)).mbText(.rowFigure, color: MB.ink)
                     }
                 }
             }
@@ -176,5 +176,5 @@ struct VentureVoteRow: View {
         }
     }
 
-    private func percent(_ v: Double) -> String { NumberStyle.home.percentPoints(v, decimals: 0) + "%" }
+    private func percent(_ v: Double) -> String { Figures.percentPoints(v, decimals: 0) }
 }

@@ -80,7 +80,7 @@ struct MBTradeHero: View, Equatable {
     }
 
     private var spokenWorth: String {
-        NumberStyle.home.grouped(summary.worth) + "\u{00A0}" + summary.currencyCode
+        Currency.amount(summary.worth, code: summary.currencyCode)
     }
 
     var body: some View {

@@ -119,7 +119,7 @@ private struct JobList: View {
             }
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 MBMoney(amount: j.value, currency: currency, role: .rowFigure, kind: .amount)
-                Text("margin before pay \(Int(saturating: (j.margin * 100).rounded()))%").mbText(.caption)
+                Text("margin before pay \(Figures.percent(j.margin, decimals: 0))").mbText(.caption)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,7 +130,7 @@ private struct JobList: View {
         var parts = [j.client]
         if let w = j.dueWeek, board.isEvent { parts.append("on \(GameCalendar.dateString(week: w))") }
         else { parts.append("\(Int(saturating: j.quotedHours.rounded())) h"); if j.isPublic { parts.append("public client") } }
-        if j.paid > 0 { parts.append("paid \(store.short(j.paid, in: company))") }
+        if j.paid > 0 { parts.append("paid \(store.compact(j.paid, in: company))") }
         return parts.joined(separator: " · ")
     }
 
@@ -205,7 +205,7 @@ private struct DevelopmentList: View {
             if !board.finishedDevelopments.isEmpty {
                 Text("Finished").mbText(.cardTitle).padding(.top, MB.Space.xs)
                 ForEach(board.finishedDevelopments, id: \.id) { f in
-                    MBRow(title: f.name, subtitle: "sold for \(store.short(f.revenue, in: company)) · cost \(store.short(f.cost, in: company))") {
+                    MBRow(title: f.name, subtitle: "sold for \(store.compact(f.revenue, in: company)) · cost \(store.compact(f.cost, in: company))") {
                         MBMoney(amount: f.revenue - f.cost, currency: currency, role: .rowFigure, kind: .change)
                     }
                 }
@@ -257,7 +257,7 @@ private struct DevelopmentList: View {
 
     private var startSheet: some View {
         let size = sizes[sizeIndex].factor
-        let cashNow: String = quote.map { store.money($0.cashNow, in: company) } ?? ""
+        let cashNow: String = quote.map { store.amount($0.cashNow, in: company) } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MBSegmented(selection: $sizeIndex, items: [0, 1, 2], title: { sizes[$0].name }, style: .tabs, label: "Size")
             HStack {
@@ -266,12 +266,12 @@ private struct DevelopmentList: View {
                 MBSwitch(isOn: $financed, label: "Construction loan")
             }
             if let q = quote {
-                MBRow(title: "Land") { Text(store.short(q.land, in: company)).mbText(.caption, color: MB.ink) }
-                MBRow(title: "Building") { Text(store.short(q.build, in: company)).mbText(.caption, color: MB.ink) }
-                MBRow(title: "Units") { Text("\(q.units) at about \(store.short(q.unitPrice, in: company))").mbText(.caption, color: MB.ink) }
-                MBRow(title: "Cash needed now") { Text(store.money(q.cashNow, in: company)).mbText(.caption, color: MB.ink) }
-                if q.financed { MBRow(title: "Loan") { Text(store.short(q.loanAmount, in: company)).mbText(.caption, color: MB.ink) } }
-                MBRow(title: "Brings in, if all sold") { Text(store.short(q.expectedRevenue, in: company)).mbText(.caption, color: MB.ink) }
+                MBRow(title: "Land") { Text(store.compact(q.land, in: company)).mbText(.caption, color: MB.ink) }
+                MBRow(title: "Building") { Text(store.compact(q.build, in: company)).mbText(.caption, color: MB.ink) }
+                MBRow(title: "Units") { Text("\(q.units) at about \(store.compact(q.unitPrice, in: company))").mbText(.caption, color: MB.ink) }
+                MBRow(title: "Cash needed now") { Text(store.amount(q.cashNow, in: company)).mbText(.caption, color: MB.ink) }
+                if q.financed { MBRow(title: "Loan") { Text(store.compact(q.loanAmount, in: company)).mbText(.caption, color: MB.ink) } }
+                MBRow(title: "Brings in, if all sold") { Text(store.compact(q.expectedRevenue, in: company)).mbText(.caption, color: MB.ink) }
             }
             Text("Zoning takes about six months and can be refused.").mbText(.caption, color: MB.caution)
             Text("Building takes about 16 months and costs can overrun.").mbText(.caption, color: MB.caution)
@@ -315,12 +315,12 @@ private struct DevelopmentList: View {
                 MBRingGauge(value: p.units > 0 ? Double(p.sold) / Double(p.units) : 0, label: "\(p.sold) of \(p.units) sold", tone: .gain, size: .s44)
                     .mbGaugeSettle(Double(p.sold))
             }
-            Text("land \(store.short(p.land, in: company)) · build \(store.short(p.build, in: company))").mbText(.caption)
+            Text("land \(store.compact(p.land, in: company)) · build \(store.compact(p.build, in: company))").mbText(.caption)
             if p.loanBalance > 0 {
-                Text("Construction loan \(store.short(p.loanBalance, in: company)), repaid from 70% of each sale").mbText(.caption)
+                Text("Construction loan \(store.compact(p.loanBalance, in: company)), repaid from 70% of each sale").mbText(.caption)
             }
             HStack(spacing: MB.Space.s) {
-                Text("Price per unit \(store.short(p.unitPrice * p.priceMultiplier, in: company))").mbText(.caption)
+                Text("Price per unit \(store.compact(p.unitPrice * p.priceMultiplier, in: company))").mbText(.caption)
                 Spacer(minLength: MB.Space.s)
                 ForEach([0.9, 1.0, 1.1], id: \.self) { (m: Double) in
                     MBChip(title: m == 0.9 ? "−10%" : m == 1.0 ? "Standard" : "+10%", isSelected: abs(p.priceMultiplier - m) < 0.001) {

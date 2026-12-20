@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 import Businesses
@@ -72,9 +73,9 @@ public enum JVRules {
     public static func priceProblem(price: Double, fair: Double, mock: Bool = false, rules: WorldRules = WorldRules.defaults) -> String? {
         let priceBand: ClosedRange<Double> = rules.ventureBand
         guard fair > 0 else { return "The company is worth nothing yet, so shares in it cannot be priced." }
-        if price < fair * priceBand.lowerBound { return "That price is too low. A partner pays at least \(Int(priceBand.lowerBound * 100))% of what the shares are worth." }
+        if price < fair * priceBand.lowerBound { return "That price is too low. A partner pays at least \(Figures.percent(priceBand.lowerBound, decimals: 0)) of what the shares are worth." }
         let top = mock ? min(1, priceBand.upperBound) : priceBand.upperBound
-        if price > fair * top { return "That price is too high. A partner pays at most \(Int(top * 100))% of what the shares are worth." }
+        if price > fair * top { return "That price is too high. A partner pays at most \(Figures.percent(top, decimals: 0)) of what the shares are worth." }
         return nil
     }
     public static func linkProblem(candidate: String, mine: Set<String>, partners: Set<String>) -> String? {
@@ -86,16 +87,16 @@ public enum JVRules {
     public static func buyBackProblem(price: Double, fair: Double, rules: WorldRules = WorldRules.defaults) -> String? {
         let band: ClosedRange<Double> = rules.ventureBand
         guard fair > 0 else { return "The company is worth nothing yet, so its shares cannot be priced." }
-        if price < fair * band.lowerBound { return "That offer is too low. Offer at least \(Int(band.lowerBound * 100))% of what the shares are worth." }
-        if price > fair * band.upperBound { return "That offer is too high. Offer at most \(Int(band.upperBound * 100))% of what the shares are worth." }
+        if price < fair * band.lowerBound { return "That offer is too low. Offer at least \(Figures.percent(band.lowerBound, decimals: 0)) of what the shares are worth." }
+        if price > fair * band.upperBound { return "That offer is too high. Offer at most \(Figures.percent(band.upperBound, decimals: 0)) of what the shares are worth." }
         return nil
     }
     public static func lockUpEnd(joined: Int) -> Int { joined + lockUpWeeks }
     public static func isLocked(lockUntil: Int, week: Int) -> Bool { week < lockUntil }
     public static func stakeProblem(pct: Double, existingPartners: Int, ownerAfterPct: Double) -> String? {
         if existingPartners >= maxPartners { return "A joint venture has at most \(maxPartners) partners besides you." }
-        if pct < smallestStakePercent { return "A partner holds at least \(Int(smallestStakePercent))%." }
-        if pct > largestInvitePercent { return "A partner cannot be given more than \(Int(largestInvitePercent))%: you keep control of the company." }
+        if pct < smallestStakePercent { return "A partner holds at least \(Figures.percentPoints(smallestStakePercent, decimals: 0))." }
+        if pct > largestInvitePercent { return "A partner cannot be given more than \(Figures.percentPoints(largestInvitePercent, decimals: 0)): you keep control of the company." }
         if ownerAfterPct < 1 { return "That would leave you with nothing." }
         if ownerAfterPct < pct { return "You must stay the largest owner, so a new partner cannot hold more than you keep." }
         return nil
@@ -135,8 +136,8 @@ public enum JVRules {
         case .dividend: return "\(money(amount)) is paid out to all owners by their shares. The company keeps two weeks of costs in the bank."
         case .price: return steps < 0 ? "Prices go down one step: more customers, less money on each sale." : "Prices go up one step: less volume, more money on each sale."
         case .hire: return "A manager is hired at the going rate and runs the company day to day. Their pay comes out of the company."
-        case .sell: return "The company is sold at once to a buyer for \(Int(lowestSaleShare * 100))% of its value. Every owner is paid by their shares."
-        case .partner: return "\(name) is invited to join for \(Int(pct.rounded()))% of the company, paying \(money(price)). New shares are made, so every owner's share becomes a little smaller."
+        case .sell: return "The company is sold at once to a buyer for \(Figures.percent(lowestSaleShare, decimals: 0)) of its value. Every owner is paid by their shares."
+        case .partner: return "\(name) is invited to join for \(Figures.percentPoints(pct, decimals: 0)) of the company, paying \(money(price)). New shares are made, so every owner's share becomes a little smaller."
         case .dissolve: return "The company is closed. Its real value is paid out to the owners by their shares. Nobody gets a premium."
         case .policy: return "The dividend policy becomes: \(name). From then on it is paid each quarter to all owners by their shares."
         }

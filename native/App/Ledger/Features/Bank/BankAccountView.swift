@@ -85,7 +85,7 @@ struct BankAccountScreen: View {
             HStack(alignment: .firstTextBaseline) {
                 MBHeadline(label: shown < 0 ? "Overdrawn" : "Balance",
                            change: s.balanceChange.map { (d: Double) -> MBHeadlineChange in
-                               .moved(d, { (v: Double) -> String in s.currency.short(v) }, after: "this month", still: "No change this month")
+                               .moved(d, { (v: Double) -> String in s.currency.compact(v) }, after: "this month", still: "No change this month")
                            }) {
                     MBMoney(amount: shown, currency: s.currency, role: .displayFigure, countsUp: true)
                         .mbSuccessPulse(shown)
@@ -105,16 +105,16 @@ struct BankAccountScreen: View {
     }
 
     private func rows(_ s: BankHomeSummary) -> [MBFigureItem] {
-        [MBFigureItem(label: "In this week", value: s.currency.short(s.moneyIn, signed: true), tint: MB.gain),
-         MBFigureItem(label: "Out this week", value: s.currency.short(-s.moneyOut), tint: s.moneyOut > 0 ? MB.loss : MB.ink),
-         MBFigureItem(label: "Overdraft room", value: s.currency.short(max(0, s.overdraftLimit - s.overdraftUsed)))]
+        [MBFigureItem(label: "In this week", value: s.currency.change(s.moneyIn, compact: true), tint: MB.gain),
+         MBFigureItem(label: "Out this week", value: s.currency.compact(-s.moneyOut), tint: s.moneyOut > 0 ? MB.loss : MB.ink),
+         MBFigureItem(label: "Overdraft room", value: s.currency.compact(max(0, s.overdraftLimit - s.overdraftUsed)))]
     }
 
     private func more(_ s: BankHomeSummary) -> [MBFigureItem] {
-        var out: [MBFigureItem] = [MBFigureItem(label: "Due in 30 days", value: s.currency.short(s.dueWithin30Days),
+        var out: [MBFigureItem] = [MBFigureItem(label: "Due in 30 days", value: s.currency.compact(s.dueWithin30Days),
                                                 note: s.covered ? "Covered" : "Short", tint: s.covered ? MB.ink : MB.loss),
-                                   MBFigureItem(label: "Investments", value: s.currency.short(s.investments))]
-        if let fund = s.fundBalance { out.append(MBFigureItem(label: "Fund manager", value: s.currency.short(fund))) }
+                                   MBFigureItem(label: "Investments", value: s.currency.compact(s.investments))]
+        if let fund = s.fundBalance { out.append(MBFigureItem(label: "Fund manager", value: s.currency.compact(fund))) }
         return out
     }
 

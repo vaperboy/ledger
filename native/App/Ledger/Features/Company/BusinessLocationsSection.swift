@@ -47,7 +47,7 @@ struct BusinessLocationsSection: View {
     private func subtitle(_ l: BusinessLocations.Line, _ e: GameEngine) -> String {
         let cur: Currency = e.homeCurrency
         let place: String = l.cityName.isEmpty ? "" : l.cityName + " \u{00B7} "
-        let tenure: String = l.owned ? "owned" : cur.short(l.monthlyRent) + " / month"
+        let tenure: String = l.owned ? "owned" : cur.compact(l.monthlyRent) + " / month"
         return place + "\(Int(l.squareMetres.rounded())) m\u{00B2} \u{00B7} " + tenure
     }
 
@@ -82,7 +82,7 @@ private struct LocationSheet: View {
                 MBFigureList(rows: [
                     MBFigureItem(label: "Place", value: line.cityName.isEmpty ? line.title : line.cityName),
                     MBFigureItem(label: "Size", value: "\(Int(line.squareMetres.rounded())) m\u{00B2}"),
-                    MBFigureItem(label: line.owned ? "Premises" : "Rent", value: line.owned ? "Owned" : e.homeCurrency.short(line.monthlyRent) + " / month"),
+                    MBFigureItem(label: line.owned ? "Premises" : "Rent", value: line.owned ? "Owned" : e.homeCurrency.compact(line.monthlyRent) + " / month"),
                 ], identifier: "location-figures")
                 if !isLast { closing(e) }
             }
@@ -96,11 +96,11 @@ private struct LocationSheet: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Close this location").mbText(.cardTitle, color: MB.inkBright)
                 MBFigureList(rows: [
-                    MBFigureItem(label: "Deposit back", value: cur.short(plan.depositBack)),
-                    MBFigureItem(label: "Sale of the building", value: cur.short(plan.premisesSale)),
-                    MBFigureItem(label: "Mortgage repaid", value: cur.short(plan.mortgageRepaid)),
-                    MBFigureItem(label: "Lease exit cost", value: cur.short(plan.leaseExit)),
-                    MBFigureItem(label: "Net", value: cur.short(plan.net, signed: true), tint: MB.change(plan.net)),
+                    MBFigureItem(label: "Deposit back", value: cur.compact(plan.depositBack)),
+                    MBFigureItem(label: "Sale of the building", value: cur.compact(plan.premisesSale)),
+                    MBFigureItem(label: "Mortgage repaid", value: cur.compact(plan.mortgageRepaid)),
+                    MBFigureItem(label: "Lease exit cost", value: cur.compact(plan.leaseExit)),
+                    MBFigureItem(label: "Net", value: cur.change(plan.net, compact: true), tint: MB.change(plan.net)),
                 ], identifier: "location-close-figures")
                 MBConfirmButton(title: "Close", doneTitle: "Closed", tone: .danger, identifier: "location-close") { close() }
             }
@@ -162,10 +162,10 @@ private struct AddLocationSheet: View {
         let upfront: Double = buy ? t.downPayment + t.fitOut : t.deposit + t.fitOut
         MBSegmented(selection: $buy, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
         MBFigureList(rows: [
-            MBFigureItem(label: buy ? "Down payment" : "Deposit", value: cur.short(buy ? t.downPayment : t.deposit)),
-            MBFigureItem(label: "Fit-out", value: cur.short(t.fitOut)),
-            MBFigureItem(label: buy ? "Price" : "Rent a month", value: cur.short(buy ? t.purchasePrice : t.monthlyRent)),
-            MBFigureItem(label: "Needed now", value: cur.short(upfront)),
+            MBFigureItem(label: buy ? "Down payment" : "Deposit", value: cur.compact(buy ? t.downPayment : t.deposit)),
+            MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
+            MBFigureItem(label: buy ? "Price" : "Rent a month", value: cur.compact(buy ? t.purchasePrice : t.monthlyRent)),
+            MBFigureItem(label: "Needed now", value: cur.compact(upfront)),
         ], identifier: "location-terms")
         MBConfirmButton(title: "Open", doneTitle: "Opening", tone: .gold, identifier: "location-open") { open(listing, city) }
             .disabled(Payments.liquid(e.state) < upfront)

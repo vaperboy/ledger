@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import Simulation
 
@@ -51,24 +52,24 @@ enum StorePurchase {
         switch good {
         case .boxBundle(let b):
             return GoldOffer(title: "Buy \(b.count) \(b.kind.title)es?",
-                             effect: "Opens \(b.count) \(b.kind.title)es one by one now. \(b.savingPercent)% less than \(b.count) single boxes.",
+                             effect: "Opens \(b.count) \(b.kind.title)es one by one now. \(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) less than \(b.count) single boxes.",
                              price: b.price, icon: "art:" + BoxPicture.name(b.kind))
         case .cosmetic(let c):
             return GoldOffer(title: "Buy \(c.item.title)?", effect: "\(c.item.title) (\(c.rarity.title)). \(c.item.detail)", price: StoreRotation.price(c) ?? 0, icon: MBIcon.star.rawValue, picture: Unlockable(c))
         case .deal(let d):
-            return GoldOffer(title: "Buy \(d.item.item.title)?", effect: "\(d.percent)% off, was \(d.basePrice) gold. \(d.item.item.detail)", price: d.price, icon: MBIcon.star.rawValue, picture: Unlockable(d.item))
+            return GoldOffer(title: "Buy \(d.item.item.title)?", effect: "\(Figures.percentPoints(Double(d.percent), decimals: 0)) off, was \(d.basePrice) gold. \(d.item.item.detail)", price: d.price, icon: MBIcon.star.rawValue, picture: Unlockable(d.item))
         case .limited(let p):
             return GoldOffer(title: "Buy \(p.item.item.title)?", effect: "A season pick, on sale until the season ends. \(p.item.item.detail)", price: p.price, icon: MBIcon.star.rawValue, picture: Unlockable(p.item))
         case .itemSet(let b):
-            return GoldOffer(title: "Buy the \(b.title.lowercased())?", effect: "\(b.items.map { $0.item.title }.joined(separator: ", ")). \(b.percent)% off, was \(b.singlesPrice) gold.", price: b.price, icon: MBIcon.star.rawValue, picture: b.items.first.map { (c: GoldCosmetic) -> Unlockable in Unlockable(c) })
+            return GoldOffer(title: "Buy the \(b.title.lowercased())?", effect: "\(b.items.map { $0.item.title }.joined(separator: ", ")). \(Figures.percentPoints(Double(b.percent), decimals: 0)) off, was \(b.singlesPrice) gold.", price: b.price, icon: MBIcon.star.rawValue, picture: b.items.first.map { (c: GoldCosmetic) -> Unlockable in Unlockable(c) })
         case .starter(let s):
-            return GoldOffer(title: "Buy the starter pack?", effect: "\(boxText(s)). \(s.percent)% off, was \(s.singlesPrice) gold. One per player.", price: s.price, icon: s.boxes.first.map { (b: (kind: BoxKind, count: Int)) -> String in "art:" + BoxPicture.name(b.kind) } ?? MBIcon.gift.rawValue)
+            return GoldOffer(title: "Buy the starter pack?", effect: "\(boxText(s)). \(Figures.percentPoints(Double(s.percent), decimals: 0)) off, was \(s.singlesPrice) gold. One per player.", price: s.price, icon: s.boxes.first.map { (b: (kind: BoxKind, count: Int)) -> String in "art:" + BoxPicture.name(b.kind) } ?? MBIcon.gift.rawValue)
         case .service(let title, let price):
             return GoldOffer(title: title + "?", effect: "The wait is skipped.", price: price, icon: MBIcon.hourglass.rawValue)
         case .username(let price):
             return GoldOffer(title: "Change your username?", effect: "Your username changes. The old one is never given to anyone else.", price: price, icon: MBIcon.edit.rawValue)
         case .moneyPack(let pack):
-            return GoldOffer(title: "Buy the \(pack.name) pack?", effect: "\(moneyText(pack)) goes into your account" + (pack.bonusPercent > 0 ? ", \(pack.bonusPercent)% more than the gold rate." : "."),
+            return GoldOffer(title: "Buy the \(pack.name) pack?", effect: "\(moneyText(pack)) goes into your account" + (pack.bonusPercent > 0 ? ", \(Figures.percentPoints(Double(pack.bonusPercent), decimals: 0)) more than the gold rate." : "."),
                              price: MoneyPacks.price(pack), icon: MBIcon.coinIn.rawValue)
         }
     }

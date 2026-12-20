@@ -87,7 +87,7 @@ struct CarBrandList: View {
             }
             Spacer(minLength: MB.Space.s)
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                Text(NumberStyle.home.percent(t.margin + t.bonus, decimals: 1)).mbText(.cardFigure)
+                Text(Figures.percent(t.margin + t.bonus, decimals: 1)).mbText(.cardFigure)
                 Text("dealer margin").mbText(.micro, color: MB.inkFaint)
             }
             MBRingGauge(value: share, label: "Standards", tone: t.allMet ? .gain : .caution, size: .s28)
@@ -122,10 +122,10 @@ struct CarBrandTermsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Terms").mbText(.cardTitle).padding(.bottom, MB.Space.xs)
                 MBRow(title: "Term") { Text("\(t.years) years").mbText(.rowFigure) }
-                MBRow(title: "Dealer margin", subtitle: "Taken off the list price on every invoice.") { Text(NumberStyle.home.percent(t.margin, decimals: 1)).mbText(.rowFigure) }
-                MBRow(title: "Volume bonus", subtitle: "Of the list value you sold, paid after a yearly review if you reach the target.") { Text(NumberStyle.home.percent(t.bonus, decimals: 1)).mbText(.rowFigure) }
+                MBRow(title: "Dealer margin", subtitle: "Taken off the list price on every invoice.") { Text(Figures.percent(t.margin, decimals: 1)).mbText(.rowFigure) }
+                MBRow(title: "Volume bonus", subtitle: "Of the list value you sold, paid after a yearly review if you reach the target.") { Text(Figures.percent(t.bonus, decimals: 1)).mbText(.rowFigure) }
                 MBRow(title: "Yearly target") { Text("\(t.target) cars").mbText(.rowFigure) }
-                MBRow(title: "Leaving early", subtitle: "Less the later you leave.") { Text(currency.short(t.exitPenalty)).mbText(.rowFigure) }
+                MBRow(title: "Leaving early", subtitle: "Less the later you leave.") { Text(currency.compact(t.exitPenalty)).mbText(.rowFigure) }
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text("Minimum standards").mbText(.cardTitle).padding(.bottom, MB.Space.xs)
@@ -199,8 +199,8 @@ struct CarContractView: View {
                 .padding(.bottom, MB.Space.xs)
                 MBRow(title: "Brand") { Text(a.brand.name).mbText(.rowFigure) }
                 MBRow(title: "Ends", subtitle: "\(a.weeksLeft.weeksText) left") { Text(GameCalendar.dateString(week: a.end, dayOffset: 0)).mbText(.rowFigure) }
-                MBRow(title: "Dealer margin") { Text(NumberStyle.home.percent(a.margin, decimals: 1)).mbText(.rowFigure) }
-                MBRow(title: "Volume bonus") { Text(NumberStyle.home.percent(a.bonus, decimals: 1)).mbText(.rowFigure) }
+                MBRow(title: "Dealer margin") { Text(Figures.percent(a.margin, decimals: 1)).mbText(.rowFigure) }
+                MBRow(title: "Volume bonus") { Text(Figures.percent(a.bonus, decimals: 1)).mbText(.rowFigure) }
             }
             results(a)
             VStack(alignment: .leading, spacing: 0) {
@@ -229,7 +229,7 @@ struct CarContractView: View {
                       leading: { Circle().fill(MB.caution).frame(width: 10, height: 10) })
             }
             if let r = a.last {
-                MBRow(title: "Last review", subtitle: r.outcome) { Text(NumberStyle.home.number(r.ratio * 100, decimals: 0) + " percent of target").mbText(.rowFigure) }
+                MBRow(title: "Last review", subtitle: r.outcome) { Text(Figures.percent(r.ratio, decimals: 0) + " of target").mbText(.rowFigure) }
                 if r.bonus > 0 {
                     MBRow(title: "Bonus paid") { MBMoney(amount: r.bonus, currency: currency, role: .rowFigure, kind: .change) }
                 }
@@ -243,7 +243,7 @@ struct CarContractView: View {
             Text("\(active.brand.name) is happy with your results and offers a new term.").mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true).padding(.bottom, MB.Space.s)
             MBRow(title: "New term") { Text("\(o.years) years").mbText(.rowFigure) }
-            MBRow(title: "Dealer margin") { Text(NumberStyle.home.percent(o.margin, decimals: 1)).mbText(.rowFigure) }
+            MBRow(title: "Dealer margin") { Text(Figures.percent(o.margin, decimals: 1)).mbText(.rowFigure) }
             MBRow(title: "Yearly target") { Text("\(o.target) cars").mbText(.rowFigure) }
             HStack(spacing: MB.Space.m) {
                 Button("Not now") { decline() }.buttonStyle(MBQuietButtonStyle())
@@ -270,7 +270,7 @@ struct CarContractView: View {
     }
 
     private func askToLeave(_ a: CarBrandContract.Active) {
-        let amount: String = currency.short(a.exitPenalty)
+        let amount: String = currency.compact(a.exitPenalty)
         let message: String = "You pay \(amount) and the contract with \(a.brand.name) ends now. Cars you already have stay yours. You can order from the distributor again."
         pending = PendingAction(title: "Leave the brand contract?", message: message, button: "leave \u{00B7} penalty \(amount)", destructive: true, tone: .danger, icon: "xmark.octagon") {
             let r = store.act { $0.carBrandLeave(companyID: companyID) }

@@ -48,7 +48,7 @@ struct PitchBuilderSheet: View {
                         pick(t, s)
                     } label: {
                         MBRow(title: t.name, subtitle: t.sector, chevron: true) {
-                            Text(s.currency.short(t.startUpCost)).mbText(.rowFigure, color: MB.ink)
+                            Text(s.currency.compact(t.startUpCost)).mbText(.rowFigure, color: MB.ink)
                         }
                     }
                     .buttonStyle(MBPressStyle())
@@ -72,7 +72,7 @@ struct PitchBuilderSheet: View {
             Text("How will you pitch it?").mbText(.cardTitle, color: MB.ink)
             VStack(spacing: MB.Space.xs) {
                 ForEach(s.builder.styles) { (o: PitchStyleOption) in
-                    MBChoiceRow(title: o.name, subtitle: "\(o.summary) \(o.looks).", trailing: c.short(o.totalCost), selected: o.id == styleID) { styleID = o.id }
+                    MBChoiceRow(title: o.name, subtitle: "\(o.summary) \(o.looks).", trailing: c.compact(o.totalCost), selected: o.id == styleID) { styleID = o.id }
                         .accessibilityIdentifier("pitch-style-\(o.id)")
                 }
             }
@@ -82,10 +82,10 @@ struct PitchBuilderSheet: View {
                 MBStepper(value: $goal, range: least...top, step: max(1, (t.startUpCost / c.rate / 20).rounded(.down)), label: "Funding goal")
             }
             MBSegmented(selection: $weeks, items: s.builder.deadlines, title: { (w: Int) -> String in "\(w) weeks" }, style: .range, label: "Deadline")
-            Text("\(c.display(style.samplesCost)) for samples and \(c.display(style.marketingCost)) for marketing leave your account now. Backers' money is held until the goal is reached. Miss the deadline and they get everything back; the samples and marketing are lost.")
+            Text("\(c.amount(style.samplesCost)) for samples and \(c.amount(style.marketingCost)) for marketing leave your account now. Backers' money is held until the goal is reached. Miss the deadline and they get everything back; the samples and marketing are lost.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Start the pitch for \(c.short(style.totalCost))") { start(s, t, style) }
+            Button("Start the pitch for \(c.compact(style.totalCost))") { start(s, t, style) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || s.builder.cash < style.totalCost)
                 .accessibilityIdentifier("pitch-start-confirm")

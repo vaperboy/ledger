@@ -74,7 +74,7 @@ struct MBFounderCard: View {
         if let flair { line += " Flair: \(flair.title)." }
         if stage == .live {
             if let level = summary.level { line += ", level \(level)" }
-            if let worth = summary.netWorth, let currency { line += ", net worth \(currency.display(worth))" }
+            if let worth = summary.netWorth, let currency { line += ", net worth \(currency.amount(worth))" }
         }
         return line
     }

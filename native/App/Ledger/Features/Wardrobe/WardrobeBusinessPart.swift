@@ -144,8 +144,8 @@ struct WardrobeBusinessPart: View {
         let cur: Currency = e.currency(for: co)
         let cost: Double = e.renameCost(companyID: co.id)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.display(cost))."
-                          : "Costs \(cur.display(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
+            Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.amount(cost))."
+                          : "Costs \(cur.amount(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             Button("Rename") { MBHaptics.play(.tick); renaming = true }
                 .buttonStyle(MBPrimaryButtonStyle(size: .small))

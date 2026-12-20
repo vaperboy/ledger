@@ -41,7 +41,7 @@ struct StatsPanel: View {
         var rows: [MBFigureItem] = []
         if let c = best(s) { rows.append(MBFigureItem(label: "Best company", value: c.name, note: profitText(c) + " this week")) }
         if let w = s.worstWeek, s.weeks.count >= 2, let cur = store.engine?.homeCurrency {
-            rows.append(MBFigureItem(label: "Worst week", value: cur.short(w.profit, signed: true), note: "Week \(w.id)", tint: MB.change(w.profit)))
+            rows.append(MBFigureItem(label: "Worst week", value: cur.change(w.profit, compact: true), note: "Week \(w.id)", tint: MB.change(w.profit)))
         }
         rows.append(MBFigureItem(label: "Days in business", value: "\(s.days)"))
         return rows
@@ -49,7 +49,7 @@ struct StatsPanel: View {
 
     private func profitText(_ c: CompanyCardSummary) -> String {
         guard let company = store.engine?.state.company(c.id) else { return "" }
-        return (c.weekProfit >= 0 ? "+" : "\u{2212}") + store.short(abs(c.weekProfit), in: company)
+        return (c.weekProfit >= 0 ? "+" : "\u{2212}") + store.compact(abs(c.weekProfit), in: company)
     }
 
     @ViewBuilder private func companies(_ s: StatsSummary) -> some View {
@@ -72,7 +72,7 @@ struct StatsPanel: View {
                 MBBarSlots(values: s.weeks.map { (w: StatsSummary.Week) -> Double? in w.profit },
                            labels: s.weeks.map { (w: StatsSummary.Week) -> String in "\(w.id)" },
                            currentIndex: s.weeks.count - 1,
-                           spoken: "Weekly profit, last \(s.weeks.count) weeks, latest " + cur.display(s.weeks.last?.profit ?? 0))
+                           spoken: "Weekly profit, last \(s.weeks.count) weeks, latest " + cur.amount(s.weeks.last?.profit ?? 0))
                 if let last = s.weeks.last {
                     HStack {
                         Text("Last week").mbText(.caption, color: MB.inkSoft)
@@ -109,13 +109,13 @@ struct StatsPanel: View {
         } else {
             MBRowStack {
                 if s.records.bestDay > 0 {
-                    MBRow(title: "Best day", trailing: { Text(store.short(s.records.bestDay)).mbText(.rowFigure, color: MB.inkBright) })
+                    MBRow(title: "Best day", trailing: { Text(store.compact(s.records.bestDay)).mbText(.rowFigure, color: MB.inkBright) })
                 }
                 if s.records.bestWeek > 0 {
-                    MBRow(title: "Best week", trailing: { Text(store.short(s.records.bestWeek)).mbText(.rowFigure, color: MB.inkBright) })
+                    MBRow(title: "Best week", trailing: { Text(store.compact(s.records.bestWeek)).mbText(.rowFigure, color: MB.inkBright) })
                 }
                 if s.records.biggestSale > 0 {
-                    MBRow(title: "Biggest sale", trailing: { Text(store.short(s.records.biggestSale)).mbText(.rowFigure, color: MB.inkBright) })
+                    MBRow(title: "Biggest sale", trailing: { Text(store.compact(s.records.biggestSale)).mbText(.rowFigure, color: MB.inkBright) })
                 }
                 if s.records.companiesSold > 0 {
                     MBRow(title: "Companies sold", trailing: { Text("\(s.records.companiesSold)").mbText(.rowFigure, color: MB.inkBright) })

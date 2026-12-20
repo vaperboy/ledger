@@ -22,7 +22,7 @@ struct InventorySectionSummary {
 
     static func make(engine e: GameEngine, companyID: Int, isDealer: Bool) -> InventorySectionSummary {
         let cur: Currency = e.homeCurrency
-        func short(_ v: Double) -> String { cur.short(v) }
+        func short(_ v: Double) -> String { cur.compact(v) }
         var rows: [Row] = []
         for i in e.inventoryItems where i.isFree {
             var offer: InventoryRepairOffer?

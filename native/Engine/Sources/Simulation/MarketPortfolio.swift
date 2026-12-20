@@ -159,18 +159,18 @@ enum MarketBook {
         for d in inv["deposits"].array {
             let left = max(0, d["wEnd"].int - s.week)
             out.append(make(s, id: "me:deposit:\(d["id"].int)", owner: me, ownerName: "You", kind: .fixedDeposit, assetID: nil, name: "Fixed deposit",
-                            symbol: NumberStyle.home.percent(d["rate"].double, decimals: 2), units: 1, price: d["bal"].double, cost: d["bal"].double, value: d["bal"].double,
+                            symbol: Figures.percent(d["rate"].double, decimals: 2), units: 1, price: d["bal"].double, cost: d["bal"].double, value: d["bal"].double,
                             risk: .low, canSell: false, note: "Locked until it matures in \(left) week\(left == 1 ? "" : "s"); it pays back with interest then."))
         }
         for f in PrivateEquity.funds(s) where f.live {
             out.append(make(s, id: "me:pe:\(f.id)", owner: me, ownerName: "You", kind: .privateEquity, assetID: nil, name: f.name, symbol: f.style,
                             units: 1, price: f.nav, cost: f.paidIn, value: f.nav, pnl: f.nav + f.distributed - f.paidIn, risk: .high,
-                            note: "Sold whole on the secondary market, \(Int(saturating: (PrivateEquity.secondaryDiscount(s, fundID: f.id) * 100).rounded()))% under its value."))
+                            note: "Sold whole on the secondary market, \(Figures.percent(PrivateEquity.secondaryDiscount(s, fundID: f.id), decimals: 0)) under its value."))
         }
         for (n, raw) in (s.rest[StateKey.minorityStakes]?.array ?? []).enumerated() {
             let v = raw["val"].double
             out.append(make(s, id: "me:big:\(raw["id"].isNull ? n : raw["id"].int)", owner: me, ownerName: "You", kind: .companyStake, assetID: nil, name: raw["name"].string,
-                            symbol: "\(raw["pct"].int)%", units: raw["pct"].double, price: raw["pct"].double > 0 ? v / raw["pct"].double : 0,
+                            symbol: "\(Figures.percentPoints(Double(raw["pct"].int), decimals: 0))", units: raw["pct"].double, price: raw["pct"].double > 0 ? v / raw["pct"].double : 0,
                             cost: raw["cost"].isNull ? v : raw["cost"].double, value: v, risk: .medium, canSell: false,
                             note: "A strategic stake: it pays its share of profit every year and is not for sale."))
         }

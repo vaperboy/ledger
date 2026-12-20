@@ -149,10 +149,9 @@ public enum GroupPurchasing {
 
     public static func words(members: Int, rate: Double, cap: Double) -> String {
         let pct = (rate * 1000).rounded() / 10
-        let p = pct == pct.rounded() ? String(Int(pct)) : String(pct)
         if members <= 0 { return "No pooled volume yet, so no discount." }
         let reach = rate >= min(cap, hardCap) ? "the most this group can give" : "grows as more members join"
-        return "\(members) members buy together, so suppliers give \(p) percent off catalogue supply lines. That is \(reach)."
+        return "\(members) members buy together, so suppliers give \(Figures.percentPoints(pct, decimals: 1)) off catalogue supply lines. That is \(reach)."
     }
 }
 

@@ -26,7 +26,7 @@ struct AtlasCyberCard: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 MBRowStack {
                     MBRow(title: "Attacks stopped") { Text("\(c.status.blocked)").mbText(.rowFigure) }
-                    MBRow(title: "Cost a month") { Text(cur.short(c.monthlyNow)).mbText(.rowFigure) }
+                    MBRow(title: "Cost a month") { Text(cur.compact(c.monthlyNow)).mbText(.rowFigure) }
                     MBRow(title: "Cyber insurance") { Text(c.insured ? "Yes" : "No").mbText(.rowFigure, color: c.insured ? MB.gain : MB.ink) }
                 }
                 if company.managerID != nil {
@@ -44,7 +44,7 @@ struct AtlasCyberCard: View {
                 }
                 MBSegmented(selection: level, items: Array(Cyber.levels.indices), title: { Cyber.levels[$0].name }, style: .tabs, label: "Cyber protection level")
                 Text(Cyber.levels[c.status.level].text).mbText(.caption, color: MB.inkFaint)
-                Text(c.status.level == 0 ? "Free" : cur.short(c.levelCosts[c.status.level]) + " a month").mbText(.micro, color: MB.inkFaint)
+                Text(c.status.level == 0 ? "Free" : cur.compact(c.levelCosts[c.status.level]) + " a month").mbText(.micro, color: MB.inkFaint)
                 HStack {
                     MBSwitch(isOn: Binding(
                         get: { c.status.backups },
@@ -52,7 +52,7 @@ struct AtlasCyberCard: View {
                     ), label: "Offline backups")
                     Text("Offline backups").mbText(.body)
                     Spacer()
-                    Button((c.status.trainedUntil ?? 0) > engine.state.week ? "Staff trained" : "Train staff · " + cur.short(c.trainingCost)) {
+                    Button((c.status.trainedUntil ?? 0) > engine.state.week ? "Staff trained" : "Train staff · " + cur.compact(c.trainingCost)) {
                         let r = store.act { $0.trainStaff(companyID: company.id) }
                         if case .refused(let why)? = r { store.show(why, tone: "warn") } else if r != nil { store.show("Staff training booked.", tone: "good") }
                     }

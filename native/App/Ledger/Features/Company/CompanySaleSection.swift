@@ -37,7 +37,7 @@ struct CompanySaleSection: View {
             let cur: Currency = engine.currency(for: company)
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 MBHeroFigure(label: "Your part is worth about", amount: s.yourPartWorth, currency: cur,
-                             deltaCaption: "\(Int(saturating: s.ownership.rounded()))% of \(s.name)")
+                             deltaCaption: "\(Figures.percentPoints(s.ownership, decimals: 0)) of \(s.name)")
                 if s.isListedPublic {
                     PublicCompanyCard(engine: engine, company: company)
                 } else if s.isListedInMarketplace {

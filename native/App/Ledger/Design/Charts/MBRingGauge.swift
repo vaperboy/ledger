@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 
 struct MBRingGauge: View {
@@ -15,7 +16,7 @@ struct MBRingGauge: View {
     @State private var shown: Double = 0
 
     private var clamped: Double { value.isFinite ? min(max(value, 0), 1) : 0 }
-    private var percent: Int { Int((clamped * 100).rounded()) }
+    private var percent: String { Figures.percent(clamped, decimals: 0) }
     private var lineWidth: CGFloat { size == .s28 ? 2.6 : MB.Stroke.gauge }
 
     private var fillColor: Color {
@@ -43,7 +44,7 @@ struct MBRingGauge: View {
         .onChange(of: clamped) { _, new in withAnimation(MBMotion.gauge) { shown = new } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(centre ?? "\(percent) percent")
+        .accessibilityValue(centre ?? percent)
     }
 
     @ViewBuilder private var rings: some View {

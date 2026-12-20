@@ -30,17 +30,17 @@ public enum SalesWays {
             var cost = ""
             switch way.kind {
             case "platform":
-                detail = "About \(Int(saturating: jsRound((way.options["lift"] ?? 0.2) * 100)))% more customers, \(Int(saturating: jsRound((way.options["fee"] ?? 0.2) * 100)))% commission on them"
-                cost = "\(Int(saturating: jsRound((way.options["fee"] ?? 0.2) * 100)))% commission"
+                detail = "About \(Figures.percent(way.options["lift"] ?? 0.2, decimals: 0)) more customers, \(Figures.percent(way.options["fee"] ?? 0.2, decimals: 0)) commission on them"
+                cost = "\(Figures.percent(way.options["fee"] ?? 0.2, decimals: 0)) commission"
             case "members":
                 detail = (on ? "\(Int(saturating: jsRound(sw["mem"].double))) members" : "Not offered") + ", perks cost 2% of sales"
                 cost = "Perks cost 2% of sales"
             case "emergency":
-                detail = "On call \(cur.display(cur.scaledPrice(2500))) a week, urgent jobs pay half again"
-                cost = "On call \(cur.display(cur.scaledPrice(2500))) a week"
+                detail = "On call \(cur.amount(cur.scaledPrice(2500))) a week, urgent jobs pay half again"
+                cost = "On call \(cur.amount(cur.scaledPrice(2500))) a week"
             case "upsell":
-                detail = "About \(Int(saturating: jsRound((way.options["u"] ?? 0.08) * 100)))% extra per sale" + (sw["paidUp"].bool ? "" : ", set-up \(cur.display(cur.scaledPrice(12000)))")
-                cost = sw["paidUp"].bool ? "Set-up paid" : "Set-up \(cur.display(cur.scaledPrice(12000)))"
+                detail = "About \(Figures.percent(way.options["u"] ?? 0.08, decimals: 0)) extra per sale" + (sw["paidUp"].bool ? "" : ", set-up \(cur.amount(cur.scaledPrice(12000)))")
+                cost = sw["paidUp"].bool ? "Set-up paid" : "Set-up \(cur.amount(cur.scaledPrice(12000)))"
             case "referral":
                 detail = VolumeContracts.ratingFactor(co) < 0.2 ? "Too few happy customers" : "About \(jsRound(sw["ref"].double * 10) / 10) a week"
             case "peak":
@@ -129,7 +129,7 @@ public enum SalesWays {
                 let boost = Int(saturating: jsRound((pk.options["b"] ?? 0.3) * 100))
                 let room = lw.utilization > 0.8 ? " You are already near your limit, so plan for extra hands (seasonal workers are hired under Find workers)." : " You have the room to serve it."
                 s.addMessage(from: co.name, title: "\(monthName(ahead)): \(pk.name.lowercased()) is coming",
-                             body: "Customers come in waves in \(pk.peakMonths.map { monthName($0) }.joined(separator: " and ")): about \(boost)% more than usual.\(room)",
+                             body: "Customers come in waves in \(pk.peakMonths.map { monthName($0) }.joined(separator: " and ")): about \(Figures.percentPoints(Double(boost), decimals: 0)) more than usual.\(room)",
                              companyID: id, tone: "n")
                 changed = true
             }

@@ -271,7 +271,7 @@ struct ManagerSheet: View {
         case .tight:
             return "\(name) \(b.text): every purchase, hire and raise comes to you."
         case .normal:
-            return "\(name) \(b.text): up to \(cur.short(b.spendLimit(cur, monthlyRevenue: revenue))) for one purchase or hire and \(cur.short(b.payLimit(cur, monthlyRevenue: revenue))) a month in extra pay. Above that it comes to you."
+            return "\(name) \(b.text): up to \(cur.compact(b.spendLimit(cur, monthlyRevenue: revenue))) for one purchase or hire and \(cur.compact(b.payLimit(cur, monthlyRevenue: revenue))) a month in extra pay. Above that it comes to you."
         case .free:
             return "\(name) \(b.text): no purchase, hire or raise is too big to settle without asking."
         }
@@ -285,7 +285,7 @@ struct ManagerSheet: View {
             MBConfirmButton(title: "Dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
                 let sev: Double = store.act { $0.dismissManager(companyID: cid) } ?? 0
                 if let gone = s.managerID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }
-                store.show("\(name) has gone. Paid \(cur.display(sev)) in notice and severance. You run \(cname) yourself again.", tone: "n")
+                store.show("\(name) has gone. Paid \(cur.amount(sev)) in notice and severance. You run \(cname) yourself again.", tone: "n")
                 MBHaptics.play(.refuse)
             }
         } else {
@@ -297,7 +297,7 @@ struct ManagerSheet: View {
                     if let gone = s.managerID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }
                     MBHaptics.play(.refuse)
                     store.show("\(name) has gone. You run \(cname) yourself again.", tone: "n")
-                case .voteFailed(let p)?: store.show("The co-owners voted it down: \(p)% of the shares were for it.", tone: "warn")
+                case .voteFailed(let p)?: store.show("The co-owners voted it down: \(Figures.percentPoints(Double(p), decimals: 0)) of the shares were for it.", tone: "warn")
                 case .blocked(let w)?: store.show("You asked recently. Try again in \(w) \(w == 1 ? "week" : "weeks").", tone: "warn")
                 case .refused(let why)?: store.show(why, tone: "warn")
                 case nil: break
@@ -337,7 +337,7 @@ struct ManagerSheet: View {
             }
             if let card = s.score {
                 let tiles: [(String, String, Color)] = [
-                    ("Margin, 3 months", NumberStyle.home.percentPoints(card.margin * 100, decimals: 0), MB.change(card.margin)),
+                    ("Margin, 3 months", Figures.percent(card.margin, decimals: 0), MB.change(card.margin)),
                     ("Reputation", StandingWords.reputation(Double(card.reputation)), MB.ink),
                     ("Quality", StandingWords.reputation(Double(card.quality)), MB.ink),
                 ]
@@ -360,7 +360,7 @@ struct ManagerSheet: View {
 
     @ViewBuilder private func hire(_ s: ManagerSheetSummary, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
         let cid: Int = co.id
-        let fee: String = cur.short(s.fee)
+        let fee: String = cur.compact(s.fee)
         VStack(spacing: MB.Space.xs) {
             SeatPortrait(personID: nil, face: nil, mood: nil, size: .l)
             Text("Hire a \(s.role.lowercased())").mbText(.screenTitle)

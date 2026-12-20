@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 
@@ -71,19 +72,18 @@ public enum Politics {
 
     public static func realismProblem(_ p: CampaignPromise, policy: GovPolicy, treasury: Double, rules: WorldRules = WorldRules.defaults) -> String? {
         let reach = rules.taxStep * Double((Government.termWeeks - 1) / rules.taxGapWeeks + 1)
-        func pct(_ x: Double) -> Int { Int((x * 100).rounded()) }
         switch p.kind {
         case .transferTax:
-            if !rules.transferTaxRange.contains(p.value) { return "The transfer tax stays between 0% and \(pct(rules.transferTaxRange.upperBound))%." }
+            if !rules.transferTaxRange.contains(p.value) { return "The transfer tax stays between 0% and \(Figures.percent(rules.transferTaxRange.upperBound, decimals: 0))." }
             if abs(p.value - policy.transferTax) < 1e-9 { return "That is the rate already." }
             if abs(p.value - policy.transferTax) > reach + 1e-9 { return "Rates move at most two points in one term." }
         case .gainsTax:
-            if !rules.gainsTaxRange.contains(p.value) { return "The gains tax stays between \(pct(rules.gainsTaxRange.lowerBound))% and \(pct(rules.gainsTaxRange.upperBound))%." }
+            if !rules.gainsTaxRange.contains(p.value) { return "The gains tax stays between \(Figures.percent(rules.gainsTaxRange.lowerBound, decimals: 0)) and \(Figures.percent(rules.gainsTaxRange.upperBound, decimals: 0))." }
             if abs(p.value - policy.gainsTax) < 1e-9 { return "That is the rate already." }
             if abs(p.value - policy.gainsTax) > reach + 1e-9 { return "Rates move at most two points in one term." }
         case .priceSupport:
             if (p.tradeID ?? "").isEmpty { return "Name the trade." }
-            if !rules.supportPercentRange.contains(p.value) { return "Support is 1% to \(pct(rules.supportPercentRange.upperBound))% of sales." }
+            if !rules.supportPercentRange.contains(p.value) { return "Support is 1% to \(Figures.percent(rules.supportPercentRange.upperBound, decimals: 0)) of sales." }
             if treasury <= 0 { return "The treasury is empty." }
         }
         return nil

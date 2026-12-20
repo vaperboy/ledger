@@ -69,7 +69,7 @@ struct PhoneHomeSummary: ScreenSummary {
             case .marketShare:
                 text = NumberStyle.home.number(m.change * 100, decimals: 1, signed: true) + " pts"
             case .investment:
-                text = NumberStyle.home.percentPoints(m.relativeChange * 100, decimals: 1, signed: true)
+                text = Figures.percentChange(m.relativeChange, decimals: 1)
             }
             let signed: String = text.hasPrefix("-") ? "\u{2212}" + text.dropFirst() : text
             mover = PhoneMoverLine(title: m.title, detail: m.detail, text: signed, isGain: m.isGain)

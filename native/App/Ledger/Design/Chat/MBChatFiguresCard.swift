@@ -13,7 +13,7 @@ struct MBChatFiguresCard: View {
     }
 
     private func text(_ f: MBChatFigure, _ v: Double) -> String {
-        MBMoneyFormat.placed((v < 0 ? "\u{2212}" : "") + NumberStyle.home.grouped(abs(v)), symbol: f.currency ?? "")
+        MBMoneyFormat.amount(v, symbol: f.currency ?? "")
     }
 
     var body: some View {

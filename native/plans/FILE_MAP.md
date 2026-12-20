@@ -552,7 +552,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Game core, countries and shared rules
 - Engine:
-  - `E:Countries/`: CityMarket, Country, CountryBook, CountryTraits, Currency, Taxes, TextTokens, VehicleRules
+  - `E:Countries/`: CityMarket, Country, CountryBook, CountryTraits, Currency, Figures, Taxes, TextTokens, VehicleRules
   - `E:Countries/Resources/`: city_market.json, countries.json, country_traits.json
   - `E:GameCore/`: BusinessHealth, BusinessHealthWire, Celebrations, DeterministicRandom, Formula, GameCalendar, HashedRandom, JSMath, JSONRecord, JSONValue, JSONValueCoding, Notices, Policy, StoredWorldCache, TradeFacts, WorldRules
   - `E:GameCore/Assets/`: AssetRef, GoodID, HoldingRecord+Lease, HoldingRecord+Security, HoldingRecord, Holdings+Reads, Holdings+Save, Holdings, HoldingsError, Lease+Save, Lease, MarketCalendar

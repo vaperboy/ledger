@@ -76,7 +76,7 @@ struct EquipmentDetailSummary {
             if u.year > 0 { lines.append(Line(label: "Built", value: "\(u.year)")) }
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
             lines.append(Line(label: "Wear", value: u.daysInRepair > 0 ? "In repair \(u.daysInRepair) days" : u.wear))
-            if o.serviceCost > 0 && o.subscription == nil && o.licence == nil { lines.append(Line(label: "Service", value: cur.short(o.serviceCost) + " each time")) }
+            if o.serviceCost > 0 && o.subscription == nil && o.licence == nil { lines.append(Line(label: "Service", value: cur.compact(o.serviceCost) + " each time")) }
             lines.append(Line(label: "Warranty", value: u.warranty))
             if u.boughtUsed { lines.append(Line(label: "Bought", value: "Used")) }
             if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
@@ -94,8 +94,8 @@ struct EquipmentDetailSummary {
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
             lines.append(Line(label: "Wear", value: v.daysInRepair > 0 ? "In repair \(v.daysInRepair) days" : v.wear))
             lines.append(Line(label: "Ownership", value: v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned"))
-            if v.mode == "lease" || perk { lines.append(Line(label: "Lease", value: cur.short(v.monthlyLease) + " a month")) }
-            if v.fuelPerWeek > 0 { lines.append(Line(label: "Fuel", value: cur.short(v.fuelPerWeek) + " a week")) }
+            if v.mode == "lease" || perk { lines.append(Line(label: "Lease", value: cur.compact(v.monthlyLease) + " a month")) }
+            if v.fuelPerWeek > 0 { lines.append(Line(label: "Fuel", value: cur.compact(v.fuelPerWeek) + " a week")) }
             lines.append(Line(label: "Warranty", value: v.warranty))
             if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
             return EquipmentDetailSummary(companyName: co.name, tradeID: co.type, currency: cur, name: v.name, kind: "veh", value: v.bookValue, condition: v.seenCondition,
@@ -108,7 +108,7 @@ struct EquipmentDetailSummary {
             var state: MBStatusPill.State = .closed
             if let s = o.subscription {
                 lines.append(Line(label: "Plan", value: s))
-                lines.append(Line(label: "Running cost", value: cur.short(o.subscriptionMonthly) + " a month"))
+                lines.append(Line(label: "Running cost", value: cur.compact(o.subscriptionMonthly) + " a month"))
                 status = "Active"; state = .ok
             } else if let l = o.licence {
                 lines.append(Line(label: "Licence", value: l))
@@ -117,7 +117,7 @@ struct EquipmentDetailSummary {
             }
             if o.leasedCount > 0 {
                 lines.append(Line(label: "On lease", value: "\(Int(o.leasedCount))"))
-                lines.append(Line(label: "Lease cost", value: cur.short(o.leaseMonthly) + " a month"))
+                lines.append(Line(label: "Lease cost", value: cur.compact(o.leaseMonthly) + " a month"))
             }
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
             if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
@@ -204,7 +204,7 @@ struct EquipmentDetailScreen: View {
             HStack(alignment: .bottom, spacing: MB.Space.m) {
                 MBHeroFigure(label: "Value now", amount: f.value, currency: f.currency)
                 if let c = f.condition {
-                    MBRingGauge(value: serviced ? 1 : c, label: "Condition", tone: tone(c), size: .s64, centre: "\(Int(((serviced ? 1 : c) * 100).rounded()))%")
+                    MBRingGauge(value: serviced ? 1 : c, label: "Condition", tone: tone(c), size: .s64, centre: "\(Figures.percent(serviced ? 1 : c, decimals: 0))")
                 }
             }
         }
@@ -223,7 +223,7 @@ struct EquipmentDetailScreen: View {
                         askGarage(gid, k, f)
                     } label: {
                         MBRow(title: k.name, subtitle: q.garageName + " \u{00B7} about \(q.weeks) " + (q.weeks == 1 ? "week" : "weeks"), chevron: true, trailing: {
-                            Text(f.currency.short(q.price)).mbText(.rowFigure, color: MB.ink)
+                            Text(f.currency.compact(q.price)).mbText(.rowFigure, color: MB.ink)
                         })
                     }
                     .buttonStyle(MBRowButtonStyle())
@@ -263,7 +263,7 @@ struct EquipmentDetailScreen: View {
         let market = Act(id: "equipment-to-marketplace", title: "Sell on Marketplace") { askMarket(f) }
         switch target {
         case .machine(let eq, let uid):
-            let serviceAct = Act(id: "equipment-service", title: "Service for \(cur.short(f.serviceCost))") { service(eq, f.serviceCost, cur) }
+            let serviceAct = Act(id: "equipment-service", title: "Service for \(cur.compact(f.serviceCost))") { service(eq, f.serviceCost, cur) }
             let canService: Bool = f.canService && f.inRepairDays == 0
             let worn: Bool = (f.condition ?? 1) < 0.48
             var quiet: [Act] = [Act(id: "equipment-sell", title: "List for sale") { askSellUnit(eq, uid, f) }]
@@ -299,7 +299,7 @@ struct EquipmentDetailScreen: View {
     private func short(of cost: Double, _ cur: Currency) {
         let cash: Double = store.engine?.state.cash ?? 0
         let need: Double = max(0, cost - cash)
-        pending = PendingAction(title: "Not enough cash", message: "The company needs about " + cur.short(need) + " more. Put money in or take a loan.", button: "Get a loan",
+        pending = PendingAction(title: "Not enough cash", message: "The company needs about " + cur.compact(need) + " more. Put money in or take a loan.", button: "Get a loan",
                                 alwaysAsk: true, icon: "banknote") {
             store.openBank(tab: .loans, applyLoan: need > 0 ? (need / 100).rounded(.up) * 100 : nil)
         }
@@ -399,7 +399,7 @@ struct EquipmentDetailScreen: View {
     private func askEndLease(_ eq: String, _ f: EquipmentDetailSummary) {
         let cid: Int = companyID
         let units: Int = f.leasedUnits
-        let msg: String = "The \(units) leased \(units == 1 ? "unit goes" : "units go") back at once and the capacity they gave is lost until you replace \(units == 1 ? "it" : "them"). The \(f.currency.short(f.leaseMonthly)) a month stops."
+        let msg: String = "The \(units) leased \(units == 1 ? "unit goes" : "units go") back at once and the capacity they gave is lost until you replace \(units == 1 ? "it" : "them"). The \(f.currency.compact(f.leaseMonthly)) a month stops."
         pending = PendingAction(title: "End the lease of \(f.name.lowercased())?", message: msg, button: "End the lease", destructive: true, tone: .danger, icon: artIcon()) {
             leaving = true
             if store.act({ $0.endEquipmentLease(companyID: cid, equipmentID: eq) }) == true {
@@ -427,11 +427,11 @@ struct EquipmentDetailScreen: View {
         let cur: Currency = f.currency
         let vehicle: String = f.name
         let weeks: String = "\(q.weeks) " + (q.weeks == 1 ? "week" : "weeks")
-        let msg: String = q.garageName + " charges " + cur.short(q.price) + " for " + kind.name.lowercased() + ", back in about " + weeks + "."
+        let msg: String = q.garageName + " charges " + cur.compact(q.price) + " for " + kind.name.lowercased() + ", back in about " + weeks + "."
         pending = PendingAction(title: "Repair " + vehicle + "?", message: msg, button: "Order", amount: q.total, currency: cur, tone: .info, icon: "wrench.and.screwdriver") {
             let r: RepairResult? = store.act { (g: inout GameEngine) -> RepairResult in g.orderCarRepair(garageID: garageID, dealerID: cid, kind: kind.id, ref: vehicle) }
             switch r {
-            case .ordered(let o)?: store.show("Ordered for " + cur.short(o.price) + ", back in \(o.weeks) " + (o.weeks == 1 ? "week" : "weeks") + ".", tone: "good")
+            case .ordered(let o)?: store.show("Ordered for " + cur.compact(o.price) + ", back in \(o.weeks) " + (o.weeks == 1 ? "week" : "weeks") + ".", tone: "good")
             case .refused(let why)?: store.show(why, tone: "warn")
             case nil: break
             }

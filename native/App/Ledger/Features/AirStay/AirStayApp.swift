@@ -125,7 +125,7 @@ struct AirStayExploreSummary: ScreenSummary {
         let cities: [String] = Array(Set(shown.map { (o: PlaceMarket.Offer) -> String in o.cityName })).sorted()
         var from: String = ""
         if let low = cards.map({ (c: StayCard) -> Double in c.rent }).min(), let first = cards.first {
-            from = " \u{00B7} from " + first.currency.short(low) + " a month"
+            from = " \u{00B7} from " + first.currency.compact(low) + " a month"
         }
         let results: String = shown.count == 1 ? "1 place" : "\(shown.count) places"
         let cityText: String = cities.prefix(3).joined(separator: ", ") + (cities.count > 3 ? " and more" : "") + from
@@ -195,7 +195,7 @@ struct AirStayListingSummary: ScreenSummary {
         let upfront: Double = chosen.map { (c: PlaceMarket.Candidate) -> Double in buy ? c.upfrontBuy : c.upfrontRent } ?? lines.reduce(0) { (s: Double, l: StayLine) -> Double in s + l.amount }
         var blocked: String?
         if let p = payers.first(where: { (x: BrandPayer) -> Bool in x.id == chosenID }), p.shortBy > 0 {
-            blocked = "\(p.name) needs " + cur.short(p.shortBy) + " more"
+            blocked = "\(p.name) needs " + cur.compact(p.shortBy) + " more"
         }
         let rent: Double = buy ? 0 : o.price
         var own: String?
@@ -209,7 +209,7 @@ struct AirStayListingSummary: ScreenSummary {
         return AirStayListingSummary(currency: cur, available: true, id: o.id, title: o.title,
                                      subtitle: "\(o.buildingType) in \(o.cityName) \u{00B7} \(o.listing.landlord)", figures: figures, isSale: buy,
                                      lines: lines, upfront: upfront, monthly: buy ? 0 : rent,
-                                     rentCaption: "Then " + cur.short(rent) + " a month",
+                                     rentCaption: "Then " + cur.compact(rent) + " a month",
                                      saleCaption: "One payment from your account", ownSpaceNote: own, about: about, payers: payers,
                                      payerID: chosenID, blockedReason: blocked,
                                      photo: StayPhotos.source(o),
@@ -693,10 +693,10 @@ struct AirStayApp: View {
         let cur: Currency = e.currency(for: co)
         var msg: String
         if q.isOwned {
-            msg = "The building is sold at today's value and the mortgage is paid off: \(cur.short(q.proceeds)) comes back to the company"
-            msg += q.shortfall > 0 ? ", but the mortgage is more than the building is worth, so the company pays the \(cur.short(q.shortfall)) difference." : "."
+            msg = "The building is sold at today's value and the mortgage is paid off: \(cur.compact(q.proceeds)) comes back to the company"
+            msg += q.shortfall > 0 ? ", but the mortgage is more than the building is worth, so the company pays the \(cur.compact(q.shortfall)) difference." : "."
         } else {
-            msg = "The lease ends and the deposit of \(cur.short(q.proceeds)) comes back to the company. The fit-out you paid for is not refunded."
+            msg = "The lease ends and the deposit of \(cur.compact(q.proceeds)) comes back to the company. The fit-out you paid for is not refunded."
         }
         pending = PendingAction(title: "Work from home again?", message: msg + " Everyone works from home; a team of four or more loses morale and quality every week.",
                                 button: "Move home", destructive: true, tone: .warning, icon: "house") {
@@ -736,7 +736,7 @@ struct AirStayApp: View {
         let toName: String = t.name
         let fromName: String = s.fromName
         pending = PendingAction(title: "Move the lease to \(toName)?",
-                                message: "\(toName) pays the \(t.currency.short(t.upfrontRent)) deposit and takes over the rent of \(t.currency.short(t.monthlyRent)) a month; \(fromName) gets its deposit back and is left without a place.",
+                                message: "\(toName) pays the \(t.currency.compact(t.upfrontRent)) deposit and takes over the rent of \(t.currency.compact(t.monthlyRent)) a month; \(fromName) gets its deposit back and is left without a place.",
                                 button: "Move it", alwaysAsk: true, amount: t.upfrontRent, currency: t.currency,
                                 risk: "\(fromName) has no place to work in until you rent another one.", tone: .investment, icon: "arrow.left.arrow.right") {
             var result: PlaceMarket.MoveResult?

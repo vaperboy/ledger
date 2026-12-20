@@ -65,15 +65,15 @@ public enum Cyber {
         let catchP = clamp(0.25 + (trained(co, week: s.week) ? 0.5 : 0) + 0.1 * Double(co.value(CompanyKey.cyber)["lvl"].int), 0, 0.95)
         if h.next() < catchP {
             var c = co.value(CompanyKey.cyber); c["blocked"] = .number(c["blocked"].double + 1); s.companies[i].set(CompanyKey.cyber, c)
-            log(&s, i, "Fake invoice for \(cur.display(amt)) spotted")
-            s.note("Someone at \(co.name) spotted a fake invoice for \(cur.display(amt)) that looked like it came from a supplier. Nothing was paid.", tone: "good", companyID: co.id)
+            log(&s, i, "Fake invoice for \(cur.amount(amt)) spotted")
+            s.note("Someone at \(co.name) spotted a fake invoice for \(cur.amount(amt)) that looked like it came from a supplier. Nothing was paid.", tone: "good", companyID: co.id)
             return
         }
         Incidents.loss(&s, companyID: co.id, amount: amt, category: "cyber", label: "Fake invoice paid", data: data)
         AftermathQueue.schedule(&s, companyID: co.id, kind: "secreview", delay: 3)
-        log(&s, i, "Paid a fake invoice: \(cur.display(amt))")
+        log(&s, i, "Paid a fake invoice: \(cur.amount(amt))")
         s.addMessage(from: co.name, title: "\(co.name) paid a fake invoice",
-                     body: "An email that looked like it came from a supplier asked us to pay \(cur.display(amt)) to a new bank account. It was a fraud and the money is gone."
+                     body: "An email that looked like it came from a supplier asked us to pay \(cur.amount(amt)) to a new bank account. It was a fraud and the money is gone."
                          + (co.value(CompanyKey.insurance)["cyber"].bool ? " The cyber insurance covers most of it." : " There is no cyber insurance to cover it.")
                          + (trained(co, week: s.week) ? "" : " Staff training teaches people to check a new bank account by phone."),
                      companyID: co.id, tone: "bad")
@@ -89,12 +89,12 @@ public enum Cyber {
         log(&s, i, "Ransomware: systems locked")
         let bk = c["bk"].bool
         s.addMessage(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Ransomware has locked the systems at \(co.name)",
-                     body: "Nothing works: bookings, tills, files and email are encrypted. The attackers want \(cur.display(demand)) to unlock them. "
+                     body: "Nothing works: bookings, tills, files and email are encrypted. The attackers want \(cur.amount(demand)) to unlock them. "
                          + (bk ? "We have offline backups, so we can rebuild without them." : "We have no offline backups.") + (co.value(CompanyKey.insurance)["cyber"].bool ? " The cyber insurance covers most of the costs." : ""),
                      companyID: co.id, tone: "bad", status: "open",
-                     options: [.option("Pay the ransom · \(cur.display(demand))", "Usually works, not always. Those who pay get attacked again more often."),
+                     options: [.option("Pay the ransom · \(cur.amount(demand))", "Usually works, not always. Those who pay get attacked again more often."),
                                .option(bk ? "Restore from the backups" : "Rebuild without backups", bk ? "About a week at reduced capacity." : "Weeks of trouble, and some data is lost for good."),
-                               .option("Bring in an incident team · \(cur.display(team))", "Experts clean the systems and get you running fast.")],
+                               .option("Bring in an incident team · \(cur.amount(team))", "Experts clean the systems and get you running fast.")],
                      action: "cy56r", data: .object(["demand": .number(demand), "team": .number(team)]), expiresWeek: s.week + 1)
     }
 
@@ -107,7 +107,7 @@ public enum Cyber {
         s.addMessage(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Customer data has leaked from \(co.name)",
                      body: "Someone got into our systems and copied names, emails and some payment details of our customers. The law says we must tell the data protection authority within 72 hours and warn the customers.",
                      companyID: co.id, tone: "bad", status: "open",
-                     options: [.option("Tell them now", "A fine of about \(cur.display(fine)) and some lost trust."), .option("Keep it quiet", "Nothing now. If it comes out, the fine is far larger and customers leave.")],
+                     options: [.option("Tell them now", "A fine of about \(cur.amount(fine)) and some lost trust."), .option("Keep it quiet", "Nothing now. If it comes out, the fine is far larger and customers leave.")],
                      action: "cy56l", data: .object(["fine": .number(fine)]), expiresWeek: s.week + 1)
     }
 
@@ -175,7 +175,7 @@ public enum Cyber {
             if let j = s.companyIndex(m.companyID) {
                 s.companies[j].reputation = clamp(s.companies[j].reputation - 1, 0, 100)
                 PriceMoves.addModifier(&s, j, key: "dem", multiplier: 0.95, weeks: 6)
-                s.note("\(s.companies[j].name) told its customers and the authority about the leak. A fine of \(cur.display(fine)); most customers stay.", companyID: m.companyID)
+                s.note("\(s.companies[j].name) told its customers and the authority about the leak. A fine of \(cur.amount(fine)); most customers stay.", companyID: m.companyID)
             }
         } else {
             var c = s.companies[i].value(CompanyKey.cyber); c["hide"] = .object(["w": .number(Double(s.week)), "fine": .number(fine)]); s.companies[i].set(CompanyKey.cyber, c)
@@ -266,7 +266,7 @@ public enum Cyber {
                 var cc = s.companies[i2].value(CompanyKey.cyber); cc["hide"] = .null; s.companies[i2].set(CompanyKey.cyber, cc)
                 Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Data protection fine")
                 if let j = s.companyIndex(co.id) { s.companies[j].reputation = clamp(s.companies[j].reputation - 6, 0, 100); PriceMoves.addModifier(&s, j, key: "dem", multiplier: 0.85, weeks: 12) }
-                s.addMessage(from: "News", title: "\(co.name) hid a data leak", body: "Journalists found out that \(co.name) kept a leak of customer data quiet. The authority fines it \(cur.display(fine)), and many customers go elsewhere.", companyID: co.id, tone: "bad")
+                s.addMessage(from: "News", title: "\(co.name) hid a data leak", body: "Journalists found out that \(co.name) kept a leak of customer data quiet. The authority fines it \(cur.amount(fine)), and many customers go elsewhere.", companyID: co.id, tone: "bad")
             } else if !hide.isNull, s.week - hide["w"].int >= 26 {
                 var cc = s.companies[i2].value(CompanyKey.cyber); cc["hide"] = .null; s.companies[i2].set(CompanyKey.cyber, cc)
             }

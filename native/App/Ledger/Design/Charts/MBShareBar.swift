@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 
 struct MBShareBar: View {
@@ -35,6 +36,6 @@ struct MBShareBar: View {
         .animation(MBMotion.gauge, value: parts)
         .onAppear { withAnimation(MBMotion.fillIn) { armed = true } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(parts.map { (p: Part) -> String in "\(p.name) \(Int(p.percent.rounded())) percent" }.joined(separator: ", "))
+        .accessibilityLabel(parts.map { (p: Part) -> String in "\(p.name) \(Figures.percentPoints(p.percent, decimals: 0))" }.joined(separator: ", "))
     }
 }

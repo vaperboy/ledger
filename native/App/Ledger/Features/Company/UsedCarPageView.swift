@@ -233,7 +233,7 @@ struct UsedCarPageView: View {
             HStack {
                 Text("Asking price").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text(s.cur.short(price)).mbText(.rowFigure, color: MB.inkSoft)
+                Text(s.cur.compact(price)).mbText(.rowFigure, color: MB.inkSoft)
             }
             MBSlider(value: binding, range: s.lo...s.hi, step: s.step, marks: marks, label: "Asking price")
             MBField(text: $typed, suffix: "per car", isAmount: true)
@@ -242,7 +242,7 @@ struct UsedCarPageView: View {
             if let live {
                 HStack(alignment: .center, spacing: MB.Space.l) {
                     MBRingGauge(value: live.odds, label: "Sells this week", tone: live.odds < 0.2 ? .caution : .brass, size: .s64,
-                                centre: "\(Int((min(max(live.odds, 0), 1) * 100).rounded()))%")
+                                centre: "\(Figures.percent(min(max(live.odds, 0), 1), decimals: 0))")
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Sells this week").mbText(.name, color: MB.ink)
                         Text(waitText(live.weeks)).mbText(.caption, color: MB.inkSoft)

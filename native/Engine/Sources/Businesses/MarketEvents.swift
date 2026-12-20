@@ -199,14 +199,14 @@ public enum MarketEvents {
         seen["eco"] = eco; seen["ecoW"] = when
         guard let top = moves.max(by: { abs($0.change) < abs($1.change) }) else { return }
         let pct = Int(saturating: (abs(top.change) * 100).rounded())
-        var sentence = "\(top.label) prices are \(top.change > 0 ? "up" : "down") \(pct)%: your costs follow."
+        var sentence = "\(top.label) prices are \(top.change > 0 ? "up" : "down") \(Figures.percentPoints(Double(pct), decimals: 0)): your costs follow."
         if let c = costChange(s, key: top.key, from: top.last, to: top.now, data: data), let bd = data.catalog[c.company.type], bd.costOfSales > 0, c.company.lastWeekRevenue > 0 {
             let cur = World(state: s, data: data).currency(c.company)
             let share = abs(c.weekly) / (c.company.lastWeekRevenue * bd.costOfSales) * 100
-            sentence = "At \(c.company.name) your cost of sales \(c.weekly > 0 ? "rises" : "falls") about \(NumberStyle.home.percentPoints(share, decimals: 1)), \(cur.display(abs(c.weekly))) a week."
+            sentence = "At \(c.company.name) your cost of sales \(c.weekly > 0 ? "rises" : "falls") about \(Figures.percentPoints(share, decimals: 1)), \(cur.amount(abs(c.weekly))) a week."
         }
-        let others = moves.filter { $0.key != top.key }.map { "\($0.label.lowercased()) \($0.change > 0 ? "up" : "down") \(Int(saturating: (abs($0.change) * 100).rounded()))%" }
-        log(&s, .supplierPriceChange, title: "Supplier prices: \(top.label.lowercased()) \(top.change > 0 ? "up" : "down") \(pct)%", detail: sentence,
+        let others = moves.filter { $0.key != top.key }.map { "\($0.label.lowercased()) \($0.change > 0 ? "up" : "down") \(Figures.percent(abs($0.change), decimals: 0))" }
+        log(&s, .supplierPriceChange, title: "Supplier prices: \(top.label.lowercased()) \(top.change > 0 ? "up" : "down") \(Figures.percentPoints(Double(pct), decimals: 0))", detail: sentence,
             amount: top.change, tone: top.change > 0 ? "bad" : "good", consequence: others.isEmpty ? sentence : sentence + " Also \(others.joined(separator: ", ")).")
     }
 

@@ -32,8 +32,8 @@ public enum LocalFame {
 
     static func note(_ x: Double) -> String {
         let pct = Int(saturating: (abs(demandFactor(forScore: x) - 1) * 100).rounded())
-        if x >= 15 { return "Customers lean your way: about +\(pct)% demand." }
-        if x <= -15 { return "Customers hold back: about -\(pct)% demand." }
+        if x >= 15 { return "Customers lean your way: about \(Figures.percentChange(Double(pct) / 100, decimals: 0)) demand." }
+        if x <= -15 { return "Customers hold back: about -\(Figures.percentPoints(Double(pct), decimals: 0)) demand." }
         return "No effect on demand yet."
     }
 

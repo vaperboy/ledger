@@ -71,7 +71,7 @@ struct CompanySettings: View {
             MBSegmented(selection: $closeWeeks, items: [2, 4, 8, 13, 26], title: { (w: Int) -> String in "\(w) weeks" }, style: .tabs, label: "Weeks closed")
             if let notice {
                 MBRow(title: "Give up the rent",
-                      subtitle: "Three months' rent as notice (\(cur.short(notice.notice)))" + (notice.depositBack > 0 ? ", deposit of \(cur.short(notice.depositBack)) back" : "") + ". You will need new premises to reopen.",
+                      subtitle: "Three months' rent as notice (\(cur.compact(notice.notice)))" + (notice.depositBack > 0 ? ", deposit of \(cur.compact(notice.depositBack)) back" : "") + ". You will need new premises to reopen.",
                       trailing: { MBSwitch(isOn: $giveUpRent, label: "Give up the rent") })
             }
             Button("Close for \(closeWeeks) weeks") { confirmClose(notice, cur) }
@@ -84,7 +84,7 @@ struct CompanySettings: View {
 
     private func confirmClose(_ notice: (notice: Double, depositBack: Double)?, _ cur: Currency) {
         let weeks = closeWeeks, giveUp = giveUpRent && notice != nil
-        let message = "No sales until it reopens; customers drift away the longer it is shut." + (giveUp ? " The lease ends now: \(cur.display(notice?.notice ?? 0)) notice." : "")
+        let message = "No sales until it reopens; customers drift away the longer it is shut." + (giveUp ? " The lease ends now: \(cur.amount(notice?.notice ?? 0)) notice." : "")
         pending = PendingAction(title: "Close \(company.name) for \(weeks) weeks?", message: message, button: "Close for \(weeks) weeks", destructive: true) {
             switch store.act({ $0.closeCompany(companyID: company.id, weeks: weeks, giveUpRent: giveUp) }) {
             case .ok?:
@@ -114,7 +114,7 @@ struct CompanySettings: View {
                 Text("Documents and permits").mbText(.cardTitle, color: MB.ink)
                 MBRowStack {
                     ForEach(lic) { (l: FinanceLine) in
-                        MBRow(title: l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: { Text(l.amount > 0 ? cur.short(l.amount) : "free").mbText(.rowFigure, color: MB.ink) })
+                        MBRow(title: l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: { Text(l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: MB.ink) })
                     }
                 }
             }

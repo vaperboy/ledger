@@ -39,10 +39,10 @@ public enum PublicCompany {
         let age = s.week - co.foundedWeek
         if age < ExchangeRules.minimumAgeWeeks { return "It must have traded for \(ExchangeRules.minimumAgeWeeks) weeks: \(ExchangeRules.minimumAgeWeeks - age) to go." }
         let value = Valuation.companyValue(co, state: s, trades: data.catalog)
-        if value < listingMinimum(s, fc) { return "It must be worth at least \(fc.homeCurrency(s).display(listingMinimum(s, fc))) first." }
+        if value < listingMinimum(s, fc) { return "It must be worth at least \(fc.homeCurrency(s).amount(listingMinimum(s, fc))) first." }
         let most = maxPct(co)
         if most < 10 { return "You must keep more than half of the shares, and there is too little to sell." }
-        if pct > most { return "You can sell at most \(most)% of your stake and still keep more than half." }
+        if pct > most { return "You can sell at most \(Figures.percentPoints(Double(most), decimals: 0)) of your stake and still keep more than half." }
         return nil
     }
 
@@ -71,12 +71,12 @@ public enum PublicCompany {
         guard moved > 0 else { return "There are no shares to sell." }
         let basis = co.injectedCapital * Double(moved) / Double(max(1, CapTable.table(co).total))
         let gross = jsRound(Double(moved) * o.offerPrice)
-        Payments.playerReceives(&s, gross - jsRound(gross * underwritingFee), label: "Going public: \(Int(pct))% of \(co.name)", companyID: companyID)
+        Payments.playerReceives(&s, gross - jsRound(gross * underwritingFee), label: "Going public: \(Figures.percentPoints(Double(pct), decimals: 0)) of \(co.name)", companyID: companyID)
         s.tax.gains += max(0, gross - jsRound(gross * underwritingFee) - basis)
         Funding.addBoardSeats(&s, i, 1)
         Shareholders.setPolicy(&s, companyID: companyID, policy: "none")
         s.addMessage(from: "Stock exchange", title: "\(co.name) is now listed",
-                     body: "Its \(CapTable.table(s.companies[i]).total) shares trade from today at about \(fc.currency(co.countryCode, s).display(o.sharePrice)) each. You keep \(Int(s.companies[i].ownership.rounded()))% and control. Results come out every quarter, and the board pays a dividend by the payout you choose.",
+                     body: "Its \(CapTable.table(s.companies[i]).total) shares trade from today at about \(fc.currency(co.countryCode, s).amount(o.sharePrice)) each. You keep \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)) and control. Results come out every quarter, and the board pays a dividend by the payout you choose.",
                      companyID: companyID, tone: "good")
         return nil
     }
@@ -107,7 +107,7 @@ public enum PublicCompany {
             if wanted > 0 {
                 switch PublicExchange.declareDividend(&s, companyID: co.id, amount: wanted) {
                 case .ok(let dps):
-                    dividendLine = "The board declares a dividend of \(fc.currency(co.countryCode, s).display(dps)) a share, \(Shareholders.policyNames[policy]?.lowercased() ?? "by your policy")."
+                    dividendLine = "The board declares a dividend of \(fc.currency(co.countryCode, s).amount(dps)) a share, \(Shareholders.policyNames[policy]?.lowercased() ?? "by your policy")."
                     let mine = jsRound(wanted * co.ownership / 100)
                     if mine > 0 {
                         s.tax.dividends += mine
@@ -123,7 +123,7 @@ public enum PublicCompany {
             let word = q < 0 ? "a loss" : change >= 0.05 ? "better than last quarter" : change <= -0.05 ? "worse than last quarter" : "about the same as last quarter"
             let reaction = inst.sentiment > old + 0.005 ? "Investors like it: the price is lifted." : inst.sentiment < old - 0.005 ? "Investors are disappointed: the price falls." : "The price barely moves."
             s.addMessage(from: "Stock exchange", title: "Quarterly results: \(co.name)",
-                         body: "Sales \(cur.display(revenue)), profit \(cur.display(q)): \(word). \(dividendLine) \(reaction)", companyID: co.id, tone: q < 0 ? "bad" : "good")
+                         body: "Sales \(cur.amount(revenue)), profit \(cur.amount(q)): \(word). \(dividendLine) \(reaction)", companyID: co.id, tone: q < 0 ? "bad" : "good")
         }
         if changed { book.write(to: &s) }
     }

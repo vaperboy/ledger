@@ -64,7 +64,7 @@ struct MBConfirmCard: View {
 
     private var actionLabel: String {
         guard let amount = action.amount, let currency = action.currency, amount > 0, !action.destructive else { return action.button }
-        let money: String = currency.short(amount)
+        let money: String = currency.compact(amount)
         return action.button.contains(money) ? action.button : action.button + " · " + money
     }
 

@@ -107,7 +107,7 @@ struct AuctionsApp: View {
         }
         .mbSheet(item: $opened, detent: .full) { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
         .mbSheet(isPresented: $rules, title: "Auction rules", detent: .fit) {
-            Text("Cash only, from and to your account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
+            Text("Cash only, from and to your account. A sale carries a \(Figures.percentPoints(Double(AuctionRules.feePercent), decimals: 0)) fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

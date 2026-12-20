@@ -124,7 +124,7 @@ public enum StaffRoutine {
             for f in x.fines {
                 let fine = cur.scaledPrice(f.amount)
                 Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Mis-selling complaint")
-                s.note(f.note.replacingOccurrences(of: "{co}", with: co.name).replacingOccurrences(of: "{fine}", with: cur.display(fine)), tone: "bad", companyID: co.id)
+                s.note(f.note.replacingOccurrences(of: "{co}", with: co.name).replacingOccurrences(of: "{fine}", with: cur.amount(fine)), tone: "bad", companyID: co.id)
             }
             if x.reputationLoss > 0 { s.companies[i].reputation = clamp(s.companies[i].reputation - x.reputationLoss, 0, 100) }
             for n in x.notes { s.note(n.text.replacingOccurrences(of: "{co}", with: co.name), tone: n.tone, companyID: co.id) }

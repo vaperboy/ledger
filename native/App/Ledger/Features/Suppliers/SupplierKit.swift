@@ -33,7 +33,7 @@ enum SupplierWords {
     static func coverage(_ o: SupplierOffer) -> String {
         if o.isFull { return "Full: promised \(o.promised) a week" }
         if o.coverage >= 1 { return "Covers the whole weekly need" }
-        return "Covers \(Int((o.coverage * 100).rounded())) percent of the weekly need"
+        return "Covers \(Figures.percent(o.coverage, decimals: 0)) of the weekly need"
     }
 }
 

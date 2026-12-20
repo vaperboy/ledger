@@ -97,9 +97,9 @@ public enum PlayerDebt {
     private static func announce(_ outcome: ForcedSaleOutcome, _ s: inout GameState, context: FinanceContext) {
         let currency = context.homeCurrency(s)
         let list = outcome.soldNames.joined(separator: ", ")
-        let ending = s.cash >= 0 ? "That covered what you owed." : "You still owe \(currency.display(-s.cash))."
+        let ending = s.cash >= 0 ? "That covered what you owed." : "You still owe \(currency.amount(-s.cash))."
         s.addMessage(from: "Bank", title: forcedSaleTitle,
-                     body: "You could not pay what you owe. The bank sold \(list) at 75% of their value and took \(currency.display(outcome.raised)). \(ending)",
+                     body: "You could not pay what you owe. The bank sold \(list) at 75% of their value and took \(currency.amount(outcome.raised)). \(ending)",
                      tone: "bad")
     }
 }

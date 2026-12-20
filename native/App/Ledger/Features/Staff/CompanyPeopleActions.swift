@@ -30,12 +30,12 @@ struct PerksSummary: ScreenSummary {
         let recipients = e.companyCarRecipients(companyID: companyID).map { r -> String in
             let role = r.role == "Manager" ? "manager" : "team lead"
             guard let car = r.carName else { return "\(r.name) \u{00B7} \(role) \u{00B7} car arrives next week" }
-            return "\(r.name) \u{00B7} \(role) \u{00B7} \(car), lease \(cur.short(r.monthlyLease)) a month"
+            return "\(r.name) \u{00B7} \(role) \u{00B7} \(car), lease \(cur.compact(r.monthlyLease)) a month"
         }
         let rows: [Row] = e.staffPerkOptions.map { p in
             let on = e.staffPerkIsOn(companyID: companyID, perk: p.id)
             let monthly = e.staffPerkMonthlyCost(companyID: companyID, perk: p.id)
-            let cost = cur.short(monthly)
+            let cost = cur.compact(monthly)
             let costLine = monthly < 0.5 ? "Costs nothing now: nobody here gets it yet" : (on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month")
             let f = 1 - p.quitFactor
             let word = f >= 0.2 ? "much fewer" : f >= 0.1 ? "fewer" : "slightly fewer"
@@ -44,7 +44,7 @@ struct PerksSummary: ScreenSummary {
         }
         return PerksSummary(
             currencyCode: cur.country.currencyCode, total: total,
-            subtitle: total > 0 ? "\(cur.short(total)) a month for everyone who works here." : "A perk is for every worker and starts the moment you switch it on.",
+            subtitle: total > 0 ? "\(cur.compact(total)) a month for everyone who works here." : "A perk is for every worker and starts the moment you switch it on.",
             rows: rows)
     }
 }
@@ -124,7 +124,7 @@ struct SuccessorSummary: ScreenSummary {
         let market = e.goingRate(for: .manager, companyID: companyID)
         let fee = ManagerModel.searchFee(currency: cur)
         return SuccessorSummary(
-            currencyCode: cur.country.currencyCode, fee: fee, feeText: cur.short(fee), hasList: !waiting.isEmpty,
+            currencyCode: cur.country.currencyCode, fee: fee, feeText: cur.compact(fee), hasList: !waiting.isEmpty,
             candidates: waiting.filter { $0.employerID == 0 }.map { Candidate(id: $0.id, claims: CandidateClaims.line(e, $0), market: market) })
     }
 }

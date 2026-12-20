@@ -57,7 +57,7 @@ struct OfferedItemsSection: View {
     }
 
     private func subtitle(_ r: ItemRowSummary) -> String {
-        r.isOffered ? [cur.short(r.price), r.subtitle].joined(separator: " \u{00B7} ") : r.subtitle
+        r.isOffered ? [cur.compact(r.price), r.subtitle].joined(separator: " \u{00B7} ") : r.subtitle
     }
 
     private func binding(_ r: ItemRowSummary) -> Binding<Bool> {

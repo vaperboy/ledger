@@ -319,10 +319,10 @@ struct MBGlowChart: View {
 
     private static func defaultSpoken(_ pts: [Double]) -> String {
         guard let a = pts.first, let b = pts.last, pts.count >= 2 else { return "No data yet" }
-        let change = a == 0 ? 0 : (b - a) / abs(a) * 100
-        let word = abs(change) < 0.05 ? "flat" : (change > 0 ? "up" : "down")
-        let pct = NumberStyle.home.number(abs(change), decimals: 1)
-        return "From \(Int(a.rounded())) to \(Int(b.rounded())) today, \(word) \(pct) percent"
+        let change = a == 0 ? 0 : (b - a) / abs(a)
+        let word = abs(change) < 0.0005 ? "flat" : (change > 0 ? "up" : "down")
+        let pct = Figures.percent(abs(change), decimals: 1)
+        return "From \(Int(a.rounded())) to \(Int(b.rounded())) today, \(word) \(pct)"
     }
 }
 

@@ -87,7 +87,7 @@ public enum WeatherEvents {
                     let amt = roundTo(cur.scaledPrice(8000 + s.random.range(0, 1) * 52000) * pow(max(0.5, co.size), 0.7), step: 500)
                     loss(&s, companyID: co.id, amount: amt, data: data)
                     hit += 1
-                    s.note("\(cap(stormName(cc))) damaged \(co.name): about \(cur.display(amt))\(co.value(CompanyKey.insurance)["prop"].bool ? ", mostly paid by the insurance" : " (not insured)").", tone: "bad", companyID: co.id)
+                    s.note("\(cap(stormName(cc))) damaged \(co.name): about \(cur.amount(amt))\(co.value(CompanyKey.insurance)["prop"].bool ? ", mostly paid by the insurance" : " (not insured)").", tone: "bad", companyID: co.id)
                 }
                 if hit == 0 && prep && !L.isEmpty { s.note("The storm passed. Your places were secured and nothing was damaged.", tone: "good") }
                 var st = state(s); var p = st["prep"]; p[key] = .null; st["prep"] = p; s.rest[StateKey.weatherEvents] = st
@@ -101,9 +101,9 @@ public enum WeatherEvents {
                 let P = L.filter { physical(s, $0, data) }
                 let cost = roundTo(P.reduce(0) { $0 + cur.scaledPrice(3500) * pow(max(0.5, $1.size), 0.7) }, step: 500)
                 s.addMessage(kind: "ask", from: "Weather service", title: "\(cap(stormName(cc))) is coming to \(countryName) next week",
-                             body: "Strong winds and heavy rain are forecast. Places that are not secured can be damaged: roofs, windows, signs, stock and equipment. Securing \(P.count) \(P.count > 1 ? "places" : "place") (shutters, sandbags, moving stock and equipment) costs about \(cur.display(cost)). Outdoor work and travel will slow down either way.",
+                             body: "Strong winds and heavy rain are forecast. Places that are not secured can be damaged: roofs, windows, signs, stock and equipment. Securing \(P.count) \(P.count > 1 ? "places" : "place") (shutters, sandbags, moving stock and equipment) costs about \(cur.amount(cost)). Outdoor work and travel will slow down either way.",
                              companyID: P[0].id, tone: "bad", status: "open",
-                             options: [.option("Secure the places", "\(cur.display(cost))"), .option("Take the risk", "")],
+                             options: [.option("Secure the places", "\(cur.amount(cost))"), .option("Take the risk", "")],
                              action: prepareAction, data: .object(["cos": .array(P.map { .number(Double($0.id)) }), "cost": .number(cost), "k": .string(nkey)]), expiresWeek: s.week + 1)
             } else if nx.kind == "heat" || nx.kind == "cold" || (nx.kind == "snow" && !nx.snowIsNormal) {
                 let aff = L.filter { co in
@@ -116,7 +116,7 @@ public enum WeatherEvents {
                 let lines = aff.prefix(4).map { co -> String in
                     let e = Weather.effect(for: co, trade: data.catalog[co.type]!, week: s.week + 1, seed: s.seed, tables: t)
                     var txt = ""
-                    if abs(e.demand - 1) >= 0.08 { txt += e.demand > 1 ? "about \(Int(saturating: jsRound((e.demand - 1) * 100)))% more customers" : "about \(Int(saturating: jsRound((1 - e.demand) * 100)))% fewer customers" }
+                    if abs(e.demand - 1) >= 0.08 { txt += e.demand > 1 ? "about \(Figures.percent((e.demand - 1), decimals: 0)) more customers" : "about \(Figures.percent((1 - e.demand), decimals: 0)) fewer customers" }
                     if e.capacity < 0.95 { txt += (txt.isEmpty ? "" : ", ") + "less working time" }
                     return "\(co.name): \(txt)."
                 }
@@ -139,7 +139,7 @@ public enum WeatherEvents {
                 ev.append(.object(["cc": .string(cc), "city": k.4 ? .string(co.cityID) : .null, "f": .number(k.1), "w0": .number(Double(s.week + 1)), "end": .number(Double(s.week + 1 + k.2)), "t": .string(text)]))
                 st["ev"] = .array(ev); s.rest[StateKey.weatherEvents] = st
                 let who = T.filter { !k.4 || $0.cityID == co.cityID }.prefix(4).map { c -> String in
-                    "\(c.name) (\(Int(saturating: jsRound(DemandModel.touristShare(c, data.catalog[c.type]!, World(state: s, data: data)) * 100)))% of its customers are visitors)" }
+                    "\(c.name) (\(Figures.percent(DemandModel.touristShare(c, data.catalog[c.type]!, World(state: s, data: data)), decimals: 0)) of its customers are visitors)" }
                 s.addMessage(kind: "info", from: "Tourism board", title: cap(text),
                              body: "\(k.1 > 1 ? "More visitors than usual" : "Fewer visitors than usual") for about \(k.2) weeks\(k.4 ? " in \(city)" : ""). \(who.joined(separator: ", ")).", companyID: co.id, tone: k.1 > 1 ? "good" : "bad")
             }

@@ -39,8 +39,8 @@ struct FranchiseeCard: View {
             }
             if below { MBStatusPill(text: "Below standard", state: .bad) }
             VStack(spacing: 0) {
-                MBRow(title: "Royalty", subtitle: nil) { Text(NumberStyle.home.percent(f["roy"].double, decimals: 1) + " of revenue").mbText(.rowFigure, color: MB.ink) }
-                MBRow(title: "Marketing fund", subtitle: nil) { Text(NumberStyle.home.percent(f["mkt"].double, decimals: 0) + " of revenue").mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Royalty", subtitle: nil) { Text(Figures.percent(f["roy"].double, decimals: 1) + " of revenue").mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Marketing fund", subtitle: nil) { Text(Figures.percent(f["mkt"].double, decimals: 0) + " of revenue").mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Brand", subtitle: "Your quality keeps it strong or drags it down.") { Text(FranchiseBrands.brandWord(f["brand"].double)).mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Quality", subtitle: below ? "Below the standard: the franchisor warns, then ends the contract." : nil) {
                     Text(Words.level(company.quality, scale: .quality) + " (asks " + Words.level(minQ, scale: .quality).lowercased() + ")").mbText(.rowFigure, color: below ? MB.loss : MB.ink)
@@ -49,10 +49,10 @@ struct FranchiseeCard: View {
                     MBRow(title: "Contract ends", subtitle: nil) { Text(GameCalendar.dateString(week: f["end"].int, dayOffset: 0)).mbText(.rowFigure, color: MB.ink) }
                 }
                 if f["owed"].double > 0.5 {
-                    MBRow(title: "Royalties owed", subtitle: "Paid first from your account; unpaid parts pile up.") { Text(cur.short(f["owed"].double)).mbText(.rowFigure, color: MB.loss) }
+                    MBRow(title: "Royalties owed", subtitle: "Paid first from your account; unpaid parts pile up.") { Text(cur.compact(f["owed"].double)).mbText(.rowFigure, color: MB.loss) }
                 }
             }
-            Text("Leaving costs \(cur.short(buyout)), including any royalties you owe. You lose much of the brand awareness.").mbText(.caption, color: MB.inkSoft)
+            Text("Leaving costs \(cur.compact(buyout)), including any royalties you owe. You lose much of the brand awareness.").mbText(.caption, color: MB.inkSoft)
             MBConfirmButton(title: "Leave", doneTitle: "Left", tone: .danger) { leave() }
         }
         .padding(MB.Space.l)
@@ -152,13 +152,13 @@ struct FranchisingSummary: ScreenSummary {
         let units: [Unit] = f["units"].array.map { (u: JSONValue) -> Unit in
             let city: String = e.data.countries.city(u["city"].string, preferring: co.countryCode)?.city.name ?? "Elsewhere"
             return Unit(id: u["id"].int, name: u["name"].string, city: city, revenue: u["rev"].double, profit: u["prof"].double,
-                        owed: u["owed"].double, end: u["end"].int, owedText: cur.short(u["owed"].double))
+                        owed: u["owed"].double, end: u["end"].int, owedText: cur.compact(u["owed"].double))
         }
         let grouped: [String: [Unit]] = Dictionary(grouping: units, by: { $0.city })
         let cities: [City] = grouped.map { (k: String, v: [Unit]) -> City in
             let sorted: [Unit] = v.sorted { $0.revenue > $1.revenue }
             let total: Double = sorted.reduce(0) { $0 + $1.revenue }
-            return City(id: k, units: sorted, revenue: total, caption: "\(sorted.count) \(sorted.count == 1 ? "unit" : "units")" + (total > 0.5 ? " · \(cur.short(total)) a week" : ""))
+            return City(id: k, units: sorted, revenue: total, caption: "\(sorted.count) \(sorted.count == 1 ? "unit" : "units")" + (total > 0.5 ? " · \(cur.compact(total)) a week" : ""))
         }.sorted { $0.revenue > $1.revenue }
         let standard: Franchising.TalkTerms = e.standardTalkTerms(companyID: companyID)
         let people: [Person] = e.franchiseApplicants(companyID: companyID).map { (a: Franchising.Applicant) -> Person in
@@ -166,14 +166,14 @@ struct FranchisingSummary: ScreenSummary {
             if let s = e.talkSums(companyID: companyID, applicantID: a.id, terms: standard), s.need > 0 { coverage = min(1, a.capital / s.need) }
             let city: String = e.data.countries.city(a.cityID, preferring: co.countryCode)?.city.name ?? ""
             let who: String = a.isPlayer ? "Player \(a.profileCode) · " : ""
-            return Person(id: a.id, name: a.name, subtitle: who + (city.isEmpty ? "" : city + " · ") + "Has \(cur.short(a.capital)) of own money", coverage: coverage)
+            return Person(id: a.id, name: a.name, subtitle: who + (city.isEmpty ? "" : city + " · ") + "Has \(cur.compact(a.capital)) of own money", coverage: coverage)
         }
         let rawMasters = f["masters"].array
         let masters: [Master] = rawMasters.map { (m: JSONValue) -> Master in
             let c = e.data.countries[m["c"].string]
             let waiting: Bool = e.state.week < m["ready"].int
             return Master(id: m["c"].string, title: "\(c?.flag ?? "") \(c?.name ?? m["c"].string)",
-                          subtitle: waiting ? "Registering" : "\(m["n"].int) units" + (m["rev"].double > 0.5 ? " · \(cur.short(m["rev"].double)) a week" : ""),
+                          subtitle: waiting ? "Registering" : "\(m["n"].int) units" + (m["rev"].double > 0.5 ? " · \(cur.compact(m["rev"].double)) a week" : ""),
                           waitingWeeks: waiting ? m["ready"].int - e.state.week : nil)
         }
         let free = e.masterFranchiseCountries(companyID: companyID).filter { (c: Country) -> Bool in !rawMasters.contains { $0["c"].string == c.code } }
@@ -330,8 +330,8 @@ struct FranchisingBody: View {
                 Text("income last week").mbText(.caption, color: MB.inkSoft)
             }
             HStack(alignment: .top, spacing: MB.Space.m) {
-                FranchiseHalfTile(label: "Royalty", value: NumberStyle.home.percent(s.royalty, decimals: 0))
-                FranchiseHalfTile(label: "Entry fee", value: cur.short(s.fee))
+                FranchiseHalfTile(label: "Royalty", value: Figures.percent(s.royalty, decimals: 0))
+                FranchiseHalfTile(label: "Entry fee", value: cur.compact(s.fee))
                 FranchiseHalfTile(label: "Set-up", value: setupWords[min(2, max(0, s.help))])
             }
         }
@@ -357,7 +357,7 @@ struct FranchisingBody: View {
             Text(s.open ? "Open: other players can find this brand under Group, Add, Apply to franchises, and apply." : "Closed: players cannot apply. Applicants already waiting and your units stay.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             Text("Royalty of sales").mbText(.caption, color: MB.inkSoft)
-            MBSegmented(selection: royaltyBinding, items: royalties, title: { (r: Double) -> String in "\(Int((r * 100).rounded()))%" }, style: .range, label: "Royalty of sales")
+            MBSegmented(selection: royaltyBinding, items: royalties, title: { (r: Double) -> String in "\(Figures.percent(r, decimals: 0))" }, style: .range, label: "Royalty of sales")
             Text("Help with the set-up").mbText(.caption, color: MB.inkSoft)
             MBSegmented(selection: helpBinding, items: [0, 1], title: { (h: Int) -> String in h == 0 ? "They pay" : "You cover half" }, style: .range, label: "Help with the set-up")
             Text("These are where every talk starts. You still agree the terms with each applicant.")
@@ -458,7 +458,7 @@ struct FranchisingBody: View {
     }
 
     private func askToEnd(_ u: FranchisingSummary.Unit, _ cur: Currency) {
-        let message: String = "The unit loses your brand and stops paying royalties. A lawyer costs \(cur.short(cur.scaledPrice(15000))) and may recover part of any arrears."
+        let message: String = "The unit loses your brand and stops paying royalties. A lawyer costs \(cur.compact(cur.scaledPrice(15000))) and may recover part of any arrears."
         pending = PendingAction(title: "End this contract?", message: message, button: "End contract", destructive: true) {
             if store.act({ $0.terminateFranchiseUnit(companyID: companyID, unitID: u.id) }) == true {
                 MBHaptics.play(.dealLost)
@@ -523,7 +523,7 @@ struct FranchiseTalkSummary: ScreenSummary {
         let city: String = e.data.countries.city(a.cityID, preferring: co.countryCode)?.city.name ?? ""
         let trade: String = e.tradeName(co).lowercased()
         let history: String = a.experience > 0 ? "I have \(a.experience) \(a.experience == 1 ? "year" : "years") in \(trade)" : "I am new to \(trade), but I learn fast"
-        let opening: String = "Hello. \(history) and would like to open a \(co.name) in \(city). I have \(cur.short(a.capital)) of my own; the setup is about \(cur.short(setup))."
+        let opening: String = "Hello. \(history) and would like to open a \(co.name) in \(city). I have \(cur.compact(a.capital)) of my own; the setup is about \(cur.compact(setup))."
         return FranchiseTalkSummary(companyID: companyID, applicantID: applicantID, name: a.name, cityName: city, isPlayer: a.isPlayer, profileCode: a.profileCode,
                                     opening: opening, feeBase: co.value("fr")["fee"].double, currencySymbol: cur.country.currencySymbol,
                                     patienceTotal: Franchising.patienceDots(for: a.personality), patience: a.patience, terms: standard)
@@ -578,7 +578,7 @@ private enum FranchiseTalkTerm: String, CaseIterable {
     func label(_ v: Double) -> String {
         switch self {
         case .fee: return v >= 1 ? "Full" : v > 0 ? "Half" : "Waived"
-        case .royalty, .share: return "\(Int((v * 100).rounded()))%"
+        case .royalty, .share: return "\(Figures.percent(v, decimals: 0))"
         case .help: return ["None", "Lend 25%", "Lend 50%", "Cover half"][min(3, max(0, Int(v)))]
         case .years: return "\(Int(v)) years"
         }

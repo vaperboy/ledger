@@ -123,7 +123,7 @@ enum DataDecisions {
         var out = t.replacingOccurrences(of: "{n}", with: co.name)
         for (key, v) in d.object {
             guard case .number(let n) = v else { continue }
-            out = out.replacingOccurrences(of: "{$\(key)}", with: cur.display(n))
+            out = out.replacingOccurrences(of: "{$\(key)}", with: cur.amount(n))
             out = out.replacingOccurrences(of: "{\(key)}", with: String(Int(saturating: n.rounded())))
         }
         return out

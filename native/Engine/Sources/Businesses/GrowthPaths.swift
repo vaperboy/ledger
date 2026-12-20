@@ -151,7 +151,7 @@ public enum GrowthPaths {
         ManagerModel.appoint(&s, companyIndex: ci, person: n, wage: wage, data: data)
         s.companies[ci].set(CompanyKey.mood, 62)
         s.addMessage(kind: "info", from: n.name, title: "\(n.name) takes over \(co.name)",
-                     body: "As planned, \(first) steps up from \(roleLabel(me.role, data)) to manager of \(co.name) on \(cur.display(wage)) a month. Expect a few weeks of settling in; the post they leave will be filled by the manager if the team needs it.",
+                     body: "As planned, \(first) steps up from \(roleLabel(me.role, data)) to manager of \(co.name) on \(cur.amount(wage)) a month. Expect a few weeks of settling in; the post they leave will be filled by the manager if the team needs it.",
                      companyID: companyID, tone: "good", status: "done")
         StaffPromises.noticeChange(&s, companyID: companyID)
         return true

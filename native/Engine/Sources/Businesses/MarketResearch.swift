@@ -107,7 +107,7 @@ public enum MarketResearch {
                              reference: "LMR-\(String(format: "%05d", reportID))", sections: sections)
     }
 
-    static func pct(_ x: Double) -> String { NumberStyle.home.percentPoints(x * 100, decimals: 1, signed: true) }
+    static func pct(_ x: Double) -> String { Figures.percentChange(x, decimals: 1) }
 
     static func findings(_ s: GameState, _ co: Company, optionID: String, data: GameData) -> [String] {
         guard let bd = data.catalog[co.type] else { return [] }
@@ -174,7 +174,7 @@ public enum MarketResearch {
         guard let top = best.first else { return ["Nothing new to add: you already sell what fits."] }
         let cur = w.currency(co)
         func line(_ b: (name: String, profit: Double)) -> String {
-            "\(b.name): about \(cur.display(b.profit)) more profit a week, on sale at once."
+            "\(b.name): about \(cur.amount(b.profit)) more profit a week, on sale at once."
         }
         var out = ["Best next product: " + line(top)]
         if best.count > 1 { out.append("Next best: " + line(best[1])) }

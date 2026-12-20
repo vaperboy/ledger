@@ -119,7 +119,7 @@ enum MBMoneyInEvents {
             let n = number(text, "pays ([0-9]+)") ?? 0
             let x = capture(text, "\\(([0-9.]+)x\\)") ?? ""
             let code = MBEventKit.code(ctx.engine.homeCurrency)
-            let formatted = ctx.engine.homeCurrency.display(n)
+            let formatted = ctx.engine.homeCurrency.amount(n)
             var e = MBEventKit.base(row, id: noteID(j.body, ctx), ctx)
             e.level = .moment
             e.title = "Startup acquired"
@@ -140,7 +140,7 @@ enum MBMoneyInEvents {
         var e = base
         let code = MBEventKit.code(currency)
         e.title = "First sale"
-        e.text = "\(from) paid \(currency.display(amount))."
+        e.text = "\(from) paid \(currency.amount(amount))."
         e.amount = amount
         e.currencyCode = code
         e.goldEdge = true

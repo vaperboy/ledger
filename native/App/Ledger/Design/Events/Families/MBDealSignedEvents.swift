@@ -86,7 +86,7 @@ enum MBDealSignedEvents {
         let c = d.contract
         let weeks = c.endWeek - c.startWeek
         let months = max(1, weeks / 4)
-        let figure = currency.display(d.worthAYear)
+        let figure = currency.amount(d.worthAYear)
         var e = MBEventKit.base(row, id: "contract-\(m.companyID)-\(id)", ctx)
         e.title = "Contract signed"
         e.text = "\(company) signed a \(months)-month \(c.name) contract with \(c.customer) worth \(figure) a year."
@@ -167,7 +167,7 @@ enum MBDealSignedEvents {
             e.currencyCode = code
         }
         mo.wellLeft = "You keep"
-        mo.wellRight = (dealMatch("You keep ([0-9]+)%", in: text)?.first).map { $0 + "%" } ?? ""
+        mo.wellRight = (dealMatch("You keep ([0-9]+)[\u{00A0} ]?%", in: text)?.first).map { $0 + "%" } ?? ""
         mo.copy = text
         mo.landFeel = .bell
         mo.landSounds = [.closingBell]
@@ -194,7 +194,7 @@ enum MBDealSignedEvents {
         mo.figureLabel = "Sale price"
         if let proceeds {
             mo.figure = .money(proceeds, currencyCode: code)
-            mo.wellRight = currency.display(proceeds)
+            mo.wellRight = currency.amount(proceeds)
             e.amount = proceeds
             e.currencyCode = code
         }
@@ -221,7 +221,7 @@ enum MBDealSignedEvents {
         e.text = text
         e.companyID = p.companyID
         var mo = dealMoment(tag: MBEventKit.tag("Acquired", ctx), headline: "Stake bought", leftName: company, rightName: target, rightRole: nil)
-        if let pct = dealMatch("([0-9]+)%", in: text)?.first.flatMap({ Int($0) }) {
+        if let pct = dealMatch("([0-9]+)[\u{00A0} ]?%", in: text)?.first.flatMap({ Int($0) }) {
             mo.figure = .count(pct, unit: "%")
         }
         mo.copy = text

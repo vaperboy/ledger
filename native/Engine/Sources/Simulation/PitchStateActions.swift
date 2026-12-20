@@ -11,7 +11,7 @@ extension GameState {
         guard let trade = data.catalog[tradeID], SpecialFamilies.isStartable(trade) else { return .refused("That kind of business cannot be pitched yet.") }
         guard data.countries.resolve(homeCountryCode, orHome: homeCountryCode).city(cityID) != nil else { return .refused("Pick a city.") }
         let cost = scale.total(style)
-        guard Payments.liquid(self) >= cost else { return .refused("Samples and marketing cost \(currency.display(cost)). You do not have that in your account.") }
+        guard Payments.liquid(self) >= cost else { return .refused("Samples and marketing cost \(currency.amount(cost)). You do not have that in your account.") }
         var pitches = pitchWorld
         var market = marketWorld
         let id = pitches.takeID()
@@ -25,7 +25,7 @@ extension GameState {
             applyPitchPayments(outcome.payments, name: outcome.pitch.name, world: &pitches, market: &market)
             pitchWorld = pitches
             marketWorld = market
-            return .done("\(outcome.pitch.name) is open for backers. Samples and marketing cost \(currency.display(cost)).")
+            return .done("\(outcome.pitch.name) is open for backers. Samples and marketing cost \(currency.amount(cost)).")
         }
     }
 
@@ -35,7 +35,7 @@ extension GameState {
         var market = marketWorld
         guard let pitch = pitches.pitch(id) else { return .refused("That pitch is gone.") }
         let money = VentureCents.rounded(amount)
-        guard Payments.liquid(self) >= money else { return .refused("You do not have \(currency.display(money)) in your account.") }
+        guard Payments.liquid(self) >= money else { return .refused("You do not have \(currency.amount(money)) in your account.") }
         switch PitchRules.back(pitch: pitch, owner: playerOwner, amount: money, week: week, leastBacking: scale.leastBacking) {
         case .failure(let error):
             return .refused(error.words(currency: currency, leastBacking: scale.leastBacking))
@@ -44,7 +44,7 @@ extension GameState {
             applyPitchPayments(outcome.payments, name: pitch.name, world: &pitches, market: &market)
             pitchWorld = pitches
             marketWorld = market
-            return .done("You backed \(pitch.name) with \(currency.display(money)). It is held until the goal is reached.")
+            return .done("You backed \(pitch.name) with \(currency.amount(money)). It is held until the goal is reached.")
         }
     }
 
@@ -101,12 +101,12 @@ extension PitchError {
     func words(currency: Currency, leastBacking: Double) -> String {
         switch self {
         case .emptyName: return "Give the pitch a name."
-        case .goalTooSmall(let least): return "The goal must be at least \(currency.display(least))."
+        case .goalTooSmall(let least): return "The goal must be at least \(currency.amount(least))."
         case .deadlineNotAllowed: return "Pick one of the deadlines."
         case .notOpen: return "This pitch has ended."
         case .pastDeadline: return "The deadline has passed."
-        case .backingTooSmall: return "The smallest backing is \(currency.display(leastBacking))."
-        case .overGoal(let room): return room > 0 ? "Only \(currency.display(room)) is still needed." : "The goal is already reached."
+        case .backingTooSmall: return "The smallest backing is \(currency.amount(leastBacking))."
+        case .overGoal(let room): return room > 0 ? "Only \(currency.amount(room)) is still needed." : "The goal is already reached."
         case .belowConvertLine: return "Reach \(PitchRules.convertPercent) in 100 of the goal first."
         case .tooManyShares: return "A backing is too small to get a share."
         case .notFounder: return "Only the founder can do that."

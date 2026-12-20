@@ -102,7 +102,7 @@ public extension JointVenture {
             let outside = jsRound(it.amount * (1 - s.companies[i].ownership / 100))
             if outside > 0 { _ = Payments.companyPays(&s, companyID: companyID, amount: outside, category: nil, label: "Dividend to other shareholders") }
             st.meetings[k].items[n].applied = true
-            st.meetings[k].items[n].result = "\(fc.currency(s.companies[i].countryCode, s).display(it.amount)) was paid out by shares."
+            st.meetings[k].items[n].result = "\(fc.currency(s.companies[i].countryCode, s).amount(it.amount)) was paid out by shares."
         }
         if st.meetings[k].items.allSatisfy({ $0.outcome != nil }) { finish(&s, i, &st, k) }
         save(&s, i, st)
@@ -228,7 +228,7 @@ public enum JointVentureSettlements {
             let name = tail(item.label, after: "Joined ")
             if money > 0 { Payments.playerPays(&s, money, label: "Bought shares in \(name)") }
             change(&s, ventureID: venture, name: name) { (h: inout Holding) -> Void in h.paid += money; h.name = name }
-            tell(&s, title: "You are a partner in \(name)", body: "You paid for your shares and hold \(NumberStyle.home.percentPoints(item.meta["percent"].double, decimals: 1)) of \(name). You vote at its board meetings and share in its dividends.", tone: "good")
+            tell(&s, title: "You are a partner in \(name)", body: "You paid for your shares and hold \(Figures.percentPoints(item.meta["percent"].double, decimals: 1)) of \(name). You vote at its board meetings and share in its dividends.", tone: "good")
         case "venture_capital_call":
             let name = tail(item.label, after: "Capital call: ")
             let paidIn: Double = holdings(s).first { (h: Holding) -> Bool in h.id == venture }?.paid ?? 0

@@ -90,10 +90,10 @@ public enum PrivateDeals {
     public static func announce(_ s: inout GameState, company co: Company, who: String, wayName: String, units: Double, when: Int, worth: Double, data: GameData) -> Int {
         let cur = World(state: s, data: data).currency(co)
         return s.addMessage(kind: "ask", from: who, title: "\(who) asks about \(wayName.lowercased())",
-                     body: "\(Int(units)) \u{00B7} deliver week \(when) \u{00B7} \(cur.display(worth))",
+                     body: "\(Int(units)) \u{00B7} deliver week \(when) \u{00B7} \(cur.amount(worth))",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at your price."),
-                               .option("Ask for more", "Ask \(Int(askPremium * 100))% more, about \(cur.display(worth * (1 + askPremium))). They counter halfway."),
+                               .option("Ask for more", "Ask \(Figures.percent(askPremium, decimals: 0)) more, about \(cur.amount(worth * (1 + askPremium))). They counter halfway."),
                                .option("Decline")],
                      action: action,
                      data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "way": .string(wayName), "worth": .number(worth)]),
@@ -120,9 +120,9 @@ public enum PrivateDeals {
         let co = s.companies[i]
         let cur = World(state: s, data: data).currency(co)
         let base = d["worth"].double
-        let asked = cur.display(base * (1 + counterPremium))
-        s.addMessage(kind: "ask", from: who, title: "\(who) counters at \(Int(counterPremium * 100))% more",
-                     body: "+\(Int(counterPremium * 100))%: \(asked) instead of \(cur.display(base))",
+        let asked = cur.amount(base * (1 + counterPremium))
+        s.addMessage(kind: "ask", from: who, title: "\(who) counters at \(Figures.percent(counterPremium, decimals: 0)) more",
+                     body: "\(Figures.percentChange(counterPremium, decimals: 0)): \(asked) instead of \(cur.amount(base))",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at the counter-offer."), .option("Decline", "Turn the order down.")],
                      action: action, data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "worth": .number(base), "counter": true]),

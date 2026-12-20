@@ -51,8 +51,8 @@ struct SalesSummary: ScreenSummary {
                 case .breakEven: return ("break-even", .neutral)
                 }
             } ?? ("", .neutral)
-            let off: String = it.discountPercent > 0 ? " \u{00B7} \(Int(it.discountPercent))% off" : ""
-            let sold: String = it.recentUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.recentUnits) + " sold for " + cur.short(it.recentRevenue) + " in 7 days" : ""
+            let off: String = it.discountPercent > 0 ? " \u{00B7} \(Figures.percentPoints(it.discountPercent, decimals: 0)) off" : ""
+            let sold: String = it.recentUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.recentUnits) + " sold for " + cur.compact(it.recentRevenue) + " in 7 days" : ""
             return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: (page?.statusWord ?? "On sale") + off + sold,
                                   price: it.price, note: reading.text, tone: reading.tone)
         }
@@ -106,7 +106,7 @@ struct CompanySales: View {
             if let marketingLock = store.featureVisibility(.marketing).lockText {
                 shortcutRow("Marketing", detail: marketingLock, icon: .lock, trailing: "", id: "sales-marketing") { store.tell("Marketing", marketingLock) }
             } else if store.levelOpen(.marketing) {
-                shortcutRow("Marketing", detail: s.marketing > 0 ? cur.short(s.marketing) + " a week" : "No campaigns", icon: .bell,
+                shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
                             trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { sheet = .marketing }
             }
             if s.supportsAddons {

@@ -84,19 +84,19 @@ extension ManagerModel {
                 let t = decisionText("close", c)
                 add("close", t.title, effect: t.effect,
                     risk: t.risk, recommends: deep6,
-                    reason: deep6 ? "Six months of losses, \(cur.short(-p6)) in all." : "Six months of small losses. It may still turn.")
+                    reason: deep6 ? "Six months of losses, \(cur.amount(-p6)) in all." : "Six months of small losses. It may still turn.")
             }
             if c.str("dp27", "none") == "none", !c.value("holders").array.isEmpty, h3.count == 3, p3 > 0, s.cash > 0 {
                 let t = decisionText("dividend", c)
                 add("dividend", t.title, effect: t.effect,
                     risk: t.risk, recommends: s.cash > p3,
-                    reason: "It made \(cur.short(p3)) over three months and pays its owners nothing." + (s.cash > p3 ? "" : " Cash is thin, so I would wait."))
+                    reason: "It made \(cur.amount(p3)) over three months and pays its owners nothing." + (s.cash > p3 ? "" : " Cash is thin, so I would wait."))
             }
             if let mid = c.managerID, let n = s.people[mid], loss3, s.week - c.int("mgrW0") >= 13, c.int("ceoBlk") <= s.week {
                 let t = decisionText("ceo", c, manager: n.name)
                 add("ceo", t.title, effect: t.effect,
                     risk: t.risk, recommends: deep3,
-                    reason: deep3 ? "Three losing months in a row, \(cur.short(-p3)) in all. A new leader may turn it." : "Three losing months, but small ones. Give them time.")
+                    reason: deep3 ? "Three losing months in a row, \(cur.amount(-p3)) in all. A new leader may turn it." : "Three losing months, but small ones. Give them time.")
             }
         }
         return out

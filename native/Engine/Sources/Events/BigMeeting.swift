@@ -57,10 +57,10 @@ public enum BigMeeting {
             s.loans.append(l)
             Payments.playerReceives(&s, f.borrow, label: "Acquisition loan")
         }
-        Payments.playerPays(&s, o.price, label: "Bought \(o.pct)% of \(o.target)")
+        Payments.playerPays(&s, o.price, label: "Bought \(Figures.percentPoints(Double(o.pct), decimals: 0)) of \(o.target)")
         s.rest[StateKey.minorityStakes] = .array((s.rest[StateKey.minorityStakes]?.array ?? []) + [.object(["id": .number(Double(s.makeID())), "name": .string(o.target), "pct": .number(Double(o.pct)), "val": .number(o.price), "cost": .number(o.price), "yld": .number(o.yield), "w0": .number(Double(s.week))])])
         s.rest[StateKey.bigOffer] = .null
-        s.note("You bought \(o.pct)% of \(o.target).", tone: "good")
+        s.note("You bought \(Figures.percentPoints(Double(o.pct), decimals: 0)) of \(o.target).", tone: "good")
         return .ok
     }
 
@@ -92,7 +92,7 @@ public enum BigMeeting {
                                             "pct": .number(Double(pct)), "price": .number((nw * s.random.range(0.5, 1.1) / 1e5).rounded() * 1e5), "yld": .number(s.random.range(0.06, 0.1)),
                                             "w": .number(Double(s.week)), "exp": .number(Double(s.week + 3)), "ctr": 0])
                 s.rest[StateKey.bigOffer] = o
-                s.addMessage(from: o["seller"].string, title: "Big meeting: \(pct)% of \(o["tgt"].string)", body: "An offer is on the table for 3 weeks.", tone: "good")
+                s.addMessage(from: o["seller"].string, title: "Big meeting: \(Figures.percentPoints(Double(pct), decimals: 0)) of \(o["tgt"].string)", body: "An offer is on the table for 3 weeks.", tone: "good")
             }
         }
         guard var list = s.rest[StateKey.minorityStakes]?.array, !list.isEmpty else { return }

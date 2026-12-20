@@ -76,7 +76,7 @@ struct HireLine: Identifiable, Equatable {
 enum HireWords {
     static func hourly(_ v: Double, _ cur: Currency) -> String {
         let local: Double = v / cur.rate
-        if local >= 100 { return cur.display(v) }
+        if local >= 100 { return cur.amount(v) }
         let sy: String = cur.country.currencySymbol
         let number: String = NumberStyle.home.number(local, decimals: 2)
         return MBMoneyFormat.placed(number, symbol: sy)
@@ -86,7 +86,7 @@ enum HireWords {
 
     static func hours(_ h: Double) -> String { String(format: "%g", (h * 10).rounded() / 10) + " hours a week" }
 
-    static func percentText(_ p: Double) -> String { String(format: "%g", (p * 10).rounded() / 10) + " percent" }
+    static func percentText(_ p: Double) -> String { Figures.percentPoints(p, decimals: 1) }
 
     static func weeksText(_ w: Int) -> String { w == 1 ? "1 week" : "\(w) weeks" }
 }
@@ -132,14 +132,14 @@ struct CandidateHireRow<Extra: View>: View {
 
     var body: some View {
         let years: Double? = person.value("claimExp").isNull ? nil : person.num("claimExp")
-        let spoken: String = person.name + ", asks " + currency.short(ask) + " a month, " + rateWord + (years.map { ", " + yearsText($0) } ?? "")
+        let spoken: String = person.name + ", asks " + currency.compact(ask) + " a month, " + rateWord + (years.map { ", " + yearsText($0) } ?? "")
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .s, label: person.name, ring: .none)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(person.name).mbText(.name).lineLimit(1)
                     Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text(currency.short(ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(currency.compact(ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.xs)
                 Button("Hire") { openHire?(request) }

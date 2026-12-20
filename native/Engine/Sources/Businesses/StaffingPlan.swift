@@ -250,6 +250,6 @@ public enum StaffingPlan {
         let got = ManagerModel.hireSeasonalCrew(&s, companyID: co.id, role: plan.role, months: plan.months, count: count, data: data)
         guard got > 0 else { return }
         let cur = World(state: s, data: data).currency(co)
-        s.note("\(boss.name) hired \(got) seasonal \(roleName)\(got > 1 ? "s" : "") for the busy \(when) months at \(co.name): about \(cur.display(monthly / Double(count) * Double(got))) a month while they work.", tone: "n", companyID: co.id)
+        s.note("\(boss.name) hired \(got) seasonal \(roleName)\(got > 1 ? "s" : "") for the busy \(when) months at \(co.name): about \(cur.amount(monthly / Double(count) * Double(got))) a month while they work.", tone: "n", companyID: co.id)
     }
 }

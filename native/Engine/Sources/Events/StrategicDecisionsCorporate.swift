@@ -53,7 +53,7 @@ extension StrategicDecisions {
                          let c = cs[s.random.int(0, cs.count - 1)]
                          return .object(["city": .string(c.id), "cn": .string(c.name), "disc": .number(Double(s.random.int(10, 25)))]) },
                      title: { co, d, _ in "A good site for a second \(co.name) in \(d["cn"].string)" },
-                     body: { co, d, _ in "A landlord in \(d["cn"].string) offers a site \(d["disc"].int)% below normal rent for the first two years if you sign soon. A second location would share your brand, but it ties up money and management time." },
+                     body: { co, d, _ in "A landlord in \(d["cn"].string) offers a site \(Figures.percentPoints(Double(d["disc"].int), decimals: 0)) below normal rent for the first two years if you sign soon. A second location would share your brand, but it ties up money and management time." },
                      opts: [
                         Opt(label: "Sign now", detail: "The site becomes another location of the same business.") { s, x in
                             let co = s.companies[x.i], cityName = x.d["cn"].string
@@ -80,7 +80,7 @@ extension StrategicDecisions {
                          guard let c = peTarget(s, data) else { return nil }
                          return .object(["c": .number(Double(c.id)), "n": .string(c.name), "v": .number((value(c, s, data) * 1.2 / 1000).rounded() * 1000)]) },
                      title: { _, d, _ in "Private equity wants control of \(d["n"].string)" },
-                     body: { _, d, cur in "A private equity firm values \(d["n"].string) at \(cur.display(d["v"].double)) and wants 60%. You would cash in now and keep 40%, but they would run it their way and sell within five years." },
+                     body: { _, d, cur in "A private equity firm values \(d["n"].string) at \(cur.amount(d["v"].double)) and wants 60%. You would cash in now and keep 40%, but they would run it their way and sell within five years." },
                      opts: [
                         Opt(label: "Sell them 60%", detail: "") { s, x in
                             guard let ci = s.companyIndex(x.d["c"].int) else { return }
@@ -109,7 +109,7 @@ extension StrategicDecisions {
                          let a = scaled(s, s.companies[x.i], x.data, 60000)
                          _ = Payments.companyPays(&s, companyID: x.d["c"].int, amount: a, category: "oth", label: "Lawyers: competition case") },
                      title: { _, d, _ in "The competition authority investigates \(d["n"].string)" },
-                     body: { _, d, _ in "You hold about \(Int(saturating: (d["s"].double * 100).rounded()))% of the market. The authority wants to know whether you use that position against customers and rivals. Legal costs have started." },
+                     body: { _, d, _ in "You hold about \(Figures.percent(d["s"].double, decimals: 0)) of the market. The authority wants to know whether you use that position against customers and rivals. Legal costs have started." },
                      opts: [
                         Opt(label: "Offer to sell part of the business", detail: "Sell this company to end the case.") { s, x in
                             if let ci = s.companyIndex(x.d["c"].int), s.companies[ci].status == .open {
@@ -120,7 +120,7 @@ extension StrategicDecisions {
                                 var f = s.companies[ci].value(CompanyKey.flags); f["ac27"] = .number(Double(s.week + 52)); s.companies[ci].set(CompanyKey.flags, f)
                                 if s.companies[ci].priceLevel < 0 { s.companies[ci].priceLevel = 0 }
                             } },
-                        Opt(label: "Fight it", detail: "More legal costs; a fine of several percent of sales if you lose.") { s, x in
+                        Opt(label: "Fight it", detail: "More legal costs; a fine of several % of sales if you lose.") { s, x in
                             guard let ci = s.companyIndex(x.d["c"].int) else { return }
                             let c = s.companies[ci]
                             _ = Payments.companyPays(&s, companyID: c.id, amount: scaled(s, c, x.data, 150000), category: "oth", label: "Lawyers: competition case")
@@ -136,7 +136,7 @@ extension StrategicDecisions {
                          guard let c = activistTarget(s, data), let h = c.value("holders").array.filter({ $0["pct"].double >= 10 }).max(by: { $0["pct"].double < $1["pct"].double }) else { return nil }
                          return .object(["c": .number(Double(c.id)), "n": .string(c.name), "h": h["name"], "p": h["pct"]]) },
                      title: { _, d, _ in "\(d["h"].string) pushes for changes at \(d["n"].string)" },
-                     body: { _, d, _ in "\(d["h"].string) (\(NumberStyle.home.percentPoints(d["p"].double, decimals: 1))) wants higher dividends and lower costs, and says so to the other owners." },
+                     body: { _, d, _ in "\(d["h"].string) (\(Figures.percentPoints(d["p"].double, decimals: 1))) wants higher dividends and lower costs, and says so to the other owners." },
                      opts: [
                         Opt(label: "Adopt their plan", detail: "50% of profit as dividends, and a cost review.") { s, x in
                             guard let ci = s.companyIndex(x.d["c"].int) else { return }
@@ -157,7 +157,7 @@ extension StrategicDecisions {
                          return co.ownership > 80 && s.week - co.foundedWeek < 156 && wk * 52 > k.scaledPrice(2e6) },
                      make: { s, i, data, _ in .object(["v": .number((value(s.companies[i], s, data) * 1.6 / 1000).rounded() * 1000)]) },
                      title: { co, _, _ in "Venture capital wants to invest in \(co.name)" },
-                     body: { co, d, cur in "A fund values \(co.name) at \(cur.display(d["v"].double)) and wants 20% in new shares. Money to grow fast, a board seat for them, and less of the company for you." },
+                     body: { co, d, cur in "A fund values \(co.name) at \(cur.amount(d["v"].double)) and wants 20% in new shares. Money to grow fast, a board seat for them, and less of the company for you." },
                      opts: [
                         Opt(label: "Take the money", detail: "") { s, x in
                             let c = s.companies[x.i], amt = jsRound(x.d["v"].double * 0.2 / 0.8)

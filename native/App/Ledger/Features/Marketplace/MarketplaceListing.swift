@@ -113,16 +113,16 @@ struct MarketplaceListingPage: View {
 
     @ViewBuilder private func termsButtons(_ quote: MachineQuote) -> some View {
         HStack(spacing: MB.Space.s) {
-            Button("Finance \u{00B7} " + cur.short(quote.downPayment) + " now") { buyOnTerms(.finance) }
+            Button("Finance \u{00B7} " + cur.compact(quote.downPayment) + " now") { buyOnTerms(.finance) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .disabled(quote.financeRefusal != nil)
                 .accessibilityIdentifier("mk-finance")
-            Button("Lease \u{00B7} " + cur.short(quote.leaseMonthly) + " a month") { buyOnTerms(.lease) }
+            Button("Lease \u{00B7} " + cur.compact(quote.leaseMonthly) + " a month") { buyOnTerms(.lease) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .disabled(quote.leaseRefusal != nil)
                 .accessibilityIdentifier("mk-lease")
         }
-        Text("Finance: " + cur.short(quote.financeMonthly) + " a month for \(quote.termMonths) months, secured on the machine. Lease: \(quote.termMonths) months, buy it out for " + cur.short(quote.buyout) + ".")
+        Text("Finance: " + cur.compact(quote.financeMonthly) + " a month for \(quote.termMonths) months, secured on the machine. Lease: \(quote.termMonths) months, buy it out for " + cur.compact(quote.buyout) + ".")
             .mbText(.micro, color: MB.inkFaint)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -137,7 +137,7 @@ struct MarketplaceListingPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("mk-refusal")
             }
-            MBConfirmButton(title: "Buy \u{00B7} " + cur.short(listing.askingPrice), doneTitle: "Bought", identifier: "mk-buy", action: buy)
+            MBConfirmButton(title: "Buy \u{00B7} " + cur.compact(listing.askingPrice), doneTitle: "Bought", identifier: "mk-buy", action: buy)
                 .disabled(why != nil)
                 .guarded(why, store: store)
             if why == nil, let quote = store.machineQuote(listing: listing) { termsButtons(quote) }

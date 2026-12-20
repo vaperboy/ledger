@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 
 struct MBObjectGauge: Equatable {
@@ -42,7 +43,7 @@ struct MBObjectCard: View, Equatable {
         }
     }
 
-    private var percent: Int { Int(((gauge?.value ?? 0) * 100).rounded()) }
+    private var percent: String { Figures.percent(gauge?.value ?? 0, decimals: 0) }
 
     private var card: some View {
         VStack(spacing: 0) {
@@ -63,7 +64,7 @@ struct MBObjectCard: View, Equatable {
                 if let gauge {
                     HStack(spacing: MB.Space.s) {
                         MBRingGauge(value: shown, label: gauge.label, tone: gauge.tone, size: .s28)
-                        Text("\(gauge.label) \(percent)%").mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                        Text("\(gauge.label) \(percent)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                 }
             }
@@ -89,7 +90,7 @@ struct MBObjectCard: View, Equatable {
             if new == .servicing { service() }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(gauge.map { "\($0.label) \(percent) percent" } ?? detail), \(statusText ?? "")")
+        .accessibilityLabel("\(name), \(gauge.map { "\($0.label) \(percent)" } ?? detail), \(statusText ?? "")")
     }
 
     private func appear() {

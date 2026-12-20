@@ -98,7 +98,7 @@ private struct JobCard: View {
             }
             Spacer(minLength: MB.Space.s)
             if let p = line.progress {
-                MBRingGauge(value: p, label: "Done", tone: .brass, size: .s44, centre: NumberStyle.home.percentPoints(min(1, max(0, p)) * 100, decimals: 0))
+                MBRingGauge(value: p, label: "Done", tone: .brass, size: .s44, centre: Figures.percent(min(1, max(0, p)), decimals: 0))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

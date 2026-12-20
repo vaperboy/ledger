@@ -81,12 +81,12 @@ extension UsedCarDealer {
         let spaces = lotSpaces(s, co)
         while list.count > spaces, let k = oldest() {
             let price = jsRound(list[k]["fair"].double * (auctionShare + auctionSpread * rnd.next()))
-            told.append(("\(list[k]["name"].string) sent to auction", "The lot has \(spaces) spaces and held \(list.count) cars. It went for \(cur.short(price)), under what it was worth."))
+            told.append(("\(list[k]["name"].string) sent to auction", "The lot has \(spaces) spaces and held \(list.count) cars. It went for \(cur.amount(price)), under what it was worth."))
             sell(k, at: price, forced: "lot full")
         }
         if s.cash < 0, let k = oldest() {
             let price = jsRound(list[k]["fair"].double * (auctionShare + auctionSpread * rnd.next()))
-            told.append(("\(list[k]["name"].string) sold to cover the overdraft", "The account was overdrawn, so the oldest car went to auction for \(cur.short(price))."))
+            told.append(("\(list[k]["name"].string) sold to cover the overdraft", "The account was overdrawn, so the oldest car went to auction for \(cur.amount(price))."))
             sell(k, at: price, forced: "overdrawn")
         }
 

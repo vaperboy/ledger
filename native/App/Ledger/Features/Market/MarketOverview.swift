@@ -92,7 +92,7 @@ struct MarketOverviewPage: View {
 
     private func centre(_ share: Double?) -> String {
         guard let share else { return "0%" }
-        return share < 0.001 ? "Under 0.1%" : NumberStyle.home.percent(share, decimals: share < 0.1 ? 1 : 0)
+        return share < 0.001 ? "Under 0.1%" : Figures.percent(share, decimals: share < 0.1 ? 1 : 0)
     }
 
     private func companies(_ s: MarketOverviewSummary) -> some View {
@@ -126,7 +126,7 @@ struct MarketOverviewPage: View {
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 if let share = l.share {
-                    MBRollingFigure(value: share, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v, decimals: 1) }, start: .zero)
+                    MBRollingFigure(value: share, format: { (v: Double) -> String in Figures.percentPoints(v, decimals: 1) }, start: .zero)
                 } else {
                     Text("No sales yet").mbText(.caption, color: MB.inkSoft)
                 }

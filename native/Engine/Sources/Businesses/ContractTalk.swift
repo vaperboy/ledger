@@ -192,17 +192,17 @@ public enum ContractTalk {
             guard let m = sub.member else { return [] }
             var out = WorkerBonus.levels.map { l in
                 Choice(id: "plan:\(l.id)", title: l.name + (WorkerBonus.level(of: m)?.id == l.id || (l.isNone && WorkerBonus.level(of: m) == nil) ? " (now)" : ""),
-                       detail: l.isNone ? l.detail : l.detail + " About \(cur.display(WorkerBonus.expectedMonthly(l, wage: m.monthlyWage))) a month on their pay, before the employer's charges.",
+                       detail: l.isNone ? l.detail : l.detail + " About \(cur.amount(WorkerBonus.expectedMonthly(l, wage: m.monthlyWage))) a month on their pay, before the employer's charges.",
                        on: WorkerBonus.level(of: m)?.id == l.id)
             }
             if m.commissionMode == "mix" || m.commissionMode == "com" { out.append(Choice(id: "commission", title: "Commission share", detail: "Their share of their own sales.")) }
             return out
         case .promotion:
             return ManagerModel.promotionPosts(s, companyID: companyID, personID: personID, data: data).filter { $0.blocked.isEmpty }
-                .map { Choice(id: $0.id, title: $0.title, detail: "\($0.place) · they will ask about \(cur.display($0.ask)) a month", amount: $0.ask) }
+                .map { Choice(id: $0.id, title: $0.title, detail: "\($0.place) · they will ask about \(cur.amount($0.ask)) a month", amount: $0.ask) }
         case .hours:
             guard let m = sub.member else { return [] }
-            var out = [Choice(id: "percent", title: "Set the working percentage", detail: "20, 50, 80 or 100 percent of a full week, or another figure from 10 to 100. Pay follows for people paid by the hour; employer cost, expected hours and capacity follow."),
+            var out = [Choice(id: "percent", title: "Set the working percentage", detail: "20%, 50%, 80% or 100% of a full week, or another figure from 10 to 100. Pay follows for people paid by the hour; employer cost, expected hours and capacity follow."),
                        Choice(id: "hours", title: "Set the hours a week", detail: "Pay follows the hours for people paid by the hour.")]
             if m.weeklyHours != nil { out.append(Choice(id: "full", title: "Offer full time", detail: "Only if that is the work they want.")) }
             if !m.value("seas").isNull {
@@ -237,7 +237,7 @@ public enum ContractTalk {
             if let m = sub.member {
                 for x in StaffExpenses.items(forRole: m.role) {
                     let on = StaffExpenses.isOn(m, x.id)
-                    out.append(Choice(id: "exp:\(x.id)", title: x.name + (on ? " (on)" : ""), detail: "For \(sub.person.name.split(separator: " ").first.map(String.init) ?? "them") only, about \(cur.display(cur.scaledPrice(x.monthlyCost))) a month, booked as an expense, not wages. " + x.detail, on: on))
+                    out.append(Choice(id: "exp:\(x.id)", title: x.name + (on ? " (on)" : ""), detail: "For \(sub.person.name.split(separator: " ").first.map(String.init) ?? "them") only, about \(cur.amount(cur.scaledPrice(x.monthlyCost))) a month, booked as an expense, not wages. " + x.detail, on: on))
                 }
             }
             if let m = sub.member, let bd = data.catalog[co.type], PersonalEquipment.canUseOwnCar(role: m.role, bd, tables: data.catalog.tables) {
@@ -250,7 +250,6 @@ public enum ContractTalk {
         }
     }
 
-    static func fmtPct(_ x: Double) -> String { "\(String(format: "%g", (x * 100 * 10).rounded() / 10))%" }
     static func fmtMonths(_ x: Double) -> String { x == 1 ? "1 month" : "\(String(format: "%g", x)) months" }
 
     static func perkChoice(_ choice: String) -> (StaffPerks.Perk, String?)? {
@@ -359,7 +358,7 @@ public enum ContractTalk {
         let after = subject(t, companyID: sub.isManager && p.topic == .move ? (Int(p.choice) ?? companyID) : companyID, personID: personID)
         let wageBefore = sub.member?.monthlyWage ?? s.managerWage(ofBusiness: co.id)
         let wageAfter = after?.member?.monthlyWage ?? (after.map { t.managerWage(ofBusiness: t.companies[$0.ci].id) } ?? wageBefore)
-        if abs(wageAfter - wageBefore) > 0.5 { c.lines.append("Pay: \(cur.display(wageBefore)) -> \(cur.display(wageAfter)) a month (\(wageAfter >= wageBefore ? "+" : "")\(cur.display(wageAfter - wageBefore)))") }
+        if abs(wageAfter - wageBefore) > 0.5 { c.lines.append("Pay: \(cur.amount(wageBefore)) -> \(cur.amount(wageAfter)) a month (\(wageAfter >= wageBefore ? "+" : "")\(cur.amount(wageAfter - wageBefore)))") }
         let hoursBefore = sub.member?.weeklyHours ?? StaffModel.fullWeekHours
         let hoursAfter = after?.member?.weeklyHours ?? StaffModel.fullWeekHours
         c.hoursBefore = sub.member == nil ? 0 : hoursBefore
@@ -368,7 +367,7 @@ public enum ContractTalk {
             c.lines.append("Hours: \(ContractHistory.fmt(hoursBefore)) -> \(ContractHistory.fmt(hoursAfter)) a week (working percentage \(ContractHistory.fmt(hoursBefore / StaffModel.fullWeekHours * 100)) -> \(ContractHistory.fmt(hoursAfter / StaffModel.fullWeekHours * 100)))")
         }
         c.payrollImpact = abs(c.costPerMonth) < 0.5 ? "Payroll does not change."
-            : "Payroll " + (c.costPerMonth > 0 ? "rises" : "falls") + " by \(cur.display(abs(c.costPerMonth))) a month (\(cur.display(abs(c.costPerYear))) a year), wages, charges, leave cover and benefits included."
+            : "Payroll " + (c.costPerMonth > 0 ? "rises" : "falls") + " by \(cur.amount(abs(c.costPerMonth))) a month (\(cur.amount(abs(c.costPerYear))) a year), wages, charges, leave cover and benefits included."
         let capacity = (c.hoursAfter - c.hoursBefore) / StaffModel.fullWeekHours
         c.operationalImpact = abs(capacity) < 0.01 ? "The work the team can do stays the same."
             : capacity < 0 ? "The team loses about \(ContractHistory.fmt(c.hoursBefore - c.hoursAfter)) hours of work a week; capacity and output fall with it."
@@ -378,18 +377,18 @@ public enum ContractTalk {
         case .payRise:
             if let m = sub.member {
                 let need = StaffTalks.raiseNeeded(role: m.role, tables: data.catalog.tables)
-                c.lines.append(p.amount >= need ? "A raise they will notice: it reaches the \(Int(saturating: (need * 100).rounded()))% people feel." : "They take it, but under \(Int(saturating: (need * 100).rounded()))% does not feel like a raise and they stay unhappy.")
+                c.lines.append(p.amount >= need ? "A raise they will notice: it reaches the \(Figures.percent(need, decimals: 0)) people feel." : "They take it, but under \(Figures.percent(need, decimals: 0)) does not feel like a raise and they stay unhappy.")
             }
         case .promotion:
             if let post = ManagerModel.promotionPosts(s, companyID: companyID, personID: personID, data: data).first(where: { $0.id == p.choice }) {
-                c.lines.append("New post: \(post.title) at \(post.place). They ask about \(cur.display(post.ask)) a month for it.")
+                c.lines.append("New post: \(post.title) at \(post.place). They ask about \(cur.amount(post.ask)) a month for it.")
                 if post.kind != "role" { c.lines.append("Budget \(p.terms.budget.title.lowercased()): \(p.terms.budget.text).") }
                 if post.kind != "role", sub.member != nil || sub.isManager { c.peers.append("They leave their present job; it is empty until it is filled.") }
             }
         case .hours:
             if let m = sub.member, p.choice == "hours" || p.choice == "full" {
                 let hrs = after?.member?.weeklyHours ?? StaffModel.fullWeekHours
-                if hrs > lab.stdHours { c.labour.append("Hours over the standard \(Int(saturating: lab.stdHours.rounded())) a week are overtime" + (lab.overtimePremium > 0 ? ", paid with +\(Int(saturating: (lab.overtimePremium * 100).rounded()))%." : ".")) }
+                if hrs > lab.stdHours { c.labour.append("Hours over the standard \(Int(saturating: lab.stdHours.rounded())) a week are overtime" + (lab.overtimePremium > 0 ? ", paid with \(Figures.percentChange(lab.overtimePremium, decimals: 0))." : ".")) }
                 if m.payBasis == "fix" { c.lines.append("They are on a fixed salary: pay does not change with the hours.") }
             }
         case .payBasis:
@@ -399,26 +398,26 @@ public enum ContractTalk {
             } else if p.choice == "mix" || p.choice == "fix" { c.lines.append("Commission is paid on their sales on top of the salary" + (p.choice == "fix" ? " only if they stay on a plan." : ", and is not counted in the cost above.")) }
         case .bonus where p.choice.hasPrefix("plan:"):
             if let l = WorkerBonus.level(String(p.choice.dropFirst(5))), !l.isNone {
-                c.lines.append("Each month the company meets its targets: \(fmtPct(l.targetRate)) of their pay per target met. At year end with the budget met: \(fmtMonths(l.yearEndMonths)) of pay. Each month with no loss, if they are among the better half of the team: \(fmtPct(l.performanceRate)).")
+                c.lines.append("Each month the company meets its targets: \(Figures.percent(l.targetRate, decimals: 1)) of their pay per target met. At year end with the budget met: \(fmtMonths(l.yearEndMonths)) of pay. Each month with no loss, if they are among the better half of the team: \(Figures.percent(l.performanceRate, decimals: 1)).")
                 c.lines.append("Paid through payroll, with the employer's charges like wages. The cost above is the amount it is likely to come to.")
                 if !WorkerBonus.hasTargets(co, week: s.week) { c.risks.append("This company has no monthly targets set, so the target bonus is not paid until it has.") }
             }
         case .bonus:
-            if sub.isManager { c.lines.append("Profit share: \(Int(saturating: (p.amount * 100).rounded()))% of each month's profit, worth about \(cur.display(ManagerModel.bonusWorth(co, p.amount))) a month at the last three months' profit.") }
-            else { c.lines.append("Commission: \(Int(saturating: (p.amount * 100).rounded()))% of their sales (variable, not in the cost above).") }
+            if sub.isManager { c.lines.append("Profit share: \(Figures.percent(p.amount, decimals: 0)) of each month's profit, worth about \(cur.amount(ManagerModel.bonusWorth(co, p.amount))) a month at the last three months' profit.") }
+            else { c.lines.append("Commission: \(Figures.percent(p.amount, decimals: 0)) of their sales (variable, not in the cost above).") }
         case .benefits:
             if p.choice.hasPrefix("exp:"), let x = StaffExpenses.item(String(p.choice.dropFirst(4))) {
-                c.lines.append("Paid back every month against their work costs: \(cur.display(cur.scaledPrice(x.monthlyCost))). Booked as an expense, not wages" + (StaffExpenses.carriesEmployerCharge(w.country(co), item: x.id) ? ", with the employer's social charge because the country treats it as a taxable benefit." : "; the country's data gives no tax rule for it, so it is treated neutrally."))
-                if x.learnBoost > 0 { c.lines.append("They learn on the job about \(Int(saturating: (x.learnBoost * 100).rounded()))% faster while it is paid.") }
+                c.lines.append("Paid back every month against their work costs: \(cur.amount(cur.scaledPrice(x.monthlyCost))). Booked as an expense, not wages" + (StaffExpenses.carriesEmployerCharge(w.country(co), item: x.id) ? ", with the employer's social charge because the country treats it as a taxable benefit." : "; the country's data gives no tax rule for it, so it is treated neutrally."))
+                if x.learnBoost > 0 { c.lines.append("They learn on the job about \(Figures.percent(x.learnBoost, decimals: 0)) faster while it is paid.") }
             } else if let (perk, group) = perkChoice(p.choice) {
                 let people = group.map { StaffPerks.people(s, co, group: $0) } ?? StaffPerks.eligibleCount(s, co, perk)
                 c.peers.append("It covers \(group == nil ? "everyone it applies to" : "that group"): \(people) \(people == 1 ? "person" : "people"), not just \(first).")
                 if perk.quitFactor < 1 { c.peers.append("People are less inclined to leave while it is on.") }
                 if let m = after?.member {
                     let worth = StaffPerks.worthMonthly(t.companies[sub.ci], m, currency: cur)
-                    if worth > 0 { c.lines.append("Perks they count as pay: \(cur.display(worth)) a month in all.") }
+                    if worth > 0 { c.lines.append("Perks they count as pay: \(cur.amount(worth)) a month in all.") }
                 }
-            } else if p.choice == "ownCar", let bd = data.catalog[co.type] { c.lines.append("Mileage is paid each month: \(cur.display(PersonalEquipment.mileagePerMonth(cur, country: World(state: s, data: data).country(co), bd, tables: data.catalog.tables))).") }
+            } else if p.choice == "ownCar", let bd = data.catalog[co.type] { c.lines.append("Mileage is paid each month: \(cur.amount(PersonalEquipment.mileagePerMonth(cur, country: World(state: s, data: data).country(co), bd, tables: data.catalog.tables))).") }
         case .term:
             if let m = sub.member {
                 if p.choice == "perm" { c.lines.append("Permanent: no end date.") }
@@ -446,7 +445,7 @@ public enum ContractTalk {
         }
         if let m = sub.member, lab.hasMinimum {
             let floor = w.minimumWage(co, hours: after?.member?.weeklyHours ?? m.weeklyHours ?? StaffModel.fullWeekHours)
-            c.labour.append("The \(lab.statutory ? "legal" : "agreed") minimum pay is \(cur.display(floor)) a month for their hours; base pay never goes under it" + (p.topic == .payBasis && p.choice == "com" ? ", except commission only, which has no base." : "."))
+            c.labour.append("The \(lab.statutory ? "legal" : "agreed") minimum pay is \(cur.amount(floor)) a month for their hours; base pay never goes under it" + (p.topic == .payBasis && p.choice == "com" ? ", except commission only, which has no base." : "."))
         }
         let tenure = Double(s.week - (sub.member?.hiredWeek ?? s.week))
         if sub.member != nil, lab.probationWeeks > tenure { c.labour.append("They are still in probation for \(Int(saturating: (lab.probationWeeks - tenure).rounded())) more weeks.") }
@@ -513,9 +512,9 @@ public enum ContractTalk {
         switch p.topic {
         case .payRise:
             guard p.amount > 0 else { return .notPossible("A raise has to be more than nothing.") }
-            if sub.isManager { ManagerModel.raiseManager(&s, companyID: co.id, percent: p.amount, data: data); return .ok("\(name) now earns \(cur.display(s.managerWage(ofBusiness: s.companies[sub.ci].id))) a month.") }
+            if sub.isManager { ManagerModel.raiseManager(&s, companyID: co.id, percent: p.amount, data: data); return .ok("\(name) now earns \(cur.amount(s.managerWage(ofBusiness: s.companies[sub.ci].id))) a month.") }
             StaffTalks.raise(&s, companyIndex: sub.ci, staffID: id, percent: p.amount, data: data)
-            return .ok("\(name) now earns \(cur.display(s[staffAt: sub.ci].first { $0.id == id }?.monthlyWage ?? 0)) a month.")
+            return .ok("\(name) now earns \(cur.amount(s[staffAt: sub.ci].first { $0.id == id }?.monthlyWage ?? 0)) a month.")
         case .promotion:
             guard let c = ManagerModel.candidate(s, companyID: co.id, personID: id, data: data),
                   let post = ManagerModel.promotionPosts(s, companyID: co.id, personID: id, data: data).first(where: { $0.id == p.choice }) else { return .notPossible("This post is not open.") }
@@ -527,7 +526,7 @@ public enum ContractTalk {
             switch p.choice {
             case "percent":
                 switch StaffTalks.setWorkingPercentage(&s, companyID: co.id, staffID: id, percent: p.amount) {
-                case .ok: return .ok("\(name) now works \(ContractHistory.fmt(p.amount)) percent of a full week.")
+                case .ok: return .ok("\(name) now works \(Figures.percentPoints(p.amount, decimals: 1)) of a full week.")
                 case .student: return .notPossible(why("part"))
                 case .refused: return .notPossible("A working percentage has to be between 10 and 100.")
                 default: return .notPossible("They no longer work here.")
@@ -581,10 +580,10 @@ public enum ContractTalk {
             if sub.isManager {
                 guard p.amount >= s.managerProfitShare(ofBusiness: s.companies[sub.ci].id) else { return .notPossible("A profit share is not cut in a contract talk.") }
                 ManagerModel.setManagerProfitBonus(&s, companyID: co.id, share: p.amount)
-                return .ok("\(name) now gets \(Int(saturating: (min(0.3, p.amount) * 100).rounded()))% of each month's profit.")
+                return .ok("\(name) now gets \(Figures.percent(min(0.3, p.amount), decimals: 0)) of each month's profit.")
             }
             guard StaffProfile.setCommissionRate(&s, companyID: co.id, staffID: id, rate: p.amount) else { return .notPossible("Not possible on this pay basis.") }
-            return .ok("Commission is \(Int(saturating: (p.amount * 100).rounded()))% of their sales.")
+            return .ok("Commission is \(Figures.percent(p.amount, decimals: 0)) of their sales.")
         case .benefits:
             if p.choice == "ownCar" {
                 guard let bd = data.catalog[co.type], let role = sub.member?.role, PersonalEquipment.canUseOwnCar(role: role, bd, tables: data.catalog.tables) else { return .notPossible("This job does not use a car for work.") }
@@ -675,7 +674,7 @@ public enum ContractTalk {
             var text = text
             if p.topic == .payRise, let m = sub.member {
                 let need = StaffTalks.raiseNeeded(role: m.role, tables: data.catalog.tables)
-                if p.amount < need { text += " It is less than the \(Int(saturating: (need * 100).rounded()))% people feel as a raise, so they stay unhappy." }
+                if p.amount < need { text += " It is less than the \(Figures.percent(need, decimals: 0)) people feel as a raise, so they stay unhappy." }
             }
             finish()
             return .agreed(text)
@@ -706,12 +705,11 @@ public enum ContractTalk {
             store(talk, &s, personID: id)
             return .counter(amount: amount, isFinal: final, text)
         }
-        func pct(_ x: Double) -> String { NumberStyle.home.number(x * 100, decimals: 1) }
         switch reply.answer {
         case .accept: return take(false)
         case .counter(let c):
-            return ask(c.amount, final: c.isFinal, c.isFinal ? "\(first): that is the least I can accept, +\(pct(c.amount))%." : "\(first): I was hoping for more than that. Could we say +\(pct(c.amount))%?")
-        case .refuse: return ask(position.opening, final: false, "\(first): that is far from what I hoped for. I am asking for +\(pct(position.opening))%.")
+            return ask(c.amount, final: c.isFinal, c.isFinal ? "\(first): that is the least I can accept, \(Figures.percentChange(c.amount, decimals: 1))." : "\(first): I was hoping for more than that. Could we say \(Figures.percentChange(c.amount, decimals: 1))?")
+        case .refuse: return ask(position.opening, final: false, "\(first): that is far from what I hoped for. I am asking for \(Figures.percentChange(position.opening, decimals: 1)).")
         case .walkAway: return take(true)
         }
     }
@@ -733,21 +731,21 @@ public enum ContractTalk {
             let why = s.week - lastRaise >= 52 ? "It has been \(years > 1 ? "\(years) years" : "a year") since my last raise." : "I have looked around, and people doing my job earn more."
             talk = Talk(opener: .employee, proposal: Proposal(.payRise, amount: big), week: s.week); talk.ask = big; talk.reason = why
             title = "\(n.name) asks about pay at \(co.name)"; body = "\(why) I like it here and would like to stay. Could we look at my pay? (\(roleName))"
-            agree = "+\(Int(saturating: jsRound(big * 100)))% · +\(cur.display(m.monthlyWage * big))/month"; kind = "payask"
+            agree = "\(Figures.percentChange(big, decimals: 0)) · +\(cur.amount(m.monthlyWage * big))/month"; kind = "payask"
         case .payBasis:
             st[k].set("fixAskW", s.week)
             talk = Talk(opener: .employee, proposal: Proposal(.payBasis, choice: "salary"), week: s.week)
             let months = Int(saturating: jsRound(Double(s.week - m.hiredWeek) / 4.35))
             talk.reason = "I have been here \(months) months and the work goes well. I would like a fixed monthly salary instead of being paid by the hour, so I know what comes in each month."
             title = "\(n.name) asks for a fixed salary at \(co.name)"; body = talk.reason
-            agree = "\(cur.display(cur.roundedStep(m.monthlyWage, about: 100)))/month, a full week"; kind = "fixask"
+            agree = "\(cur.amount(cur.roundedStep(m.monthlyWage, about: 100)))/month, a full week"; kind = "fixask"
         case .promotion:
             st[k].set("promAskW", s.week)
             guard let post = ManagerModel.promotionPosts(s, companyID: co.id, personID: staffID, data: data).first(where: { $0.kind == "role" && $0.blocked.isEmpty }) else { s[staffAt: i] = st; return }
             talk = Talk(opener: .employee, proposal: Proposal(.promotion, amount: post.ask, choice: post.id), week: s.week); talk.ask = post.ask
             talk.reason = "I have grown in this job and I am ready for more. I would like to be \(post.title.lowercased())."
-            title = "\(n.name) asks for a promotion at \(co.name)"; body = talk.reason + " I would ask about \(cur.display(post.ask)) a month for it."
-            agree = "\(post.title) · \(cur.display(post.ask))/month"; kind = "promoask"
+            title = "\(n.name) asks for a promotion at \(co.name)"; body = talk.reason + " I would ask about \(cur.amount(post.ask)) a month for it."
+            agree = "\(post.title) · \(cur.amount(post.ask))/month"; kind = "promoask"
         case .hours:
             st[k].set("hoursAskW", s.week)
             let now = m.weeklyHours ?? StaffModel.fullWeekHours
@@ -885,7 +883,7 @@ public enum ContractTalk {
         _ = applyFinal(&t, sub, talk.proposal, data: data)
         let extra = (subject(t, companyID: companyID, personID: personID)?.member?.monthlyWage ?? before) - before
         guard managerMayDecide(co, extraMonthly: max(0, extra), s, data: data) else {
-            return .notPossible("This is above \(h.name)'s limit of \(World(state: s, data: data).currency(co).display(h.payLimit)) a month for pay and promotions. It stays with you.")
+            return .notPossible("This is above \(h.name)'s limit of \(World(state: s, data: data).currency(co).amount(h.payLimit)) a month for pay and promotions. It stays with you.")
         }
         let r = respond(&s, sub, talk, .accept, data: data)
         if r.changedTerms { s.note("\(h.name) agreed \(sub.person.name)'s request at \(co.name) within their authority.", tone: "n", companyID: co.id) }

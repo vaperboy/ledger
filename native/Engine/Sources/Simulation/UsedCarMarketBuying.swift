@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 import Businesses
@@ -61,6 +62,6 @@ extension GameState {
         try? holdings.remove(ref)
         guard UsedCarDealer.addStock(&self, companyIndex: i, car: car, price: paid, by: buyer, alreadyPaid: true) else { return nil }
         let currency = World(state: self, data: catalog.data).currency(companies[i])
-        return "\(car.title): paid \(currency.display(paid)), about \(Int(((1 - paid / pick.fair) * 100).rounded())) percent under what it is worth. Check it in the yard."
+        return "\(car.title): paid \(currency.amount(paid)), about \(Figures.percent(1 - paid / pick.fair, decimals: 0)) under what it is worth. Check it in the yard."
     }
 }

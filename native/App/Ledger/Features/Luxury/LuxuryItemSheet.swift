@@ -45,7 +45,7 @@ struct LuxuryItemSummary: ScreenSummary {
         if let est = Luxury.estateInfo(it.id) {
             specs.append(Spec(label: "Earns from", value: est.what))
         } else {
-            specs.append(Spec(label: "Selling costs", value: "\(Int(saturating: (Luxury.sellFee * 100).rounded()))% of the value"))
+            specs.append(Spec(label: "Selling costs", value: "\(Figures.percent(Luxury.sellFee, decimals: 0)) of the value"))
         }
         let q = e.luxuryFinanceQuote(itemID: it.id)
         let fin: Finance? = financed ? q.map { Finance(down: $0.down, loan: $0.loan, fee: $0.fee, yearlyRate: $0.yearlyRate, termMonths: $0.termMonths, monthlyPayment: $0.monthlyPayment) } : nil
@@ -54,7 +54,7 @@ struct LuxuryItemSummary: ScreenSummary {
         return LuxuryItemSummary(
             itemID: it.id, name: it.name, category: LuxuryFacts.categoryName(it), photo: ArtLibrary.luxurySource(itemID: it.id), specs: specs,
             price: it.price, upkeep: it.monthlyUpkeep, growth: it.growth, percent: LuxuryFacts.percent(it.growth), finance: fin, due: due,
-            owned: e.luxuryPieces.contains { $0.item.id == it.id }, open: e.luxuryOpen, threshold: e.luxuryGateThreshold, cash: cash, cashText: e.homeCurrency.short(cash),
+            owned: e.luxuryPieces.contains { $0.item.id == it.id }, open: e.luxuryOpen, threshold: e.luxuryGateThreshold, cash: cash, cashText: e.homeCurrency.compact(cash),
             refusal: financed ? q?.refusal : nil, week: e.state.week, day: e.state.day)
     }
 }
@@ -96,7 +96,7 @@ struct LuxuryItemSheet: View {
             .mbSheetFooter {
                 BrandPayBar(total: s.due, currencyCode: e.homeCurrencyCode, caption: "Due at closing",
                             holdTitle: s.owned ? "Buy another" : "Buy",
-                            blockedReason: !s.open ? "Buying opens at a net worth of " + e.homeCurrency.short(s.threshold) + "." : (s.cash < s.due ? "Your cash is \(s.cashText)." : s.refusal),
+                            blockedReason: !s.open ? "Buying opens at a net worth of " + e.homeCurrency.compact(s.threshold) + "." : (s.cash < s.due ? "Your cash is \(s.cashText)." : s.refusal),
                             identifier: "luxury-confirm", pay: { buy(s, e) })
             }
         }
@@ -114,7 +114,7 @@ struct LuxuryItemSheet: View {
                     MBRow(title: "Down payment (20%)") { MBMoney(amount: f.down, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(0)
                     MBRow(title: "Bank loan") { MBMoney(amount: f.loan, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(1)
                     MBRow(title: "Bank fee") { MBMoney(amount: f.fee, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(2)
-                    MBRow(title: "Interest a year") { Text(NumberStyle.home.percentPoints(f.yearlyRate * 100, decimals: 2)).mbText(.rowFigure) }.mbStagger(3)
+                    MBRow(title: "Interest a year") { Text(Figures.percent(f.yearlyRate, decimals: 2)).mbText(.rowFigure) }.mbStagger(3)
                     MBRow(title: "Repayment a month, \(f.termMonths) months") { MBMoney(amount: f.monthlyPayment, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(4)
                 }
             }
@@ -144,7 +144,7 @@ struct LuxuryItemSheet: View {
             : [MBReceiptLine(id: "price", name: s.name, amount: s.price)]
         let date: String = BrandMoney.dateText(week: s.week, day: s.day)
         let reference: String = "LX-" + s.itemID.uppercased()
-        let caption: String = financed ? "Paid now \u{00B7} loan of " + e.homeCurrency.short(s.finance?.loan ?? 0) + " for the rest" : "Paid now"
+        let caption: String = financed ? "Paid now \u{00B7} loan of " + e.homeCurrency.compact(s.finance?.loan ?? 0) + " for the rest" : "Paid now"
         return .paid(MBReceiptSummary(id: reference + date, app: .luxury, brand: "Luxury", lines: lines, total: s.due, totalCaption: caption,
                                       currencyCode: e.homeCurrencyCode, dateText: date, reference: reference, targetID: "luxury-tab-vault"))
     }

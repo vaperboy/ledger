@@ -58,7 +58,7 @@ public extension GameEngine {
         let legal = co.value("legal")
         let holders = co.value(CompanyKey.shareholders).array.compactMap { h -> String? in
             let pct = h["pct"].double
-            return pct > 0 ? "\(h["name"].string.isEmpty ? "Shareholder" : h["name"].string) \(Int(saturating: pct.rounded()))%" : nil
+            return pct > 0 ? "\(h["name"].string.isEmpty ? "Shareholder" : h["name"].string) \(Figures.percentPoints(pct, decimals: 0))" : nil
         }
         let periodName: String
         switch period { case .month: periodName = "This month"; case .year: periodName = "This year"; case .week: periodName = "This week" }

@@ -317,11 +317,11 @@ extension UsedCarDealer {
         let price = jsRound(c["fair"].double * (offerShare + offerSpread * rnd.next()))
         let cur = World(state: s, data: data).currency(co)
         let basis = c["cost"].double + c["rep"].double
-        let note = price < basis ? "That is \(cur.short(basis - price)) under what it cost you." : "That is \(cur.short(price - basis)) over what it cost you."
+        let note = price < basis ? "That is \(cur.amount(basis - price)) under what it cost you." : "That is \(cur.amount(price - basis)) over what it cost you."
         s.addMessage(kind: "ask", from: "A used car wholesaler", title: "Offer for the \(c["name"].string) at \(co.name)",
-                     body: "It has sat on your lot for \(s.week - c["wk"].int) weeks. They will take it today for \(cur.short(price)). \(note) Your own price is \(cur.short(ask(c, markup: markup(co)))).",
+                     body: "It has sat on your lot for \(s.week - c["wk"].int) weeks. They will take it today for \(cur.amount(price)). \(note) Your own price is \(cur.amount(ask(c, markup: markup(co)))).",
                      companyID: co.id, tone: "n", status: "open",
-                     options: [.option("Accept the offer", "Sold today for \(cur.short(price)); the lot space is free again."), .option("Keep the car", "Keep trying to sell it at your price.")],
+                     options: [.option("Accept the offer", "Sold today for \(cur.amount(price)); the lot space is free again."), .option("Keep the car", "Keep trying to sell it at your price.")],
                      action: offerAction, data: .object(["car": .number(Double(c["id"].int)), "price": .number(price)]), expiresWeek: s.week + 2)
     }
 

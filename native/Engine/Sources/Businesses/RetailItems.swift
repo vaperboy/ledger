@@ -237,9 +237,9 @@ public enum RetailItems {
                 }
             }
             if d.hours > 0 { lines.append("Takes \(d.hours == d.hours.rounded() ? String(Int(d.hours)) : String(d.hours)) hour\(d.hours == 1 ? "" : "s") of work.") }
-            if d.returns > 0 { lines.append("About \(Int(saturating: (d.returns * 100).rounded()))% of the units come back.") }
+            if d.returns > 0 { lines.append("About \(Figures.percent(d.returns, decimals: 0)) of the units come back.") }
             if !d.season.isEmpty && abs(f - 1) > 0.1 {
-                lines.append(f < 1 ? "Out of season: customers think it is worth \(Int(saturating: (f * 100).rounded()))% of the in-season price. Mark it down." : "In season: customers pay up to \(Int(saturating: (f * 100).rounded()))% of the average price.")
+                lines.append(f < 1 ? "Out of season: customers think it is worth \(Figures.percent(f, decimals: 0)) of the in-season price. Mark it down." : "In season: customers pay up to \(Figures.percent(f, decimals: 0)) of the average price.")
             }
             if !d.supplyKind.isEmpty, let line = tradeRef(d.supplyKind) { lines.append(line) }
             if d.model == .rent { r.capacity = RetailItemsOwn.fleet(s, co, bd, d) }

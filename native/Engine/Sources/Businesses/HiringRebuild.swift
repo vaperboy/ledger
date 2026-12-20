@@ -242,12 +242,12 @@ public enum RoleEffects {
 
     struct Extra { var id: String; var effect: String }
     static let table: [String: Extra] = [
-        "guard": Extra(id: "guard", effect: "Cuts losses from theft and shrinkage by 65 percent."),
-        "marketer": Extra(id: "marketer", effect: "Campaigns reach 15 percent more people, 30 percent while you work somewhere else."),
+        "guard": Extra(id: "guard", effect: "Cuts losses from theft and shrinkage by 65%."),
+        "marketer": Extra(id: "marketer", effect: "Campaigns reach 15% more people, 30% while you work somewhere else."),
         "advisor": Extra(id: "advisor", effect: "Shows what a new product or service would do to profit and market share."),
         "acct": Extra(id: "acct", effect: "Inspections find fewer faults (10 points lower chance)."),
         "cleaner": Extra(id: "cleaner", effect: "Inspections find fewer faults (8 points lower chance)."),
-        "recept": Extra(id: "recept", effect: "The front door brings 8 percent more awareness."),
+        "recept": Extra(id: "recept", effect: "The front door brings 8% more awareness."),
     ]
 
     public static func extraIDs(forTrade bd: Trade) -> [String] {

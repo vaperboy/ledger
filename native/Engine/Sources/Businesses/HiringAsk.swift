@@ -96,7 +96,7 @@ public extension Hiring {
     static func termsProblem(person n: Person, terms: Terms, company co: Company?, state s: GameState, data: GameData) -> String? {
         let first = n.name.split(separator: " ").first.map(String.init) ?? "They"
         if terms.percent != 0, !workingPercentRange.contains(terms.percent) {
-            return "A working percentage has to be between \(Int(workingPercentRange.lowerBound)) and \(Int(workingPercentRange.upperBound)) percent."
+            return "A working percentage has to be between \(Figures.percentPoints(workingPercentRange.lowerBound, decimals: 0)) and \(Figures.percentPoints(workingPercentRange.upperBound, decimals: 0))."
         }
         let hours = terms.effectiveHours > 0 ? terms.effectiveHours : (terms.seasonMonths != nil ? 30 : StaffModel.fullWeekHours)
         if terms.isPartTime, let cap = maxHoursPerWeek(personID: n.id), hours > cap + 1e-9 {

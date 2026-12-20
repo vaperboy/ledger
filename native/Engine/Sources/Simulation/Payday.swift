@@ -122,7 +122,7 @@ public enum Payday {
         let cur = context.currency(co.countryCode, s)
         let desk = Delegation.desk("finance", in: co, state: s, data: data)
         let toOwner = serious || desk == nil
-        let line = "\(co.name): \(cur.display(short)) of \(cur.display(due)) is still owed to staff."
+        let line = "\(co.name): \(cur.amount(short)) of \(cur.amount(due)) is still owed to staff."
         let who = toOwner ? "" : (desk?.label ?? "")
         let intro = "Not every wage could be paid. Money put in is paid to staff automatically."
         if let k = s.messages.firstIndex(where: { $0.actionID == "pay29s" && $0.week == s.week && ($0.status == "open") == toOwner }) {
@@ -184,7 +184,7 @@ public enum Payday {
             s.books.add("int", lateFee)
             s.companies[i] = co
             s.addDeskNotice("finance", company: co, data: data, title: "Late fees at \(co.name)",
-                            body: "Rent and supplier bills left unpaid last month now carry late interest of \(context.currency(co.countryCode, s).display(lateFee)).")
+                            body: "Rent and supplier bills left unpaid last month now carry late interest of \(context.currency(co.countryCode, s).amount(lateFee)).")
         }
         for k in ["rent", "other"] {
             let due = s.bills.owed(k, by: co.id)
@@ -210,7 +210,7 @@ public enum Payday {
             if firstShort {
                 let cur = context.currency(co.countryCode, s)
                 s.addDeskNotice("finance", company: co, data: data, title: "Could not pay all bills at \(co.name)",
-                                body: "Missing \(cur.display(short)) for rent and bills this month. Put money in or cut costs.")
+                                body: "Missing \(cur.amount(short)) for rent and bills this month. Put money in or cut costs.")
             }
             if cfg.billShortMonths >= 2 { s.companies[i].reputation = clamp(s.companies[i].reputation - 1, 0, 100) }
         } else { cfg.billShortMonths = 0 }
@@ -251,7 +251,7 @@ public enum Payday {
             let f = cur.scaledPrice(5000) + cfg.lateOwed * 0.02
             Payments.companyPays(&s, companyID: co.id, amount: f, category: "fine", label: "Wage claim and late interest")
             s.addMessage(from: "Lawyer for the staff", title: "Wage claim against \(co.name)",
-                         body: "Staff took the unpaid wages to a lawyer. Legal costs and late interest: \(cur.display(f)). The wages are still owed.", companyID: co.id, tone: "bad", sev: 3)
+                         body: "Staff took the unpaid wages to a lawyer. Legal costs and late interest: \(cur.amount(f)). The wages are still owed.", companyID: co.id, tone: "bad", sev: 3)
         }
     }
 
@@ -306,8 +306,8 @@ public enum Payday {
             let cur = context.homeCurrency(s)
             let total = paidToday.reduce(0) { $0 + $1.1 }
             if total > 0 {
-                let id = s.addMessage(from: "Payroll", title: "Payday: \(cur.display(total)) paid",
-                                      body: paidToday.map { "\($0.0): \(cur.display($0.1))" }.joined(separator: " · "))
+                let id = s.addMessage(from: "Payroll", title: "Payday: \(cur.amount(total)) paid",
+                                      body: paidToday.map { "\($0.0): \(cur.amount($0.1))" }.joined(separator: " · "))
                 if let k = s.messages.firstIndex(where: { $0.id == id }) { s.messages[k].isRead = true }
             }
         }

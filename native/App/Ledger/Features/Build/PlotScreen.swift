@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -25,8 +26,8 @@ struct PlotScreen: View {
         VStack(spacing: MB.Space.l) {
             BuildSection(title: "The land") {
                 BuildFigureLine(label: "Size", value: "\(Int(saturating: plot.sizeM2.rounded())) m\u{00B2}")
-                BuildFigureLine(label: "Bought for", value: store.short(plot.paid))
-                BuildFigureLine(label: "Worth now", value: store.short(plot.value), tint: plot.value >= plot.paid ? MB.gain : MB.loss)
+                BuildFigureLine(label: "Bought for", value: store.compact(plot.paid))
+                BuildFigureLine(label: "Worth now", value: store.compact(plot.value), tint: plot.value >= plot.paid ? MB.gain : MB.loss)
                 BuildFigureLine(label: "Meant for", value: plot.intendedKind.title.lowercased())
             }
             if let projectID = plot.projectID {
@@ -100,7 +101,7 @@ struct StartBuildSheet: View {
             if let quote { quoteCard(quote) }
         }
         .mbSheetFooter {
-            BuildHoldFooter(title: "Start \u{00B7} \(store.short(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: why?.message) {
+            BuildHoldFooter(title: "Start \u{00B7} \(store.compact(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: why?.message) {
                 start(chosen, floorCount)
             }
         }
@@ -109,16 +110,16 @@ struct StartBuildSheet: View {
     private func quoteCard(_ quote: BuildQuote) -> some View {
         let feePercent: Int = quote.buildCost > 0 ? Int(saturating: (quote.managerFee / quote.buildCost * 100).rounded()) : 0
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            BuildFigureLine(label: "Materials", value: store.short(quote.materialCost))
-            BuildFigureLine(label: "Builders", value: store.short(quote.crewCost))
-            if quote.permitFee > 0 { BuildFigureLine(label: "Permit", value: store.short(quote.permitFee)) }
+            BuildFigureLine(label: "Materials", value: store.compact(quote.materialCost))
+            BuildFigureLine(label: "Builders", value: store.compact(quote.crewCost))
+            if quote.permitFee > 0 { BuildFigureLine(label: "Permit", value: store.compact(quote.permitFee)) }
             if mode == .projectManager {
-                BuildFigureLine(label: "Project manager fee (\(feePercent)%)", value: store.short(quote.managerFee), tint: MB.caution)
+                BuildFigureLine(label: "Project manager fee (\(Figures.percentPoints(Double(feePercent), decimals: 0)))", value: store.compact(quote.managerFee), tint: MB.caution)
             }
-            BuildFigureLine(label: "Paid now", value: store.short(quote.upfront), tint: MB.inkBright)
+            BuildFigureLine(label: "Paid now", value: store.compact(quote.upfront), tint: MB.inkBright)
             BuildFigureLine(label: "Time", value: quote.permitWeeks > 0 ? "\(quote.permitWeeks) weeks permit, \(quote.weeks) weeks building" : "\(quote.weeks) weeks")
             Text(mode == .projectManager
-                 ? "The manager buys all materials and brings the crew. The fee of \(feePercent)% of the build cost is paid at the start, and the crew and materials are paid as the work goes on."
+                 ? "The manager buys all materials and brings the crew. The fee of \(Figures.percentPoints(Double(feePercent), decimals: 0)) of the build cost is paid at the start, and the crew and materials are paid as the work goes on."
                  : "You buy the materials and hire \(quote.crewNeeded) builders. Missing materials or builders slow the work down. Materials and crew are paid as you go.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

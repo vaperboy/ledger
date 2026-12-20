@@ -10,7 +10,7 @@ private func managerFace(_ id: Int) -> String {
     FaceKey(sheet: .suits, cell: Int(ArtLibrary.stableHash("fundmanager.\(id)") % 169)).string
 }
 
-private func percentText(_ v: Double) -> String { NumberStyle.home.percentPoints(v * 100, decimals: 1) }
+private func percentText(_ v: Double) -> String { Figures.percent(v, decimals: 1) }
 
 private func iconWell(_ icon: MBIcon) -> some View {
     MBIconView(icon, size: 18, color: MB.brass)
@@ -23,10 +23,6 @@ private func amountBinding(_ amount: Binding<Double>) -> Binding<String> {
         get: { amount.wrappedValue > 0 ? String(Int(amount.wrappedValue)) : "" },
         set: { (text: String) -> Void in amount.wrappedValue = Double(text.filter { $0.isNumber }) ?? 0 }
     )
-}
-
-private func currencySign(_ cur: Currency) -> String {
-    String(cur.format(0).prefix(while: { !$0.isNumber }))
 }
 
 struct HostingVenueLine: Identifiable, Equatable {
@@ -122,7 +118,7 @@ struct HostingSection: View {
     private func askToHost(_ v: HostingVenueLine, _ g: HostingGuestLine) {
         let cur: Currency = engine.homeCurrency
         let effect: String = "The evening is paid from your cash. For about three months the guests deal with you on better terms: buyers come sooner and applicants come keener."
-        pending = PendingAction(title: "Host \(g.title) on \(v.name)?", message: effect, button: "Host for \(cur.short(v.cost))",
+        pending = PendingAction(title: "Host \(g.title) on \(v.name)?", message: effect, button: "Host for \(cur.compact(v.cost))",
                                 amount: v.cost, currency: cur, risk: "It does not guarantee a deal, and the effect fades.") {
             switch store.act({ $0.hostDeal(pieceID: v.id, guest: g.guest) }) {
             case .ok(let title, _)?: store.show(title, tone: "good")
@@ -250,14 +246,14 @@ extension MBTalkRouter {
         let party = MBTalkParty(name: c.name, role: "Fund manager", face: .face(managerFace(c.id)))
         let id = "fundmanager.\(c.id)"
         let pitch = MBChatMessage(id: "\(id).0", kind: .theirs, sender: party,
-                                  text: "Hand me \(currency.short(amount)) under a \(mandate.title.lowercased()) mandate and I will invest it in the index for \(percentText(c.fee)) a year.")
+                                  text: "Hand me \(currency.compact(amount)) under a \(mandate.title.lowercased()) mandate and I will invest it in the index for \(percentText(c.fee)) a year.")
         let figures = MBChatMessage(id: "\(id).1", kind: .figures, sender: party,
                                     figures: [MBChatFigure(label: "Fee a year", value: amount * c.fee, currency: currency.country.currencySymbol, tone: .loss)])
         let offer = MBChatMessage(id: "\(id).2", kind: .offer, sender: party,
                                   offer: MBChatOffer(kindLine: "Money handed over", amount: amount,
                                                      details: [MBChatOffer.Detail(label: "Mandate", value: mandate.title), MBChatOffer.Detail(label: "Fee", value: percentText(c.fee) + " a year"), MBChatOffer.Detail(label: "Profile", value: c.line)]))
         let options: [MBChatOption] = [
-            MBChatOption(id: "hire", title: "Hire for \(percentText(c.fee)) a year", consequence: "Costs \(currency.short(amount))", role: .positive, cost: amount, holds: true),
+            MBChatOption(id: "hire", title: "Hire for \(percentText(c.fee)) a year", consequence: "Costs \(currency.compact(amount))", role: .positive, cost: amount, holds: true),
             MBChatOption(id: "later", title: "Not now", role: .postpone)
         ]
         return MBTalk(id: id, kind: .hiring, party: party, title: c.name, status: .needsAnswer, messages: [pitch, figures, offer], options: options)
@@ -320,13 +316,13 @@ struct FundManagerCard: View {
                 }
                 HStack(spacing: MB.Space.s) {
                     MBPill(text: "\(h.result >= 0 ? "+" : "−")\(percentText(abs(h.result)))", direction: h.result >= 0 ? .up : .down)
-                    Text("on \(cur.short(h.cost)) handed over").mbText(.caption)
+                    Text("on \(cur.compact(h.cost)) handed over").mbText(.caption)
                 }
             }
             .mbCard()
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Move money").mbText(.cardTitle)
-                MBField(text: amountBinding($amount), prefix: currencySign(cur), isAmount: true)
+                MBField(text: amountBinding($amount), prefix: cur.country.currencySymbol, isAmount: true)
                     .accessibilityIdentifier("fund-amount")
                 HStack(spacing: MB.Space.s) {
                     Button("Add") { addMoney(cur) }
@@ -349,7 +345,7 @@ struct FundManagerCard: View {
     private func addMoney(_ cur: Currency) {
         let a = amount
         if a > 0, store.act({ $0.addToFundManager(a) }) == true {
-            store.show("\(cur.short(a)) added to what \(engine.fundManager?.name ?? "the manager") invests.", tone: "good")
+            store.show("\(cur.compact(a)) added to what \(engine.fundManager?.name ?? "the manager") invests.", tone: "good")
             amount = 0
             withAnimation(MBMotion.roll) { refresh() }
         } else { MBHaptics.play(.refuse); store.show(a > 0 ? "Not enough cash on the current account." : "Enter an amount first.", tone: "warn") }
@@ -358,7 +354,7 @@ struct FundManagerCard: View {
     private func takeOut(_ cur: Currency) {
         let a = amount
         if a > 0, store.act({ $0.withdrawFromFundManager(a) }) == true {
-            store.show("\(cur.short(a)) taken out and back on your account.", tone: "good")
+            store.show("\(cur.compact(a)) taken out and back on your account.", tone: "good")
             amount = 0
             withAnimation(MBMotion.roll) { refresh() }
         } else { MBHaptics.play(.refuse); store.show(a > 0 ? "The manager holds less than that." : "Enter an amount first.", tone: "warn") }
@@ -383,7 +379,7 @@ struct FundManagerCard: View {
                 Text("Mandate").mbText(.caption)
                 MBSegmented(selection: $mandate, items: FinanceManager.Mandate.allCases, title: { $0.title }, style: .tabs, label: "Mandate")
                 Text(note(mandate)).mbText(.caption, color: MB.inkFaint)
-                MBField(text: amountBinding($amount), prefix: currencySign(cur), isAmount: true)
+                MBField(text: amountBinding($amount), prefix: cur.country.currencySymbol, isAmount: true)
                     .accessibilityIdentifier("fund-amount")
             }
             .mbCard()

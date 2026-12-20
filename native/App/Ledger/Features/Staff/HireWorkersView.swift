@@ -254,10 +254,10 @@ struct HireWorkersView: View {
     }
 
     private func methodBlock() -> some View {
-        let share: Int = Int(saturating: (Agency.salaryShare * 100).rounded())
+        let share: String = Figures.percent(Agency.salaryShare, decimals: 0)
         let words: String = method == .ad
             ? "The ad runs four weeks. People answer a few at a time, and each reply comes as a message."
-            : "Three suggestions now, better ones later. Costs far more than an ad, plus \(share) percent of the salary for \(Agency.months) months."
+            : "Three suggestions now, better ones later. Costs far more than an ad, plus \(share) of the salary for \(Agency.months) months."
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("How to look").mbText(.caption, color: MB.inkSoft)
             MBSegmented(selection: $method, items: Method.allCases, title: { (m: Method) -> String in m.rawValue }, style: .tabs, label: "How to look")
@@ -273,7 +273,7 @@ struct HireWorkersView: View {
             : s.roles.first(where: { (r: HireScreenSummary.Role) -> Bool in r.id == role }).map { method == .ad ? $0.adFee : $0.agencyFee } ?? 0
         var why: String? = nil
         if pick == nil { why = "Pick a role first." } else if method == .ad && !s.formOK { why = "This company cannot advertise now." }
-        let title: String = (method == .ad ? "Post the ad" : "Engage the agency") + (role.isEmpty ? "" : " \u{00B7} " + cur.short(fee))
+        let title: String = (method == .ad ? "Post the ad" : "Engage the agency") + (role.isEmpty ? "" : " \u{00B7} " + cur.compact(fee))
         return VStack(spacing: MB.Space.s) {
             if let why { Text(why).mbText(.caption, color: MB.inkSoft) }
             Button(title) {
@@ -294,12 +294,12 @@ struct HireWorkersView: View {
 
     private func askAd(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency, _ who: String) {
         let cid = companyID, role = chosen.id, name = chosen.name.lowercased()
-        pending = PendingAction(title: "Post a job ad for a \(name)?", message: "Cost: \(cur.short(fee)), paid now. Benefit: applicants answer over four weeks. Risk: none may suit." + who,
-                                button: "Pay \(cur.short(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
+        pending = PendingAction(title: "Post a job ad for a \(name)?", message: "Cost: \(cur.compact(fee)), paid now. Benefit: applicants answer over four weeks. Risk: none may suit." + who,
+                                button: "Pay \(cur.compact(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
             let r: JobAds.PostResult? = store.act { $0.postJobAd(companyID: cid, role: role) }
             switch r {
             case .posted(_, let n)?: store.show("Ad running. About \(n) \(n == 1 ? "person" : "people") should answer over the next weeks.", tone: "good")
-            case .notEnoughCash(let f)?: store.show("Not enough cash: the ad costs \(cur.short(f)).", tone: "warn")
+            case .notEnoughCash(let f)?: store.show("Not enough cash: the ad costs \(cur.compact(f)).", tone: "warn")
             case .missingRecord(let why)?: store.show(why, tone: "warn")
             case .notPossible(let why)?: store.show(why, tone: "warn")
             case nil: break
@@ -309,13 +309,13 @@ struct HireWorkersView: View {
 
     private func askAgency(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency) {
         let cid = companyID, role = chosen.id, name = chosen.name.lowercased()
-        let share: Int = Int(saturating: (Agency.salaryShare * 100).rounded())
-        pending = PendingAction(title: "Engage an agency for a \(name)?", message: "Cost: \(cur.short(fee)) now, then \(share) percent of the hired person's salary for \(Agency.months) months. Benefit: suggestions at once and better ones over weeks. Risk: it is the dearest way.",
-                                button: "Pay \(cur.short(fee))", amount: fee, currency: cur, tone: .info, icon: "person.badge.plus") {
+        let share: String = Figures.percent(Agency.salaryShare, decimals: 0)
+        pending = PendingAction(title: "Engage an agency for a \(name)?", message: "Cost: \(cur.compact(fee)) now, then \(share) of the hired person's salary for \(Agency.months) months. Benefit: suggestions at once and better ones over weeks. Risk: it is the dearest way.",
+                                button: "Pay \(cur.compact(fee))", amount: fee, currency: cur, tone: .info, icon: "person.badge.plus") {
             let r: Agency.EngageResult? = store.act { $0.engageAgency(companyID: cid, role: role) }
             switch r {
             case .engaged(_, let ids)?: store.show("The agency has \(ids.count) suggestions for you now, more to follow.", tone: "good")
-            case .notEnoughCash(let f)?: store.show("Not enough cash: the agency costs \(cur.short(f)).", tone: "warn")
+            case .notEnoughCash(let f)?: store.show("Not enough cash: the agency costs \(cur.compact(f)).", tone: "warn")
             case .missingRecord(let why)?: store.show(why, tone: "warn")
             case .notPossible(let why)?: store.show(why, tone: "warn")
             case nil: break

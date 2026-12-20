@@ -29,7 +29,7 @@ public struct ReportDigest: Equatable, Sendable {
 public extension GameEngine {
     func reportDigest(_ r: PeriodReport) -> ReportDigest {
         let cur = homeCurrency
-        func amount(_ v: Double) -> String { cur.short(abs(v)) }
+        func amount(_ v: Double) -> String { cur.amount(abs(v)) }
         let g = r.group
         var changes: [String] = []
         if g.hired > 0 || g.left > 0 {

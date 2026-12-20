@@ -265,7 +265,7 @@ public enum Headquarters {
             let h = co.activityHistory.suffix(3)
             let rev = h.reduce(0) { $0 + $1.revenue }, pr = h.reduce(0) { $0 + $1.profit }
             var l: [String] = []
-            if rev > 0 && pr / rev < 0.03 { l.append("Margins are thin (\(Int(saturating: jsRound(pr / rev * 100)))%). Review prices and supplier terms.") }
+            if rev > 0 && pr / rev < 0.03 { l.append("Margins are thin (\(Figures.percent(pr / rev, decimals: 0))). Review prices and supplier terms.") }
             if let u = u, u > 0.95 { l.append("Demand is above what we can deliver. Add staff, equipment or space.") }
             if let u = u, u < 0.5 { l.append("Less than half of capacity is used. Push marketing before adding cost.") }
             if s.cash < wc * 8 { l.append("Cash is thin. Hold off on new spending.") }

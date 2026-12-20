@@ -155,7 +155,7 @@ struct AtlasApp: View {
                 if s.hasOverview {
                     Text(s.count > 0 && s.activeCount == s.count ? "Fully covered" : "\(s.activeCount) of \(s.count) covered").mbText(.cardTitle)
                     if let cur = currency {
-                        Text(cur.short(s.yearlyTotal) + " a year, paid weekly").mbText(.caption, color: MB.inkSoft)
+                        Text(cur.compact(s.yearlyTotal) + " a year, paid weekly").mbText(.caption, color: MB.inkSoft)
                     }
                     if s.activeCount < s.count {
                         Text("Uninsured losses come out of your account").mbText(.caption, color: MB.caution)
@@ -175,7 +175,7 @@ struct AtlasApp: View {
             MBHaptics.play(.tick)
             if p.isOn { covering = p } else { quoting = p }
         } label: {
-            MBRow(title: p.name, subtitle: p.companyName + (currency.map { " \u{00B7} " + $0.short(p.yearly) + " a year" } ?? ""),
+            MBRow(title: p.name, subtitle: p.companyName + (currency.map { " \u{00B7} " + $0.compact(p.yearly) + " a year" } ?? ""),
                   leading: { art(p, size: 40) },
                   trailing: { if p.isOn { MBStatusPill(text: "In force", state: .ok) } else { MBStatusPill(text: "Not covered", state: .closed) } })
         }
@@ -207,7 +207,7 @@ struct AtlasApp: View {
                 Text("What is covered").mbText(.overline, color: MB.inkSoft)
                 MBRow(title: p.blurb, leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
                 if let cur, let s {
-                    MBRow(title: "A covered loss is paid after a deductible of about \(cur.short(s.deductible)).", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
+                    MBRow(title: "A covered loss is paid after a deductible of about \(cur.compact(s.deductible)).", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
                 }
                 if let insurer {
                     MBRow(title: "Insurer: \(insurer)", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
@@ -220,7 +220,7 @@ struct AtlasApp: View {
             VStack(alignment: .leading, spacing: 0) {
                 fact("Starts", s?.dateText ?? "")
                 fact("Runs", "Until you switch it off")
-                if let cur { fact("Paid weekly", cur.short(p.weekly)) }
+                if let cur { fact("Paid weekly", cur.compact(p.weekly)) }
                 fact("Paid from", company)
             }
             if insurer == nil {
@@ -247,7 +247,7 @@ struct AtlasApp: View {
     private func policySheet(_ p: AtlasPolicy) -> some View {
         let s = summary
         let cur = currency
-        let month: String = cur?.short(p.yearly / 12) ?? ""
+        let month: String = cur?.compact(p.yearly / 12) ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(spacing: MB.Space.l) {
                 art(p, size: 64)

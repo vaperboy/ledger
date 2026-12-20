@@ -28,7 +28,7 @@ public extension GameEngine {
             guard let m = r?.marketPrice, m > 0 else { return "That price is too far from the market price." }
             guard price >= m * SalesItems.priceFloor else { return "That price is too far below the market price." }
             let ceiling = s.company(companyID).flatMap { data.catalog[$0.type] }.map { SalesItems.ceiling(for: $0) } ?? SalesItems.priceCeiling
-            guard price <= m * ceiling else { return "Customers will not pay that: the most this sells for is about \(Int(saturating: (ceiling * 100).rounded()))% of the market price." }
+            guard price <= m * ceiling else { return "Customers will not pay that: the most this sells for is about \(Figures.percent(ceiling, decimals: 0)) of the market price." }
             return nil
         }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
             SalesItems.setPrice(&s, companyID: companyID, itemID: itemID, price: price, data: d)
@@ -48,7 +48,7 @@ public extension GameEngine {
             if percent > 0 {
                 let deepest = Double(PriceMoves.maxDiscount(s.company(companyID)?.type ?? ""))
                 guard deepest > 0 else { return "This trade does not discount." }
-                guard percent <= deepest else { return "This trade does not discount deeper than \(Int(deepest))%." }
+                guard percent <= deepest else { return "This trade does not discount deeper than \(Figures.percentPoints(deepest, decimals: 0))." }
                 guard (1...26).contains(weeks) else { return "A discount runs 1 to 26 weeks." }
             }
             return nil

@@ -20,10 +20,10 @@ struct BankTaxSummary: ScreenSummary {
         let page: PlayerTaxPage = e.playerTaxPage
         let cur: Currency = e.homeCurrency
         return BankTaxSummary(
-            currency: cur, rateText: NumberStyle.home.percent(page.profitTaxRate, decimals: 1), profit: page.profitThisYear,
+            currency: cur, rateText: Figures.percent(page.profitTaxRate, decimals: 1), profit: page.profitThisYear,
             salary: page.salaryThisYear, lossCarriedOver: page.lossCarriedOver, lossUsed: page.lossUsedThisYear,
             paidSoFar: page.breakdown.paidSoFar, dueAtYearEnd: page.dueAtYearEnd, yearEndText: page.yearEndText,
-            lines: TaxExplainer.lines(page.breakdown, country: e.homeCountry, money: { (v: Double) -> String in cur.short(v) }))
+            lines: TaxExplainer.lines(page.breakdown, country: e.homeCountry, money: { (v: Double) -> String in cur.compact(v) }))
     }
 }
 
@@ -61,10 +61,10 @@ struct BankTaxTab: View {
         let cur: Currency = s.currency
         return MBFigureList(rows: [
             MBFigureItem(label: "Tax on profit", value: s.rateText),
-            MBFigureItem(label: "Profit this year", value: cur.short(s.profit, signed: true), tint: MB.change(s.profit)),
-            MBFigureItem(label: "Salary this year", value: cur.short(s.salary)),
-            MBFigureItem(label: "Losses carried over", value: cur.short(s.lossCarriedOver), note: s.lossUsed > 0 ? cur.short(s.lossUsed) + " used this year" : ""),
-            MBFigureItem(label: "Paid so far this year", value: cur.short(s.paidSoFar)),
+            MBFigureItem(label: "Profit this year", value: cur.change(s.profit, compact: true), tint: MB.change(s.profit)),
+            MBFigureItem(label: "Salary this year", value: cur.compact(s.salary)),
+            MBFigureItem(label: "Losses carried over", value: cur.compact(s.lossCarriedOver), note: s.lossUsed > 0 ? cur.compact(s.lossUsed) + " used this year" : ""),
+            MBFigureItem(label: "Paid so far this year", value: cur.compact(s.paidSoFar)),
         ], identifier: "bank-tax-figures")
     }
 

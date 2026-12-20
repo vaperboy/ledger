@@ -335,7 +335,7 @@ struct MBMomentCard: View {
                 case .money(let v, _):
                     MBRollingFigure(
                         value: v,
-                        format: { MBMomentCard.moneyText($0, currency: currency) },
+                        format: { currency.amount($0) },
                         start: settled ? .value(v) : .zero,
                         duration: 0.7,
                         feedback: false
@@ -365,11 +365,6 @@ struct MBMomentCard: View {
             .lineLimit(1)
             .frame(width: width - 30)
         }
-    }
-
-    private static func moneyText(_ v: Double, currency: Currency) -> String {
-        let p = MBMoneyFormat.parts(v, currency: currency, signed: false, short: false)
-        return p.symbolTrails ? p.sign + p.digits + p.suffix + " " + p.symbol : p.sign + p.symbol + p.digits + p.suffix
     }
 
     @ViewBuilder private var underline: some View {

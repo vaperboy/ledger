@@ -20,9 +20,9 @@ struct PublicCompanyCard: View {
             Text("On the stock exchange \u{00B7} \(company.name)").mbText(.caption, color: MB.inkFaint)
             if let row {
                 MBFigureGrid(items: [
-                    MBFigureItem(label: "Share price", value: cur.display(row.close), note: change(row.change), tint: MB.change(row.change)),
-                    MBFigureItem(label: "You own", value: "\(Int(saturating: company.ownership.rounded()))%", note: company.ownership > PublicRules.controlAbove ? "you keep control" : "control is shared"),
-                    MBFigureItem(label: "Public owns", value: "\(Int(saturating: outside.rounded()))%", note: "anyone can buy"),
+                    MBFigureItem(label: "Share price", value: cur.amount(row.close), note: change(row.change), tint: MB.change(row.change)),
+                    MBFigureItem(label: "You own", value: "\(Figures.percentPoints(company.ownership, decimals: 0))", note: company.ownership > PublicRules.controlAbove ? "you keep control" : "control is shared"),
+                    MBFigureItem(label: "Public owns", value: "\(Figures.percentPoints(outside, decimals: 0))", note: "anyone can buy"),
                 ])
                 Text(row.note).mbText(.caption, color: MB.inkSoft)
             }

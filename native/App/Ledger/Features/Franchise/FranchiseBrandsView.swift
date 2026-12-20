@@ -38,11 +38,11 @@ struct FranchiseShelfSummary: ScreenSummary {
             let sx = e.franchiseStatus(b)
             let agreed = e.franchiseAgreedTerms(b.id)
             let agreedText: String = agreed.map { (t: FranchiseBrands.Terms) -> String in
-                "Terms agreed. Entry fee \(cur.short(t.fee)), royalty \(NumberStyle.home.percent(t.royalty, decimals: 1))."
+                "Terms agreed. Entry fee \(cur.compact(t.fee)), royalty \(Figures.percent(t.royalty, decimals: 1))."
             } ?? ""
             return Line(id: b.id, brand: b, steps: e.franchiseeSteps(b), status: a["st"].string, answerWeeks: max(1, a["due"].int - week),
-                        openWeeks: max(0, a["exp"].int - week), open: sx.ok, why: sx.why, entryText: cur.short(e.franchiseEntryFee(b)),
-                        royaltyText: NumberStyle.home.percent(b.royalty, decimals: 1), agreedText: agreedText)
+                        openWeeks: max(0, a["exp"].int - week), open: sx.ok, why: sx.why, entryText: cur.compact(e.franchiseEntryFee(b)),
+                        royaltyText: Figures.percent(b.royalty, decimals: 1), agreedText: agreedText)
         }
         let names: [String: String] = Dictionary(uniqueKeysWithValues: Set(built.map { $0.brand.tradeID }).map { ($0, e.data.catalog[$0]?.name ?? $0) })
         let groups: [Group] = names.keys.sorted { (names[$0] ?? $0) < (names[$1] ?? $1) }.map { (t: String) -> Group in
@@ -354,8 +354,8 @@ private enum BrandTerm: String, CaseIterable {
 
     func label(_ v: Double, royalty: Double) -> String {
         switch self {
-        case .fee: return v < 0 ? "Pay \(Int(saturating: -v * 100))% more" : v > 0 ? "\(Int(saturating: v * 100))% off" : "Standard"
-        case .royalty: return NumberStyle.home.percent(max(0, royalty - v), decimals: 1) + (v == 0 ? " (standard)" : "")
+        case .fee: return v < 0 ? "Pay \(Figures.percent(-v, decimals: 0)) more" : v > 0 ? "\(Figures.percent(v, decimals: 0)) off" : "Standard"
+        case .royalty: return Figures.percent(max(0, royalty - v), decimals: 1) + (v == 0 ? " (standard)" : "")
         case .cover: return ["None", "40%", "70%"][min(2, max(0, Int(v)))]
         case .rent: return ["None", "6 months", "12 months"][min(2, max(0, Int(v)))]
         case .vehicles: return v == 0 ? "You buy" : "They cover half"
@@ -386,8 +386,8 @@ private final class BrandMeetingSession {
 
     private func offer(fee: Double, royalty: Double, marketing: Double, cover: Int, rent: Int, vehicles: Int, decision: MBChatOffer.Decision?) -> MBChatMessage {
         var details: [MBChatOffer.Detail] = [
-            MBChatOffer.Detail(label: "Royalty", value: NumberStyle.home.percent(royalty, decimals: 1)),
-            MBChatOffer.Detail(label: "Marketing fund", value: NumberStyle.home.percent(marketing, decimals: 0)),
+            MBChatOffer.Detail(label: "Royalty", value: Figures.percent(royalty, decimals: 1)),
+            MBChatOffer.Detail(label: "Marketing fund", value: Figures.percent(marketing, decimals: 0)),
             MBChatOffer.Detail(label: "Fit-out covered", value: coverText(cover)),
         ]
         if summary.hasPremises { details.append(MBChatOffer.Detail(label: "Rent covered", value: ["None", "6 months", "12 months"][min(2, max(0, rent))])) }
@@ -636,13 +636,13 @@ struct StartFranchisedView: View {
     private func costs(_ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double), _ f: StartFigures, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Start-up cost").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
-            MBRow(title: "Start-up estimate", subtitle: "Documents, equipment, the place you picked, stock, first payroll.") { Text(cur.short(fp.plan.total)).mbText(.rowFigure, color: MB.ink) }
-            MBRow(title: "Franchise entry fee") { Text(cur.short(fp.fee)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "Start-up estimate", subtitle: "Documents, equipment, the place you picked, stock, first payroll.") { Text(cur.compact(fp.plan.total)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "Franchise entry fee") { Text(cur.compact(fp.fee)).mbText(.rowFigure, color: MB.ink) }
             if t.cover > 0 || t.rent > 0 || t.vehicles != 0 {
                 MBRow(title: "The brand covers", subtitle: "It arrives in your account when you start.") { Text("Part of the set-up").mbText(.rowFigure, color: MB.gain) }
             }
-            MBRow(title: "You have") { Text(cur.short(f.available)).mbText(.rowFigure, color: MB.ink) }
-            MBRow(title: "Left afterwards") { Text(cur.short(f.left)).mbText(.rowFigure, color: f.left > 0 ? MB.gain : MB.caution) }
+            MBRow(title: "You have") { Text(cur.compact(f.available)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "Left afterwards") { Text(cur.compact(f.left)).mbText(.rowFigure, color: f.left > 0 ? MB.gain : MB.caution) }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -656,10 +656,10 @@ struct StartFranchisedView: View {
     private func risks(_ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ f: StartFigures, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Risks").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
-            risk("You pay \(NumberStyle.home.percent(t.royalty, decimals: 1)) of sales as royalty and \(NumberStyle.home.percent(t.marketing, decimals: 0)) to the brand's marketing for \(b.termYears) years. Leaving early means a buyout.", MB.caution)
+            risk("You pay \(Figures.percent(t.royalty, decimals: 1)) of sales as royalty and \(Figures.percent(t.marketing, decimals: 0)) to the brand's marketing for \(b.termYears) years. Leaving early means a buyout.", MB.caution)
             risk("The brand sets standards you must keep. The brand approves the place you pick; the equipment is set up with the standard choices.", MB.caution)
             if f.short > 0 {
-                risk("You are \(cur.short(f.short)) short. If the company cannot pay the entry fee it starts independent, without the brand.", MB.loss)
+                risk("You are \(cur.compact(f.short)) short. If the company cannot pay the entry fee it starts independent, without the brand.", MB.loss)
             }
             risk("It earns nothing until it is set up and open.", MB.caution)
         }

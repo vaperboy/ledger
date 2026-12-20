@@ -125,5 +125,5 @@ public enum DecisionStory {
         return weeklyRevenue > 0 && spent >= 2 * weeklyRevenue
     }
 
-    public static func costLine(_ spent: Double, _ cur: Currency) -> String { "It cost you \(cur.display(spent))." }
+    public static func costLine(_ spent: Double, _ cur: Currency) -> String { "It cost you \(cur.amount(spent))." }
 }

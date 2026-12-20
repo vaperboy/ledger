@@ -129,7 +129,7 @@ public enum ProjectWeek {
                 jobs.append(j)
                 let how = j.source == "ref" ? "Recommended by \(j.from)." : j.source == "rep" ? "\(j.client) was happy last time and books again." : "Came from people who know your name."
                 s.addMessage(from: s.companies[i].name, title: "New booking: \(eventName(j))",
-                             body: "\(cur.short(j.contractValue)), to deliver around \(GameCalendar.dateString(week: j.dueWeek)). \(how) 30% deposit now, the rest after the event.",
+                             body: "\(cur.amount(j.contractValue)), to deliver around \(GameCalendar.dateString(week: j.dueWeek)). \(how) 30% deposit now, the rest after the event.",
                              companyID: id, tone: "good", status: "done")
             } else {
                 j.dueWeek = j.startWeek + j.weeks
@@ -166,7 +166,7 @@ public enum ProjectWeek {
             if jobs[k].hoursDone == 0 && jobs[k].milestones == true {
                 let dep = payJob(&jobs[k], jobs[k].contractValue * 0.3, retain: true)
                 if dep > 0 && jobs[k].sizeClass == 2 {
-                    s.note("Started: \(jobs[k].what.lowercased()) for \(jobs[k].client). Deposit paid: \(cur.short(dep)).", tone: "n", companyID: id)
+                    s.note("Started: \(jobs[k].what.lowercased()) for \(jobs[k].client). Deposit paid: \(cur.amount(dep)).", tone: "n", companyID: id)
                 }
             }
             jobs[k].hoursDone += use
@@ -215,11 +215,11 @@ public enum ProjectWeek {
                                  companyID: id, tone: happy ? "good" : "n", status: "done")
                 } else {
                     s.addMessage(from: s.companies[i].name, title: "Delivered in a rush: \(eventName(j))",
-                                 body: "Only \(Int(saturating: jsRound(prep * 100)))% of the preparation was done in time. The client noticed; no recommendations from this one. Final invoice sent.",
+                                 body: "Only \(Figures.percent(prep, decimals: 0)) of the preparation was done in time. The client noticed; no recommendations from this one. Final invoice sent.",
                                  companyID: id, tone: "bad", status: "done")
                 }
             } else if j.sizeClass == 2 {
-                s.note("\(j.what.prefix(1).uppercased() + j.what.dropFirst()) for \(j.client) finished. Final payment \(cur.short(last)) (the whole job \(cur.short(j.contractValue))).", tone: "good", companyID: id)
+                s.note("\(j.what.prefix(1).uppercased() + j.what.dropFirst()) for \(j.client) finished. Final payment \(cur.amount(last)) (the whole job \(cur.amount(j.contractValue))).", tone: "good", companyID: id)
             }
             let pr = min(0.7, ProjectModel.reviewRate(bd) * [1, 1.4, 2][j.sizeClass])
             if s.random.next() < pr { ProjectModel.addReview(&s, i, bias: (j.hours > j.quotedHours * 1.25 ? -0.4 : 0) + (prep < 0.9 ? -1 : 0)) }

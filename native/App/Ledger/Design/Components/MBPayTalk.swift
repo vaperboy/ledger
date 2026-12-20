@@ -21,8 +21,8 @@ struct MBPayTalk: View {
     private var span: Double { max(track.range.upperBound - track.range.lowerBound, .leastNonzeroMagnitude) }
     private func fraction(_ v: Double) -> Double { min(max((v - track.range.lowerBound) / span, 0), 1) }
     private func text(_ v: Double) -> String {
-        if track.asPercent == true { return NumberStyle.home.percent(v) + " a year" }
-        return MBMoneyFormat.placed(NumberStyle.home.grouped(v), symbol: track.currency)
+        if track.asPercent == true { return Figures.percent(v) + " a year" }
+        return MBMoneyFormat.amount(v, symbol: track.currency)
     }
 
     var body: some View {

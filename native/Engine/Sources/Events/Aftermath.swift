@@ -78,7 +78,7 @@ public enum Aftermath {
             var f = s.companies[i].value(CompanyKey.flags)
             f["premUp"] = fx["premUp"]; f["premUntil"] = .number(Double(s.week) + fx["premWeeks"].double)
             s.companies[i].set(CompanyKey.flags, f)
-            s.note("\(co.name): insurance premiums +\(Int(saturating: (fx["premUp"].double * 100).rounded()))% for \(fx["premWeeks"].int) weeks.", tone: "bad", companyID: co.id)
+            s.note("\(co.name): insurance premiums \(Figures.percentChange(fx["premUp"].double, decimals: 0)) for \(fx["premWeeks"].int) weeks.", tone: "bad", companyID: co.id)
         }
         if !fx["next"].isNull {
             let n = fx["next"]

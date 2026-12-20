@@ -71,7 +71,7 @@ public enum EnergyMarket {
             if abs(change) >= alertMove, s.week - lastAlert >= 12 {
                 m["al"] = .number(Double(s.week))
                 let pct = Int((abs(change) * 100).rounded())
-                s.news(change > 0 ? "Electricity is \(pct)% dearer than three months ago. Companies that use a lot of power pay more." : "Electricity is \(pct)% cheaper than three months ago. Companies that use a lot of power pay less.",
+                s.news(change > 0 ? "Electricity is \(Figures.percentPoints(Double(pct), decimals: 0)) dearer than three months ago. Companies that use a lot of power pay more." : "Electricity is \(Figures.percentPoints(Double(pct), decimals: 0)) cheaper than three months ago. Companies that use a lot of power pay less.",
                        tone: change > 0 ? "bad" : "good")
             }
         }

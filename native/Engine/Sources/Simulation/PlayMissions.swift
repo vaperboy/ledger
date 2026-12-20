@@ -215,7 +215,7 @@ public enum PlayMissions {
         case "nw": target = tidy(max(0, Valuation.netWorth(s, trades: data.catalog).total) * d.target / 100)
         default: break
         }
-        if title.contains("{amt}") { title = title.replacingOccurrences(of: "{amt}", with: cur.display(target)) }
+        if title.contains("{amt}") { title = title.replacingOccurrences(of: "{amt}", with: cur.amount(target)) }
         return .object(["id": .string(d.id), "t": .string(d.tier.rawValue), "rk": .string(rk), "n": .number(target), "x": .number(0),
                         "b": .number(reading(rk, s, data)), "ti": .string(title), "c": .number(0)])
     }

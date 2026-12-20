@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 
@@ -31,7 +32,7 @@ public enum EquipmentOutage {
                 return t
             }
             let pct = Int(saturating: jsRound(lost * 100))
-            return what.joined(separator: "; ") + (pct >= 1 ? ", about \(pct)% fewer customers served." : ", a few customers fewer served.")
+            return what.joined(separator: "; ") + (pct >= 1 ? ", about \(Figures.percentPoints(Double(pct), decimals: 0)) fewer customers served." : ", a few customers fewer served.")
         }
     }
 

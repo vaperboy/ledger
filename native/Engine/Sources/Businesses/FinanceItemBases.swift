@@ -46,7 +46,7 @@ extension FinanceItems {
             b.reserve = b.size * sp["reserveShare"].double; b.reserveLabel = "Solvency capital held"
             b.riskLabel = "Claims a policy a year"; b.risk = price * lr; b.stress = price * lr * (catW ? 1 : 1.5)
             b.swing = 0.14 / sqrt(max(1, pols[n] / 1000))
-            b.note = on[n] ? "Claims vary by about \(Int(saturating: (b.swing * 100).rounded()))% a year on this book; a storm year runs claims 50% higher." : "Not on offer yet: switch the cover on, get the approval and verify agents."
+            b.note = on[n] ? "Claims vary by about \(Figures.percent(b.swing, decimals: 0)) a year on this book; a storm year runs claims 50% higher." : "Not on offer yet: switch the cover on, get the approval and verify agents."
             return b
         }
     }
@@ -81,7 +81,7 @@ extension FinanceItems {
             b.reserve = bal * capReq; b.reserveLabel = "Capital held against it"
             b.riskLabel = "Credit loss a customer a year"; b.risk = avg * lossRate; b.stress = avg * lossRate * stressF
             b.swing = 0.3
-            b.note = "Rate \(NumberStyle.home.percentPoints(rate * 100, decimals: 1)) on an average balance; in a downturn (demand \(Int(sp["stressDemand"].double * 100))) credit losses run \(NumberStyle.home.number(stressF, decimals: 1))x."
+            b.note = "Rate \(Figures.percent(rate, decimals: 1)) on an average balance; in a downturn (demand \(Int(sp["stressDemand"].double * 100))) credit losses run \(NumberStyle.home.number(stressF, decimals: 1))x."
             out.append(b)
         }
         let depBase = max(0, policy - 0.006 + (wholesale ? 0.012 : 0))
@@ -96,7 +96,7 @@ extension FinanceItems {
             b.parts = [Part(label: "Interest paid to the saver", perUnit: avg * paid)]
             b.weight = b.volume * b.price
             b.size = bal; b.sizeLabel = "Deposits held"
-            b.note = "Worth the central bank rate to the bank as funding; pays \(NumberStyle.home.percentPoints(paid * 100, decimals: 1)). " + (wholesale ? "Funding is partly wholesale." : "Deposit funding only.")
+            b.note = "Worth the central bank rate to the bank as funding; pays \(Figures.percent(paid, decimals: 1)). " + (wholesale ? "Funding is partly wholesale." : "Deposit funding only.")
             out.append(b)
         }
         return out
@@ -118,11 +118,11 @@ extension FinanceItems {
             b.units = avg > 0 ? a / avg : 0; b.volume = b.units / 52; b.price = avg * rate
             b.weight = a
             b.size = a; b.sizeLabel = "Assets under management"
-            b.riskLabel = "Fee lost if markets fall \(Int(sp["fall"].double * 100))%"
+            b.riskLabel = "Fee lost if markets fall \(Figures.percent(sp["fall"].double, decimals: 0))"
             b.risk = b.price * sp["fall"].double * c["beta"].double * betaS
             b.stress = b.risk
             b.swing = sp["fall"].double * c["beta"].double * betaS
-            b.note = "Fee \(NumberStyle.home.percentPoints(rate * 100, decimals: 2)) a year. The performance fee (paid once a year on the whole fund above its high-water mark) is not in this fee."
+            b.note = "Fee \(Figures.percent(rate, decimals: 2)) a year. The performance fee (paid once a year on the whole fund above its high-water mark) is not in this fee."
             return b
         }
     }
@@ -155,7 +155,7 @@ extension FinanceItems {
             b.parts = [Part(label: "Running cost of the plant", perUnit: running), Part(label: "Depreciation of the plant", perUnit: dep)]
             b.weight = b.volume
             b.size = b.volume; b.sizeLabel = "MWh a week"
-            b.riskLabel = isSpot ? "Revenue swing for a \(Int(sp["move"].double * 100))% move in the spot price" : "Locked price: costs and output carry the risk"
+            b.riskLabel = isSpot ? "Revenue swing for a \(Figures.percent(sp["move"].double, decimals: 0)) move in the spot price" : "Locked price: costs and output carry the risk"
             b.risk = isSpot ? b.price * sp["move"].double : 0
             b.stress = b.risk
             b.swing = isSpot ? sp["move"].double : 0
@@ -198,7 +198,7 @@ extension FinanceItems {
             b.volume = bbl; b.units = bbl
             b.weight = bbl
             b.size = res * 1000; b.sizeLabel = "Barrels in the ground"
-            b.riskLabel = "Revenue swing for a \(Int(sp["move"].double * 100))% move in the oil price"
+            b.riskLabel = "Revenue swing for a \(Figures.percent(sp["move"].double, decimals: 0)) move in the oil price"
             b.risk = price * (1 - term) * sp["move"].double
             b.stress = price * (1 - term) * 0.4
             b.swing = (1 - term) * 0.4

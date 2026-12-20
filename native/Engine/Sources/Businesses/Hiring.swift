@@ -263,7 +263,7 @@ public enum Hiring {
         _ = seasonEnd
         if let plan = terms.bonusPlan, let l = WorkerBonus.level(plan), !l.isNone { m.set("bp", l.id) }
         for x in terms.expenseItems where StaffExpenses.item(x) != nil { var ex = m.value("ex"); if ex.isNull { ex = .object([:]) }; ex[x] = 1; m.set("ex", ex) }
-        ContractHistory.append(&m, week: s.week, kind: "hired", text: "Hired: " + EmploymentContract.typeLabels(m).joined(separator: ", ").lowercased() + ", \(ContractHistory.fmt(EmploymentContract.percent(m))) percent of a full week.")
+        ContractHistory.append(&m, week: s.week, kind: "hired", text: "Hired: " + EmploymentContract.typeLabels(m).joined(separator: ", ").lowercased() + ", \(Figures.percentPoints(EmploymentContract.percent(m), decimals: 1)) of a full week.")
         Agency.markHire(&m, person: n, week: s.week)
         var staff = s[staffAt: ci]
         staff.append(m)

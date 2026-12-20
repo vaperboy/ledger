@@ -200,14 +200,14 @@ struct BankStatementsTab: View {
             } else {
                 let slices = Self.slices(lines)
                 HStack(spacing: MB.Space.gutter) {
-                    MBDonut(slices: slices, centre: c.currency.short(total), centreCaption: "Total")
+                    MBDonut(slices: slices, centre: c.currency.compact(total), centreCaption: "Total")
                     VStack(spacing: MB.Space.snug) {
                         ForEach(slices) { slice in
                             HStack(spacing: MB.Space.snug) {
                                 Circle().fill(slice.color).frame(width: 6, height: 6)
                                 Text(slice.label).mbText(.caption)
                                 Spacer(minLength: 4)
-                                Text("\(Int(total > 0 ? (slice.value / total * 100).rounded() : 0))%")
+                                Text("\(Figures.percent((total > 0 ? (slice.value / total * 100).rounded() : 0) / 100, decimals: 0))")
                                     .mbText(.micro).monospacedDigit()
                             }
                         }
@@ -261,7 +261,7 @@ struct BankTransactionRow: View {
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .change)
                 if let b = line.balance {
-                    Text("Balance " + currency.short(b)).mbText(.micro)
+                    Text("Balance " + currency.compact(b)).mbText(.micro)
                 }
             }
         }

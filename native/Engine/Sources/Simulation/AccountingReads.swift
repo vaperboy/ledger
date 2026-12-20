@@ -176,7 +176,7 @@ public extension GameEngine {
         add(.company, "legalForm", "legal", country.companyForms["limited"] ?? "Limited company",
             co.name, "In force", week: legal["since"].isNull ? co.foundedWeek : legal["since"].int)
         let holders = co.value(CompanyKey.shareholders).array.filter { $0["pct"].double > 0 }
-        add(.company, "ownership", "own", "Ownership", "You hold \(Int(saturating: co.ownership.rounded()))%" + (holders.isEmpty ? "" : "; others: " + holders.map { "\($0["name"].string) \(Int(saturating: $0["pct"].double.rounded()))%" }.joined(separator: ", ")), "Current")
+        add(.company, "ownership", "own", "Ownership", "You hold \(Figures.percentPoints(co.ownership, decimals: 0))" + (holders.isEmpty ? "" : "; others: " + holders.map { "\($0["name"].string) \(Figures.percent(($0["pct"].double) / 100, decimals: 0))" }.joined(separator: ", ")), "Current")
         if co.shareCapital > 0 { add(.company, "ownership", "capital", "Share capital", legal["shares"]["count"].isNull ? "" : "\(Int(legal["shares"]["count"].double)) shares", "Paid in", amount: co.shareCapital) }
         let w = World(state: state, data: data)
         for (id, d) in co.value(CompanyKey.documents).object.sorted(by: { $0.key < $1.key }) where !["fran", "trademark", "ops_manual"].contains(id) {
@@ -199,7 +199,7 @@ public extension GameEngine {
         if let mid = co.managerID { add(.contracts, "employment", "emp\(mid)", "Employment contract: \(state.people[mid]?.name ?? "Manager")", "Manager", "In force", amount: state.managerWage(ofBusiness: co.id)) }
         for a in co.value(CompanyKey.keyAccounts).array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }
         for l in loanRecords().filter({ record in record.security.flatMap { state.holdings.record($0)?.usedBy } == companyID }) {
-            add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(NumberStyle.home.percentPoints(l.yearlyRate * 100, decimals: 2))",
+            add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(Figures.percent(l.yearlyRate, decimals: 2))",
                 "Balance outstanding", week: l.startWeek, amount: l.balance)
         }
         for r in Receipts.rows(co) {
@@ -213,7 +213,7 @@ public extension GameEngine {
             for p in cover.policies where p.isOn {
                 let who: String = cover.insurer.map { $0.name + " \u{00B7} " } ?? ""
                 let number: String = Advisers.policyRecord(co, product: p.id).map { " \u{00B7} " + $0.number } ?? ""
-                add(.insurance, "insurance", "ins-" + p.id, p.name, who + cur.short(p.weeklyPremium) + " a week" + number, "In force", amount: p.weeklyPremium)
+                add(.insurance, "insurance", "ins-" + p.id, p.name, who + cur.amount(p.weeklyPremium) + " a week" + number, "In force", amount: p.weeklyPremium)
             }
         }
         for id in ["trademark", "ops_manual", "fran"] {

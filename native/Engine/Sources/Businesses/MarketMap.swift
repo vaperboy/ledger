@@ -152,7 +152,7 @@ public enum MarketMap {
     }
 
     static func percent(_ x: Double) -> String {
-        x < 0.001 ? "under 0.1%" : x < 0.1 ? NumberStyle.home.percentPoints((x * 1000).rounded() / 10, decimals: 1) : "\(Int(saturating: jsRound(x * 100)))%"
+        x < 0.001 ? "under 0.1%" : x < 0.1 ? Figures.percent(((x * 1000).rounded() / 10) / 100, decimals: 1) : "\(Figures.percent(x, decimals: 0))"
     }
 
     public static func text(_ e: Estimate) -> String {
@@ -304,9 +304,9 @@ public enum MarketMap {
             var ln: [String] = []
             if h.count >= 8 {
                 let a = h.suffix(4).reduce(0, +) / 4, bs = Array(h.suffix(8).prefix(4)), b = bs.reduce(0, +) / Double(max(1, bs.count))
-                if b > 0 { ln.append("Sales over the last four weeks are \(a >= b ? "up" : "down") \(Int(saturating: jsRound(abs(a / b - 1) * 100)))% on the four before.") }
+                if b > 0 { ln.append("Sales over the last four weeks are \(a >= b ? "up" : "down") \(Figures.percent(abs(a / b - 1), decimals: 0)) on the four before.") }
             }
-            if let u = co.lastWeek.reportedUtilization { ln.append(u > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u * 100)))% of our capacity.") }
+            if let u = co.lastWeek.reportedUtilization { ln.append(u > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u < 0.5 ? "We use less than half our capacity." : "We use about \(Figures.percent(u, decimals: 0)) of our capacity.") }
             if let m = market(of: co, s, data: data) {
                 let t = truth(s, m, data: data), kk = knowledge(s, m)
                 ln.append("Our share of the market is \(text(estimate(t.share, key: "my" + m.id, kk, seed: s.seed, week: s.week))).")

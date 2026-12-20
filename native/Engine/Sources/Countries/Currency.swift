@@ -67,12 +67,6 @@ public struct Currency: Sendable {
         return s * tidy(abs(v) * country.costIndex)
     }
 
-    public func format(_ n: Double, plain: Bool = false) -> String {
-        let v = n / rate
-        let neg = jsRound(v) < 0 && abs(v) >= 0.5
-        return (neg ? "\u{2212}" : "") + (plain ? "" : country.currencyCode + " ") + NumberStyle.continental.grouped(v)
-    }
-
     public var symbolTrails: Bool {
         let sy = country.currencySymbol
         return sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII } || sy == "kr" || sy == "z\u{0142}"
@@ -84,34 +78,57 @@ public struct Currency: Sendable {
         return symbolTrails ? lead + body + "\u{00A0}" + sy : lead + sy + body
     }
 
-    public func display(_ n: Double, signed: Bool = false) -> String {
+    public func amount(_ n: Double) -> String {
+        let v = n / rate
+        return place(numbers.grouped(abs(v)), negative: jsRound(v) < 0 && abs(v) >= 0.5, sign: "")
+    }
+
+    public func change(_ n: Double, compact useCompact: Bool = false) -> String {
+        if useCompact { return compact(n, sign: "+") }
         let v = n / rate
         let rounded = jsRound(v)
-        return place(numbers.grouped(abs(v)), negative: rounded < 0 && abs(v) >= 0.5, sign: signed && rounded > 0 ? "+" : "")
+        return place(numbers.grouped(abs(v)), negative: rounded < 0 && abs(v) >= 0.5, sign: rounded > 0 ? "+" : "")
     }
 
-    public func short(_ n: Double, signed: Bool = false) -> String {
+    public func compact(_ n: Double) -> String { compact(n, sign: "") }
+
+    private func compact(_ n: Double, sign: String) -> String {
         let x = (n.isFinite ? n : 0) / rate
-        return place(shortBody(abs(x)), negative: jsRound(x) < 0 && abs(x) >= 0.5, sign: signed && jsRound(x) > 0 ? "+" : "")
+        return place(compactBody(abs(x)), negative: jsRound(x) < 0 && abs(x) >= 0.5, sign: jsRound(x) > 0 ? sign : "")
     }
 
-    public func priced(_ n: Double, signed: Bool = false) -> String {
+    public func unitPrice(_ n: Double) -> String {
         let x = (n.isFinite ? n : 0) / rate
-        guard abs(x) < 100 else { return short(n, signed: signed) }
+        guard abs(x) < 100 else { return amount(n) }
         let fixed = numbers.number(abs(x), decimals: 2)
         let isZero = (Double(String(format: "%.2f", abs(x))) ?? 0) == 0
-        return place(fixed, negative: x < 0 && !isZero, sign: signed && x > 0 && !isZero ? "+" : "")
+        return place(fixed, negative: x < 0 && !isZero, sign: "")
     }
 
-    private func shortBody(_ a: Double) -> String {
-        if a >= 1e9 { return numbers.trimmed(a / 1e9, 2) + "bn" }
-        if a >= 1e6 { return numbers.trimmed(a / 1e6, a >= 1e7 ? 1 : 2) + "M" }
-        if a >= 1e4 { return String(Int64(jsRound(a / 1e3))) + "k" }
+    private static let countriesByCurrencyCode: [String: Country] = {
+        guard let book = try? CountryBook.bundled() else { return [:] }
+        return Dictionary(book.countries.map { ($0.currencyCode, $0) }, uniquingKeysWith: { (a, _) in a })
+    }()
+
+    public static func amount(_ value: Double, code: String) -> String {
+        guard let country = countriesByCurrencyCode[code] else { return NumberStyle.home.grouped(value) + "\u{00A0}" + code }
+        let currency = Currency(country: country, rates: ExchangeRates())
+        return currency.amount(value * currency.rate)
+    }
+
+    static let compactFrom: Double = 1000
+
+    private func compactBody(_ a: Double) -> String {
+        if a < Self.compactFrom { return numbers.grouped(a) }
+        let steps: [(Double, String)] = [(1e9, "bn"), (1e6, "M"), (1e3, "k")]
+        for (i, step) in steps.enumerated() {
+            let scaled: Double = a / step.0
+            guard scaled >= 1 else { continue }
+            let text: String = numbers.trimmed(scaled, 1)
+            if (Double(String(format: "%.1f", scaled)) ?? scaled) >= 1000, i > 0 { return numbers.trimmed(a / steps[i - 1].0, 1) + steps[i - 1].1 }
+            return text + step.1
+        }
         return numbers.grouped(a)
-    }
-
-    public func percent(_ x: Double, decimals: Int = 1, signed: Bool = false) -> String {
-        numbers.percent(x, decimals: decimals, signed: signed)
     }
 }
 
@@ -171,18 +188,6 @@ public struct NumberStyle: Equatable, Sendable {
         let body = parts.count > 1 ? whole + decimal + parts[1] : whole
         let nonZero = (Double(fixed) ?? 0) > 0
         return (nonZero ? (v < 0 ? "\u{2212}" : signed ? "+" : "") : "") + body
-    }
-
-    public func percent(_ x: Double, decimals: Int = 1, signed: Bool = false) -> String {
-        let v = (x.isFinite ? x : 0) * 100
-        let fixed = String(format: "%.\(decimals)f", abs(v))
-        let isZero = (Double(fixed) ?? 0) == 0
-        let sign = isZero ? "" : v < 0 ? "\u{2212}" : signed ? "+" : ""
-        return sign + fixed.replacingOccurrences(of: ".", with: decimal) + percentGap + "%"
-    }
-
-    public func percentPoints(_ x: Double, decimals: Int = 1, signed: Bool = false) -> String {
-        percent(x / 100, decimals: decimals, signed: signed)
     }
 }
 

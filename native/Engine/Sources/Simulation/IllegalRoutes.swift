@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 
@@ -143,7 +144,7 @@ public enum DirtyTrick: String, Codable, CaseIterable, Sendable {
     public static let banWeeks = 4
 
     public static var penaltyText: String {
-        "\(Int((traceChance * 100).rounded()))% of tricks are traced back. Then the company pays a fine of \(Int(fineMultiple)) times what the trick cost, "
+        "\(Figures.percent(traceChance, decimals: 0)) of tricks are traced back. Then the company pays a fine of \(Int(fineMultiple)) times what the trick cost, "
             + "you are barred from trading for \(banWeeks) weeks and a conviction goes on your record."
     }
 

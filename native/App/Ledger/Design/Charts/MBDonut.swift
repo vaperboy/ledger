@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 
 struct MBDonut: View {
@@ -20,7 +21,7 @@ struct MBDonut: View {
     private var spoken: String {
         let sum = total
         guard sum > 0 else { return "" }
-        return slices.map { "\($0.label) \(Int((max($0.value, 0) / sum * 100).rounded())) percent" }.joined(separator: ", ")
+        return slices.map { "\($0.label) \(Figures.percent(max($0.value, 0) / sum, decimals: 0))" }.joined(separator: ", ")
     }
 
     var body: some View {

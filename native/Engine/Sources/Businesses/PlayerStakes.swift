@@ -26,7 +26,7 @@ public enum PlayerStakes {
     @discardableResult
     public static func book(_ s: inout GameState, id: String, company: String, seller: String, share: Double, paid: Double, tax: Double) -> Bool {
         guard !id.isEmpty, paid > 0, share > 0, !all(s).contains(where: { $0.id == id }) else { return false }
-        let pct = NumberStyle.home.percent(share, decimals: 0)
+        let pct = Figures.percent(share, decimals: 0)
         Payments.playerPays(&s, paid, label: "Bought \(pct) of \(company) from \(seller)")
         if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(company)") }
         var list = s.rest[key]?.array ?? []

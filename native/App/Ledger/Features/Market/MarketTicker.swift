@@ -93,7 +93,7 @@ struct MarketTickerBand: View, Equatable {
                 Text(item.label).mbText(.micro, color: MB.inkSoft)
                 MBRollingFigure(value: item.value, currency: item.currency, role: .smallFigure, kind: .amount,
                                 unit: item.unit, decimals: item.decimals)
-                MBPill(text: NumberStyle.home.percent(abs(item.change) < 0.0005 ? 0 : item.change, signed: true), direction: direction(item.change))
+                MBPill(text: Figures.percentChange(abs(item.change) < 0.0005 ? 0 : item.change), direction: direction(item.change))
             }
         }
         .fixedSize()

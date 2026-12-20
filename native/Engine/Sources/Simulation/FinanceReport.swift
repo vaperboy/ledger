@@ -132,7 +132,7 @@ public extension GameEngine {
         o.dueWithin30Days = o.upcoming.filter { $0.daysAway <= 30 }.reduce(0) { $0 + $1.amount }
 
         if o.shortfall > 0 { o.notes.append("The next 30 days of payments are larger than the cash in your companies and accounts. Move money in, borrow, or delay what can wait.") }
-        if o.costTotalThisMonth > 0, let top = o.costsThisMonth.first, top.share > 0.5 { o.notes.append("\(top.label) is \(Int(saturating: (top.share * 100).rounded()))% of this month's costs.") }
+        if o.costTotalThisMonth > 0, let top = o.costsThisMonth.first, top.share > 0.5 { o.notes.append("\(top.label) is \(Figures.percent(top.share, decimals: 0)) of this month's costs.") }
         if o.monthRevenue > 0, o.monthProfit < 0 { o.notes.append("This month costs more than the company earns so far.") }
         let country = companyID.flatMap { state.company($0) }.map { context.country(of: $0, state) } ?? homeCountry
         let w = World(state: s, data: data)
@@ -150,7 +150,7 @@ public extension GameEngine {
             }
         }
         o.countryName = country.name
-        func pct(_ v: Double) -> String { let p = v * 100; return p == p.rounded() ? "\(Int(p))%" : NumberStyle.home.percentPoints(p, decimals: 1) }
+        func pct(_ v: Double) -> String { let p = v * 100; return p == p.rounded() ? "\(Figures.percentPoints(p, decimals: 0))" : Figures.percentPoints(p, decimals: 1) }
         o.rules = [
             RuleLine(label: "Income tax on profit", value: pct(country.profitTax)),
             RuleLine(label: "Tax on dividends", value: pct(country.dividendTax)),

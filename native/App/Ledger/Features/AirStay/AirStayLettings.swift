@@ -59,7 +59,7 @@ struct AirStayLettingsPage: View {
         TradePanel(title: "Waiting for a guest") {
             ForEach(rows) { (row: MarketListingRow) in
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    TradeFigure(label: row.title, value: store.priced(row.unitPrice) + " a month")
+                    TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
                     Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
                     HStack(spacing: MB.Space.s) {
                         Button("Renew") { renew(row) }
@@ -79,7 +79,7 @@ struct AirStayLettingsPage: View {
         TradePanel(title: "Lettings") {
             ForEach(rows) { (l: MarketLeaseRow) in
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    TradeFigure(label: l.title, value: store.priced(l.monthlyRent) + " a month")
+                    TradeFigure(label: l.title, value: store.unitPrice(l.monthlyRent) + " a month")
                     Text((l.iAmTenant ? "You rent from " : "You let to ") + (l.counterpartKind == .government ? "the government" : l.counterpartName) + ". " + state(l))
                         .mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)

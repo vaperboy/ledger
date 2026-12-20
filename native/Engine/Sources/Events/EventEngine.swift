@@ -237,7 +237,7 @@ public enum EventEngine {
         }
         guard e.options.contains(where: { (o: GameEvent.Option) -> Bool in risks(o.effects) }) else { return "" }
         if co.value(CompanyKey.insurance)[e.category].bool {
-            return "Your \(name) insurance covers most of a loss, after an excess of \(currency.display(currency.scaledPrice(10000)))."
+            return "Your \(name) insurance covers most of a loss, after an excess of \(currency.amount(currency.scaledPrice(10000)))."
         }
         return "You have no \(name) insurance, so a loss comes out of your account. Cover is switched on in Atlas Insurance."
     }

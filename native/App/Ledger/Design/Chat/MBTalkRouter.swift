@@ -22,9 +22,9 @@ enum MBTalkRouter {
             } else if message.actionID == DayMoves.action {
                 consequence = raw[i]["d"].string
             } else if let cost = confirm.amount {
-                consequence = "Costs \(currency.display(cost))"
+                consequence = "Costs \(currency.amount(cost))"
             } else if income > 0 {
-                consequence = "Brings \(currency.display(income))"
+                consequence = "Brings \(currency.amount(income))"
             } else if let line = EffectPreview.lines(fx, currency: currency).first {
                 consequence = line
             } else {

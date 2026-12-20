@@ -216,10 +216,10 @@ public enum JointVenture {
         let cur = fc.currency(co.countryCode, s)
         let lock = JVRules.lockUpEnd(joined: s.week)
         let lines = [
-            "You get \(NumberStyle.home.percentPoints(pct, decimals: 1)) of \(co.name) (\(shares) new shares).",
-            "You pay \(cur.display(price)) to the company when you join.",
+            "You get \(Figures.percentPoints(pct, decimals: 1)) of \(co.name) (\(shares) new shares).",
+            "You pay \(cur.amount(price)) to the company when you join.",
             "You cannot sell or leave until \(GameCalendar.dateString(week: lock)).",
-            "Your voting power is \(NumberStyle.home.percentPoints(pct, decimals: 1)): a proposal passes when more than half of all shares vote for it, and a vote you miss counts as an abstention.",
+            "Your voting power is \(Figures.percentPoints(pct, decimals: 1)): a proposal passes when more than half of all shares vote for it, and a vote you miss counts as an abstention.",
             "Dividends follow the policy the owners vote for, paid to all owners by their shares.",
         ]
         return Terms(companyName: co.name, pct: pct, price: price, fair: fair, shares: shares, lockUntil: lock, lines: lines)
@@ -265,7 +265,7 @@ public enum JointVenture {
         }
         var item = newItem(&s, .partner, by: s.player.name, fc.currency(co.countryCode, s))
         item.name = name; item.playerID = playerID; item.linkKey = linkKey; item.role = role; item.mock = mock; item.pct = pct; item.price = price
-        item.effect = JVRules.effect(.partner, name: name, pct: pct, price: price, money: { fc.currency(co.countryCode, s).display($0) })
+        item.effect = JVRules.effect(.partner, name: name, pct: pct, price: price, money: { fc.currency(co.countryCode, s).amount($0) })
         let m = openUrgent(&s, i, &st, by: Member.me, reason: "\(name) wants to join", items: [item], now: now)
         _ = settleCompany(&s, i, &st, now: now, data: data, context: fc)
         save(&s, i, st)
@@ -296,8 +296,8 @@ public enum JointVenture {
         st.members.append(Member(id: "p:" + inv.playerID, name: inv.name, role: inv.role, mock: inv.mock, joined: s.week, lockUntil: lock, linkKey: inv.linkKey))
         save(&s, i, st)
         let cur = fc.currency(co.countryCode, s)
-        s.note("\(inv.name) joined \(co.name) as a partner for \(cur.display(inv.price)).", tone: "good", companyID: companyID)
-        s.addMessage(from: "\(co.name) partners", title: "\(inv.name) joined \(co.name)", body: "\(inv.name) holds \(NumberStyle.home.percentPoints(inv.pct, decimals: 1)) and cannot sell before \(GameCalendar.dateString(week: lock)). The board meets every Monday; anything urgent goes to an emergency meeting.", companyID: co.id, tone: "good")
+        s.note("\(inv.name) joined \(co.name) as a partner for \(cur.amount(inv.price)).", tone: "good", companyID: companyID)
+        s.addMessage(from: "\(co.name) partners", title: "\(inv.name) joined \(co.name)", body: "\(inv.name) holds \(Figures.percentPoints(inv.pct, decimals: 1)) and cannot sell before \(GameCalendar.dateString(week: lock)). The board meets every Monday; anything urgent goes to an emergency meeting.", companyID: co.id, tone: "good")
         return nil
     }
 
@@ -313,7 +313,7 @@ public enum JointVenture {
         switch kind {
         case .dividend:
             let top = payoutRoom(s, co, fc)
-            if it.amount <= 0 || it.amount > top { return (nil, top <= 0 ? "There is no profit to pay out." : "At most \(cur.display(top)) can be paid out now.") }
+            if it.amount <= 0 || it.amount > top { return (nil, top <= 0 ? "There is no profit to pay out." : "At most \(cur.amount(top)) can be paid out now.") }
         case .price: it.steps = steps < 0 ? -1 : 1
         case .hire: if co.managerID != nil { return (nil, "\(co.name) has a manager already.") }
         case .sell:
@@ -324,7 +324,7 @@ public enum JointVenture {
         case .partner: return (nil, "Invite a friend from the Partners section.")
         case .policy: return (nil, "Change that where it is set; it then goes to the board.")
         }
-        it.effect = JVRules.effect(kind, amount: it.amount, steps: it.steps, money: { cur.display($0) })
+        it.effect = JVRules.effect(kind, amount: it.amount, steps: it.steps, money: { cur.amount($0) })
         return (it, nil)
     }
 
@@ -516,9 +516,9 @@ public enum JointVenture {
         else if shares <= 0 { problem = "\(m.name) holds no shares." }
         let after = Double(t.you + shares) / Double(max(1, t.total)) * 100
         let lines = [
-            "\(m.name) holds \(NumberStyle.home.percentPoints(pct, decimals: 1)) of \(co.name), worth \(cur.display(price)) now.",
+            "\(m.name) holds \(Figures.percentPoints(pct, decimals: 1)) of \(co.name), worth \(cur.amount(price)) now.",
             "You make an offer from your own money. Nothing moves until \(m.name) accepts; they may also decline.",
-            "If they accept, they leave the board and your share goes from \(NumberStyle.home.percentPoints(t.youPct, decimals: 1)) to \(NumberStyle.home.percentPoints(after, decimals: 1)).",
+            "If they accept, they leave the board and your share goes from \(Figures.percentPoints(t.youPct, decimals: 1)) to \(Figures.percentPoints(after, decimals: 1)).",
         ]
         return ExitTerms(name: m.name, shares: shares, pct: pct, price: price, locked: locked, lockUntil: m.lockUntil, problem: problem, lines: lines)
     }
@@ -533,7 +533,7 @@ public enum JointVenture {
         if buyBackOffers(st).contains(where: { $0.memberID == memberID }) { return "\(m.name) already has an offer from you to answer." }
         let amount = jsRound(price)
         if let why = JVRules.buyBackProblem(price: amount, fair: t.price, rules: s.worldRules) { return why }
-        if Payments.liquid(s) < amount { return "You need \(fc.currency(s.companies[i].countryCode, s).display(amount)) in cash to make that offer." }
+        if Payments.liquid(s) < amount { return "You need \(fc.currency(s.companies[i].countryCode, s).amount(amount)) in cash to make that offer." }
         var offers = st.buybacks ?? []
         offers.append(Buyback(id: s.makeID(), memberID: memberID, name: m.name, shares: t.shares, price: amount, fair: t.price, sentAt: now,
                               expiresAt: now + JVRules.buybackOpenSeconds, mock: m.mock, status: "sent"))
@@ -563,7 +563,7 @@ public enum JointVenture {
             offers[k].status = "declined"
             st.buybacks = offers
             save(&s, i, st)
-            s.addMessage(from: "\(co.name) partners", title: "\(o.name) said no", body: "\(o.name) turned down \(cur.display(o.price)) for their shares in \(co.name). Nothing has changed.", companyID: co.id)
+            s.addMessage(from: "\(co.name) partners", title: "\(o.name) said no", body: "\(o.name) turned down \(cur.amount(o.price)) for their shares in \(co.name). Nothing has changed.", companyID: co.id)
             return nil
         }
         let held = CapTable.table(co).holders.first { $0.name == o.name }?.shares ?? 0
@@ -577,7 +577,7 @@ public enum JointVenture {
             offers[k].status = "expired"
             st.buybacks = offers
             save(&s, i, st)
-            s.addMessage(from: "\(co.name) partners", title: "\(o.name) said yes, but you could not pay", body: "You no longer have \(cur.display(o.price)) in cash, so the offer lapsed and \(o.name) keeps their shares.", companyID: co.id, tone: "bad")
+            s.addMessage(from: "\(co.name) partners", title: "\(o.name) said yes, but you could not pay", body: "You no longer have \(cur.amount(o.price)) in cash, so the offer lapsed and \(o.name) keeps their shares.", companyID: co.id, tone: "bad")
             return "You no longer have the cash for it."
         }
         Payments.playerPays(&s, o.price, label: "Bought \(o.name)'s shares in \(co.name)", companyID: companyID)
@@ -589,8 +589,8 @@ public enum JointVenture {
         offers[k].status = "accepted"
         st.buybacks = offers
         save(&s, i, st)
-        s.note("\(o.name) accepted your offer and left \(co.name). You paid \(cur.display(o.price)) for their shares.", tone: "good", companyID: companyID)
-        s.addMessage(from: "\(co.name) partners", title: "\(o.name) sold you their shares", body: "\(o.name) accepted \(cur.display(o.price)) and left the board of \(co.name). Their shares are yours.", companyID: co.id, tone: "good")
+        s.note("\(o.name) accepted your offer and left \(co.name). You paid \(cur.amount(o.price)) for their shares.", tone: "good", companyID: companyID)
+        s.addMessage(from: "\(co.name) partners", title: "\(o.name) sold you their shares", body: "\(o.name) accepted \(cur.amount(o.price)) and left the board of \(co.name). Their shares are yours.", companyID: co.id, tone: "good")
         return nil
     }
 
@@ -599,7 +599,7 @@ public enum JointVenture {
         guard let t = exitTerms(s, companyID: companyID, memberID: memberID, data: data, context: fc), let co = s.company(companyID) else { return "That partner is no longer here." }
         if t.locked { return t.problem }
         let cur = fc.currency(co.countryCode, s)
-        s.addMessage(from: "\(co.name) partners", title: "\(t.name) wants to sell", body: "\(t.name) wants to leave \(co.name) and sell \(NumberStyle.home.percentPoints(t.pct, decimals: 1)) at what it is worth now: \(cur.display(t.price)). Make them an offer from the Partners section of the company, or keep them as a partner.", companyID: co.id, tone: "n")
+        s.addMessage(from: "\(co.name) partners", title: "\(t.name) wants to sell", body: "\(t.name) wants to leave \(co.name) and sell \(Figures.percentPoints(t.pct, decimals: 1)) at what it is worth now: \(cur.amount(t.price)). Make them an offer from the Partners section of the company, or keep them as a partner.", companyID: co.id, tone: "n")
         return nil
     }
 
@@ -607,8 +607,8 @@ public enum JointVenture {
         guard let st = state(co), !partners(st).isEmpty else { return }
         let cur = fc.currency(co.countryCode, s)
         let pay = JVRules.dissolvePayout(value: price, shares: shareMap(co, st))
-        let lines = st.members.map { m in "\(m.id == Member.me ? "You" : m.name) \(cur.display(pay[m.id] ?? 0))" }
-        s.addMessage(from: "\(co.name) board", title: "\(co.name) was sold to \(buyer)", body: "Paid out by shares from \(cur.display(price)): " + lines.joined(separator: ", ") + ".", companyID: co.id, tone: "good")
+        let lines = st.members.map { m in "\(m.id == Member.me ? "You" : m.name) \(cur.amount(pay[m.id] ?? 0))" }
+        s.addMessage(from: "\(co.name) board", title: "\(co.name) was sold to \(buyer)", body: "Paid out by shares from \(cur.amount(price)): " + lines.joined(separator: ", ") + ".", companyID: co.id, tone: "good")
     }
 
     public struct PendingVote: Equatable, Sendable {
@@ -664,7 +664,7 @@ public enum JointVenture {
             let name = (Shareholders.policyNames[p] ?? p).lowercased()
             item.policy = p
             item.title = "Dividend policy: \(name)"
-            item.effect = JVRules.effect(.policy, name: name, money: { fc.currency(target.countryCode, s).display($0) })
+            item.effect = JVRules.effect(.policy, name: name, money: { fc.currency(target.countryCode, s).amount($0) })
         }
         guard let board = owners, let i = s.companyIndex(board.id), var st = state(board) else {
             let r = applyChange(&s, companyID: companyID, change: change, data: data)
@@ -688,7 +688,7 @@ public enum JointVenture {
         switch it.kind {
         case .dividend:
             switch Payments.payDividend(&s, companyID: co.id, amount: it.amount) {
-            case .ok: return (true, "\(cur.display(it.amount)) was paid out by shares.")
+            case .ok: return (true, "\(cur.amount(it.amount)) was paid out by shares.")
             case .notEnoughCash: return (false, "You no longer have the cash for it.")
             }
         case .price:
@@ -698,7 +698,7 @@ public enum JointVenture {
             guard co.managerID == nil, let bd = data.catalog[co.type] else { return (false, "\(co.name) has a manager already.") }
             let c = ManagerModel.generateCandidate(company: co, type: bd.managerType, faces: true, state: &s, data: data)
             switch ManagerModel.hire(&s, personID: c.id, companyID: co.id, monthlyWage: c.askingMonthlyWage, data: data) {
-            case .ok: return (true, "\(c.name) was hired as manager at \(cur.display(c.askingMonthlyWage)) a month.")
+            case .ok: return (true, "\(c.name) was hired as manager at \(cur.amount(c.askingMonthlyWage)) a month.")
             default: return (false, "The manager found would not take the job at the going rate. Put it again.")
             }
         case .sell:
@@ -708,7 +708,7 @@ public enum JointVenture {
             s.rest["jvgo"] = .number(Double(co.id))
             let done = CompanySale.complete(&s, companyIndex: i, buyer: "A buyer", price: price, data: data, context: fc)
             s.rest["jvgo"] = nil
-            return done == nil ? (false, "\(co.name) cannot be sold now.") : (true, "\(co.name) was sold for \(cur.display(price)). Every owner is paid by their shares.")
+            return done == nil ? (false, "\(co.name) cannot be sold now.") : (true, "\(co.name) was sold for \(cur.amount(price)). Every owner is paid by their shares.")
         case .partner:
             if let why = inviteProblem(s, co, st, linkKey: it.linkKey, pct: it.pct, price: it.price, mock: it.mock, myLinkKeys: [], data: data) { return (false, why) }
             makeInvite(&s, i, &st, playerID: it.playerID, name: it.name, linkKey: it.linkKey, role: it.role, mock: it.mock, pct: it.pct, price: it.price)
@@ -724,8 +724,8 @@ public enum JointVenture {
             let done = CompanySale.complete(&s, companyIndex: i, buyer: "Dissolution", price: value, data: data, context: fc)
             s.rest["jvgo"] = nil
             guard done != nil else { return (false, "The company cannot be dissolved now.") }
-            let others = st.members.filter { $0.id != Member.me }.map { "\($0.name) \(cur.display(pay[$0.id] ?? 0))" }.joined(separator: ", ")
-            return (true, "Paid out by shares from a value of \(cur.display(value)): you \(cur.display(pay[Member.me] ?? 0))" + (others.isEmpty ? "." : "; \(others)."))
+            let others = st.members.filter { $0.id != Member.me }.map { "\($0.name) \(cur.amount(pay[$0.id] ?? 0))" }.joined(separator: ", ")
+            return (true, "Paid out by shares from a value of \(cur.amount(value)): you \(cur.amount(pay[Member.me] ?? 0))" + (others.isEmpty ? "." : "; \(others)."))
         }
     }
 }

@@ -334,14 +334,14 @@ struct ItemPriceSheet: View {
             let w: Int = Int(weeks)
             let pick = Binding<Int>(get: { chosen }, set: { (v: Int) in draftPercent = v })
             let changed: Bool = chosen != live || (chosen > 0 && w != it.discountWeeksLeft)
-            let title: String = chosen == 0 ? "End promotion" : (live > 0 ? "Change promotion" : "Start \(chosen)% off for \(w.weeksText)")
+            let title: String = chosen == 0 ? "End promotion" : (live > 0 ? "Change promotion" : "Start \(Figures.percentPoints(Double(chosen), decimals: 0)) off for \(w.weeksText)")
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Promotion").mbText(.name)
                     Spacer(minLength: MB.Space.s)
-                    if live > 0 { Text("\(live)% off \u{00B7} \(it.discountWeeksLeft.weeksText) left").mbText(.caption, color: MB.inkSoft) }
+                    if live > 0 { Text("\(Figures.percentPoints(Double(live), decimals: 0)) off \u{00B7} \(it.discountWeeksLeft.weeksText) left").mbText(.caption, color: MB.inkSoft) }
                 }
-                MBSegmented(selection: pick, items: [0] + options, title: { (pc: Int) -> String in pc == 0 ? "None" : "\(pc)%" }, style: .tabs, label: "Promotion")
+                MBSegmented(selection: pick, items: [0] + options, title: { (pc: Int) -> String in pc == 0 ? "None" : "\(Figures.percentPoints(Double(pc), decimals: 0))" }, style: .tabs, label: "Promotion")
                 if chosen > 0 {
                     HStack {
                         Text("For \(w.weeksText)").mbText(.body)
@@ -367,6 +367,6 @@ struct ItemPriceSheet: View {
         if case .refused(let why)? = r { store.show(why, tone: "warn"); return }
         guard r?.didChange == true else { return }
         draftPercent = nil
-        store.show(percent > 0 ? "Promotion: \(Int(percent))% off for \(w.weeksText)" : "Promotion ended")
+        store.show(percent > 0 ? "Promotion: \(Figures.percentPoints(percent, decimals: 0)) off for \(w.weeksText)" : "Promotion ended")
     }
 }

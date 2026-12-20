@@ -78,7 +78,7 @@ public extension GameEngine {
 
     var auctionPriceLevel: Double { 1 / homeCurrency.rate }
 
-    func boxCashText(_ amount: Int) -> String { homeCurrency.display(jsRound(homeCurrency.scaledPrice(Double(amount)))) }
+    func boxCashText(_ amount: Int) -> String { homeCurrency.amount(jsRound(homeCurrency.scaledPrice(Double(amount)))) }
 
     @discardableResult
     mutating func settleAuctionCash(_ local: Int, claimID: String, label: String) -> Double? {

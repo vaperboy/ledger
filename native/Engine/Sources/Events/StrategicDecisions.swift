@@ -101,7 +101,7 @@ public enum StrategicDecisions {
                          let wk = EventEngine.context(for: s.companies[i], state: s, data: data, country: k).wk
                          return .object(["v": num(r1000(wk * 52 * 0.3))]) },
                      title: { co, _, _ in "A big customer wants a contract with \(co.name)" },
-                     body: { _, d, cur in "A large customer offers work worth about \(cur.display(d["v"].double)) a year, about 30% of what you sell today. They want 10% off and 60 days to pay." },
+                     body: { _, d, cur in "A large customer offers work worth about \(cur.amount(d["v"].double)) a year, about 30% of what you sell today. They want 10% off and 60 days to pay." },
                      opts: [
                         Opt(label: "Accept their terms", detail: "More volume, thinner margin, and cash tied up waiting for them to pay.") { s, x in
                             dem(&s, x, 1.3, 52); cost(&s, x, 1.035, 52); tiedUp(&s, x, x.d["v"].double / 6, weeks: 9)
@@ -122,7 +122,7 @@ public enum StrategicDecisions {
                          }
                          return .object(["c": num(jsRound(max(fc.currency(s.companies[i].countryCode, s).scaledPrice(8000), wk * 0.15))), "eq": .string(item)]) },
                      title: { co, _, _ in "Essential equipment breaks down at \(co.name)" },
-                     body: { _, d, cur in "The \(d["eq"].string) is out. A fast repair costs about \(cur.display(d["c"].double * 1.6)); the normal one about \(cur.display(d["c"].double)) but takes two weeks." },
+                     body: { _, d, cur in "The \(d["eq"].string) is out. A fast repair costs about \(cur.amount(d["c"].double * 1.6)); the normal one about \(cur.amount(d["c"].double)) but takes two weeks." },
                      opts: [
                         Opt(label: "Repair now, at a premium", detail: "Back in a day or two.") { s, x in pay(&s, x, x.d["c"].double * 1.6, "oth", "Emergency repair"); cap(&s, x, 0.9, 1) },
                         Opt(label: "Rent a replacement", detail: "Keeps you going while the normal repair is done.") { s, x in
@@ -184,7 +184,7 @@ public enum StrategicDecisions {
                          guard let r = s.bills.receivables(of: s.companies[i].id).max(by: { $0.amount < $1.amount }) else { return nil }
                          return .object(["a": num(r.amount)]) },
                      title: { co, _, _ in "A customer of \(co.name) has not paid" },
-                     body: { _, d, cur in "An invoice of \(cur.display(d["a"].double)) is past due. The customer says it is coming." },
+                     body: { _, d, cur in "An invoice of \(cur.amount(d["a"].double)) is past due. The customer says it is coming." },
                      opts: [
                         Opt(label: "Send a reminder and a fee", detail: "Most pay within weeks.") { s, x in
                             pay(&s, x, x.kc(800), "oth", "Collection"); let bad = s.random.chance(0.08); chaseInvoice(&s, x, due: 3, bad: bad) },
@@ -194,7 +194,7 @@ public enum StrategicDecisions {
         L.append(Def(id: "g_overcap", cls: "strat", stages: ["grow", "est"], w: 3, def: 3,
                      cond: { _, co, _ in let w = co.lastWeek; return w.capacity > 0 && w.demand > w.capacity * 1.12 },
                      title: { co, _, _ in "More orders than \(co.name) can handle" },
-                     body: { co, _, _ in let w = co.lastWeek; return "Demand runs about \(Int(((w.demand / max(1, w.capacity)) - 1) * 100))% above what you can deliver. Growing costs money before the extra sales are certain." },
+                     body: { co, _, _ in let w = co.lastWeek; return "Demand runs about \(Figures.percent(((w.demand / max(1, w.capacity)) - 1), decimals: 0)) above what you can deliver. Growing costs money before the extra sales are certain." },
                      opts: [
                         Opt(label: "Add an evening shift", detail: "Overtime pay for two months, more output now.") { s, x in cap(&s, x, 1.15, 8); pay(&s, x, x.payroll(s) * 0.25 * 2, "wages", "Overtime") },
                         Opt(label: "Hire more people", detail: "Go to Find workers. Permanent cost, permanent capacity.") { _, _ in },
@@ -206,7 +206,7 @@ public enum StrategicDecisions {
                          guard let id = s.companies[i].managerID, let p = s.people[id] else { return nil }
                          return .object(["n": .string(p.name), "w": num(s.managerWage(ofBusiness: s.companies[i].id))]) },
                      title: { _, d, _ in "\(d["n"].string) asks for a raise" },
-                     body: { co, d, cur in "\(d["n"].string), who runs \(co.name), wants 12% more: \(cur.display(d["w"].double * 1.12)) a month. Good managers are hard to find." },
+                     body: { co, d, cur in "\(d["n"].string), who runs \(co.name), wants 12% more: \(cur.amount(d["w"].double * 1.12)) a month. Good managers are hard to find." },
                      opts: [
                         Opt(label: "Approve it", detail: "") { s, x in s.setManagerWage(jsRound(s.managerWage(ofBusiness: s.companies[x.i].id) * 1.12), ofBusiness: s.companies[x.i].id); mood(&s, x.i, 6) },
                         Opt(label: "Offer pay for results", detail: "5% more, plus a bonus if profit grows.") { s, x in
@@ -223,7 +223,7 @@ public enum StrategicDecisions {
                          let weeksIn = Double(max(1, min(GameCalendar.weeksIntoYear(week: s.week), Unlocks.weeksTraded(s, co))))
                          return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(20000), (y > 0 ? y : m * 4) / weeksIn * 8)))]) },
                      title: { co, _, _ in "A volume discount for \(co.name)" },
-                     body: { _, d, cur in "Your supplier offers 6% off if you order about \(cur.display(d["c"].double)) up front (two months' worth). The stock has to sit somewhere, and the cash is gone until it sells." },
+                     body: { _, d, cur in "Your supplier offers 6% off if you order about \(cur.amount(d["c"].double)) up front (two months' worth). The stock has to sit somewhere, and the cash is gone until it sells." },
                      opts: [
                         Opt(label: "Commit to the volume", detail: "6% cheaper goods for half a year.") { s, x in tiedUp(&s, x, x.d["c"].double * 0.5, weeks: 9); cost(&s, x, 0.94, 26) },
                         Opt(label: "Ask for flexible deliveries", detail: "3% off, no big order.") { s, x in cost(&s, x, 0.97, 26) },
@@ -249,7 +249,7 @@ public enum StrategicDecisions {
                          if a < fc.currency(co.countryCode, s).scaledPrice(100000) { return nil }
                          return .object(["a": num(a), "r": num(Banking.rate(margin: off.margin, state: s))]) },
                      title: { co, _, _ in "Your bank offers \(co.name) an expansion loan" },
-                     body: { _, d, cur in "Up to \(cur.display(d["a"].double)) over five years at about \(NumberStyle.home.percentPoints(d["r"].double * 100, decimals: 1)). Debt lets you grow without giving away shares, but the payments come every month, good or bad." },
+                     body: { _, d, cur in "Up to \(cur.amount(d["a"].double)) over five years at about \(Figures.percent(d["r"].double, decimals: 1)). Debt lets you grow without giving away shares, but the payments come every month, good or bad." },
                      opts: [
                         Opt(label: "Take it all", detail: "") { s, x in drawLoan(&s, x, x.d["a"].double) },
                         Opt(label: "Take half", detail: "") { s, x in drawLoan(&s, x, (x.d["a"].double / 2000).rounded() * 1000) },
@@ -298,7 +298,7 @@ public enum StrategicDecisions {
                      cond: { s, co, data in ["prod", "retail", "logi"].contains(data.catalog[co.type]?.family ?? "") && s.staff(of: co).count >= 6 },
                      make: { s, i, _, _ in .object(["c": num(r1000(s[staffAt: i].reduce(0) { $0 + $1.monthlyWage } * 10))]) },
                      title: { co, _, _ in "Automation could cut costs at \(co.name)" },
-                     body: { _, d, cur in "New equipment for about \(cur.display(d["c"].double)) would do the work of two people and speed things up. Training takes a month." },
+                     body: { _, d, cur in "New equipment for about \(cur.amount(d["c"].double)) would do the work of two people and speed things up. Training takes a month." },
                      opts: [
                         Opt(label: "Invest now", detail: "Pay up front, lower costs for years.") { s, x in
                             let c = x.d["c"].double
@@ -315,7 +315,7 @@ public enum StrategicDecisions {
                          let wk = EventEngine.context(for: co, state: s, data: data, country: k).wk
                          return .object(["c": num(jsRound(max(fc.currency(co.countryCode, s).scaledPrice(15000), wk * 0.3)))]) },
                      title: { co, _, _ in "Inspectors find problems at \(co.name)" },
-                     body: { _, d, cur in "A compliance audit lists several deficiencies. Fixing them costs about \(cur.display(d["c"].double)). Serious ones can mean fines or closure." },
+                     body: { _, d, cur in "A compliance audit lists several deficiencies. Fixing them costs about \(cur.amount(d["c"].double)). Serious ones can mean fines or closure." },
                      opts: [
                         Opt(label: "Fix everything", detail: "") { s, x in pay(&s, x, x.d["c"].double, "oth", "Compliance work") },
                         Opt(label: "Pause the affected work", detail: "Fix it while part of the business stands still.") { s, x in pay(&s, x, x.d["c"].double * 0.6, "oth", "Compliance work"); cap(&s, x, 0.7, 2) },
@@ -332,7 +332,7 @@ public enum StrategicDecisions {
                          if b < fc.currency(co.countryCode, s).scaledPrice(200000) { return nil }
                          return .object(["b": num(jsRound(b))]) },
                      title: { co, _, _ in "A lender offers to refinance \(co.name)'s debt" },
-                     body: { _, d, cur in "Your \(cur.display(d["b"].double)) of loans could move to a new lender at about 0.6 points lower interest, for a 1% fee. A shorter term saves more interest but raises the monthly payment." },
+                     body: { _, d, cur in "Your \(cur.amount(d["b"].double)) of loans could move to a new lender at about 0.6 points lower interest, for a 1% fee. A shorter term saves more interest but raises the monthly payment." },
                      opts: [
                         Opt(label: "Refinance at the lower rate", detail: "1% fee now.") { s, x in refinance(&s, x, margin: 0.006, shorten: false) },
                         Opt(label: "Refinance and pay off faster", detail: "Lower rate, higher payments.") { s, x in refinance(&s, x, margin: 0.008, shorten: true) },
@@ -394,7 +394,7 @@ public enum StrategicDecisions {
                          let wk = EventEngine.context(for: co, state: s, data: data, country: k).wk
                          return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(10000), wk * 52 * 0.03)))]) },
                      title: { co, _, _ in "New technology changes \(co.name)'s trade" },
-                     body: { _, d, cur in "A new kind of software and equipment is spreading through the trade. Early users cut costs and win customers who expect it. Getting it costs about \(cur.display(d["c"].double))." },
+                     body: { _, d, cur in "A new kind of software and equipment is spreading through the trade. Early users cut costs and win customers who expect it. Getting it costs about \(cur.amount(d["c"].double))." },
                      opts: [
                         Opt(label: "Invest now", detail: "Lower costs and a small edge for two years.") { s, x in pay(&s, x, x.d["c"].double, nil, "New technology"); cost(&s, x, 0.95, 104); dem(&s, x, 1.03, 52) },
                         Opt(label: "Partner with a provider", detail: "A monthly fee instead of a big bill.") { s, x in pay(&s, x, x.d["c"].double * 0.15, "oth", "Technology partner"); cost(&s, x, 0.98, 104) },
@@ -407,7 +407,7 @@ public enum StrategicDecisions {
                          return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(30000), wk * 52 * 0.01))), "who": .string(who)]) },
                      pre: { s, x in pay(&s, x, x.d["c"].double * 0.2, "oth", "Lawyers") },
                      title: { co, d, _ in "\(co.name) is sued by \(d["who"].string)" },
-                     body: { _, d, cur in "They claim about \(cur.display(d["c"].double * 3)). Legal costs have started. Settling is cheaper and certain; defending may clear you, or cost more." },
+                     body: { _, d, cur in "They claim about \(cur.amount(d["c"].double * 3)). Legal costs have started. Settling is cheaper and certain; defending may clear you, or cost more." },
                      opts: [
                         Opt(label: "Settle", detail: "Pay a third of the claim.") { s, x in pay(&s, x, x.d["c"].double, "oth", "Settlement") },
                         Opt(label: "Defend it", detail: "") { s, x in

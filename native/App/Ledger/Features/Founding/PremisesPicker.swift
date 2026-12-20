@@ -43,8 +43,8 @@ struct PremisesPicker: View {
 
     private func optionCard(_ o: NewCompanyPlan.PremisesOption, selected: Bool) -> some View {
         let kind: String = store.engine?.data.catalog[plan.tradeID]?.premisesKind ?? "office"
-        let upfront: String = cur.short(buying && selected ? o.buyUpfront : o.rentUpfront) + " up front"
-        let line: String = "\(Int(o.squareMetres)) m\u{00B2} \u{00B7} \(cur.short(o.monthlyRent)) a month"
+        let upfront: String = cur.compact(buying && selected ? o.buyUpfront : o.rentUpfront) + " up front"
+        let line: String = "\(Int(o.squareMetres)) m\u{00B2} \u{00B7} \(cur.compact(o.monthlyRent)) a month"
         return Button {
             MBHaptics.play(.select)
             rentIndex = o.index
@@ -80,9 +80,9 @@ struct PremisesPicker: View {
 
     private func modeNote(_ o: NewCompanyPlan.PremisesOption) -> String {
         if buying {
-            return "Buying: \(cur.short(o.purchasePrice)). You pay \(cur.short(o.downPayment)) down and \(cur.short(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
+            return "Buying: \(cur.compact(o.purchasePrice)). You pay \(cur.compact(o.downPayment)) down and \(cur.compact(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
         }
-        return "Renting: a deposit of \(cur.short(o.deposit)) (three months, returned when you leave) and \(cur.short(o.fitOut)) to fit it out. Then \(cur.short(o.monthlyRent)) a month. Moving later is possible."
+        return "Renting: a deposit of \(cur.compact(o.deposit)) (three months, returned when you leave) and \(cur.compact(o.fitOut)) to fit it out. Then \(cur.compact(o.monthlyRent)) a month. Moving later is possible."
     }
 }
 

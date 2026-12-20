@@ -115,7 +115,7 @@ public enum DayLoop {
         var parts: [String] = []
         if soldOutAvoided { parts.append("no sell-out") }
         else if customers != 0 { parts.append((customers > 0 ? "+" : "−") + DayMoves.customers(abs(customers))) }
-        if abs(money) >= 1 { parts.append(cur.display(money, signed: true)) }
+        if abs(money) >= 1 { parts.append(cur.change(money)) }
         if parts.isEmpty { parts.append("no change") }
         let head: String = by.isEmpty ? move : by + " ran " + move.lowercased()
         return head + ": " + parts.joined(separator: ", ")
@@ -348,13 +348,13 @@ public enum DayOffers {
             return bulkOrder(s, data: data, company: co, dayRevenue: dayRevenue, random: &r)
         case .pressStory:
             let fee: Double = max(1, jsRound(dayRevenue * 0.15))
-            return DayOffer(kind: kind, companyID: id, title: "Press story at \(co.name)", detail: "A reporter wants a story. Pay \(cur.display(fee)) for more customers on the next trading day.",
+            return DayOffer(kind: kind, companyID: id, title: "Press story at \(co.name)", detail: "A reporter wants a story. Pay \(cur.amount(fee)) for more customers on the next trading day.",
                             revenue: 0, cost: 0, fee: fee, saving: 0)
         case .cheapLease:
             let weekly: Double = s.totalWeeklyRent(of: co)
             let fee: Double = max(1, jsRound(weekly))
             let saving: Double = jsRound(weekly * leaseCut * Double(leaseWeeks))
-            return DayOffer(kind: kind, companyID: id, title: "Cheaper lease at \(co.name)", detail: "Rent \(Int(leaseCut * 100))% lower for \(leaseWeeks) weeks. Fee \(cur.display(fee)) now, saves \(cur.display(saving)).",
+            return DayOffer(kind: kind, companyID: id, title: "Cheaper lease at \(co.name)", detail: "Rent \(Figures.percent(leaseCut, decimals: 0)) lower for \(leaseWeeks) weeks. Fee \(cur.amount(fee)) now, saves \(cur.amount(saving)).",
                             revenue: 0, cost: 0, fee: fee, saving: saving)
         }
     }
@@ -372,8 +372,8 @@ public enum DayOffers {
         let quantity: Int = max(2, Int(saturating: (dayRevenue * bulkDays / unitPrice).rounded()))
         let revenue: Double = Double(quantity) * unitPrice
         let cost: Double = Double(quantity) * unitCost
-        let detail: String = "A buyer wants \(quantity) × \(it.name) at \(cur.display(unitPrice)) each, \(cur.display(revenue)) in all. "
-            + "They cost \(cur.display(unitCost)) each to make. Take it for \(cur.display(revenue - cost, signed: true)) after costs."
+        let detail: String = "A buyer wants \(quantity) × \(it.name) at \(cur.amount(unitPrice)) each, \(cur.amount(revenue)) in all. "
+            + "They cost \(cur.amount(unitCost)) each to make. Take it for \(cur.change(revenue - cost)) after costs."
         return DayOffer(kind: .bulkOrder, companyID: co.id, title: "Bulk order at \(co.name)", detail: detail, revenue: revenue, cost: cost,
                         itemID: it.id, product: it.name, quantity: quantity, unitPrice: unitPrice)
     }
@@ -393,7 +393,7 @@ public enum DayOffers {
             }
             Payments.companyReceives(&s, companyID: co.id, amount: o.revenue, category: "rev", label: "Bulk order")
             Payments.companyPays(&s, companyID: co.id, amount: o.cost, category: "cogs", label: "Bulk order stock")
-            return "Bulk order filled: " + cur.display(o.gain, signed: true)
+            return "Bulk order filled: " + cur.change(o.gain)
         case .cheapLease:
             Payments.companyPays(&s, companyID: co.id, amount: o.fee, category: "rent", label: "Lease change fee")
             if let i = s.companyIndex(co.id) {
@@ -404,7 +404,7 @@ public enum DayOffers {
                     s.companies[i].set(CompanyKey.flags, flags)
                 }
             }
-            return "Lease signed: rent \(Int(leaseCut * 100))% lower for \(leaseWeeks) weeks"
+            return "Lease signed: rent \(Figures.percent(leaseCut, decimals: 0)) lower for \(leaseWeeks) weeks"
         case .pressStory:
             Payments.companyPays(&s, companyID: co.id, amount: o.fee, category: "mkt", label: "Press story")
             DayLoop.setPending(&s, companyID: co.id) { (p: inout JSONValue) -> Void in p["press"] = .bool(true) }

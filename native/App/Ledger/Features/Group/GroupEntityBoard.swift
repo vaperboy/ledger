@@ -21,7 +21,7 @@ struct BoardRoomSummary: ScreenSummary {
         seats = you + rest
         let mine: Double = seats.first(where: { $0.isYou })?.percent ?? 0
         let owners: Int = seats.filter { !$0.isOpen }.count
-        let spoken: String = "Board of \(e.boardName(key: key)), \(owners) \(owners == 1 ? "owner" : "owners"), you hold \(Int(mine.rounded())) percent"
+        let spoken: String = "Board of \(e.boardName(key: key)), \(owners) \(owners == 1 ? "owner" : "owners"), you hold \(Figures.percentPoints(mine, decimals: 0))"
         return BoardRoomSummary(
             table: MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil, spoken: spoken),
             rule: room.rule)

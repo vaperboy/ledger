@@ -18,10 +18,10 @@ struct FoundingTotalCard: View {
             }
             .accessibilityElement(children: .combine)
             if plan.shortfall > 0 {
-                Text("Short by \(currency.display(plan.shortfall)). The business opens when the money is there.")
+                Text("Short by \(currency.amount(plan.shortfall)). The business opens when the money is there.")
                     .mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
             } else if !plan.keepsReserve {
-                Text("That is less than the \(currency.display(plan.personalReserve)) you should keep for yourself.")
+                Text("That is less than the \(currency.amount(plan.personalReserve)) you should keep for yourself.")
                     .mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
             }
             MBHairline()

@@ -146,7 +146,7 @@ struct WorldOverviewSummary: ScreenSummary {
             date: CivicWords.date(r.week),
             balance: r.gov.treasury.balance,
             supply: supply.total,
-            inflation: NumberStyle.home.percentPoints((e.state.economy.inflationIndex - 1) * 100, decimals: 1, signed: true),
+            inflation: Figures.percentChange((e.state.economy.inflationIndex - 1), decimals: 1),
             priceLevel: e.state.economy.inflationIndex,
             donateLine: "A gift to the treasury. It buys nothing.",
             electionLine: electionLine(r, live: live, server: server),
@@ -163,7 +163,7 @@ struct WorldOverviewSummary: ScreenSummary {
             failure: failure,
             seat: seat,
             mints: Array(supply.mints.reversed()).map { (m: GovMint) -> Mint in
-                Mint(id: m.id, reason: m.reason, date: CivicWords.date(m.week), amount: "+" + r.cur.short(m.amount))
+                Mint(id: m.id, reason: m.reason, date: CivicWords.date(m.week), amount: "+" + r.cur.compact(m.amount))
             },
             flows: r.gov.treasury.entries.prefix(5).map { (t: GovTreasuryEntry) -> Flow in
                 Flow(id: t.id, kind: CivicWords.treasuryKind(t.kind), amount: t.amount)
@@ -406,7 +406,7 @@ struct WorldOverview: View {
             HStack(alignment: .bottom, spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("Added by new money").mbText(.caption, color: MB.inkFaint)
-                    MBRollingFigure(value: s.extra * 100, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v, decimals: 1) },
+                    MBRollingFigure(value: s.extra * 100, format: { (v: Double) -> String in Figures.percentPoints(v, decimals: 1) },
                                     tint: s.extra > 0.0005 ? MB.caution : nil, start: .zero)
                 }
                 MBSparkline(points: s.priceSeries, tone: .neutral).frame(height: 54)

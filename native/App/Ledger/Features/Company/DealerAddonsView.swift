@@ -107,7 +107,7 @@ struct DealerAddonsView: View {
             ForEach(s.requirements) { (r: DealerSetupRequirement) in
                 MBRow(title: r.title + (r.isLicence ? " (licence)" : ""), subtitle: r.detail) {
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        Text(cur.short(r.cost)).mbText(.rowFigure)
+                        Text(cur.compact(r.cost)).mbText(.rowFigure)
                         Text("\(r.reviewWeeks) \(r.reviewWeeks == 1 ? "week" : "weeks")").mbText(.caption, color: MB.inkFaint)
                     }
                 }
@@ -117,7 +117,7 @@ struct DealerAddonsView: View {
             }
             Text("Review takes \(s.reviewWeeks) weeks. Fees are not refunded if it fails.").mbText(.caption, color: MB.inkFaint)
                 .padding(.vertical, MB.Space.s)
-            Button { ask(a, s, cur) } label: { Text("Apply, " + cur.short(s.totalCost)).frame(maxWidth: .infinity) }
+            Button { ask(a, s, cur) } label: { Text("Apply, " + cur.compact(s.totalCost)).frame(maxWidth: .infinity) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(!s.canStart)
         }
@@ -139,7 +139,7 @@ struct DealerAddonsView: View {
     private func rejectedLines(_ a: DealerAddon, _ s: DealerSetupStatus, _ why: String, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(why).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
-            Button { ask(a, s, cur) } label: { Text("Apply again, " + cur.short(s.totalCost)).frame(maxWidth: .infinity) }
+            Button { ask(a, s, cur) } label: { Text("Apply again, " + cur.compact(s.totalCost)).frame(maxWidth: .infinity) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(!s.canStart)
         }
@@ -188,8 +188,8 @@ struct DealerAddonsView: View {
         let binding = Binding<Double>(get: { (value * 100).rounded() }, set: { (v: Double) in commission(a, v / 100) })
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             MBRow(title: label, subtitle: percent(value)) { MBStepper(value: binding, range: 0...40, label: label) }
-            Text(a == .loan ? "A higher commission means a dearer loan and fewer customers choosing it. The bank's schedule allows 1 to 3 percent."
-                             : "What you take is what the customer does not save. The insurer's schedule allows 10 to 20 percent.")
+            Text(a == .loan ? "A higher commission means a dearer loan and fewer customers choosing it. The bank's schedule allows 1 to 3%."
+                             : "What you take is what the customer does not save. The insurer's schedule allows 10 to 20%.")
                 .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -239,7 +239,7 @@ struct DealerAddonsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func percent(_ v: Double) -> String { NumberStyle.home.percentPoints(v * 100, decimals: 1) }
+    private func percent(_ v: Double) -> String { Figures.percent(v, decimals: 1) }
 }
 
 struct DealerAddonsPage: View {

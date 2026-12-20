@@ -32,7 +32,7 @@ struct BusinessResultsSummary: ScreenSummary {
             warnings.append(Warning(text: "Suppliers only deliver stock against cash in your account.", tone: .caution))
         }
         if !warnings.isEmpty && billsOwed > 0 {
-            warnings.append(Warning(text: "Rent and supplier bills waiting for month end: \(currency.short(billsOwed)).", tone: .info))
+            warnings.append(Warning(text: "Rent and supplier bills waiting for month end: \(currency.compact(billsOwed)).", tone: .info))
         }
         return BusinessResultsSummary(
             currency: currency, results: results, stats: e.companyOverviewStats(companyID: companyID, period: period.kind),

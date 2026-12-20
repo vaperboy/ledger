@@ -91,7 +91,7 @@ struct ResearchSheet: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(o.title).mbText(.rowFigure, color: MB.ink)
                 Text(o.detail).mbText(.caption, color: MB.inkSoft)
-                Text(cur.short(o.cost) + " \u{00B7} " + o.weeks.weeksText).mbText(.caption, color: MB.brass)
+                Text(cur.compact(o.cost) + " \u{00B7} " + o.weeks.weeksText).mbText(.caption, color: MB.brass)
             }
             Spacer(minLength: 4)
             if onItsWay {
@@ -143,7 +143,7 @@ struct ResearchSheet: View {
         let oid: String = o.id
         let title: String = o.title
         let weeks: Int = o.weeks
-        pending = PendingAction(title: "Order \(title.lowercased())?", message: "Paid now from your account. The report arrives in \(weeks.weeksText).", button: "Order for \(cur.short(o.cost))", amount: o.cost, currency: cur, tone: .info, icon: "doc.text.magnifyingglass") {
+        pending = PendingAction(title: "Order \(title.lowercased())?", message: "Paid now from your account. The report arrives in \(weeks.weeksText).", button: "Order for \(cur.compact(o.cost))", amount: o.cost, currency: cur, tone: .info, icon: "doc.text.magnifyingglass") {
             let r = store.act { $0.buyResearch(companyID: cid, optionID: oid) }
             if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
             else { store.show("\(title) ordered.", tone: "good") }

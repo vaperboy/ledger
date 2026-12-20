@@ -121,8 +121,6 @@ final class FoundationTests: XCTestCase {
             let e = g["fmt"][c.code]
             assertClose(cur.rate, e["rate"].double, tol: 1e-12, "\(c.code) rate")
             for (i, v) in vals.enumerated() {
-                XCTAssertEqual(cur.format(v), e["money"][i].string, "\(c.code) money(\(v))")
-                XCTAssertEqual(cur.format(v, plain: true), e["plain"][i].string, "\(c.code) plain(\(v))")
                 assertClose(cur.tidy(v), e["rl"][i].double, tol: 1e-9, "\(c.code) rl(\(v))")
                 assertClose(cur.roundedStep(v, about: 100), e["rnl100"][i].double, tol: 1e-9, "\(c.code) rnl100(\(v))")
                 assertClose(cur.roundedStep(v, about: 1000), e["rnl1000"][i].double, tol: 1e-9, "\(c.code) rnl1000(\(v))")

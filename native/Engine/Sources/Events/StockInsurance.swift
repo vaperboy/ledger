@@ -76,8 +76,8 @@ public enum StockInsurance {
                 let insured = isInsured(co)
                 let st = settle(&s, companyID: id, amount: co.inventory * share, data: data)
                 let cur = World(state: s, data: data).currency(s.companies[i])
-                let tail = insured ? "The insurer paid \(cur.display(st.paid)); you bear \(cur.display(st.net))." : "It was not insured: \(cur.display(st.loss)) is a loss."
-                let body = "\(k.text) \(co.name) destroyed stock worth \(cur.display(st.loss)). \(tail)"
+                let tail = insured ? "The insurer paid \(cur.amount(st.paid)); you bear \(cur.amount(st.net))." : "It was not insured: \(cur.amount(st.loss)) is a loss."
+                let body = "\(k.text) \(co.name) destroyed stock worth \(cur.amount(st.loss)). \(tail)"
                 s.addMessage(kind: "info", from: "Your insurer", title: k.name == "fire" ? "Fire in the stock room" : k.name == "water" ? "Water damage to stock" : "Stock stolen",
                              body: body, companyID: id, tone: "bad")
                 break

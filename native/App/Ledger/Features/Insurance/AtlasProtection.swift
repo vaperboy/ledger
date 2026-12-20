@@ -92,7 +92,7 @@ struct AtlasProtection: View {
             if let f = a.premiumFactor { parts.append(f < 0.98 ? "Cheaper than most" : f > 1.02 ? "Dearer than most" : "Standard prices") }
             if let p = a.payoutReliability { parts.append(p >= 0.97 ? "Pays claims reliably" : p >= 0.9 ? "Usually pays claims" : "Slow to pay claims") }
         } else {
-            parts.append("\(cur.short(a.monthlyFee)) a month")
+            parts.append("\(cur.compact(a.monthlyFee)) a month")
             if let e = a.errorRate { parts.append(e < 0.03 ? "Rarely makes mistakes" : e < 0.08 ? "Sometimes makes mistakes" : "Often makes mistakes") }
         }
         if a.ownFirmID != nil { parts.append("Your own firm") }
@@ -101,7 +101,7 @@ struct AtlasProtection: View {
 
     private func hire(_ a: AdviserOption, _ current: AdviserOption?, _ cur: Currency) {
         let id = companyID
-        let cost = a.kind == .insurer ? "Premiums change with the insurer's price factor." : "\(cur.short(a.monthlyFee)) a month from your account."
+        let cost = a.kind == .insurer ? "Premiums change with the insurer's price factor." : "\(cur.compact(a.monthlyFee)) a month from your account."
         let verb = current == nil ? "Hire" : "Switch to"
         choosing = nil
         pending = PendingAction(title: "\(verb) \(a.name)?", message: cost + (current != nil ? " \(current!.name) is dropped." : "") + (a.ownFirmID != nil ? " Your fees go to your own firm." : ""), button: current == nil ? "Hire" : "Switch", amount: a.kind == .insurer ? 0 : a.monthlyFee, currency: cur, tone: .info, icon: "person.badge.plus") {

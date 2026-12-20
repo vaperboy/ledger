@@ -87,7 +87,7 @@ struct TeamWallSummary: ScreenSummary {
         }
         var wages = ""
         if let t = metrics, t.workers > 0 {
-            wages = "Wages \(cur.short(t.grossMonthlyWages)) plus employer tax and insurance \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
+            wages = "Wages \(cur.compact(t.grossMonthlyWages)) plus employer tax and insurance \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
         }
         var places = ""
         if let w = e.workplaces(companyID: companyID), let cap = w.capacity, let free = w.free {
@@ -195,7 +195,7 @@ struct TeamWall: View {
                         })
                     }
                     .buttonStyle(MBPressStyle())
-                    .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: currency.display(f.monthlyWage), id: "team-worker-\(f.id)")
+                    .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: currency.amount(f.monthlyWage), id: "team-worker-\(f.id)")
                 }
             }
         }
@@ -242,7 +242,7 @@ struct TeamWall: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MBPressStyle())
-        .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: f.issue ?? currency.display(f.monthlyWage), id: "team-worker-\(f.id)")
+        .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: f.issue ?? currency.amount(f.monthlyWage), id: "team-worker-\(f.id)")
     }
 
     private func groupRows(_ wall: TeamWallSummary, _ currency: Currency) -> some View {
@@ -259,7 +259,7 @@ struct TeamWall: View {
                             }
                             .buttonStyle(MBPressStyle())
                             .mbStagger(n)
-                            .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: currency.display(f.monthlyWage), id: "team-worker-\(f.id)")
+                            .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: currency.amount(f.monthlyWage), id: "team-worker-\(f.id)")
                         }
                     }
                     .padding(MB.Space.s)
@@ -287,7 +287,7 @@ struct TeamWall: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MBPressStyle())
-        .rosterButton(label: "\(g.name), \(g.members.count) people", value: currency.display(g.monthlyWage), id: "team-group-\(g.id)")
+        .rosterButton(label: "\(g.name), \(g.members.count) people", value: currency.amount(g.monthlyWage), id: "team-group-\(g.id)")
     }
 
     private func open(_ f: TeamWallSummary.Face) {
@@ -414,7 +414,7 @@ struct LayoffSheet: View {
         guard let currency else { return }
         let text = ids.isEmpty
             ? "No one was let go."
-            : "\(ids.count) \(ids.count == 1 ? "person" : "people") let go: \(currency.display(saved)) a month saved, severance \(currency.display(severance)) paid. The rest are shaken."
+            : "\(ids.count) \(ids.count == 1 ? "person" : "people") let go: \(currency.amount(saved)) a month saved, severance \(currency.amount(severance)) paid. The rest are shaken."
         store.show(text, tone: ids.isEmpty ? "warn" : "n")
     }
 }

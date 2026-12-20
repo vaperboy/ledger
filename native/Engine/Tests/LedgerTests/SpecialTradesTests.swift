@@ -124,7 +124,7 @@ final class SpecialTradesTests: XCTestCase {
                 }
                 let cur = e.homeCurrency
                 let wr = co.activity.total["wages"] ?? 0, rv = co.activity.total["rev"] ?? 0
-                lines.append("seed \(seed): invested \(cur.short(invested)) (+\(cur.short(extra))), rev/profit y1 \(cur.short(y[0].0))/\(cur.short(y[0].1)) y2 \(cur.short(y[1].0))/\(cur.short(y[1].1)) y3 \(cur.short(y[2].0))/\(cur.short(y[2].1)), value \(cur.short(Valuation.companyValue(co, state: e.state, trades: e.data.catalog))), wages/rev \(rv > 0 ? Int(wr / rv * 100) : 0)%, \(co.status.rawValue)")
+                lines.append("seed \(seed): invested \(cur.compact(invested)) (+\(cur.compact(extra))), rev/profit y1 \(cur.compact(y[0].0))/\(cur.compact(y[0].1)) y2 \(cur.compact(y[1].0))/\(cur.compact(y[1].1)) y3 \(cur.compact(y[2].0))/\(cur.compact(y[2].1)), value \(cur.compact(Valuation.companyValue(co, state: e.state, trades: e.data.catalog))), wages/rev \(rv > 0 ? Int(wr / rv * 100) : 0)%, \(co.status.rawValue)")
                 XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
             }
             print("PROBE \(trade) \(country)\n  " + lines.joined(separator: "\n  "))

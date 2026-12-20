@@ -96,7 +96,7 @@ struct MBTicker: View {
     }
 
     private func signed(_ change: Double) -> String {
-        NumberStyle.home.percent(abs(change) < 0.0005 ? 0 : change, signed: true)
+        Figures.percentChange(abs(change) < 0.0005 ? 0 : change)
     }
 
     private func spoken(_ item: MBTickerItem) -> String {
@@ -107,8 +107,8 @@ struct MBTicker: View {
         } else {
             figure = NumberStyle.home.number(item.value, decimals: item.decimals) + item.unit
         }
-        let percent = NumberStyle.home.number(abs(item.change) * 100, decimals: 1)
-        let word = direction(item.change) == .up ? "up \(percent) percent" : direction(item.change) == .down ? "down \(percent) percent" : "unchanged"
+        let percent = Figures.percent(abs(item.change), decimals: 1)
+        let word = direction(item.change) == .up ? "up \(percent)" : direction(item.change) == .down ? "down \(percent)" : "unchanged"
         return "\(item.label) \(figure), \(word)"
     }
 }

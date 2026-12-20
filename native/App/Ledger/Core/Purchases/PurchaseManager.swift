@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import Observation
 import StoreKit
@@ -62,7 +63,7 @@ final class PurchaseManager {
     var yearlySaving: String {
         guard let m = products[LedgerProduct.plusMonthly.rawValue]?.price, let y = products[LedgerProduct.plusYearly.rawValue]?.price, m > 0 else { return "" }
         let saved: Double = (1 - NSDecimalNumber(decimal: y / (m * 12)).doubleValue) * 100
-        return saved >= 1 ? "Save \(Int(saturating: saved.rounded()))%" : ""
+        return saved >= 1 ? "Save \(Figures.percentPoints(saved, decimals: 0))" : ""
     }
 
     func trialLength(_ p: LedgerProduct) -> String? {

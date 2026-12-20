@@ -16,7 +16,7 @@ enum PitchWords {
     static func weeks(_ n: Int) -> String { n == 1 ? "1 week left" : "\(n) weeks left" }
 
     static func raised(_ raised: Double, _ goal: Double, _ c: Currency) -> String {
-        "\(c.short(raised)) raised of \(c.short(goal))"
+        "\(c.compact(raised)) raised of \(c.compact(goal))"
     }
 }
 
@@ -52,8 +52,8 @@ struct PitchPageView: View {
     private func hero(_ p: PitchPage, _ c: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(heading(p)).mbText(.caption, color: MB.inkSoft)
-            Text(c.short(p.raised)).mbText(.heroFigure, color: MB.inkBright)
-            Text("raised of \(c.short(p.goal))").mbText(.caption, color: MB.inkSoft)
+            Text(c.compact(p.raised)).mbText(.heroFigure, color: MB.inkBright)
+            Text("raised of \(c.compact(p.goal))").mbText(.caption, color: MB.inkSoft)
             MBProgressBar(fraction: p.progress, height: 8)
                 .padding(.vertical, MB.Space.xs)
             Text(footnote(p, c)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -77,7 +77,7 @@ struct PitchPageView: View {
         switch p.phase {
         case .open:
             if p.canConvert { return "It has reached the line. You can turn it into a company now, or wait until the goal is full." }
-            return "At \(c.short(p.convertLineMoney)) the founder can turn it into a company. The money is held until then. If the goal is missed, every backer gets their money back."
+            return "At \(c.compact(p.convertLineMoney)) the founder can turn it into a company. The money is held until then. If the goal is missed, every backer gets their money back."
         case .converted: return "Backers hold shares of the new venture."
         case .refunded: return "The goal was not reached in time."
         }
@@ -113,9 +113,9 @@ struct PitchPageView: View {
                 if !p.tradeName.isEmpty { MBRow(title: "Business") { Text(p.tradeName).mbText(.rowFigure, color: MB.ink) } }
                 if !p.cityName.isEmpty { MBRow(title: "City") { Text(p.cityName).mbText(.rowFigure, color: MB.ink) } }
                 MBRow(title: "How it is pitched", subtitle: p.styleLooks) { Text(p.styleName).mbText(.rowFigure, color: MB.ink) }
-                MBRow(title: "Samples") { Text(c.short(p.samplesPaid)).mbText(.rowFigure, color: MB.ink) }
-                MBRow(title: "Marketing") { Text(c.short(p.marketingPaid)).mbText(.rowFigure, color: MB.ink) }
-                if p.mineBacked > 0 { MBRow(title: "You backed") { Text(c.short(p.mineBacked)).mbText(.rowFigure, color: MB.ink) } }
+                MBRow(title: "Samples") { Text(c.compact(p.samplesPaid)).mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Marketing") { Text(c.compact(p.marketingPaid)).mbText(.rowFigure, color: MB.ink) }
+                if p.mineBacked > 0 { MBRow(title: "You backed") { Text(c.compact(p.mineBacked)).mbText(.rowFigure, color: MB.ink) } }
             }
         }
         .padding(MB.Space.m)
@@ -132,8 +132,8 @@ struct PitchPageView: View {
             } else {
                 MBRowStack {
                     ForEach(p.backers) { (b: PitchBackerLine) in
-                        MBRow(title: b.name, subtitle: "\(NumberStyle.home.percentPoints(b.percent, decimals: 0)) of the money") {
-                            Text(c.short(b.amount)).mbText(.rowFigure, color: MB.ink)
+                        MBRow(title: b.name, subtitle: "\(Figures.percentPoints(b.percent, decimals: 0)) of the money") {
+                            Text(c.compact(b.amount)).mbText(.rowFigure, color: MB.ink)
                         }
                     }
                 }
@@ -147,7 +147,7 @@ struct PitchPageView: View {
 
     private func withdrawSheet(_ p: PitchPage, _ c: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Every backer gets their money back. You lose the \(c.short(p.samplesPaid + p.marketingPaid)) spent on samples and marketing.")
+            Text("Every backer gets their money back. You lose the \(c.compact(p.samplesPaid + p.marketingPaid)) spent on samples and marketing.")
                 .mbText(.body, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Withdraw the pitch") { withdraw(p) }

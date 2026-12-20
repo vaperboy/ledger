@@ -41,15 +41,15 @@ struct CarDealerSummary {
             case .onOrder: word = "On order"; state = .closed
             }
             let figure: String = r.status == .inStock
-                ? cur.short(r.askingPrice) + " \u{00B7} " + (r.profit >= 0 ? "+" : "-") + usedCarMoney(r.profit, cur)
-                : "List " + cur.short(r.listPrice)
+                ? cur.compact(r.askingPrice) + " \u{00B7} " + (r.profit >= 0 ? "+" : "-") + usedCarMoney(r.profit, cur)
+                : "List " + cur.compact(r.listPrice)
             return Entry(row: r, photo: UsedCarPhotos.name(family: r.body, title: r.title),
                          detail: word + " \u{00B7} " + (r.body.isEmpty ? "car" : r.body) + "\n" + figure, statusText: word, statusState: state)
         }
         return CarDealerSummary(currency: cur, entries: entries, used: sp.used, total: sp.total,
                                 supplier: e.carDealerSupplier(companyID: co.id), hasBuyer: e.carDealerHasBuyer(companyID: co.id),
                                 offers: e.carDealerOffers(companyID: co.id),
-                                margin: NumberStyle.home.percent(con?.margin ?? CarBrands.distributorMargin, decimals: 1),
+                                margin: Figures.percent(con?.margin ?? CarBrands.distributorMargin, decimals: 1),
                                 hasContract: con != nil, priceStep: max(1, cur.scaledPrice(50)))
     }
 }
@@ -193,7 +193,7 @@ struct CarPriceSheet: View {
         let target: Double = price
         let r = store.act { $0.carDealerSetPrice(companyID: companyID, carID: car.id, price: target) }
         switch r {
-        case .applied?: store.saved("price " + currency.short(target))
+        case .applied?: store.saved("price " + currency.compact(target))
         case .refused(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
         case .unchanged?, nil: break
         }
@@ -233,8 +233,8 @@ struct CarOrderSheet: View {
               },
               trailing: {
                   VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                      Text(currency.short(o.cost)).mbText(.rowFigure)
-                      Text("list " + currency.short(o.listPrice)).mbText(.caption, color: MB.inkFaint)
+                      Text(currency.compact(o.cost)).mbText(.rowFigure)
+                      Text("list " + currency.compact(o.listPrice)).mbText(.caption, color: MB.inkFaint)
                   }
               })
     }

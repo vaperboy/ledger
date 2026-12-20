@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import Simulation
 
@@ -55,7 +56,7 @@ struct OwnershipBar: View, Equatable {
     }
 
     private var spoken: String {
-        segments.map { (s: Segment) -> String in "\(s.isYou ? "You" : s.label) \(Int(s.percent.rounded())) percent" }.joined(separator: ", ")
+        segments.map { (s: Segment) -> String in "\(s.isYou ? "You" : s.label) \(Figures.percentPoints(s.percent, decimals: 0))" }.joined(separator: ", ")
     }
 
     var body: some View {
@@ -84,7 +85,7 @@ struct OwnershipBar: View, Equatable {
                     HStack(spacing: MB.Space.s) {
                         Circle().fill(colours[s.id] ?? MB.inkSoft).frame(width: 6, height: 6)
                         Text(s.isYou ? "You" : s.label).mbText(.caption, color: MB.inkSoft)
-                        Text("\(Int(s.percent.rounded()))%").mbText(.smallFigure, color: MB.ink)
+                        Text("\(Figures.percentPoints(s.percent, decimals: 0))").mbText(.smallFigure, color: MB.ink)
                     }
                 }
             }

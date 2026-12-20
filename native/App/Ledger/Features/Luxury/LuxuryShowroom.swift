@@ -70,7 +70,7 @@ struct LuxuryShowroom: View {
     }
 
     private func openingRow(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
-        MBRow(title: "Opens at a net worth of " + currency.short(s.threshold), subtitle: "You are at " + currency.short(s.netWorth) + ". Until then you can look around.",
+        MBRow(title: "Opens at a net worth of " + currency.compact(s.threshold), subtitle: "You are at " + currency.compact(s.netWorth) + ". Until then you can look around.",
               leading: { MBIconView(.diamond, size: 22, color: MB.brassHi) })
             .mbCard(lift: .flat)
             .accessibilityIdentifier("luxury-gate")
@@ -98,7 +98,7 @@ struct LuxuryCard: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(page.name).mbText(.name).lineLimit(2)
                 MBMoney(amount: page.price, currency: currency, role: .cardFigure, kind: .cost)
-                Text(currency.short(page.upkeep) + " a month to keep").mbText(.caption)
+                Text(currency.compact(page.upkeep) + " a month to keep").mbText(.caption)
                 Text(page.trend).mbText(.caption, color: MB.inkSoft).lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -106,11 +106,11 @@ extension ManagerModel {
             if rw.count >= 6 && age >= 8 {
                 let avg = rw[(rw.count - 6)..<(rw.count - 2)].reduce(0, +) / 4, last2 = Array(rw.suffix(2))
                 if avg > cur.scaledPrice(2000) && last2.allSatisfy({ $0 < avg * 0.75 }) {
-                    emergency(&s, companyID: co.id, kind: "drop", why: "Revenue the last two weeks: \(cur.display(last2[0])) and \(cur.display(last2[1])), against about \(cur.display(jsRound(avg))) a week before.", data: data)
+                    emergency(&s, companyID: co.id, kind: "drop", why: "Revenue the last two weeks: \(cur.amount(last2[0])) and \(cur.amount(last2[1])), against about \(cur.amount(jsRound(avg))) a week before.", data: data)
                 }
             }
             if wkD < 0 && s.cash > 0 && s.cash / -wkD < 4 {
-                emergency(&s, companyID: co.id, kind: "cash", why: "Cash \(cur.display(jsRound(s.cash))), and the company burns about \(cur.display(jsRound(-wkD))) a week. That is under four weeks left.", data: data)
+                emergency(&s, companyID: co.id, kind: "cash", why: "Cash \(cur.amount(jsRound(s.cash))), and the company burns about \(cur.amount(jsRound(-wkD))) a week. That is under four weeks left.", data: data)
             }
             if !co.value("mgr12").isNull && co.managerID == nil && !s.staff(of: co).isEmpty {
                 emergency(&s, companyID: co.id, kind: "mgr", why: "\(s.people[co.value("mgr12").int]?.name ?? "The manager") is gone. \(s.staff(of: co).count) staff have no one in charge.", data: data)
@@ -119,7 +119,7 @@ extension ManagerModel {
             if GameCalendar.isMonthEnd(week: s.week) {
                 let H = Array(co.activityHistory.suffix(3))
                 if age >= 26 && H.count == 3 && H.allSatisfy({ $0.profit < 0 }) {
-                    emergency(&s, companyID: co.id, kind: "loss", why: "Losses: \(H.map { cur.display(jsRound($0.profit)) }.joined(separator: ", ")).", data: data)
+                    emergency(&s, companyID: co.id, kind: "loss", why: "Losses: \(H.map { cur.amount(jsRound($0.profit)) }.joined(separator: ", ")).", data: data)
                 }
             }
             let so = co.value("dlast")["so"].double
@@ -147,7 +147,7 @@ extension ManagerModel {
         let cur = playerCurrency(s, data)
         let lines = [open > 0 ? "\(open) thing\(open > 1 ? "s" : "") wait\(open > 1 ? "" : "s") for you." : "Nothing waits for you.",
                      losers.isEmpty ? "Every company made money last week." : "Losing money last week: \(losers.joined(separator: ", ")).",
-                     so.isEmpty ? "" : "Sold out: \(so.joined(separator: ", ")).", "Your cash: \(cur.display(jsRound(s.cash)))."].filter { !$0.isEmpty }
+                     so.isEmpty ? "" : "Sold out: \(so.joined(separator: ", ")).", "Your cash: \(cur.amount(jsRound(s.cash)))."].filter { !$0.isEmpty }
         s.addMessage(kind: "info", from: n.name, title: "\(lh.briefing == "week" ? "Weekly" : "Monthly") briefing", body: lines.joined(separator: "\n"), tone: "n", status: "done")
     }
 

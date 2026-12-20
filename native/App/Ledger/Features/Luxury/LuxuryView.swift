@@ -62,7 +62,7 @@ enum LuxuryFacts {
     static func categoryName(_ it: Luxury.Item) -> String { Luxury.categories.first { $0.id == it.category }?.name ?? it.category }
     static func percent(_ v: Double) -> String {
         let n: Double = (v * 1000).rounded() / 10
-        return NumberStyle.home.percentPoints(n, decimals: 1, signed: true)
+        return Figures.percentChange(n / 100, decimals: 1)
     }
 }
 

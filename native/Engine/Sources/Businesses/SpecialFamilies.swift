@@ -30,7 +30,7 @@ public enum SpecialFamilies {
         }
         if bd.id == "salmon" {
             let need = SalmonModel.firstStockingCash(bd)
-            return [OpeningChecklist.Item(id: "cash", title: "Cash for first smolt stocking (about \(w.currency(co).short(jsRound(need))))", isDone: w.state.cash > need, detail: "")]
+            return [OpeningChecklist.Item(id: "cash", title: "Cash for first smolt stocking (about \(w.currency(co).amount(jsRound(need))))", isDone: w.state.cash > need, detail: "")]
         }
         return []
     }

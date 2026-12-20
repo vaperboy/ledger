@@ -106,7 +106,7 @@ struct CompanySuppliers: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 if c.groupRate > 0 {
-                    Text("Group discount \(Int((c.groupRate * 100).rounded())) percent").mbText(.caption, color: MB.gain)
+                    Text("Group discount \(Figures.percent(c.groupRate, decimals: 0))").mbText(.caption, color: MB.gain)
                 }
                 Spacer(minLength: MB.Space.s)
                 if let weeks = c.noticeWeeksLeft {
@@ -123,7 +123,7 @@ struct CompanySuppliers: View {
     }
 
     private func contractNote(_ c: SupplierContractRow) -> String {
-        let cover: String = c.coverage >= 1 ? "Covers the whole weekly need" : "Covers \(Int((c.coverage * 100).rounded())) percent of the weekly need"
+        let cover: String = c.coverage >= 1 ? "Covers the whole weekly need" : "Covers \(Figures.percent(c.coverage, decimals: 0)) of the weekly need"
         if c.isOwn { return "Takes what your buildings hold \u{00B7} \(c.unitsPerWeek) a week \u{00B7} \(cover)" }
         return "\(c.unitsPerWeek) a week \u{00B7} \(cover) \u{00B7} paid when ordered"
     }

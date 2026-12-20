@@ -87,8 +87,8 @@ struct PlayerFranchiseShelf: View {
                 if i.isFriend { MBStatusPill(text: "Friend", state: .ok) }
             }
             HStack(alignment: .top) {
-                figure("Entry fee", cur.short(i.baseFee))
-                figure("Royalty", NumberStyle.home.percent(i.royalty, decimals: 1))
+                figure("Entry fee", cur.compact(i.baseFee))
+                figure("Royalty", Figures.percent(i.royalty, decimals: 1))
                 figure("Units", "\(i.units)")
             }
             if i.linked {

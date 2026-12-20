@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 import Businesses
@@ -50,7 +51,7 @@ public enum WorldRecap {
             .sorted { (a: ExchangeInstrument, b: ExchangeInstrument) -> Bool in abs(a.change) != abs(b.change) ? abs(a.change) > abs(b.change) : a.id < b.id }
         if let m = moves.first {
             let pct = Int(saturating: (abs(m.change) * 100).rounded())
-            return WorldRecapCard.Line(id: "price", text: "\(m.name) \(m.change > 0 ? "rose" : "fell") \(pct)% on the exchange.", tone: m.change > 0 ? "good" : "bad")
+            return WorldRecapCard.Line(id: "price", text: "\(m.name) \(m.change > 0 ? "rose" : "fell") \(Figures.percentPoints(Double(pct), decimals: 0)) on the exchange.", tone: m.change > 0 ? "good" : "bad")
         }
         let now = today(s)
         for e in MarketEvents.events(s, limit: 20) where e.kind == .supplierPriceChange && now - e.day < windowDays {

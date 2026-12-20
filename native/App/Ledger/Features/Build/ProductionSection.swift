@@ -71,7 +71,7 @@ struct RecipeSheet: View {
                 MBChoiceRow(
                     title: r.outputName,
                     subtitle: (r.inputNames.isEmpty ? "Grown here" : "From " + r.inputNames.joined(separator: ", ")) + " \u{00B7} \(r.machine.title.lowercased()), \(r.workers) workers",
-                    trailing: store.short(r.machinePrice), selected: r.id == chosen
+                    trailing: store.compact(r.machinePrice), selected: r.id == chosen
                 ) { chosen = r.id }
                 .accessibilityIdentifier("recipe-\(r.id)")
             }
@@ -113,7 +113,7 @@ struct LineSheet: View {
                 BuildSection(title: "Machines") {
                     BuildFigureLine(label: line.machine.title, value: "\(line.machinesWorking) working of \(line.machinesTotal)")
                     Text("A machine runs 80 hours a week and wears out after about 1,500 batches.").mbText(.micro, color: MB.inkFaint)
-                    MBConfirmButton(title: "Buy a \(line.machine.title.lowercased()) \u{00B7} \(store.short(line.machinePrice))", doneTitle: "Bought") { buyMachine(line) }
+                    MBConfirmButton(title: "Buy a \(line.machine.title.lowercased()) \u{00B7} \(store.compact(line.machinePrice))", doneTitle: "Bought") { buyMachine(line) }
                         .disabled(cash < line.machinePrice)
                     if cash < line.machinePrice { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
                 }

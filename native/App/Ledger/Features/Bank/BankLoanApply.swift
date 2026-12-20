@@ -31,13 +31,13 @@ extension MBTalkRouter {
             let hi: Int = a.termOptions.max() ?? lo
             return lo == hi ? "\(lo) months" : "\(lo) to \(hi) months"
         } ?? "\(a.defaultTermMonths) months"
-        let example: String = a.examplesAtMaximum.first.map { cur.display($0.monthlyPayment) } ?? ""
+        let example: String = a.examplesAtMaximum.first.map { cur.amount($0.monthlyPayment) } ?? ""
         var details: [MBChatOffer.Detail] = [
-            MBChatOffer.Detail(label: "Interest rate", value: NumberStyle.home.percent(a.yearlyRate, decimals: 2) + " a year"),
+            MBChatOffer.Detail(label: "Interest rate", value: Figures.percent(a.yearlyRate, decimals: 2) + " a year"),
             MBChatOffer.Detail(label: "Repayment period", value: months)
         ]
         if !example.isEmpty { details.append(MBChatOffer.Detail(label: "Monthly at the maximum", value: example)) }
-        details.append(MBChatOffer.Detail(label: "Arrangement fee", value: NumberStyle.home.percent(a.feeRate, decimals: 2)))
+        details.append(MBChatOffer.Detail(label: "Arrangement fee", value: Figures.percent(a.feeRate, decimals: 2)))
         details.append(MBChatOffer.Detail(label: "Your credit band", value: a.creditBand))
         messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .offer,
                                       offer: MBChatOffer(kindLine: "Maximum approved amount", amount: a.maximum / cur.rate, symbol: symbol, details: details)))
@@ -49,8 +49,8 @@ extension MBTalkRouter {
     static func loanAgreementCard(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatOffer {
         MBChatOffer(kindLine: "Loan agreement", amount: q.amount / cur.rate, symbol: cur.country.currencySymbol, details: [
             MBChatOffer.Detail(label: "Term", value: "\(q.termMonths) months"),
-            MBChatOffer.Detail(label: "Arrangement fee", value: cur.display(q.fee)),
-            MBChatOffer.Detail(label: "Monthly instalment", value: cur.display(q.monthlyPayment))
+            MBChatOffer.Detail(label: "Arrangement fee", value: cur.amount(q.fee)),
+            MBChatOffer.Detail(label: "Monthly instalment", value: cur.amount(q.monthlyPayment))
         ])
     }
 
@@ -217,7 +217,7 @@ struct BankLoanApplyFlow: View {
             let unit: Double = max(1, (a.maximum / 100).rounded())
             amount = min(a.maximum, max(a.minimum, (a.maximum * f / unit).rounded() * unit))
             let q: LoanApplicationQuote = currentQuote(e)
-            return MBTalkStep(messages: [their("\(cur.display(amount)) it is."), amountTrack(a, cur)],
+            return MBTalkStep(messages: [their("\(cur.amount(amount)) it is."), amountTrack(a, cur)],
                               options: chooseOptions(a, q), status: .needsAnswer)
         case "continue":
             let q: LoanApplicationQuote = currentQuote(e)
@@ -297,7 +297,7 @@ struct BankLoanApplyFlow: View {
 
     private func scheduleCard(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatMessage {
         var details: [MBChatOffer.Detail] = q.schedule.prefix(6).map { (r: LoanScheduleRow) -> MBChatOffer.Detail in
-            MBChatOffer.Detail(label: r.dateText, value: cur.short(r.payment))
+            MBChatOffer.Detail(label: r.dateText, value: cur.compact(r.payment))
         }
         let more: Int = q.schedule.count - 6
         if more > 0 { details.append(MBChatOffer.Detail(label: "and \(more) more", value: "")) }
@@ -316,8 +316,8 @@ struct BankLoanApplyFlow: View {
         switch result {
         case .approved(let loanID, _, let disbursed)?:
             let lender: String = store.engine?.loanRecords().first(where: { $0.id == loanID })?.lender ?? "The bank"
-            let rate: String = NumberStyle.home.percent(q?.yearlyRate ?? a.yearlyRate, decimals: 2)
-            let text: String = "\(lender) lent you \(cur.display(amount)) over \(term) months at \(rate) a year."
+            let rate: String = Figures.percent(q?.yearlyRate ?? a.yearlyRate, decimals: 2)
+            let text: String = "\(lender) lent you \(cur.amount(amount)) over \(term) months at \(rate) a year."
             let moment = MBEvent(id: "loan.approved.\(loanID)", level: .moment, family: .dealSigned, title: "Loan approved", text: text,
                                  amount: disbursed, currencyCode: cur.country.currencyCode, companyID: nil, face: nil, crest: nil,
                                  layout: .contract, seal: "Approved", painting: "moment.loan", feel: .momentRise, sound: .momentRise,

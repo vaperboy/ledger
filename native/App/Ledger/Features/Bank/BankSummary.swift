@@ -88,7 +88,7 @@ struct BankHomeSummary: ScreenSummary {
         let ticks = (0..<4).map { (i: Int) -> Double in hi + pad - step * Double(i) }
         var seen = Set<String>()
         return ticks.map { (v: Double) -> String in
-            let text = currency.short(v)
+            let text = currency.compact(v)
             return seen.insert(text).inserted ? text : ""
         }
     }

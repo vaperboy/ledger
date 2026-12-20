@@ -107,7 +107,7 @@ struct PlayerGroupPage: View {
         }
         card("Group buying") {
             line(GroupPurchasing.words(members: n + 1, rate: GroupPurchasing.rate(members: n + 1, cap: c.discountCap), cap: c.discountCap))
-            Text("The discount applies to catalogue supply lines and never goes above \(Int(saturating: (c.discountCap * 100).rounded())) percent in this group.")
+            Text("The discount applies to catalogue supply lines and never goes above \(Figures.percent(c.discountCap, decimals: 0)) in this group.")
                 .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
         if leader {

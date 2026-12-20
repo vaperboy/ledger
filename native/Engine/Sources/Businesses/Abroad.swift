@@ -75,7 +75,7 @@ public enum Abroad {
             let fine = cur.scaledPrice(s.random.range(8000, 30000).rounded() * c.bureaucracy)
             Payments.companyPays(&s, companyID: t.id, amount: fine, category: "fine", label: "Late compliance with \(what) in \(c.name)")
             s.addMessage(kind: "info", from: c.name + " authorities", title: "New rules in \(c.name)",
-                         body: "You missed \(what) and were fined \(cur.display(fine)). An HQ country desk for \(c.name) would have caught it.",
+                         body: "You missed \(what) and were fined \(cur.amount(fine)). An HQ country desk for \(c.name) would have caught it.",
                          companyID: t.id, tone: "bad", status: "done")
         }
     }

@@ -157,7 +157,7 @@ struct MarketInvestPage: View {
         var sub: [String] = []
         if p.ownerName != "You" { sub.append(p.ownerName) }
         if let u = p.units { sub.append(MarketUnits.text(u) + " units") } else { sub.append(p.assetClass.word) }
-        if p.costKnown { sub.append("paid " + cur.short(p.cost)) }
+        if p.costKnown { sub.append("paid " + cur.compact(p.cost)) }
         return MBRow(title: p.name, subtitle: sub.joined(separator: " \u{00B7} "), leading: {
             MBIconView(p.assetClass.mbIcon, size: MB.Icon.m, color: MB.inkSoft)
                 .frame(width: 36, height: 36)
@@ -241,13 +241,13 @@ struct PositionPage: View {
         var items: [(String, String)] = []
         if let u = p.units, u > 0 {
             items.append(("Units", MarketUnits.text(u)))
-            items.append(("Price now", cur.display(p.value / u)))
-            if p.costKnown { items.append(("Paid per unit", cur.display(p.cost / u))) }
+            items.append(("Price now", cur.amount(p.value / u)))
+            if p.costKnown { items.append(("Paid per unit", cur.amount(p.cost / u))) }
         } else {
             items.append(("Kind", p.assetClass.word))
             if !p.symbol.isEmpty { items.append(("Detail", p.symbol)) }
         }
-        if p.costKnown { items.append(("You paid", cur.short(p.cost))) }
+        if p.costKnown { items.append(("You paid", cur.compact(p.cost))) }
         items.append(("Held by", p.ownerName))
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: 3), spacing: MB.Space.s) {
             ForEach(Array(items.enumerated()), id: \.offset) { item in

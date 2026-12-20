@@ -64,10 +64,10 @@ enum ManagerStore {
             guard Double(s.week) >= (mkt[ch]["lock"].isNull ? 0 : mkt[ch]["lock"].double) else { return }
             if let lower = steps.last(where: { $0 <= room }) {
                 mkt[ch]["b"] = .number(lower)
-                ManagerVoice.record(&s, companyIndex: ci, "Cut \(name) ads to \(cur.display(lower)) a week to stay under \(share)% of revenue.")
+                ManagerVoice.record(&s, companyIndex: ci, "Cut \(name) ads to \(cur.amount(lower)) a week to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue.")
             } else {
                 mkt = Marketing.removing(mkt, ch)
-                ManagerVoice.record(&s, companyIndex: ci, "Stopped the \(name) ads to stay under \(share)% of revenue.")
+                ManagerVoice.record(&s, companyIndex: ci, "Stopped the \(name) ads to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue.")
             }
             s.companies[ci].set(CompanyKey.marketing, mkt)
             return
@@ -76,6 +76,6 @@ enum ManagerStore {
         guard co.awareness < awarenessGoal(co), util < 0.95, s.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
         if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))]) } else { mkt[ch]["b"] = .number(next) }
         s.companies[ci].set(CompanyKey.marketing, mkt)
-        ManagerVoice.record(&s, companyIndex: ci, "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.display(next)) a week because only \(Int(co.awareness))% of people know us and the ceiling is \(share)% of revenue.")
+        ManagerVoice.record(&s, companyIndex: ci, "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.amount(next)) a week because only \(Figures.percentPoints(co.awareness, decimals: 0)) of people know us and the ceiling is \(Figures.percentPoints(Double(share), decimals: 0)) of revenue.")
     }
 }

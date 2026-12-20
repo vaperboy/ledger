@@ -88,11 +88,11 @@ final class TextTokenTests: XCTestCase {
 final class DisplayMoneyTests: XCTestCase {
     func testScreenAmountsUseTheSymbol() throws {
         let uk = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
-        let s = uk.homeCurrency.display(3_482_600 * uk.homeCurrency.rate)
+        let s = uk.homeCurrency.amount(3_482_600 * uk.homeCurrency.rate)
         XCTAssertEqual(s, "£3,482,600")
-        XCTAssertTrue(uk.homeCurrency.display(-1500 * uk.homeCurrency.rate).hasPrefix("\u{2212}£"))
+        XCTAssertTrue(uk.homeCurrency.amount(-1500 * uk.homeCurrency.rate).hasPrefix("\u{2212}£"))
         let no = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 1)
-        XCTAssertTrue(no.homeCurrency.display(1234 * no.homeCurrency.rate).hasSuffix("\u{00A0}kr"))
+        XCTAssertTrue(no.homeCurrency.amount(1234 * no.homeCurrency.rate).hasSuffix("\u{00A0}kr"))
     }
 }
 

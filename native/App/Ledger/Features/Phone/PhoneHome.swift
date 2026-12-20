@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Simulation
@@ -138,7 +139,7 @@ struct PhoneHome: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
         .accessibilityValue(reason.map { (r: String) -> String in "Locked. " + r } ?? (badge > 0 ? "\(badge) new" : (dot ? "Today's question is waiting" : "")))
-        .accessibilityHint(reason == nil ? "" : (s?.progress[app].map { (p: Double) -> String in "\(Int((p * 100).rounded())) percent of the way" } ?? ""))
+        .accessibilityHint(reason == nil ? "" : (s?.progress[app].map { (p: Double) -> String in "\(Figures.percent(p, decimals: 0)) of the way" } ?? ""))
         .accessibilityAddTraits(.isButton)
         .draggable(app.rawValue)
         .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in

@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Simulation
@@ -27,7 +28,7 @@ struct CompanyPerformance: View {
     private var tone: MBRingGauge.Tone { figures.stopped ? .loss : figures.crowded ? .caution : .brass }
 
     private var centre: String {
-        figures.capacityUse.map { (u: Double) -> String in "\(Int((u * 100).rounded()))%" } ?? "\u{2013}"
+        figures.capacityUse.map { (u: Double) -> String in "\(Figures.percent(u, decimals: 0))" } ?? "\u{2013}"
     }
 
     var body: some View {

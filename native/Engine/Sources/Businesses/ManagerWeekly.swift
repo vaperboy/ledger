@@ -25,7 +25,7 @@ extension ManagerModel {
             if co.value("wait13").isNull {
                 s.companies[i].set("wait13", 1)
                 var why = ""
-                if r == .missing { why = ": things on its opening checklist are missing" } else if case .needsStockCash(let x) = r { why = ": it needs \(World(state: s, data: data).currency(co).short(x)) for its first stock" }
+                if r == .missing { why = ": things on its opening checklist are missing" } else if case .needsStockCash(let x) = r { why = ": it needs \(World(state: s, data: data).currency(co).amount(x)) for its first stock" }
                 s.note("\(co.name) could not open yet\(why). It tries again every week.", tone: "bad", companyID: co.id)
             }
         }

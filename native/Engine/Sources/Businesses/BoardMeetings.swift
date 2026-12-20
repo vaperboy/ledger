@@ -177,7 +177,7 @@ extension ManagerModel {
 
     public static func rulingLine(subject: String, ballot b: MeetingBallot, kind: MeetingRuling.Kind, detail: String = "") -> String {
         let yes = Int(saturating: shareOfVote(b.verdict).rounded())
-        let tally = " \(yes)% to \(100 - yes)%"
+        let tally = " \(Figures.percentPoints(Double(yes), decimals: 0)) to \(Figures.percentPoints(Double(100 - yes), decimals: 0))"
         switch kind {
         case .carried:
             let how = b.alone ? " by you" : tally

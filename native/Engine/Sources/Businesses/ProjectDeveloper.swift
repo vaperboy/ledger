@@ -211,7 +211,7 @@ public enum ProjectDeveloper {
                 sellUnits(&p, 1)
                 if p.sold >= p.units {
                     p.stage = "done"
-                    s.note("\(p.name) sold out. Total sales \(w.currency(co0).short(p.revenue)).", tone: "good", companyID: id)
+                    s.note("\(p.name) sold out. Total sales \(w.currency(co0).amount(p.revenue)).", tone: "good", companyID: id)
                 }
             }
             list[k] = p

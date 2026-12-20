@@ -126,11 +126,11 @@ public extension GameEngine {
             rows.append(LoanScheduleRow(number: n, dateText: text, payment: interest + principal, interest: interest, principal: principal, balance: max(0, balance)))
         }
         var refusal: String?
-        if amount < minimum { refusal = "The bank does not lend less than \(cur.display(minimum))." }
+        if amount < minimum { refusal = "The bank does not lend less than \(cur.amount(minimum))." }
         else if kind != "lomb", let until = Banking.loanBanUntil(state) { refusal = "After a bankruptcy the bank lends again from \(GameCalendar.dateString(week: until))." }
         else if kind != "lomb", let until = Banking.graceUntil(state) { refusal = "The bank lends again once your grace period ends on \(GameCalendar.dateString(week: until))." }
         else if q.maximum <= 0 { refusal = "The bank would not lend to you at the moment." }
-        else if amount > q.maximum { refusal = "The bank would lend at most \(cur.display(q.maximum)) on today's figures." }
+        else if amount > q.maximum { refusal = "The bank would lend at most \(cur.amount(q.maximum)) on today's figures." }
         return LoanApplicationQuote(kind: kind, amount: amount, termMonths: term, minimum: minimum, maximum: q.maximum, minTermMonths: range.lowerBound,
                                     maxTermMonths: range.upperBound, creditBand: q.creditBand, yearlyRate: q.yearlyRate, feeRate: feeRate, fee: fee,
                                     disbursal: max(0, amount - fee), monthlyPayment: q.monthlyPayment, totalRepaid: q.totalRepaid,
@@ -142,14 +142,14 @@ public extension GameEngine {
         let q = loanApplicationQuote(kind: kind, amount: amount, termMonths: termMonths, security: security)
         let cur = accountCurrency
         let borrower = state.player.name
-        let pct = { (r: Double) in NumberStyle.home.percentPoints(r * 100, decimals: 2) }
+        let pct = { (r: Double) in Figures.percent(r, decimals: 2) }
         let securityClause: [LoanClause] = kind == "secured"
             ? [LoanClause(title: "6. Security", body: "The loan is secured on what you pledged. A building must stay insured while it secures the loan; if it is not, the bank can call the loan.")] : []
         return [
-            LoanClause(title: "1. The loan", body: "The bank lends \(borrower) \(cur.display(q.amount)) for \(q.termMonths) months. The loan owed is the full \(cur.display(q.amount))."),
-            LoanClause(title: "2. Fee and disbursal", body: "An arrangement fee of \(cur.display(q.fee)) (\(pct(q.feeRate))) is taken when the money is paid out, so \(cur.display(q.disbursal)) reaches the account."),
+            LoanClause(title: "1. The loan", body: "The bank lends \(borrower) \(cur.amount(q.amount)) for \(q.termMonths) months. The loan owed is the full \(cur.amount(q.amount))."),
+            LoanClause(title: "2. Fee and disbursal", body: "An arrangement fee of \(cur.amount(q.fee)) (\(pct(q.feeRate))) is taken when the money is paid out, so \(cur.amount(q.disbursal)) reaches the account."),
             LoanClause(title: "3. Interest", body: "Interest is the central bank rate plus the bank's margin for credit band \(q.creditBand): \(pct(q.yearlyRate)) a year today. The rate follows the central bank and the bank re-works the instalment each month so the loan ends on time."),
-            LoanClause(title: "4. Repayment", body: "\(cur.display(q.monthlyPayment)) a month at today's rate, \(cur.display(q.totalRepaid)) in all, of which \(cur.display(q.totalInterest)) interest. Payments are taken on the \(q.paymentDayText.lowercased()), the first on \(q.firstPaymentText)."),
+            LoanClause(title: "4. Repayment", body: "\(cur.amount(q.monthlyPayment)) a month at today's rate, \(cur.amount(q.totalRepaid)) in all, of which \(cur.amount(q.totalInterest)) interest. Payments are taken on the \(q.paymentDayText.lowercased()), the first on \(q.firstPaymentText)."),
             LoanClause(title: "5. Missed payments", body: "A payment the account cannot cover lowers the credit score. A player who cannot pay gets a grace period of four weeks, then the bank sells assets until the debt is paid."),
         ] + securityClause
     }

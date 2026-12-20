@@ -84,7 +84,7 @@ public enum Lawsuits {
         let weeks = big ? s.random.int(6, 12) : 0
         let d: JSONValue = .object(["who": .string(who), "why": .string(why.0), "claim": .number(claim), "big": .bool(big), "p": .number(p), "fee": .number(fee),
                                     "settle": .number(settle), "wks": .number(Double(weeks)), "done": false])
-        let body = "\(who) \(why.0) and claims \(cur.display(claim)). \(big ? "A big case: it goes to the district court." : "A small case: settled at one hearing.") Your chances in court look \(chanceWord(p))."
+        let body = "\(who) \(why.0) and claims \(cur.amount(claim)). \(big ? "A big case: it goes to the district court." : "A small case: settled at one hearing.") Your chances in court look \(chanceWord(p))."
         if let mid = co.managerID, let mgr = s.people[mid] {
             let choice = p >= 0.5 ? 1 : 0
             let result = resolve(&s, companyIndex: i, d: d, choice: choice, data: data)
@@ -92,8 +92,8 @@ public enum Lawsuits {
             return
         }
         s.addMessage(kind: "ask", from: co.name, title: "A customer is suing \(co.name)", body: body, companyID: co.id, tone: "bad", status: "open",
-                     options: [.option("Settle · \(cur.display(settle))", "Pay now and the case is closed."),
-                               .option("Go to court · \(cur.display(fee)) lawyer", big ? "Ruling in \(weeks) weeks." : "Decided at one hearing.")],
+                     options: [.option("Settle · \(cur.amount(settle))", "Pay now and the case is closed."),
+                               .option("Go to court · \(cur.amount(fee)) lawyer", big ? "Ruling in \(weeks) weeks." : "Decided at one hearing.")],
                      action: "sue16", data: d, expiresWeek: s.week + 3)
     }
 
@@ -105,7 +105,7 @@ public enum Lawsuits {
         let id = co.id
         if choice == 0 {
             Incidents.loss(&s, companyID: id, amount: d["settle"].double, category: "liab", label: "Settlement: \(d["who"].string)", data: data, wagesFirst: true)
-            return ("Settled for \(cur.display(d["settle"].double)).", true)
+            return ("Settled for \(cur.amount(d["settle"].double)).", true)
         }
         Payments.companyPays(&s, companyID: id, amount: d["fee"].double, category: "oth", label: "Lawyer fees")
         if d["big"].bool {
@@ -118,10 +118,10 @@ public enum Lawsuits {
         if h.next() < d["p"].double {
             let back = jsRound(d["fee"].double * 0.5)
             Payments.companyReceives(&s, companyID: id, amount: back, category: "rev", label: "Legal costs awarded")
-            return ("You won. The claim was rejected and they pay \(cur.display(back)) of your costs.", true)
+            return ("You won. The claim was rejected and they pay \(cur.amount(back)) of your costs.", true)
         }
         lose(&s, id, d, extra: jsRound(d["fee"].double * 0.4), data: data)
-        return ("You lost. You pay the \(cur.display(d["claim"].double)) claim and part of their costs.", true)
+        return ("You lost. You pay the \(cur.amount(d["claim"].double)) claim and part of their costs.", true)
     }
 
     static func lose(_ s: inout GameState, _ id: Int, _ d: JSONValue, extra: Double = 0, data: GameData) {
@@ -159,7 +159,7 @@ public enum Lawsuits {
             lose(&s, m.companyID, d, data: data)
             let cur = World(state: s, data: data).currency(s.companies[i])
             s.addMessage(from: s.companies[i].name, title: "Lost by default: \(d["who"].string)",
-                         body: "Nobody answered the lawsuit, so the court ruled for \(d["who"].string). You pay \(cur.display(d["claim"].double)).", companyID: m.companyID, tone: "bad")
+                         body: "Nobody answered the lawsuit, so the court ruled for \(d["who"].string). You pay \(cur.amount(d["claim"].double)).", companyID: m.companyID, tone: "bad")
         }
         var keep: [JSONValue] = []
         for x in s.rest["court16"]?.array ?? [] {
@@ -172,11 +172,11 @@ public enum Lawsuits {
                 let back = jsRound(d["fee"].double * 0.6)
                 Payments.companyReceives(&s, companyID: id, amount: back, category: "rev", label: "Legal costs awarded")
                 s.addMessage(from: "District court", title: "You won against \(d["who"].string)",
-                             body: "The court rejected the claim that \(d["who"].string) \(d["why"].string). They pay \(cur.display(back)) of your legal costs.", companyID: id, tone: "good")
+                             body: "The court rejected the claim that \(d["who"].string) \(d["why"].string). They pay \(cur.amount(back)) of your legal costs.", companyID: id, tone: "good")
             } else {
                 lose(&s, id, d, extra: jsRound(d["fee"].double * 0.5), data: data)
                 s.addMessage(from: "District court", title: "You lost against \(d["who"].string)",
-                             body: "The court found for \(d["who"].string), who \(d["why"].string). You pay \(cur.display(d["claim"].double)) plus part of their costs.", companyID: id, tone: "bad")
+                             body: "The court found for \(d["who"].string), who \(d["why"].string). You pay \(cur.amount(d["claim"].double)) plus part of their costs.", companyID: id, tone: "bad")
             }
         }
         s.rest["court16"] = .array(keep)

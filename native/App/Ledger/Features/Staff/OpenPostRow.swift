@@ -54,7 +54,7 @@ struct OpenPostRow: View {
     }
 
     @ViewBuilder private func actions(_ route: VacancyRoute, _ cur: Currency) -> some View {
-        let fee: String = cur.short(route.searchFee)
+        let fee: String = cur.compact(route.searchFee)
         let people: [Person] = candidates.compactMap { (id: Int) -> Person? in engine.state.people[id] }.filter { (p: Person) -> Bool in p.employerID == 0 }
         if candidates.isEmpty {
             Button("Find candidates \u{00B7} \(fee)") { askToSearch(route, cur) }
@@ -70,7 +70,7 @@ struct OpenPostRow: View {
     }
 
     private func askToSearch(_ route: VacancyRoute, _ cur: Currency) {
-        let fee: String = cur.short(route.searchFee)
+        let fee: String = cur.compact(route.searchFee)
         let v: TeamOverview.Vacancy = vacancy
         pending = PendingAction(title: "Start the search?", message: "Candidates for the post of \(route.roleTitle.lowercased()). The list stays until someone is hired.",
                                 button: "Pay \(fee) and search", amount: route.searchFee, currency: cur, risk: "None may suit, and the fee is not refunded.", tone: .info, icon: "magnifyingglass") {

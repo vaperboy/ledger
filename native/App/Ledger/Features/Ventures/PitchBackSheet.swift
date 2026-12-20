@@ -26,10 +26,10 @@ struct PitchBackSheet: View {
                 MBChip(title: "Half") { amount = clamp(page.room / currency.rate / 2) }
                 MBChip(title: "The rest") { amount = clamp(page.room / currency.rate) }
             }
-            Text("\(currency.display(money)) leaves your account and is held until the goal is reached. If the deadline passes first, you get all of it back.")
+            Text("\(currency.amount(money)) leaves your account and is held until the goal is reached. If the deadline passes first, you get all of it back.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Back with \(currency.short(money))") { back() }
+            Button("Back with \(currency.compact(money))") { back() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(page.cash < money || money <= 0)
                 .accessibilityIdentifier("pitch-back-confirm")

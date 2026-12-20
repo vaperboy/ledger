@@ -231,7 +231,7 @@ struct InboxSummary: Equatable, Sendable {
         let alerts: [PayrollAlert] = q.isEmpty && filter != .handled ? allAlerts.filter { companyFilter == nil || $0.companyID == companyFilter } : []
         let payroll: [String] = alerts.map { (a: PayrollAlert) -> String in
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
-            return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
+            return "Payroll \(cur.amount(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
         let waiting: Int = e.pendingDecisionCount
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead && !DecisionPopups.countsForBadge(m) }.count

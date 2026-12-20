@@ -105,11 +105,11 @@ public extension GameEngine {
         guard let last = venture.backerPayout else { return "Backers get their share of the profit every week the company makes one." }
         let yours = last.received(by: me)
         if stake.runner != me {
-            return yours > 0 ? "Last week you got \(currency.display(yours)) as your share of the profit." : "Last week brought you no profit share."
+            return yours > 0 ? "Last week you got \(currency.amount(yours)) as your share of the profit." : "Last week brought you no profit share."
         }
         if last.profit <= 0 { return "Last week made no profit, so nothing went to backers." }
         if last.paid <= 0 { return "Last week made a profit, but the backers' share is paid only when your account has the money." }
-        return "Last week made \(currency.display(last.profit)) profit. Backers got \(currency.display(last.paid)) of it. Paid to backers so far: \(currency.display(last.paidToDate))."
+        return "Last week made \(currency.amount(last.profit)) profit. Backers got \(currency.amount(last.paid)) of it. Paid to backers so far: \(currency.amount(last.paidToDate))."
     }
 
     func ventureOwnerName(_ owner: OwnerRef) -> String {
@@ -120,11 +120,11 @@ public extension GameEngine {
     func ventureDecisionWords(_ decision: VentureDecision) -> String {
         let currency = homeCurrency
         switch decision {
-        case .dividend(let amount): return "Pay out \(currency.display(amount)) to the owners"
-        case .sellAsset(_, let buyer, let price): return "Sell an asset to \(ventureOwnerName(buyer)) for \(currency.display(price))"
-        case .takeLoan(let amount): return "Borrow \(currency.display(amount))"
+        case .dividend(let amount): return "Pay out \(currency.amount(amount)) to the owners"
+        case .sellAsset(_, let buyer, let price): return "Sell an asset to \(ventureOwnerName(buyer)) for \(currency.amount(price))"
+        case .takeLoan(let amount): return "Borrow \(currency.amount(amount))"
         case .moveBusinessIn(_, let owner): return "Take in a business from \(ventureOwnerName(owner))"
-        case .moveBusinessOut(_, let owner, let price): return "Hand a business to \(ventureOwnerName(owner)) for \(currency.display(price))"
+        case .moveBusinessOut(_, let owner, let price): return "Hand a business to \(ventureOwnerName(owner)) for \(currency.amount(price))"
         case .chooseDirector(let candidate): return "Make \(ventureOwnerName(candidate)) the director"
         case .windUp: return "Close the venture"
         }

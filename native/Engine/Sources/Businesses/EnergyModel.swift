@@ -240,17 +240,17 @@ public enum EnergyModel {
             let cur = currency(s, co, data)
             let cash = s.cash
             s.addMessage(kind: "ask", from: co.name, title: "Discovery: \(name)",
-                         body: "About \(Int(saturating: jsRound(res / 1000))) million barrels. Developing it costs about \(cur.display(capex)) over three years before any oil flows. You have \(cur.display(cash)) in the company.",
+                         body: "About \(Int(saturating: jsRound(res / 1000))) million barrels. Developing it costs about \(cur.amount(capex)) over three years before any oil flows. You have \(cur.amount(cash)) in the company.",
                          companyID: id, tone: "good", status: "open",
                          options: [.option("Develop it ourselves", "You pay all of the development and keep all of the oil."),
                                    .option("Bring in a partner for half", "A partner pays half the development and takes half the field."),
-                                   .option("Sell the discovery · \(cur.display(sell))", "Cash now; no development risk.")],
+                                   .option("Sell the discovery · \(cur.amount(sell))", "Cash now; no development risk.")],
                          action: "oil24", data: .object(["f": .number(Double(fid)), "sell": .number(sell)]), expiresWeek: s.week + 4)
             return .hit
         }
         fm["fields"] = .array(fields)
         s.companies[i].set(CompanyKey.tradeModel, fm)
-        s.note("The exploration well is dry. \(currency(s, co, data).display(c)) lost.", tone: "bad", companyID: id)
+        s.note("The exploration well is dry. \(currency(s, co, data).amount(c)) lost.", tone: "bad", companyID: id)
         return .dry
     }
 
@@ -276,7 +276,7 @@ public enum EnergyModel {
         s.loans.append(l)
         Payments.companyReceives(&s, companyID: co.id, amount: amt, category: nil, label: "Loan drawn")
         f["rbl"] = .number(f["rbl"].double + amt)
-        s.note("The bank lends \(currency(s, co, data).short(amt)) against \(f["name"].string) to finish development.", tone: "n", companyID: co.id)
+        s.note("The bank lends \(currency(s, co, data).amount(amt)) against \(f["name"].string) to finish development.", tone: "n", companyID: co.id)
     }
 
     static func choose(_ s: inout GameState, companyIndex i: Int, field fid: Int, option idx: Int, sell: Double) {
@@ -326,7 +326,7 @@ public enum EnergyModel {
                 guard co.type == "oilgas", share > 0, co.status != .bust, co.value(CompanyKey.tradeModel)["expl"].double > 0 else { continue }
                 let ref = jsRound(co.value(CompanyKey.tradeModel)["expl"].double * share)
                 Payments.companyReceives(&s, companyID: co.id, amount: ref, category: nil, label: "Exploration cost refund (78%)")
-                s.note("\(co.name) gets \(currency(s, co, data).short(ref)) back from the state for last year's exploration.", tone: "good", companyID: co.id)
+                s.note("\(co.name) gets \(currency(s, co, data).amount(ref)) back from the state for last year's exploration.", tone: "good", companyID: co.id)
                 var fm = s.companies[i].value(CompanyKey.tradeModel); fm["expl"] = 0; s.companies[i].set(CompanyKey.tradeModel, fm)
             }
         }

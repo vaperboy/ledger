@@ -37,7 +37,7 @@ public enum TaxSettlement {
         s.rest["taxWarn"] = .number(Double(year))
         let cur = context.homeCurrency(s)
         s.addMessage(from: "Tax office", title: "Your year-end tax settlement may be more than your cash",
-                     body: "About \(cur.display(b.total)) of personal tax is still to settle at year end, and your account holds \(cur.display(liquid)). "
+                     body: "About \(cur.amount(b.total)) of personal tax is still to settle at year end, and your account holds \(cur.amount(liquid)). "
                          + "Take dividends or a salary, sell investments or arrange a loan before then.",
                      tone: "bad", sev: 2)
     }
@@ -59,7 +59,7 @@ public enum TaxSettlement {
             let holdings = marketHoldings(s)
             let worth = holdings.reduce(0) { $0 + $1.value }
             guard worth >= need * 1.02 else {
-                s.note("Your investments are worth \(cur.display(worth)), not enough for the \(cur.display(owed)) owed. Choose another way.", tone: "bad")
+                s.note("Your investments are worth \(cur.amount(worth)), not enough for the \(cur.amount(owed)) owed. Choose another way.", tone: "bad")
                 return false
             }
             var left = need * 1.02
@@ -76,7 +76,7 @@ public enum TaxSettlement {
             let off = Banking.offer(kind: "lomb", amount: need, state: s, netWorth: nw, collateral: collateral, context: context)
             let amount = need.rounded(.up)
             guard amount <= off.maximum else {
-                s.note("The bank would lend \(cur.display(off.maximum)) against your companies, less than the \(cur.display(amount)) needed. Choose another way.", tone: "bad")
+                s.note("The bank would lend \(cur.amount(off.maximum)) against your companies, less than the \(cur.amount(amount)) needed. Choose another way.", tone: "bad")
                 return false
             }
             if amount > 0 {
@@ -100,7 +100,7 @@ public enum TaxSettlement {
             plan.startWeek = s.week
             plan.monthlyPayment = Banking.payment(principal: owed, margin: planMargin, months: Double(planMonths), state: s)
             s.loans.append(plan)
-            s.note("The tax office agreed a payment plan: \(cur.display(plan.monthlyPayment)) a month for \(planMonths) months.", tone: "n")
+            s.note("The tax office agreed a payment plan: \(cur.amount(plan.monthlyPayment)) a month for \(planMonths) months.", tone: "n")
         default:
             PersonalFinance.collectDeferred(&s, context: context)
             return true

@@ -57,8 +57,8 @@ struct DonateScreen: View {
     }
 
     private func blocked(_ s: DonateSummary) -> String? {
-        guard let a = amount() else { return "Type an amount of at least \(r.cur.display(1))." }
-        if a > s.cash { return "You hold \(r.cur.display(s.cash)) in cash." }
+        guard let a = amount() else { return "Type an amount of at least \(r.cur.amount(1))." }
+        if a > s.cash { return "You hold \(r.cur.amount(s.cash)) in cash." }
         return nil
     }
 
@@ -101,7 +101,7 @@ struct DonateScreen: View {
                 Spacer(minLength: MB.Space.s)
                 MBRollingFigure(value: s.cash, currency: r.cur, role: .rowFigure)
             }
-            MBConfirmButton(title: "Give" + (a.map { " " + r.cur.display($0) } ?? ""), doneTitle: "Given", tone: .gold, identifier: "donate-give") {
+            MBConfirmButton(title: "Give" + (a.map { " " + r.cur.amount($0) } ?? ""), doneTitle: "Given", tone: .gold, identifier: "donate-give") {
                 if let a { donate(a, s) }
             }
             .disabled(reason != nil)

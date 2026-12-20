@@ -41,10 +41,10 @@ struct VentureTradeSheet: View {
                 Spacer(minLength: MB.Space.s)
                 MBStepper(value: $localPrice, range: priceRange, step: max(0.01, page.pricePerShare / currency.rate * 0.05), decimals: 2, label: "Price of a share")
             }
-            Text("\(Int(shares).formatted()) shares \u{00D7} \(VentureFormat.price(price, currency)) = \(currency.display(total))")
+            Text("\(Int(shares).formatted()) shares \u{00D7} \(VentureFormat.price(price, currency)) = \(currency.amount(total))")
                 .mbText(.bodyStrong, color: MB.ink)
                 .accessibilityIdentifier("venture-trade-total")
-            Button(side == .buy ? "Buy for \(currency.short(total))" : "Sell for \(currency.short(total))") { confirm() }
+            Button(side == .buy ? "Buy for \(currency.compact(total))" : "Sell for \(currency.compact(total))") { confirm() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("venture-trade-confirm")
         }
@@ -84,7 +84,7 @@ struct VentureDividendSheet: View {
                 Spacer(minLength: MB.Space.s)
                 MBStepper(value: $amount, range: 1...top, step: max(1, (top / 20).rounded(.down)), label: "Dividend")
             }
-            Text("\(currency.display(amount * currency.rate)) of the venture's \(currency.short(page.cash)) is shared out by shares. More than half of the shares must agree; yours count when you vote yes.")
+            Text("\(currency.amount(amount * currency.rate)) of the venture's \(currency.compact(page.cash)) is shared out by shares. More than half of the shares must agree; yours count when you vote yes.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Ask the owners") { propose() }

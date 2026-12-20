@@ -43,7 +43,7 @@ public enum WeeklyFocus {
         let t = tier(n)
         let msg = s.messages.first { $0.status == "open" && $0.actionID == action }
         let text = t == 0 ? "Plan a few weeks and your routine starts to pay a little more."
-            : "Your routine is settled: plans land about \(Int(jsRound(perkStep * Double(t) * 100)))% better."
+            : "Your routine is settled: plans land about \(Figures.percent(perkStep * Double(t), decimals: 0)) better."
         return Summary(planned: n, tier: t, toNext: t >= perkTiers ? nil : (t + 1) * perkEvery - n, openMessageID: msg?.id, perkText: text)
     }
 
@@ -100,7 +100,7 @@ public enum WeeklyFocus {
             options.append(.option(o.title, o.detail, effects: fx))
         }
         options.append(.option("Leave it this week", "No plan. Nothing is lost."))
-        let body = "\(co.name): pick one thing to lean on for the week ahead. A small, bounded nudge of about \(Int(jsRound(strong * 100)))%."
+        let body = "\(co.name): pick one thing to lean on for the week ahead. A small, bounded nudge of about \(Figures.percent(strong, decimals: 0))."
         s.addMessage(kind: "ask", from: "Weekly plan", title: "Weekly plan for \(co.name)", body: body, companyID: co.id, tone: "n", status: "open", options: options,
                      action: action, data: .object(["ids": .array(opts.map { .string($0.id) })]), expiresWeek: s.week + 1, sev: 1)
         var f = s.rest[StateKey.weeklyFocus] ?? .object([:])
@@ -155,7 +155,7 @@ public enum WeeklyFocus {
         s.rest[StateKey.weeklyFocus] = f
         let line: String
         if let c = r.revenueChange, let g = r.grossChange {
-            line = "Takings were \(Engagement.percentText(c)) and gross profit \(Engagement.percentText(g)) against a usual week. Read it as a hint, not a verdict."
+            line = "Takings were \(Figures.percentChange(c, decimals: 0)) and gross profit \(Figures.percentChange(g, decimals: 0)) against a usual week. Read it as a hint, not a verdict."
         } else {
             line = "It is too early to compare with a usual week. The numbers will be there next time."
         }

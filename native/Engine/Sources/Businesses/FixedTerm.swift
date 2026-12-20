@@ -91,7 +91,7 @@ public enum FixedTerm {
                         continue
                     }
                     if let q = Dismissal.expire(&s, companyID: co.id, staffID: m.id, noticeGiven: given, data: data) {
-                        s.note("\(n.name)'s fixed term at \(co.name) ended" + (q.total > 0 ? " (paid \(World(state: s, data: data).currency(s.companies[ci]).display(q.total)) as the labour rules require)." : "."), tone: "n", companyID: co.id)
+                        s.note("\(n.name)'s fixed term at \(co.name) ended" + (q.total > 0 ? " (paid \(World(state: s, data: data).currency(s.companies[ci]).amount(q.total)) as the labour rules require)." : "."), tone: "n", companyID: co.id)
                     }
                     continue
                 }

@@ -61,7 +61,7 @@ struct MBBoardTallyBar: View, Equatable {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Vote")
-        .accessibilityValue("\(Int(max(0, min(100, yesPercent)).rounded())) percent yes")
+        .accessibilityValue("\(Figures.percentPoints(max(0, min(100, yesPercent)), decimals: 0)) yes")
     }
 }
 
@@ -214,7 +214,7 @@ struct MBBoardTable: View, Equatable {
             Text(seat.isOpen ? "Open seat" : seat.name).mbText(.micro, color: MB.inkSoft).lineLimit(1)
                 .frame(maxWidth: 76)
             if !seat.isOpen {
-                Text("\(Int(seat.percent.rounded()))%").mbText(.micro, color: MB.inkFaint).monospacedDigit()
+                Text("\(Figures.percentPoints(seat.percent, decimals: 0))").mbText(.micro, color: MB.inkFaint).monospacedDigit()
                 dividendLine(seat)
             }
         }
@@ -240,7 +240,7 @@ struct MBBoardTable: View, Equatable {
         if let d = summary.dividend, let amount = d.shares[seat.id], amount > 0, let cur = currency {
             ZStack {
                 if launched.contains(seat.id) && !landed.contains(seat.id) {
-                    Text("+" + cur.short(amount)).mbText(.smallFigure, color: MB.gain)
+                    Text("+" + cur.compact(amount)).mbText(.smallFigure, color: MB.gain)
                         .transition(.opacity)
                 }
                 if landed.contains(seat.id) {
@@ -256,7 +256,7 @@ struct MBBoardTable: View, Equatable {
 
     private func spoken(_ seat: MBBoardSeat) -> String {
         if seat.isOpen { return "Open seat" }
-        var s = "\(seat.name), \(Int(seat.percent.rounded())) percent"
+        var s = "\(seat.name), \(Figures.percentPoints(seat.percent, decimals: 0))"
         switch seat.vote {
         case .yes: s += ", voted yes"
         case .no: s += ", voted no"

@@ -102,7 +102,7 @@ extension ManagerModel {
         }
         s.companies[ci].set(CompanyKey.successors, .array(list.map { .number(Double($0.id)) })); s.companies[ci].set("succW", s.week)
         let cur = World(state: s, data: data).currency(s.companies[ci])
-        let lines = list.map { "\($0.name), \($0.age), asks \(cur.display($0.askingMonthlyWage)) a month" }.joined(separator: "; ")
+        let lines = list.map { "\($0.name), \($0.age), asks \(cur.amount($0.askingMonthlyWage)) a month" }.joined(separator: "; ")
         s.addMessage(kind: "info", from: "Your management", title: "Candidates to run \(s.companies[ci].name)",
                      body: "The search found \(list.count): \(lines). Interview them and hire one on the Team page.", companyID: companyID, tone: "good", status: "done")
         return list
@@ -271,10 +271,10 @@ extension ManagerModel {
         guard !open, s.random.chance(0.0015 + (mood(co) < 45 ? 0.003 : 0) + (overall(n) > 70 ? 0.0015 : 0) + (underpaid ? 0.004 : 0)) else { return }
         let cur = World(state: s, data: data).currency(co)
         let up = cur.roundedStep(s.managerWage(ofBusiness: co.id) * 0.15, about: 100)
-        let pitch = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: data.catalog[co.type], situation: .poach, vars: ["up": cur.display(up)]) + (s.managerWage(ofBusiness: co.id) < managerGoingRate(company: co, state: s, data: data) * 0.9 ? " I am paid under the going rate." : "")
+        let pitch = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: data.catalog[co.type], situation: .poach, vars: ["up": cur.amount(up)]) + (s.managerWage(ofBusiness: co.id) < managerGoingRate(company: co, state: s, data: data) * 0.9 ? " I am paid under the going rate." : "")
         s.addMessage(kind: "ask", from: n.name, title: "A rival wants to hire \(n.name) away from \(co.name)",
                      body: pitch, companyID: co.id, tone: "bad", status: "open",
-                     options: [.option("Match it", "+\(cur.display(up))/month. Most stay."), .option("Let them go", "They work their notice.")],
+                     options: [.option("Match it", "+\(cur.amount(up))/month. Most stay."), .option("Let them go", "They work their notice.")],
                      action: "mgrpoach", data: .object(["up": .number(up), "npc": .number(Double(n.id))]), expiresWeek: s.week + 2)
     }
 
@@ -400,7 +400,7 @@ extension ManagerModel {
         let wage = managerGoingRate(company: co, state: s, data: data)
         guard profit < wage * warningCover else { return nil }
         let cur = World(state: s, data: data).currency(co)
-        return "A manager costs about \(cur.display(wage)) a month; this company earns about \(cur.display(max(0, profit))): you would likely lose money."
+        return "A manager costs about \(cur.amount(wage)) a month; this company earns about \(cur.amount(max(0, profit))): you would likely lose money."
     }
     static let warningCover = 1.5
 }

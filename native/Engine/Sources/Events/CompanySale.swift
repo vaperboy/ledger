@@ -33,7 +33,7 @@ public enum CompanySale {
         s.companies[i].status = .sold
         s.stats.companiesSold += 1
         for k in s.messages.indices where s.messages[k].companyID == co.id && s.messages[k].status == "open" { s.messages[k].set("status", "done") }
-        s.note("Sold \(co.name) for \(fc.homeCurrency(s).display(proceeds)) to \(buyer).", tone: "good")
+        s.note("Sold \(co.name) for \(fc.homeCurrency(s).amount(proceeds)) to \(buyer).", tone: "good")
         if buyer != "Dissolution" { JointVenture.announceSale(&s, company: co, price: price, buyer: buyer, context: fc) }
         return proceeds
     }
@@ -49,9 +49,9 @@ public enum CompanySale {
         let t = CapTable.table(co)
         let moved = CapTable.sellFromYou(&s, i, shares: Int(saturating: (Double(t.you) * pct / 100).rounded()), to: buyer, paid: amount)
         let pts = Double(moved) / Double(t.total) * 100
-        Payments.ownerReceivesSale(&s, from: co, amount: amount, gain: amount - co.injectedCapital * pts / 100, label: "Sold \(Int(pct))% of \(co.name)")
+        Payments.ownerReceivesSale(&s, from: co, amount: amount, gain: amount - co.injectedCapital * pts / 100, label: "Sold \(Figures.percentPoints(pct, decimals: 0)) of \(co.name)")
         if pts >= 20 { Funding.addBoardSeats(&s, i, 1) }
-        s.note("Sold \(Int(pct))% of your shares in \(co.name) to \(buyer) for \(fc.currency(co.countryCode, s).display(amount)).", tone: "good", companyID: co.id)
+        s.note("Sold \(Figures.percentPoints(pct, decimals: 0)) of your shares in \(co.name) to \(buyer) for \(fc.currency(co.countryCode, s).amount(amount)).", tone: "good", companyID: co.id)
     }
 
     public static func weekly(_ s: inout GameState, context fc: FinanceContext) {
@@ -95,7 +95,7 @@ public enum CompanySale {
                             problem: PublicCompany.problem(s, companyID: companyID, pct: p, data: data, context: fc), lines: [])
         if let o = PublicCompany.offering(s, companyID: companyID, pct: p, data: data, context: fc) {
             q.expected = o.gross; q.fee = o.fee; q.tax = o.tax; q.youGet = o.net; q.ownershipAfter = o.ownershipAfter
-            q.lines = ["New owners buy at \(Int(PublicCompany.discount * 100))% under the fair price. You keep control while you hold more than half.",
+            q.lines = ["New owners buy at \(Figures.percent(PublicCompany.discount, decimals: 0)) under the fair price. You keep control while you hold more than half.",
                        "After the listing the company publishes results every quarter and the board pays a dividend by the payout you choose."]
         }
         return q

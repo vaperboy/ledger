@@ -77,7 +77,7 @@ enum SupplierListModel {
 
     static func reliabilityText(_ value: Double?) -> String {
         guard let value else { return "No deliveries yet" }
-        return "\(Int((value * 100).rounded())) percent on time"
+        return "\(Figures.percent(value, decimals: 0)) on time"
     }
 
     static func clientsText(count: Int, limit: Int?) -> String {

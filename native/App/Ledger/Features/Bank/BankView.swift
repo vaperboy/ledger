@@ -33,12 +33,12 @@ struct BankLoansSummary: ScreenSummary {
         let cards: [LoanCardSummary] = open.map { (l: Loan) -> LoanCardSummary in
             let cur: Currency = e.homeCurrency
             let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
-            let rate: String = NumberStyle.home.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
+            let rate: String = Figures.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
             let months: String = p?.monthsLeft.map { " · \($0) months to go" } ?? ""
-            let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.short(p?.interestLeft ?? 0)) interest still to come" : ""
+            let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.compact(p?.interestLeft ?? 0)) interest still to come" : ""
             let repaid: Double = l.originalAmount > 0 ? max(0, min(1, 1 - l.balance / l.originalAmount)) : 0
             return LoanCardSummary(id: l.id, name: l.name, balance: l.balance, repaid: repaid,
-                                   line: "\(rate) · \(cur.short(l.monthlyPayment)) a month" + months,
+                                   line: "\(rate) · \(cur.compact(l.monthlyPayment)) a month" + months,
                                    securityText: l.security != nil || l.kind == "lomb" ? "Secured" : "Unsecured",
                                    interestLine: interest, missed: l.int("miss"), currency: cur)
         }
@@ -47,7 +47,7 @@ struct BankLoansSummary: ScreenSummary {
                                 monthly: open.reduce(0) { $0 + $1.monthlyPayment },
                                 missed: open.reduce(0) { $0 + $1.int("miss") },
                                 creditWord: Banking.creditWord(s.credit),
-                                bankRateText: "Bank rate " + NumberStyle.home.percent(s.economy.policyRate, decimals: 2),
+                                bankRateText: "Bank rate " + Figures.percent(s.economy.policyRate, decimals: 2),
                                 loans: cards, offers: e.loanOffers, debt: HomeDebtSummary.make(e))
     }
 }
@@ -106,7 +106,7 @@ struct BankLoansTab: View {
                     Text("You owe").mbText(.cardTitle)
                     if s.owed > 0 {
                         MBRollingFigure(value: s.owed, currency: s.currency, role: .bigFigure, kind: .cost)
-                        Text("\(s.currency.short(s.monthly)) a month").mbText(.caption)
+                        Text("\(s.currency.compact(s.monthly)) a month").mbText(.caption)
                     } else {
                         Text("Nothing").mbText(.bigFigure, color: MB.ink)
                     }
@@ -136,10 +136,10 @@ struct BankLoansTab: View {
             } else {
                 MBRowStack {
                     MBRow(title: "Unsecured loan", subtitle: "Against your income",
-                          trailing: { Text("up to " + s.currency.short(s.offers.unsecuredLimit)).mbText(.rowFigure, color: MB.ink) })
+                          trailing: { Text("up to " + s.currency.compact(s.offers.unsecuredLimit)).mbText(.rowFigure, color: MB.ink) })
                         .accessibilityIdentifier("bank-offer-unsecured")
                     MBRow(title: "Secured loan", subtitle: "Against a building, machine or vehicle you own",
-                          trailing: { Text("up to " + s.currency.short(s.offers.securedLimit)).mbText(.rowFigure, color: MB.ink) })
+                          trailing: { Text("up to " + s.currency.compact(s.offers.securedLimit)).mbText(.rowFigure, color: MB.ink) })
                         .accessibilityIdentifier("bank-offer-secured")
                 }
             }
@@ -182,8 +182,8 @@ struct BankLoansTab: View {
     }
 
     private func spoken(_ c: LoanCardSummary) -> String {
-        let percent: Int = Int((c.repaid * 100).rounded())
+        let percent: String = Figures.percent(c.repaid, decimals: 0)
         let missed: String = c.missed > 0 ? ", \(c.missed) missed instalment\(c.missed == 1 ? "" : "s")" : ""
-        return "\(c.name), \(c.securityText.lowercased()), \(percent) percent repaid, \(c.currency.short(c.balance)) left to pay" + missed
+        return "\(c.name), \(c.securityText.lowercased()), \(percent) repaid, \(c.currency.compact(c.balance)) left to pay" + missed
     }
 }

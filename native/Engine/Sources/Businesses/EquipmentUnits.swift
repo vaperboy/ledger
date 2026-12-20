@@ -199,7 +199,7 @@ public enum EquipmentUnits {
         let cost = max(cur.scaledPrice(400), jsRound(price * s.random.range(0.05, 0.2)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         u["down"] = .number(Double(down))
-        return ("\(name) broke down. No warranty, so the repair cost \(cur.display(cost)). Back in about \(down) days.", cost)
+        return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(down) days.", cost)
     }
 
     static func breakVehicle(_ s: inout GameState, _ v: inout JSONValue, name: String, tables: TradeTables, currency cur: Currency) -> (String, Double) {
@@ -213,7 +213,7 @@ public enum EquipmentUnits {
         let cost = max(cur.scaledPrice(400), jsRound(v["cost"].double * s.random.range(0.05, 0.2)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         v["down"] = .number(Double(down))
-        return ("\(name) broke down. No warranty, so the repair cost \(cur.display(cost)). Back in about \(down) days.", cost)
+        return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(down) days.", cost)
     }
 
     static func downtimeDays(_ key: String, _ s: inout GameState, _ tables: TradeTables) -> Int {

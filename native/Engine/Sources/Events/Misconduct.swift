@@ -59,7 +59,7 @@ public enum Misconduct {
         1 - pow(1 - weeklyRisk(s, i, data: data, context: fc, extraActs: extraActs), 52)
     }
 
-    static func pct(_ p: Double) -> String { "\(Int(saturating: (p * 100).rounded()))%" }
+    static func pct(_ p: Double) -> String { "\(Figures.percent(p, decimals: 0))" }
 
     static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         for i in s.companies.indices where s.companies[i].status == .open {
@@ -148,14 +148,14 @@ public enum Misconduct {
         setState(&s, i, st)
         let authority = fc.country(of: s.companies[i], s).pack["authorities"]["tax"].string
         var body = "\(cause) at \(co0.name): \(lines.joined(separator: ", ")). "
-        if back > 0 { body += "Back taxes \(cur.display(back)). " }
-        if interest > 0 { body += "Interest \(cur.display(interest)). " }
-        body += "Penalty \(cur.display(fine)). "
-        if personal > 0 { body += "As its director you are fined \(cur.display(personal)) yourself. " }
+        if back > 0 { body += "Back taxes \(cur.amount(back)). " }
+        if interest > 0 { body += "Interest \(cur.amount(interest)). " }
+        body += "Penalty \(cur.amount(fine)). "
+        if personal > 0 { body += "As its director you are fined \(cur.amount(personal)) yourself. " }
         if closed { body += "Trading is restricted for six weeks. " }
         body += "Reputation falls by \(Int(repLoss))" + (bank ? " and the bank raises your loan margins and marks your credit." : ".")
         s.addMessage(from: authority.isEmpty ? "Authorities" : authority, title: "Investigation at \(co0.name)", body: body, companyID: id, tone: "bad")
-        s.note("Investigation at \(co0.name): \(cur.display(paidNow)) paid.", tone: "bad", companyID: id)
+        s.note("Investigation at \(co0.name): \(cur.amount(paidNow)) paid.", tone: "bad", companyID: id)
         return paidNow + personal
     }
 
@@ -191,16 +191,16 @@ public enum Misconduct {
             s.companies[k].reputation = clamp(s.companies[k].reputation - 6, 0, 100)
             addMod(&s, k, "dem", 0.95, 8)
             var st = state(s.companies[k]); st["heat"] = .number(heat + 1); setState(&s, k, st)
-            s.addMessage(from: "News", title: "Scandal: \(co.name) and political money", body: "The papers link \(co.name) to the \(d["what"].string). Penalty \(cur.display(fine)); reputation falls by 6 and sales dip for 8 weeks. Nothing was gained from the \(cur.display(d["spent"].double)) spent.", companyID: cid, tone: "bad")
-            s.note("Political scandal at \(co.name): fined \(cur.display(fine)).", tone: "bad", companyID: cid)
+            s.addMessage(from: "News", title: "Scandal: \(co.name) and political money", body: "The papers link \(co.name) to the \(d["what"].string). Penalty \(cur.amount(fine)); reputation falls by 6 and sales dip for 8 weeks. Nothing was gained from the \(cur.amount(d["spent"].double)) spent.", companyID: cid, tone: "bad")
+            s.note("Political scandal at \(co.name): fined \(cur.amount(fine)).", tone: "bad", companyID: cid)
             return
         }
         let pWin = d["pw"].double
         if r.next() < pWin {
             let m = d["m"].double, w = d["weeks"].double
             addMod(&s, k, "cogsup", m, w)
-            s.addMessage(from: co.name, title: "The rules shift a little in \(co.name)'s favour", body: "A change to the compliance rules lowers your regulation-related costs by about \(Int(saturating: ((1 - m) * 100).rounded()))% for \(Int(w)) weeks. It was not guaranteed, and it is not permanent.", companyID: cid, tone: "good")
-            s.note("Political effort pays off for \(co.name): costs down \(Int(saturating: ((1 - m) * 100).rounded()))% for \(Int(w)) weeks.", tone: "good", companyID: cid)
+            s.addMessage(from: co.name, title: "The rules shift a little in \(co.name)'s favour", body: "A change to the compliance rules lowers your regulation-related costs by about \(Figures.percent((1 - m), decimals: 0)) for \(Int(w)) weeks. It was not guaranteed, and it is not permanent.", companyID: cid, tone: "good")
+            s.note("Political effort pays off for \(co.name): costs down \(Figures.percent((1 - m), decimals: 0)) for \(Int(w)) weeks.", tone: "good", companyID: cid)
         } else {
             s.note("The \(d["what"].string) of \(co.name) changed nothing. The money is gone.", tone: "n", companyID: cid)
         }
@@ -231,18 +231,18 @@ extension StrategicDecisions {
                      title: { co, _, _ in "Lower the tax bill of \(co.name)?" },
                      body: { _, d, cur in
                          "Your accountant sees a way to cut this year's income tax. "
-                         + "1) Leave about \(cur.display(d["conc"].double)) of takings off the books: benefit about \(cur.display(d["save"].double)) less tax, felt at the next month end; cost nothing now; risk about \(Misconduct.pct(d["risk"].double)) a year of an investigation, rising with size and each repeat; if found you repay the tax with interest plus a penalty of about \(cur.display(d["fine"].double)), lose reputation and pay part of it yourself as director. "
-                         + "2) Use legal deductions: fee \(cur.display(d["fee"].double)), benefit about \(cur.display(d["lsave"].double)) less tax, no risk, effect at the next month end. "
+                         + "1) Leave about \(cur.amount(d["conc"].double)) of takings off the books: benefit about \(cur.amount(d["save"].double)) less tax, felt at the next month end; cost nothing now; risk about \(Misconduct.pct(d["risk"].double)) a year of an investigation, rising with size and each repeat; if found you repay the tax with interest plus a penalty of about \(cur.amount(d["fine"].double)), lose reputation and pay part of it yourself as director. "
+                         + "2) Use legal deductions: fee \(cur.amount(d["fee"].double)), benefit about \(cur.amount(d["lsave"].double)) less tax, no risk, effect at the next month end. "
                          + "3) Do nothing." },
                      opts: [
                         Opt(label: "Leave takings off the books", detail: "Saves tax now. Risk of investigation, back taxes and a penalty later.") { s, x in
                             Misconduct.addConcealed(&s, x.i, legal: false, amount: x.d["conc"].double)
                             Misconduct.register(&s, x.i, kind: "tax", gain: x.d["save"].double, extra: ["c": num(x.d["conc"].double), "r": num(x.d["rate"].double)])
-                            s.note("\(s.companies[x.i].name) holds back \(x.cur.display(x.d["conc"].double)) of takings. Tax falls by about \(x.cur.display(x.d["save"].double)) at the next month end.", tone: "n", companyID: s.companies[x.i].id) },
+                            s.note("\(s.companies[x.i].name) holds back \(x.cur.amount(x.d["conc"].double)) of takings. Tax falls by about \(x.cur.amount(x.d["save"].double)) at the next month end.", tone: "n", companyID: s.companies[x.i].id) },
                         Opt(label: "Use legal deductions", detail: "A fee now, and a smaller saving that is fully legal.") { s, x in
                             pay(&s, x, x.d["fee"].double, "acc", "Tax adviser")
                             Misconduct.addConcealed(&s, x.i, legal: true, amount: x.d["legal"].double)
-                            s.note("Legal deductions cut the tax of \(s.companies[x.i].name) by about \(x.cur.display(x.d["lsave"].double)).", tone: "good", companyID: s.companies[x.i].id) },
+                            s.note("Legal deductions cut the tax of \(s.companies[x.i].name) by about \(x.cur.amount(x.d["lsave"].double)).", tone: "good", companyID: s.companies[x.i].id) },
                         Opt(label: "Keep the books as they are", detail: "No gain, no risk.") { _, _ in }]))
 
         L.append(Def(id: "m_quality", cls: "mis", stages: ["start", "grow", "est"], w: 2, from: "A supplier", exp: 4, def: 2,
@@ -260,8 +260,8 @@ extension StrategicDecisions {
                      title: { co, _, _ in "Cheaper inputs for \(co.name)" },
                      body: { _, d, cur in
                          "A supplier offers inputs that are cheaper and clearly below what you advertise. "
-                         + "1) Switch quietly: benefit about \(cur.display(d["save"].double)) a year in lower costs (7%) for 52 weeks; cost: quality falls by 4 points at once; risk about \(Misconduct.pct(d["risk"].double)) a year of an inspection finding it, then a penalty of about \(cur.display(d["fine"].double)), reputation -8 and weaker reviews for 12 weeks; even unseen, customers may notice within about 26 weeks. "
-                         + "2) Renegotiate with your current supplier: cost \(cur.display(d["fee"].double)), maybe 1.5% off (about \(cur.display(d["lsave"].double)) a year) for 26 weeks if they agree, no risk. "
+                         + "1) Switch quietly: benefit about \(cur.amount(d["save"].double)) a year in lower costs (7%) for 52 weeks; cost: quality falls by 4 points at once; risk about \(Misconduct.pct(d["risk"].double)) a year of an inspection finding it, then a penalty of about \(cur.amount(d["fine"].double)), reputation -8 and weaker reviews for 12 weeks; even unseen, customers may notice within about 26 weeks. "
+                         + "2) Renegotiate with your current supplier: cost \(cur.amount(d["fee"].double)), maybe 1.5% off (about \(cur.amount(d["lsave"].double)) a year) for 26 weeks if they agree, no risk. "
                          + "3) Keep the quality." },
                      opts: [
                         Opt(label: "Switch quietly to cheaper inputs", detail: "Saves cost now; quality drops and an inspection could find it.") { s, x in
@@ -291,9 +291,9 @@ extension StrategicDecisions {
                                          "fine": num(jsRound(max(bal * 0.006 * (2 + Misconduct.enforcement(co.countryCode)), scaledC(s, i, fc, 8000))))]) },
                      title: { co, _, _ in "The bank reviews the loans of \(co.name)" },
                      body: { _, d, cur in
-                         "The bank reviews your \(cur.display(d["bal"].double)) of loans and will price them by your latest figures. "
-                         + "1) Present flattering accounts (costs pushed into next year, sales pulled forward): benefit about \(cur.display(d["save"].double)) a year in interest (0.6 points off) for 52 weeks; no cost now; risk about \(Misconduct.pct(d["risk"].double)) a year of being found out, then a penalty of about \(cur.display(d["fine"].double)), a 2 point higher margin, a lower credit score and reputation -5. "
-                         + "2) Pay for audited accounts: cost \(cur.display(d["fee"].double)), 0.2 points off (about \(cur.display(d["lsave"].double)) a year) for 52 weeks, no risk. "
+                         "The bank reviews your \(cur.amount(d["bal"].double)) of loans and will price them by your latest figures. "
+                         + "1) Present flattering accounts (costs pushed into next year, sales pulled forward): benefit about \(cur.amount(d["save"].double)) a year in interest (0.6 points off) for 52 weeks; no cost now; risk about \(Misconduct.pct(d["risk"].double)) a year of being found out, then a penalty of about \(cur.amount(d["fine"].double)), a 2 point higher margin, a lower credit score and reputation -5. "
+                         + "2) Pay for audited accounts: cost \(cur.amount(d["fee"].double)), 0.2 points off (about \(cur.amount(d["lsave"].double)) a year) for 52 weeks, no risk. "
                          + "3) Show the accounts as they are." },
                      opts: [
                         Opt(label: "Present flattering accounts", detail: "Cheaper loans for a year; a risk of fraud findings.") { s, x in
@@ -323,7 +323,7 @@ extension StrategicDecisions {
                      title: { co, _, _ in "An official offers \(co.name) a favour" },
                      body: { _, d, cur in
                          "A public buyer's official hints that a big order for you is easier if a 'consulting fee' is paid. "
-                         + "1) Pay: cost \(cur.display(d["cost"].double)) now, gone whatever happens; benefit: with \(Misconduct.pct(d["p"].double)) chance sales are 6% higher for 26 weeks (about \(cur.display(d["gain"].double))), otherwise nothing; risk about \(Misconduct.pct(d["risk"].double)) a year of a criminal investigation, then a penalty of about \(cur.display(d["fine"].double)), reputation -15, trading restricted for 6 weeks and a fine for you as director. "
+                         + "1) Pay: cost \(cur.amount(d["cost"].double)) now, gone whatever happens; benefit: with \(Misconduct.pct(d["p"].double)) chance sales are 6% higher for 26 weeks (about \(cur.amount(d["gain"].double))), otherwise nothing; risk about \(Misconduct.pct(d["risk"].double)) a year of a criminal investigation, then a penalty of about \(cur.amount(d["fine"].double)), reputation -15, trading restricted for 6 weeks and a fine for you as director. "
                          + "2) Report it: reputation +2 for integrity, nothing else. "
                          + "3) Decline quietly." },
                      opts: [
@@ -351,9 +351,9 @@ extension StrategicDecisions {
                                     "fine": num(jsRound(spent * fineMult))]) },
                 title: { _, _, _ in title },
                 body: { co, d, cur in
-                    "Cost: \(cur.display(d["spent"].double)) now, not refundable. "
-                    + "Benefit: with about \(Misconduct.pct(d["pw"].double)) chance the rules shift and your regulation-related costs fall \(Int(saturating: ((1 - d["m"].double) * 100).rounded()))% for \(Int(d["weeks"].double)) weeks; otherwise nothing. No law is guaranteed. "
-                    + "Risk: about \(Misconduct.pct(d["ps"].double)) chance of a scandal: penalty about \(cur.display(d["fine"].double)), reputation -6, sales dip for 8 weeks, and more attention from the authorities. "
+                    "Cost: \(cur.amount(d["spent"].double)) now, not refundable. "
+                    + "Benefit: with about \(Misconduct.pct(d["pw"].double)) chance the rules shift and your regulation-related costs fall \(Figures.percent((1 - d["m"].double), decimals: 0)) for \(Int(d["weeks"].double)) weeks; otherwise nothing. No law is guaranteed. "
+                    + "Risk: about \(Misconduct.pct(d["ps"].double)) chance of a scandal: penalty about \(cur.amount(d["fine"].double)), reputation -6, sales dip for 8 weeks, and more attention from the authorities. "
                     + "Timing: the answer comes in 8 weeks. Staying out costs nothing." },
                 opts: [
                     Opt(label: "Go ahead", detail: "Real money, an uncertain and limited effect, a scandal risk.") { s, x in

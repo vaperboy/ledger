@@ -125,9 +125,9 @@ public enum ContractHistory {
     static func describe(_ a: Snapshot, _ b: Snapshot, currency cur: Currency) -> [(kind: String, text: String)] {
         var out: [(String, String)] = []
         if abs(a.hours - b.hours) > 0.01 {
-            out.append(("hours", "Working percentage \(fmt(a.hours / StaffModel.fullWeekHours * 100)) to \(fmt(b.hours / StaffModel.fullWeekHours * 100)) percent (\(fmt(a.hours)) to \(fmt(b.hours)) hours a week)."))
+            out.append(("hours", "Working percentage \(Figures.percentPoints(a.hours / StaffModel.fullWeekHours * 100, decimals: 1)) to \(Figures.percentPoints(b.hours / StaffModel.fullWeekHours * 100, decimals: 1)) (\(fmt(a.hours)) to \(fmt(b.hours)) hours a week)."))
         }
-        if abs(a.wage - b.wage) > 0.5 { out.append(("pay", "Monthly pay \(cur.display(a.wage)) to \(cur.display(b.wage)).")) }
+        if abs(a.wage - b.wage) > 0.5 { out.append(("pay", "Monthly pay \(cur.amount(a.wage)) to \(cur.amount(b.wage)).")) }
         if a.basis != b.basis || a.plan != b.plan {
             out.append(("basis", "Pay basis changed: \(a.plan.isEmpty ? (a.basis == "fix" ? "fixed monthly salary" : "hourly") : a.plan) to \(b.plan.isEmpty ? (b.basis == "fix" ? "fixed monthly salary" : "hourly") : b.plan)."))
         }
