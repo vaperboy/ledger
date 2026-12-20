@@ -23,6 +23,12 @@ public final class StoredWorldCache: @unchecked Sendable {
         return (v, e.written)
     }
 
+    fileprivate func drop(_ key: String) {
+        lock.lock()
+        entries[key] = nil
+        lock.unlock()
+    }
+
     fileprivate func keep<T>(_ key: String, json: JSONValue, value: T, written: Bool) {
         lock.lock()
         entries[key] = Entry(json: json, value: value, written: written)
@@ -47,6 +53,10 @@ extension GameState {
         }
         let json = reused ?? JSONValue(encoding: value)
         rest[key] = json
-        transient.worlds.keep(key, json: json, value: value, written: true)
+        if json.isNull || json.needsCleaning {
+            transient.worlds.drop(key)
+        } else {
+            transient.worlds.keep(key, json: json, value: value, written: true)
+        }
     }
 }

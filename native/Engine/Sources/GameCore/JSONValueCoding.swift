@@ -6,24 +6,24 @@ enum JSONValueCodingFailure: Error {
     case notFinite
 }
 
-private extension JSONValue {
+extension JSONValue {
     var finiteOrNull: JSONValue {
         if case .number(let n) = self, !n.isFinite { return .null }
         return self
     }
 
-    var hasNonFinite: Bool {
+    var needsCleaning: Bool {
         switch self {
-        case .number(let n): return !n.isFinite
-        case .array(let a): return a.contains { $0.hasNonFinite }
-        case .object(let o): return o.values.contains { $0.hasNonFinite }
+        case .number(let n): return !n.isFinite || (n == 0 && n.sign == .minus)
+        case .array(let a): return a.contains { $0.needsCleaning }
+        case .object(let o): return o.values.contains { $0.needsCleaning }
         default: return false
         }
     }
 
     var cleaned: JSONValue {
         switch self {
-        case .number(let n): return n.isFinite ? self : .null
+        case .number(let n): return !n.isFinite ? .null : n == 0 ? .number(0) : self
         case .array(let a): return .array(a.map { $0.cleaned })
         case .object(let o): return .object(o.mapValues { $0.cleaned })
         default: return self
@@ -45,7 +45,7 @@ private func needsTextRoute<T>(_ type: T.Type) -> Bool {
 }
 
 private func decodeValue<T: Decodable>(_ type: T.Type, _ value: JSONValue) throws -> T {
-    if type == JSONValue.self, let same = (value.hasNonFinite ? value.cleaned : value) as? T { return same }
+    if type == JSONValue.self, let same = (value.needsCleaning ? value.cleaned : value) as? T { return same }
     if needsTextRoute(type) { return try throughText(type, value) }
     return try T(from: ValueDecoder(value: value))
 }
@@ -75,7 +75,7 @@ private struct SingleValueContainer: SingleValueDecodingContainer {
     func decodeNil() -> Bool { value.finiteOrNull.isNull }
     func decode(_ type: Bool.Type) throws -> Bool { guard case .bool(let b) = value else { throw JSONValueCodingFailure.mismatch }; return b }
     func decode(_ type: String.Type) throws -> String { guard case .string(let s) = value else { throw JSONValueCodingFailure.mismatch }; return s }
-    func decode(_ type: Double.Type) throws -> Double { guard case .number(let n) = value, n.isFinite else { throw JSONValueCodingFailure.mismatch }; return n }
+    func decode(_ type: Double.Type) throws -> Double { guard case .number(let n) = value, n.isFinite else { throw JSONValueCodingFailure.mismatch }; return n == 0 ? 0 : n }
     func decode(_ type: Float.Type) throws -> Float { try floatValue(value) }
     func decode(_ type: Int.Type) throws -> Int { try value.exactInteger(Int.self) }
     func decode(_ type: Int8.Type) throws -> Int8 { try value.exactInteger(Int8.self) }
@@ -92,7 +92,7 @@ private struct SingleValueContainer: SingleValueDecodingContainer {
 
 private func floatValue(_ value: JSONValue) throws -> Float {
     guard case .number(let n) = value, n.isFinite, let f = Float(n.description), f.isFinite else { throw JSONValueCodingFailure.mismatch }
-    return f
+    return f == 0 ? 0 : f
 }
 
 private struct KeyedValueContainer<Key: CodingKey>: KeyedDecodingContainerProtocol {

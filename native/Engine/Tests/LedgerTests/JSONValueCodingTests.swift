@@ -55,6 +55,21 @@ final class JSONValueCodingTests: XCTestCase {
         XCTAssertEqual(JSONValue(encoding: Optional<Int>.none), legacyEncode(Optional<Int>.none))
     }
 
+    func testANegativeZeroReadsBackAsZeroLikeTheTextRoundTrip() {
+        struct Pair: Codable, Equatable { var value: Double; var tree: JSONValue }
+        let stored = JSONValue.object(["value": .number(-0.0), "tree": .array([.number(-0.0), .number(2)])])
+        let fast = stored.decoded(as: Pair.self)
+        let slow = legacyDecode(stored, as: Pair.self)
+        XCTAssertEqual(fast, slow)
+        XCTAssertEqual(fast?.value.sign, .plus)
+        XCTAssertEqual(slow?.value.sign, .plus)
+        guard case .number(let inTree)? = fast?.tree.array.first else { return XCTFail("tree") }
+        XCTAssertEqual(inTree.sign, .plus)
+        XCTAssertEqual(Double(-0.0).description, "-0.0")
+        guard case .number(let encoded) = JSONValue(encoding: -0.0), case .number(let legacy) = legacyEncode(-0.0) else { return XCTFail("encoding") }
+        XCTAssertEqual(encoded.sign, legacy.sign)
+    }
+
     func testANonFiniteNumberMakesTheWholeEncodingNull() {
         struct Bad: Codable { var a: Int; var b: Double }
         XCTAssertEqual(JSONValue(encoding: Bad(a: 1, b: .infinity)), .null)
