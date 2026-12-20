@@ -61,7 +61,8 @@ public enum FirstSteps {
     }
 
     static func weeklyProfitSeen(_ s: GameState) -> Bool {
-        Reports.stored(s, .week).contains { (r: PeriodReport) -> Bool in r.group.pnl.netProfit > 0 }
+        (s.rest[StateKey.reports]?[ReportKind.week.storeKey] ?? .null).array.lazy.compactMap { (v: JSONValue) -> PeriodReport? in Reports.read(v, as: PeriodReport.self) }
+            .contains { (r: PeriodReport) -> Bool in r.group.pnl.netProfit > 0 }
     }
 
     static func instalmentPaid(_ s: GameState) -> Bool {
@@ -92,9 +93,9 @@ public enum FirstSteps {
 
     public static func isVisible(_ s: GameState) -> Bool {
         guard Tutorial.isComplete(s), s.rest[storeKey]?["off"].int != 1 else { return false }
-        let all: [Line] = lines(s)
-        if all.allSatisfy({ (l: Line) -> Bool in l.claimed }) { return false }
-        return s.week < giveUpWeek || all.contains { (l: Line) -> Bool in l.ready }
+        let claimed: Set<String> = claimedIDs(s)
+        if Step.allCases.allSatisfy({ (st: Step) -> Bool in claimed.contains(st.rawValue) }) { return false }
+        return s.week < giveUpWeek || Step.allCases.contains { (st: Step) -> Bool in !claimed.contains(st.rawValue) && isDone(st, s) }
     }
 
     public static func sync(_ s: inout GameState) {
@@ -102,7 +103,7 @@ public enum FirstSteps {
         var root: JSONValue = s.rest[storeKey] ?? .object([:])
         if root["lr"].int != 1, instalmentPaid(s) || (root["ls"].int == 1 && s.loans.isEmpty) { root["lr"] = .number(1) }
         if root["ls"].int != 1, !s.loans.isEmpty { root["ls"] = .number(1) }
-        if root["off"].int != 1, lines(s).allSatisfy({ (l: Line) -> Bool in l.claimed }) { root["off"] = .number(1) }
+        if root["off"].int != 1, Step.allCases.allSatisfy({ (st: Step) -> Bool in claimedIDs(s).contains(st.rawValue) }) { root["off"] = .number(1) }
         if s.rest[storeKey] != root, !(s.rest[storeKey] == nil && root.object.isEmpty) { s.rest[storeKey] = root }
     }
 

@@ -191,42 +191,65 @@ private struct UnkeyedValueContainer: UnkeyedDecodingContainer {
     }
 }
 
-private final class Slot {
-    var leaf: JSONValue?
-    var members: [String: Slot]?
-    var items: [Slot]?
+private enum Part {
+    case value(JSONValue)
+    case builder(Builder)
 
     var resolved: JSONValue {
-        if let members { return .object(members.mapValues { $0.resolved }) }
-        if let items { return .array(items.map { $0.resolved }) }
+        switch self {
+        case .value(let v): return v
+        case .builder(let b): return b.resolved
+        }
+    }
+}
+
+private final class Builder {
+    var leaf: JSONValue?
+    var members: [String: Part]?
+    var items: [Part]?
+
+    var resolved: JSONValue {
+        if let members {
+            var o = [String: JSONValue](minimumCapacity: members.count)
+            for (key, part) in members { o[key] = part.resolved }
+            return .object(o)
+        }
+        if let items {
+            var a: [JSONValue] = []
+            a.reserveCapacity(items.count)
+            for part in items { a.append(part.resolved) }
+            return .array(a)
+        }
         return leaf ?? .object([:])
     }
 }
 
-private func encodeValue<T: Encodable>(_ value: T, into slot: Slot) throws {
+private func encodePart<T: Encodable>(_ value: T) throws -> Part {
     if needsTextRoute(T.self) {
-        slot.leaf = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
-        return
+        return .value(try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value)))
     }
-    try value.encode(to: ValueEncoder(slot: slot))
+    let child = Builder()
+    try value.encode(to: ValueEncoder(builder: child))
+    if let leaf = child.leaf, child.members == nil, child.items == nil { return .value(leaf) }
+    return .builder(child)
 }
 
 private struct ValueEncoder: Encoder {
-    let slot: Slot
+    let builder: Builder
     var codingPath: [CodingKey] { [] }
     var userInfo: [CodingUserInfoKey: Any] { [:] }
 
     func container<Key: CodingKey>(keyedBy type: Key.Type) -> KeyedEncodingContainer<Key> {
-        if slot.members == nil { slot.members = [:] }
-        return KeyedEncodingContainer(KeyedSlotContainer<Key>(slot: slot))
+        if builder.members == nil { builder.members = [:] }
+        return KeyedEncodingContainer(KeyedBuilderContainer<Key>(builder: builder))
     }
 
     func unkeyedContainer() -> UnkeyedEncodingContainer {
-        if slot.items == nil { slot.items = [] }
-        return UnkeyedSlotContainer(slot: slot)
+        if builder.items == nil { builder.items = [] }
+        return UnkeyedBuilderContainer(builder: builder)
     }
 
-    func singleValueContainer() -> SingleValueEncodingContainer { SingleSlotContainer(slot: slot) }
+    func singleValueContainer() -> SingleValueEncodingContainer { SingleBuilderContainer(builder: builder) }
 }
 
 private func number(_ d: Double) throws -> JSONValue {
@@ -239,105 +262,119 @@ private func number(_ f: Float) throws -> JSONValue {
     return .number(d)
 }
 
-private struct SingleSlotContainer: SingleValueEncodingContainer {
-    let slot: Slot
+private struct SingleBuilderContainer: SingleValueEncodingContainer {
+    let builder: Builder
     var codingPath: [CodingKey] { [] }
 
-    func encodeNil() throws { slot.leaf = .null }
-    func encode(_ value: Bool) throws { slot.leaf = .bool(value) }
-    func encode(_ value: String) throws { slot.leaf = .string(value) }
-    func encode(_ value: Double) throws { slot.leaf = try number(value) }
-    func encode(_ value: Float) throws { slot.leaf = try number(value) }
-    func encode(_ value: Int) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: Int8) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: Int16) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: Int32) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: Int64) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: UInt) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: UInt8) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: UInt16) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: UInt32) throws { slot.leaf = .number(Double(value)) }
-    func encode(_ value: UInt64) throws { slot.leaf = .number(Double(value)) }
-    func encode<T: Encodable>(_ value: T) throws { try encodeValue(value, into: slot) }
+    func encodeNil() throws { builder.leaf = .null }
+    func encode(_ value: Bool) throws { builder.leaf = .bool(value) }
+    func encode(_ value: String) throws { builder.leaf = .string(value) }
+    func encode(_ value: Double) throws { builder.leaf = try number(value) }
+    func encode(_ value: Float) throws { builder.leaf = try number(value) }
+    func encode(_ value: Int) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: Int8) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: Int16) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: Int32) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: Int64) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: UInt) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: UInt8) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: UInt16) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: UInt32) throws { builder.leaf = .number(Double(value)) }
+    func encode(_ value: UInt64) throws { builder.leaf = .number(Double(value)) }
+    func encode<T: Encodable>(_ value: T) throws {
+        switch try encodePart(value) {
+        case .value(let v): builder.leaf = v
+        case .builder(let b):
+            builder.leaf = b.leaf
+            builder.members = b.members
+            builder.items = b.items
+        }
+    }
 }
 
-private struct KeyedSlotContainer<Key: CodingKey>: KeyedEncodingContainerProtocol {
-    let slot: Slot
+private struct KeyedBuilderContainer<Key: CodingKey>: KeyedEncodingContainerProtocol {
+    let builder: Builder
     var codingPath: [CodingKey] { [] }
 
-    private func child(_ key: String) -> Slot {
-        let c = Slot()
-        slot.members?[key] = c
-        return c
+    private func put(_ key: Key, _ value: JSONValue) { builder.members?[key.stringValue] = .value(value) }
+
+    private func nested(_ key: Key) -> Builder {
+        let child = Builder()
+        builder.members?[key.stringValue] = .builder(child)
+        return child
     }
 
-    func encodeNil(forKey key: Key) throws { child(key.stringValue).leaf = .null }
-    func encode(_ value: Bool, forKey key: Key) throws { child(key.stringValue).leaf = .bool(value) }
-    func encode(_ value: String, forKey key: Key) throws { child(key.stringValue).leaf = .string(value) }
-    func encode(_ value: Double, forKey key: Key) throws { child(key.stringValue).leaf = try number(value) }
-    func encode(_ value: Float, forKey key: Key) throws { child(key.stringValue).leaf = try number(value) }
-    func encode(_ value: Int, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: Int8, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: Int16, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: Int32, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: Int64, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: UInt, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: UInt8, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: UInt16, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: UInt32, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode(_ value: UInt64, forKey key: Key) throws { child(key.stringValue).leaf = .number(Double(value)) }
-    func encode<T: Encodable>(_ value: T, forKey key: Key) throws { try encodeValue(value, into: child(key.stringValue)) }
+    func encodeNil(forKey key: Key) throws { put(key, .null) }
+    func encode(_ value: Bool, forKey key: Key) throws { put(key, .bool(value)) }
+    func encode(_ value: String, forKey key: Key) throws { put(key, .string(value)) }
+    func encode(_ value: Double, forKey key: Key) throws { put(key, try number(value)) }
+    func encode(_ value: Float, forKey key: Key) throws { put(key, try number(value)) }
+    func encode(_ value: Int, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: Int8, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: Int16, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: Int32, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: Int64, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: UInt, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: UInt8, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: UInt16, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: UInt32, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode(_ value: UInt64, forKey key: Key) throws { put(key, .number(Double(value))) }
+    func encode<T: Encodable>(_ value: T, forKey key: Key) throws { builder.members?[key.stringValue] = try encodePart(value) }
 
     func nestedContainer<NestedKey: CodingKey>(keyedBy keyType: NestedKey.Type, forKey key: Key) -> KeyedEncodingContainer<NestedKey> {
-        ValueEncoder(slot: child(key.stringValue)).container(keyedBy: keyType)
+        ValueEncoder(builder: nested(key)).container(keyedBy: keyType)
     }
 
-    func nestedUnkeyedContainer(forKey key: Key) -> UnkeyedEncodingContainer { ValueEncoder(slot: child(key.stringValue)).unkeyedContainer() }
-    func superEncoder() -> Encoder { ValueEncoder(slot: child("super")) }
-    func superEncoder(forKey key: Key) -> Encoder { ValueEncoder(slot: child(key.stringValue)) }
+    func nestedUnkeyedContainer(forKey key: Key) -> UnkeyedEncodingContainer { ValueEncoder(builder: nested(key)).unkeyedContainer() }
+    func superEncoder() -> Encoder {
+        let child = Builder()
+        builder.members?["super"] = .builder(child)
+        return ValueEncoder(builder: child)
+    }
+    func superEncoder(forKey key: Key) -> Encoder { ValueEncoder(builder: nested(key)) }
 }
 
-private struct UnkeyedSlotContainer: UnkeyedEncodingContainer {
-    let slot: Slot
+private struct UnkeyedBuilderContainer: UnkeyedEncodingContainer {
+    let builder: Builder
     var codingPath: [CodingKey] { [] }
-    var count: Int { slot.items?.count ?? 0 }
+    var count: Int { builder.items?.count ?? 0 }
 
-    private func child() -> Slot {
-        let c = Slot()
-        slot.items?.append(c)
-        return c
+    private func put(_ value: JSONValue) { builder.items?.append(.value(value)) }
+
+    private func nested() -> Builder {
+        let child = Builder()
+        builder.items?.append(.builder(child))
+        return child
     }
 
-    func encodeNil() throws { child().leaf = .null }
-    func encode(_ value: Bool) throws { child().leaf = .bool(value) }
-    func encode(_ value: String) throws { child().leaf = .string(value) }
-    func encode(_ value: Double) throws { child().leaf = try number(value) }
-    func encode(_ value: Float) throws { child().leaf = try number(value) }
-    func encode(_ value: Int) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: Int8) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: Int16) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: Int32) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: Int64) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: UInt) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: UInt8) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: UInt16) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: UInt32) throws { child().leaf = .number(Double(value)) }
-    func encode(_ value: UInt64) throws { child().leaf = .number(Double(value)) }
-    func encode<T: Encodable>(_ value: T) throws { try encodeValue(value, into: child()) }
+    func encodeNil() throws { put(.null) }
+    func encode(_ value: Bool) throws { put(.bool(value)) }
+    func encode(_ value: String) throws { put(.string(value)) }
+    func encode(_ value: Double) throws { put(try number(value)) }
+    func encode(_ value: Float) throws { put(try number(value)) }
+    func encode(_ value: Int) throws { put(.number(Double(value))) }
+    func encode(_ value: Int8) throws { put(.number(Double(value))) }
+    func encode(_ value: Int16) throws { put(.number(Double(value))) }
+    func encode(_ value: Int32) throws { put(.number(Double(value))) }
+    func encode(_ value: Int64) throws { put(.number(Double(value))) }
+    func encode(_ value: UInt) throws { put(.number(Double(value))) }
+    func encode(_ value: UInt8) throws { put(.number(Double(value))) }
+    func encode(_ value: UInt16) throws { put(.number(Double(value))) }
+    func encode(_ value: UInt32) throws { put(.number(Double(value))) }
+    func encode(_ value: UInt64) throws { put(.number(Double(value))) }
+    func encode<T: Encodable>(_ value: T) throws { builder.items?.append(try encodePart(value)) }
 
     func nestedContainer<NestedKey: CodingKey>(keyedBy keyType: NestedKey.Type) -> KeyedEncodingContainer<NestedKey> {
-        ValueEncoder(slot: child()).container(keyedBy: keyType)
+        ValueEncoder(builder: nested()).container(keyedBy: keyType)
     }
 
-    func nestedUnkeyedContainer() -> UnkeyedEncodingContainer { ValueEncoder(slot: child()).unkeyedContainer() }
-    func superEncoder() -> Encoder { ValueEncoder(slot: child()) }
+    func nestedUnkeyedContainer() -> UnkeyedEncodingContainer { ValueEncoder(builder: nested()).unkeyedContainer() }
+    func superEncoder() -> Encoder { ValueEncoder(builder: nested()) }
 }
 
 extension JSONValue {
     public init<T: Encodable>(encoding value: T) {
-        let slot = Slot()
-        do { try encodeValue(value, into: slot) } catch { self = .null; return }
-        self = slot.resolved
+        do { self = try encodePart(value).resolved } catch { self = .null }
     }
 
     public func decoded<T: Decodable>(as type: T.Type = T.self) -> T? {

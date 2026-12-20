@@ -97,10 +97,14 @@ public enum CompanyRanking {
         return out
     }
 
-    static func tradeRevenue(_ bd: Trade, _ c: Country) -> Double {
+    static func coreDemand(_ c: Country) -> Double {
         let core = c.coreCities
-        let dem = core.isEmpty ? 1 : core.reduce(0) { $0 + $1.demand } / Double(core.count)
-        return (bd.normalDemand == 0 ? 1 : bd.normalDemand) * bd.ticket * dem * 0.9 * 52 * c.priceLevel
+        return core.isEmpty ? 1 : core.reduce(0) { $0 + $1.demand } / Double(core.count)
+    }
+
+    static func tradeRevenue(_ bd: Trade, _ c: Country, coreDemand dem: Double? = nil) -> Double {
+        let d = dem ?? coreDemand(c)
+        return (bd.normalDemand == 0 ? 1 : bd.normalDemand) * bd.ticket * d * 0.9 * 52 * c.priceLevel
     }
 
     static func myCountries(_ s: GameState) -> [String] {
@@ -113,11 +117,11 @@ public enum CompanyRanking {
 
     static func buckets(data: GameData) -> [Bucket] {
         var out: [Bucket] = []
-        let types = data.catalog.order.filter { id in data.catalog[id].map { CityMarket.localFamilies.contains($0.family) && $0.normalDemand > 0 } ?? false }
+        let types = data.catalog.order.compactMap { id in data.catalog[id].flatMap { CityMarket.localFamilies.contains($0.family) && $0.normalDemand > 0 ? (id, $0) : nil } }
         for c in data.countries.countries {
-            for t in types {
-                guard let bd = data.catalog[t] else { continue }
-                let ur = tradeRevenue(bd, c)
+            let demand = coreDemand(c)
+            for (t, bd) in types {
+                let ur = tradeRevenue(bd, c, coreDemand: demand)
                 guard ur > 0 else { continue }
                 let n = max(6, min(1500, (c.populationMillions * 1e6 / (8000 * (max(1, bd.ticket) / 100).squareRoot())).rounded()))
                 out.append(Bucket(cc: c.code, trade: t, n: n, ur: ur, m: max(0.03, bd.margin)))
