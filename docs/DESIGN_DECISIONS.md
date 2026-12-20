@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 20 Dec 2026, owner (player business sales and Marketplace):
+  - Listing a business or share hands it to the server at once: the business leaves the seller's game and is paused (no income, no costs) while listed; withdraw returns it unchanged; a buyer gets it immediately, seller online or not. No 5-day wait, no 48-hour offline block, listing visible at once.
+  - Taxes: buyer pays the country's transfer tax, seller pays capital gains tax on the profit over what they paid, plus the 3% Marketplace fee.
+  - Marketplace refreshes quietly every 2 minutes while open and every 10 minutes in the background; pull to refresh.
+  - Marketplace mockup approved (https://claude.ai/artifact/Kem2T8Ud7c3d5PBqYDmiR4); search must really work (name, seller, category, as you type).
 - 20 Dec 2026, owner (Marketplace and start-up):
   - Government sells every machine model in any quantity ("In stock"); the buyer picks how many at the same unit price. Identical machines from players get a quantity picker up to how many were listed.
   - Your own listings show in Marketplace browse, tagged "Your listing"; tapping opens edit price / withdraw. "My listings" stays.
