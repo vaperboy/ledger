@@ -48,14 +48,6 @@ enum TourWorld {
 
     @MainActor static var boxesSeeded = false
 
-    static func companyListing(today: Int) -> PlayerDeals.CompanyListing {
-        var l = PlayerDeals.CompanyListing(id: "tour-listing-1", ownerID: "bot-3", ownerName: "Priya Nair", profileCode: "PRN-3482", linkKey: "bot-3",
-                                           companyName: "Nair Roastery", tradeID: "cafe", cityID: "", countryCode: "", size: 1, yearlyRevenue: 410_000,
-                                           yearlyProfit: 62_000, staff: 6, reputation: 62, weeksTrading: 80, askPrice: 380_000, expiresDay: today + 30)
-        l.reportedValue = 380_000
-        return l
-    }
-
     @MainActor static func seed(_ store: GameStore) async {
         guard enabled else { return }
         var waited = 0
@@ -254,23 +246,9 @@ struct TourLeaderboardService: LeaderboardService {
 final class TourPlayerDealsService: PlayerDealsService {
     var onChange: (() -> Void)?
     let buyerLinkKeys: Set<String> = ["me"]
-    private var offered: Set<String> = []
-    private var counter = 0
-
-    var offeredListings: Set<String> { offered }
-
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] { [] }
-    func companyOffers(today: Int) -> [PlayerDeals.CompanyListing] { [TourWorld.companyListing(today: today)] }
     func publish(franchise: PlayerDeals.FranchiseListing) {}
     func withdrawFranchise(companyID: Int) {}
-    func publish(company: PlayerDeals.CompanyListing) {}
     func withdrawCompany(companyID: Int) {}
     func advance(today: Int) -> [PlayerDealsEvent] { [] }
-
-    func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String {
-        counter += 1
-        offered.insert(listingID)
-        onChange?()
-        return "tour-deal-\(counter)"
-    }
 }

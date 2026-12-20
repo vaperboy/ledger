@@ -49,36 +49,6 @@ extension FeatureToursTests {
         }
     }
 
-    private func openCompaniesForSale() -> Bool {
-        guard goTab("Group"), tapID("group-add", wait: 3, search: true), popupUp(3) else { return false }
-        guard tapID("group-add-buy", wait: 3) else { closePopup(); return false }
-        _ = waitPopupGone(3)
-        return find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("company-listing-") }) != nil
-    }
-
-    private func offerButton() -> (Hit) -> Bool {
-        { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("company-offer-") && h.id != "company-offer-send" }
-    }
-
-    func testT17_CompaniesForSale() {
-        step("for sale: Group > Add > Buy a company lists a company a player sells") {
-            guard openCompaniesForSale() else { return .skip("no Companies for sale listing (group-add > group-add-buy)") }
-            return health("companies for sale")
-        }
-        roundTrip("for sale: Make an offer opens the offer sheet and closes back to the list", prepare: { openCompaniesForSale() }) { tapWhere(wait: 3, offerButton()) }
-        step("for sale: Send offer opens the deal chat and Back shows the offer was sent") {
-            guard openCompaniesForSale(), tapWhere(wait: 3, offerButton()), popupUp(3) else { return .skip("no offer sheet") }
-            let raw: [String] = rawProblems("offer sheet")
-            guard tapEnabled("company-offer-send", wait: 3) else { closePopup(); return .fail("Send offer is not tappable (not enough cash?)") }
-            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "deal-chat" }) != nil else { return .fail("the deal chat did not open after sending the offer: \(signature().text)") }
-            let chat: R = health("deal chat", clip: false)
-            guard tapBack() else { return .fail("no Back on the deal chat") }
-            guard find(wait: 4, { (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Your offer is with") }) != nil else { return .fail("the list does not say the offer is with the seller") }
-            if !raw.isEmpty { return .fail(raw.joined(separator: "; ")) }
-            return chat
-        }
-    }
-
     func testT18_StoreBoxes() {
         step("store: Your boxes show three unopened boxes with Open all") {
             guard goTab("Store") else { return .skip("no Store tab") }

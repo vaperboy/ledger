@@ -26,14 +26,12 @@ enum NavRoute: Hashable {
     case tenderTalk(TenderBid)
     case contractTalk(Int, Int, ContractTalk.Topic?)
     case reviewTalk(Int, Int)
-    case buyerTalk(Int, Int)
     case dealChat(String, String)
     case loanTalk(Double?)
     case bankTransaction(String)
     case box(BoxKind)
     case trophies
     case franchises
-    case companiesForSale
     case plot(Int)
     case buildProject(Int)
     case building(Int)
@@ -60,7 +58,6 @@ enum NavRoute: Hashable {
         case .box(let kind): return "box.\(kind.rawValue)"
         case .trophies: return "trophies"
         case .franchises: return "franchises"
-        case .companiesForSale: return "companiesForSale"
         case .plot(let id): return "build.plot.\(id)"
         case .buildProject(let id): return "build.project.\(id)"
         case .building(let id): return "build.building.\(id)"
@@ -69,7 +66,6 @@ enum NavRoute: Hashable {
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
         case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
         case .reviewTalk(let c, let p): return "reviewTalk.\(c).\(p)"
-        case .buyerTalk(let c, let o): return "buyerTalk.\(c).\(o)"
         case .dealChat(let id, _): return "dealChat.\(id)"
         case .loanTalk: return "loanTalk"
         case .bankTransaction(let id): return "bankTransaction.\(id)"

@@ -2,26 +2,24 @@ import SwiftUI
 import GameCore
 
 enum GroupAddDestination: String, Identifiable, Hashable {
-    case newCompany, franchise, buyCompany
+    case newCompany, franchise
     var id: String { rawValue }
     var route: NavRoute {
         switch self {
         case .newCompany: return .newCompany
         case .franchise: return .franchises
-        case .buyCompany: return .companiesForSale
         }
     }
 }
 
 struct GroupAddMenu: View {
     var onPick: (GroupAddDestination) -> Void
-    var only: [GroupAddDestination] = [.newCompany, .franchise, .buyCompany]
+    var only: [GroupAddDestination] = [.newCompany, .franchise]
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
             if only.contains(.newCompany) { tile(.newCompany, icon: .plus, title: "New company", line: "Any trade, any city", id: "group-add-company") }
             if only.contains(.franchise) { tile(.franchise, icon: .handshake, title: "Take a franchise", line: "Open offers from brands and other players", id: "group-add-franchise") }
-            if only.contains(.buyCompany) { tile(.buyCompany, icon: .signature, title: "Buy a company", line: "Companies and stakes other players sell", id: "group-add-buy") }
         }
     }
 

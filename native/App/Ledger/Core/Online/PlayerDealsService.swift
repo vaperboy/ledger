@@ -8,7 +8,6 @@ import Simulation
 enum PlayerDealsEvent: Equatable {
     case serverApplicant(token: String, companyID: Int, PlayerDeals.PlayerApplicant)
     case franchiseAnswer(token: String, brandID: String, answer: PlayerDeals.FranchiseAnswer)
-    case serverOffer(token: String, companyID: Int, buyer: CompanySale.PlayerBuyer, price: Double, currency: String)
     case companyOfferEnded(token: String, company: String)
     case companySold(token: String, companyID: Int)
 }
@@ -18,11 +17,9 @@ protocol PlayerDealsService: AnyObject {
     var buyerLinkKeys: Set<String> { get }
 
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing]
-    func companyOffers(today: Int) -> [PlayerDeals.CompanyListing]
 
     func publish(franchise: PlayerDeals.FranchiseListing)
     func withdrawFranchise(companyID: Int)
-    func publish(company: PlayerDeals.CompanyListing)
     func withdrawCompany(companyID: Int)
 
     func advance(today: Int) -> [PlayerDealsEvent]
@@ -33,12 +30,6 @@ protocol PlayerDealsService: AnyObject {
     func answer(applicant profileCode: String, companyID: Int, accepted: Bool)
     func taken(_ token: String)
 
-    var offeredListings: Set<String> { get }
-    func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int)
-    func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String
-    func answer(offerID: String, accepted: Bool) async throws -> String
-    func reportCash(_ cash: Double, rate: Double)
-    func reverse(offerID: String) async throws
 }
 
 extension PlayerDealsService {
@@ -47,12 +38,6 @@ extension PlayerDealsService {
     func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws {}
     func answer(applicant profileCode: String, companyID: Int, accepted: Bool) {}
     func taken(_ token: String) {}
-    var offeredListings: Set<String> { [] }
-    func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int) { publish(company: company) }
-    func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String { "" }
-    func answer(offerID: String, accepted: Bool) async throws -> String { "" }
-    func reportCash(_ cash: Double, rate: Double) {}
-    func reverse(offerID: String) async throws {}
 }
 
 final class OfflinePlayerDealsService: PlayerDealsService {
@@ -60,10 +45,8 @@ final class OfflinePlayerDealsService: PlayerDealsService {
     let buyerLinkKeys: Set<String> = ["me"]
 
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] { [] }
-    func companyOffers(today: Int) -> [PlayerDeals.CompanyListing] { [] }
     func publish(franchise: PlayerDeals.FranchiseListing) {}
     func withdrawFranchise(companyID: Int) {}
-    func publish(company: PlayerDeals.CompanyListing) {}
     func withdrawCompany(companyID: Int) {}
     func advance(today: Int) -> [PlayerDealsEvent] { [] }
 }
@@ -95,9 +78,7 @@ final class OfflinePlayerDealsService: PlayerDealsService {
         guard let e = store.engine else { return }
         let me = Me(name: e.state.player.name)
         let today: Int = PlayerDeals.today(e.state)
-        let home: Currency = e.homeCurrency
         service.useSave(GameStore.saveID(e.state))
-        service.reportCash(e.liquidCash, rate: home.rate)
         service.refresh()
         for co in e.state.companies {
             if co.status.isLive, let l = e.franchiseListing(companyID: co.id, ownerID: me.id, ownerName: me.name, profileCode: me.code, linkKey: me.link) {
@@ -105,22 +86,13 @@ final class OfflinePlayerDealsService: PlayerDealsService {
             } else {
                 service.withdrawFranchise(companyID: co.id)
             }
-            let stake: Bool = (e.saleListing(companyID: co.id)?.pct ?? 100) < 100
-            if co.status.isLive, co.ownership >= 100 || stake, e.playerSaleUntil(companyID: co.id) != nil,
-               let l = e.companyListing(companyID: co.id, ownerID: me.id, ownerName: me.name, profileCode: me.code, linkKey: me.link, askPrice: Self.asking(e, co.id)) {
-                service.publish(company: l, currency: home.country.currencyCode, rate: home.rate, today: today)
-            } else {
-                service.withdrawCompany(companyID: co.id)
-            }
+            service.withdrawCompany(companyID: co.id)
         }
         for ev in service.advance(today: today) {
             switch ev {
             case .serverApplicant(let token, let id, var a):
                 if let co = e.state.company(id) { a.capital = e.currency(for: co).scaledPrice(a.capital) }
                 if book(store, e, companyID: id, applicant: a) { service.taken(token) }
-            case .serverOffer(let token, let id, let b, let price, let currency):
-                let game: Double = price * e.settlementRate(currency)
-                if store.act({ $0.addPlayerSaleOffer(companyID: id, buyer: b, price: game) }) == true { service.taken(token) }
             case .companyOfferEnded(let token, let name):
                 store.tell("Offer not taken", "Your offer for \(name) was not taken.", tone: "n")
                 service.taken(token)
@@ -143,10 +115,6 @@ final class OfflinePlayerDealsService: PlayerDealsService {
         return placed == true
     }
 
-    static func asking(_ e: GameEngine, _ companyID: Int) -> Double {
-        max(1000, (e.companyAskingValue(companyID: companyID) * 1.15 / 1000).rounded() * 1000)
-    }
-
     func franchiseOffers(_ e: GameEngine) -> [PlayerDeals.FranchiseListing] {
         let today: Int = PlayerDeals.today(e.state)
         return service.franchiseOffers(today: today).filter { $0.applicationsOpen && FranchiseBrands.isFranchisable($0.tradeID) }
@@ -156,20 +124,5 @@ final class OfflinePlayerDealsService: PlayerDealsService {
                 return x
             }
             .sorted { $0.strength != $1.strength ? $0.strength > $1.strength : $0.id < $1.id }
-    }
-
-    func sendOffer(_ e: GameEngine, listing l: PlayerDeals.CompanyListing, price: Double) async throws -> String {
-        let rate: Double = max(0.0001, e.settlementRate(l.currencyCode))
-        return try await service.sendOffer(listingID: l.id, price: price / rate, cash: e.liquidCash / rate)
-    }
-
-    func companyOffers(_ e: GameEngine) -> [PlayerDeals.CompanyListing] {
-        let today: Int = PlayerDeals.today(e.state)
-        return service.companyOffers(today: today).filter { $0.isOpen(today: today) && e.data.catalog[$0.tradeID] != nil }.map { (l: PlayerDeals.CompanyListing) -> PlayerDeals.CompanyListing in
-            var x = l.fromServer ? PlayerDeals.scaled(l, by: e.settlementRate(l.currencyCode)) : l
-            if x.countryCode.isEmpty { x.countryCode = e.state.homeCountryCode }
-            if x.cityID.isEmpty { x.cityID = e.state.player.cityID }
-            return x
-        }.sorted { $0.askPrice != $1.askPrice ? $0.askPrice < $1.askPrice : $0.id < $1.id }
     }
 }

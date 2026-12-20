@@ -16,7 +16,6 @@ struct TradeMineView: View {
         if let summary {
             listings(summary.listings)
             if !summary.deliveries.isEmpty { deliveries(summary.deliveries) }
-            if !summary.leases.isEmpty { leases(summary.leases) }
         }
     }
 
@@ -24,7 +23,7 @@ struct TradeMineView: View {
         if rows.isEmpty {
             MBEmptyState.nothingYet(title: "You have nothing for sale. List stock, a machine, a building, a plot or a whole business.")
         } else {
-            TradePanel(title: "For sale or rent by you") {
+            TradePanel(title: "For sale by you") {
                 ForEach(rows) { (row: MarketListingRow) in
                     listingRow(row)
                     if row.id != rows.last?.id { MBHairline() }
@@ -41,7 +40,7 @@ struct TradeMineView: View {
                     Text(TradeWords.title(of: row.kind) + (row.kind == .goods ? " \u{00B7} " + TradeWords.quantity(row.quantity, unit: row.unitName) : "")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(row.kind == .buildingForRent ? store.priced(row.unitPrice) + " a month" : store.priced(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)
+                Text(store.priced(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)
             }
             if row.kind == .goods { TradeBand(band: row.band, price: row.unitPrice) } else { TradeFairness(row: row) }
             Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
@@ -67,30 +66,6 @@ struct TradeMineView: View {
         }
     }
 
-    private func leases(_ rows: [MarketLeaseRow]) -> some View {
-        TradePanel(title: "Leases") {
-            ForEach(rows) { (l: MarketLeaseRow) in
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    TradeFigure(label: l.title, value: store.priced(l.monthlyRent) + " a month")
-                    Text((l.iAmTenant ? "You rent from " : "You let to ") + (l.counterpartKind == .government ? "the government" : l.counterpartName) + ". " + leaseState(l)).mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !l.noticeGiven {
-                        Button("Give notice") { giveNotice(l) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                            .accessibilityIdentifier("trade-notice-\(l.id)")
-                    }
-                    if let why = refusals[-l.id] { Text(why).mbText(.caption, color: MB.caution) }
-                }
-            }
-        }
-    }
-
-    private func leaseState(_ l: MarketLeaseRow) -> String {
-        if l.noticeGiven, let ends = l.endsInDays { return "Notice given, ends in \(ends) days." }
-        if l.missedPayments > 0 { return "\(l.missedPayments) missed \(l.missedPayments == 1 ? "payment" : "payments")." }
-        return "Next rent in \(l.nextRentDueInDays) days. Term \(TradeWords.months(l.termMonths))."
-    }
-
     private func renew(_ row: MarketListingRow) {
         let id: Int = row.id
         Task { refusals[id] = await store.tradeActOnline("Renewed.", { await PlayerMarketGateway.shared.renew(store: store, listingID: id) }) }
@@ -99,10 +74,5 @@ struct TradeMineView: View {
     private func withdraw(_ row: MarketListingRow) {
         let id: Int = row.id
         Task { refusals[id] = await store.tradeActOnline("Withdrawn.", { await PlayerMarketGateway.shared.withdraw(store: store, listingID: id) }) }
-    }
-
-    private func giveNotice(_ lease: MarketLeaseRow) {
-        let id: Int = lease.id
-        refusals[-id] = store.tradeAct("Notice given.", { (e: inout GameEngine) -> MarketActionResult in e.giveMarketLeaseNotice(leaseID: id) })
     }
 }

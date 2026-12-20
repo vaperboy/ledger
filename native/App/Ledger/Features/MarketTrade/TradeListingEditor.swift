@@ -48,10 +48,13 @@ struct TradeListingEditor: View {
             return s.machines.first { $0.ref == ref }.flatMap { machine in
                 machine.band.map { TradeEditorSpec(title: machine.name, detail: TradeWords.age(machine.ageYears), band: $0, maxQuantity: 1, unitName: "", isRent: false, isBusiness: false, block: machine.block, loanNote: nil) }
             }
-        case .property(let ref, let rent):
-            return s.properties.first { $0.ref == ref }.flatMap { property in
-                let band: MarketReferenceBand? = rent ? property.rentBand : property.saleBand
-                return band.map { TradeEditorSpec(title: property.title, detail: property.usage, band: $0, maxQuantity: 1, unitName: "", isRent: rent, isBusiness: false, block: rent ? property.rentBlock : property.saleBlock, loanNote: nil) }
+        case .property(let ref):
+            return s.properties.first { $0.ref == ref }.map { property in
+                TradeEditorSpec(title: property.title, detail: property.usage, band: property.saleBand, maxQuantity: 1, unitName: "", isRent: false, isBusiness: false, block: property.saleBlock, loanNote: nil)
+            }
+        case .place(let ref):
+            return s.places.first { $0.ref == ref }.map { place in
+                TradeEditorSpec(title: place.title, detail: place.usage, band: place.rentBand, maxQuantity: 1, unitName: "", isRent: true, isBusiness: false, block: place.block, loanNote: nil)
             }
         case .business(let id):
             return s.businesses.first { $0.companyID == id }.map {
@@ -174,8 +177,8 @@ struct TradeListingEditor: View {
             switch chosen {
             case .good: return .refused("That is gone.")
             case .machine(let ref): return e.listMachineForSale(asset: ref, unitPrice: each)
-            case .property(let ref, let rent):
-                if rent { return e.listBuildingForRent(building: ref, monthlyRent: each, termMonths: months) }
+            case .place(let ref): return e.letPlace(building: ref, monthlyRent: each, termMonths: months)
+            case .property(let ref):
                 return ref.kind == .plot ? e.listPlotForSale(plot: ref, price: each) : e.listBuildingForSale(building: ref, price: each)
             case .business(let id): return e.listBusinessForSale(companyID: id, price: each)
             }

@@ -21,24 +21,19 @@ enum TradeTab: String, CaseIterable, Hashable {
     }
 }
 
-enum TradeBuildingMode: String, CaseIterable, Hashable {
-    case sale = "For sale"
-    case rent = "For rent"
-
-    var kind: ListingKind { self == .sale ? .buildingForSale : .buildingForRent }
-}
-
 enum TradeSellTarget: Hashable, Identifiable {
     case good(String)
     case machine(AssetRef)
-    case property(AssetRef, rent: Bool)
+    case property(AssetRef)
+    case place(AssetRef)
     case business(Int)
 
     var id: String {
         switch self {
         case .good(let id): return "good." + id
         case .machine(let ref): return "machine.\(ref.id)"
-        case .property(let ref, let rent): return "property.\(ref.id).\(rent)"
+        case .property(let ref): return "property.\(ref.id)"
+        case .place(let ref): return "place.\(ref.id)"
         case .business(let id): return "business.\(id)"
         }
     }

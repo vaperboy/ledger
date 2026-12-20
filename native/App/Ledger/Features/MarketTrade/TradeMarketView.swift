@@ -6,7 +6,6 @@ import Simulation
 struct TradeMarketView: View {
     @Environment(GameStore.self) private var store
     @State private var tab: TradeTab = .machines
-    @State private var buildingMode: TradeBuildingMode = .sale
     @State private var chosenCountry: String?
     @State private var sheet: TradeSheet?
 
@@ -46,17 +45,13 @@ struct TradeMarketView: View {
                         .accessibilityIdentifier("trade-tab-" + t.slug)
                 }
             }
-            if tab == .buildings {
-                MBSegmented(selection: $buildingMode, items: TradeBuildingMode.allCases, title: { (m: TradeBuildingMode) -> String in m.rawValue }, style: .range,
-                            label: "Buildings", identifier: { (m: TradeBuildingMode) -> String in "trade-buildings-" + (m == .sale ? "sale" : "rent") })
-            }
         }
     }
 
     @ViewBuilder private var page: some View {
         switch tab {
         case .machines: browse(kind: .equipmentOrVehicle, empty: "No machines or vehicles are for sale here right now.")
-        case .buildings: browse(kind: buildingMode.kind, empty: buildingMode == .sale ? "No buildings are for sale here right now." : "No buildings are for rent here right now.")
+        case .buildings: browse(kind: .buildingForSale, empty: "No buildings are for sale here right now.")
         case .plots: browse(kind: .plot, empty: "No plots are for sale here right now.")
         case .businesses: browse(kind: .wholeBusiness, empty: "No businesses are for sale here right now.")
         case .mine: TradeMineView(listSomething: { sheet = .picker })

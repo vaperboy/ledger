@@ -23,10 +23,7 @@ struct TradeSellPicker: View {
                 if !summary.properties.isEmpty {
                     TradePanel(title: "Buildings and plots") {
                         ForEach(summary.properties) { (p: MarketSellableProperty) in
-                            pickRow(title: p.title + (p.isPlot ? "" : ", to sell"), detail: p.usage, block: p.saleBlock, id: "sale-\(p.id)") { choose(.property(p.ref, rent: false)) }
-                            if p.rentBand != nil {
-                                pickRow(title: p.title + ", to rent out", detail: p.usage, block: p.rentBlock, id: "rent-\(p.id)") { choose(.property(p.ref, rent: true)) }
-                            }
+                            pickRow(title: p.title + (p.isPlot ? "" : ", to sell"), detail: p.usage, block: p.saleBlock, id: "sale-\(p.id)") { choose(.property(p.ref)) }
                         }
                     }
                 }

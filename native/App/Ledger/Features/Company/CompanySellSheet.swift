@@ -13,8 +13,7 @@ struct CompanySellSheet: View {
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
     @State private var percent = 100.0
-    @State private var method: CompanySale.Method = .offers
-    @State private var quote: CompanySale.Quote?
+    @State private var quote: CompanySale.PublicQuote?
 
     var body: some View {
         Group {
@@ -24,27 +23,11 @@ struct CompanySellSheet: View {
                 MBEmptyState.nothingYet(title: "This company is no longer yours.", action: nil)
             }
         }
-        .mbSheetTitle("Sell company")
-        .task(id: "\(Int(saturating: percent.rounded()))-\(method)") {
+        .mbSheetTitle("Go public")
+        .task(id: Int(saturating: percent.rounded())) {
             try? await Task.sleep(for: .milliseconds(50))
             guard !Task.isCancelled, let e = store.engine else { return }
-            quote = e.saleQuote(companyID: companyID, percent: Int(saturating: percent.rounded()), method: method)
-        }
-    }
-
-    private static func title(_ m: CompanySale.Method) -> String {
-        switch m {
-        case .offers: return "Offers"
-        case .bidding: return "Bidding"
-        case .ipo: return "Go public"
-        }
-    }
-
-    private static func blurb(_ m: CompanySale.Method) -> String {
-        switch m {
-        case .offers: return "Buyers make offers. You answer or wait."
-        case .bidding: return "Players and bots bid for three weeks. You set the lowest price."
-        case .ipo: return "Shares list at a small discount. You keep control."
+            quote = e.publicQuote(companyID: companyID, percent: Int(saturating: percent.rounded()))
         }
     }
 
@@ -61,9 +44,7 @@ struct CompanySellSheet: View {
                 .init(id: "kept", label: "Kept", percent: Double(100 - pct), isYou: true),
                 .init(id: "sold", label: "Sold", percent: Double(pct), isYou: false),
             ])
-            MBSegmented(selection: $method, items: [CompanySale.Method.offers, .bidding, .ipo], title: { (m: CompanySale.Method) -> String in Self.title(m) }, style: .tabs, label: "Sale method")
-                .accessibilityIdentifier("sell-method")
-            Text(Self.blurb(method)).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text("Shares list at a small discount. You keep control.").mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             if let q = quote {
                 figures(q, cur)
                 if let why = q.problem { Text(why).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
@@ -81,9 +62,9 @@ struct CompanySellSheet: View {
         }
     }
 
-    private func figures(_ q: CompanySale.Quote, _ cur: Currency) -> some View {
+    private func figures(_ q: CompanySale.PublicQuote, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            line(q.method == .offers ? "Likely price" : "Expected price", q.expected, cur)
+            line("Expected price", q.expected, cur)
             line("Fee and tax", q.fee + q.tax, cur, prefix: "\u{2212}")
             line("You get", q.youGet, cur, strong: true)
             HStack {
@@ -91,43 +72,27 @@ struct CompanySellSheet: View {
                 Spacer(minLength: MB.Space.s)
                 Text(q.ownershipAfter < 0.5 ? "Nothing: sold" : "\(Int(saturating: q.ownershipAfter.rounded()))%").mbText(.rowFigure).monospacedDigit()
             }
-            if q.method == .bidding { line("Lowest accepted", q.reserve, cur) }
         }
     }
 
-    @ViewBuilder private func action(_ q: CompanySale.Quote, _ co: Company) -> some View {
-        Group {
-            switch q.method {
-            case .offers:
-                Button("Put on the market") { start(q, co) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("sell-go")
-            case .bidding:
-                MBConfirmButton(title: "Start bidding", doneTitle: "Started", tone: .danger, identifier: "sell-go") { start(q, co) }
-            case .ipo:
-                MBConfirmButton(title: "Go public", doneTitle: "Listed", tone: .danger, identifier: "sell-go") { start(q, co) }
-            }
-        }
-        .disabled(q.problem != nil)
-        .accessibilityHint(q.problem ?? "")
+    private func action(_ q: CompanySale.PublicQuote, _ co: Company) -> some View {
+        MBConfirmButton(title: "Go public", doneTitle: "Listed", tone: .danger, identifier: "sell-go") { start(q, co) }
+            .disabled(q.problem != nil)
+            .accessibilityHint(q.problem ?? "")
     }
 
-    private func start(_ q: CompanySale.Quote, _ co: Company) {
+    private func start(_ q: CompanySale.PublicQuote, _ co: Company) {
         let id: Int = companyID
         let pct: Int = q.pct
-        let method: CompanySale.Method = q.method
         let name: String = co.name
-        switch store.act({ $0.startSale(companyID: id, percent: pct, method: method, reserve: q.reserve) }) {
+        switch store.act({ $0.goPublic(companyID: id, percent: pct) }) {
         case .started?:
             dismiss()
-            if method == .ipo, let e = store.engine {
+            if let e = store.engine {
                 events.post(MBEvent(id: "listed-\(id)", level: .moment, family: .dealSigned, title: "Listed", text: "\(name) is listed on the stock exchange.",
                                     amount: q.youGet, currencyCode: e.currency(for: co).country.currencyCode, companyID: id, face: nil,
                                     crest: EmpireArt.company(id, in: e), layout: .listing, seal: "Listed", painting: "moment.listed",
                                     feel: .bell, sound: .closingBell, link: nil, choices: [], messageID: nil))
-            } else {
-                store.show("\(name) is on the market. Watch the offers come in.", tone: "good")
-                MBHaptics.play(.stamp)
             }
         case .refused(let why)?:
             MBHaptics.play(.refuse)

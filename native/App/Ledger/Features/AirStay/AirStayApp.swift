@@ -295,7 +295,7 @@ struct AirStayMoveSummary: ScreenSummary {
 struct AirStayApp: View {
     @Environment(GameStore.self) var store
 
-    private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented" }
+    private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented", lettings = "Let out" }
     private struct StayPick: Identifiable, Equatable { let id: Int }
 
     @State private var opened: String?
@@ -374,6 +374,7 @@ struct AirStayApp: View {
                 switch t {
                 case .explore: explorePage
                 case .rented: rentedPage
+                case .lettings: AirStayLettingsPage()
                 }
             }
         }
@@ -385,6 +386,7 @@ struct AirStayApp: View {
                 HStack(spacing: 0) {
                     Color.clear
                     Color.clear.mbReceiptTarget("stay-tab-rented")
+                    Color.clear
                 }
                 .allowsHitTesting(false)
             }

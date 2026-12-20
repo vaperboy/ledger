@@ -6,9 +6,9 @@ extension NavRoute {
     var homeTab: AppTab {
         switch self {
         case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
-             .hire, .abroad, .hireTalk, .tenderTalk, .contractTalk, .buyerTalk, .dealChat, .franchising:
+             .hire, .abroad, .hireTalk, .tenderTalk, .contractTalk, .dealChat, .franchising:
             return .company
-        case .entity, .reviewTalk, .franchises, .companiesForSale:
+        case .entity, .reviewTalk, .franchises:
             return .group
         case .plot, .buildProject, .building:
             return .build
