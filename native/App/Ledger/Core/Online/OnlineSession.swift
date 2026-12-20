@@ -611,6 +611,15 @@ final class OnlineSession {
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
         if (try? await service.acknowledgeSettlements(done)) != nil { store.act { (e: inout GameEngine) in e.releaseAcknowledgedSettlements(done) } }
+        for outcome in store.engine?.pendingCompanyReleases ?? [] {
+            let spec = WriteSpec(op: outcome.released ? "confirm_company_release" : "fail_company_release", args: ["offer": .string(outcome.offerID)],
+                                 label: "Hand over a business", scope: "company.release." + outcome.offerID, overlay: nil, expect: nil)
+            switch await OnlineActions.shared.perform(spec) {
+            case .done: store.act { (e: inout GameEngine) in e.clearCompanyRelease(outcome.offerID) }
+            case .rolledBack(let voice) where !voice.retry: store.act { (e: inout GameEngine) in e.clearCompanyRelease(outcome.offerID) }
+            default: break
+            }
+        }
         for id in store.engine?.failedCompanyPurchases ?? [] {
             if (try? await PlayerDealsStore.shared.service.reverse(offerID: id)) != nil { store.act { $0.clearFailedCompanyPurchase(id) } }
         }

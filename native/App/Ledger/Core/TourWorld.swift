@@ -249,6 +249,5 @@ final class TourPlayerDealsService: PlayerDealsService {
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] { [] }
     func publish(franchise: PlayerDeals.FranchiseListing) {}
     func withdrawFranchise(companyID: Int) {}
-    func withdrawCompany(companyID: Int) {}
     func advance(today: Int) -> [PlayerDealsEvent] { [] }
 }

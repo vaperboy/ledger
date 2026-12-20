@@ -8,8 +8,6 @@ import Simulation
 enum PlayerDealsEvent: Equatable {
     case serverApplicant(token: String, companyID: Int, PlayerDeals.PlayerApplicant)
     case franchiseAnswer(token: String, brandID: String, answer: PlayerDeals.FranchiseAnswer)
-    case companyOfferEnded(token: String, company: String)
-    case companySold(token: String, companyID: Int)
 }
 
 protocol PlayerDealsService: AnyObject {
@@ -20,7 +18,6 @@ protocol PlayerDealsService: AnyObject {
 
     func publish(franchise: PlayerDeals.FranchiseListing)
     func withdrawFranchise(companyID: Int)
-    func withdrawCompany(companyID: Int)
 
     func advance(today: Int) -> [PlayerDealsEvent]
 
@@ -49,7 +46,6 @@ final class OfflinePlayerDealsService: PlayerDealsService {
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] { [] }
     func publish(franchise: PlayerDeals.FranchiseListing) {}
     func withdrawFranchise(companyID: Int) {}
-    func withdrawCompany(companyID: Int) {}
     func advance(today: Int) -> [PlayerDealsEvent] { [] }
 }
 
@@ -88,19 +84,12 @@ final class OfflinePlayerDealsService: PlayerDealsService {
             } else {
                 service.withdrawFranchise(companyID: co.id)
             }
-            service.withdrawCompany(companyID: co.id)
         }
         for ev in service.advance(today: today) {
             switch ev {
             case .serverApplicant(let token, let id, var a):
                 if let co = e.state.company(id) { a.capital = e.currency(for: co).scaledPrice(a.capital) }
                 if book(store, e, companyID: id, applicant: a) { service.taken(token) }
-            case .companyOfferEnded(let token, let name):
-                store.tell("Offer not taken", "Your offer for \(name) was not taken.", tone: "n")
-                service.taken(token)
-            case .companySold(let token, let id):
-                _ = store.act { $0.releaseSoldCompany(companyID: id) }
-                service.taken(token)
             case .franchiseAnswer(let token, let brandID, let answer):
                 if store.act({ $0.answerPlayerFranchiseApplication(brandID: brandID, answer: answer) }) == true { service.taken(token) }
             }

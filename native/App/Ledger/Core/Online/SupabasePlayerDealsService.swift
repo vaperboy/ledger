@@ -10,7 +10,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     private let lock = NSLock()
 
     private struct Sent { var listing: PlayerDeals.FranchiseListing; var at: Date }
-    private struct SentCompany { var value: Double; var ask: Double; var days: Int; var at: Date }
     private struct PendingAnswer: Codable, Equatable { var key: String; var code: String; var accept: Bool }
 
     private var isLive = false
@@ -25,12 +24,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     private var answers: [PendingAnswer] = []
     private var ackIncoming: Set<String> = []
     private var ackAnswers: Set<String> = []
-    private var companyRows: [CompanyRow] = []
-    private var sentCompanies: [String: SentCompany] = [:]
-    private var heldCompanies: Set<String> = []
-    private var ackOffers: Set<String> = []
-    private var ackEnded: Set<String> = []
-    private var ackSold: Set<String> = []
     private var running = false
     private var flushing = false
     private var lastRead: Date = .distantPast
@@ -119,24 +112,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    func withdrawCompany(companyID: Int) {
-        guard live else { return }
-        let key: String = serverKey("C\(companyID)")
-        let listed: Bool = lock.withLock { () -> Bool in
-            let was: Bool = sentCompanies[key] != nil || heldCompanies.contains(key)
-            sentCompanies[key] = nil
-            return was
-        }
-        guard listed else { return }
-        Task { [self] in
-            do {
-                _ = try await online.rpcData("withdraw_company_listing", ["p_company_key": key])
-                lock.withLock { _ = heldCompanies.remove(key) }
-            } catch {
-            }
-        }
-    }
-
     func reverse(offerID: String) async throws {
         guard live else { throw OnlineError.offline }
         _ = try await online.rpcData("reverse_company_purchase", ["p_offer": offerID])
@@ -165,8 +140,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
             handed.remove(token)
             done.insert(token)
             if token.hasPrefix("i:") { ackIncoming.insert(String(token.dropFirst(2))) } else if token.hasPrefix("a:") { ackAnswers.insert(String(token.dropFirst(2))) }
-            else if token.hasPrefix("o:") { ackOffers.insert(String(token.dropFirst(2))) } else if token.hasPrefix("d:") { ackEnded.insert(String(token.dropFirst(2))) }
-            else if token.hasPrefix("s:") { ackSold.insert(String(token.dropFirst(2))) }
         }
         Task { [self] in await flush() }
     }
@@ -208,44 +181,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         var id: String
         var listingID: String
         var status: String
-    }
-
-    private struct CompanyRow: Decodable {
-        var id: String
-        var ownerID: String
-        var ownerName: String
-        var profileCode: String
-        var linkKey: String
-        var isFriend: Bool
-        var currency: String
-        var value: Double
-        var ask: Double
-        var daysLeft: Double
-        var share: Double?
-        var snapshot: JSONValue
-    }
-
-    private struct OfferRow: Decodable {
-        var id: String
-        var companyKey: String
-        var name: String
-        var profileCode: String
-        var price: Double
-        var currency: String
-    }
-
-    private struct EndedRow: Decodable {
-        var id: String
-        var name: String
-    }
-
-    private struct CompanyMarketRow: Decodable {
-        var listings: [CompanyRow]
-        var incoming: [OfferRow]
-        var answers: [EndedRow]
-        var sold: [String]
-        var mine: [String]
-        var offered: [String]
     }
 
     private struct MarketRow: Decodable {
@@ -306,34 +241,12 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
                     events.append(.franchiseAnswer(token: token, brandID: "P:" + r.listingID, answer: answer))
                 }
             }
-            await readCompanies()
             onChange?()
             await flush()
         } catch {
             if (error as? OnlineError) == .notSignedIn {
                 lock.withLock { isLive = false }
                 onChange?()
-            }
-        }
-    }
-
-    private func readCompanies() async {
-        guard let data: Data = try? await online.rpcData("company_market"), let m: CompanyMarketRow = try? await online.decode(CompanyMarketRow.self, data) else { return }
-        lock.withLock {
-            companyRows = m.listings
-            heldCompanies = Set(m.mine)
-            let prefix: String = save + ".C"
-            for r in m.answers {
-                let token: String = "d:" + r.id
-                guard !handed.contains(token), !done.contains(token) else { continue }
-                handed.insert(token)
-                events.append(.companyOfferEnded(token: token, company: r.name))
-            }
-            for key in m.sold where key.hasPrefix(prefix) {
-                let token: String = "s:" + key
-                guard let companyID = Int(key.dropFirst(prefix.count)), !handed.contains(token), !done.contains(token) else { continue }
-                handed.insert(token)
-                events.append(.companySold(token: token, companyID: companyID))
             }
         }
     }
@@ -359,15 +272,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
                 return answers
             }
             UserDefaults.standard.set(try? JSONEncoder().encode(rest), forKey: Self.answersKey)
-        }
-        let deals: (offers: [String], ended: [String], sold: [String]) = lock.withLock { (Array(ackOffers), Array(ackEnded), Array(ackSold)) }
-        if !deals.offers.isEmpty || !deals.ended.isEmpty || !deals.sold.isEmpty,
-           (try? await online.rpcData("ack_company_deals", ["p_incoming": deals.offers, "p_answers": deals.ended, "p_sold": deals.sold])) != nil {
-            lock.withLock {
-                ackOffers.subtract(deals.offers)
-                ackEnded.subtract(deals.ended)
-                ackSold.subtract(deals.sold)
-            }
         }
         let acks: (incoming: [String], answers: [String]) = lock.withLock { (Array(ackIncoming), Array(ackAnswers)) }
         guard !acks.incoming.isEmpty || !acks.answers.isEmpty else { return }

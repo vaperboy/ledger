@@ -10,6 +10,7 @@ final class PlayerMarketGateway {
 
     private weak var session: OnlineSession?
     private var refreshing = false
+    private var businesses: PlayerBusinessMarketService?
     private let actions: OnlineActions
     private let clock: @MainActor () -> Date
 
@@ -34,6 +35,27 @@ final class PlayerMarketGateway {
         let now: Date = clock()
         let listings: [ServerGoodsListing] = rows.compactMap { (r: ServerListingWire) -> ServerGoodsListing? in r.goodsListing(now: now) }
         store.act { (e: inout GameEngine) in e.mirrorServerGoods(listings) }
+        await refreshBusinesses(store: store)
+    }
+
+    private var businessService: PlayerBusinessMarketService? {
+        if let made = businesses { return made }
+        guard let server = ServerWorldStore.shared.service else { return nil }
+        let made = PlayerBusinessMarketService(online: server, clock: clock)
+        businesses = made
+        return made
+    }
+
+    private func refreshBusinesses(store: GameStore) async {
+        guard let service = businessService, let read = await service.read() else { return }
+        store.act { (e: inout GameEngine) in e.mirrorServerBusinesses(read.listings) }
+        let offers: [BusinessListingOffer] = store.engine?.businessListingsToPublish() ?? []
+        await service.publish(offers, mine: read.mine)
+    }
+
+    func publishBusinesses(store: GameStore) async {
+        guard isOnline else { return }
+        await refreshBusinesses(store: store)
     }
 
     private func createSpec(parts: (good: String, countryCode: String, quantity: Int, unitPrice: Double), scope: String, key: String?) -> WriteSpec {
@@ -72,6 +94,8 @@ final class PlayerMarketGateway {
             return store.act { (e: inout GameEngine) -> MarketActionResult in e.buyFromMarket(listingID: listingID, quantity: quantity) } ?? .refused("The game is not loaded.")
         case .gone:
             return .refused("That offer is no longer on the market.")
+        case .serverBusiness(let id):
+            return await buyBusiness(store: store, engine: engine, listingID: listingID, serverID: id)
         case .server(let id):
             serverID = id
         }
@@ -94,6 +118,22 @@ final class PlayerMarketGateway {
             return .refused(voice.text)
         case .pending:
             return .refused("The server has not confirmed the purchase yet. If it went through, the goods arrive with your next sync.")
+        }
+    }
+
+    private func buyBusiness(store: GameStore, engine: GameEngine, listingID: Int, serverID: String) async -> MarketActionResult {
+        if let refusal = engine.marketBuyQuote(listingID: listingID)?.refusal { return .refused(refusal) }
+        guard isOnline else { return .refused("No connection. Connect and try again.") }
+        let spec = WriteSpec(op: "buy_company_listing", args: ["listing": .string(serverID)], label: "Buy business", scope: "pm.buyBusiness." + serverID, overlay: nil, expect: nil)
+        switch await actions.perform(spec) {
+        case .done:
+            await refresh(store: store)
+            return .done(listingID: listingID)
+        case .rolledBack(let voice):
+            await refresh(store: store)
+            return .refused(voice.text)
+        case .pending:
+            return .refused("The server has not confirmed the purchase yet. If it went through, the business arrives when the seller hands it over.")
         }
     }
 
