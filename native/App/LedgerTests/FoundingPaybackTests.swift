@@ -1,0 +1,29 @@
+import XCTest
+import GameCore
+import Simulation
+import Businesses
+@testable import Ledger
+
+@MainActor
+final class FoundingPaybackTests: XCTestCase {
+    private func draft() -> NewCompanyDraft { NewCompanyDraft(tradeID: "", cityID: "city", name: "", pick: nil) }
+
+    func testEveryFinishedEstimateChangesTheRebuildKey() {
+        var keys: Set<String> = []
+        for done in 0...12 { keys.insert(FoundingRefresh.key(draft: draft(), cash: 90_000, estimatesDone: done)) }
+        XCTAssertEqual(keys.count, 13, "an estimate that finishes between multiples of four would never reach the trade cards")
+    }
+
+    func testEveryChoosableTradeCardShowsAPaybackOnceItsEstimateIsDone() async throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .loan, tutorial: true)
+        let estimator = StartEstimator()
+        let city: String = e.state.player.cityID
+        let funded: [String] = e.startableRows(cityID: city).filter { $0.isFunded }.map { $0.tradeID }
+        XCTAssertFalse(funded.isEmpty)
+        for id in funded { _ = await estimator.estimate(e, tradeID: id, cityID: city) }
+        let summary = FoundCompanySummary.make(e, draft: NewCompanyDraft(tradeID: "", cityID: city, name: "", pick: nil), estimates: estimator.done)
+        for t in summary.trades where t.choosable {
+            XCTAssertNotNil(t.payback, "\(t.id) still reads Working out payback")
+        }
+    }
+}
