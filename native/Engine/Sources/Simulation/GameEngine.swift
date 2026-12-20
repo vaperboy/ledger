@@ -92,6 +92,7 @@ public struct GameEngine: Sendable {
             let sized = StartLoanSizing.loan(base: loan, state: state, country: country, data: data, currency: currency)
             StartLoanSizing.raise(&state, to: sized, country: country)
             state.note("Welcome to Ledger. You have a start-up loan of \(currency.display(sized)). Open your first business with + on the Company tab.", tone: "good")
+            if tutorial { Tutorial.start(&state) }
         } else if story == .fresh {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             guard let tradeID, LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "") else { throw CocoaError(.fileReadUnknown) }

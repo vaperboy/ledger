@@ -7,7 +7,6 @@ import Businesses
 public struct StarterTrade: Identifiable, Equatable, Sendable {
     public var id: String
     public var name: String
-    public var line: String
     public var startUpCost: Double?
 }
 
@@ -29,29 +28,8 @@ public extension GameEngine {
         var out: [StarterTrade] = []
         for id in starterTradeIDs {
             guard let bd = preview.data.catalog[id], SpecialFamilies.isStartable(bd), let cost = costs[id] else { continue }
-            out.append(StarterTrade(id: id, name: bd.name, line: firstSentence(bd.blurb), startUpCost: cost))
+            out.append(StarterTrade(id: id, name: bd.name, startUpCost: cost))
         }
         return out.sorted { ($0.startUpCost ?? 0) < ($1.startUpCost ?? 0) }
-    }
-
-    static func firstSentence(_ text: String) -> String {
-        guard let r = text.range(of: ". ") else { return text }
-        return String(text[..<r.lowerBound]) + "."
-    }
-
-    static func suggestedCompanyName(countryCode: String, tradeID: String) -> String {
-        guard let data = try? GameData.bundled() else { return "" }
-        let word: String = data.catalog[tradeID]?.name ?? "Company"
-        let starts: [String] = data.countries[countryCode]?.companyNameStarts ?? []
-        guard let start = starts.randomElement() else { return word }
-        return start + " " + word
-    }
-
-    static func startingTerms(countryCode: String, tradeID: String) -> (cash: Double, loan: Double, cost: Double)? {
-        guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID),
-              let start = e.state.rest[StateKey.startingStory]?["cash"].double else { return nil }
-        let loan: Double = e.state.rest[StateKey.startingStory]?["loan"].double ?? 0
-        let left: Double = e.state.cash
-        return (left, loan, max(0, start + loan - left))
     }
 }

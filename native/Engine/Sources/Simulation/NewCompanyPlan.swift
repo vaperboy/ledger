@@ -285,6 +285,7 @@ public extension GameEngine {
     mutating func startCompanyChoosingPremises(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick?,
                                                choices requested: SetupChoices = SetupChoices()) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
         let choices: SetupChoices = tutorialLimited(requested)
+        let opensAtOnce: Bool = tutorialFounding
         if let channel = choices.channel, !SalesChannel.canChoose(channel, tradeID: tradeID) { return .failure(.notAllowedHere) }
         let r = startCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, quickSetup: false)
         guard case .success(let id) = r else {
@@ -303,14 +304,17 @@ public extension GameEngine {
                 f["stockShare"] = .number(choices.stock.share)
                 s.companies[i].set(CompanyKey.flags, f)
             }
-            var options = CompanySetup.SetupOptions(team: choices.team, optionalEquipment: choices.optionalEquipment, payrollMonthsReserve: 2, equipmentInPlace: true, teamInPlace: true)
-            options.applyDocuments = false; options.autoPremises = false; options.buyProperty = false
+            var options = CompanySetup.SetupOptions(team: choices.team, optionalEquipment: choices.optionalEquipment, payrollMonthsReserve: 2,
+                                                    equipmentInPlace: !opensAtOnce, teamInPlace: !opensAtOnce)
+            options.applyDocuments = false; options.autoPremises = opensAtOnce && pick == nil; options.buyProperty = false
             let rep = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: options)
             out.setupNotes = rep.log
             out.skipped = rep.skipped
             out.companyCash = s.company(id) == nil ? 0 : s.cash
             out.accountsAfter = s.cash
         }
+        if opensAtOnce { update { s, d, _ in LifeStories.openAtOnce(&s, companyID: id, data: d) } }
+        settleTutorial()
         return .success(out)
     }
 }

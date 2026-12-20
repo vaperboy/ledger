@@ -57,7 +57,13 @@ enum LifeStories {
         guard case .success(let id) = CompanySetup.create(&s, tradeID: tradeID, cityID: cityID, size: size, name: name.isEmpty ? nil : name, data: data, context: context) else { return nil }
         let options = CompanySetup.SetupOptions(team: .minimum, optionalEquipment: false, payrollMonthsReserve: 2)
         _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: options)
-        guard let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type] else { return nil }
+        guard s.companyIndex(id) != nil else { return nil }
+        openAtOnce(&s, companyID: id, data: data)
+        return id
+    }
+
+    static func openAtOnce(_ s: inout GameState, companyID id: Int, data: GameData) {
+        guard let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type] else { return }
         var docs = s.companies[i].value(CompanyKey.documents)
         for d in Documents.needed(s.companies[i], bd, World(state: s, data: data)) {
             var entry = docs[d]
@@ -69,7 +75,6 @@ enum LifeStories {
         s.companies[i].raw["ownOut"] = nil
         s.companies[i].ownerHours = 40
         _ = OpeningChecklist.open(&s, companyIndex: i, data: data)
-        return id
     }
 
     static func applyHeir(_ s: inout GameState, data: GameData, context: FinanceContext) -> Bool {
