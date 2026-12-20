@@ -25,41 +25,41 @@ final class DeviceCheckTour: LoopTourCase {
         pause(1.6)
         shot("step3-country")
         _ = pressScrolling("country-NO")
-        _ = press("founder-next-country")
+        _ = press("founder-start")
+        pause(3)
+        shot("step4-home-empty")
+        _ = press("home-start-business", wait: 40)
         pause(1.6)
-        shot("step4-trade")
+        shot("step5-trade")
         for i in 1...3 {
             app.swipeUp(velocity: .slow)
             pause(0.8)
-            shot("step4-trade-scroll\(i)")
+            shot("step5-trade-scroll\(i)")
         }
         for _ in 0..<4 { app.swipeDown(velocity: .fast) }
         pause(0.6)
-        _ = pressScrolling("trade-bakery")
-        _ = press("trade-open")
+        _ = chooseFirstTrade()
+        _ = press("new-company-start")
         pause(1.6)
-        shot("step5-company")
-        let field: XCUIElement = element("setup-company-name")
+        shot("step6-setup")
+        let field: XCUIElement = element("new-company-name")
         if field.waitForExistence(timeout: 4) {
-            let header: CGFloat = app.staticTexts["Step 5 of 6"].frame.maxY
-            if field.frame.minY <= header { XCTFail("name field sits under the header on first appearance: \(field.frame)") }
+            field.tap()
+            pause(1.2)
+            shot("step6-setup-keyboard")
+            let review: XCUIElement = element("new-company-review")
+            if !review.isHittable { XCTFail("Review is not tappable while the keyboard is up: \(review.frame)") }
+            field.typeText("\n")
+            pause(0.8)
+            if app.keyboards.count > 0 { XCTFail("the return key did not close the keyboard") }
+            shot("step6-setup-keyboard-closed")
         } else {
-            XCTFail("company step controls missing")
+            XCTFail("set-up step controls missing")
         }
-        field.tap()
-        pause(1.2)
-        shot("step5-company-keyboard")
-        let next: XCUIElement = element("setup-next")
-        if app.buttons["keyboard-done"].exists { XCTFail("a Done button floats over Next while typing the company name") }
-        if !next.isHittable { XCTFail("Next is not tappable while the keyboard is up: \(next.frame)") }
-        field.typeText("\n")
-        pause(0.8)
-        if app.keyboards.count > 0 { XCTFail("the return key did not close the keyboard") }
-        shot("step5-company-keyboard-closed")
-        _ = press("setup-next")
+        _ = press("new-company-review")
         pause(1.6)
-        shot("step6-sign")
-        if !element("setup-start").waitForExistence(timeout: 4) { XCTFail("sign step did not appear") }
+        shot("step7-sign")
+        if !element("new-company-pay").waitForExistence(timeout: 4) { XCTFail("sign step did not appear") }
     }
 
     private func press(_ id: String, wait: TimeInterval = 6) -> Bool {
@@ -106,24 +106,21 @@ final class DeviceCheckTour: LoopTourCase {
         _ = press("avatar-continue")
         _ = press("founder-next-name")
         _ = pressScrolling("country-NO")
-        _ = press("founder-next-country")
+        _ = press("founder-start")
+        _ = press("home-start-business", wait: 40)
         shot("01-trades")
-        _ = pressScrolling("trade-bakery")
+        _ = chooseFirstTrade()
         pause(2)
         shot("02-trade-chosen")
-        app.swipeUp(velocity: .slow)
-        pause(0.6)
-        shot("03-trade-chosen-down")
-        _ = press("trade-open")
+        _ = press("new-company-start")
         pause(0.8)
         let business: XCUIElement = app.staticTexts["Business customers"].firstMatch
         if business.waitForExistence(timeout: 4) { business.tap() }
         shot("04-company")
-        _ = press("setup-next")
+        _ = press("new-company-review")
         pause(0.8)
         shot("05-sign")
-        let sign: XCUIElement = app.buttons["setup-start"]
-        if sign.waitForExistence(timeout: 8) { sign.tapConfirming(app) }
+        _ = press("new-company-pay", wait: 8)
         for (i, wait) in [1.0, 1.5, 2.0].enumerated() {
             pause(wait)
             shot("06-founding-\(i)")

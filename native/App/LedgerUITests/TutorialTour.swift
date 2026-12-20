@@ -79,7 +79,14 @@ final class TutorialTour: LoopTourCase {
     }
 
     func testEveryStepShowsAndCompletesAtLevelOne() {
-        foundFirstCompany()
+        chooseFounderProfile()
+        guard guide("start-business", says: "start a business"), press(element("home-start-business"), "start a business button") else { return }
+        guard guide("trade", says: "pick a trade"), chooseFirstTrade() else { return }
+        guard guide("continue", says: "continue"), press("new-company-start") else { return }
+        guard guide("review", says: "review"), press("new-company-review") else { return }
+        guard guide("found", says: "found"), press("new-company-pay") else { return }
+        let moment: XCUIElement = app.buttons["founding-continue"]
+        if moment.waitForExistence(timeout: LoopBudget.founding) { moment.tap() }
         guard reachHome() != nil else { return }
 
         guard guide("open", says: "open your company"), covered("open", first(prefix: "home-company-")), press(first(prefix: "home-company-"), "home company row") else { return }
@@ -99,13 +106,18 @@ final class TutorialTour: LoopTourCase {
         shot("tutorial-equipment-screen")
         guard back() else { return }
 
-        _ = waitFor("after equipment: a tip shows", within: Self.patience, report: false) { !bubble().isEmpty }
+        guard guide("suppliers", says: "suppliers"), covered("suppliers", element("manage-suppliers")), press("manage-suppliers") else { return }
+        guard guide("suppliers-how", says: "online") , press("coach-next") else { return }
+        shot("tutorial-suppliers-screen")
+        guard back() else { return }
+
+        _ = waitFor("after suppliers: a tip shows", within: Self.patience, report: false) { !bubble().isEmpty }
         if bubble().localizedCaseInsensitiveContains("go home") { guard back() else { return } }
         guard guide("next-day", says: "next day"), playTheDay() else { return }
 
         guard guide("result", says: "your day"), covered("result", element("day-result")), press("coach-next") else { return }
         let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil
-        record(finished, "done: all six steps were shown and completed at level 1", finished ? "no bubble left" : "bubble reads '\(bubble())'")
+        record(finished, "done: every step was shown and completed at level 1", finished ? "no bubble left" : "bubble reads '\(bubble())'")
         let today: XCUIElement = element("day-today")
         record(today.exists, "done: the day's result stays on Home", today.exists ? (customersFigure(today) ?? "") : "no day-today card")
     }

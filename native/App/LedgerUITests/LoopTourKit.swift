@@ -20,9 +20,9 @@ struct LoopDay {
 
 class LoopTourCase: XCTestCase {
     static let freshFlags: [String] = ["-showcase", "-showcase-no-game", "-ui-no-prompts"]
-    static let founderSteps: [String] = ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-next-country",
-                                         "trade-cafe", "trade-open", "setup-next"]
-    static let fallbackSteps: [String: String] = ["country-GB": "country-NO", "trade-cafe": "trade-bakery"]
+    static let founderSteps: [String] = ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-start"]
+    static let foundingSteps: [String] = ["new-company-start", "new-company-review", "new-company-pay"]
+    static let fallbackSteps: [String: String] = ["country-GB": "country-NO"]
     static let optionalSteps: Set<String> = ["terms-accept"]
     static let dismissButtons: [String] = ["moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "coach-next", "popup-close", "confirm-cancel"]
 
@@ -174,6 +174,11 @@ class LoopTourCase: XCTestCase {
     }
 
     func foundFirstCompany() {
+        chooseFounderProfile()
+        foundOnHome()
+    }
+
+    func chooseFounderProfile() {
         for id in Self.founderSteps {
             let button: XCUIElement = app.buttons[id]
             let patience: TimeInterval = Self.optionalSteps.contains(id) ? 4 : LoopBudget.screen
@@ -205,12 +210,32 @@ class LoopTourCase: XCTestCase {
             }
             button.tap()
         }
-        let sign: XCUIElement = app.buttons["setup-start"]
-        guard sign.waitForExistence(timeout: LoopBudget.screen) else {
-            record(false, "founding: setup-start", "not shown within \(text(LoopBudget.screen))")
+    }
+
+    func chooseFirstTrade() -> Bool {
+        let choosable: NSPredicate = NSPredicate(format: "identifier BEGINSWITH 'trade-' AND NOT label CONTAINS 'not available'")
+        let card: XCUIElement = app.buttons.matching(choosable).firstMatch
+        guard card.waitForExistence(timeout: LoopBudget.screen) else {
+            record(false, "founding: a trade can be chosen", "no trade card within \(text(LoopBudget.screen))")
+            return false
+        }
+        card.tap()
+        return true
+    }
+
+    func foundOnHome() {
+        let start: XCUIElement = app.buttons["home-start-business"]
+        guard start.waitForExistence(timeout: LoopBudget.founding) else {
+            record(false, "founding: Start a business is on Home", "not shown within \(text(LoopBudget.founding))")
             return
         }
-        sign.tapConfirming(app)
+        start.tap()
+        guard chooseFirstTrade() else { return }
+        for id in Self.foundingSteps {
+            let button: XCUIElement = app.buttons[id]
+            guard waitFor("founding: \(id) is ready", within: LoopBudget.screen, { button.exists && button.isEnabled }) != nil else { return }
+            button.tap()
+        }
         let moment: XCUIElement = app.buttons["founding-continue"]
         if moment.waitForExistence(timeout: LoopBudget.founding) { moment.tap() }
     }

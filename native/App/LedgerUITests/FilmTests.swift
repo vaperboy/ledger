@@ -809,12 +809,19 @@ final class FilmTests: XCTestCase {
 
     func testF65_FounderSign() {
         launchWithoutHome(["-ui-first-launch", "-ui-slow", "4"])
-        for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-next-country", "trade-cafe", "trade-open", "setup-next"] {
+        for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-start"] {
             tapWhenShown(id, timeout: 20)
         }
-        let start = app.buttons["setup-start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
-        start.tapConfirming(app)
+        hold(6)
+        tapWhenShown("home-start-business", timeout: 40)
+        let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' AND NOT label CONTAINS 'not available'")).firstMatch
+        XCTAssertTrue(trade.waitForExistence(timeout: 20))
+        trade.tap()
+        tapWhenShown("new-company-start")
+        tapWhenShown("new-company-review")
+        let pay = app.buttons["new-company-pay"]
+        XCTAssertTrue(pay.waitForExistence(timeout: 10))
+        pay.tap()
         hold(12)
     }
 

@@ -391,28 +391,31 @@ final class ScreenShotsTests: FeatureTourCase {
             guard tapEnabled("founder-next-name", wait: 8) else { return "Next stayed disabled on the name step" }
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
-        screen("setup-3-trade") {
+        screen("setup-3-home-empty") {
             guard tapID("country-GB", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
-            guard tapEnabled("founder-next-country", wait: 3) else { return "Next stayed disabled on the country step" }
+            guard tapEnabled("founder-start", wait: 3) else { return "Start stayed disabled on the country step" }
+            return ok(has("home-start-business", wait: 40), "Home did not show the start-a-business card")
+        }
+        screen("founding-1-trade") {
+            guard tapID("home-start-business") else { return "no start-a-business button" }
             return ok(buttonUp(prefix: "trade-", wait: 40), "no trade rows loaded")
         }
-        screen("setup-4-trade-detail") {
+        screen("founding-2-trade-chosen") {
             let picked: Bool = has("trade-cafe") ? tapID("trade-cafe") : tapPrefix("trade-", wait: 2)
             guard picked else { return "no trade row" }
-            return ok(has("trade-open", wait: 5), "the trade detail did not open")
+            return ok(has("new-company-start", wait: 5), "Continue did not show")
         }
-        screen("setup-5-company") {
-            guard tapID("trade-open") else { return "no trade-open button" }
-            return ok(has("setup-next", wait: 5), "the company step did not open")
+        screen("founding-3-setup") {
+            guard tapEnabled("new-company-start", wait: 6) else { return "Continue stayed disabled: the trade could not be chosen" }
+            return ok(has("new-company-review", wait: 5), "the set-up step did not open")
         }
         act { _ = tapID("keyboard-done", wait: 1) }
-        screen("setup-6-sign") {
-            guard tapEnabled("setup-next") else { return "Next is not enabled on the company step" }
-            return ok(has("setup-start", wait: 5), "the sign step did not open")
+        screen("founding-4-sign") {
+            guard tapEnabled("new-company-review") else { return "Review is not enabled on the set-up step" }
+            return ok(has("new-company-pay", wait: 5), "the sign step did not open")
         }
         screen("first-home", settle: 3) {
-            guard let start = hit("setup-start") else { return "no setup-start button" }
-            hold(start, 1.3)
+            guard tapEnabled("new-company-pay") else { return "Found is not enabled" }
             if has("founding-continue", wait: 14) { _ = tapID("founding-continue", wait: 2) }
             return ok(buttonUp(prefix: "tab-", wait: 30), "the game did not start")
         }
@@ -442,6 +445,12 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         act {
             if tapID("manage-equipment") { pause(1); _ = tapBack() }
+        }
+        screen("tutorial-suppliers") {
+            inCompany("no Suppliers card on Manage") { tapInStrip("company-tab-manage", stripPrefix: "company-tab-") && has("manage-suppliers", wait: 4) }
+        }
+        act {
+            if tapID("manage-suppliers") { pause(1); _ = tapID("coach-next", wait: 2); _ = tapBack() }
         }
         screen("tutorial-next-day") {
             guard goTab("Home") else { return "no Home tab" }
