@@ -49,7 +49,7 @@ final class UnlocksTests: XCTestCase {
         Self.level(&e, FeatureUnlocks.unlockLevel(.desk))
         XCTAssertTrue(e.deskOpen)
         XCTAssertTrue(e.weeklyPlanOpen)
-        XCTAssertTrue(e.rivalsOpen)
+        XCTAssertTrue(e.competitorsOpen)
     }
 
     func testBoardNeedsTheManagerLevelAndASeat() throws {

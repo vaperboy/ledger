@@ -20,7 +20,6 @@ public struct MarketMover: Identifiable, Equatable, Sendable {
 
 public struct MarketOpportunity: Identifiable, Equatable, Sendable {
     public enum Kind: String, Sendable {
-        case rivalForSale, rivalInTrouble
         case openCity
         case fundDip
     }
@@ -29,7 +28,6 @@ public struct MarketOpportunity: Identifiable, Equatable, Sendable {
     public var title: String
     public var detail: String
     public var companyID: Int?
-    public var rivalID: Int?
     public var cityID: String?
     public var countryCode: String?
     public var tradeID: String?
@@ -49,7 +47,7 @@ public struct MarketThreat: Identifiable, Equatable, Sendable {
     public var title: String
     public var detail: String
     public var companyID: Int
-    public var rivalID: Int?
+    public var competitorID: Int?
     public var severity: Double
 }
 
@@ -131,30 +129,16 @@ public extension GameEngine {
     }
 
     func marketOpportunities(limit: Int = 3) -> [MarketOpportunity] {
-        var rivalCards: [MarketOpportunity] = []
-        let rivals = marketRivals()
-        for r in rivals.filter({ $0.forSale }).sorted(by: { ($0.share, $1.id) > ($1.share, $0.id) }) {
-            rivalCards.append(MarketOpportunity(id: "sale:\(r.id)", kind: .rivalForSale, title: "\(r.name) is for sale",
-                                                detail: "\(r.tradeName) in \(r.cityName), \(Int(saturating: (r.share * 100).rounded()))% of the market.", companyID: r.companyID,
-                                                rivalID: r.id, cityID: r.cityID, countryCode: r.countryCode, tradeID: r.tradeID, assetID: nil, amount: r.valuation))
-        }
-        for r in rivals.filter({ $0.inTrouble && !$0.forSale }).sorted(by: { ($0.share, $1.id) > ($1.share, $0.id) }) {
-            rivalCards.append(MarketOpportunity(id: "trouble:\(r.id)", kind: .rivalInTrouble, title: "\(r.name) is short of money",
-                                                detail: "Its owner may sell cheaply. \(r.tradeName) in \(r.cityName).", companyID: r.companyID, rivalID: r.id,
-                                                cityID: r.cityID, countryCode: r.countryCode, tradeID: r.tradeID, assetID: nil, amount: r.valuation))
-        }
         var others: [MarketOpportunity] = []
         if let c = bestOpenCity() { others.append(c) }
         let dips = marketAssets.filter { !$0.closed && ($0.monthChange ?? 0) <= -0.05 }
         let deepest: ([MarketAsset]) -> MarketAsset? = { $0.min { ($0.monthChange ?? 0, $0.id) < ($1.monthChange ?? 0, $1.id) } }
         if let d = deepest(dips.filter { $0.kind != .crypto }) ?? deepest(dips.filter { $0.kind == .crypto }) {
             others.append(MarketOpportunity(id: "dip:\(d.id)", kind: .fundDip, title: "\(d.name) is down \(Int(saturating: (abs(d.monthChange ?? 0) * 100).rounded()))%",
-                                            detail: "Over the last four weeks. Risk: \(d.risk.rawValue.lowercased()).", companyID: nil, rivalID: nil, cityID: nil,
+                                            detail: "Over the last four weeks. Risk: \(d.risk.rawValue.lowercased()).", companyID: nil, cityID: nil,
                                             countryCode: nil, tradeID: nil, assetID: d.id, amount: d.price))
         }
-        var out = Array(rivalCards.prefix(1)) + others
-        out += rivalCards.dropFirst()
-        return Array(out.prefix(max(0, limit)))
+        return Array(others.prefix(max(0, limit)))
     }
 
     private func bestOpenCity() -> MarketOpportunity? {
@@ -180,7 +164,7 @@ public extension GameEngine {
         guard let b = best else { return nil }
         let cost = CompanySetup.estimate(tradeID: b.trade.id, cityID: b.city.id, size: 1, countryCode: b.country.code, state: state, data: data)?.total
         return MarketOpportunity(id: "city:\(b.trade.id):\(b.city.id)", kind: .openCity, title: "\(b.trade.name) in \(b.city.name)",
-                                 detail: "High demand and \(b.rivals) rival\(b.rivals == 1 ? "" : "s").", companyID: nil, rivalID: nil, cityID: b.city.id,
+                                 detail: "High demand and \(b.rivals) competing player\(b.rivals == 1 ? "" : "s").", companyID: nil, cityID: b.city.id,
                                  countryCode: b.country.code, tradeID: b.trade.id, assetID: nil, amount: cost)
     }
 
@@ -188,37 +172,34 @@ public extension GameEngine {
 
     private func marketThreats(positions: [CompanyMarketPosition], limit: Int = 4) -> [MarketThreat] {
         var out: [MarketThreat] = []
-        let rows = marketRivals()
         for p in positions where !p.national {
             guard let co = state.company(p.companyID) else { continue }
-            let rivals = Rivals.rivals(state, for: co)
             if let mine = p.priceIndex {
                 let under = p.competitors.filter { c in
-                    guard let id = c.rivalID, let pi = c.priceIndex else { return false }
-                    return pi <= mine * 0.9 || rivals.first { $0.id == id }?.discountPercent != nil
+                    guard c.competitorID != nil, let pi = c.priceIndex else { return false }
+                    return pi <= mine * 0.9
                 }.max { $0.share < $1.share }
-                if let u = under, let id = u.rivalID {
+                if let u = under, let id = u.competitorID {
                     let gap = mine > 0 ? 1 - (u.priceIndex ?? mine) / mine : 0
-                    let disc = rivals.first { $0.id == id }?.discountPercent
                     out.append(MarketThreat(id: "under:\(p.companyID):\(id)", kind: .undercut, title: "\(u.name) undercuts \(p.name)",
-                                            detail: disc.map { "Running \($0)% off." } ?? "About \(Int(saturating: (gap * 100).rounded()))% cheaper than you.",
-                                            companyID: p.companyID, rivalID: id, severity: clamp(u.share + max(0, gap), 0, 1)))
+                                            detail: "About \(Int(saturating: (gap * 100).rounded()))% cheaper than you.",
+                                            companyID: p.companyID, competitorID: id, severity: clamp(u.share + max(0, gap), 0, 1)))
                 }
             }
-            for r in rows where r.marketKey == p.marketKey && r.companyID == p.companyID && r.isNewEntrant {
-                out.append(MarketThreat(id: "new:\(r.id)", kind: .newEntrant, title: "\(r.name) opened near \(p.name)", detail: "\(r.strategy) rival, new in \(r.cityName).",
-                                        companyID: p.companyID, rivalID: r.id, severity: clamp(0.3 + r.share, 0, 1)))
+            for r in Competitors.members(state, for: co) where !r.cheapEntrant && Competitors.isNewEntrant(r, week: state.week, opened: co.openedWeek ?? co.foundedWeek) {
+                out.append(MarketThreat(id: "new:\(r.id)", kind: .newEntrant, title: "\(r.companyName) opened near \(p.name)", detail: "Run by \(r.ownerName), new in \(p.cityName).",
+                                        companyID: p.companyID, competitorID: r.id, severity: clamp(0.3 + (p.competitors.first { $0.competitorID == r.id }?.share ?? 0), 0, 1)))
             }
             let dis = state.rest[StateKey.cityMarkets]?[p.marketKey]["dis"] ?? .null
             if !dis.isNull {
                 out.append(MarketThreat(id: "cheap:\(p.marketKey)", kind: .cheapEntrant, title: "\(dis["name"].string) sells far below normal prices",
-                                        detail: "In \(p.cityName): it \(dis["why"].string).", companyID: p.companyID, rivalID: nil, severity: clamp(0.4 + dis["depth"].double, 0, 1)))
+                                        detail: "In \(p.cityName): \(dis["ow"].string)'s business \(dis["why"].string).", companyID: p.companyID, competitorID: nil, severity: clamp(0.4 + dis["depth"].double, 0, 1)))
             }
         }
         for p in positions {
             if let d = p.shareChange, d <= -0.02 {
                 out.append(MarketThreat(id: "lose:\(p.companyID)", kind: .losingShare, title: "\(p.name) is losing customers",
-                                        detail: "Market share down \(NumberStyle.home.number(abs(d) * 100, decimals: 1)) points last month.", companyID: p.companyID, rivalID: nil,
+                                        detail: "Market share down \(NumberStyle.home.number(abs(d) * 100, decimals: 1)) points last month.", companyID: p.companyID, competitorID: nil,
                                         severity: clamp(abs(d) * 5, 0, 1)))
             }
         }

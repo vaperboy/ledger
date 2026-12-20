@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Employees
 import Finance
+import ComputerPlayers
 
 public enum MarketMap {
     public enum Kind: String { case local, national }
@@ -21,7 +22,7 @@ public enum MarketMap {
         public var name: String
         public var revenue: Double
         public var share: Double
-        public var rivalID: Int?
+        public var competitorID: Int?
     }
 
     public struct Truth: Equatable {
@@ -38,7 +39,7 @@ public enum MarketMap {
         for co in s.companies where co.status == .open {
             guard let bd = data.catalog[co.type] else { continue }
             let k: String, kind: Kind
-            if RivalGroups.localFamilies.contains(bd.family), bd.normalDemand > 0 { k = Rivals.key(co); kind = .local }
+            if CityMarket.localFamilies.contains(bd.family), bd.normalDemand > 0 { k = Competitors.key(co); kind = .local }
             else if national[co.type] != nil { k = "fin|\(co.type)|\(co.countryCode)"; kind = .national }
             else { continue }
             if by[k] == nil { by[k] = Market(id: k, kind: kind, type: co.type, cityID: co.cityID, countryCode: co.countryCode, companyIDs: []); order.append(k) }
@@ -79,7 +80,7 @@ public enum MarketMap {
         let w = World(state: s, data: data)
         if m.kind == .local, let bd = w.trade(co) {
             let my = cos.reduce(0) { $0 + annualRevenue($1) }
-            let riv = Rivals.rivals(s, for: co).map { r in Player(id: "r\(r.id)", name: r.name, revenue: Rivals.yearlyRevenue(bd, r, w, co), share: 0, rivalID: r.id) }
+            let riv = Competitors.members(s, for: co).map { r in Player(id: "r\(r.id)", name: r.companyName, revenue: Competitors.yearlyRevenue(bd, r, w, co), share: 0, competitorID: r.id) }
             let tot = my + riv.reduce(0) { $0 + $1.revenue }
             return Truth(mine: my, total: tot, share: tot > 0 ? my / tot : 0, players: riv.map { var p = $0; p.share = tot > 0 ? p.revenue / tot : 0; return p }.sorted { $0.revenue > $1.revenue })
         }
@@ -89,23 +90,15 @@ public enum MarketMap {
         let rest = max(0, 1 - my / tot)
         let base = [0.31, 0.21, 0.14, 0.09]
         var players: [Player] = []
-        for i in 0..<4 {
+        let operators = Competitors.profiles(countryCode: m.countryCode, seed: s.seed).dropFirst(ComputerPlayerSeeder.playersPerCountry)
+        for (i, profile) in operators.prefix(4).enumerated() {
             var h = HashedRandom("\(s.seed):26f:\(m.type):\(m.countryCode):\(i)")
-            var r = DeterministicRandom(seed: Int(h.next() * 1_000_000_000))
-            let root = RivalGroups.brandRoot(c, family: "fin", &r)
+            let owner = ComputerLandlords.displayName(profile.owner, countries: data.countries)
+            let root = owner.split(separator: " ").last.map(String.init) ?? owner
             let sh = base[i] * (0.8 + h.next() * 0.4) * rest
-            players.append(Player(id: "f\(m.type)\(m.countryCode)\(i)", name: root + " " + (national[m.type]?.word ?? "Group"), revenue: sh * tot, share: sh, rivalID: nil))
+            players.append(Player(id: "f\(m.type)\(m.countryCode)\(i)", name: root + " " + (national[m.type]?.word ?? "Group"), revenue: sh * tot, share: sh, competitorID: nil))
         }
         return Truth(mine: my, total: tot, share: my / tot, players: players)
-    }
-
-    static func noticed(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Bool {
-        guard co.status == .open else { return false }
-        let mine = annualRevenue(co)
-        let theirs = Rivals.rivals(s, for: co).reduce(0) { $0 + Rivals.yearlyRevenue(bd, $1, w, co) }
-        let sh = mine > 0 ? mine / (mine + theirs) : 0
-        let age = s.week - (co.openedWeek ?? co.foundedWeek)
-        return (age >= 26 && sh >= 0.12) || sh >= 0.22 || !co.value(CompanyKey.flags)["pw"].isNull
     }
 
     public struct Knowledge: Equatable {

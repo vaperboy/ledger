@@ -159,3 +159,9 @@ public enum KeyAccounts {
         if let k = list.firstIndex(where: { $0["id"].int == accountID }) { list[k]["disc"] = .number(Double(percent)); s.companies[i].set(CompanyKey.keyAccounts, .array(list)) }
     }
 }
+
+public extension KeyAccounts {
+    static func relationshipWord(_ x: Double) -> String {
+        x < 22 ? "Hostile" : x < 36 ? "Cool" : x < 50 ? "Neutral" : x < 64 ? "Cordial" : x < 80 ? "Friendly" : "Close"
+    }
+}

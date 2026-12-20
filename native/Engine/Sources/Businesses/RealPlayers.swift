@@ -9,7 +9,7 @@ public struct RealCompany: Equatable, Sendable {
     }
 }
 
-public enum RealRivals {
+public enum RealPlayers {
     public static func set(_ s: inout GameState, _ list: [RealCompany]) {
         let sorted = list.sorted { ($0.countryCode, $0.city, $0.trade, $0.name) < ($1.countryCode, $1.city, $1.trade, $1.name) }
         s.rest["real"] = .array(sorted.map {

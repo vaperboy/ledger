@@ -77,8 +77,8 @@ public enum NewItemOptions {
     }
 
     static func estimate(_ s: GameState, _ co: Company, _ bd: Trade, lift: Double, w: World) -> (Double, Double) {
-        let rivals = Rivals.rivals(s, for: co)
-        let effective = MarketPressure.addedLift(co, category: false, rivalCount: rivals.count)
+        let rivals = Competitors.members(s, for: co)
+        let effective = MarketPressure.addedLift(co, category: false)
         let ticket = SalesItems.marketTicket(co, bd, w)
         var with = co
         with.set(MarketPressure.liftKey, .array(co.value(MarketPressure.liftKey).array + [.object(["w0": .number(Double(s.week - MarketPressure.rampWeeks)), "f": .number(effective)])]))

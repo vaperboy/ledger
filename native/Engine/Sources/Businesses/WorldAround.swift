@@ -27,11 +27,10 @@ public enum WorldAround {
         "press": ["Hostile", "Sceptical", "Neutral", "Positive", "Admiring"],
         "bank": ["Avoid you", "Cautious", "Neutral", "Trust you", "Compete for you"],
         "staff": ["Want out", "Unhappy", "Okay", "Loyal", "Proud to work for you"],
-        "rivals": ["Resent you", "Wary", "Neutral", "Respect you", "Friendly"],
         "city": ["Want you gone", "Sceptical", "Hardly know you", "Value you", "See you as a pillar"],
         "public": ["Avoid your places", "Mixed", "Fine", "Like you", "Love your places"],
     ]
-    static let groupNames: [(String, String)] = [("press", "The press"), ("bank", "Bankers"), ("staff", "Your staff"), ("rivals", "Rivals"), ("city", "The city council"), ("public", "Customers")]
+    static let groupNames: [(String, String)] = [("press", "The press"), ("bank", "Bankers"), ("staff", "Your staff"), ("city", "The city council"), ("public", "Customers")]
 
     static func word(_ x: Double, _ words: [String]) -> String { words[x >= 75 ? 4 : x >= 58 ? 3 : x >= 42 ? 2 : x >= 25 ? 1 : 0] }
     static func liveCompanies(_ s: GameState) -> [Company] { s.companies.filter { $0.status.isLive } }
@@ -44,8 +43,6 @@ public enum WorldAround {
         let give = Double(s.rest[StateKey.press]?["give"].array.count ?? 0)
         let fines = min(5.0, Double(live.filter { ($0.activity.year["fine"] ?? 0) > 0 }.count))
         let late = 0.0
-        let known = knownRivals(s)
-        let pw = Double(cos.filter { !$0.value("flags")["pw"].isNull }.count)
         let fc = FinanceContext(countries: data.countries, trades: data.catalog)
         let cur = fc.homeCurrency(s)
         let nw = Valuation.netWorth(s, trades: data.catalog).total
@@ -53,19 +50,16 @@ public enum WorldAround {
             "press": (trust + care + bold) / 3 + min(10, give * 3) - fines * 4,
             "bank": s.credit - late * 6,
             "staff": avg(cos.map { $0.value("mood").isNull ? 60 : $0.num("mood") }, 55) - late * 12,
-            "rivals": known.isEmpty ? nil : avg(known.map { $0.rival.relationship }, 45),
             "city": 40 + give * 9 - fines * 6 + min(12, Double(cos.count) * 2),
             "public": avg(cos.map { $0.reputation }, 50) + give * 2,
         ]
-        let agg = pw * 2
         let lowRated = Double(cos.filter { Reviews.count($0) >= 20 && Reviews.rating($0) < 3.2 }.count)
         let con = fines * 2 + late * 3 + lowRated * 2 + (trust < 40 ? 2 : 0)
         let gen = give * 2.5 + (care > 60 ? 2 : 0)
         let suc: Double = nw > cur.scaledPrice(10e6) ? 3 : nw > cur.scaledPrice(1e6) ? 2 : cos.isEmpty ? 0 : 1
         let lab: [String]
         if cos.isEmpty && nw < cur.scaledPrice(500_000) { lab = ["Unknown newcomer", "Few people have heard of you yet.", "Every door is open, but nobody is holding one for you.", "Nothing yet."] }
-        else if con >= 5 && con >= agg && con >= gen { lab = ["Controversial tycoon", "People talk about you, and not kindly.", "Bold deals still happen: some partners like a fighter.", "Journalists dig, staff hesitate to join, councils say no first."] }
-        else if agg >= 5 && agg >= gen { lab = ["Aggressive dealmaker", "Feared and watched. Rivals expect a fight.", "Sellers call you first; weak rivals fold faster.", "Rivals gang up, poach your people and hit back."] }
+        else if con >= 5 && con >= gen { lab = ["Controversial tycoon", "People talk about you, and not kindly.", "Bold deals still happen: some partners like a fighter.", "Journalists dig, staff hesitate to join, councils say no first."] }
         else if gen >= 5 { lab = ["Respected philanthropist", "Known for what you give back.", "Councils, the press and good people listen to you.", "People expect you to give again; stopping is noticed."] }
         else if suc >= 2 { lab = ["Self-made entrepreneur", "Admired for building it yourself.", "Banks, investors and talent come to you.", "A big failure would be news."] }
         else { lab = ["Up-and-coming owner", "Small but noticed.", "People are curious about what you do next.", "One bad story can define you."] }
@@ -76,14 +70,6 @@ public enum WorldAround {
         return Image(label: lab[0], text: lab[1], opens: lab[2], risks: lab[3], groups: groups)
     }
 
-    static func knownRivals(_ s: GameState) -> [(rival: Rivals.Rival, company: Company)] {
-        var out: [(Rivals.Rival, Company)] = [], seen = Set<Int>()
-        for co in s.companies where co.status == .open {
-            for r in Rivals.rivals(s, for: co) where r.known && !seen.contains(r.id) { seen.insert(r.id); out.append((r, co)) }
-        }
-        return out
-    }
-
     public static func paperName(_ s: GameState, data: GameData) -> String? {
         let cc = s.homeCountryCode
         let cityID = s.rest["player"]?["city"].string ?? ""
@@ -92,7 +78,7 @@ public enum WorldAround {
     }
 
     public enum Role: String, CaseIterable { case executives = "Executives", investors = "Investors", bankers = "Bankers", lawyers = "Lawyers", journalists = "Journalists",
-                                              politicians = "Politicians", suppliers = "Suppliers", rivalOwners = "Rival owners" }
+                                              politicians = "Politicians", suppliers = "Suppliers" }
 
     public struct Contact: Identifiable, Equatable {
         public var id: String
@@ -101,7 +87,6 @@ public enum WorldAround {
         public var organisation: String
         public var relationship: Double
         public var companyID: Int?
-        public var rivalKey: String?, rivalID: Int?
         public var word: String { relationshipWord(relationship) }
     }
 
@@ -146,9 +131,6 @@ public enum WorldAround {
             add("law", .lawyers, live.contains { !$0.value("law").isNull && $0.value("law")["own"].bool } ? "Partner at your law firm" : "Business lawyer", base: 30, weight: 0)
             if live.contains(where: { $0.ownership < 100 }) { add("inv", .investors, "Angel investor", base: 30, weight: 0) }
         }
-        for (r, co) in knownRivals(s).prefix(6) {
-            out.append(Contact(id: "riv:\(r.id)", name: r.owner, role: .rivalOwners, organisation: "Owner of \(r.name)", relationship: r.relationship, rivalKey: Rivals.key(co), rivalID: r.id))
-        }
         return out
     }
 
@@ -157,8 +139,6 @@ public enum WorldAround {
             let key = String(c.id.dropFirst(2))
             guard var N = s.rest[StateKey.contacts], !N["g"][key].isNull else { return }
             N["g"][key]["adj"] = .number(clamp(N["g"][key]["adj"].double + d, -60, 60)); s.rest[StateKey.contacts] = N
-        } else if let k = c.rivalKey, let id = c.rivalID {
-            Rivals.mutate(&s, key: k, id: id) { $0["rel"] = .number(clamp($0["rel"].double + d, 0, 100)) }
         } else if let cid = c.companyID, let i = s.companyIndex(cid) {
             s.companies[i].set(CompanyKey.mood, clamp((s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) + d, 0, 100))
         }
@@ -194,7 +174,6 @@ public enum WorldAround {
         .investors: ("asks you to mentor a young founder for an afternoon", 0, "an introduction that brings business"),
         .suppliers: ("asks you to place a larger order early to help their quarter", 15000, "a better price from now on"),
         .executives: ("asks for a long weekend off after a hard month", 0, "extra effort when it counts"),
-        .rivalOwners: ("asks you to keep out of their part of town this year", 0, "a truce instead of a fight"),
     ]
 
     static func addFavour(_ s: inout GameState, _ f: [String: JSONValue]) {
@@ -239,9 +218,6 @@ public enum WorldAround {
         case .executives:
             bump(&s, c, 10)
             return "\(c.name) pulls the team through a hard month."
-        case .rivalOwners:
-            bump(&s, c, 12)
-            return "\(c.name) agreed to keep things calm."
         }
     }
 
@@ -325,7 +301,6 @@ public enum WorldAround {
                            "due": .number(Double(s.week + 6)), "st": "open"])
         } else {
             bump(&s, c, -3)
-            if let k = c.rivalKey, let id = c.rivalID { let wk = s.week; Rivals.mutate(&s, key: k, id: id) { Rivals.remember(&$0, week: wk, text: "You turned down their request.", change: -2) } }
         }
     }
 

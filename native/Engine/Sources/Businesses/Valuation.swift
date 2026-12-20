@@ -110,7 +110,6 @@ public enum Valuation {
 
         var companies = 0.0
         companies += (s.rest[StateKey.minorityStakes]?.array ?? []).reduce(0) { $0 + $1["val"].double }
-        companies += GroupStakes.stakesValue(s)
         for co in s.companies where co.status.isLive {
             var v = valueBeforeLoans(co, state: s, trades: trades)
             if forGoals, s.week - co.foundedWeek < youngCompanyWeeks, co.ownerNetFlow > 0 { v = min(v, co.ownerNetFlow) }

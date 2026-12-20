@@ -39,7 +39,7 @@ public enum FeatureUnlocks {
         Row(feature: .phone, level: 5, title: "Phone", gives: "keep your inbox, news and apps in one place", hint: "Every app lives here. Open the Inbox first."),
         Row(feature: .insurance, level: 6, title: "Insurance", gives: "cover your companies against fire, theft and lawsuits", hint: "Pick the cover a company needs."),
         Row(feature: .auctions, level: 7, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
-        Row(feature: .rivals, level: 8, title: "Rivals", gives: "watch the competition in your market and answer their moves", hint: "Open a rival to see how they price."),
+        Row(feature: .rivals, level: 8, title: "Competing players", gives: "see the players who compete in your market and how they price", hint: "Open a competing player to see how they price."),
         Row(feature: .newCompany, level: 9, title: "More companies", gives: "start a second company", hint: "Pick a trade for your second company."),
         Row(feature: .group, level: 10, title: "Group", gives: "see all your companies as one group", hint: "Find every company and its cash in Group."),
         Row(feature: .rankings, level: 11, title: "Rankings", gives: "see how your companies rank and what customers say", hint: "Climb the board to bring in customers."),
@@ -167,7 +167,7 @@ public enum Unlocks {
         Def(id: "marketplace", title: "Marketplace", hidden: false, silent: true, target: "marketplace", feature: .marketplace),
         Def(id: "desk", title: "Notebook", hidden: true, silent: true, target: "desk", feature: .desk),
         Def(id: "focus", title: "Weekly plan", hidden: true, silent: true, target: "focus", feature: .weeklyPlan),
-        Def(id: "rivals", title: "Rivals", hidden: true, silent: true, target: "rivals", feature: .rivals),
+        Def(id: "rivals", title: "Competing players", hidden: true, silent: true, target: "rivals", feature: .rivals),
     ]
 
     static func playerHas(_ s: GameState, _ id: String) -> Bool {

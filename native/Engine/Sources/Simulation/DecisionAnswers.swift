@@ -31,7 +31,7 @@ public struct DecisionAnswer: Equatable, Sendable {
 public enum DecisionLinks {
     static let staffEvents: Set<String> = ["g_quit", "g_poach", "g_union", "g_sick", "c_devquit", "c_stylistLeaves", "rival_poach"]
     static let staffDecisions: Set<String> = ["s_quit", "s_burnout", "g_mgrraise", "g_teampoach", "e_execleave", "e_wages", "st_poached"]
-    static let staffActions: Set<String> = ["staffx", "mgrraise", "mgrpoach", "g27poach"]
+    static let staffActions: Set<String> = ["staffx", "mgrraise", "mgrpoach"]
     static let priceEvents: Set<String> = ["r_priceWar", "d_price_war", "chainpwreply", "chainpwlong", "chainpwtruce", "g_rival", "w_black_friday",
                                            "m_inflation_spike", "rival_call", "d_new_competitor"]
     static let supplyEvents: Set<String> = ["g_supply", "g_supbust", "g_trial", "pr_raw", "pr_flour", "pr_wood", "p_matprice",

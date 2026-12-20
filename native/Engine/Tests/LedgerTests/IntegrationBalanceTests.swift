@@ -203,7 +203,7 @@ final class IntegrationBalanceTests: XCTestCase {
         var (a, id) = try engine()
         a.addSalesItem(companyID: id, name: "Test special", isService: false)
         a.buyResearch(companyID: id, optionID: "benchmark")
-        a.update { s, _, _ in MarketPressure.add(&s, s.companyIndex(id)!, kind: .launch, amount: 0.05, weeks: 6, rivalID: 1) }
+        a.update { s, _, _ in MarketPressure.add(&s, s.companyIndex(id)!, kind: .launch, amount: 0.05, weeks: 6) }
         var b = a
         let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(a.state))
         XCTAssertTrue(loaded == a.state)

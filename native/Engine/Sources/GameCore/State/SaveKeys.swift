@@ -46,8 +46,6 @@ public enum StateKey {
     public static let reports = "reports"
     public static let richListAwards = "aw56"
     public static let weekWorkedOutUntil = "sliceStart"
-    public static let rivalGroups = "g27"
-    public static let rivalStories = "rvs"
     public static let saleListings = "sales"
     public static let closedSaleListings = "salesClosed"
     public static let listingRequests = "listReq"

@@ -138,12 +138,12 @@ public enum Reviews {
         r >= 4.6 ? "Outstanding" : r >= 4.2 ? "Very good" : r >= 3.8 ? "Good" : r >= 3.4 ? "Decent" : r >= 3 ? "Mixed" : r >= 2.5 ? "Poor" : "Avoid"
     }
 
-    public static func rivalRating(seed: Int, rivalID: Int, size: Double) -> Double {
-        var h = HashedRandom("\(seed):rr:\(rivalID)")
+    public static func competitorRating(seed: Int, competitorID: Int, size: Double) -> Double {
+        var h = HashedRandom("\(seed):rr:\(competitorID)")
         return jsRound(clamp(2.6 + h.next() * 1.9 + (size - 1) * 0.4, 1.8, 4.8) * 10) / 10
     }
 
-    public static func rivalReviewCount(_ bd: Trade, size: Double, week: Int) -> Int {
+    public static func competitorReviewCount(_ bd: Trade, size: Double, week: Int) -> Int {
         let per = min(((bd.normalDemand == 0 ? 30 : bd.normalDemand) * 7) * size * 0.5, 600) * rate(bd)
         return Int(saturating: ((80 + Double(week)) * per * 0.6).rounded(.down))
     }

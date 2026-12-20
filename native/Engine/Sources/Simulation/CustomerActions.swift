@@ -23,25 +23,18 @@ public struct ReviewSummary: Equatable {
     public var enough: Bool
 }
 
-public struct ReviewRow: Identifiable, Equatable {
-    public var id: String
-    public var name: String
-    public var companyID: Int?
-    public var rivalID: Int?
-    public var rating: Double
-    public var count: Int
-    public var mine: Bool
-    public var rank: Int?
-    public var of: Int?
-}
-
-public struct RivalRow: Identifiable, Equatable {
+public struct CompetitorRow: Identifiable, Equatable, Sendable {
     public var id: Int
-    public var rival: Rivals.Rival
+    public var playerID: String
+    public var companyName: String
+    public var ownerName: String
+    public var isComputer: Bool
+    public var health: BusinessHealth
+    public var priceLevel: Int
+    public var staff: Int
     public var priceGap: Double
     public var sizeWord: String
     public var feel: String
-    public var mood: String
     public var share: MarketMap.Estimate?
 }
 
@@ -50,22 +43,6 @@ public struct Fact: Identifiable, Equatable {
     public var label: String
     public var value: String
     public var tone: String = ""
-}
-
-public struct PriceMovesInfo: Equatable {
-    public var yourTicket: Double
-    public var rivalsAverage: Double?
-    public var margin: Double?
-    public var againstMarket: Double
-    public var discountPercent: Int?
-    public var discountWeeksLeft: Int
-    public var discountOptions: [Int]
-    public var raisedWeeksAgo: Int
-    public var war: (rivalID: Int, weeksLeft: Int, loss: Double)?
-    public var recentCut: Double
-    public static func == (a: PriceMovesInfo, b: PriceMovesInfo) -> Bool {
-        a.yourTicket == b.yourTicket && a.rivalsAverage == b.rivalsAverage && a.discountPercent == b.discountPercent && a.againstMarket == b.againstMarket && a.war?.rivalID == b.war?.rivalID && a.war?.weeksLeft == b.war?.weeksLeft
-    }
 }
 
 public struct MarketRow: Identifiable, Equatable {
@@ -116,35 +93,23 @@ public extension GameEngine {
     mutating func dropAccount(companyID: Int, accountID: Int) -> Bool { var ok = false; update { s, _, _ in ok = KeyAccounts.drop(&s, companyID: companyID, accountID: accountID) }; return ok }
     mutating func setAccountDiscount(companyID: Int, accountID: Int, percent: Int) { update { s, _, _ in KeyAccounts.setDiscount(&s, companyID: companyID, accountID: accountID, percent: percent) } }
 
-    func rivalRows(_ co: Company) -> [RivalRow] {
+    func competitorRows(_ co: Company) -> [CompetitorRow] {
         let w = World(state: state, data: data)
         guard let bd = w.trade(co) else { return [] }
         let t = MarketMap.markets(state, data: data).first { $0.companyIDs.contains(co.id) }
         let truth = t.map { MarketMap.truth(state, $0, data: data) }
         let know = t.map { MarketMap.knowledge(state, $0) }
         let mine = Pricing.ticket(co, bd, w)
-        return Rivals.rivals(state, for: co).map { r in
-            let gap = mine > 0 ? Rivals.price(co, r, w) / mine - 1 : 0
-            let marginValue = Rivals.margin(bd, r, seed: state.seed)
+        return Competitors.members(state, for: co).map { r in
+            let gap = mine > 0 ? Competitors.price(co, r, w) / mine - 1 : 0
+            let marginValue = Competitors.margin(bd, r, seed: state.seed)
             let feel = marginValue > 0.14 ? "Seems to be doing well" : marginValue > 0.05 ? "Getting by" : marginValue > 0 ? "Looks like thin margins" : "Looks like they are losing money"
-            let sizeWord = r.size >= 1.15 ? "Large" : r.size >= 0.7 ? "Medium" : "Small"
             var est: MarketMap.Estimate?
-            if let truth = truth, let know = know, let p = truth.players.first(where: { $0.rivalID == r.id }) { est = MarketMap.estimate(p.share, key: "rv" + p.id, know, seed: state.seed, week: state.week) }
-            return RivalRow(id: r.id, rival: r, priceGap: gap, sizeWord: sizeWord, feel: feel, mood: Rivals.mood(r).word, share: est)
+            if let truth = truth, let know = know, let p = truth.players.first(where: { $0.competitorID == r.id }) { est = MarketMap.estimate(p.share, key: "rv" + p.id, know, seed: state.seed, week: state.week) }
+            return CompetitorRow(id: r.id, playerID: r.playerID, companyName: r.companyName, ownerName: r.ownerName, isComputer: r.isComputer, health: r.health,
+                                 priceLevel: Competitors.priceLevel(r), staff: Competitors.staffCount(bd, r), priceGap: gap, sizeWord: Competitors.sizeWord(r), feel: feel, share: est)
         }
     }
-
-    func warEstimate(companyID: Int, rivalID: Int, weeks: Int) -> Rivals.WarEstimate? {
-        guard let co = state.company(companyID), let r = Rivals.rivals(state, for: co).first(where: { $0.id == rivalID }) else { return nil }
-        return Rivals.warEstimate(state, co, rival: r, weeks: weeks, data: data)
-    }
-
-    mutating func startPriceWar(companyID: Int, rivalID: Int, weeks: Int) -> ActionResult {
-        var msg: String?
-        update { s, d, _ in msg = Rivals.startPriceWar(&s, companyID: companyID, rivalID: rivalID, weeks: weeks, data: d) }
-        return msg.map { .refused($0) } ?? .done
-    }
-    mutating func endPriceWar(companyID: Int) { update { s, _, _ in Rivals.endPriceWar(&s, companyID: companyID) } }
 
     func cyberInfo(_ co: Company) -> CyberInfo {
         let cur = currency(for: co)

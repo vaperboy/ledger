@@ -52,13 +52,8 @@ struct HostingSummary: Equatable {
     var venues: [HostingVenueLine]
     var currency: Currency
 
-    static func build(_ engine: GameEngine, onlyRival: Int?) -> HostingSummary {
-        let list: [StaffPerks.GuestOption] = engine.hostingGuests.filter { (g: StaffPerks.GuestOption) -> Bool in
-            guard let r = onlyRival else { return true }
-            if case .rival(_, let rid) = g.guest { return rid == r }
-            return false
-        }
-        let guests: [HostingGuestLine] = list.enumerated().map { (n: Int, g: StaffPerks.GuestOption) -> HostingGuestLine in
+    static func build(_ engine: GameEngine) -> HostingSummary {
+        let guests: [HostingGuestLine] = engine.hostingGuests.enumerated().map { (n: Int, g: StaffPerks.GuestOption) -> HostingGuestLine in
             HostingGuestLine(id: n, title: g.title, detail: g.detail + (g.hostedLately ? " · hosted lately" : ""), guest: g.guest)
         }
         let venues: [HostingVenueLine] = engine.hostingVenues.map { (v: Luxury.Piece) -> HostingVenueLine in
@@ -71,7 +66,6 @@ struct HostingSummary: Equatable {
 struct HostingSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
-    var onlyRival: Int? = nil
     @State private var pending: PendingAction?
     @State private var hostingGuest: HostingGuestLine?
     @State private var summary: HostingSummary?
@@ -96,7 +90,7 @@ struct HostingSection: View {
                 .mbConfirm($pending)
             }
         }
-        .task(id: store.engine?.state.week ?? 0) { summary = HostingSummary.build(engine, onlyRival: onlyRival) }
+        .task(id: store.engine?.state.week ?? 0) { summary = HostingSummary.build(engine) }
     }
 
     private func venueList(_ g: HostingGuestLine, _ venues: [HostingVenueLine], _ cur: Currency) -> some View {
@@ -137,7 +131,7 @@ struct HostingSection: View {
             case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for the evening.", tone: "warn")
             default: store.show("Not possible.", tone: "warn")
             }
-            summary = HostingSummary.build(engine, onlyRival: onlyRival)
+            summary = HostingSummary.build(engine)
         }
     }
 }

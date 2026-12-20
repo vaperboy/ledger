@@ -62,7 +62,7 @@ public enum WorldRecap {
     static func rivalLine(_ s: GameState) -> WorldRecapCard.Line? {
         let now = today(s)
         for e in MarketEvents.events(s, limit: 20) where e.kind == .competitorLaunch && e.title.hasSuffix("opens a new store") && now - e.day < windowDays {
-            return WorldRecapCard.Line(id: "rival", text: "A rival opened a new store. " + e.detail, tone: "bad")
+            return WorldRecapCard.Line(id: "rival", text: "A competitor opened a new store. " + e.detail, tone: "bad")
         }
         return nil
     }

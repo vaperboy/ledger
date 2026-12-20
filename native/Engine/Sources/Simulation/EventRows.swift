@@ -130,7 +130,7 @@ public enum EventRows {
         if t == "The deal did not go through" || t == "Not enough cash for the purchase" { return .buyerWalked }
         if t == "The fund has closed" { return .fundClosed }
         if ["t_poached", "aft_headhunt"].contains(f.ev) || t.hasPrefix("A rival wants to hire ") || t.hasSuffix(" wants to hire your manager") { return .poachAttempt }
-        if t.contains(" opens next to ") || t == "A cheap rival enters your market" { return .rivalOpens }
+        if t.contains(" opens next to ") || t.hasSuffix(" undercuts the market") { return .rivalOpens }
         if (fr == "Market" && t.contains(" cut prices ")) || t == "A rival is cutting its prices" || ["d_price_war", "chainpwreply", "chainpwlong", "chainpwtruce", "aft_pwreply"].contains(f.ev) { return .rivalPriceCut }
         if (f.hasOptions && t.contains(" wants to buy ") && fr.contains(", ")) || t.hasPrefix("Final offer for ") || t == "A rival is struggling" || t.hasSuffix(" is selling, cheaply") || t.contains(" now owns a stake in ") { return .rivalGroupMove }
         if fr == "Market" { return .marketEvent }

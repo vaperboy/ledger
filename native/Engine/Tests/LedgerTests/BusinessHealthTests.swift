@@ -30,12 +30,11 @@ final class BusinessHealthTests: XCTestCase {
         XCTAssertEqual(try node(e, id).health, .fresh)
     }
 
-    func testRivalsUseTheSameSixWords() {
-        XCTAssertEqual(RivalStories.health(2), .thriving)
-        XCTAssertEqual(RivalStories.health(1), .healthy)
-        XCTAssertEqual(RivalStories.health(0.5), .tight)
-        XCTAssertEqual(RivalStories.health(0.1), .struggling)
-        XCTAssertEqual(BusinessHealth.rivalCash(cash: 0, revenue: 100), .struggling)
+    func testCompetitorsUseTheSameSixWords() {
+        XCTAssertEqual(BusinessHealth.competitor(fortune: 2, trouble: Competitors.troubleFortune), .thriving)
+        XCTAssertEqual(BusinessHealth.competitor(fortune: 1, trouble: Competitors.troubleFortune), .healthy)
+        XCTAssertEqual(BusinessHealth.competitor(fortune: 0.5, trouble: Competitors.troubleFortune), .tight)
+        XCTAssertEqual(BusinessHealth.competitor(fortune: 0.1, trouble: Competitors.troubleFortune), .struggling)
         XCTAssertEqual(BusinessHealth.allCases.map(\.title), ["New", "Setting up", "Struggling", "Tight", "Healthy", "Thriving"])
     }
 

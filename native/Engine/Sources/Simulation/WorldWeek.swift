@@ -77,9 +77,10 @@ public enum WorldWeek {
             guard let bd = data.catalog[co0.type] else { continue }
             var m = mk[key]
             if m.isNull { m = newMarket(&s, key: key, co0, bd, data: data) }
+            Competitors.ensure(&s, &m, key: key, company: co0, trade: bd, data: data)
+            Competitors.syncReal(&s, &m, key: key, company: co0, trade: bd, data: data)
+            Competitors.drift(&s, &m)
             var pi = m["pi"].double
-            pi += (1 - pi) * 0.012 + s.random.gauss() * 0.003
-            pi = clamp(pi, 0.78, 1.25)
             var share = 0.0
             let w = World(state: s, data: data)
             for i in idxs {
@@ -89,24 +90,22 @@ public enum WorldWeek {
                 share += co.lastWeekRevenue / marketRev
                 let aggr = m["aggr"].double
                 if p < pi - 0.035 && s.random.chance(0.12 * aggr) {
-                    pi = max(0.8, p + 0.01)
+                    Competitors.cut(&s, &m, key: key, to: p + 0.01, company: co, companies: idxs, data: data)
+                    pi = m["pi"].double
                 } else if p > pi + 0.07 && s.random.chance(0.04 * aggr) {
-                    pi = min(1.2, pi + 0.03)
+                    Competitors.raise(&m, by: 0.03)
+                    pi = m["pi"].double
                 }
                 let monthRev = co.activity.month["rev"] ?? 0
                 if p < 0.9 && co.lastWeekRevenue > 0 && monthRev > 0 && PeriodTotals.expenses(co.activity.month) > monthRev * 1.05 { m["uw"] = .number(m["uw"].double + 1) }
                 else { m["uw"] = .number(max(0, m["uw"].double - 1)) }
             }
-            m["pi"] = .number(pi)
-            disruption(&s, &m, idxs, bd, data)
+            disruption(&s, &m, key: key, idxs, bd, data)
             if share > 0.4 && m["uw"].double > 6 && s.random.chance(0.06) { m["uw"] = 0 }
             if s.random.chance(0.0035 + (s.economy.demand > 1.02 ? 0.002 : 0)) && m["n"].double < 10 {
-                m["n"] = .number(m["n"].double + 1)
-                m["pi"] = .number(max(0.8, m["pi"].double - 0.015))
-                s.note("A new competitor enters the \(bd.name.lowercased()) market in \(data.countries.city(co0.cityID, preferring: co0.countryCode)?.city.name ?? "town").", tone: "n")
+                Competitors.enter(&s, &m, key: key, company: co0, companies: idxs, trade: bd, data: data)
             } else if s.random.chance(0.0025 + (s.economy.demand < 0.96 ? 0.003 : 0)) && m["n"].double > 1 {
-                m["n"] = .number(m["n"].double - 1)
-                s.note("A competitor in \(data.countries.city(co0.cityID, preferring: co0.countryCode)?.city.name ?? "town") closes down.", tone: "good", companyID: co0.id)
+                Competitors.leave(&s, &m, company: co0, data: data)
             }
             mk[key] = m
         }
@@ -114,12 +113,12 @@ public enum WorldWeek {
         MarketPrices.weekly(&s, data: data)
     }
 
-    static func disruption(_ s: inout GameState, _ m: inout JSONValue, _ idxs: [Int], _ bd: Trade, _ data: GameData) {
+    static func disruption(_ s: inout GameState, _ m: inout JSONValue, key: String, _ idxs: [Int], _ bd: Trade, _ data: GameData) {
         let c0 = s.companies[idxs[0]]
         if !m["dis"].isNull {
             let d = m["dis"]
             if Double(s.week) - d["w0"].double > d["dur"].double || s.random.chance(0.004) {
-                s.note("The cheap rival \(d["name"].string) is shut down by regulators. Prices recover.", tone: "good", companyID: c0.id)
+                s.note("\(d["name"].string), run by \(d["ow"].string), is shut down by regulators. Prices recover.", tone: "good", companyID: c0.id)
                 m["dis"] = .null
                 m["dcool"] = .number(Double(s.week + 52))
             }
@@ -128,16 +127,16 @@ public enum WorldWeek {
         if s.week < 30 || (!m["dcool"].isNull && Double(s.week) < m["dcool"].double) || bd.family == "fin" || bd.family == "energy" { return }
         let pl = data.countries[c0.countryCode]?.priceLevel ?? 1
         guard s.random.chance(0.0016 * (0.6 + pl)) else { return }
+        guard let entrant = Competitors.cheapEntrant(&s, m, key: key, company: c0, trade: bd, data: data) else { return }
         let reasons = ["uses undeclared cheap labour", "dumps products below cost", "found a loophole in the licensing rules", "is backed by investors and burning cash", "skips costly safety routines"]
-        let name = s.random.pick(["Budget", "Quick", "Smart", "Value", "Low Cost"]) + " " + s.random.pick(["Group", "Direct", "Partners"])
         let depth = s.random.range(0.12, 0.32), dur = s.random.int(40, 110)
         let why = s.random.pick(reasons)
-        m["dis"] = .object(["w0": .number(Double(s.week)), "depth": .number(depth), "dur": .number(Double(dur)), "name": .string(name), "why": .string(why)])
+        m["dis"] = .object(["w0": .number(Double(s.week)), "depth": .number(depth), "dur": .number(Double(dur)), "name": entrant["nm"], "ow": entrant["ow"], "pid": entrant["pid"], "why": .string(why)])
         for i in idxs {
             let co = s.companies[i]
             let city = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? "town"
-            s.addMessage(from: "Market", title: "A cheap rival enters your market",
-                         body: "\(name) \(why) and sells far below normal prices in \(city). Expensive operations are hit hardest. You can cut costs, lower prices, or build quality and brand to keep loyal customers.",
+            s.addMessage(from: "Market", title: "\(entrant["nm"].string) undercuts the market",
+                         body: "\(entrant["ow"].string) runs \(entrant["nm"].string), which \(why) and sells far below normal prices in \(city). Expensive operations are hit hardest. You can cut costs, lower prices, or build quality and brand to keep loyal customers.",
                          companyID: co.id, tone: "bad")
         }
     }

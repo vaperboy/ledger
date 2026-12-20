@@ -9,17 +9,11 @@ extension StrategicDecisions {
 
     static func isLocalTrade(_ co: Company, _ data: GameData) -> Bool { localFamilies.contains(data.catalog[co.type]?.family ?? "") }
     static func marketKey(_ co: Company) -> String { co.type + "|" + co.cityID }
-    static func rivals(_ s: GameState, _ co: Company) -> [JSONValue] { s.rest[StateKey.cityMarkets]?[marketKey(co)]["riv"].array ?? [] }
-    static func independent(_ r: JSONValue) -> Bool { let g = r["g27"]; return g.isNull || g.string == "0" || g.string.isEmpty || g.string == "false" }
     static func scaled(_ s: GameState, _ co: Company, _ data: GameData, _ v: Double) -> Double {
         Currency(country: data.countries.resolve(co.countryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).scaledPrice(v)
     }
     static func scaledHome(_ s: GameState, _ data: GameData, _ v: Double) -> Double {
         Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).scaledPrice(v)
-    }
-    static func editRival(_ s: inout GameState, _ key: String, _ id: Int, _ body: (inout JSONValue) -> Void) {
-        guard var mk = s.rest[StateKey.cityMarkets], var arr = Optional(mk[key]["riv"].array), let k = arr.firstIndex(where: { $0["id"].int == id }) else { return }
-        body(&arr[k]); mk[key]["riv"] = .array(arr); s.rest[StateKey.cityMarkets] = mk
     }
     static func isTycoon(_ s: GameState, _ data: GameData) -> Bool {
         liveCompanies(s, data).count >= 5
@@ -36,21 +30,6 @@ extension StrategicDecisions {
         }
     }
 
-    static func mergeIn(_ s: inout GameState, _ x: X, pct: Double) {
-        let co = s.companies[x.i], key = marketKey(co), rid = x.d["r"].int
-        guard var mk = s.rest[StateKey.cityMarkets], let r = mk[key]["riv"].array.first(where: { $0["id"].int == rid }) else { return }
-        mk[key]["riv"] = .array(mk[key]["riv"].array.filter { $0["id"].int != rid })
-        mk[key]["n"] = .number(max(1, mk[key]["n"].double - 1))
-        s.rest[StateKey.cityMarkets] = mk
-        let maxSize = x.data.catalog[co.type]?.maxSize ?? 3
-        s.companies[x.i].size = min(maxSize, co.size + (r["size"].isNull ? 1 : r["size"].double) * 0.6)
-        s.companies[x.i].awareness = min(100, co.awareness + 10)
-        dem(&s, x, 1.15, 52)
-        CapTable.issue(&s, x.i, newShares: CapTable.sharesForPercent(pct, total: CapTable.table(co).total), to: x.d["o"].string, paid: 0, extra: ["sat": 65])
-        s.note("\(co.name) merged with \(x.d["n"].string). \(x.d["o"].string) now owns \(Int(pct))%.", tone: "good", companyID: co.id)
-        if let sh = marketShares(s, data: x.data).first(where: { $0.key == key }), sh.share > 0.3 { later(&s, 8, "e_merger_review", x.i, .object(["s": .number(sh.share)])) }
-    }
-
     static func followUpCorporate(_ s: inout GameState, id: String, index k: Int, d: JSONValue, data: GameData, context fc: FinanceContext) {
         switch id {
         case "g_location_neg":
@@ -58,8 +37,6 @@ extension StrategicDecisions {
                 var d2 = d; d2["disc"] = .number(d["disc"].double + 10)
                 _ = fire(&s, def, companyIndex: k, data: data, context: fc, given: d2)
             } else { s.note("The site in \(d["cn"].string) went to someone else.", tone: "n", companyID: s.companies[k].id) }
-        case "e_merger_review":
-            if s.random.chance(0.4), let def = byID["t_antitrust"] { _ = fire(&s, def, companyIndex: k, data: data, context: fc) }
         default: Misconduct.followUp(&s, id: id, index: k, d: d, data: data, context: fc)
         }
     }
@@ -96,29 +73,6 @@ extension StrategicDecisions {
                      opts: [Opt(label: "Look at franchising", detail: "Set up a franchise system in the company's Grow tab.") { _, _ in },
                             Opt(label: "Open your own branches instead", detail: "More control, your money.") { _, _ in },
                             Opt(label: "Not yet", detail: "Standardise first.") { _, _ in }]))
-
-        L.append(Def(id: "e_merger", cls: "opp", stages: ["est", "grow"], w: 1, def: 2,
-                     cond: { s, co, data in isLocalTrade(co, data) && rivals(s, co).contains { independent($0) && $0["size"].double < co.size * 1.4 } },
-                     make: { s, i, _, _ in
-                         guard let r = rivals(s, s.companies[i]).filter({ independent($0) }).max(by: { $0["size"].double < $1["size"].double }) else { return nil }
-                         return .object(["r": r["id"], "n": r["name"], "o": r["owner"]]) },
-                     title: { _, d, _ in "\(d["n"].string) proposes a merger" },
-                     body: { co, d, _ in "\(d["o"].string), who owns \(d["n"].string), suggests putting the two businesses together: no cash changes hands, \(d["o"].string.split(separator: " ").first.map(String.init) ?? "they") gets a share of \(co.name). Bigger and stronger together, but you share ownership, and the competition authority may look at it." },
-                     opts: [Opt(label: "Merge: they get 30% of the company", detail: "You take over their customers and sites.") { s, x in mergeIn(&s, x, pct: 30) },
-                            Opt(label: "Negotiate: offer 20%", detail: "They may accept, or walk.") { s, x in
-                                if s.random.chance(0.5) { mergeIn(&s, x, pct: 20) } else { s.note("\(x.d["o"].string) turned down 20%.", tone: "n", companyID: s.companies[x.i].id) } },
-                            Opt(label: "Decline", detail: "") { _, _ in }]))
-
-        L.append(Def(id: "e_distress", cls: "opp", stages: ["grow", "est"], w: 2, tone: "good",
-                     cond: { s, co, data in isLocalTrade(co, data) && rivals(s, co).contains { independent($0) && !$0["listed"].bool } },
-                     make: { s, i, _, _ in
-                         guard let r = rivals(s, s.companies[i]).first(where: { independent($0) && !$0["listed"].bool }) else { return nil }
-                         return .object(["r": r["id"], "n": r["name"]]) },
-                     title: { _, d, _ in "\(d["n"].string) is in trouble and for sale" },
-                     body: { _, d, _ in "\(d["n"].string) is behind on its bills and the owner wants out. It could be bought well below its normal price, or you could wait for it to close. A buyer may find surprises in the books." },
-                     auto: { s, x in
-                         let key = marketKey(s.companies[x.i]), wk = Double(s.week)
-                         editRival(&s, key, x.d["r"].int) { $0["listed"] = true; $0["dist27"] = .number(wk) } }))
 
         L.append(Def(id: "t_pe", cls: "corp", w: 2, def: 2, global: true,
                      cond: { s, _, data in peTarget(s, data) != nil },
@@ -195,32 +149,6 @@ extension StrategicDecisions {
                             satisfy(&s, ci, -10)
                             if Shareholders.outside(s.companies[ci]) > 50 { s.companies[ci].set(CompanyKey.dividendPolicy, "mid"); s.note("The other owners outvoted you: \(s.companies[ci].name) now pays out half its profit.", tone: "bad", companyID: s.companies[ci].id) } }]))
 
-        L.append(Def(id: "t_auction", cls: "opp", w: 1, def: 2, global: true,
-                     cond: { s, _, data in isTycoon(s, data) && s.cash > scaledHome(s, data, 20e6) && !auctionGroups(s).isEmpty },
-                     make: { s, _, _, _ in
-                         let gs = auctionGroups(s)
-                         guard !gs.isEmpty else { return nil }
-                         let ccs = Array(Set(gs.map { $0["cc"].string })).sorted()
-                         let cc = ccs[s.random.int(0, ccs.count - 1)]
-                         guard let g = gs.filter({ $0["cc"].string == cc }).max(by: { $0["rev"].double < $1["rev"].double }) else { return nil }
-                         return .object(["g": g["id"], "n": g["name"], "cc": .string(cc), "v": .number((GroupStakes.value(of: g, s) * 0.3 / 1000).rounded() * 1000)]) },
-                     title: { _, d, _ in "A 30% stake in \(d["n"].string) is up for auction" },
-                     body: { _, d, cur in "The founding family of \(d["n"].string) (\(d["cc"].string)) is selling 30%. Fair value is about \(cur.display(d["v"].double)). Others are bidding: to win you probably have to pay more, and overpaying destroys value even if your group gets bigger." },
-                     opts: [Opt(label: "Bid aggressively", detail: "About 30% above fair value. You probably win.") { s, x in _ = GroupDeals.buyStake(&s, groupID: x.d["g"].string, fraction: 0.3, multiplier: 1.3, chance: 0.8, context: x.fc) },
-                            Opt(label: "Partner with another investor", detail: "15% each, at a fair price. You may lose out.") { s, x in _ = GroupDeals.buyStake(&s, groupID: x.d["g"].string, fraction: 0.15, multiplier: 1.1, chance: 0.55, context: x.fc) },
-                            Opt(label: "Walk away", detail: "") { _, _ in }]))
-
-        L.append(Def(id: "c_JP_succ", cls: "cty", cc: CountryEvents.country(ofDecision: "JP_succ"), w: 2, tone: "good",
-                     cond: { s, co, data in isLocalTrade(co, data) && rivals(s, co).contains { independent($0) && !$0["listed"].bool } },
-                     make: { s, i, _, _ in
-                         guard let r = rivals(s, s.companies[i]).first(where: { independent($0) && !$0["listed"].bool }) else { return nil }
-                         return .object(["r": r["id"], "n": r["name"]]) },
-                     title: { _, d, _ in "\(d["n"].string) has no successor" },
-                     body: { _, d, _ in "The owner of \(d["n"].string) is retiring and has no one to take over. It is profitable and for sale at a fair price." },
-                     auto: { s, x in
-                         let key = marketKey(s.companies[x.i]), wk = Double(s.week)
-                         editRival(&s, key, x.d["r"].int) { $0["listed"] = true; $0["dist27"] = .number(wk); $0["succ27"] = 1 } }))
-
         L.append(Def(id: "c_US_vc", cls: "cty", cc: CountryEvents.country(ofDecision: "US_vc"), w: 2, def: 2,
                      cond: { s, co, data in
                          let k = Currency(country: data.countries.resolve(co.countryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
@@ -252,9 +180,6 @@ extension StrategicDecisions {
     }
     static func activistTarget(_ s: GameState, _ data: GameData) -> Company? {
         liveCompanies(s, data).map { s.companies[$0] }.first { $0.value("holders").array.contains { $0["pct"].double >= 10 } }
-    }
-    static func auctionGroups(_ s: GameState) -> [JSONValue] {
-        (s.rest[StateKey.rivalGroups]?["g"].object ?? [:]).sorted { $0.key < $1.key }.map { $0.value }.filter { !$0["gone"].bool && $0["dist"].int == 0 && $0["cc"].string != s.homeCountryCode }
     }
     static func satisfy(_ s: inout GameState, _ i: Int, _ d: Double) {
         var list = s.companies[i].value(CompanyKey.shareholders).array

@@ -35,7 +35,7 @@ public enum Shareholders {
             let x = HashedRandom.first("\(seed):ip:\(h["name"].string)")
             let n = h["name"].string.lowercased()
             let fundish = ["fund", "capital", "partners", "invest", "group", "equity"].contains { n.contains($0) }
-            h["k27"] = .string(!h["g27"].isNull ? "exit" : fundish ? (x < 0.5 ? "exit" : "growth") : x < 0.38 ? "div" : x < 0.66 ? "growth" : x < 0.78 ? "exit" : "quiet")
+            h["k27"] = .string(fundish ? (x < 0.5 ? "exit" : "growth") : x < 0.38 ? "div" : x < 0.66 ? "growth" : x < 0.78 ? "exit" : "quiet")
             if h["sat"].isNull { h["sat"] = 60 }
             if h["w0"].isNull { h["w0"] = .number(Double(week)) }
         }
@@ -279,30 +279,21 @@ public enum Shareholders {
         let list = s.companies[i].value(CompanyKey.shareholders).array
         guard let k = list.indices.filter({ list[$0]["sat"].double < 40 }).max(by: { list[$0]["pct"].double < list[$1]["pct"].double }), s.random.chance(0.5) else { return }
         let old = list[k]["name"].string
-        var buyer = "", gid = JSONValue.null, gname = ""
-        let gs = GroupStakes.groups(s, country: co.countryCode).filter { $0["dist"].int == 0 && (($0["types"].array.contains { $0.string == co.type }) || $0["strat"].string == "acq") }
-        if !gs.isEmpty, s.random.chance(0.5) {
-            let g = gs[s.random.int(0, gs.count - 1)]
-            buyer = g["name"].string; gid = g["id"]; gname = buyer
-        } else {
-            buyer = Funding.personName(&s, countryCode: co.countryCode, data: data) + ", investor"
-        }
+        let buyer = Funding.personName(&s, countryCode: co.countryCode, data: data) + ", investor"
         let price = buyBackPrice(s, companyID: co.id, holder: old, data: data) ?? 0
         let cur = fc.currency(co.countryCode, s)
         let shares = CapTable.table(s.companies[i]).holders.first { $0.name == old }?.shares ?? 0
-        let rival = gname.isEmpty ? "" : " It is a competitor."
         s.addMessage(kind: "ask", from: "\(old), shareholder", title: "\(old) wants to sell its stake in \(co.name)",
-                     body: "\(old) holds \(shares) shares (\(NumberStyle.home.percentPoints(list[k]["pct"].double, decimals: 1))) and has found a buyer: \(buyer).\(rival) You may buy the stake first for about \(cur.display(price)); if you do not answer, the sale goes ahead and neither you nor the company receives anything.",
-                     companyID: co.id, tone: gname.isEmpty ? "n" : "bad", status: "open",
+                     body: "\(old) holds \(shares) shares (\(NumberStyle.home.percentPoints(list[k]["pct"].double, decimals: 1))) and has found a buyer: \(buyer). You may buy the stake first for about \(cur.display(price)); if you do not answer, the sale goes ahead and neither you nor the company receives anything.",
+                     companyID: co.id, tone: "n", status: "open",
                      options: [.option("Buy the stake first for \(cur.short(price))"), .option("Let them sell to \(buyer)")], action: action,
-                     data: .object(["co": .number(Double(co.id)), "kind": "rofr", "amt": .number(price), "hn": .string(old), "buyer": .string(buyer), "g": gid, "gn": .string(gname)]), expiresWeek: s.week + 3)
+                     data: .object(["co": .number(Double(co.id)), "kind": "rofr", "amt": .number(price), "hn": .string(old), "buyer": .string(buyer)]), expiresWeek: s.week + 3)
     }
 
     static func completeHolderSale(_ s: inout GameState, _ i: Int, _ d: JSONValue, data: GameData) {
         let co = s.companies[i]
         let old = d["hn"].string, buyer = d["buyer"].string
-        var extra: [String: JSONValue] = ["k27": .null, "sat": 55]
-        if !d["g"].isNull { extra = ["g27": d["g"], "k27": "exit", "sat": 45] }
+        let extra: [String: JSONValue] = ["k27": .null, "sat": 55]
         let moved = CapTable.holderSells(&s, i, holder: old, shares: nil, to: buyer, extra: extra)
         guard moved > 0 else { return }
         if var list = Optional(s.companies[i].value(CompanyKey.shareholders).array), let k = list.firstIndex(where: { $0["name"].string == buyer }) {
@@ -310,8 +301,7 @@ public enum Shareholders {
             _ = profile(&list[k], seed: s.seed, week: s.week)
             s.companies[i].set(CompanyKey.shareholders, .array(list))
         }
-        if d["gn"].string.isEmpty { s.note("\(old) sold its stake in \(co.name) to \(buyer).", tone: "n", companyID: co.id) }
-        else { s.addMessage(from: "Shareholders of \(co.name)", title: "\(buyer) now owns a stake in \(co.name)", body: "\(old) sold its stake to \(buyer), a competitor. They will want a say, and may try to buy the rest.", companyID: co.id, tone: "bad") }
+        s.note("\(old) sold its stake in \(co.name) to \(buyer).", tone: "n", companyID: co.id)
     }
 
     static func sellOut(_ s: inout GameState, _ i: Int, why: String, data: GameData, context fc: FinanceContext) {

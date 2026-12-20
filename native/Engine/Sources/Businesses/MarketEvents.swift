@@ -4,7 +4,7 @@ import Countries
 
 public struct MarketEvent: Identifiable, Equatable, Sendable {
     public enum Kind: String, Sendable, CaseIterable {
-        case competitorLaunch, supplierPriceChange, majorContract, acquisitionOpportunity, competitorLostShare, newCountry, recognition
+        case competitorLaunch, supplierPriceChange, majorContract, competitorLostShare, newCountry, recognition
         case priceResponse
     }
     public var id: Int
@@ -28,7 +28,7 @@ public struct MarketTrend: Equatable, Sendable {
 public enum MarketEvents {
     static let cap = 60
     static let perWeek = 3
-    static let marketWide: Set<MarketEvent.Kind> = [.supplierPriceChange, .competitorLaunch, .priceResponse, .newCountry, .acquisitionOpportunity, .competitorLostShare]
+    static let marketWide: Set<MarketEvent.Kind> = [.supplierPriceChange, .competitorLaunch, .priceResponse, .newCountry, .competitorLostShare]
     static let dedupeWeeks = 4
 
     static func dayKey(_ s: GameState) -> Int { s.week * 7 + s.day }
@@ -110,7 +110,7 @@ public enum MarketEvents {
 
     public static func trend(_ s: GameState, companyID: Int) -> MarketTrend {
         guard let co = s.company(companyID) else { return MarketTrend(priceIndexChangeThisMonth: 0, points: []) }
-        let key = Rivals.key(co)
+        let key = Competitors.key(co)
         let samples = (s.rest[StateKey.marketEvents]?["pi"][key].array ?? []).map { (day: $0[0].int, v: $0[1].double) }
         let current: Double = {
             let v = s.rest[StateKey.cityMarkets]?[key]["pi"] ?? .null
@@ -160,7 +160,7 @@ public enum MarketEvents {
         sweepEconomy(&s, &seen, data: data)
         sweepCountries(&s, &seen, data: data)
         sweepAnniversaries(&s)
-        sweepRivals(&s, &seen, data: data)
+        sweepCompetitors(&s, &seen, data: data)
         var m = s.rest[StateKey.marketEvents] ?? .object([:])
         m["seen"] = seen
         s.rest[StateKey.marketEvents] = m
@@ -227,29 +227,16 @@ public enum MarketEvents {
         }
     }
 
-    static func sweepRivals(_ s: inout GameState, _ seen: inout JSONValue, data: GameData) {
-        var listedNow: [JSONValue] = []
-        let hadSale = !seen["sale"].isNull
-        for key in (s.rest[StateKey.cityMarkets]?.object.keys.sorted() ?? []) {
-            guard let co = s.companies.first(where: { $0.status.isLive && Rivals.key($0) == key }) else { continue }
-            for r in Rivals.rivals(s, key: key) where r.forSale {
-                listedNow.append(.number(Double(r.id)))
-                if hadSale, !seen["sale"].array.contains(where: { $0.int == r.id }) {
-                    log(&s, .acquisitionOpportunity, title: "\(r.name) is for sale", detail: "A \((data.catalog[co.type]?.name ?? "local").lowercased()) rival has been put up for sale.", companyID: co.id, tone: "n",
-                        consequence: data.catalog[co.type].map { bd in let w = World(state: s, data: data); return "Worth about \(w.currency(co).display(Rivals.value(bd, r, w, co))); you can make an offer." } ?? "")
-                }
-            }
-        }
-        seen["sale"] = .array(listedNow)
+    static func sweepCompetitors(_ s: inout GameState, _ seen: inout JSONValue, data: GameData) {
         var shares: [String: JSONValue] = [:]
         for m in MarketMap.markets(s, data: data) where m.kind == .local {
             guard let cid = m.companyIDs.first else { continue }
             for p in MarketMap.truth(s, m, data: data).players {
-                guard let rid = p.rivalID else { continue }
+                guard let rid = p.competitorID else { continue }
                 shares[String(rid)] = .number(p.share)
                 let before = seen["share"][String(rid)]
                 if !before.isNull, before.double - p.share >= 0.01 {
-                    log(&s, .competitorLostShare, title: "\(p.name) is losing share", detail: "Down \(NumberStyle.home.number((before.double - p.share) * 100, decimals: 1)) points of the local market in a week.", companyID: cid, amount: p.share - before.double, tone: "good", consequence: "A weaker rival eases the pressure on your demand here.")
+                    log(&s, .competitorLostShare, title: "\(p.name) is losing share", detail: "Down \(NumberStyle.home.number((before.double - p.share) * 100, decimals: 1)) points of the local market in a week.", companyID: cid, amount: p.share - before.double, tone: "good", consequence: "A weaker competitor eases the pressure on your demand here.")
                 }
             }
         }

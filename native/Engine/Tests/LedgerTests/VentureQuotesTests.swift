@@ -52,26 +52,4 @@ final class VentureQuotesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testGroupStakeQuoteAndResult() throws {
-        var e = try rich()
-        XCTAssertEqual(e.groupStakeQuote(groupID: "nope", fraction: 0.1, multiplier: 1, chance: 1).refusal, .noGroup)
-        e.update { s, _, _ in
-            s.rest["g27"] = .object(["g": .object(["g1": .object(["name": "Acme Group", "owner": "Pat", "rev": 50_000_000, "m": 0.2, "debt": 1_000_000, "cash": 5_000_000, "strat": "cautious"])])])
-        }
-        let q = e.groupStakeQuote(groupID: "g1", fraction: 0.1, multiplier: 1.5, chance: 1)
-        XCTAssertNil(q.refusal)
-        XCTAssertEqual(e.groupStakeQuote(groupID: "g1", fraction: 0, multiplier: 1, chance: 1).refusal, .badFraction)
-        let before = Payments.liquid(e.state)
-        XCTAssertEqual(e.buyGroupStake(groupID: "g1", fraction: 0.1, multiplier: 1.5, chance: 1), .success(q.price))
-        XCTAssertEqual(before - Payments.liquid(e.state), q.price, accuracy: 0.01)
-        XCTAssertEqual(e.groupStakeQuote(groupID: "g1", fraction: 0.1, multiplier: 1, chance: 1).refusal, nil)
-        var lost = false
-        var p = e
-        for _ in 0..<60 where !lost {
-            for _ in 0..<7 { p.nextDay() }
-            lost = p.buyGroupStake(groupID: "g1", fraction: 0.01, multiplier: 1, chance: 1) == .failure(.outbid)
-        }
-        XCTAssertTrue(lost, "a fair bid never lost in 60 weeks")
-        XCTAssertEqual(e.buyGroupStake(groupID: "g1", fraction: 0.95, multiplier: 1.5, chance: 1), .failure(.alreadyHold(0.1)))
-    }
 }

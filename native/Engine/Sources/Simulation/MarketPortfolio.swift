@@ -21,7 +21,7 @@ public enum MarketAssetKind: String, Sendable, CaseIterable {
     case indexFund, bondFund, moneyMarketFund, crypto
     case managedFund
     case fixedDeposit
-    case privateEquity, groupStake, companyStake
+    case privateEquity, companyStake
 
     public var title: String {
         switch self {
@@ -32,11 +32,10 @@ public enum MarketAssetKind: String, Sendable, CaseIterable {
         case .managedFund: return "Fund manager"
         case .fixedDeposit: return "Fixed deposit"
         case .privateEquity: return "Private equity"
-        case .groupStake: return "Group stake"
         case .companyStake: return "Company stake"
         }
     }
-    public var isPrivate: Bool { [.privateEquity, .groupStake, .companyStake].contains(self) }
+    public var isPrivate: Bool { [.privateEquity, .companyStake].contains(self) }
 }
 
 public enum MarketRisk: String, Sendable, CaseIterable {
@@ -167,11 +166,6 @@ enum MarketBook {
             out.append(make(s, id: "me:pe:\(f.id)", owner: me, ownerName: "You", kind: .privateEquity, assetID: nil, name: f.name, symbol: f.style,
                             units: 1, price: f.nav, cost: f.paidIn, value: f.nav, pnl: f.nav + f.distributed - f.paidIn, risk: .high,
                             note: "Sold whole on the secondary market, \(Int(saturating: (PrivateEquity.secondaryDiscount(s, fundID: f.id) * 100).rounded()))% under its value."))
-        }
-        for g in GroupDeals.stakes(s) {
-            out.append(make(s, id: "me:group:\(g.id)", owner: me, ownerName: "You", kind: .groupStake, assetID: nil, name: g.name, symbol: "\(Int(saturating: (g.ownership * 100).rounded()))%",
-                            units: g.ownership * 100, price: g.ownership > 0 ? g.value / (g.ownership * 100) : 0, cost: g.cost, value: g.value, risk: .medium,
-                            canSell: false, note: "A stake in a group is held for its share of the group's value; there is no buyer for it."))
         }
         for (n, raw) in (s.rest[StateKey.minorityStakes]?.array ?? []).enumerated() {
             let v = raw["val"].double

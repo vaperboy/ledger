@@ -288,7 +288,7 @@ private struct CustomerAccountCard: View {
                     .mbGaugeSettle(account.relationship)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(account.name).mbText(.name, color: MB.ink)
-                    Text("\(Rivals.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.short(account.totalPaid))")
+                    Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.short(account.totalPaid))")
                         .mbText(.caption, color: MB.inkSoft)
                     if account.owed > 0 || account.lateRun > 0 {
                         Text((account.owed > 0 ? "Still owes you \(cur.short(account.owed)) on invoices" : "Nothing owed now")

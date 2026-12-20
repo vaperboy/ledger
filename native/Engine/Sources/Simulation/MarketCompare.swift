@@ -10,7 +10,8 @@ public struct MarketCompetitor: Identifiable, Equatable, Sendable {
     public var name: String
     public var isYours: Bool
     public var companyID: Int?
-    public var rivalID: Int?
+    public var competitorID: Int?
+    public var isComputer: Bool
     public var share: Double
     public var revenue: Double
     public var priceIndex: Double?
@@ -18,9 +19,6 @@ public struct MarketCompetitor: Identifiable, Equatable, Sendable {
     public var reviewCount: Int
     public var sizeWord: String
     public var growth: Double?
-    public var forSale: Bool
-    public var groupName: String?
-    public var watched: Bool
 }
 
 public struct CompanyMarketPosition: Identifiable, Equatable {
@@ -49,30 +47,6 @@ public struct CompanyMarketPosition: Identifiable, Equatable {
     public var competitors: [MarketCompetitor]
 }
 
-public struct MarketRivalRow: Identifiable, Equatable, Sendable {
-    public var id: Int
-    public var name: String, owner: String
-    public var marketKey: String
-    public var companyID: Int
-    public var tradeID: String, tradeName: String
-    public var cityID: String, cityName: String
-    public var countryCode: String
-    public var size: Double
-    public var sizeWord: String
-    public var valuation: Double
-    public var revenue: Double
-    public var profit: Double
-    public var share: Double
-    public var priceIndex: Double?
-    public var rating: Double
-    public var forSale: Bool
-    public var inTrouble: Bool
-    public var strategy: String
-    public var groupID: String?, groupName: String?
-    public var isNewEntrant: Bool
-    public var watched: Bool
-}
-
 public extension GameEngine {
 
     func marketPositions() -> [CompanyMarketPosition] {
@@ -91,16 +65,15 @@ public extension GameEngine {
         let w = World(state: state, data: data)
         let truth = MarketMap.truth(state, m, data: data)
         let know = MarketMap.knowledge(state, m)
-        let watched = Set(watchedRivalIDs)
         let national = m.kind == .national
         let total = max(1, truth.total)
         var rows: [MarketCompetitor] = []
         let mine = m.companyIDs.compactMap { state.company($0) }
-        let rivals = national ? [] : Rivals.rivals(state, for: co)
+        let rivals = national ? [] : Competitors.members(state, for: co)
         var prices: [String: Double] = [:]
         if !national {
             for c in mine { prices["c\(c.id)"] = Pricing.ticket(c, bd, w) }
-            for r in rivals { prices["r\(r.id)"] = Rivals.price(co, r, w) }
+            for r in rivals { prices["r\(r.id)"] = Competitors.price(co, r, w) }
         }
         let avgPrice = prices.isEmpty ? 0 : prices.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value } / Double(prices.count)
         func sizeWord(_ rev: Double) -> String {
@@ -110,19 +83,18 @@ public extension GameEngine {
         for c in mine {
             let rev = national ? (mine.count == 1 ? truth.mine : truth.mine / Double(mine.count)) : MarketMap.annualRevenue(c)
             let n = Reviews.count(c)
-            rows.append(MarketCompetitor(id: "c\(c.id)", name: c.name, isYours: true, companyID: c.id, rivalID: nil, share: rev / total, revenue: rev,
+            rows.append(MarketCompetitor(id: "c\(c.id)", name: c.name, isYours: true, companyID: c.id, competitorID: nil, isComputer: false, share: rev / total, revenue: rev,
                                          priceIndex: avgPrice > 0 ? prices["c\(c.id)"].map { $0 / avgPrice } : nil,
                                          rating: national || n < Reviews.minimumShown ? nil : Reviews.rating(c), reviewCount: n, sizeWord: sizeWord(rev),
-                                         growth: Self.growth(c), forSale: false, groupName: nil, watched: false))
+                                         growth: Self.growth(c)))
         }
         for p in truth.players {
-            let r = p.rivalID.flatMap { id in rivals.first { $0.id == id } }
-            rows.append(MarketCompetitor(id: p.id, name: p.name, isYours: false, companyID: nil, rivalID: p.rivalID, share: p.share, revenue: p.revenue,
+            let r = p.competitorID.flatMap { id in rivals.first { $0.id == id } }
+            rows.append(MarketCompetitor(id: p.id, name: p.name, isYours: false, companyID: nil, competitorID: p.competitorID, isComputer: r?.isComputer ?? true, share: p.share, revenue: p.revenue,
                                          priceIndex: r.flatMap { r in avgPrice > 0 ? prices["r\(r.id)"].map { $0 / avgPrice } : nil },
-                                         rating: r.map { Reviews.rivalRating(seed: state.seed, rivalID: $0.id, size: $0.size) },
-                                         reviewCount: r.map { Reviews.rivalReviewCount(bd, size: $0.size, week: state.week) } ?? 0, sizeWord: sizeWord(p.revenue),
-                                         growth: nil, forSale: r?.forSale ?? false, groupName: RivalGroups.group(state, id: r?.groupID)?.name,
-                                         watched: p.rivalID.map { watched.contains($0) } ?? false))
+                                         rating: r.map { Reviews.competitorRating(seed: state.seed, competitorID: $0.id, size: $0.size) },
+                                         reviewCount: r.map { Reviews.competitorReviewCount(bd, size: $0.size, week: state.week) } ?? 0, sizeWord: sizeWord(p.revenue),
+                                         growth: nil))
         }
         rows.sort { $0.revenue > $1.revenue }
         let me = rows.first { $0.companyID == companyID }
@@ -145,57 +117,6 @@ public extension GameEngine {
         guard h.count == 6 else { return nil }
         let a = h.prefix(3).reduce(0) { $0 + $1.revenue }, b = h.suffix(3).reduce(0) { $0 + $1.revenue }
         return a > 0 ? pow(b / a, 4) - 1 : nil
-    }
-
-    func marketRivals(search: String = "") -> [MarketRivalRow] {
-        let w = World(state: state, data: data)
-        let watched = Set(watchedRivalIDs)
-        var out: [MarketRivalRow] = []
-        var seen = Set<String>()
-        for co in state.companies where co.status == .open {
-            guard let bd = data.catalog[co.type] else { continue }
-            let key = Rivals.key(co)
-            guard !seen.contains(key) else { continue }
-            seen.insert(key)
-            let rivals = Rivals.rivals(state, for: co)
-            if rivals.isEmpty { continue }
-            let market = MarketMap.markets(state, data: data).first { $0.id == key }
-            let truth = market.map { MarketMap.truth(state, $0, data: data) }
-            var prices = rivals.map { Rivals.price(co, $0, w) }
-            prices += state.companies.filter { $0.status == .open && Rivals.key($0) == key }.map { Pricing.ticket($0, bd, w) }
-            let avg = prices.isEmpty ? 0 : prices.reduce(0, +) / Double(prices.count)
-            for r in rivals {
-                let rev = Rivals.yearlyRevenue(bd, r, w, co)
-                let g = RivalGroups.group(state, id: r.groupID)
-                let w0 = state.rest[StateKey.cityMarkets]?[key]["riv"].array.first { $0["id"].int == r.id }?["w0"]
-                out.append(MarketRivalRow(id: r.id, name: r.name, owner: r.owner, marketKey: key, companyID: co.id, tradeID: co.type, tradeName: bd.name,
-                                          cityID: co.cityID, cityName: cityName(co), countryCode: co.countryCode, size: r.size,
-                                          sizeWord: r.size >= 1.15 ? "Large" : r.size >= 0.7 ? "Medium" : "Small",
-                                          valuation: Rivals.value(bd, r, w, co), revenue: rev, profit: rev * Rivals.margin(bd, r, seed: state.seed),
-                                          share: truth?.players.first { $0.rivalID == r.id }?.share ?? 0,
-                                          priceIndex: avg > 0 ? Rivals.price(co, r, w) / avg : nil,
-                                          rating: Reviews.rivalRating(seed: state.seed, rivalID: r.id, size: r.size), forSale: r.forSale, inTrouble: r.fortune < 0,
-                                          strategy: Rivals.traits(r.strategy).name, groupID: r.groupID, groupName: g?.name,
-                                          isNewEntrant: Self.isNewEntrant(w0, week: state.week, opened: co.openedWeek ?? co.foundedWeek),
-                                          watched: watched.contains(r.id)))
-            }
-        }
-        let q = search.trimmingCharacters(in: .whitespaces).lowercased()
-        if !q.isEmpty {
-            out = out.filter { r in [r.name, r.owner, r.tradeName, r.cityName, r.groupName ?? ""].contains { $0.lowercased().contains(q) } }
-        }
-        return out.sorted { ($0.revenue, $1.id) > ($1.revenue, $0.id) }
-    }
-
-    static func isNewEntrant(_ w0: JSONValue?, week: Int, opened: Int) -> Bool {
-        guard let w0, !w0.isNull else { return false }
-        return w0.int > opened + 1 && week - w0.int <= 8
-    }
-
-    var watchedRivalIDs: [Int] { (state.rest["mwatch"]?.array ?? []).map { $0.int } }
-    var watchlist: [MarketRivalRow] {
-        let rows = marketRivals()
-        return watchedRivalIDs.compactMap { id in rows.first { $0.id == id } }
     }
 
 }

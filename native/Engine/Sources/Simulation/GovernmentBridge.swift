@@ -189,19 +189,10 @@ public enum GovernmentBridge {
     @discardableResult
     public static func trick(_ s: inout GameState, kind: DirtyTrick, companyID: Int, target: String, token: Int, confirmed: Bool, context: FinanceContext) throws -> TrickOutcome {
         let clean: String = target.trimmingCharacters(in: .whitespacesAndNewlines)
-        if clean.hasPrefix("rival:"), let id = Int(clean.dropFirst(6)) {
-            return try trick(&s, kind: kind, companyID: companyID, rivalID: id, token: token, confirmed: confirmed, context: context)
-        }
-        return try run(&s, kind: kind, companyID: companyID, targetKey: clean, rivalID: nil, token: token, confirmed: confirmed, context: context)
+        return try run(&s, kind: kind, companyID: companyID, targetKey: clean, token: token, confirmed: confirmed, context: context)
     }
 
-    @discardableResult
-    public static func trick(_ s: inout GameState, kind: DirtyTrick, companyID: Int, rivalID: Int, token: Int, confirmed: Bool, context: FinanceContext) throws -> TrickOutcome {
-        guard Rivals.marketKey(ofRival: rivalID, in: s) != nil else { throw GovError.notFound }
-        return try run(&s, kind: kind, companyID: companyID, targetKey: "rival:\(rivalID)", rivalID: rivalID, token: token, confirmed: confirmed, context: context)
-    }
-
-    private static func run(_ s: inout GameState, kind: DirtyTrick, companyID: Int, targetKey target: String, rivalID: Int?, token: Int, confirmed: Bool,
+    private static func run(_ s: inout GameState, kind: DirtyTrick, companyID: Int, targetKey target: String, token: Int, confirmed: Bool,
                             context: FinanceContext) throws -> TrickOutcome {
         var w = world(s)
         guard let i = s.companyIndex(companyID), s.companies[i].status == .open else { throw GovError.notOpen }
@@ -212,7 +203,7 @@ public enum GovernmentBridge {
         guard s.cash >= cost else { throw GovError.cannotAfford("The company cannot pay for it.") }
         let out = try w.routes.useTrick(kind, account: w.account, companyID: companyID, target: target, token: token, confirmed: confirmed, week: s.week)
         _ = Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: kind.title)
-        if let rid = rivalID { _ = Rivals.hurt(&s, rivalID: rid, points: out.effect) }
+        _ = Competitors.hurt(&s, companyName: target, points: out.effect)
         if out.detected {
             let cc = s.companies[i].countryCode
             let want = jsRound(cost * DirtyTrick.fineMultiple)

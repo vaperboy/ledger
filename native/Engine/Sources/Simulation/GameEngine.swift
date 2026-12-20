@@ -61,7 +61,7 @@ public struct GameEngine: Sendable {
         json["loans"] = .array([]); json["credit"] = 62; json["overdraft"] = 0
         json["overdraftLimit"] = .number(currency.scaledPrice(10000))
         json["inv"] = .object(["crypto": .object([:]), "funds": .object([:]), "deposits": .array([])])
-        json["mk"] = .object([:]); json["rivals"] = .object([:]); json["cos"] = .array([]); json["npcs"] = .object([:])
+        json["mk"] = .object([:]); json["cos"] = .array([]); json["npcs"] = .object([:])
         json["inbox"] = .array([]); json["news"] = .array([]); json["rep"] = .null
         json["hist"] = .object(["nw": .array([]), "cash": .array([])]); json["log"] = .array([])
         json["econ"] = .object(["phase": "steady", "dem": 1.0, "infl": 0.03, "fuel": 1.0, "mat": 1.0, "power": 1.0, "oil": 1.0, "housing": 1.0,
@@ -159,9 +159,7 @@ public struct GameEngine: Sendable {
             if m.actionID == "acct" { KeyAccounts.answer(&s, message: m, option: idx); return true }
             if m.actionID == VolumeContracts.action { VolumeContracts.answer(&s, message: m, option: idx); return true }
             if m.actionID == PrivateDeals.action { PrivateDeals.answer(&s, message: m, option: idx, data: d); return true }
-            if m.actionID == "g27poach" { RivalGroups.answerPoach(&s, message: m, option: idx, data: d); return true }
             if m.actionID == WeeklyFocus.action { WeeklyFocus.answer(&s, message: m, option: idx, data: d); return true }
-            if RivalStories.handlesAnswer(m.actionID) { RivalStories.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if m.actionID == DailyOrders.action { DailyOrders.answer(&s, message: m, option: idx); return true }
             if m.actionID == DayMoves.action { DayMoves.answer(&s, message: m, option: idx); return true }
             if m.actionID == "fav31" { WorldAround.answerFavour(&s, message: m, option: idx, data: d); return true }
@@ -307,7 +305,8 @@ public struct GameEngine: Sendable {
         case 1:
             WorldWeek.competitors(&state, data: data)
             FootballModel.leaguesWeek(&state, data: data)
-            Rivals.weekly(&state, data: data)
+            WorldAround.weekly(&state, data: data)
+            Threat.weekly(&state, data: data)
             PriceMoves.weekly(&state, data: data)
             LocalFame.weekly(&state, data: data)
             MarketMap.weekly(&state, data: data)

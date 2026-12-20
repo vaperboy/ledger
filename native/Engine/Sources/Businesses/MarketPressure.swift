@@ -8,9 +8,9 @@ public enum MarketPressure {
     static let floorMultiplier = 0.7
     static let ceilMultiplier = 1.1
 
-    public static func addedLift(_ co: Company, category: Bool, rivalCount: Int) -> Double {
+    public static func addedLift(_ co: Company, category: Bool) -> Double {
         let base = category ? 0.05 : 0.02
-        return max(0, min(base / (1 + 0.25 * Double(rivalCount)), liftCap - totalLift(co)))
+        return max(0, min(base, liftCap - totalLift(co)))
     }
 
     static func totalLift(_ co: Company) -> Double { co.value("lift27").array.reduce(0) { $0 + $1["f"].double } }
@@ -30,10 +30,10 @@ public enum MarketPressure {
 
     public enum Kind: String, Sendable { case launch, response, country, gain }
 
-    static func add(_ s: inout GameState, _ i: Int, kind: Kind, amount: Double, weeks: Int, rivalID: Int = 0) {
+    static func add(_ s: inout GameState, _ i: Int, kind: Kind, amount: Double, weeks: Int) {
         guard amount != 0, weeks > 0 else { return }
         var list = s.companies[i].value("pr27").array.filter { s.week - $0["w0"].int < $0["n"].int }
-        list.append(.object(["k": .string(kind.rawValue), "w0": .number(Double(s.week)), "n": .number(Double(weeks)), "a": .number(amount), "r": .number(Double(rivalID))]))
+        list.append(.object(["k": .string(kind.rawValue), "w0": .number(Double(s.week)), "n": .number(Double(weeks)), "a": .number(amount)]))
         s.companies[i].set("pr27", .array(list))
     }
 

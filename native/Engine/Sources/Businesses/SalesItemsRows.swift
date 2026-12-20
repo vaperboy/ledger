@@ -139,7 +139,7 @@ public extension SalesItems {
     static func add(_ s: inout GameState, companyID: Int, name: String, isService svc: Bool, data: GameData) {
         if let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] {
             let co = s.companies[i]
-            MarketPressure.addLift(&s, i, lift: MarketPressure.addedLift(co, category: svc != isService(bd), rivalCount: Rivals.rivals(s, for: co).count))
+            MarketPressure.addLift(&s, i, lift: MarketPressure.addedLift(co, category: svc != isService(bd)))
         }
         let hidden: Set<String> = s.company(companyID).map(hiddenIDs) ?? []
         mutate(&s, companyID: companyID, data: data) { list in

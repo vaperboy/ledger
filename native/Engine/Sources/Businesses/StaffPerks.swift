@@ -195,7 +195,6 @@ public enum StaffPerks {
         return h["s"].double
     }
 
-    public static func rivalFactor(_ s: GameState, rivalID: Int) -> Double { 1 + 0.05 * hosted(s, "r:\(rivalID)") }
 
     struct Venue { var strength: Double, cost: Double, word: String }
 
@@ -225,7 +224,6 @@ public enum StaffPerks {
 
     public enum HostGuest: Equatable, Sendable {
         case investors, franchise
-        case rival(companyID: Int, rivalID: Int)
     }
     public struct GuestOption: Equatable, Sendable {
         public var guest: HostGuest, title: String, detail: String, hostedLately: Bool
@@ -239,14 +237,6 @@ public enum StaffPerks {
         if s.companies.contains(where: { $0.status == .open && $0.value("fr")["on"].bool }) {
             out.append(GuestOption(guest: .franchise, title: "Franchise prospects", detail: "Applicants come sooner, and keener", hostedLately: hosted(s, "fr") > 0))
         }
-        var seen = Set<Int>(), rivals: [(Company, Rivals.Rival)] = []
-        for co in s.companies where co.status == .open {
-            for r in Rivals.rivals(s, for: co) where !seen.contains(r.id) { seen.insert(r.id); rivals.append((co, r)) }
-        }
-        rivals.sort { $0.1.size > $1.1.size }
-        for (co, r) in rivals.prefix(8) {
-            out.append(GuestOption(guest: .rival(companyID: co.id, rivalID: r.id), title: r.owner, detail: "Owns \(r.name)", hostedLately: hosted(s, "r:\(r.id)") > 0))
-        }
         return out
     }
 
@@ -259,12 +249,6 @@ public enum StaffPerks {
         guard let at = list.firstIndex(where: { $0["id"].int == pieceID }), let v = venue(list[at], cur) else { return .none }
         if away(list[at], week: s.week) { return .away }
         if !list[at]["host58"].isNull, s.week - list[at]["host58"].int < 4 { return .wait }
-        var rivalCo: Company?, rival: Rivals.Rival?
-        if case .rival(let cid, let rid) = guest {
-            rivalCo = s.company(cid)
-            rival = rivalCo.flatMap { c in Rivals.rivals(s, for: c).first { $0.id == rid } }
-            if rival == nil { return .none }
-        }
         let cost = jsRound(v.cost)
         if s.cash < cost { return .notEnoughCash }
         Payments.playerPays(&s, cost, label: "Hosting on \(v.word)")
@@ -273,19 +257,6 @@ public enum StaffPerks {
         var h = s.rest["host58"] ?? .object([:])
         let mark: JSONValue = .object(["w": .number(Double(s.week)), "s": .number(v.strength)])
         switch guest {
-        case .rival(_, let rid):
-            guard let co = rivalCo, let r = rival else { return .none }
-            h["r:\(rid)"] = mark
-            s.rest["host58"] = h
-            let gain = jsRound(12 * v.strength), wk = s.week
-            let memo = "Came to dinner on your \(v.word.replacingOccurrences(of: "the ", with: ""))."
-            Rivals.mutate(&s, key: Rivals.key(co), id: rid) { rr in
-                Rivals.remember(&rr, week: wk, text: memo, change: gain)
-                rr["ign"] = .number(max(0, rr["ign"].double - 1))
-            }
-            let first = r.owner.split(separator: " ").first.map(String.init) ?? r.owner
-            return .ok(title: "\(r.owner) came to \(v.word)",
-                       body: "A long evening and a good talk. For the next three months \(first) takes your offers for \(r.name) more seriously.")
         case .investors:
             h["inv"] = mark
             s.rest["host58"] = h

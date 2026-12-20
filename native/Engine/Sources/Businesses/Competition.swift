@@ -9,10 +9,9 @@ public enum Competition {
         let r0 = Pricing.priceIndex(co, w) / pi
         let dv = r0 - 1
         let ratio = 1 + dv * min(1, abs(dv) / 0.06)
-        let n = Rivals.vacant(m, week: w.week) ? 0 : m["n"].double
+        let n = m["n"].double
         let moat = w.balance.mastery.rivalMoat * clamp((co.awareness - 30) / 70, 0, 1) * clamp((co.reputation - 40) / 60, 0, 1)
         var mult = 1 - min(0.3 + CityMarket.rivalCapBoost(co, w), 0.035 * n) * (0.7 + 0.5 * m["str"].double) * (1 - moat)
-        mult *= Rivals.strengthFactor(m, week: w.week)
         mult *= ratio > 1 ? exp(-0.9 * (ratio - 1)) : exp(0.35 * (1 - ratio))
         mult *= cheapRivalFactor(co, m, w)
         let v = clamp(mult, 0.2, 1.25)

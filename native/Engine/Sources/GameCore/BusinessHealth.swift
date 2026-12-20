@@ -36,11 +36,7 @@ public enum BusinessHealth: String, CaseIterable, Equatable, Sendable {
         return .healthy
     }
 
-    public static func rival(fortune: Double, trouble: Double) -> BusinessHealth {
+    public static func competitor(fortune: Double, trouble: Double) -> BusinessHealth {
         fortune > 1.5 ? .thriving : fortune > 0.8 ? .healthy : fortune > trouble ? .tight : .struggling
-    }
-
-    public static func rivalCash(cash: Double, revenue: Double) -> BusinessHealth {
-        cash > revenue * 0.15 ? .thriving : cash > revenue * 0.05 ? .healthy : cash > 0 ? .tight : .struggling
     }
 }

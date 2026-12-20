@@ -2,24 +2,16 @@ import Foundation
 import GameCore
 import Businesses
 
-public struct RivalMarket: Identifiable, Equatable, Sendable {
-    public var companyID: Int
-    public var title: String
-    public var cards: [RivalStories.Card]
-    public var id: Int { companyID }
-}
-
 public extension GameEngine {
 
-    var rivalsOpen: Bool { Unlocks.isOpen(state, "rivals") }
+    var competitorsOpen: Bool { Unlocks.isOpen(state, "rivals") }
 
-    func rivalMarkets() -> [RivalMarket] {
+    func competitorCompanyNames() -> [String] {
         var seen = Set<String>()
-        var out: [RivalMarket] = []
+        var out: [String] = []
         for co in state.companies where co.status == .open && co.type != "club" {
-            guard seen.insert(Rivals.key(co)).inserted else { continue }
-            let cards = RivalStories.cards(state, companyID: co.id, data: data)
-            if !cards.isEmpty { out.append(RivalMarket(companyID: co.id, title: co.name, cards: cards)) }
+            guard seen.insert(Competitors.key(co)).inserted else { continue }
+            out += Competitors.members(state, for: co).filter { !$0.cheapEntrant }.map { $0.companyName }
         }
         return out
     }

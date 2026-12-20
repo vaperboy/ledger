@@ -57,5 +57,4 @@ public extension GameEngine {
     mutating func walkAwayFromBigMeeting() -> SettingResult {
         applySetting(probe: { $0.rest[StateKey.bigOffer] ?? .null }) { s, _, _ in BigMeeting.walkAway(&s) }
     }
-    var groupStakes: [GroupDeals.Stake] { GroupDeals.stakes(state) }
 }

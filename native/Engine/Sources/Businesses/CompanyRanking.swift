@@ -19,8 +19,6 @@ public enum CompanyRanking {
         public var revenue: Double, profit: Double, value: Double, growth: Double
         public var previousRevenue: Double, previousProfit: Double, previousValue: Double
         public var isYou = false
-        public var groupID: String?
-        public var rivalCompanyID: Int?, rivalID: Int?
         public var companyCount = 0
         public var rank = 0, previousRank = 0
 
@@ -60,37 +58,21 @@ public enum CompanyRanking {
                      previousRevenue: prev?.0 ?? rev, previousProfit: prev?.1 ?? profit, previousValue: prev?.2 ?? val, isYou: true, companyCount: cos.count)
     }
 
-    static func groupEntries(_ s: GameState) -> [Entry] {
-        RivalGroups.all(s).filter { !$0["gone"].bool }.map { g in
-            let id = g["id"].string
-            let st = RivalGroups.strategy(g["strat"].string)
-            let profit = RivalGroups.profit(g, s)
-            let mult: Double = g["strat"].string == "premium" ? 11 : g["strat"].string == "cautious" ? 10 : 8
-            let val = max(0, profit * mult + g["cash"].double - g["debt"].double * 0.5)
-            let (prev, hist) = figures(s, id)
-            let rev = g["rev"].double
-            let gr = hist.count >= 13 && hist[hist.count - 13] > 0 ? rev / hist[hist.count - 13] - 1 : st.growth * 12
-            return Entry(id: id, name: g["name"].string, countryCode: g["cc"].string, countries: g["cs"].array.map { $0.string }, trades: g["types"].array.map { $0.string },
-                         revenue: rev, profit: profit, value: val, growth: gr, previousRevenue: prev?.0 ?? rev, previousProfit: prev?.1 ?? profit, previousValue: prev?.2 ?? val,
-                         groupID: id, companyCount: g["br"].int)
-        }
-    }
-
-    static func rivalEntries(_ s: GameState, data: GameData) -> [Entry] {
+    static func competitorEntries(_ s: GameState, data: GameData) -> [Entry] {
         let w = World(state: s, data: data)
         var out: [Entry] = [], seen = Set<Int>()
         for co in s.companies where co.status == .open {
-            guard let bd = data.catalog[co.type], RivalGroups.localFamilies.contains(bd.family) else { continue }
-            for r in Rivals.rivals(s, for: co) where (r.groupID ?? "").isEmpty || r.groupID == "0" {
+            guard let bd = data.catalog[co.type], CityMarket.localFamilies.contains(bd.family) else { continue }
+            for r in Competitors.members(s, for: co) where !r.cheapEntrant {
                 if seen.contains(r.id) { continue }
                 seen.insert(r.id)
                 var h = HashedRandom("\(s.seed):lr:\(r.id)")
-                let rev = Rivals.yearlyRevenue(bd, r, w, co), val = Rivals.value(bd, r, w, co)
-                let profit = rev * Rivals.margin(bd, r, seed: s.seed)
+                let rev = Competitors.yearlyRevenue(bd, r, w, co), val = Competitors.value(bd, r, w, co)
+                let profit = rev * Competitors.margin(bd, r, seed: s.seed)
                 let gr = (h.next() - 0.45) * 0.1
                 let prevRev = rev * (1 - (h.next() - 0.5) * 0.04)
-                out.append(Entry(id: "lr\(r.id)", name: r.name, countryCode: co.countryCode, countries: [co.countryCode], trades: [co.type], revenue: rev, profit: profit, value: val,
-                                 growth: gr, previousRevenue: prevRev, previousProfit: profit, previousValue: val, rivalCompanyID: co.id, rivalID: r.id))
+                out.append(Entry(id: "lr\(r.id)", name: r.companyName, countryCode: co.countryCode, countries: [co.countryCode], trades: [co.type], revenue: rev, profit: profit, value: val,
+                                 growth: gr, previousRevenue: prevRev, previousProfit: profit, previousValue: val, companyCount: 1))
             }
         }
         return out
@@ -115,15 +97,27 @@ public enum CompanyRanking {
         return out
     }
 
+    static func tradeRevenue(_ bd: Trade, _ c: Country) -> Double {
+        let core = c.coreCities
+        let dem = core.isEmpty ? 1 : core.reduce(0) { $0 + $1.demand } / Double(core.count)
+        return (bd.normalDemand == 0 ? 1 : bd.normalDemand) * bd.ticket * dem * 0.9 * 52 * c.priceLevel
+    }
+
+    static func myCountries(_ s: GameState) -> [String] {
+        var out = Set(s.companies.filter { $0.status == .open || $0.status == .setup }.map { $0.countryCode })
+        out.insert(s.homeCountryCode)
+        return out.sorted()
+    }
+
     struct Bucket { var cc: String, trade: String, n: Double, ur: Double, m: Double }
 
     static func buckets(data: GameData) -> [Bucket] {
         var out: [Bucket] = []
-        let types = data.catalog.order.filter { id in data.catalog[id].map { RivalGroups.localFamilies.contains($0.family) && $0.normalDemand > 0 } ?? false }
+        let types = data.catalog.order.filter { id in data.catalog[id].map { CityMarket.localFamilies.contains($0.family) && $0.normalDemand > 0 } ?? false }
         for c in data.countries.countries {
             for t in types {
                 guard let bd = data.catalog[t] else { continue }
-                let ur = RivalGroups.tradeRevenue(bd, c)
+                let ur = tradeRevenue(bd, c)
                 guard ur > 0 else { continue }
                 let n = max(6, min(1500, (c.populationMillions * 1e6 / (8000 * (max(1, bd.ticket) / 100).squareRoot())).rounded()))
                 out.append(Bucket(cc: c.code, trade: t, n: n, ur: ur, m: max(0.03, bd.margin)))
@@ -152,8 +146,8 @@ public enum CompanyRanking {
 
     public static func board(_ s: GameState, data: GameData, scope: Scope, metric: Metric) -> Board {
         guard let me = yourEntry(s, data: data) else { return Board(entries: [], total: 0) }
-        let mt = Set(me.trades), mc = Set(RivalGroups.myCountries(s))
-        var L = groupEntries(s) + rivalEntries(s, data: data)
+        let mt = Set(me.trades), mc = Set(myCountries(s))
+        var L = competitorEntries(s, data: data)
         L += playerEntries(s, data: data, skipping: Set(L.map { $0.name }))
         L = L.filter { e in
             switch scope {
@@ -189,7 +183,7 @@ public enum CompanyRanking {
 
     static func snapshot(_ s: inout GameState, data: GameData) {
         var root = s.rest["rk27"] ?? .object(["prev": .object([:]), "rh": .object([:])])
-        var all = groupEntries(s)
+        var all: [Entry] = []
         if let me = yourEntry(s, data: data) { all.append(me) }
         for e in all {
             root["prev"][e.id] = .object(["rev": .number(e.revenue), "profit": .number(e.profit), "val": .number(e.value)])

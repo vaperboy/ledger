@@ -3,11 +3,16 @@ import GameCore
 
 public enum ComputerPlayerSeeder {
     public static let playersPerCountry = 2
+    public static let competitorsPerCountry = 12
 
     public static func profiles(countryCodes: [String], seed: Int) -> [ComputerPlayerProfile] {
         countryCodes.flatMap { code in
             (0..<playersPerCountry).map { slot in profile(countryCode: code, slot: slot, seed: seed) }
         }
+    }
+
+    public static func competitorProfiles(countryCode: String, seed: Int) -> [ComputerPlayerProfile] {
+        (0..<competitorsPerCountry).map { slot in profile(countryCode: countryCode, slot: slot, seed: seed) }
     }
 
     public static func profiles(book: CountryBook, seed: Int) -> [ComputerPlayerProfile] {
@@ -16,7 +21,7 @@ public enum ComputerPlayerSeeder {
 
     static func profile(countryCode: String, slot: Int, seed: Int) -> ComputerPlayerProfile {
         var random = DeterministicRandom(seed: StableHash.seed([seed, slot], text: countryCode))
-        let boldness = slot == 0 ? random.range(0, 0.5) : random.range(0.5, 1)
+        let boldness = slot == 0 ? random.range(0, 0.5) : slot == 1 ? random.range(0.5, 1) : random.range(0, 1)
         return ComputerPlayerProfile(
             id: "cp-\(countryCode)-\(slot + 1)",
             homeCountryCode: countryCode,
@@ -26,7 +31,8 @@ public enum ComputerPlayerSeeder {
     }
 
     static func roles(forSlot slot: Int) -> [ComputerPlayerRole] {
-        slot == 0
+        if slot >= playersPerCountry { return [.businessOperator] }
+        return slot == 0
             ? [.goodsSeller, .producer, .equipmentDealer, .landlord, .businessOperator]
             : [.goodsSeller, .equipmentDealer, .landlord, .businessOperator]
     }

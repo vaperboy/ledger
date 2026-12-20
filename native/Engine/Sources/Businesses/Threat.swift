@@ -18,11 +18,11 @@ public enum Threat {
 
     static func marketRank(_ s: GameState, _ co: Company, data: GameData) -> (rank: Int, of: Int)? {
         guard let bd = data.catalog[co.type] else { return nil }
-        let riv = Rivals.rivals(s, for: co)
+        let riv = Competitors.members(s, for: co)
         guard !riv.isEmpty else { return nil }
         let w = World(state: s, data: data)
         let mine = MarketMap.annualRevenue(co)
-        let bigger = riv.filter { Rivals.yearlyRevenue(bd, $0, w, co) > mine }.count
+        let bigger = riv.filter { Competitors.yearlyRevenue(bd, $0, w, co) > mine }.count
         return (1 + bigger, riv.count + 1)
     }
 
@@ -46,7 +46,7 @@ public enum Threat {
             var h = HashedRandom("\(s.seed):rbid:\(s.week):\(co.id)")
             guard h.next() < bidChance(rank: place.rank, wealth: rich) else { continue }
             s.companies[i].set("rbid", .number(Double(s.week)))
-            let rival = Rivals.rivals(s, for: co).max { $0.size < $1.size }?.name ?? "A rival"
+            let rival = Competitors.members(s, for: co).max { $0.size < $1.size }?.companyName ?? "A competitor"
             staffApproach(&s, i, rival: rival, &h)
         }
     }

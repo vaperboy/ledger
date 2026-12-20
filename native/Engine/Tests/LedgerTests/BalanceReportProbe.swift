@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 final class BalanceReportProbe: XCTestCase {
-    static let mw: Set<MarketEvent.Kind> = [.supplierPriceChange, .competitorLaunch, .priceResponse, .newCountry, .acquisitionOpportunity, .competitorLostShare]
+    static let mw: Set<MarketEvent.Kind> = [.supplierPriceChange, .competitorLaunch, .priceResponse, .newCountry, .competitorLostShare]
     static let defaultTrades = ["carclean", "barber", "restaurant", "hotel", "factory", "carrental", "tutor", "bakery", "courier", "cons", "webdev", "grocery", "airline", "gym"]
 
     func testReport() throws {

@@ -23,9 +23,9 @@ public enum MarketResearch {
     static let key = "res27"
     static let keep = 12
     static let catalog: [(String, String, String, Double, Int)] = [
-        ("forecast", "Demand forecast", "Where demand is heading over the next 8 weeks: season, the economy and fading rival pressure.", 24, 3),
+        ("forecast", "Demand forecast", "Where demand is heading over the next 8 weeks: season, the economy and fading competitor pressure.", 24, 3),
         ("rivals", "Competitor scan", "Who you compete with here, what they charge and what they are doing.", 16, 2),
-        ("benchmark", "Price benchmark", "How your prices compare with the market and with each rival.", 10, 1),
+        ("benchmark", "Price benchmark", "How your prices compare with the market and with each competing player.", 10, 1),
         ("product", "Best next product", "Which new product or service would earn you the most.", 32, 4),
     ]
 
@@ -96,7 +96,7 @@ public enum MarketResearch {
         let topic = ["forecast": "Demand", "rivals": "Competitors", "benchmark": "Prices", "product": "Products"][optionID] ?? "Findings"
         let advice = [
             "forecast": "Plan stock and staffing for the demand above, and do not commit to large purchases before the season turns.",
-            "rivals": "Watch the biggest rival first; answer a price cut with value, not a price war, unless your margin allows it.",
+            "rivals": "Watch the biggest competitor first; answer a price cut with value, not a price war, unless your margin allows it.",
             "benchmark": "Move items that sit far from the market price back towards it, one step at a time, and watch sales for two weeks.",
             "product": "Develop the top product first if the pay-back is under a year; the second only when the first is selling.",
         ][optionID] ?? "Review the findings with your manager."
@@ -114,7 +114,7 @@ public enum MarketResearch {
         let w = World(state: s, data: data)
         switch optionID {
         case "forecast": return forecast(s, co, bd, w, data)
-        case "rivals": return rivalScan(s, co, bd, w)
+        case "rivals": return competitorScan(s, co, bd, w)
         case "benchmark": return benchmark(s, co, bd, w)
         default: return bestProduct(s, co, bd, w, data)
         }
@@ -131,21 +131,16 @@ public enum MarketResearch {
         var out = ["Expected demand over the next 8 weeks: \(pct(total)) against now."]
         out.append("Season: \(pct(season)). Economy: \(pct(econ)).")
         let now = MarketPressure.pressure(co, week: s.week)
-        out.append(abs(now) < 0.0005 ? "No rival pressure on demand at the moment." : "Rival pressure takes \(pct(-now)) of demand now; in 8 weeks it will be \(pct(-MarketPressure.pressure(co, week: s.week + 8))).")
+        out.append(abs(now) < 0.0005 ? "No competitor pressure on demand at the moment." : "Competitor pressure takes \(pct(-now)) of demand now; in 8 weeks it will be \(pct(-MarketPressure.pressure(co, week: s.week + 8))).")
         return out
     }
 
-    static func rivalScan(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> [String] {
-        let rivals = Rivals.rivals(s, for: co).sorted { $0.size != $1.size ? $0.size > $1.size : $0.id < $1.id }
-        guard !rivals.isEmpty else { return ["No named rivals in your market right now."] }
-        var out = ["\(rivals.count) rival\(rivals.count == 1 ? "" : "s") in your market; the biggest is \(rivals[0].name)."]
-        for r in rivals.prefix(3) {
-            var doing: [String] = []
-            if let d = r.discountPercent { doing.append("\(d)% off") }
-            if r.marketing { doing.append("marketing push") }
-            if r.holdingPrices { doing.append("holding prices") }
-            if r.forSale { doing.append("for sale") }
-            out.append("\(r.name): \(r.strategy), prices \(pct(r.priceFactor - 1)) against the market\(doing.isEmpty ? "" : ", " + doing.joined(separator: ", ")).")
+    static func competitorScan(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> [String] {
+        let players = Competitors.members(s, for: co).sorted { $0.size != $1.size ? $0.size > $1.size : $0.id < $1.id }
+        guard !players.isEmpty else { return ["No other player runs a company in your market right now."] }
+        var out = ["\(players.count) competing player\(players.count == 1 ? "" : "s") in your market; the biggest is \(players[0].companyName), run by \(players[0].ownerName)."]
+        for p in players.prefix(3) {
+            out.append("\(p.companyName) (\(p.ownerName)): \(Competitors.sizeWord(p).lowercased()), \(p.health.title.lowercased()), prices \(pct(p.priceFactor - 1)) against the market\(p.cheapEntrant ? ", selling far below normal prices" : "").")
         }
         let launches = MarketPressure.pressure(co, week: s.week, kind: .launch) + MarketPressure.pressure(co, week: s.week, kind: .response)
         if launches > 0.0005 { out.append("Their moves take \(pct(-launches)) of your demand right now.") }
@@ -154,12 +149,12 @@ public enum MarketResearch {
 
     static func benchmark(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> [String] {
         let mine = Pricing.priceIndex(co, w) / max(0.01, co.num("ig", 1))
-        let mkt = s.rest[StateKey.cityMarkets]?[Rivals.key(co)]["pi"] ?? .null
+        let mkt = s.rest[StateKey.cityMarkets]?[Competitors.key(co)]["pi"] ?? .null
         let market = mkt.isNull ? 1 : mkt.double
         var out = ["Your prices are \(pct(mine / max(0.01, market) - 1)) against the market average."]
-        let rivals = Rivals.rivals(s, for: co)
+        let rivals = Competitors.members(s, for: co)
         if let lo = rivals.map({ $0.priceFactor }).min(), let hi = rivals.map({ $0.priceFactor }).max() {
-            out.append("Rivals charge from \(pct(lo - 1)) to \(pct(hi - 1)) against the market.")
+            out.append("Competing players charge from \(pct(lo - 1)) to \(pct(hi - 1)) against the market.")
         }
         for it in SalesItems.items(co, bd) where abs(it.effectiveMultiplier - 1) >= 0.05 {
             out.append("\(it.name): \(pct(it.effectiveMultiplier - 1)) against its market price.")
