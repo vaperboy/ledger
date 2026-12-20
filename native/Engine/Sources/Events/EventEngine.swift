@@ -187,9 +187,9 @@ public enum EventEngine {
         let options = e.options.map { JSONValue.option($0.label, $0.detail, effects: resolve($0.effects, ctx, currency: cur).object) }
         let decision = decider(co, options: options, state: s, data: data)
         if decision == .manager {
-            let pick = choose(co, options: options, ctx: ctx, quality: ManagerModel.quality(co, bd(data, co), people: s.people), random: &s.random)
+            let pick = choose(co, options: options, ctx: ctx, quality: ManagerModel.quality(co, bd(data, co), people: s.people), random: &s.random, keepLastWorker: isLastWorker(s, co))
             let who = s.people[co.managerID ?? 0]?.name ?? "The manager"
-            apply(&s, companyIndex: i, options[pick]["fx"], ctx: ctx, event: e, data: data, context: fc)
+            apply(&s, companyIndex: i, keepingWorker(options[pick]["fx"], lastWorker: isLastWorker(s, co)), ctx: ctx, event: e, data: data, context: fc)
             if e.tone == "bad" { Threat.survived(&s, companyID: co.id, text: "\"\(title)\" at \(co.name). \(who) handled it: \(options[pick]["l"].string).") }
             else { s.note("\(co.name): \(who) handled \"\(title)\" by choosing: \(options[pick]["l"].string).", tone: "n", companyID: co.id) }
         } else {
@@ -261,8 +261,21 @@ public enum EventEngine {
         return ManagerModel.withinBudget(co, amount: cost, s, data: data) ? .manager : .owner
     }
 
-    static func choose(_ co: Company, options: [JSONValue], ctx: Context, quality q: Double, random r: inout DeterministicRandom) -> Int {
-        let scores = options.map { score($0["fx"], ctx) + r.gauss() * ctx.wk * (1.2 - q) * 0.4 }
+    static func isLastWorker(_ s: GameState, _ co: Company) -> Bool {
+        s.staff(of: co).filter { $0.noticeWeeks <= 0 }.count <= 1
+    }
+
+    static func keepingWorker(_ fx: JSONValue, lastWorker: Bool) -> JSONValue {
+        guard lastWorker, !fx["stay"].isNull else { return fx }
+        var kept = fx
+        kept["stay"] = 1
+        return kept
+    }
+
+    static func losesAWorker(_ option: JSONValue) -> Bool { option["fx"]["quit"].bool || option["fx"]["gamble"]["bad"]["quit"].bool }
+
+    static func choose(_ co: Company, options: [JSONValue], ctx: Context, quality q: Double, random r: inout DeterministicRandom, keepLastWorker: Bool = false) -> Int {
+        let scores = options.map { (keepLastWorker && losesAWorker($0) ? -Double.infinity : score($0["fx"], ctx)) + r.gauss() * ctx.wk * (1.2 - q) * 0.4 }
         var best = 0
         for i in 1..<max(1, scores.count) where scores[i] > scores[best] { best = i }
         return best
@@ -315,9 +328,9 @@ public enum EventEngine {
             if m.kind == "decision" {
                 guard let ci = i else { s.messages[k].set("status", "done"); continue }
                 let ctx = context(for: s.companies[ci], state: s, data: data, country: fc.country(of: s.companies[ci], s))
-                let bestIndex = passiveOption(m.options, ctx)
+                let bestIndex = passiveOption(m.options, ctx, keepLastWorker: isLastWorker(s, s.companies[ci]))
                 let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
-                apply(&s, companyIndex: ci, m.options[bestIndex]["fx"], ctx: ctx, event: e, data: data, context: fc)
+                apply(&s, companyIndex: ci, keepingWorker(m.options[bestIndex]["fx"], lastWorker: isLastWorker(s, s.companies[ci])), ctx: ctx, event: e, data: data, context: fc)
                 if let k2 = s.messages.firstIndex(where: { $0.id == due }) { k = k2 }
                 s.messages[k].set("status", "done"); s.messages[k].set("pick", bestIndex); s.messages[k].set("auto", 1)
                 s.note("No answer in time on \"\(m.title)\". Nothing was done: \(m.options[bestIndex]["l"].string).", tone: "bad", companyID: m.companyID)
@@ -338,11 +351,12 @@ public enum EventEngine {
 
     public static func passiveOption(of m: Message, _ s: GameState, data: GameData, context fc: FinanceContext) -> Int {
         guard let co = s.company(m.companyID) else { return 0 }
-        return passiveOption(m.options, context(for: co, state: s, data: data, country: fc.country(of: co, s)))
+        return passiveOption(m.options, context(for: co, state: s, data: data, country: fc.country(of: co, s)), keepLastWorker: isLastWorker(s, co))
     }
 
-    static func passiveOption(_ options: [JSONValue], _ ctx: Context) -> Int {
-        let open = options.indices.filter { options[$0]["fx"]["tier"].isNull }
+    static func passiveOption(_ options: [JSONValue], _ ctx: Context, keepLastWorker: Bool = false) -> Int {
+        var open = options.indices.filter { options[$0]["fx"]["tier"].isNull }
+        if keepLastWorker, open.contains(where: { !losesAWorker(options[$0]) }) { open = open.filter { !losesAWorker(options[$0]) } }
         guard let first = open.first else { return 0 }
         if let idle = open.last(where: { options[$0]["fx"].object.isEmpty }) { return idle }
         let free = open.filter { options[$0]["fx"]["cash"].double >= 0 && options[$0]["fx"]["raise"].double <= 0 }

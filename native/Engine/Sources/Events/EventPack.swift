@@ -238,14 +238,14 @@ public enum EventPack {
             return JSONValue.option(o.label, detail(o.detail, fx, currency: cur), effects: fx.object)
         }
         if EventEngine.decider(co, options: options, state: s, data: data) == .manager, let bdTrade = data.catalog[co.type] {
-            let pick = EventEngine.choose(co, options: options, ctx: ctx, quality: ManagerModel.quality(co, bdTrade, people: s.people), random: &s.random)
+            let pick = EventEngine.choose(co, options: options, ctx: ctx, quality: ManagerModel.quality(co, bdTrade, people: s.people), random: &s.random, keepLastWorker: EventEngine.isLastWorker(s, co))
             let who = s.people[co.managerID ?? 0]?.name ?? "The manager"
             let id = s.addMessage(from: co.name, title: title, body: "\(who) chose: \(options[pick]["l"].string).", companyID: co.id, tone: e.tone, options: options)
             if let k = s.messages.firstIndex(where: { $0.id == id }) {
                 s.messages[k].set("status", "done"); s.messages[k].set("pick", pick); s.messages[k].set("mgrName", who)
             }
             mark(&s, id, e)
-            EventEngine.apply(&s, companyIndex: i, options[pick]["fx"], ctx: ctx, event: e.event, data: data, context: fc)
+            EventEngine.apply(&s, companyIndex: i, EventEngine.keepingWorker(options[pick]["fx"], lastWorker: EventEngine.isLastWorker(s, co)), ctx: ctx, event: e.event, data: data, context: fc)
             s.note("\(co.name): \(who) handled \"\(title)\" by choosing: \(options[pick]["l"].string).", tone: "n", companyID: co.id)
             return
         }

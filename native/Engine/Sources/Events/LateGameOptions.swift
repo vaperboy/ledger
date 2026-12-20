@@ -42,9 +42,9 @@ extension EventEngine {
         guard !base.isEmpty else { return }
         let co = s.companies[i]
         let q: Double = co.managerID.flatMap { s.people[$0] } != nil ? ManagerModel.quality(co, bd(data, co), people: s.people) : 0.5
-        let pick = choose(co, options: base, ctx: ctx, quality: q, random: &s.random)
+        let pick = choose(co, options: base, ctx: ctx, quality: q, random: &s.random, keepLastWorker: isLastWorker(s, co))
         let who = co.managerID.flatMap { s.people[$0]?.name } ?? "The manager"
-        apply(&s, companyIndex: i, base[pick]["fx"], ctx: ctx, event: e, data: data, context: fc)
+        apply(&s, companyIndex: i, keepingWorker(base[pick]["fx"], lastWorker: isLastWorker(s, co)), ctx: ctx, event: e, data: data, context: fc)
         s.note("\(co.name): \(who) took \"\(m.title)\" and chose: \(base[pick]["l"].string).", tone: "n", companyID: co.id)
     }
 }
