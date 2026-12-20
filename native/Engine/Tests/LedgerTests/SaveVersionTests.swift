@@ -79,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v20_cafe"
+        let name = "save_native_v21_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)

@@ -32,6 +32,8 @@ public enum StateKey {
     public static let journalCursor = "evjc"
     public static let newsDesk = "desk"
     public static let onlineSettlements = "online"
+    public static let heldListings = "bhold"
+    public static let computerTakes = "cptake"
     public static let ownFranchiseBrands = "pfb"
     public static let heldMoney = "pend"
     public static let playerSupply = "psup"

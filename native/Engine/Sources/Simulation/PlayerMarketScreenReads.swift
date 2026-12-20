@@ -13,6 +13,8 @@ public struct MarketBuyQuote: Equatable, Sendable {
     public var deliveryDays: Int
     public var isRent: Bool
     public var refusal: String?
+    public var transferTax: Double = 0
+    public var transferTaxRate: Double = 0
 }
 
 public struct MarketBusinessMoves: Equatable, Sendable {

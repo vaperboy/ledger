@@ -37,4 +37,29 @@ extension CompanySale {
         s.note("Sold \(Figures.percentPoints(points, decimals: 0)) of \(co.name) to \(buyer) in Marketplace for \(fc.currency(co.countryCode, s).amount(price)).", tone: "good", companyID: co.id)
         return true
     }
+
+    public struct ShareSettlement: Equatable, Sendable {
+        public var points: Double
+        public var gain: Double
+    }
+
+    @discardableResult
+    public static func settleServerShare(_ s: inout GameState, companyID: Int, heldBy holder: String?, shares: Int, to buyer: String, price: Double, received: Double) -> ShareSettlement? {
+        guard let i = s.companyIndex(companyID) else { return nil }
+        let table = CapTable.table(s.companies[i])
+        let moved: Int
+        if let holder {
+            moved = CapTable.holderSells(&s, i, holder: holder, shares: shares, to: buyer, extra: ["in": .number(price)])
+        } else {
+            moved = CapTable.sellFromYou(&s, i, shares: shares, to: buyer, paid: price)
+        }
+        guard moved > 0 else { return nil }
+        let co = s.companies[i]
+        let points = Double(moved) / Double(max(1, table.total)) * 100
+        let gain = max(0, received - max(0, co.injectedCapital) * points / 100)
+        Payments.playerReceives(&s, received, label: "Marketplace sale", companyID: companyID)
+        s.tax.gains += gain
+        if points >= 20 { Funding.addBoardSeats(&s, i, 1) }
+        return ShareSettlement(points: points, gain: gain)
+    }
 }

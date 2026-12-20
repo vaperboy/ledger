@@ -16,6 +16,11 @@ public struct Company: JSONRecord, Identifiable {
     public var cityID: String { get { str("city") } set { set("city", newValue) } }
     public var size: Double { get { num("size", 1) } set { set("size", newValue) } }
     public var status: CompanyStatus { get { CompanyStatus(rawValue: str("st", "setup")) ?? .setup } set { set("st", newValue.rawValue) } }
+    public var heldFrom: CompanyStatus? {
+        get { value("heldFrom").isNull ? nil : CompanyStatus(rawValue: str("heldFrom")) }
+        set { raw["heldFrom"] = newValue.map { JSONValue.string($0.rawValue) } }
+    }
+    public var isHeldForSale: Bool { heldFrom != nil }
     public var foundedWeek: Int { get { int("w0") } set { set("w0", newValue) } }
     public var openedWeek: Int? { get { value("wOpen").isNull ? nil : int("wOpen") } set { raw["wOpen"] = newValue.map { .number(Double($0)) } ?? .null } }
     public var ownership: Double { get { num("own", 100) } set { set("own", newValue) } }

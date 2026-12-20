@@ -41,21 +41,51 @@ final class PlayerMarketGateway {
     private var businessService: PlayerBusinessMarketService? {
         if let made = businesses { return made }
         guard let server = ServerWorldStore.shared.service else { return nil }
-        let made = PlayerBusinessMarketService(online: server, clock: clock)
+        let made = PlayerBusinessMarketService(online: server)
         businesses = made
         return made
     }
 
     private func refreshBusinesses(store: GameStore) async {
         guard let service = businessService, let read = await service.read() else { return }
-        store.act { (e: inout GameEngine) in e.mirrorServerBusinesses(read.listings) }
+        store.act { (e: inout GameEngine) in
+            e.mirrorServerBusinesses(read.listings)
+            e.reconcileHeld(with: read.mine)
+        }
         let offers: [BusinessListingOffer] = store.engine?.businessListingsToPublish() ?? []
-        await service.publish(offers, mine: read.mine)
+        for offer in offers {
+            guard await service.publish(offer) else { continue }
+            let held: Bool = store.act { (e: inout GameEngine) -> Bool in e.holdListingForServer(localListingID: offer.localListingID) } ?? false
+            if !held { _ = await service.withdraw(key: offer.companyKey) }
+        }
+        await settleComputerTakes(store: store, service: service)
     }
 
-    func publishBusinesses(store: GameStore) async {
-        guard isOnline else { return }
+    private func settleComputerTakes(store: GameStore, service: PlayerBusinessMarketService) async {
+        for take in store.engine?.computerTakesPending ?? [] {
+            switch await service.withdraw(key: take.key) {
+            case "withdrawn": store.act { (e: inout GameEngine) in e.completeComputerTake(listingID: take.listingID) }
+            case "sold", "none": store.act { (e: inout GameEngine) in e.dropComputerTake(listingID: take.listingID) }
+            default: break
+            }
+        }
+    }
+
+    func listBusiness(store: GameStore, companyID: Int, percent: Int, price: Double) async -> MarketActionResult {
+        guard isOnline else { return .refused("No connection. Connect and try again.") }
+        guard var trial = store.engine else { return .refused("The game is not loaded.") }
+        let trialResult: MarketActionResult = percent < 100 ? trial.listBusinessShare(companyID: companyID, percent: percent, price: price) : trial.listBusinessForSale(companyID: companyID, price: price)
+        guard !trialResult.isRefused, let trialListing = trialResult.listingID, let offer = trial.businessListingsToPublish().first(where: { $0.localListingID == trialListing }) else { return trialResult }
+        guard let service = businessService else { return .refused("No connection. Connect and try again.") }
+        guard await service.publish(offer) else { return .refused("The server did not accept the listing. Try again in a minute.") }
+        let local: MarketActionResult = store.act { (e: inout GameEngine) -> MarketActionResult in
+            let made: MarketActionResult = percent < 100 ? e.listBusinessShare(companyID: companyID, percent: percent, price: price) : e.listBusinessForSale(companyID: companyID, price: price)
+            if let id = made.listingID, !e.holdListingForServer(localListingID: id) { return .refused("That business cannot be listed now.") }
+            return made
+        } ?? .refused("The game is not loaded.")
+        if local.isRefused { _ = await service.withdraw(key: offer.companyKey) }
         await refreshBusinesses(store: store)
+        return local
     }
 
     private func createSpec(parts: (good: String, countryCode: String, quantity: Int, unitPrice: Double), scope: String, key: String?) -> WriteSpec {
@@ -126,23 +156,56 @@ final class PlayerMarketGateway {
         guard isOnline else { return .refused("No connection. Connect and try again.") }
         let spec = WriteSpec(op: "buy_company_listing", args: ["listing": .string(serverID)], label: "Buy business", scope: "pm.buyBusiness." + serverID, overlay: nil, expect: nil)
         switch await actions.perform(spec) {
-        case .done:
+        case .done(let done):
+            store.act { (e: inout GameEngine) in e.bookServerBusinessPurchase(done.raw) }
             await refresh(store: store)
             return .done(listingID: listingID)
         case .rolledBack(let voice):
             await refresh(store: store)
             return .refused(voice.text)
         case .pending:
-            return .refused("The server has not confirmed the purchase yet. If it went through, the business arrives when the seller hands it over.")
+            return .refused("The server has not confirmed the purchase yet. If it went through, the business arrives with your next sync.")
         }
     }
 
     func renew(store: GameStore, listingID: Int) async -> MarketActionResult {
-        await change(store: store, listingID: listingID, op: "player_market_renew") { (e: inout GameEngine) -> MarketActionResult in e.renewMarketListing(listingID) }
+        if let key = store.engine?.heldListingKey(forLocal: listingID) { return await renewBusiness(store: store, listingID: listingID, key: key) }
+        return await change(store: store, listingID: listingID, op: "player_market_renew") { (e: inout GameEngine) -> MarketActionResult in e.renewMarketListing(listingID) }
     }
 
     func withdraw(store: GameStore, listingID: Int) async -> MarketActionResult {
-        await change(store: store, listingID: listingID, op: "player_market_withdraw") { (e: inout GameEngine) -> MarketActionResult in e.withdrawMarketListing(listingID) }
+        if let key = store.engine?.heldListingKey(forLocal: listingID) { return await withdrawBusiness(store: store, listingID: listingID, key: key) }
+        return await change(store: store, listingID: listingID, op: "player_market_withdraw") { (e: inout GameEngine) -> MarketActionResult in e.withdrawMarketListing(listingID) }
+    }
+
+    private func renewBusiness(store: GameStore, listingID: Int, key: String) async -> MarketActionResult {
+        guard isOnline, let service = businessService else { return .refused("No connection. Connect and try again.") }
+        guard let days = store.engine?.renewDays(forLocal: listingID) else { return .refused("That listing is no longer on the market.") }
+        switch await service.renew(key: key, days: days) {
+        case "open":
+            return store.act { (e: inout GameEngine) -> MarketActionResult in e.renewMarketListing(listingID) } ?? .refused("The game is not loaded.")
+        case "sold":
+            return .refused("It has just been sold. The money arrives with your next sync.")
+        case nil:
+            return .refused("The server has not answered yet. Try again in a minute.")
+        default:
+            await refresh(store: store)
+            return .refused("That listing is no longer on the market.")
+        }
+    }
+
+    private func withdrawBusiness(store: GameStore, listingID: Int, key: String) async -> MarketActionResult {
+        guard isOnline, let service = businessService else { return .refused("No connection. Connect and try again.") }
+        switch await service.withdraw(key: key) {
+        case "withdrawn", "none":
+            store.act { (e: inout GameEngine) in e.releaseHeldListing(localListingID: listingID) }
+            await refresh(store: store)
+            return .done(listingID: listingID)
+        case "sold":
+            return .refused("It has just been sold. The money arrives with your next sync.")
+        default:
+            return .refused("The server has not answered yet. Try again in a minute.")
+        }
     }
 
     private func change(store: GameStore, listingID: Int, op: String, local: (inout GameEngine) -> MarketActionResult) async -> MarketActionResult {

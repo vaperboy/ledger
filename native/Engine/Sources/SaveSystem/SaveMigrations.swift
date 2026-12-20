@@ -100,5 +100,24 @@ public enum SaveMigrations {
             for k in ["inbox", "news", "feedD", "evj"] { s[k] = nil }
             return s
         },
+        SaveMigration("unlist-business-sales") { state in
+            var s = state
+            let kinds: Set<String> = ["wholeBusiness", "businessShare"]
+            if var world = s[StateKey.playerMarket]?.object {
+                if var market = world["market"]?.object, let listings = market["listings"]?.array {
+                    market["listings"] = .array(listings.filter { !kinds.contains($0["kind"].string) })
+                    world["market"] = .object(market)
+                }
+                world["businessListings"] = .array([])
+                s[StateKey.playerMarket] = .object(world)
+            }
+            if var online = s[StateKey.onlineSettlements]?.object {
+                online["releases"] = nil
+                s[StateKey.onlineSettlements] = .object(online)
+            }
+            s[StateKey.heldListings] = nil
+            s[StateKey.computerTakes] = nil
+            return s
+        },
     ]
 }

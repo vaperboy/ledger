@@ -35,7 +35,7 @@ public enum ConflictVoice {
         "listing_closed", "offer_expired", "changed_meanwhile", "gone", "not_enough_gold",
         "other_device", "save_conflict", "rate_limited", "message_rejected", "not_your_thread",
         "replayed", "insufficient_funds", "deposit_limit", "balance_limit", "not_held", "save_older",
-        "stale_holding", "handover_pending", "own_listing"
+        "own_listing"
     ]
 
     public static let confirmedKeys: Set<String> = [
@@ -96,10 +96,6 @@ public enum ConflictVoice {
             return v("Your online account is full.")
         case "not_held":
             return v("You no longer have that to sell.", refetch: true)
-        case "stale_holding":
-            return v("The seller has not opened Ledger lately, so this is not for sale right now.", refetch: true)
-        case "handover_pending":
-            return v("A sale of this is still being handed over. Try again shortly.", refetch: true)
         case "own_listing":
             return v("You cannot buy your own listing.")
         case "save_older":

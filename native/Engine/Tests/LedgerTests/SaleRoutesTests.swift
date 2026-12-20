@@ -53,8 +53,8 @@ final class SaleRoutesTests: XCTestCase {
         XCTAssertNotNil(e.listBusinessShare(companyID: id, percent: 25, price: band.referencePrice).listingID)
         let own0 = try XCTUnwrap(e.state.company(id)).ownership
         let key = "seed\(e.state.seed).C\(id)"
-        let sold = OnlineSettlement(id: "st-1", amount: 0, currency: "GBP", kind: "company_release", label: "Hand over",
-                                    meta: .object(["offerID": "o-0", "listingKey": .string(key), "buyer": "Ann", "share": 0.25, "price": 5_000, "received": 4_850, "name": "Cafe"]))
+        let sold = OnlineSettlement(id: "st-1", amount: 0, currency: "GBP", kind: "company_stake_sale", label: "Sold a share",
+                                    meta: .object(["offerID": "o-0", "listingKey": .string(key), "buyer": "Ann", "share": 0.25, "price": 5_000, "fee": 150, "received": 4_850, "name": "Cafe"]))
         XCTAssertEqual(e.bookOnlineSettlements([sold]).count, 1)
         XCTAssertEqual(try XCTUnwrap(e.state.company(id)).ownership, own0 * 0.75, accuracy: 0.5)
         XCTAssertEqual(e.state.company(id)?.status, .open)

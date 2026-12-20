@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 import Finance
 import Businesses
 import PlayerMarket
@@ -32,9 +33,11 @@ public struct ServerBusinessListing: Equatable, Sendable, Identifiable {
     public var share: Double
     public var daysLeft: Int
     public var snapshot: JSONValue
+    public var transferTaxRate: Double
+    public var feeRate: Double
 
     public init(id: String, sellerName: String, name: String, tradeID: String, countryCode: String, currency: String, value: Double, ask: Double, share: Double,
-                daysLeft: Int, snapshot: JSONValue) {
+                daysLeft: Int, snapshot: JSONValue, transferTaxRate: Double = 0.02, feeRate: Double = SaleFee.rate) {
         self.id = id
         self.sellerName = sellerName
         self.name = name
@@ -46,6 +49,8 @@ public struct ServerBusinessListing: Equatable, Sendable, Identifiable {
         self.share = share
         self.daysLeft = daysLeft
         self.snapshot = snapshot
+        self.transferTaxRate = transferTaxRate
+        self.feeRate = feeRate
     }
 
     public var isWhole: Bool { share >= 0.9999 }
@@ -67,9 +72,17 @@ struct ServerBusinessBook: Equatable, Sendable {
     }
 }
 
-public struct CompanyReleaseOutcome: Equatable, Sendable {
-    public var offerID: String
-    public var released: Bool
+public struct BusinessSaleQuote: Equatable, Sendable {
+    public var price: Double
+    public var fee: Double
+    public var feeRate: Double
+    public var profit: Double
+    public var capitalGainsTax: Double
+    public var capitalGainsRate: Double
+    public var youReceive: Double
+    public var youKeepAfterTax: Double
+    public var buyerTransferTax: Double
+    public var buyerTransferTaxRate: Double
 }
 
 public extension GameEngine {
@@ -82,6 +95,7 @@ public extension GameEngine {
         let world = state.marketWorld
         return world.market.listings.compactMap { listing -> BusinessListingOffer? in
             guard listing.seller == state.playerOwner, listing.isLive(on: today), listing.kind == .wholeBusiness || listing.kind == .businessShare,
+                  BusinessHolds.record(state, listingID: listing.id) == nil,
                   let row = rows[listing.id], let companyID = listing.kind == .businessShare ? listing.bundle?.share?.companyID : world.businessListings[listing.id],
                   let company = state.company(companyID), company.status.isLive else { return nil }
             let whole = listing.kind == .wholeBusiness
@@ -121,12 +135,15 @@ public extension GameEngine {
         return businessBook.listings.first { $0.id == serverID }
     }
 
+    func transferTax(of item: ServerBusinessListing) -> Double { CentRounding.cents(homePrice(of: item) * item.transferTaxRate) }
+
     func businessBuyProblem(_ item: ServerBusinessListing) -> String? {
         let price = homePrice(of: item)
-        if price > state.cash + 0.005 { return MarketError.insufficientFunds(needed: price).refusalText }
+        let total = price + transferTax(of: item)
+        if total > state.cash + 0.005 { return MarketError.insufficientFunds(needed: total).refusalText }
         var grace = self
         let allowed: Bool = grace.holdingBigPurchaseDuringGrace(refused: false) { engine in
-            engine.update { s, _, _ in Ledger.move(&s, -price, why: "Marketplace") }
+            engine.update { s, _, _ in Ledger.move(&s, -total, why: "Marketplace") }
             return true
         }
         if !allowed { return GraceRules.bigPurchaseRefusal }
@@ -137,7 +154,7 @@ public extension GameEngine {
         trial.update { s, d, ctx in result = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: d, context: ctx) }
         switch result {
         case .ok: return nil
-        case .notEnoughCash: return MarketError.insufficientFunds(needed: price).refusalText
+        case .notEnoughCash: return MarketError.insufficientFunds(needed: total).refusalText
         case .notAllowed(let why): return why
         }
     }
@@ -170,18 +187,20 @@ public extension GameEngine {
 
     internal func remoteBusinessQuote(_ item: ServerBusinessListing, listingID: Int) -> MarketBuyQuote {
         let price = homePrice(of: item)
-        return MarketBuyQuote(listingID: listingID, quantity: 1, goodsPrice: price, shipping: 0, total: price, deliveryDays: 0, isRent: false, refusal: businessBuyProblem(item))
+        let tax = transferTax(of: item)
+        return MarketBuyQuote(listingID: listingID, quantity: 1, goodsPrice: price, shipping: 0, total: price + tax, deliveryDays: 0, isRent: false, refusal: businessBuyProblem(item),
+                              transferTax: tax, transferTaxRate: item.transferTaxRate)
     }
 
-    var pendingCompanyReleases: [CompanyReleaseOutcome] {
-        (state.rest[StateKey.onlineSettlements] ?? .null)["releases"].object.map { CompanyReleaseOutcome(offerID: $0.key, released: $0.value.bool) }.sorted { $0.offerID < $1.offerID }
-    }
-
-    mutating func clearCompanyRelease(_ offerID: String) {
-        update { s, _, _ in
-            var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
-            online["releases"] = .object(online["releases"].object.filter { $0.key != offerID })
-            s.rest[StateKey.onlineSettlements] = online
-        }
+    func businessSaleQuote(companyID: Int, percent: Int?, price: Double) -> BusinessSaleQuote? {
+        guard let co = state.company(companyID) else { return nil }
+        let fee = SaleFee.onSale(of: price)
+        let received = CentRounding.cents(price - fee)
+        let profit = BusinessSaleNotice.sellerGain(state, co, received: received, percent: percent.map(Double.init), data: data)
+        let country = context.homeCountry(state)
+        let gainsTax = CentRounding.cents(Taxes.capitalGainsTax(profit, in: country))
+        let rate = BusinessHolds.transferTaxRate(state)
+        return BusinessSaleQuote(price: price, fee: fee, feeRate: SaleFee.rate, profit: profit, capitalGainsTax: gainsTax, capitalGainsRate: country.capitalGainsTax, youReceive: received,
+                                 youKeepAfterTax: received - gainsTax, buyerTransferTax: CentRounding.cents(price * rate), buyerTransferTaxRate: rate)
     }
 }

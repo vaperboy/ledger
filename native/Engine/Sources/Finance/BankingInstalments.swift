@@ -106,7 +106,8 @@ extension Banking {
 
     public static func collectMonthlyInstalments(state s: inout GameState, context: FinanceContext) {
         let month = GameCalendar.monthIndex(week: s.week)
-        for loanSnapshot in s.loans {
+        let pausedLoans: Set<Int> = Set(s.companies.filter(\.isHeldForSale).flatMap { s.loans(onAssetsOf: $0.id).map(\.id) })
+        for loanSnapshot in s.loans where !pausedLoans.contains(loanSnapshot.id) {
             guard let li = s.loans.firstIndex(where: { $0.id == loanSnapshot.id }) else { continue }
             var l = s.loans[li]
             if instalmentSettled(l, state: s) { continue }
