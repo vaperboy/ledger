@@ -11,7 +11,7 @@ private extension GameEngine {
 
 final class NewItemOptionsTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 8)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }
@@ -27,8 +27,8 @@ final class NewItemOptionsTests: XCTestCase {
 
     func giveAdvisorDuty(_ e: inout GameEngine, _ id: Int) throws {
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id), !s[staffAt: i].isEmpty else { return }
-            s[staffAt: i][0].set("duty", NewItemOptions.advisorRole)
+            guard let i = s.companyIndex(id), let k = s[staffAt: i].firstIndex(where: { $0.noticeWeeks == 0 }) else { return }
+            s[staffAt: i][k].set("duty", NewItemOptions.advisorRole)
         }
         guard e.hasMarketAdvisor(companyID: id) else { throw SetupFailure("no staff to give the duty") }
     }

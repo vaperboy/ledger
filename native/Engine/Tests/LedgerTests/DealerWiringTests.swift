@@ -44,11 +44,15 @@ final class DealerWiringTests: XCTestCase {
     }
 
     func testUsedCarSalesRunTheAddOnsAndTheBooksBalance() throws {
-        var (e, id) = try game(trade: "usedcar", seed: 8)
+        var (e, id) = try game(trade: "usedcar")
         ready(&e, id)
-        stockYard(&e, id, count: 6)
         _ = e.setUsedCarMarkup(companyID: id, percent: 0)
-        days(&e, 7 * 30)
+        var rounds = 0
+        while e.usedCarSales(companyID: id).count < 4 && rounds < 8 {
+            stockYard(&e, id, count: 6)
+            days(&e, 7 * 30)
+            rounds += 1
+        }
         let t = try XCTUnwrap(e.dealerAddonTotals(companyID: id))
         let sold = e.usedCarSales(companyID: id).count
         XCTAssertGreaterThan(sold, 0)

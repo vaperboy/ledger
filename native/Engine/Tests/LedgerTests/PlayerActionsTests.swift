@@ -166,6 +166,19 @@ final class FinanceOverviewTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Valuation.companyValue(co, state: e.state, trades: e.data.catalog), 0, "a limited company is never worth less than nothing")
     }
 
+    func testMarketingNeverRunsCashIntoDebtForAnySeed() throws {
+        for seed in 1...8 {
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
+            e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
+            for _ in 0..<(seed % 4) { _ = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) }
+            guard case .success(let id) = e.startCompany(tradeID: "webdev", cityID: e.state.player.cityID) else { return XCTFail() }
+            for (k, ch) in e.marketing.channels.sorted(by: { $0.key < $1.key }) where ch.onlyInCountry == nil { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: ch.budgetOptions.last ?? 0) }
+            var lowest = e.state.cash
+            for _ in 0..<(40 * 7) { e.nextDay(); lowest = min(lowest, e.state.cash) }
+            XCTAssertGreaterThan(lowest, -200_000, "seed \(seed): campaigns are prepaid and stop when cash runs low")
+        }
+    }
+
     func testPayrollRunsByItselfOnTheFifteenthOnItsOwn() throws {
         func run() throws -> (asks: Int, paidThisMonth: Bool, late: Bool) {
             var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 8)

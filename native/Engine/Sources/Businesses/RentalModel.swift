@@ -181,9 +181,11 @@ public enum RentalModel {
         let cost = jsRound(list[k].units * ((bd.trait("price") ?? 0) * 0.02))
         if s.cash < cost { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: "Renovation")
-        list[k].condition = min(1, list[k].condition + 0.25)
-        s.companies[i].add("reval", list[k].value * 0.015)
-        list[k].value *= 1.015
+        let restored = min(1, list[k].condition + 0.25) - list[k].condition
+        list[k].condition += restored
+        let uplift = min(list[k].value * 0.015 * restored / 0.25, cost * 0.5)
+        s.companies[i].add("reval", uplift)
+        list[k].value += uplift
         s.setProperties(list, ofBusiness: companyID)
         return .ok
     }

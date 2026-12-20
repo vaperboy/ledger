@@ -129,3 +129,24 @@ final class MoneyLoopPropertyTests: XCTestCase {
         XCTAssertTrue(later.contains { $0.buyMultiple > 1 }, "no premium offer after the holding period")
     }
 }
+
+final class MoneyLoopPropertySeedTests: XCTestCase {
+    func testRenovatingRepeatedlyNeverRaisesNetWorthForAnySeedOrCompanyId() throws {
+        for trade in ["resrent", "comrent", "parking"] {
+            for seed in 1...12 {
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
+                e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds") }
+                for _ in 0..<(seed % 4) { _ = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) }
+                guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, allowRetired: true) else { throw SetupFailure("no \(trade)") }
+                for index in 0..<4 {
+                    var f = e
+                    guard f.buyProperty(companyID: id, listingIndex: index, loanToValue: 0) == .ok, let pid = f.propertyPortfolio(companyID: id)?.rows.last?.id else { continue }
+                    let a = MoneyLoop.book(f)
+                    for _ in 0..<12 { _ = f.renovateProperty(companyID: id, propertyID: pid) }
+                    let b = MoneyLoop.book(f)
+                    XCTAssertLessThanOrEqual(b.worth, a.worth + MoneyLoop.tolerance, "\(trade) seed \(seed) listing \(index): renovations raised net worth by \(MoneyLoop.money(b.worth - a.worth))")
+                }
+            }
+        }
+    }
+}
