@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct MBOrb: View {
-    static let size: CGFloat = 52
-    static let raise: CGFloat = 20
+    static let size: CGFloat = 60
+    static let raise: CGFloat = 24
 
     let icon: MBIcon
     let title: String

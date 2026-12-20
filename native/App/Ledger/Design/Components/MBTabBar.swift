@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum MBTabBarMetrics {
-    static let barHeight: CGFloat = 56
+    static let barHeight: CGFloat = 64
     static let height: CGFloat = barHeight + MBOrb.raise + 8
 }
 

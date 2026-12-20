@@ -8,8 +8,8 @@ enum MBButtonSize {
 
     var height: CGFloat {
         switch self {
-        case .large: return 44
-        case .compact: return 32
+        case .large: return 48
+        case .compact: return 36
         }
     }
 
