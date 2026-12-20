@@ -802,6 +802,13 @@ final class FilmTests: XCTestCase {
         hold(4)
     }
 
+    func testF121_OpenWithSave() {
+        app = XCUIApplication()
+        app.launchArguments = ["-seedSave", "-ui-no-tracking", "-ui-slow", "4"]
+        app.launch()
+        hold(16)
+    }
+
     func testF120_FirstLaunchCold() {
         app = XCUIApplication()
         app.launchArguments = ["-showcase", "-ui-first-launch", "-ui-calm", "-ui-no-tracking", "-ui-slow", "4"]

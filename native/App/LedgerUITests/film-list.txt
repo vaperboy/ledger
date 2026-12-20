@@ -103,6 +103,7 @@ testF62_FoundingMoment 16 4
 testF63_FoundingMomentReduced 4 1
 testF64_LaunchReduced 4 1
 testF120_FirstLaunchCold 14 4
+testF121_OpenWithSave 16 4
 testF65_FounderSign 12 4
 testF66_FoundLater 8 1
 testF67_Spotlight 4 2
