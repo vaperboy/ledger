@@ -18,7 +18,7 @@ public enum EventEngine {
         let h = co.activityHistory.suffix(3)
         let wk: Double = !h.isEmpty ? max(h.reduce(0) { $0 + $1.revenue } / (Double(h.count) * 4.35), 1000 * costIndex)
                                     : (!co.hasLastWeek ? 3000 * costIndex : max(co.lastWeekRevenue, 1000 * costIndex))
-        let pay = Payroll.weeklyCost(s.payrollMembers(of: co), country: country)
+        let pay = FinanceContext(countries: data.countries, trades: data.catalog).weeklyPayroll(co, s)
         let eqv = co.num("eqv") != 0 ? co.num("eqv") : (CompanyFigures.equipmentBookValue(co, in: s) != 0 ? CompanyFigures.equipmentBookValue(co, in: s) : 50000 * costIndex)
         let v: [String: Double] = ["wk": wk, "pay": pay, "eqv": eqv, "co.eqc": co.num("eqc", 1), "co.q": co.quality, "co.mgrQ": co.num("mgrQ"),
                                    "co.payGap": co.num("payGap"), "co.books": co.num("books", 0.5), "co.rep": co.reputation]

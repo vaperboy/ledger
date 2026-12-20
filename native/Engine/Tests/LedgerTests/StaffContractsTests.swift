@@ -110,12 +110,23 @@ final class StaffContractsTests: XCTestCase {
             s[staffAt: s.companyIndex(id)!].append(member(&s, role: "waiter"))
             s.hireHeadOfficeStaff(personID: 8100, role: "pa", name: "Assistant", monthlyWage: 250_000)
         }
-        let withOffice = PlayerPayroll.weeklyCost(e.state, data: e.data)
-        let business = PlayerPayroll.weeklyCost(e.state, businessID: id, data: e.data)
-        let office = PlayerPayroll.headOfficeWeeklyCost(e.state, data: e.data)
+        let fc = FinanceContext(countries: e.data.countries, trades: e.data.catalog)
+        let withOffice = fc.weeklyPayroll(e.state)
+        let business = fc.weeklyPayroll(e.state.company(id)!, e.state)
+        let office = fc.weeklyHeadOfficePayroll(e.state)
         XCTAssertGreaterThan(business, 0)
         XCTAssertGreaterThan(office, 0)
         XCTAssertEqual(withOffice, business + office, accuracy: 0.01)
+    }
+
+    func testWeeklyCostOfABusinessIsPayrollPlusOverheadsFromOneFunction() throws {
+        var (e, id) = try game()
+        e.update { s, _, _ in s[staffAt: s.companyIndex(id)!].append(member(&s, role: "waiter")) }
+        let fc = FinanceContext(countries: e.data.countries, trades: e.data.catalog)
+        let co = e.state.company(id)!
+        XCTAssertGreaterThan(fc.weeklyPayroll(co, e.state), 0)
+        XCTAssertEqual(fc.weeklyCost(co, e.state), fc.weeklyPayroll(co, e.state) + fc.weeklyOverheads(co, e.state), accuracy: 1e-9)
+        XCTAssertEqual(fc.weeklyPayroll(co, e.state), Payroll.weeklyCost(e.state.payrollMembers(of: co), country: fc.country(of: co, e.state)), accuracy: 1e-9)
     }
 
     func testSellingACompanyEndsItsContractsOnThePlayersPayroll() throws {

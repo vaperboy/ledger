@@ -62,8 +62,7 @@ public enum CompanyFigures {
         return h.reduce(0) { $0 + $1.profit } * (12 / Double(h.count))
     }
 
-    public static func weeklyCostEstimate(_ co: Company, staff: [StaffMember], fixedCost: Double, country: Country, weeklyRent: Double) -> Double {
-        let payroll = Payroll.weeklyCost(staff, country: country)
+    public static func weeklyCostEstimate(_ co: Company, payroll: Double, fixedCost: Double, weeklyRent: Double) -> Double {
         let marketing = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         return payroll + weeklyRent + fixedCost * pow(co.size, 0.6) + marketing + co.lastWeek.cogs * 0.5
     }

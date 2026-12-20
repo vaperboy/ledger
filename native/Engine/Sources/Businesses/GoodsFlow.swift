@@ -136,7 +136,7 @@ public enum GoodsFlow {
     public static func committedCash(_ s: GameState, data: GameData) -> Double {
         let weeklyRent = s.companies.filter { $0.status.isLive }.reduce(0) { $0 + s.totalWeeklyRent(of: $1) }
         let loanPayments = s.loans.reduce(0) { $0 + $1.monthlyPayment }
-        return s.bills.totalOwed + (PlayerPayroll.weeklyCost(s, data: data) + weeklyRent) * reserveWeeks + loanPayments
+        return s.bills.totalOwed + (FinanceContext(countries: data.countries, trades: data.catalog).weeklyPayroll(s) + weeklyRent) * reserveWeeks + loanPayments
     }
 
     public static func restockBudget(_ s: GameState, _ co: Company, data: GameData) -> Double {

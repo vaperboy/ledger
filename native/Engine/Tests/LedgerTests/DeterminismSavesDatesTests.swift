@@ -137,10 +137,9 @@ final class DeterminismSavesDatesTests: XCTestCase {
         var sorted = 0.0
         for k in keys.sorted() { sorted += state.equipmentRecords(of: 9001)[k]["bv"].double }
         XCTAssertEqual(CompanyFigures.equipmentBookValue(a, in: state), sorted, "equipment is added in key order")
-        let k = GameData.bundledForTests.countries.resolve("GB", orHome: "GB")
-        let fa = CompanyFigures.weeklyCostEstimate(a, staff: [], fixedCost: 100, country: k, weeklyRent: 0)
-        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(b, staff: [], fixedCost: 100, country: k, weeklyRent: 0))
-        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(c, staff: [], fixedCost: 100, country: k, weeklyRent: 0))
+        let fa = CompanyFigures.weeklyCostEstimate(a, payroll: 0, fixedCost: 100, weeklyRent: 0)
+        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(b, payroll: 0, fixedCost: 100, weeklyRent: 0))
+        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(c, payroll: 0, fixedCost: 100, weeklyRent: 0))
     }
 
     func testRichGameSavesLoadsAndPlaysOnIdentically() throws {

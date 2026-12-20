@@ -92,7 +92,7 @@ enum LifeStories {
         let fy = data.balance.firstYear
         let weeks: Double = Double(fy.startRunwayWeeks)
         assembly.monthly = OpeningLoan.open(&s, companyID: assembly.companyID, amount: assembly.loan)
-        let overheads: Double = context.weeklyCost(s.companies[i], s) - Payroll.weeklyCost(s.payrollMembers(of: s.companies[i]), country: context.country(of: s.companies[i], s))
+        let overheads: Double = context.weeklyOverheads(s.companies[i], s)
         let weekly: Double = overheads + assembly.monthly * 12 / 52
         assembly.grant = StartGrant.roundUp(min(savings * fy.startGrantCapShare, max(0, weekly * weeks)))
         StartGrant.pay(&s, companyID: assembly.companyID, amount: assembly.grant)

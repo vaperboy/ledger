@@ -43,7 +43,7 @@ public extension GameEngine {
             FinanceLine(id: "rent", label: "Rent", amount: s.totalWeeklyRent(of: co) * perMonth),
             FinanceLine(id: "running", label: "Running costs", amount: CompanyCosts.fixedOverhead(co, bd, w) * perMonth),
             FinanceLine(id: "accounting", label: "Filings and bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth),
-            FinanceLine(id: "wages", label: "Wages", amount: Payroll.weeklyCost(members, country: context.country(of: co, s)) * perMonth),
+            FinanceLine(id: "wages", label: "Wages", amount: context.weeklyPayroll(co, s) * perMonth),
             FinanceLine(id: "loan", label: "Opening loan repayment", amount: loanPayment),
         ].filter { $0.amount > 0 }
         return MonthlyFixedCostEstimate(lines: lines, total: lines.reduce(0) { $0 + $1.amount }, staffCount: members.count)

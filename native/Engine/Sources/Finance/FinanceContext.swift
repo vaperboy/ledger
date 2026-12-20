@@ -21,10 +21,24 @@ public struct FinanceContext: Sendable {
     public func currency(_ code: String, _ s: GameState) -> Currency { Currency(country: country(code, fallback: s.homeCountryCode), rates: rates(s)) }
     public func homeCurrency(_ s: GameState) -> Currency { Currency(country: homeCountry(s), rates: rates(s)) }
 
+    public func weeklyPayroll(_ co: Company, _ s: GameState) -> Double {
+        Payroll.weeklyCost(s.payrollMembers(of: co), country: country(of: co, s))
+    }
+
+    public func weeklyHeadOfficePayroll(_ s: GameState) -> Double {
+        Payroll.weeklyCost(s.headOfficeStaff(), country: homeCountry(s))
+    }
+
+    public func weeklyPayroll(_ s: GameState) -> Double {
+        s.companies.filter { $0.status.isLive }.reduce(weeklyHeadOfficePayroll(s)) { $0 + weeklyPayroll($1, s) }
+    }
+
     public func weeklyCost(_ co: Company, _ s: GameState) -> Double {
         let fixed = trades.facts(for: co.type)?.fixedWeekly ?? 0
-        return CompanyFigures.weeklyCostEstimate(co, staff: s.payrollMembers(of: co), fixedCost: fixed, country: country(of: co, s), weeklyRent: s.totalWeeklyRent(of: co))
+        return CompanyFigures.weeklyCostEstimate(co, payroll: weeklyPayroll(co, s), fixedCost: fixed, weeklyRent: s.totalWeeklyRent(of: co))
     }
+
+    public func weeklyOverheads(_ co: Company, _ s: GameState) -> Double { weeklyCost(co, s) - weeklyPayroll(co, s) }
 
     public func overdraftRoom(_ co: Company, _ s: GameState) -> Double {
         max(0, s.overdraftLimit)
