@@ -407,7 +407,7 @@ struct FoundCompanyScreen: View {
             let name: String = state?.companies.first { $0.id == id }?.name ?? tradeName
             FoundingCenter.shared.begin(FoundingMoment.Summary(
                 companyName: name, tradeID: draft.tradeID, tradeName: tradeName, cityName: s.cityName, cost: plan.payToday,
-                cashBefore: cashBefore, cashAfter: state.map { Payments.liquid($0) } ?? cashBefore, loan: 0, currency: s.currency,
+                cashBefore: cashBefore, cashAfter: state.map { Payments.liquid($0) } ?? cashBefore, loan: state.map { OpeningLoan.amount($0) } ?? 0, grant: state.map { StartGrant.amount($0) } ?? 0, currency: s.currency,
                 dateText: GameCalendar.dateString(week: state?.week ?? 0, dayOffset: state?.day ?? 0), first: first, companyID: id,
                 opensLine: state?.companies.first { $0.id == id }?.status == .open ? "Opens today" : "Opens when set-up is done"), events: store.events)
             if let note { store.tell("", note, tone: "warn") }

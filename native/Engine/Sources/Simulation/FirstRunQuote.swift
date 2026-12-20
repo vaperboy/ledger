@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Employees
 import Finance
 import Businesses
 
@@ -11,6 +12,7 @@ public struct FirstRunQuote: Equatable, Sendable {
     public var grant: Double
     public var cashAfter: Double
     public var refusal: String?
+    public var monthly: MonthlyFixedCostEstimate?
     public var isAffordable: Bool { refusal == nil }
     public var paidFromSavings: Double { max(0, savings - cashAfter) }
 }
@@ -28,6 +30,22 @@ public extension GameEngine {
                                  refusal: "The bank lends at most \(cur.amount(cap)) to a new business and this setup needs \(cur.amount(assembly.loan)). Choose a smaller place, less stock or a smaller size.")
         }
         LifeStories.finance(&next, assembly: &assembly, data: data, context: context, savings: savings)
-        return FirstRunQuote(savings: savings, loan: assembly.loan, loanCap: cap, monthlyPayment: assembly.monthly, grant: assembly.grant, cashAfter: Payments.liquid(next), refusal: nil)
+        return FirstRunQuote(savings: savings, loan: assembly.loan, loanCap: cap, monthlyPayment: assembly.monthly, grant: assembly.grant, cashAfter: Payments.liquid(next), refusal: nil,
+                             monthly: monthlyCosts(next, companyID: assembly.companyID, loanPayment: assembly.monthly))
+    }
+
+    private func monthlyCosts(_ s: GameState, companyID: Int, loanPayment: Double) -> MonthlyFixedCostEstimate? {
+        guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
+        let w = World(state: s, data: data)
+        let perMonth = 52.0 / 12
+        let members = s.payrollMembers(of: co)
+        let lines: [FinanceLine] = [
+            FinanceLine(id: "rent", label: "Rent", amount: s.totalWeeklyRent(of: co) * perMonth),
+            FinanceLine(id: "running", label: "Running costs", amount: CompanyCosts.fixedOverhead(co, bd, w) * perMonth),
+            FinanceLine(id: "accounting", label: "Filings and bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth),
+            FinanceLine(id: "wages", label: "Wages", amount: Payroll.weeklyCost(members, country: context.country(of: co, s)) * perMonth),
+            FinanceLine(id: "loan", label: "Opening loan repayment", amount: loanPayment),
+        ].filter { $0.amount > 0 }
+        return MonthlyFixedCostEstimate(lines: lines, total: lines.reduce(0) { $0 + $1.amount }, staffCount: members.count)
     }
 }

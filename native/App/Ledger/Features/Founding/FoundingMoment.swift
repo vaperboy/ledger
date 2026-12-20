@@ -11,6 +11,7 @@ struct FoundingMoment: View {
         var cashBefore: Double
         var cashAfter: Double
         var loan: Double
+        var grant: Double = 0
         var currency: Currency
         var dateText: String
         var first: Bool
@@ -20,7 +21,7 @@ struct FoundingMoment: View {
         static func == (a: Summary, b: Summary) -> Bool {
             a.companyName == b.companyName && a.tradeID == b.tradeID && a.tradeName == b.tradeName
                 && a.cityName == b.cityName && a.cost == b.cost && a.cashBefore == b.cashBefore
-                && a.cashAfter == b.cashAfter && a.loan == b.loan && a.currency.rate == b.currency.rate
+                && a.cashAfter == b.cashAfter && a.loan == b.loan && a.grant == b.grant && a.currency.rate == b.currency.rate
                 && a.dateText == b.dateText && a.first == b.first && a.companyID == b.companyID
                 && a.opensLine == b.opensLine
         }
@@ -226,7 +227,7 @@ struct FoundingMoment: View {
     }
 
     private func styled(_ s: Summary) -> AttributedString {
-        let lends: String = s.loan > 0 ? "The bank lends " + s.currency.amount(s.loan) + ". " : ""
+        let lends: String = (s.loan > 0 ? "The bank lends " + s.currency.amount(s.loan) + ". " : "") + (s.grant > 0 ? "A start-up grant adds " + s.currency.amount(s.grant) + ". " : "")
         var out = AttributedString(s.companyName + " opens in " + s.cityName + ". " + lends + s.currency.amount(s.cashAfter) + " stays in your account.")
         out.font = MBFont.font(MBTextRole.body, type).weight(.medium)
         out.foregroundColor = MB.inkSoft

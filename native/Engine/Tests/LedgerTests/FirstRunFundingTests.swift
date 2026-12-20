@@ -135,4 +135,31 @@ final class FirstRunFundingTests: XCTestCase {
         XCTAssertTrue(e.state.companies.isEmpty)
         XCTAssertTrue(LifeStories.firstRunPending(e.state))
     }
+
+    func testASaveTakenWhileTheStartIsPendingStillFoundsWithTheClassicNumbers() throws {
+        let original = try firstRun()
+        XCTAssertTrue(original.state.companies.isEmpty)
+        let bytes = try JSONEncoder().encode(original.state)
+        let restored = try JSONDecoder().decode(GameState.self, from: bytes)
+        XCTAssertTrue(LifeStories.firstRunPending(restored))
+        var e = GameEngine(state: restored, data: original.data, events: original.events, marketing: original.marketing)
+        guard case .success = found(&e, size: recommended(e)) else { return XCTFail("not founded") }
+        let f = figures(e)
+        XCTAssertEqual(f.start["own"] ?? 0, 94_810, accuracy: 1)
+        XCTAssertEqual(f.loan, 435_900, accuracy: 1)
+        XCTAssertEqual(f.grant, 17_900, accuracy: 1)
+        XCTAssertFalse(LifeStories.firstRunPending(e.state))
+    }
+
+    func testTheMonthlyCostsComeFromTheQuoteAndMatchTheBuiltCompany() throws {
+        var e = try firstRun()
+        let size = try XCTUnwrap(recommended(e))
+        let quote = try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: e.state.player.cityID, size: size)?.firstRun)
+        let monthly = try XCTUnwrap(quote.monthly)
+        XCTAssertEqual(monthly.lines.first { $0.id == "loan" }?.amount ?? 0, quote.monthlyPayment, accuracy: 1)
+        XCTAssertEqual(monthly.total, monthly.lines.reduce(0) { $0 + $1.amount }, accuracy: 0.01)
+        guard case .success(let out) = found(&e, size: size) else { return XCTFail("not founded") }
+        let co = try XCTUnwrap(e.state.company(out.companyID))
+        XCTAssertEqual(monthly.staffCount, e.state.payrollMembers(of: co).count)
+    }
 }

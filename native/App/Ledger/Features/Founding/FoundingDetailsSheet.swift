@@ -61,6 +61,58 @@ struct FoundingDetailsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let quote = plan.firstRun { firstRunTotals(quote) } else { setupParts }
+            monthlySection
+            if !plan.alternatives.isEmpty {
+                MBCardSection("Cheaper ways to start") {
+                    ForEach(Array(plan.alternatives.enumerated()), id: \.element.id) { (n: Int, a: PlanAlternative) in
+                        if n > 0 { MBHairline() }
+                        detailRow(a.title, a.detail) { MBChip(title: "Use this") { apply(a) } }
+                    }
+                }
+            }
+            Text(summary.taxNote).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.bottom, MB.Space.l)
+        .accessibilityIdentifier("founding-details-sheet")
+    }
+
+    private func firstRunTotals(_ quote: FirstRunQuote) -> some View {
+        MBCardSection("In total") {
+            detailRow("Paid from your savings", nil) { MBMoney(amount: quote.paidFromSavings, currency: currency, role: .cardFigure, kind: .cost) }
+            MBHairline()
+            detailRow("Bank loan", quote.monthlyPayment > 0 ? "Repaid over five years, about \(currency.amount(quote.monthlyPayment)) a month." : nil) {
+                MBMoney(amount: quote.loan, currency: currency, role: .rowFigure, kind: .amount)
+            }
+            MBHairline()
+            detailRow("Start-up grant", "Paid into the company to cover its first weeks of running costs.") {
+                MBMoney(amount: quote.grant, currency: currency, role: .rowFigure, kind: .amount)
+            }
+            MBHairline()
+            detailRow("Left in your account", nil) { MBMoney(amount: quote.cashAfter, currency: currency, role: .rowFigure, kind: .amount) }
+            if let refusal = quote.refusal {
+                Text(refusal).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder private var monthlySection: some View {
+        if let m = summary.monthly {
+                MBCardSection("Each month after opening") {
+                    ForEach(Array(m.lines.enumerated()), id: \.element.id) { (n: Int, l: FinanceLine) in
+                        if n > 0 { MBHairline() }
+                        detailRow(l.id == "wages" ? "Wages for \(m.staffCount) \(m.staffCount == 1 ? "person" : "people")" : l.label, nil) {
+                            MBMoney(amount: l.amount, currency: currency, role: .rowFigure, kind: .cost)
+                        }
+                    }
+                    MBHairline()
+                    detailRow("About", nil) { MBMoney(amount: m.total, currency: currency, role: .rowFigure, kind: .cost) }
+                }
+            }
+    }
+
+    @ViewBuilder private var setupParts: some View {
             ForEach(parts) { (part: Part) in
                 MBCardSection(part.title) {
                     ForEach(Array(part.lines.enumerated()), id: \.element.id) { (n: Int, l: PlanLine) in
@@ -107,30 +159,5 @@ struct FoundingDetailsSheet: View {
                         .buttonStyle(MBQuietButtonStyle())
                 }
             }
-            if let m = summary.monthly {
-                MBCardSection("Each month after opening") {
-                    ForEach(Array(m.lines.enumerated()), id: \.element.id) { (n: Int, l: FinanceLine) in
-                        if n > 0 { MBHairline() }
-                        detailRow(l.id == "wages" ? "Wages for \(m.staffCount) \(m.staffCount == 1 ? "person" : "people")" : l.label, nil) {
-                            MBMoney(amount: l.amount, currency: currency, role: .rowFigure, kind: .cost)
-                        }
-                    }
-                    MBHairline()
-                    detailRow("About", nil) { MBMoney(amount: m.total, currency: currency, role: .rowFigure, kind: .cost) }
-                }
-            }
-            if !plan.alternatives.isEmpty {
-                MBCardSection("Cheaper ways to start") {
-                    ForEach(Array(plan.alternatives.enumerated()), id: \.element.id) { (n: Int, a: PlanAlternative) in
-                        if n > 0 { MBHairline() }
-                        detailRow(a.title, a.detail) { MBChip(title: "Use this") { apply(a) } }
-                    }
-                }
-            }
-            Text(summary.taxNote).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.bottom, MB.Space.l)
-        .accessibilityIdentifier("founding-details-sheet")
     }
 }

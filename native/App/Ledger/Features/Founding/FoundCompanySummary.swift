@@ -106,7 +106,7 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         return FoundCompanySummary(
             cash: cash, currency: currency, cities: cities,
             cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",
-            trades: trades, suggested: suggested, sectors: sectors, plan: plan, monthly: draft.monthly(e), costs: costs,
+            trades: trades, suggested: suggested, sectors: sectors, plan: plan, monthly: plan?.firstRun?.monthly ?? draft.monthly(e), costs: costs,
             brands: e.franchiseBrands().filter { $0.tradeID == draft.tradeID }.count,
             taxNote: "All your profit is taxed once, at your home country's rate." + capital)
     }
