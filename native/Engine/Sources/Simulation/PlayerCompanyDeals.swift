@@ -4,6 +4,7 @@ import Countries
 import Finance
 import Businesses
 import Events
+import PlayerMarket
 
 enum PlayerCompanyDeals {
     static func companyID(listingKey key: String, _ s: GameState) -> Int? {
@@ -12,64 +13,122 @@ enum PlayerCompanyDeals {
         return id
     }
 
-    static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double, data: GameData, context fc: FinanceContext) -> Bool {
-        if item.kind == "company_sale" {
-            guard amount > 0, let id = companyID(listingKey: item.meta["listingKey"].string, s) else { return false }
-            return CompanySale.completeServerSale(&s, companyID: id, price: amount, buyer: item.meta["buyer"].string.isEmpty ? "another player" : item.meta["buyer"].string,
-                                                  data: data, context: fc)
+    static func book(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, context fc: FinanceContext) -> Bool {
+        switch item.kind {
+        case "company_release": return release(&s, item, data: data, context: fc)
+        case "company_purchase": return takeOver(&s, item, data: data, context: fc)
+        case "company_stake_purchase": return takeStake(&s, item, data: data)
+        case "company_sale", "company_stake_sale": return true
+        case "company_hold_refund": return refundNote(&s, item, data: data)
+        case "company_refund": return undoPurchase(&s, item, data: data, context: fc)
+        case "company_sale_reversed": return takeBack(&s, item, data: data, context: fc)
+        default: return false
         }
-        if item.kind == "company_stake_sale" {
-            guard amount > 0, let id = companyID(listingKey: item.meta["listingKey"].string, s) else { return false }
-            return CompanySale.completeServerStakeSale(&s, companyID: id, price: amount, share: item.meta["share"].double, buyer: item.meta["buyer"].string.isEmpty ? "another player" : item.meta["buyer"].string,
-                                                       data: data, context: fc)
+    }
+
+    private static func fx(_ item: OnlineSettlement, _ s: GameState, _ data: GameData) -> Double { OnlineSettlements.rate(item.currency, s, data) }
+
+    private static func sellerListing(_ s: GameState, companyID id: Int, whole: Bool) -> Listing? {
+        let world = s.marketWorld
+        let today = s.marketToday
+        return world.market.listings.first { listing in
+            guard listing.seller == s.playerOwner, listing.isLive(on: today) else { return false }
+            if whole { return listing.kind == .wholeBusiness && world.businessListings[listing.id] == id }
+            return listing.kind == .businessShare && listing.bundle?.share?.companyID == id
         }
-        if item.kind == "company_stake_purchase" {
-            guard amount < 0 else { return false }
-            let fx: Double = item.amount != 0 ? amount / item.amount : 1
-            let price: Double = item.meta["price"].double * fx
-            return PlayerStakes.book(&s, id: item.meta["offerID"].string, company: item.meta["name"].string, seller: item.meta["seller"].string, share: item.meta["share"].double,
-                                     paid: price, tax: max(0, -amount - price))
-        }
-        if item.kind == "company_refund" {
-            let offer: String = item.meta["offerID"].string
-            var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
-            let held: Int = online["bought"][offer].int
-            if held > 0, s.company(held)?.status.isLive == true {
-                _ = CompanySale.completeServerSale(&s, companyID: held, price: 0, buyer: "the seller", data: data, context: fc)
-            }
-            online["bought"] = .object(online["bought"].object.filter { $0.key != offer })
-            s.rest[StateKey.onlineSettlements] = online
-            return false
-        }
-        guard item.meta["snapshot"] != .null, item.kind == "company_purchase" || item.kind == "company_sale_reversed" else { return false }
-        if item.kind == "company_sale_reversed" {
-            guard amount < 0 else { return false }
-            let back: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: item.meta["snapshot"], id: item.id, ownerID: "", ownerName: "the buyer", profileCode: "", linkKey: "",
-                                                                       isFriend: false, askPrice: -amount, expiresDay: 0, currencyCode: item.currency)
-            if case .ok = PlayerDeals.bookPurchase(&s, listing: back, paid: -amount, data: data, context: fc) { return true }
-            return false
-        }
-        guard amount < 0 else { return false }
-        let fx: Double = item.amount != 0 ? amount / item.amount : 1
-        let price: Double = item.meta["price"].double * fx
-        let tax: Double = -amount - price
-        let snap: JSONValue = item.meta["snapshot"]
-        let l: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: snap, id: item.id, ownerID: "", ownerName: item.meta["seller"].string, profileCode: "", linkKey: "",
-                                                                isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
-        let made: PlayerDeals.BuyResult = PlayerDeals.bookPurchase(&s, listing: l, paid: price, data: data, context: fc)
-        guard case .ok(let newID) = made else {
-            var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
-            online["failedBuys"] = .array(online["failedBuys"].array + [.string(item.meta["offerID"].string)])
-            s.rest[StateKey.onlineSettlements] = online
-            s.note("\(l.companyName) could not be handed over to you, so the purchase is being undone.", tone: "warn")
-            return true
-        }
+    }
+
+    private static func record(_ s: inout GameState, key: String, offer: String, _ value: JSONValue) {
         var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
-        var bought: [String: JSONValue] = online["bought"].object
-        bought[item.meta["offerID"].string] = .number(Double(newID))
-        online["bought"] = .object(bought)
+        var table: [String: JSONValue] = online[key].object
+        table[offer] = value
+        online[key] = .object(table)
         s.rest[StateKey.onlineSettlements] = online
-        if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(l.companyName)") }
+    }
+
+    private static func release(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, context fc: FinanceContext) -> Bool {
+        let offer: String = item.meta["offerID"].string
+        guard !offer.isEmpty else { return true }
+        let rate: Double = fx(item, s, data)
+        let price: Double = item.meta["price"].double * rate
+        let received: Double = max(0, item.meta["received"].double * rate)
+        let buyer: String = item.meta["buyer"].string.isEmpty ? "another player" : item.meta["buyer"].string
+        let share: Double = item.meta["share"].isNull ? 1 : item.meta["share"].double
+        let whole: Bool = share >= 0.9999
+        var released = false
+        if let id = companyID(listingKey: item.meta["listingKey"].string, s), let listing = sellerListing(s, companyID: id, whole: whole) {
+            if whole {
+                released = CompanySale.completeServerSale(&s, companyID: id, price: received, buyer: buyer, data: data, context: fc)
+            } else if listing.bundle?.share?.percent == Int((share * 100).rounded()) {
+                released = CompanySale.completeMarketShareSale(&s, companyID: id, percent: Int((share * 100).rounded()), price: price, received: received, buyer: buyer, context: fc)
+                if released { Ledger.move(&s, received, why: "Marketplace sale") }
+            }
+            if released {
+                var world = s.marketWorld
+                world.market.listings.removeAll { $0.id == listing.id }
+                world.businessListings[listing.id] = nil
+                s.marketWorld = world
+            }
+        }
+        record(&s, key: "releases", offer: offer, .bool(released))
+        if !released { s.note("The sale of \(item.meta["name"].string) to \(buyer) could not go through, so the buyer is being refunded.", tone: "warn") }
+        return true
+    }
+
+    private static func failBuy(_ s: inout GameState, offer: String, name: String) -> Bool {
+        var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
+        online["failedBuys"] = .array(online["failedBuys"].array + [.string(offer)])
+        s.rest[StateKey.onlineSettlements] = online
+        s.note("\(name) could not be handed over to you, so the purchase is being undone.", tone: "warn")
+        return true
+    }
+
+    private static func takeOver(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, context fc: FinanceContext) -> Bool {
+        let offer: String = item.meta["offerID"].string
+        let rate: Double = fx(item, s, data)
+        let price: Double = item.meta["price"].double * rate
+        let tax: Double = item.meta["transferTax"].double * rate
+        let name: String = item.meta["name"].string
+        guard item.meta["snapshot"] != .null, price > 0, !offer.isEmpty else { return failBuy(&s, offer: offer, name: name) }
+        let listing: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: item.meta["snapshot"], id: item.id, ownerID: "", ownerName: item.meta["seller"].string, profileCode: "",
+                                                                      linkKey: "", isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
+        guard case .ok(let newID) = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: data, context: fc) else { return failBuy(&s, offer: offer, name: listing.companyName) }
+        record(&s, key: "bought", offer: offer, .number(Double(newID)))
+        if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(listing.companyName)") }
+        return true
+    }
+
+    private static func takeStake(_ s: inout GameState, _ item: OnlineSettlement, data: GameData) -> Bool {
+        let rate: Double = fx(item, s, data)
+        let price: Double = item.meta["price"].double * rate
+        let tax: Double = item.meta["transferTax"].double * rate
+        PlayerStakes.book(&s, id: item.meta["offerID"].string, company: item.meta["name"].string, seller: item.meta["seller"].string, share: item.meta["share"].double, paid: price, tax: tax)
+        return true
+    }
+
+    private static func refundNote(_ s: inout GameState, _ item: OnlineSettlement, data: GameData) -> Bool {
+        s.note("\(item.meta["name"].string) could not be handed over, so your payment of \(Int((item.meta["price"].double * fx(item, s, data)).rounded())) was returned.", tone: "warn")
+        return true
+    }
+
+    private static func undoPurchase(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, context fc: FinanceContext) -> Bool {
+        let offer: String = item.meta["offerID"].string
+        var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
+        let held: Int = online["bought"][offer].int
+        if held > 0, s.company(held)?.status.isLive == true {
+            _ = CompanySale.completeServerSale(&s, companyID: held, price: 0, buyer: "the seller", data: data, context: fc)
+        }
+        online["bought"] = .object(online["bought"].object.filter { $0.key != offer })
+        s.rest[StateKey.onlineSettlements] = online
+        return true
+    }
+
+    private static func takeBack(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, context fc: FinanceContext) -> Bool {
+        guard item.meta["snapshot"] != .null else { return true }
+        let price: Double = max(0, item.meta["price"].double * fx(item, s, data))
+        let back: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: item.meta["snapshot"], id: item.id, ownerID: "", ownerName: "the buyer", profileCode: "", linkKey: "",
+                                                                   isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
+        _ = PlayerDeals.bookPurchase(&s, listing: back, paid: price, data: data, context: fc)
         return true
     }
 }

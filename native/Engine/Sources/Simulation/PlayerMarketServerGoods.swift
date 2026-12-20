@@ -28,6 +28,7 @@ public struct ServerGoodsListing: Equatable, Sendable {
 
 public enum MarketBuyRoute: Equatable, Sendable {
     case server(String)
+    case serverBusiness(String)
     case local
     case gone
 }
@@ -60,6 +61,7 @@ public extension GameEngine {
     }
 
     func marketBuyRoute(listingID: Int) -> MarketBuyRoute {
+        if let remote = serverBusinessListing(localID: listingID) { return .serverBusiness(remote.id) }
         if let serverID = serverListingID(forLocal: listingID) { return .server(serverID) }
         guard let listing = state.marketWorld.market.listing(listingID), listing.kind != .goods else { return .gone }
         return .local

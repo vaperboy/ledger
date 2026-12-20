@@ -17,6 +17,7 @@ public struct GameEngine: Sendable {
     public let events: EventLibrary
     public let marketing: MarketingTables
     let needsMemo = NeedsMemo()
+    var businessBook = ServerBusinessBook()
 
     public init(state: GameState, data: GameData, events: EventLibrary, marketing: MarketingTables) {
         var state = state

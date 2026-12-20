@@ -58,6 +58,7 @@ public extension GameEngine {
     func marketCountryName(_ code: String) -> String { data.countries[code]?.name ?? code }
 
     func marketBuyQuote(listingID: Int, quantity: Int? = nil) -> MarketBuyQuote? {
+        if let remote = serverBusinessListing(localID: listingID) { return remoteBusinessQuote(remote, listingID: listingID) }
         guard let listing = state.marketWorld.market.listing(listingID) else { return nil }
         let catalog = MarketCatalog(state: state, data: data)
         let chosen = listing.kind == .goods ? min(max(1, quantity ?? 1), max(1, listing.quantity)) : listing.quantity
@@ -84,6 +85,7 @@ public extension GameEngine {
     func marketSaleFee(on price: Double) -> Double { SaleFee.onSale(of: price) }
 
     func marketListingRow(_ listingID: Int) -> MarketListingRow? {
+        if let remote = serverBusinessListing(localID: listingID) { return remoteBusinessRow(remote) }
         let catalog = MarketCatalog(state: state, data: data)
         let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
         let world = state.marketWorld

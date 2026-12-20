@@ -15,7 +15,7 @@ public extension GameEngine {
         update { s, d, fc in
             done = OnlineSettlements.book(&s, items, data: d, handler: { (st: inout GameState, item: OnlineSettlement, amount: Double) -> Bool in
                 if item.kind.hasPrefix("company_") {
-                    return PlayerCompanyDeals.book(&st, item, amount: amount, data: d, context: fc)
+                    return PlayerCompanyDeals.book(&st, item, data: d, context: fc)
                 }
                 if PlayerMarketRentSettlements.book(&st, item, amount: amount) { return true }
                 if PlayerMarketSettlements.book(&st, item, amount: amount) { return true }
