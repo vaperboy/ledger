@@ -322,7 +322,7 @@ final class PrivateDealsTests: XCTestCase {
         XCTAssertFalse(m.body.contains("\(m.value("data")["who"].string)"))
         e.answer(messageID: m.id, option: 1)
         let counter = try XCTUnwrap(pvoMessages(e, id).first { $0.status == "open" && $0.value("data")["counter"].bool })
-        XCTAssertTrue(counter.body.hasPrefix("+7%: "), counter.body)
+        XCTAssertTrue(counter.body.hasPrefix(Figures.percentChange(0.07, decimals: 0) + ": "), counter.body)
         XCTAssertTrue(counter.body.contains(" instead of "), counter.body)
     }
 
