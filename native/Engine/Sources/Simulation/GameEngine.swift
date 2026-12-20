@@ -210,6 +210,7 @@ public struct GameEngine: Sendable {
             state.day += 1
         } else {
             closeReportPeriods()
+            sweepLadder()
             openWeekReport()
             state.week += 1
             state.day = 0
@@ -223,7 +224,7 @@ public struct GameEngine: Sendable {
         if !state.isGameOver { gross = tradeAndPay(day: state.day) }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
         recordDay()
-        sweepLadder()
+        if !completed { sweepLadder() }
         sweepLevel()
         syncMissions()
         checkMilestones(weekClosed: completed)
