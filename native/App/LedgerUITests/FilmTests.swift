@@ -806,7 +806,13 @@ final class FilmTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-seedSave", "-ui-no-tracking", "-ui-slow", "4"]
         app.launch()
-        hold(16)
+        for i in 0..<36 {
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = String(format: "open-with-save-%02d", i)
+            a.lifetime = .keepAlways
+            add(a)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
     }
 
     func testF120_FirstLaunchCold() {
