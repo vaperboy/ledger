@@ -6,6 +6,12 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 20 Dec 2026, owner:
+  - Overpricing: fix now; customers keep dropping as price rises so profit peaks near the list price (at most about 1.3x); brand and cash still soften it.
+  - Selling a share of a business comes back as a Marketplace listing (players and computer buyers bid, like a whole business).
+  - First run: premises, stock and team choices in Start a business count; starting money is sized to them and may differ from the classic start.
+  - A new used-car yard sells at a realistic pace (today about 1 car per 30 weeks).
+  - Events never remove a business's last worker without the owner's answer.
 - 19 Dec 2026, after the first game-rules batch (owner):
   - Overpricing: no fixed pace. How fast an overpriced business fails depends on how well known it is and its cash reserve (realistic).
   - Suppliers: what each business buys from suppliers is set per trade, realistically (a car dealer does not buy what a cafe buys).
