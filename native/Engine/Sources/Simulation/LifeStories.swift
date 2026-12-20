@@ -37,8 +37,8 @@ enum LifeStories {
         guard let country = data.countries[s.homeCountryCode], let city = country.city(s.player.cityID) ?? country.cities.first else { return false }
         let savings: Double = startingSavings(country: country, data: data, context: context, state: s)
         Ledger.move(&s, savings, why: "Starting money")
-        guard let id = openFirstCompany(&s, data: data, context: context, tradeID: tradeID, cityID: city.id, name: name, savings: savings) else { return false }
-        return s.company(id)?.status == .open
+        guard case .success(let opened) = openFirstCompany(&s, data: data, context: context, tradeID: tradeID, cityID: city.id, name: name, savings: savings) else { return false }
+        return s.company(opened.companyID)?.status == .open
     }
 
     static func applySavings(_ s: inout GameState, data: GameData, context: FinanceContext) -> Bool {
@@ -50,39 +50,57 @@ enum LifeStories {
         return true
     }
 
-    static func openFirstCompany(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, cityID: String, name: String, savings: Double) -> Int? {
+    struct FirstRunAssembly {
+        var companyID: Int
+        var loan: Double
+        var premises: CompanySetup.PremisesResult?
+        var report: CompanySetup.SetupReport
+        var monthly = 0.0
+        var grant = 0.0
+    }
+
+    static func loanCap(savings: Double, data: GameData) -> Double { savings * data.balance.firstYear.startLoanCapMultiple }
+
+    static func openFirstCompany(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, cityID: String, name: String, savings: Double,
+                                 size: Double? = nil, pick: NewCompanyPlan.Pick? = nil, choices: SetupChoices = SetupChoices()) -> Result<FirstRunAssembly, CompanySetup.StartError> {
+        guard var assembly = assemble(&s, data: data, context: context, tradeID: tradeID, cityID: cityID, name: name, savings: savings, size: size, pick: pick, choices: choices) else {
+            return .failure(.notAllowedHere)
+        }
+        guard assembly.loan <= loanCap(savings: savings, data: data) else { return .failure(.notEnoughCash) }
+        finance(&s, assembly: &assembly, data: data, context: context, savings: savings)
+        return .success(assembly)
+    }
+
+    static func assemble(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, cityID: String, name: String, savings: Double,
+                         size requested: Double?, pick: NewCompanyPlan.Pick?, choices: SetupChoices) -> FirstRunAssembly? {
         guard TradeUnlocks.isStarter(tradeID), let bd = data.catalog[tradeID], SpecialFamilies.isStartable(bd), let country = data.countries[s.homeCountryCode],
               let city = country.city(cityID) ?? country.cities.first else { return nil }
-        let size = CompanySetup.recommendedSize(bd, city: city)
-        let fy = data.balance.firstYear
-        let weeks: Double = Double(fy.startRunwayWeeks)
+        let size = requested ?? CompanySetup.recommendedSize(bd, city: city)
         let bridge: Double = 1e9
         Ledger.moveRaw(&s, bridge)
-        guard let id = build(&s, data: data, context: context, tradeID: tradeID, cityID: city.id, size: size, name: name),
-              let i = s.companyIndex(id) else { return nil }
+        guard case .success(let id) = CompanySetup.create(&s, tradeID: tradeID, cityID: city.id, size: size, name: name.isEmpty ? nil : name, data: data, context: context) else { return nil }
+        let built = CompanyAssembly.assemble(&s, data: data, companyID: id, pick: pick, choices: choices, mode: .firstRun)
+        guard s.companyIndex(id) != nil else { return nil }
+        openAtOnce(&s, companyID: id, data: data)
         Ledger.moveRaw(&s, -bridge)
-        let keep: Double = savings * fy.startKeepShare
-        let loan: Double = StartGrant.roundUp(max(0, keep - s.cash))
-        let monthly: Double = OpeningLoan.open(&s, companyID: id, amount: loan)
+        let keep: Double = savings * data.balance.firstYear.startKeepShare
+        return FirstRunAssembly(companyID: id, loan: StartGrant.roundUp(max(0, keep - s.cash)), premises: built.premises, report: built.report)
+    }
+
+    static func finance(_ s: inout GameState, assembly: inout FirstRunAssembly, data: GameData, context: FinanceContext, savings: Double) {
+        guard let i = s.companyIndex(assembly.companyID) else { return }
+        let fy = data.balance.firstYear
+        let weeks: Double = Double(fy.startRunwayWeeks)
+        assembly.monthly = OpeningLoan.open(&s, companyID: assembly.companyID, amount: assembly.loan)
         let overheads: Double = context.weeklyCost(s.companies[i], s) - Payroll.weeklyCost(s.payrollMembers(of: s.companies[i]), country: context.country(of: s.companies[i], s))
-        let weekly: Double = overheads + monthly * 12 / 52
-        let grant: Double = StartGrant.roundUp(min(savings * fy.startGrantCapShare, max(0, weekly * weeks)))
-        StartGrant.pay(&s, companyID: id, amount: grant)
-        s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + grant), "own": .number(savings), "grant": .number(grant),
-                                   "loan": .number(loan), "weeks": .number(weeks)])
-        return id
+        let weekly: Double = overheads + assembly.monthly * 12 / 52
+        assembly.grant = StartGrant.roundUp(min(savings * fy.startGrantCapShare, max(0, weekly * weeks)))
+        StartGrant.pay(&s, companyID: assembly.companyID, amount: assembly.grant)
+        s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + assembly.grant), "own": .number(savings), "grant": .number(assembly.grant),
+                                   "loan": .number(assembly.loan), "weeks": .number(weeks)])
     }
 
     static func firstRunPending(_ s: GameState) -> Bool { s.rest[StateKey.startingStory]?["pending"].bool ?? false }
-
-    private static func build(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, cityID: String, size: Double, name: String) -> Int? {
-        guard case .success(let id) = CompanySetup.create(&s, tradeID: tradeID, cityID: cityID, size: size, name: name.isEmpty ? nil : name, data: data, context: context) else { return nil }
-        let options = CompanySetup.SetupOptions(team: .minimum, optionalEquipment: false, payrollMonthsReserve: 2)
-        _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: options)
-        guard s.companyIndex(id) != nil else { return nil }
-        openAtOnce(&s, companyID: id, data: data)
-        return id
-    }
 
     static func openAtOnce(_ s: inout GameState, companyID id: Int, data: GameData) {
         guard let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type] else { return }

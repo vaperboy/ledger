@@ -96,6 +96,7 @@ public struct NewCompanyPlan: Equatable {
     public var companyCashAfterSetup: Double { intoCompany - mandatoryTotal + registrationAndCapitalInCompany - optionalTotal }
     public var registrationAndCapitalInCompany = 0.0
     public var alternatives: [PlanAlternative] = []
+    public var firstRun: FirstRunQuote?
     public var keepsReserve: Bool { accountsAfter + 0.5 >= personalReserve }
 }
 
@@ -221,6 +222,7 @@ public extension GameEngine {
         plan.optionalTotal = optionalSum
         plan.workingCapital = working
         plan.personalReserve = reserve
+        if financed { plan.firstRun = firstRunQuote(tradeID: tradeID, cityID: cityID, size: size, pick: chosen, choices: choices) }
         plan.registrationAndCapitalInCompany = est.shareCapital
         if pick == nil, kind == .place, plan.shortfall > 0, let cheap = options.min(by: { $0.rentUpfront < $1.rentUpfront }), cheap.index != standard,
            cheap.rentUpfront < (chosenOption?.rentUpfront ?? .infinity),
@@ -283,22 +285,29 @@ public extension GameEngine {
         return out
     }
 
-    mutating func foundFirstCompany(tradeID: String, cityID: String, name: String?, channel: SalesChannel?) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
-        if let channel, !SalesChannel.canChoose(channel, tradeID: tradeID) { return .failure(.notAllowedHere) }
+    mutating func foundFirstCompany(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick?, choices: SetupChoices) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
+        if let channel = choices.channel, !SalesChannel.canChoose(channel, tradeID: tradeID) { return .failure(.notAllowedHere) }
         let savings: Double = state.rest[StateKey.startingStory]?["own"].double ?? state.cash
         var next: GameState = state
-        guard let id = LifeStories.openFirstCompany(&next, data: data, context: context, tradeID: tradeID, cityID: cityID, name: name ?? "", savings: savings),
-              next.company(id)?.status == .open else { return .failure(.notAllowedHere) }
-        if let channel { SalesChannel.choose(&next, companyID: id, channel: channel) }
+        let opened = LifeStories.openFirstCompany(&next, data: data, context: context, tradeID: tradeID, cityID: cityID, name: name ?? "", savings: savings,
+                                                  size: size, pick: pick, choices: choices)
+        guard case .success(let assembly) = opened else {
+            if case .failure(let e) = opened { return .failure(e) }
+            return .failure(.notAllowedHere)
+        }
+        guard next.company(assembly.companyID)?.status == .open else { return .failure(.notAllowedHere) }
         update { s, _, _ in s = next }
         settleTutorial()
-        return .success(NewCompanyOutcome(companyID: id, premises: nil, setupNotes: [], skipped: [], companyCash: state.company(id) == nil ? 0 : state.cash, accountsAfter: state.cash))
+        return .success(NewCompanyOutcome(companyID: assembly.companyID, premises: assembly.premises, setupNotes: assembly.report.log, skipped: assembly.report.skipped,
+                                          companyCash: state.cash, accountsAfter: state.cash))
     }
 
     mutating func startCompanyChoosingPremises(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick?,
                                                choices requested: SetupChoices = SetupChoices()) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
+        if LifeStories.firstRunPending(state) {
+            return foundFirstCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, pick: pick, choices: requested)
+        }
         let choices: SetupChoices = tutorialLimited(requested)
-        if LifeStories.firstRunPending(state) { return foundFirstCompany(tradeID: tradeID, cityID: cityID, name: name, channel: choices.channel) }
         let opensAtOnce: Bool = tutorialFounding
         if let channel = choices.channel, !SalesChannel.canChoose(channel, tradeID: tradeID) { return .failure(.notAllowedHere) }
         let r = startCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, quickSetup: false)
@@ -308,22 +317,10 @@ public extension GameEngine {
         }
         var out = NewCompanyOutcome(companyID: id, premises: nil, setupNotes: [])
         update { s, d, _ in
-            if let channel = choices.channel { SalesChannel.choose(&s, companyID: id, channel: channel) }
-            if let pick, let i = s.companyIndex(id), let bd = d.catalog[s.companies[i].type], let k = bd.premisesKind, k != "none", k != "home",
-               let l = CompanySetup.listings(for: s.companies[i], bd, World(state: s, data: d)).first(where: { $0.index == pick.listingIndex }) {
-                out.premises = CompanySetup.setPremises(&s, companyID: id, listing: l, buy: pick.buy, data: d)
-            }
-            if let i = s.companyIndex(id) {
-                var f = s.companies[i].value(CompanyKey.flags)
-                f["stockShare"] = .number(choices.stock.share)
-                s.companies[i].set(CompanyKey.flags, f)
-            }
-            var options = CompanySetup.SetupOptions(team: choices.team, optionalEquipment: choices.optionalEquipment, payrollMonthsReserve: 2,
-                                                    equipmentInPlace: !opensAtOnce, teamInPlace: !opensAtOnce)
-            options.applyDocuments = false; options.autoPremises = opensAtOnce && pick == nil; options.buyProperty = false
-            let rep = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: options)
-            out.setupNotes = rep.log
-            out.skipped = rep.skipped
+            let built = CompanyAssembly.assemble(&s, data: d, companyID: id, pick: pick, choices: choices, mode: .home(opensAtOnce: opensAtOnce))
+            out.premises = built.premises
+            out.setupNotes = built.report.log
+            out.skipped = built.report.skipped
             out.companyCash = s.company(id) == nil ? 0 : s.cash
             out.accountsAfter = s.cash
         }

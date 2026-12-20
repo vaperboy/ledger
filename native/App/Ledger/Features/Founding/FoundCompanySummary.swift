@@ -31,7 +31,7 @@ struct NewCompanyDraft: Equatable {
 }
 
 extension NewCompanyPlan {
-    var payToday: Double { intoCompany + estimate.shareCapital + estimate.registration + estimate.abroad }
+    var payToday: Double { firstRun?.paidFromSavings ?? (intoCompany + estimate.shareCapital + estimate.registration + estimate.abroad) }
 }
 
 struct CityChoice: Equatable, Identifiable, Sendable {

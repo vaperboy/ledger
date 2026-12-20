@@ -12,6 +12,7 @@ public struct FirstYear: Sendable, Equatable {
     public var startSavings = 100_000.0
     public var startKeepShare = 0.5
     public var startGrantCapShare = 0.3
+    public var startLoanCapMultiple = 8.0
 
     public init() {}
 
@@ -25,6 +26,7 @@ public struct FirstYear: Sendable, Equatable {
         if !j["startSavings"].isNull { startSavings = j["startSavings"].double }
         if !j["startKeepShare"].isNull { startKeepShare = j["startKeepShare"].double }
         if !j["startGrantCapShare"].isNull { startGrantCapShare = j["startGrantCapShare"].double }
+        if !j["startLoanCapMultiple"].isNull { startLoanCapMultiple = j["startLoanCapMultiple"].double }
     }
 
     public static let bundled: FirstYear = (try? Balance.bundled().firstYear) ?? FirstYear()

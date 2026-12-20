@@ -339,6 +339,7 @@ struct FoundCompanyScreen: View {
 
     private var blockedReason: String? {
         guard let plan = summary?.plan else { return "This company can no longer be priced." }
+        if let refusal = plan.firstRun?.refusal { return refusal }
         return plan.registrationShortfall > 0 ? "Needs \(short(plan.registrationShortfall)) more cash." : nil
     }
 
