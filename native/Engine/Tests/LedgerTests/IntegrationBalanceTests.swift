@@ -37,9 +37,15 @@ final class IntegrationBalanceTests: XCTestCase {
     }
 
     func giveAdvisorDuty(_ e: inout GameEngine, _ id: Int) throws {
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id), !s[staffAt: i].isEmpty else { return }
-            s[staffAt: i][0].set("duty", NewItemOptions.advisorRole)
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id) else { return }
+            if !s[staffAt: i].contains(where: { $0.noticeWeeks == 0 }) {
+                let p = Hiring.generateCandidate(role: "helper", company: s.companies[i], tier: "mid", state: &s, data: d)
+                s.people[p.id] = p
+                _ = Hiring.hire(p.id, into: id, monthlyWage: p.askingMonthlyWage, state: &s, data: d)
+            }
+            guard let k = s[staffAt: i].firstIndex(where: { $0.noticeWeeks == 0 }) else { return }
+            s[staffAt: i][k].set("duty", NewItemOptions.advisorRole)
         }
         guard e.hasMarketAdvisor(companyID: id) else { throw SetupFailure("no staff to give the duty") }
     }

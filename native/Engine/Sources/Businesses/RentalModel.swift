@@ -170,7 +170,7 @@ public enum RentalModel {
 
     public static func renovationCost(_ s: GameState, _ co: Company, propertyID: Int, data: GameData) -> Double? {
         guard let bd = data.catalog[co.type], let p = s.properties(of: co).first(where: { $0.id == propertyID }) else { return nil }
-        return jsRound(p.units * ((bd.trait("price") ?? 0) * 0.02))
+        return jsRound(max(p.units * ((bd.trait("price") ?? 0) * 0.02), p.value * 0.016))
     }
 
     @discardableResult
@@ -178,14 +178,12 @@ public enum RentalModel {
         var list = s.properties(ofBusiness: companyID)
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type],
               let k = list.firstIndex(where: { $0.id == propertyID }) else { return .unknown }
-        let cost = jsRound(list[k].units * ((bd.trait("price") ?? 0) * 0.02))
+        let cost = jsRound(max(list[k].units * ((bd.trait("price") ?? 0) * 0.02), list[k].value * 0.016))
         if s.cash < cost { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: "Renovation")
-        let restored = min(1, list[k].condition + 0.25) - list[k].condition
-        list[k].condition += restored
-        let uplift = min(list[k].value * 0.015 * restored / 0.25, cost * 0.5)
-        s.companies[i].add("reval", uplift)
-        list[k].value += uplift
+        list[k].condition = min(1, list[k].condition + 0.25)
+        s.companies[i].add("reval", list[k].value * 0.015)
+        list[k].value *= 1.015
         s.setProperties(list, ofBusiness: companyID)
         return .ok
     }
