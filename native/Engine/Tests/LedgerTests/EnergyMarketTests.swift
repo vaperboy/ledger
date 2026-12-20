@@ -119,7 +119,7 @@ final class EnergyMarketTests: XCTestCase {
             EnergyMarket.record(&st)
         }
         let first = e.state.worldNews.first?.title ?? ""
-        XCTAssertTrue(first.contains("dearer") && first.contains("30%"), first)
+        XCTAssertTrue(first.contains("dearer") && first.contains(Figures.percentPoints(30, decimals: 0)), first)
         let count = e.state.worldNews.count
         e.update { st, _, _ in st.week += 1; EnergyMarket.record(&st) }
         XCTAssertEqual(e.state.worldNews.count, count, "one item a quarter, not one every week")

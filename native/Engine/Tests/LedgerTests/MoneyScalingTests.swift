@@ -53,6 +53,7 @@ final class MoneyScalingTests: XCTestCase {
 
 final class MoneyLiteralLintTests: XCTestCase {
     static let allowed: [String: [String: String]] = [
+        "Figures.swift": ["2212": "unicode escape of the minus sign, not money"],
         "ProductArt.swift": ["2019": "unicode escape of a typographic apostrophe, not money"],
         "SeasonPass.swift": ["100_000": "experience points, not money"],
         "PropertyInsurance.swift": ["1_000_003": "random seed mixing prime, not money", "7_919": "random seed mixing prime", "104_729": "random seed mixing prime"],

@@ -346,7 +346,7 @@ final class PrivateDealsTests: XCTestCase {
                 XCTAssertEqual(before, price, "\(home)/\(abroad): \(order.body) | \(counter.body)")
                 XCTAssertEqual(after, price * 1.07, accuracy: max(1, price * 0.005), "\(home)/\(abroad): \(order.body) | \(counter.body)")
                 let symbol = order.body.components(separatedBy: " \u{00B7} ").last?.filter { !"0123456789., ".contains($0) }
-                XCTAssertEqual(counter.body.filter { !"0123456789., +%:".contains($0) }.replacingOccurrences(of: "insteadof", with: ""), symbol.map { $0 + $0 } ?? "", counter.body)
+                XCTAssertEqual(counter.body.replacingOccurrences(of: "\u{00A0}%", with: "%").filter { !"0123456789., +%:".contains($0) }.replacingOccurrences(of: "insteadof", with: ""), symbol.map { $0 + $0 } ?? "", counter.body)
             }
         }
     }

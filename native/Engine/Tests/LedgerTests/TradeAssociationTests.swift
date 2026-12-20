@@ -15,7 +15,7 @@ final class TradeAssociationTests: XCTestCase {
         XCTAssertEqual(GroupPurchasing.rate(members: 500, cap: 0.5), GroupPurchasing.hardCap, accuracy: 1e-9)
         XCTAssertEqual(GroupPurchasing.saving(spend: 1000, rate: 0.5), 80, accuracy: 0.001, "a rate above the hard cap is cut to it")
         XCTAssertEqual(GroupPurchasing.saving(spend: 0, rate: 0.05), 0)
-        XCTAssertTrue(GroupPurchasing.words(members: 12, rate: 0.022, cap: 0.06).contains("2.2 percent"))
+        XCTAssertTrue(GroupPurchasing.words(members: 12, rate: 0.022, cap: 0.06).contains("2.2%"))
     }
 
     func testClubsPerTradeAndRegionAndAcrossTrades() {

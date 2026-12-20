@@ -131,7 +131,7 @@ final class SupplierContractTests: XCTestCase {
         XCTAssertEqual(e.supplierSetOwn(companyID: ids[0], good: good), .done)
         let note = try XCTUnwrap(e.state.messages.first { $0.title.contains("is a new business customer for") })
         XCTAssertTrue(note.body.contains("a week"))
-        XCTAssertTrue(note.body.contains("expand") || note.body.contains("percent"))
+        XCTAssertTrue(note.body.contains("expand") || note.body.contains("%"))
     }
 
     func testAStandingOrderBringsGoodsForThatBusinessAtTheSellersPrice() throws {

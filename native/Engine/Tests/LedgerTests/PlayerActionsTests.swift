@@ -52,7 +52,7 @@ final class PreviewAndAdvisorTests: XCTestCase {
         XCTAssertEqual(lines.count, 3)
         XCTAssertTrue(lines[0].hasPrefix("Costs"))
         XCTAssertTrue(lines.contains("+3 reputation"))
-        XCTAssertTrue(lines.contains("Demand −10% for 4 weeks"))
+        XCTAssertTrue(lines.contains("Demand \(Figures.percentChange(-0.1, decimals: 0)) for 4 weeks"))
         XCTAssertTrue(EffectPreview.lines(.null, currency: e.homeCurrency).isEmpty)
     }
 

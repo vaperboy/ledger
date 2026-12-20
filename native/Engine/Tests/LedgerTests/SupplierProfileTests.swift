@@ -74,7 +74,7 @@ final class SupplierProfileTests: XCTestCase {
 
     func testCheaperThanGovernmentFactNeedsALowerPrice() {
         var i = SupplierFactInputs(price: 80, governmentPrice: 100)
-        XCTAssertEqual(SupplierFunFact.cheaperThanGovernment.line(i), "20 percent cheaper than Government imports.")
+        XCTAssertEqual(SupplierFunFact.cheaperThanGovernment.line(i), "20% cheaper than Government imports.")
         i.price = 100
         XCTAssertFalse(fires(.cheaperThanGovernment, i))
         i.price = 80; i.governmentPrice = nil

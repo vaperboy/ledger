@@ -125,7 +125,7 @@ final class PlayerMarketScreenReadsTests: XCTestCase {
         let currency = e.homeCurrency
         XCTAssertEqual(currency.unitPrice(0.6 * currency.rate), "\u{00A3}0.60")
         XCTAssertEqual(currency.unitPrice(12.345 * currency.rate), "\u{00A3}12.35")
-        XCTAssertEqual(currency.unitPrice(1234 * currency.rate), currency.compact(1234 * currency.rate))
+        XCTAssertEqual(currency.unitPrice(1234 * currency.rate), currency.amount(1234 * currency.rate))
         XCTAssertEqual(currency.unitPrice(0), "\u{00A3}0.00")
     }
 

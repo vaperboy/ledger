@@ -209,7 +209,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertEqual(inv.pct, 15); XCTAssertEqual(inv.price, asked)
         let t = try XCTUnwrap(e.jvTerms(companyID: id, pct: inv.pct, price: inv.price))
         XCTAssertEqual(t.lines.count, 5, "share, cost, lock-up, voting power, dividend rule")
-        XCTAssertTrue(t.lines[0].contains("15.0%"), "the invitee reads the share: \(t.lines[0])")
+        XCTAssertTrue(t.lines[0].contains("15%"), "the invitee reads the share: \(t.lines[0])")
         XCTAssertTrue(t.lines[1].contains("pay"), "and the price: \(t.lines[1])")
         XCTAssertEqual(t.price, asked)
         let cash = e.state.cash
