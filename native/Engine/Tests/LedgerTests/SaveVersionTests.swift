@@ -79,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v18_cafe"
+        let name = "save_native_v19_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -113,6 +113,65 @@ final class SaveVersionTests: XCTestCase {
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testTheVersionEighteenGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
+        let name = "save_native_v18_cafe"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 18, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testOldRivalListsAreRetiredByTheUpgradeWithoutMovingMoneyOrMarketPressure() throws {
+        let env = try Self.fixture("save_native_v18_cafe")
+        var raw = try XCTUnwrap(env["state"]?.object)
+        var markets = try XCTUnwrap(raw[StateKey.cityMarkets]?.object)
+        let marketKey = try XCTUnwrap(markets.keys.sorted().first)
+        var market = markets[marketKey]?.object ?? [:]
+        let pressureBefore = [market["n"], market["pi"], market["str"]]
+        market["riv"] = .array([.object(["id": 9_100_001, "name": "Old Rival", "owner": "Old Owner", "size": 1, "pm16": 0.9])])
+        market["hire"] = .object(["until": 99, "f": 1.05])
+        market["vac"] = 40
+        market["gone"] = 2
+        markets[marketKey] = .object(market)
+        raw[StateKey.cityMarkets] = .object(markets)
+        raw["rivals"] = .object(["watch": .array([.number(9_100_001)])])
+        raw["g27"] = .object(["g": .object(["g1": .object(["name": "Acme Group"])])])
+        raw["st27"] = .array([.object(["g": "g1", "pct": 0.1, "cost": 1_000, "w": 3])])
+        raw["rvs"] = .object(["x": 1])
+        var companies = try XCTUnwrap(raw["cos"]?.array)
+        var company = companies[0].object
+        company["price"] = -3
+        company["flags"] = .object(["pw": .object(["prev": 1, "end": 99]), "lastCall": 4, "plSeen": 0])
+        companies[0] = .object(company)
+        raw["cos"] = .array(companies)
+        var inbox = raw["inbox"]?.array ?? []
+        inbox.append(.object(["id": 99_001, "kind": "decision", "from": "Old Rival", "title": "Old Rival is cutting prices", "status": "open", "ev": "rival_call", "w": 11]))
+        inbox.append(.object(["id": 99_002, "kind": "info", "from": "Market", "title": "Kept", "status": "done", "ev": "rival_call", "w": 11]))
+        raw["inbox"] = .array(inbox)
+        var old = env
+        old["state"] = .object(raw)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(old, in: dir)
+        let loaded = try store.load()
+        for key in ["rivals", "g27", "st27", "rvs"] { XCTAssertNil(loaded.rest[key], key) }
+        let market2 = try XCTUnwrap(loaded.rest[StateKey.cityMarkets]?[marketKey].object)
+        for key in ["riv", "hire", "vac", "gone"] { XCTAssertNil(market2[key], key) }
+        XCTAssertEqual([market2["n"], market2["pi"], market2["str"]], pressureBefore, "the crowd keeps its size, price and strength")
+        let first = try XCTUnwrap(loaded.companies.first)
+        XCTAssertEqual(first.priceLevel, 1, "a running price war is ended and the old price comes back")
+        XCTAssertTrue(first.value(CompanyKey.flags)["pw"].isNull)
+        XCTAssertTrue(first.value(CompanyKey.flags)["lastCall"].isNull)
+        XCTAssertFalse(loaded.inbox.contains { $0.id == 99_001 }, "an open rival call is withdrawn")
+        XCTAssertTrue(loaded.inbox.contains { $0.id == 99_002 }, "a finished message stays")
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), "no money moved")
     }
 
     func testOldSaleListingsAreClosedByTheUpgradeWithoutMovingMoneyAndTheOwnerIsTold() throws {
