@@ -18,7 +18,7 @@ final class OwnerMeetingsTests: XCTestCase {
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.3), .ok)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: $0 < 3 ? 6_000 : -4_000, retained: 0) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: $0 < 3 ? 6_000 : -4_000) }
         }
         if holders {
             e.update { s, _, _ in
@@ -99,7 +99,7 @@ final class OwnerMeetingsTests: XCTestCase {
     func testCoOwnersVoteByShareAndAFailedVoteBlocksTheProposal() throws {
         var (e, id, _) = try setup(seed: 47, holders: true)
         e.update { s, _, _ in
-            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 50_000, profit: 9_000, retained: 0) } }
+            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 50_000, profit: 9_000) } }
         }
         var calm = 0, v = e.ceoVote(companyID: id)
         for w in 20..<60 { e.update { s, _, _ in s.week = w }; v = e.ceoVote(companyID: id); if !v.passes { calm = w; break } }
@@ -118,7 +118,7 @@ final class OwnerMeetingsTests: XCTestCase {
     func testCoOwnersCarryTheVoteWhenTheCompanyLosesMoney() throws {
         var (e, id, _) = try setup(seed: 48, holders: true)
         e.update { s, _, _ in
-            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 30_000, profit: -8_000, retained: 0) } }
+            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 30_000, profit: -8_000) } }
         }
         let v = e.ceoVote(companyID: id)
         XCTAssertTrue(v.passes, "yes: \(v.percentYes)")
@@ -131,7 +131,7 @@ final class OwnerMeetingsTests: XCTestCase {
         var (e, id, mgr0) = try setup(seed: 49, holders: true)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 30_000, profit: -8_000, retained: 0) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 30_000, profit: -8_000) }
             var h = s.companies[i].value("holders").array
             for k in h.indices { h[k]["sat"] = 10 }
             s.companies[i].status = .open

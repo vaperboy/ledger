@@ -58,7 +58,7 @@ final class MissionsReworkTests: XCTestCase {
         for t in ["q3", "emp", "mgr", "cust", "debt0"] { XCTAssertFalse(got(e, t), t) }
         e.update { s, data, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: 100, profit: 10, retained: 0) }
+            s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: 100, profit: 10) }
             s.companies[i].status = .open
             var m = Hiring.generateCandidate(role: "manager", company: s.companies[i], state: &s, data: data)
             m.employerID = id

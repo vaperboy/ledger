@@ -44,7 +44,7 @@ final class ManagerTargetsTests: XCTestCase {
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
-            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0 + 1, revenue: 4_000_000, profit: 400_000, retained: 0) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0 + 1, revenue: 4_000_000, profit: 400_000) }
             while GameCalendar.isMonthEnd(week: s.week) { s.week += 1 }
             ManagerTargets.weekly(&s, data: d)
         }

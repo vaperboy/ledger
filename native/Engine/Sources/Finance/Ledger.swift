@@ -15,9 +15,6 @@ public enum Ledger {
         guard let id = businessID, let i = s.companyIndex(id) else { AccountingLedger.pending = nil; return }
         addBusinessStatementLine(&s, amount: amount, annotation: AccountingLedger.pending, companyIndex: i)
         AccountingLedger.record(&s, businessID: id, amount: amount)
-        var activity = s.companies[i].activity
-        activity.moveRetained(amount)
-        s.companies[i].activity = activity
     }
 
     package static func move(_ s: inout GameState, _ amount: Double, why: String? = nil, companyID: Int = 0) {

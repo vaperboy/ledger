@@ -22,7 +22,7 @@ final class BoardDecisionTests: XCTestCase {
 
     private func history(_ e: inout GameEngine, _ id: Int, months: Int = 3, profit: Double) {
         e.update { s, _, _ in
-            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<months).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: profit, retained: 0) } }
+            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<months).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: profit) } }
         }
     }
 

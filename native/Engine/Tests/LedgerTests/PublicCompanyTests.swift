@@ -15,7 +15,7 @@ final class PublicCompanyTests: XCTestCase {
             s.companies[i].status = .open
             s.companies[i].foundedWeek = s.week - 200
             s.companies[i].openedWeek = s.week - 200
-            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
+            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000) }
         }
         return (e, id)
     }
@@ -60,8 +60,8 @@ final class PublicCompanyTests: XCTestCase {
         XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            let good = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
-            let bad = (9..<12).map { ActivityMonth(monthIndex: $0, revenue: 10_000_000, profit: -1_000_000, retained: 0) }
+            let good = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000) }
+            let bad = (9..<12).map { ActivityMonth(monthIndex: $0, revenue: 10_000_000, profit: -1_000_000) }
             s.companies[i].activityHistory = good + bad
         }
         let before = try XCTUnwrap(ExchangeBook(e.state).instruments[PublicExchange.id(of: id)]).sentiment
@@ -77,8 +77,8 @@ final class PublicCompanyTests: XCTestCase {
         XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            let old = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 20_000_000, profit: 3_000_000, retained: 0) }
-            let new = (9..<12).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
+            let old = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 20_000_000, profit: 3_000_000) }
+            let new = (9..<12).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000) }
             s.companies[i].activityHistory = old + new
         }
         let before = try XCTUnwrap(ExchangeBook(e.state).instruments[PublicExchange.id(of: id)]).sentiment

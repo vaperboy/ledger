@@ -79,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v21_cafe"
+        let name = "save_native_v22_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -113,6 +113,46 @@ final class SaveVersionTests: XCTestCase {
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testThePreviousVersionTwentyOneGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
+        let name = "save_native_v21_cafe"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 21, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+        XCTAssertEqual(loaded.companies.count, raw["cos"]?.array.count, name)
+    }
+
+    func testTheOneStoreUpgradeDropsTheCompanyRetainedCashCopyAndMovesNoMoney() throws {
+        let env = try Self.fixture("save_native_v21_cafe")
+        var raw = try XCTUnwrap(env["state"]?.object)
+        var companies = try XCTUnwrap(raw["cos"]?.array)
+        var company = companies[0].object
+        var activity = try XCTUnwrap(company["act"]?.object)
+        activity["retained"] = 12_345
+        activity["history"] = .array((activity["history"]?.array ?? []).map { month in
+            var m = month.object
+            m["ret"] = 678
+            return .object(m)
+        })
+        company["act"] = .object(activity)
+        companies[0] = .object(company)
+        raw["cos"] = .array(companies)
+        let upgraded = NativeSaveFormat.upgrade(raw, from: 21)
+        let after = try XCTUnwrap(upgraded["cos"]?.array.first?.object["act"]?.object)
+        XCTAssertNil(after["retained"])
+        for month in after["history"]?.array ?? [] { XCTAssertNil(month.object["ret"]) }
+        XCTAssertEqual(after["totals"], activity["totals"])
+        XCTAssertEqual(upgraded["cash"], raw["cash"])
+        XCTAssertEqual(upgraded["cash0"], raw["cash0"])
+        let state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(upgraded)))
+        XCTAssertEqual(Self.money(state), Self.money(raw: raw))
     }
 
     func testTheVersionEighteenGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {

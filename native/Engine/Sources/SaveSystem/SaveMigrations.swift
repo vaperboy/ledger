@@ -119,5 +119,23 @@ public enum SaveMigrations {
             s[StateKey.computerTakes] = nil
             return s
         },
+        SaveMigration("one-store-for-business-money") { state in
+            var s = state
+            var companies = s["cos"]?.array ?? []
+            for i in companies.indices {
+                var company = companies[i].object
+                guard var activity = company["act"]?.object else { continue }
+                activity["retained"] = nil
+                activity["history"] = .array((activity["history"]?.array ?? []).map { month in
+                    var m = month.object
+                    m["ret"] = nil
+                    return .object(m)
+                })
+                company["act"] = .object(activity)
+                companies[i] = .object(company)
+            }
+            if s["cos"] != nil { s["cos"] = .array(companies) }
+            return s
+        },
     ]
 }

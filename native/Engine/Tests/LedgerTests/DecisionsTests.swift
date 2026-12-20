@@ -80,7 +80,7 @@ final class DecisionsTests: XCTestCase {
         e.update { s, data, ctx in
             if let i = s.companyIndex(id) {
                 s.companies[i].reputation = 70
-                s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
+                s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000) }
             }
             let worth = CompanySale.estimatedValue(s, companyID: id, data: data)
             XCTAssertTrue(CompanySale.completeServerSale(&s, companyID: id, price: worth, buyer: "Bea", data: data, context: ctx))

@@ -77,7 +77,7 @@ final class WorkerBonusTests: XCTestCase {
         _ = e.contractPropose(companyID: id, personID: a, proposal: .init(.bonus, choice: "plan:high"))
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].activityHistory = [ActivityMonth(monthIndex: 1, revenue: 1000, profit: -5000, retained: 0)]
+            s.companies[i].activityHistory = [ActivityMonth(monthIndex: 1, revenue: 1000, profit: -5000)]
             WorkerBonus.monthEnd(&s, i, hits: nil)
         }
         XCTAssertNil(e.state.company(id)!.raw["bnPend"], "a loss month pays no reward")

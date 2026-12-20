@@ -49,7 +49,7 @@ public extension GameEngine {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set(CompanyKey.shareholders, .array([.object(["name": "Ann Partner", "pct": 15, "in": 0, "k27": "quiet", "sat": 60, "w0": 0])]))
             s.companies[i].ownership = 85
-            s.companies[i].activityHistory = (0..<3).map { ActivityMonth(monthIndex: $0, revenue: 3_400, profit: 180, retained: 0) }
+            s.companies[i].activityHistory = (0..<3).map { ActivityMonth(monthIndex: $0, revenue: 3_400, profit: 180) }
         }
     }
 

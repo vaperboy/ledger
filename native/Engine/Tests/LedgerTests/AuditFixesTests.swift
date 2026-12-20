@@ -50,7 +50,7 @@ final class AuditFixesTests: XCTestCase {
         XCTAssertFalse(done("inbox"), "an expired decision is not an answered one")
         e.update { s, _, _ in let k = s.messages.firstIndex { $0.id == mid }!; s.messages[k].set("pick", 0); s.messages[k].set("auto", 0) }
         claim("inbox")
-        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.activityHistory = [ActivityMonth(monthIndex: 1, revenue: 10, profit: 5, retained: 0)]; s.companies[s.companyIndex(id)!] = c }
+        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.activityHistory = [ActivityMonth(monthIndex: 1, revenue: 10, profit: 5)]; s.companies[s.companyIndex(id)!] = c }
         claim("profit")
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].set("asst", .object(["npc": 1])) }
         claim("mgr")

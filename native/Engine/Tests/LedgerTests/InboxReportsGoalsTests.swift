@@ -222,7 +222,7 @@ final class InboxReportsGoalsTests: XCTestCase {
     func testFinishedLadderGoalIsCelebratedOnceAndItsRewardWaitsForTheClaim() throws {
         var (e, id) = try cafeGame(weeks: 0)
         let cur = e.homeCurrency
-        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.activityHistory = [ActivityMonth(monthIndex: 1, revenue: 10, profit: 5, retained: 0)]; s.companies[s.companyIndex(id)!] = c }
+        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.activityHistory = [ActivityMonth(monthIndex: 1, revenue: 10, profit: 5)]; s.companies[s.companyIndex(id)!] = c }
         let cash = e.state.cash
         let credit = e.state.credit
         e.update { s, _, _ in

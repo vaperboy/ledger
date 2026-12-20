@@ -170,7 +170,7 @@ final class BoardMeetingTests: XCTestCase {
                     s.companies[i].status = .open
                     s.companies[i].ownership = 40
                     s.companies[i].set("holders", .array([ann(60)]))
-                    s.companies[i].activityHistory = (0..<3).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: 9_000, retained: 0) }
+                    s.companies[i].activityHistory = (0..<3).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: 9_000) }
                 }
             }
             keys.append(try XCTUnwrap(e.boardKey(companyID: id)))

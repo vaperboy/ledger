@@ -10,7 +10,7 @@ final class BusinessHealthTests: XCTestCase {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = status
-            s.companies[i].activityHistory = (0..<months).map { ActivityMonth(monthIndex: $0, revenue: 60_000, profit: profit, retained: 0) }
+            s.companies[i].activityHistory = (0..<months).map { ActivityMonth(monthIndex: $0, revenue: 60_000, profit: profit) }
         }
         return (e, id)
     }

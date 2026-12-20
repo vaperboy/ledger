@@ -33,7 +33,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].openedWeek = s.week - 200
             s.companies[i].reputation = 70
-            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
+            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000) }
             var docs = s.companies[i].value("docs")
             docs["chain"] = .object(["st": "ok", "done": 0, "ok": 0])
             docs["fran"] = .object(["st": "ok", "done": 0, "ok": 0])
