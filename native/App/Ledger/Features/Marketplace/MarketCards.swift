@@ -2,23 +2,6 @@ import SwiftUI
 import Businesses
 import PlayerMarket
 
-struct MarketTile: Equatable, Identifiable, Sendable {
-    var id: String
-    var title: String
-    var kindLine: String
-    var online: Bool? = nil
-    var amount: Double
-    var currencyCode: String
-    var detailLine: String
-    var seller: String
-    var initials: String
-    var colour: Int
-    var isGovernment = false
-    var fresh = false
-    var note = ""
-    var photo: ArtSource? = nil
-}
-
 enum MarketPhoto {
     static let goodProducts: [String: [String]] = [
         "grain": ["wheat_and_barley_tonne"], "malt": ["wheat_and_barley_tonne"], "grapes": ["fresh_fruit_and_vegetables"],
@@ -48,61 +31,54 @@ enum MarketPhoto {
 }
 
 struct MarketCard: View {
-    static let bandHeight: CGFloat = 104
-
-    let tile: MarketTile
+    let item: MarketItem
 
     @Environment(GameStore.self) private var store
-    @Environment(\.mbAccent) private var accent
 
-    private var status: (text: String, state: MBStatusPill.State)? {
-        guard let online = tile.online else { return nil }
-        return online ? (text: "Online", state: .live) : (text: "Offline", state: .closed)
-    }
+    private static let square: CGFloat = 1
+
+    private var chipColour: Color { item.inStock ? MB.gain : MB.inkSoft }
 
     var body: some View {
-        let currency = MBReceiptMoney.currency(tile.currencyCode, store)
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Color.clear
-                .frame(maxWidth: .infinity)
-                .frame(height: Self.bandHeight)
-                .overlay {
-                    GeometryReader { geo in
-                        BrandPhoto(source: tile.photo, size: geo.size, icon: .cart, iconSize: 24)
-                    }
+                .aspectRatio(Self.square, contentMode: .fit)
+                .overlay { GeometryReader { geo in BrandPhoto(source: item.photo, size: geo.size, icon: MarketCard.icon(item.category), iconSize: 40) } }
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(item.mine ? MB.brass : MB.hair, lineWidth: item.mine ? MB.Stroke.rim : MB.Stroke.hair))
+                .overlay(alignment: .topLeading) {
+                    if item.mine { MarketYourListingTag().padding(MB.Space.s) }
                 }
-                .clipped()
-                .overlay { MBPictureBand(art: nil, kind: tile.kindLine, status: status, height: Self.bandHeight) }
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                if let currency {
-                    MBMoney(amount: tile.amount, currency: currency, role: .cardFigure, kind: .cost)
-                }
-                Text(tile.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                if !tile.detailLine.isEmpty {
-                    Text(tile.detailLine).mbText(.caption).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(alignment: .top, spacing: MB.Space.xs) {
-                    if tile.isGovernment {
-                        MBIconView(.building, size: 20, color: MB.brass).frame(width: 24, height: 24)
-                    } else {
-                        PlayerAvatar(colour: tile.colour, size: 24, seed: tile.initials)
-                    }
-                    Text(tile.seller).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-                if !tile.note.isEmpty {
-                    Text(tile.note).mbText(.caption, color: MB.caution).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(MB.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(item.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(store.unitPrice(item.amount)).mbText(.cardFigure, color: MB.inkBright)
+            Text(item.whereLine).mbText(.caption, color: MB.inkSoft).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(item.chip).mbText(.micro, color: chipColour)
+                .padding(.horizontal, MB.Space.s)
+                .padding(.vertical, MB.Space.xxs)
+                .background(Capsule().fill(item.inStock ? MB.gain.opacity(0.16) : MB.well))
         }
-        .mbCard(lift: .flat)
-        .overlay(alignment: .bottom) { Rectangle().fill(accent.color).frame(height: 2) }
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        .overlay(alignment: .topLeading) {
-            if tile.fresh { MBNewDot().padding(MB.Space.s) }
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    static func icon(_ category: MarketCategory) -> MBIcon {
+        switch category {
+        case .machines: return .wrench
+        case .vehicles: return .truck
+        case .places: return .building
+        case .businesses: return .storefront
+        case .luxury: return .diamond
+        }
+    }
+}
+
+struct MarketYourListingTag: View {
+    var body: some View {
+        Text("Your listing")
+            .mbText(.micro, color: MB.ground)
+            .padding(.horizontal, MB.Space.s)
+            .padding(.vertical, MB.Space.xxs)
+            .background(Capsule().fill(MB.brass))
     }
 }

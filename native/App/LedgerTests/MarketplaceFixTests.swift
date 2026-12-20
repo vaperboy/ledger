@@ -5,29 +5,29 @@ import PlayerMarket
 final class MarketSectionSwipeTests: XCTestCase {
     func testForwardFromBuyGoesToAuctionsWhenShown() {
         let shown = MarketSection.shown(auctionsOpen: true)
-        XCTAssertEqual(MarketSection.step(from: .buy, forward: true, shown: shown), .auctions)
+        XCTAssertEqual(MarketSection.step(from: .browse, forward: true, shown: shown), .auctions)
     }
 
     func testForwardFromBuyGoesToDealsWhenAuctionsHidden() {
         let shown = MarketSection.shown(auctionsOpen: false)
-        XCTAssertEqual(MarketSection.step(from: .buy, forward: true, shown: shown), .deals)
+        XCTAssertEqual(MarketSection.step(from: .browse, forward: true, shown: shown), .deals)
     }
 
     func testAuctionsMovesToDealsForwardAndBuyBack() {
         let shown = MarketSection.shown(auctionsOpen: true)
         XCTAssertEqual(MarketSection.step(from: .auctions, forward: true, shown: shown), .deals)
-        XCTAssertEqual(MarketSection.step(from: .auctions, forward: false, shown: shown), .buy)
+        XCTAssertEqual(MarketSection.step(from: .auctions, forward: false, shown: shown), .browse)
     }
 
     func testEdgesStop() {
         let shown = MarketSection.shown(auctionsOpen: true)
-        XCTAssertNil(MarketSection.step(from: .trade, forward: false, shown: shown))
-        XCTAssertNil(MarketSection.step(from: .sell, forward: true, shown: shown))
+        XCTAssertNil(MarketSection.step(from: .browse, forward: false, shown: shown))
+        XCTAssertNil(MarketSection.step(from: .mine, forward: true, shown: shown))
     }
 
     func testShownKeepsBarOrder() {
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.trade, .buy, .auctions, .deals, .sell])
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.trade, .buy, .deals, .sell])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .deals, .sell, .mine])
     }
 }
 

@@ -32,6 +32,10 @@ public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var shippingPerUnit: Double
     public var businessCompanyID: Int?
     public var sharePercent: Int?
+    public var groupIDs: [Int] = []
+    public var isShopStock = false
+
+    public var buyableCount: Int { isShopStock ? GovernmentMachineShop.maxPerOrder : max(1, groupIDs.count) }
 
     public var band: MarketReferenceBand { MarketReferenceBand(referencePrice: referencePrice, lowestPrice: lowestPrice, highestPrice: highestPrice, fromTrades: true) }
 }
@@ -136,7 +140,8 @@ extension GameState {
                                 referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: max(0, listing.expiresOnDay - marketToday),
                                 leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears,
                                 good: listing.good, unitName: listing.kind == .goods ? listing.good.flatMap { catalog.production.good($0) }.map { $0.unit.marketName } ?? "" : "",
-                                assets: listing.assets, deliveryDays: quote?.days ?? 0, shippingPerUnit: quote?.shippingCost ?? 0, businessCompanyID: world.businessListings[listing.id] ?? listing.bundle?.share?.companyID, sharePercent: listing.bundle?.share?.percent)
+                                assets: listing.assets, deliveryDays: quote?.days ?? 0, shippingPerUnit: quote?.shippingCost ?? 0, businessCompanyID: world.businessListings[listing.id] ?? listing.bundle?.share?.companyID, sharePercent: listing.bundle?.share?.percent,
+                                groupIDs: [listing.id], isShopStock: listing.kind == .equipmentOrVehicle && listing.seller == MarketFiller.owner)
     }
 
     func marketTitle(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> String {

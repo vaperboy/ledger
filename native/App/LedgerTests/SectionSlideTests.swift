@@ -47,9 +47,9 @@ final class SectionSlideTests: XCTestCase {
     }
 
     func testAuctionsAreASectionOfTheMarketplaceInOrder() {
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.trade, .buy, .auctions, .deals, .sell])
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.trade, .buy, .deals, .sell])
-        XCTAssertEqual(MarketSection.step(from: .buy, forward: true, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.step(from: .browse, forward: true, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
         XCTAssertEqual(MarketSection.step(from: .deals, forward: false, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
     }
 

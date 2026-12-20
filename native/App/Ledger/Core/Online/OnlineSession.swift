@@ -406,6 +406,7 @@ final class OnlineSession {
         isBetaTester = false
         accountID = nil
         ServerWorldStore.shared.reset()
+        PlayerMarketModel.shared.clear()
         linkReward = nil
         pulse = nil
         friendActivity = .empty
@@ -572,6 +573,7 @@ final class OnlineSession {
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
         PlayerMarketGateway.shared.attach(self)
+        PlayerMarketModel.shared.warm(self)
         await PlayerMarketGateway.shared.refresh(store: store)
         if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
         if !store.isAdvancing, ServerWorldStore.shared.isLive(self) { await ServerWorldStore.shared.refresh(store: store) }
@@ -595,6 +597,12 @@ final class OnlineSession {
             store.tell("\(o.chairName ?? "A player") invites you into \(o.companyName)",
                        "You are offered \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)). Open Market, under Invest, to answer.", tone: "good")
         }
+    }
+
+    func syncMarketMoney(store: GameStore) async {
+        guard isSignedIn else { return }
+        await OnlineActions.shared.settleRequestHolds(store)
+        await bookSettlements(store: store)
     }
 
     private func bookSettlements(store: GameStore) async {

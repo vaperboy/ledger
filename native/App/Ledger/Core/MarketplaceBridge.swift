@@ -23,6 +23,7 @@ struct MarketListing: Equatable, Sendable, Identifiable {
     var daysLeft: Int
     var ageYears: Int
     var countryCode: String
+    var isMine: Bool
 
     init(_ row: MarketListingRow) {
         id = String(row.id)
@@ -47,6 +48,7 @@ struct MarketListing: Equatable, Sendable, Identifiable {
         daysListed = max(0, MarketCalendar.listingDurationDays - row.daysLeft)
         ageYears = row.ageYears
         countryCode = row.countryCode
+        isMine = row.isMine
     }
 }
 
@@ -63,7 +65,7 @@ enum MarketplaceBridge {
     static func listings(_ e: GameEngine, companyID: Int) -> [MarketListing] {
         guard let co = e.state.company(companyID) else { return [] }
         return shownKinds.flatMap { (kind: ListingKind) -> [MarketListing] in
-            e.marketListings(kind: kind, countryCode: co.countryCode).filter { (r: MarketListingRow) -> Bool in !r.isMine }.map { (r: MarketListingRow) -> MarketListing in MarketListing(r) }
+            e.marketListings(kind: kind, countryCode: co.countryCode).map { (r: MarketListingRow) -> MarketListing in MarketListing(r) }
         }
     }
 
@@ -74,7 +76,7 @@ enum MarketplaceBridge {
     static func newest(_ e: GameEngine, after newestSeen: Int) -> Set<String> {
         var out: Set<String> = []
         for id in liveCompanyIDs(e) {
-            for l in listings(e, companyID: id) where l.rowID > newestSeen { out.insert(l.id) }
+            for l in listings(e, companyID: id) where l.rowID > newestSeen && !l.isMine { out.insert(l.id) }
         }
         return out
     }
@@ -82,7 +84,7 @@ enum MarketplaceBridge {
     static func newestID(_ e: GameEngine) -> Int {
         var best: Int = 0
         for id in liveCompanyIDs(e) {
-            for l in listings(e, companyID: id) where l.rowID > best { best = l.rowID }
+            for l in listings(e, companyID: id) where l.rowID > best && !l.isMine { best = l.rowID }
         }
         return best
     }

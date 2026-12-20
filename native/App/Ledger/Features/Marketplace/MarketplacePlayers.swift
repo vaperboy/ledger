@@ -70,6 +70,8 @@ enum MarketWrite: Equatable {
 
 @MainActor
 final class PlayerMarketModel: ObservableObject {
+    static let shared = PlayerMarketModel()
+
     @Published var listings: [PlayerListing] = []
     @Published var state: MarketState = .empty
     @Published var loaded = false
@@ -78,31 +80,121 @@ final class PlayerMarketModel: ObservableObject {
     @Published var sending: Set<String> = []
     @Published var soldAway: Set<String> = []
 
+    static let foregroundSeconds: UInt64 = 120
+    static let backgroundSeconds: UInt64 = 600
+
+    private struct Saved: Codable {
+        var listings: [PlayerListing]
+        var state: MarketState
+        var savedAt: Double
+    }
+
+    private var accountKey: String?
+    private var lastRefresh: Date?
+    private var backgroundLoop: Task<Void, Never>?
+    private var refreshing = false
+    private var again = false
+    private var watchers = 0
+
     var openDeals: Int { state.incoming.filter { (d: MarketDeal) -> Bool in d.isOpen }.count + state.outgoing.filter { (d: MarketDeal) -> Bool in d.status == "discussing" }.count }
 
     private var actions: OnlineActions { OnlineActions.shared }
 
-    func refresh(_ online: OnlineSession) async {
-        guard online.isSignedIn else { listings = []; state = .empty; loaded = true; return }
-        var failed = false
-        let before: Set<String> = Set(listings.filter { (l: PlayerListing) -> Bool in l.status == "active" && !l.mine }.map(\.id))
-        do {
-            let fresh: [PlayerListing] = try await online.service.marketBrowse(kind: nil)
-            soldAway.formUnion(fresh.filter { (l: PlayerListing) -> Bool in l.status == "sold" && before.contains(l.id) }.map(\.id))
-            listings = fresh
-        } catch { failed = true }
-        do {
-            let mine: MarketState = try await online.service.marketMine()
-            let waitingListings: [PlayerListing] = state.listings.filter { (l: PlayerListing) -> Bool in sending.contains(l.id) }
-            let waitingDeals: [MarketDeal] = state.outgoing.filter { (d: MarketDeal) -> Bool in sending.contains(d.id) }
-            state = MarketState(listings: waitingListings + mine.listings, incoming: mine.incoming, outgoing: waitingDeals + mine.outgoing)
-        } catch { failed = true }
-        loadFailed = failed
+    private func cacheURL(_ account: String) -> URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("marketplace-" + account + ".json")
+    }
+
+    private func restore(_ account: String) {
+        accountKey = account
+        guard listings.isEmpty, let url = cacheURL(account), let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
+        listings = saved.listings
+        state = saved.state
         loaded = true
     }
 
-    private func finish(_ store: GameStore, _ online: OnlineSession) async {
-        await online.syncWorld(store: store)
+    private func persist() {
+        guard let account = accountKey, let url = cacheURL(account) else { return }
+        let saved = Saved(listings: listings, state: state, savedAt: Date().timeIntervalSince1970)
+        Task.detached(priority: .utility) {
+            guard let data = try? JSONEncoder().encode(saved) else { return }
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    func warm(_ online: OnlineSession) {
+        guard online.isSignedIn, let account = online.accountID else { return }
+        if accountKey != account { restore(account) }
+        if backgroundLoop == nil {
+            backgroundLoop = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: Self.backgroundSeconds * 1_000_000_000)
+                    guard let self, !Task.isCancelled else { return }
+                    if self.watchers == 0 { await self.refresh(online) }
+                }
+            }
+        }
+        if isStale(Double(Self.foregroundSeconds)) { Task { await refresh(online) } }
+    }
+
+    func watch(_ online: OnlineSession) async {
+        warm(online)
+        watchers += 1
+        defer { watchers -= 1 }
+        if isStale(Double(Self.foregroundSeconds)) { await refresh(online) }
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: Self.foregroundSeconds * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            await refresh(online)
+        }
+    }
+
+    private func isStale(_ seconds: Double) -> Bool {
+        guard let last = lastRefresh else { return true }
+        return Date().timeIntervalSince(last) >= seconds
+    }
+
+    func clear() {
+        listings = []
+        state = .empty
+        loaded = false
+        accountKey = nil
+        lastRefresh = nil
+        backgroundLoop?.cancel()
+        backgroundLoop = nil
+    }
+
+    func refresh(_ online: OnlineSession) async {
+        guard online.isSignedIn else { listings = []; state = .empty; loaded = true; return }
+        guard !refreshing else { again = true; return }
+        refreshing = true
+        let service = online.service
+        async let browsed: [PlayerListing]? = try? await service.marketBrowse(kind: nil)
+        async let mined: MarketState? = try? await service.marketMine()
+        let (fresh, mine) = await (browsed, mined)
+        if let fresh {
+            let before: Set<String> = Set(listings.filter { (l: PlayerListing) -> Bool in l.status == "active" && !l.mine }.map(\.id))
+            soldAway.formUnion(fresh.filter { (l: PlayerListing) -> Bool in l.status == "sold" && before.contains(l.id) }.map(\.id))
+            if fresh != listings { listings = fresh }
+        }
+        if let mine {
+            let waitingListings: [PlayerListing] = state.listings.filter { (l: PlayerListing) -> Bool in sending.contains(l.id) }
+            let waitingDeals: [MarketDeal] = state.outgoing.filter { (d: MarketDeal) -> Bool in sending.contains(d.id) }
+            let next = MarketState(listings: waitingListings + mine.listings, incoming: mine.incoming, outgoing: waitingDeals + mine.outgoing)
+            if next != state { state = next }
+        }
+        loadFailed = (fresh == nil || mine == nil) && listings.isEmpty
+        if fresh != nil || mine != nil { lastRefresh = Date() }
+        loaded = true
+        persist()
+        refreshing = false
+        if again {
+            again = false
+            await refresh(online)
+        }
+    }
+
+    private func finish(_ store: GameStore, _ online: OnlineSession, settles: Bool) async {
+        if settles { await online.syncMarketMoney(store: store) }
         await refresh(online)
     }
 
@@ -145,7 +237,7 @@ final class PlayerMarketModel: ObservableObject {
             if !dealID.isEmpty { store.act { (g: inout GameEngine) in g.renameDealHold(from: hold, to: dealID) } }
             sending.remove(hold)
             state.outgoing.removeAll { (d: MarketDeal) -> Bool in d.id == hold }
-            await finish(store, online)
+            await finish(store, online, settles: false)
             return .done
         case .rolledBack(let voice):
             if undone { await refresh(online); return .answered }
@@ -175,7 +267,7 @@ final class PlayerMarketModel: ObservableObject {
         let result: WriteResult = await actions.perform(spec, apply: { MBHaptics.play(.pressMain) }, undo: { undone = true })
         switch result {
         case .done:
-            await finish(store, online)
+            await finish(store, online, settles: true)
             return .done
         case .rolledBack(let voice):
             await refresh(online)
@@ -471,191 +563,6 @@ struct PlayerDealChat: View {
     }
 }
 
-struct PlayerListingPage: View {
-    @Environment(GameStore.self) var store
-    @Environment(OnlineSession.self) private var online
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject var model: PlayerMarketModel
-    var listingID: String
-
-    @State private var talking = false
-    @State private var profile: MarketSellerPick? = nil
-    @State private var pending: PendingAction? = nil
-
-    private var listing: PlayerListing? { model.listings.first { (l: PlayerListing) -> Bool in l.id == listingID } }
-
-    var body: some View {
-        Group {
-            if let l = listing {
-                content(l)
-            } else {
-                MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { dismiss() })
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .mbConfirm($pending)
-        .mbLive(topics: [.market], screen: .marketOrExchange) { await model.refresh(online) }
-    }
-
-    private func content(_ l: PlayerListing) -> some View {
-        let item: JSONValue = l.item
-        let cond: Double = item["seen"].isNull ? item["cond"].double : item["seen"].double
-        var facts: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(cond))]
-        if item["age"].int > 0 { facts.append((label: "Age", value: "\(item["age"].int) years")) }
-        if item["km"].int > 0 { facts.append((label: "Distance", value: "\(item["km"].int.formatted()) km")) }
-        let currency: Currency? = MBReceiptMoney.currency(l.currency, store)
-        let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(l.price, currency: l.currency) } ?? l.price
-        let photo: ArtSource? = MarketPhoto.source(family: l.family, art: "", seed: l.itemID)
-        return MBScroll {
-            BrandHero(source: photo, fallbackIcon: .cart)
-                .overlay(alignment: .bottomTrailing) {
-                    MBStatusPill(text: ListingFormat.condition(cond), state: .ok, overPicture: true).padding(MB.Space.m)
-                }
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                HStack(spacing: MB.Space.s) {
-                    Text(l.title).mbText(.screenTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    MBPill(text: l.kind.capitalized, direction: .flat)
-                    Spacer(minLength: 0)
-                    if l.status == "sold" { MBStatusPill(text: "Sold", state: .closed).mbLivePulse(model.soldAway.contains(l.id)) }
-                }
-                .mbStagger(0)
-                HStack(spacing: MB.Space.gutter) {
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text("Price").mbText(.micro)
-                        if let currency { MBMoney(amount: amount, currency: currency, role: .cardFigure, kind: .cost) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(MB.Space.m)
-                    .mbWell()
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text("Posted").mbText(.micro)
-                        Text(ListingFormat.posted(l.postedAt)).mbText(.cardFigure)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(MB.Space.m)
-                    .mbWell()
-                }
-                .mbStagger(1)
-                VStack(spacing: MB.Space.xs) {
-                    ForEach(Array(facts.enumerated()), id: \.offset) { (_: Int, f: (label: String, value: String)) in
-                        MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
-                    }
-                }
-                .padding(.vertical, MB.Space.s)
-                .mbCard()
-                .mbStagger(2)
-                sellerCard(l).mbStagger(3)
-                if let d = l.openDeal { dealNote(d).mbStagger(4) }
-            }
-            .padding(.horizontal, MB.Space.page)
-        }
-        .accessibilityIdentifier("mk-player-listing")
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(l) }
-        .mbSheet(item: $profile, detent: .full) { (p: MarketSellerPick) in
-            PlayerProfileView(playerID: p.id, knownName: p.name).environment(store)
-        }
-        .navigationDestination(isPresented: $talking) {
-            PlayerDealChat(model: model, listing: l, onClose: { talking = false })
-                .environment(store)
-                .environment(online)
-        }
-    }
-
-    @ViewBuilder private func sellerCard(_ l: PlayerListing) -> some View {
-        let card = HStack(spacing: MB.Space.m) {
-            PlayerAvatar(colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), size: 40, seed: ArtLibrary.initials(l.sellerName))
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(l.sellerName).mbText(.name)
-                if l.sellerOnline {
-                    MBStatusPill(text: "Online", state: .live)
-                } else {
-                    MBStatusPill(text: ListingFormat.lastSeen(l.sellerLastSeen, online: false), state: .closed)
-                }
-            }
-            Spacer(minLength: 0)
-            if let lv = l.sellerLevel { Text("Level \(lv)").mbText(.caption) }
-        }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        if l.mine {
-            card
-        } else {
-            Button {
-                MBHaptics.play(.tick)
-                profile = MarketSellerPick(id: l.sellerID, name: l.sellerName)
-            } label: { card }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("mk-seller-card")
-        }
-    }
-
-    private func dealNote(_ d: MarketDeal) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Your request").mbText(.name)
-            Text(d.statusText).mbText(.bodyStrong)
-            if d.status == "discussing", let sp = d.specialPrice {
-                Text("\(d.otherName) will sell it to you for \(store.marketShort(sp, code: d.currency)).").mbText(.body)
-            } else {
-                Text("The money is held until \(d.otherName) answers. You get it back if the deal does not go through.").mbText(.caption)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
-        .mbCard()
-    }
-
-    @ViewBuilder private func actionBar(_ l: PlayerListing) -> some View {
-        VStack(spacing: MB.Space.s) {
-            if l.mine {
-                Text("This is your listing.").mbText(.caption)
-            } else if let d = l.openDeal {
-                if d.status == "discussing" {
-                    MarketAcceptBar(model: model, deal: d, identifier: "mk-player-accept")
-                    Button { run("Not buying it.") { await model.answer(d, accept: false, store: store, online: online) } } label: {
-                        MarketBusyLabel(title: "No thanks", busy: model.busy)
-                    }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .disabled(model.busy)
-                    .accessibilityIdentifier("mk-player-decline")
-                } else {
-                    Button { run("Request withdrawn. Your money is back.") { await model.withdraw(d, store: store, online: online) } } label: {
-                        MarketBusyLabel(title: "Withdraw request", busy: model.busy)
-                    }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .disabled(model.busy)
-                    .accessibilityIdentifier("mk-player-withdraw")
-                }
-            } else {
-                Button("Talk to \(l.sellerName)") {
-                    MBHaptics.play(.tick)
-                    talking = true
-                }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("mk-player-talk")
-            }
-        }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.m)
-        .background(MB.ground)
-    }
-
-    private func run(_ success: String, _ work: @escaping () async -> MarketWrite) {
-        Task { @MainActor in
-            switch await work() {
-            case .refused(let why):
-                MBHaptics.play(.refuse)
-                store.show(why, tone: "bad")
-            case .done:
-                store.show(success, tone: "good")
-            case .answered:
-                break
-            }
-        }
-    }
-}
-
 struct MarketDealsView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -802,21 +709,19 @@ struct MarketSellView: View {
     @ObservedObject var model: PlayerMarketModel
     var gold: Int
     var onChoose: () -> Void
+    var onSell: (TradeSheet) -> Void
     var onOpenItem: (String) -> Void
-
-    @State private var pending: PendingAction? = nil
 
     var body: some View {
         if let e = store.engine {
             MBScroll {
                 goldCard
-                listings(e)
+                TradeMachinesSection(sell: { (ref: AssetRef) in onSell(.sell(.machine(ref))) })
                 inventory(e)
             }
             .refreshable { await model.refresh(online) }
             .mbLive(topics: [.market], screen: .marketOrExchange) { await model.refresh(online) }
             .accessibilityIdentifier("mk-sell")
-            .mbConfirm($pending)
         }
     }
 
@@ -834,50 +739,16 @@ struct MarketSellView: View {
             }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .accessibilityIdentifier("mk-new-listing")
+            Button("Sell a machine, building, plot or business") {
+                MBHaptics.play(.tick)
+                onSell(.picker)
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("mk-sell-other")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.l)
         .mbCard(lift: .flat)
-    }
-
-    @ViewBuilder private func listings(_ e: GameEngine) -> some View {
-        let mine: [PlayerListing] = model.state.listings.filter { (l: PlayerListing) -> Bool in l.status == "active" }
-        if !mine.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("For sale").mbText(.name)
-                VStack(spacing: MB.Space.xs) {
-                    ForEach(mine) { (l: PlayerListing) in
-                        MBRow(title: l.title, subtitle: store.marketShort(l.price, code: l.currency)) {
-                            Button("Take down") { askTakeDown(l) }
-                                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                                .disabled(model.sending.contains(l.id))
-                                .accessibilityIdentifier("mk-take-down-\(l.id)")
-                        }
-                        .mbPending(model.sending.contains(l.id))
-                        .transition(.opacity)
-                    }
-                }
-                .padding(.vertical, MB.Space.s)
-                .mbCard(lift: .flat)
-                .animation(MBMotion.exit, value: mine.map { (l: PlayerListing) -> String in l.id })
-            }
-        }
-    }
-
-    private func askTakeDown(_ l: PlayerListing) {
-        pending = PendingAction(title: "Take down", message: "The item goes back to your inventory. Open requests on it are closed and the money goes back to the buyers.", button: "Take down") {
-            Task { @MainActor in
-                switch await model.cancel(l, store: store, online: online) {
-                case .refused(let why):
-                    MBHaptics.play(.refuse)
-                    store.show(why, tone: "bad")
-                case .done:
-                    store.show("Taken down. It is back in your inventory.", tone: "n")
-                case .answered:
-                    break
-                }
-            }
-        }
     }
 
     @ViewBuilder private func inventory(_ e: GameEngine) -> some View {

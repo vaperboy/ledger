@@ -1,0 +1,144 @@
+import Foundation
+import GameCore
+import Businesses
+import PlayerMarket
+import Simulation
+
+enum MarketCategory: String, CaseIterable, Hashable, Sendable {
+    case machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury"
+}
+
+enum MarketSort: String, CaseIterable, Hashable {
+    case newest = "Newest", low = "Price low to high", high = "Price high to low"
+}
+
+enum MarketItemSource: Hashable, Sendable {
+    case engine(Int)
+    case player(String)
+}
+
+struct MarketItem: Equatable, Identifiable, Sendable {
+    var id: String
+    var source: MarketItemSource
+    var category: MarketCategory
+    var kind: String
+    var title: String
+    var seller: String
+    var whereLine: String
+    var amount: Double
+    var stock: Int
+    var inStock: Bool
+    var chip: String
+    var mine: Bool
+    var online: Bool?
+    var daysListed: Int
+    var daysLeft: Int
+    var photo: ArtSource?
+    var groupIDs: [Int]
+    var listingKind: ListingKind?
+    var family = ""
+    var tradeID = ""
+
+    var search: MarketSearchEntry { MarketSearchEntry(name: title, seller: seller, category: category.rawValue, kind: kind) }
+
+    var rowID: Int? {
+        if case .engine(let id) = source { return id }
+        return nil
+    }
+
+    var playerListingID: String? {
+        if case .player(let id) = source { return id }
+        return nil
+    }
+}
+
+enum MarketBrowse {
+    static let engineKinds: [ListingKind] = [.equipmentOrVehicle, .buildingForSale, .plot, .wholeBusiness, .businessShare].filter { MarketplaceBridge.isListedInMarketplace($0) }
+
+    static func engineItems(_ e: GameEngine, countryCode: String) -> [MarketItem] {
+        engineKinds.flatMap { (kind: ListingKind) -> [MarketItem] in
+            e.marketListings(kind: kind, countryCode: countryCode).map { (row: MarketListingRow) -> MarketItem in item(row, e) }
+        }
+    }
+
+    static func category(_ row: MarketListingRow) -> MarketCategory {
+        switch row.kind {
+        case .equipmentOrVehicle: return row.assets.first?.kind == .vehicle ? .vehicles : .machines
+        case .buildingForSale, .buildingForRent, .plot, .goods: return .places
+        case .wholeBusiness, .businessShare: return .businesses
+        }
+    }
+
+    static func kindWord(_ row: MarketListingRow) -> String {
+        switch row.kind {
+        case .equipmentOrVehicle: return row.assets.first?.kind == .vehicle ? "vehicle" : "equipment"
+        case .buildingForSale, .buildingForRent: return "building"
+        case .plot: return "plot"
+        case .wholeBusiness: return "business"
+        case .businessShare: return "share"
+        case .goods: return "goods"
+        }
+    }
+
+    static func chip(_ row: MarketListingRow) -> String {
+        if row.isShopStock { return "In stock" }
+        switch row.kind {
+        case .equipmentOrVehicle: return row.quantity > 1 ? "\(row.quantity) available" : TradeWords.age(row.ageYears)
+        case .buildingForSale, .buildingForRent: return "Building"
+        case .plot: return "Plot"
+        case .wholeBusiness: return "Whole business"
+        case .businessShare: return TradeWords.share(row.sharePercent ?? 0) + " share"
+        case .goods: return TradeWords.quantity(row.quantity, unit: row.unitName)
+        }
+    }
+
+    static func item(_ row: MarketListingRow, _ e: GameEngine) -> MarketItem {
+        let country: String = e.marketCountryName(row.countryCode)
+        let sellerLine: String = row.isMine ? "You" : row.sellerName
+        let parsed = MarketListing(row)
+        return MarketItem(id: "e\(row.id)", source: .engine(row.id), category: category(row), kind: kindWord(row), title: row.title, seller: row.sellerName,
+                          whereLine: sellerLine + " \u{00B7} " + country, amount: row.unitPrice, stock: row.kind == .equipmentOrVehicle ? row.buyableCount : 1,
+                          inStock: row.isShopStock, chip: chip(row), mine: row.isMine, online: nil, daysListed: max(0, MarketCalendar.listingDurationDays - row.daysLeft),
+                          daysLeft: row.daysLeft, photo: TradePicture.source(row), groupIDs: row.groupIDs.isEmpty ? [row.id] : row.groupIDs, listingKind: row.kind,
+                          family: parsed.family, tradeID: parsed.tradeID)
+    }
+
+    static func playerCategory(_ kind: String) -> MarketCategory {
+        switch kind {
+        case "equipment": return .machines
+        case "luxury": return .luxury
+        default: return .vehicles
+        }
+    }
+
+    static func playerItems(_ listings: [PlayerListing], _ e: GameEngine, now: Double) -> [MarketItem] {
+        listings.filter { (l: PlayerListing) -> Bool in l.status == "active" }.map { (l: PlayerListing) -> MarketItem in
+            MarketItem(id: "p" + l.id, source: .player(l.id), category: playerCategory(l.kind), kind: l.kind, title: l.title, seller: l.mine ? "You" : l.sellerName,
+                       whereLine: (l.mine ? "You" : l.sellerName) + (l.sellerOnline ? " \u{00B7} Online" : ""), amount: e.internalAmount(l.price, currency: l.currency), stock: 1,
+                       inStock: false, chip: ListingFormat.condition(of: l), mine: l.mine, online: l.sellerOnline, daysListed: max(0, Int((now - l.postedAt) / 86_400)),
+                       daysLeft: 0, photo: MarketPhoto.source(family: l.family, art: "", seed: l.itemID), groupIDs: [], listingKind: nil)
+        }
+    }
+
+    static func visible(_ items: [MarketItem], category: MarketCategory?, query: String, recentOnly: Bool, onlineOnly: Bool, sort: MarketSort) -> [MarketItem] {
+        var kept: [MarketItem] = MarketSearch.filter(items, query: query, category: category?.rawValue) { (i: MarketItem) -> MarketSearchEntry in i.search }
+        if recentOnly { kept = kept.filter { (i: MarketItem) -> Bool in i.daysListed <= 3 } }
+        if onlineOnly { kept = kept.filter { (i: MarketItem) -> Bool in i.online != false } }
+        return kept.sorted { (a: MarketItem, b: MarketItem) -> Bool in
+            switch sort {
+            case .newest: return a.daysListed != b.daysListed ? a.daysListed < b.daysListed : a.title < b.title
+            case .low: return a.amount != b.amount ? a.amount < b.amount : a.title < b.title
+            case .high: return a.amount != b.amount ? a.amount > b.amount : a.title < b.title
+            }
+        }
+    }
+}
+
+struct MarketEngineSummary: ScreenSummary {
+    var items: [MarketItem] = []
+    var countryName = ""
+
+    static func make(_ e: GameEngine, countryCode: String) -> MarketEngineSummary {
+        MarketEngineSummary(items: MarketBrowse.engineItems(e, countryCode: countryCode), countryName: e.marketCountryName(countryCode))
+    }
+}

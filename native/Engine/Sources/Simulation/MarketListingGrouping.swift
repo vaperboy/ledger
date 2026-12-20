@@ -10,10 +10,11 @@ public enum MarketListingGrouping {
         var countryCode: String
         var unitPrice: Double
         var ageYears: Int
+        var isShopStock: Bool
     }
 
     private static func key(_ row: MarketListingRow) -> Key {
-        Key(kind: row.kind, good: row.good?.rawValue ?? row.title, sellerKind: row.sellerKind, isMine: row.isMine, countryCode: row.countryCode, unitPrice: row.unitPrice, ageYears: row.ageYears)
+        Key(kind: row.kind, good: row.good?.rawValue ?? row.title, sellerKind: row.sellerKind, isMine: row.isMine, countryCode: row.countryCode, unitPrice: row.unitPrice, ageYears: row.ageYears, isShopStock: row.isShopStock)
     }
 
     public static func group(_ rows: [MarketListingRow]) -> [MarketListingRow] {
@@ -30,6 +31,7 @@ public enum MarketListingGrouping {
         for k in order {
             guard let list = members[k], var rep = list.max(by: { $0.id < $1.id }), let index = slot[k] else { continue }
             rep.quantity = list.reduce(0) { $0 + $1.quantity }
+            rep.groupIDs = list.flatMap { $0.groupIDs.isEmpty ? [$0.id] : $0.groupIDs }.sorted()
             out[index] = rep
         }
         return out.compactMap { $0 }

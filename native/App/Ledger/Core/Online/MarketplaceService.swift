@@ -1,7 +1,7 @@
 import Foundation
 import GameCore
 
-struct PlayerListing: Decodable, Equatable, Identifiable, Sendable {
+struct PlayerListing: Codable, Equatable, Identifiable, Sendable {
     var id: String
     var sellerID: String
     var sellerName: String
@@ -29,7 +29,7 @@ struct PlayerListing: Decodable, Equatable, Identifiable, Sendable {
     var openDeal: MarketDeal? { myDeal.flatMap { (d: MarketDeal) -> MarketDeal? in d.isOpen ? d : nil } }
 }
 
-struct MarketDeal: Decodable, Equatable, Identifiable, Sendable {
+struct MarketDeal: Codable, Equatable, Identifiable, Sendable {
     var id: String
     var listingID: String
     var role: String
@@ -74,7 +74,7 @@ struct MarketResult: Decodable, Equatable, Sendable {
     var specialPrice: Double?
 }
 
-struct MarketState: Decodable, Equatable, Sendable {
+struct MarketState: Codable, Equatable, Sendable {
     var listings: [PlayerListing]
     var incoming: [MarketDeal]
     var outgoing: [MarketDeal]

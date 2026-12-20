@@ -1,0 +1,414 @@
+import SwiftUI
+import GameCore
+import Countries
+import Businesses
+import PlayerMarket
+import Simulation
+
+struct MarketPageSummary: ScreenSummary {
+    var row: MarketListingRow?
+    var total = 0.0
+    var shipping = 0.0
+    var deliveryDays = 0
+    var refusal: String?
+    var moves: MarketBusinessMoves?
+    var limit = 1
+    var room: Int?
+    var lotUsed = 0
+    var lotSpaces = 0
+
+    static func make(_ e: GameEngine, listingID: Int, quantity: Int) -> MarketPageSummary {
+        guard let row = e.marketListingRow(listingID) else { return MarketPageSummary() }
+        var s = MarketPageSummary(row: row, moves: e.marketBusinessMoves(listingID: listingID))
+        if row.kind == .equipmentOrVehicle {
+            if row.assets.first?.kind == .vehicle, let co = MarketplaceApp.shopper(e, 0), co.type == UsedCarDealer.tradeID, let lot = e.usedCarLot(companyID: co.id) {
+                s.room = lot.free
+                s.lotUsed = lot.used
+                s.lotSpaces = lot.spaces
+            }
+            s.limit = e.machineBuyLimit(listingID: listingID, room: s.room)
+            s.shipping = row.shippingPerUnit * Double(quantity)
+            s.total = CentRounding.cents(row.unitPrice * Double(quantity) + s.shipping)
+            s.deliveryDays = row.deliveryDays
+            var trial = e
+            if case .refused(let why) = trial.buyMachines(listingID: listingID, quantity: quantity, room: s.room) { s.refusal = why }
+        } else if let quote = e.marketBuyQuote(listingID: listingID) {
+            s.total = quote.total
+            s.shipping = quote.shipping
+            s.deliveryDays = quote.deliveryDays
+            s.refusal = quote.refusal
+        }
+        return s
+    }
+}
+
+enum MarketPurchase {
+    @MainActor static func receipt(_ store: GameStore, id: String, title: String, quantity: Int, total: Double, seller: String) {
+        guard let e = store.engine else { return }
+        let name: String = quantity > 1 ? "\(quantity) \u{00D7} \(title)" : title
+        MBReceiptCenter.shared.show(MBReceiptSummary(id: "mk." + id, app: .marketplace, brand: "Marketplace", lines: [MBReceiptLine(id: id, name: name, amount: total)], total: total,
+                                                     totalCaption: "Paid to " + seller, currencyCode: e.homeCurrency.country.currencyCode,
+                                                     dateText: BrandMoney.dateText(week: e.state.week, day: 0), reference: "MK-" + id, targetID: "mk-tab-sell"))
+    }
+}
+
+struct MarketListingPage: View {
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject var model: PlayerMarketModel
+    let item: MarketItem
+    var onClose: () -> Void
+    var onBought: (Bool) -> Void
+
+    @State private var quantity = 1
+    @State private var refusal: String?
+    @State private var talking = false
+    @State private var profile: MarketSellerPick?
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        Group {
+            switch item.source {
+            case .engine(let id):
+                if item.mine { MarketMineListing(item: item, listingID: id, model: model, onClose: onClose) } else { engine(id) }
+            case .player(let id):
+                player(id)
+            }
+        }
+        .accessibilityIdentifier("mk-listing")
+    }
+
+    @ViewBuilder private func engine(_ id: Int) -> some View {
+        let q: Int = quantity
+        let summary = store.summary("mk.page.\(id).\(q)") { MarketPageSummary.make($0, listingID: id, quantity: q) }
+        if let summary, let row = summary.row {
+            engineContent(id, row, summary)
+        } else {
+            MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: onClose)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func engineContent(_ id: Int, _ row: MarketListingRow, _ s: MarketPageSummary) -> some View {
+        let count: Int = max(1, quantity)
+        return MBScroll {
+            hero(overlayText: item.inStock ? "In stock" : (item.stock > 1 ? "\(item.stock) available" : nil))
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                headline(row.title, seller: row.sellerName + " \u{00B7} " + (store.engine?.marketCountryName(row.countryCode) ?? row.countryCode))
+                Text(store.unitPrice(row.unitPrice * Double(count))).mbText(.displayFigure, color: MB.inkBright).mbStagger(1)
+                if s.limit > 1 || count > 1 { quantityPicker(row, s, count) }
+                VStack(spacing: MB.Space.xs) {
+                    MBRow(title: row.kind == .equipmentOrVehicle ? "Condition" : "Kind") { Text(row.kind == .equipmentOrVehicle ? TradeWords.age(row.ageYears) : TradeWords.title(of: row.kind)).mbText(.rowFigure) }
+                    if row.kind == .equipmentOrVehicle { MBRow(title: "Price each") { Text(store.unitPrice(row.unitPrice)).mbText(.rowFigure) } }
+                    MBRow(title: "Market price") { Text(store.unitPrice(row.referencePrice)).mbText(.rowFigure) }
+                    MBRow(title: "Usual range") { Text(store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice)).mbText(.rowFigure) }
+                    if row.kind == .equipmentOrVehicle || row.kind == .goods { MBRow(title: "Delivery") { Text(TradeWords.arrival(days: s.deliveryDays)).mbText(.rowFigure) } }
+                    if s.shipping > 0 { MBRow(title: "Shipping") { Text(store.unitPrice(s.shipping)).mbText(.rowFigure) } }
+                    if !item.inStock { MBRow(title: "Left") { Text(TradeWords.daysLeft(row.daysLeft)).mbText(.rowFigure) } }
+                    MBRow(title: "Cash after") { Text(store.unitPrice((store.engine?.state.cash ?? 0) - s.total)).mbText(.rowFigure, color: (store.engine?.state.cash ?? 0) >= s.total ? MB.ink : MB.caution) }
+                }
+                .padding(.vertical, MB.Space.s)
+                .mbCard()
+                .accessibilityIdentifier("mk-prices")
+                .mbStagger(2)
+                if s.lotSpaces > 0 || s.room != nil { lotCard(s) }
+                if let moves = s.moves { TradeMovesList(moves: moves, forBuyer: true) }
+                if row.kind == .businessShare || row.kind == .wholeBusiness { TradeFairness(row: row) }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { engineBar(id, row, s, count: count) }
+    }
+
+    private func hero(overlayText: String?) -> some View {
+        BrandHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
+            .overlay(alignment: .bottomTrailing) {
+                if let overlayText { MBStatusPill(text: overlayText, state: .ok, overPicture: true).padding(MB.Space.m) }
+            }
+            .overlay(alignment: .topLeading) {
+                if item.mine { MarketYourListingTag().padding(MB.Space.m) }
+            }
+    }
+
+    private func headline(_ title: String, seller: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(title).mbText(.screenTitle).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            Text(seller).mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbStagger(0)
+    }
+
+    private func quantityPicker(_ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) -> some View {
+        HStack(alignment: .center, spacing: MB.Space.m) {
+            MBStepper(value: Binding(get: { Double(count) }, set: { (v: Double) in quantity = Int(v.rounded()) }), range: 1...Double(max(1, s.limit)), step: 1, label: "Quantity")
+                .accessibilityIdentifier("mk-quantity")
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(store.unitPrice(row.unitPrice) + " each").mbText(.caption, color: MB.inkSoft)
+                if let room = s.room { Text(room <= 0 ? "No room in your yard" : "Room for \(room) more").mbText(.caption, color: room <= 0 ? MB.caution : MB.inkSoft) }
+                else if !item.inStock { Text("\(item.stock) listed").mbText(.caption, color: MB.inkSoft) }
+            }
+        }
+        .mbStagger(1)
+    }
+
+    private func lotCard(_ s: MarketPageSummary) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            MBRow(title: "Spaces used") { Text("\(s.lotUsed) of \(s.lotSpaces)").mbText(.rowFigure) }
+            MBRow(title: "Free spaces") { Text("\(max(0, s.lotSpaces - s.lotUsed))").mbText(.rowFigure, color: (s.room ?? 1) <= 0 ? MB.caution : MB.ink) }
+        }
+        .padding(.vertical, MB.Space.s)
+        .mbCard()
+        .accessibilityIdentifier("mk-lot")
+    }
+
+    private func blockedReason(_ s: MarketPageSummary) -> String? {
+        guard let room = s.room, room <= 0 else { return nil }
+        return s.lotSpaces == 0 ? "These premises have no space for cars. You cannot buy this one." : "The lot is full. Sell a car before you buy this one."
+    }
+
+    private func engineBar(_ id: Int, _ row: MarketListingRow, _ s: MarketPageSummary, count: Int) -> some View {
+        let blocked: String? = blockedReason(s) ?? s.refusal
+        return VStack(spacing: MB.Space.s) {
+            if let why = refusal ?? blocked {
+                Text(why).mbText(.caption, color: MB.caution).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("mk-refusal")
+            }
+            MBConfirmButton(title: buyTitle(row, s, count), doneTitle: "Bought", identifier: "mk-buy", awaits: true, action: { await buy(id, row, s, count) })
+                .disabled(blocked != nil)
+                .marketBlocked(blocked, store: store)
+            if blocked == nil, count == 1, row.kind == .equipmentOrVehicle, let quote = store.machineQuote(listing: MarketListing(row)), let cur = store.engine?.homeCurrency { termsButtons(row, quote, cur) }
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.m)
+        .background(MB.ground)
+    }
+
+    private func buyTitle(_ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) -> String {
+        let price: String = store.unitPrice(s.total)
+        switch row.kind {
+        case .wholeBusiness: return "Buy the business \u{00B7} " + price
+        case .businessShare: return "Buy \(TradeWords.share(row.sharePercent ?? 0)) \u{00B7} " + price
+        default: return count > 1 ? "Buy \(count) \u{00B7} " + price : "Buy \u{00B7} " + price
+        }
+    }
+
+    @MainActor private func buy(_ id: Int, _ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) async -> Bool {
+        refusal = nil
+        let machine: Bool = row.kind == .equipmentOrVehicle
+        let result: MarketActionResult
+        if machine, case .local? = store.engine?.marketBuyRoute(listingID: id) {
+            let room: Int? = s.room
+            result = store.act { (e: inout GameEngine) -> MarketActionResult in e.buyMachines(listingID: id, quantity: count, room: room) } ?? .refused("Not ready.")
+        } else {
+            result = await PlayerMarketGateway.shared.buy(store: store, listingID: id, quantity: nil)
+        }
+        if case .refused(let why) = result {
+            MBHaptics.play(.refuse)
+            refusal = why
+            return false
+        }
+        if machine {
+            MarketPurchase.receipt(store, id: item.id, title: row.title, quantity: count, total: s.total, seller: row.sellerName)
+        } else {
+            MBHaptics.play(.sealThud)
+            store.show(row.kind == .buildingForRent ? "Rented." : "Bought.", tone: "good")
+        }
+        onBought(machine)
+        return true
+    }
+
+    private func buyOnTerms(_ row: MarketListingRow, _ payment: MachinePayment) {
+        refusal = nil
+        let result: MarketActionResult = store.marketBuyMachine(listing: MarketListing(row), payment: payment)
+        if case .refused(let why) = result {
+            MBHaptics.play(.refuse)
+            refusal = why
+            return
+        }
+        MBHaptics.play(.outcomeGood)
+        onBought(true)
+    }
+
+    @ViewBuilder private func termsButtons(_ row: MarketListingRow, _ quote: MachineQuote, _ cur: Currency) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Button("Finance \u{00B7} " + cur.compact(quote.downPayment) + " now") { buyOnTerms(row, .finance) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .disabled(quote.financeRefusal != nil)
+                .accessibilityIdentifier("mk-finance")
+            Button("Lease \u{00B7} " + cur.compact(quote.leaseMonthly) + " a month") { buyOnTerms(row, .lease) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .disabled(quote.leaseRefusal != nil)
+                .accessibilityIdentifier("mk-lease")
+        }
+        Text("Finance: " + cur.compact(quote.financeMonthly) + " a month for \(quote.termMonths) months, secured on the machine. Lease: \(quote.termMonths) months, buy it out for " + cur.compact(quote.buyout) + ".")
+            .mbText(.micro, color: MB.inkFaint)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func player(_ id: String) -> some View {
+        if let l = model.listings.first(where: { (x: PlayerListing) -> Bool in x.id == id }) {
+            playerContent(l)
+        } else {
+            MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: onClose)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func playerContent(_ l: PlayerListing) -> some View {
+        let cond: Double = l.item["seen"].isNull ? l.item["cond"].double : l.item["seen"].double
+        var facts: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(cond))]
+        if l.item["age"].int > 0 { facts.append((label: "Age", value: "\(l.item["age"].int) years")) }
+        if l.item["km"].int > 0 { facts.append((label: "Distance", value: "\(l.item["km"].int.formatted()) km")) }
+        facts.append((label: "Posted", value: ListingFormat.posted(l.postedAt)))
+        let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(l.price, currency: l.currency) } ?? l.price
+        return MBScroll {
+            hero(overlayText: l.status == "sold" ? "Sold" : nil)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                headline(l.title, seller: l.kind.capitalized + " \u{00B7} " + (l.mine ? "You" : l.sellerName))
+                HStack {
+                    Text(store.unitPrice(amount)).mbText(.displayFigure, color: MB.inkBright)
+                    Spacer(minLength: MB.Space.s)
+                    if l.status == "sold" { MBStatusPill(text: "Sold", state: .closed).mbLivePulse(model.soldAway.contains(l.id)) }
+                }
+                .mbStagger(1)
+                VStack(spacing: MB.Space.xs) {
+                    ForEach(Array(facts.enumerated()), id: \.offset) { (_: Int, f: (label: String, value: String)) in
+                        MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
+                    }
+                }
+                .padding(.vertical, MB.Space.s)
+                .mbCard()
+                .accessibilityIdentifier("mk-prices")
+                .mbStagger(2)
+                sellerCard(l).mbStagger(3)
+                if let d = l.openDeal { dealNote(d).mbStagger(4) }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+        .accessibilityIdentifier("mk-player-listing")
+        .safeAreaInset(edge: .bottom, spacing: 0) { playerBar(l) }
+        .mbConfirm($pending)
+        .mbSheet(item: $profile, detent: .full) { (p: MarketSellerPick) in
+            PlayerProfileView(playerID: p.id, knownName: p.name).environment(store)
+        }
+        .navigationDestination(isPresented: $talking) {
+            PlayerDealChat(model: model, listing: l, onClose: { talking = false })
+                .environment(store)
+                .environment(online)
+        }
+    }
+
+    @ViewBuilder private func sellerCard(_ l: PlayerListing) -> some View {
+        let card = HStack(spacing: MB.Space.m) {
+            PlayerAvatar(colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), size: 40, seed: ArtLibrary.initials(l.sellerName))
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(l.sellerName).mbText(.name)
+                if l.sellerOnline {
+                    MBStatusPill(text: "Online", state: .live)
+                } else {
+                    MBStatusPill(text: ListingFormat.lastSeen(l.sellerLastSeen, online: false), state: .closed)
+                }
+            }
+            Spacer(minLength: 0)
+            if let lv = l.sellerLevel { Text("Level \(lv)").mbText(.caption) }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        if l.mine {
+            card
+        } else {
+            Button {
+                MBHaptics.play(.tick)
+                profile = MarketSellerPick(id: l.sellerID, name: l.sellerName)
+            } label: { card }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("mk-seller-card")
+        }
+    }
+
+    private func dealNote(_ d: MarketDeal) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Your request").mbText(.name)
+            Text(d.statusText).mbText(.bodyStrong)
+            if d.status == "discussing", let sp = d.specialPrice {
+                Text("\(d.otherName) will sell it to you for \(store.marketShort(sp, code: d.currency)).").mbText(.body)
+            } else {
+                Text("The money is held until \(d.otherName) answers. You get it back if the deal does not go through.").mbText(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard()
+    }
+
+    @ViewBuilder private func playerBar(_ l: PlayerListing) -> some View {
+        VStack(spacing: MB.Space.s) {
+            if l.mine {
+                Button { askTakeDown(l) } label: { MarketBusyLabel(title: "Withdraw listing", busy: model.sending.contains(l.id)) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(model.sending.contains(l.id))
+                    .accessibilityIdentifier("mk-take-down-\(l.id)")
+            } else if let d = l.openDeal {
+                if d.status == "discussing" {
+                    MarketAcceptBar(model: model, deal: d, identifier: "mk-player-accept")
+                    Button { run("Not buying it.") { await model.answer(d, accept: false, store: store, online: online) } } label: {
+                        MarketBusyLabel(title: "No thanks", busy: model.busy)
+                    }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(model.busy)
+                    .accessibilityIdentifier("mk-player-decline")
+                } else {
+                    Button { run("Request withdrawn. Your money is back.") { await model.withdraw(d, store: store, online: online) } } label: {
+                        MarketBusyLabel(title: "Withdraw request", busy: model.busy)
+                    }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(model.busy)
+                    .accessibilityIdentifier("mk-player-withdraw")
+                }
+            } else {
+                Button("Talk to \(l.sellerName)") {
+                    MBHaptics.play(.tick)
+                    talking = true
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("mk-player-talk")
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.m)
+        .background(MB.ground)
+    }
+
+    private func askTakeDown(_ l: PlayerListing) {
+        pending = PendingAction(title: "Withdraw listing", message: "The item goes back to your inventory. Open requests on it are closed and the money goes back to the buyers.", button: "Withdraw") {
+            Task { @MainActor in
+                switch await model.cancel(l, store: store, online: online) {
+                case .refused(let why):
+                    MBHaptics.play(.refuse)
+                    store.show(why, tone: "bad")
+                case .done:
+                    store.show("Withdrawn. It is back in your inventory.", tone: "n")
+                    onClose()
+                case .answered:
+                    break
+                }
+            }
+        }
+    }
+
+    private func run(_ success: String, _ work: @escaping () async -> MarketWrite) {
+        Task { @MainActor in
+            switch await work() {
+            case .refused(let why):
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "bad")
+            case .done:
+                store.show(success, tone: "good")
+            case .answered:
+                break
+            }
+        }
+    }
+}

@@ -4,24 +4,6 @@ import GameCore
 import PlayerMarket
 import Simulation
 
-enum TradeTab: String, CaseIterable, Hashable {
-    case machines = "Machines & vehicles"
-    case buildings = "Buildings"
-    case plots = "Plots"
-    case businesses = "Businesses"
-    case mine = "My listings"
-
-    var slug: String {
-        switch self {
-        case .machines: return "machines"
-        case .buildings: return "buildings"
-        case .plots: return "plots"
-        case .businesses: return "businesses"
-        case .mine: return "mine"
-        }
-    }
-}
-
 enum TradeSellTarget: Hashable, Identifiable {
     case good(String)
     case machine(AssetRef)
@@ -41,14 +23,12 @@ enum TradeSellTarget: Hashable, Identifiable {
 }
 
 enum TradeSheet: Hashable, Identifiable {
-    case buy(Int)
     case sell(TradeSellTarget)
     case picker
     case country
 
     var id: String {
         switch self {
-        case .buy(let id): return "buy.\(id)"
         case .sell(let target): return "sell." + target.id
         case .picker: return "picker"
         case .country: return "country"
@@ -217,3 +197,35 @@ extension GameStore {
         }
     }
 }
+
+struct TradeMovesList: View {
+    var moves: MarketBusinessMoves
+    var forBuyer: Bool
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(forBuyer ? "What moves to you" : "What moves to the buyer").mbText(.overline, color: MB.inkFaint)
+            group("Buildings", moves.buildings + moves.leasedPremises.map { $0 + " (lease moves too)" })
+            group("Machines and vehicles", moves.machines)
+            if moves.staffCount > 0 { TradeFigure(label: "Staff", value: "\(moves.staffCount)") }
+            if moves.loanCount > 0 {
+                Text("Loans of \(store.unitPrice(moves.loanBalance)) stay with the seller.").mbText(.caption, color: MB.inkSoft)
+            } else {
+                Text("No loans are tied to it.").mbText(.caption, color: MB.inkSoft)
+            }
+        }
+    }
+
+    @ViewBuilder private func group(_ title: String, _ names: [String]) -> some View {
+        if !names.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.name)
+                ForEach(names.indices, id: \.self) { (index: Int) in
+                    Text(names[index]).mbText(.caption, color: MB.inkSoft)
+                }
+            }
+        }
+    }
+}
+
