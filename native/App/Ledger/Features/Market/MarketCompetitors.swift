@@ -6,15 +6,29 @@ struct CompetitorMarket: Hashable, Identifiable {
     var trade: String
     var city: String
     var countryCode: String
+    var computers: [PlayerCompetitor] = []
     var id: String { [trade, city, countryCode].joined(separator: "|") }
 
     static func mine(_ e: GameEngine) -> [CompetitorMarket] {
         var seen: Set<String> = []
         return e.state.companies.filter { (co: Company) -> Bool in co.status.isLive }.compactMap { (co: Company) -> CompetitorMarket? in
-            let m = CompetitorMarket(trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode)
+            let m = CompetitorMarket(trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode, computers: computerPlayers(e, co))
             return seen.insert(m.id).inserted ? m : nil
         }
     }
+
+    private static func computerPlayers(_ e: GameEngine, _ co: Company) -> [PlayerCompetitor] {
+        e.competitorRows(co).filter { (r: CompetitorRow) -> Bool in r.isComputer }.map { (r: CompetitorRow) -> PlayerCompetitor in
+            PlayerCompetitor(id: "\(r.playerID)|\(r.companyName)", name: r.companyName, trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode,
+                             health: r.health, sameCity: true, priceLevel: r.priceLevel, staff: r.staff,
+                             owner: PlayerCompetitor.Owner(id: r.playerID, code: "", displayName: r.ownerName, avatarColour: AvatarCatalog.colour(for: r.ownerName)),
+                             companyKey: nil)
+        }
+    }
+}
+
+extension PlayerCompetitor {
+    var isComputer: Bool { owner?.id.hasPrefix("cp-") == true }
 }
 
 private struct CompetitorLoad: Hashable {
@@ -33,7 +47,8 @@ struct PlayerCompetitorsSection: View {
     private static let shown = 6
 
     private var hasRivals: Bool {
-        lists.values.contains { (l: [PlayerCompetitor]) -> Bool in l.contains { (c: PlayerCompetitor) -> Bool in c.sameCity } }
+        markets.contains { (m: CompetitorMarket) -> Bool in !m.computers.isEmpty }
+            || lists.values.contains { (l: [PlayerCompetitor]) -> Bool in l.contains { (c: PlayerCompetitor) -> Bool in c.sameCity } }
     }
 
     var body: some View {
@@ -76,7 +91,7 @@ struct PlayerCompetitorsSection: View {
     }
 
     @ViewBuilder private func market(_ m: CompetitorMarket) -> some View {
-        let list: [PlayerCompetitor] = (lists[m.id] ?? []).filter { (c: PlayerCompetitor) -> Bool in c.sameCity }
+        let list: [PlayerCompetitor] = (lists[m.id] ?? []).filter { (c: PlayerCompetitor) -> Bool in c.sameCity } + m.computers
         if !list.isEmpty {
             let open: Bool = expanded.contains(m.id)
             let visible: [PlayerCompetitor] = open ? list : Array(list.prefix(Self.shown))
@@ -104,8 +119,8 @@ struct PlayerCompetitorsSection: View {
     }
 
     @ViewBuilder private func row(_ c: PlayerCompetitor) -> some View {
-        if c.owner != nil, c.companyKey != nil {
-            NavigationLink { RivalCompanyPage(company: c) } label: { rowBody(c, chevron: true) }
+        if c.isComputer || (c.owner != nil && c.companyKey != nil) {
+            NavigationLink { CompetitorCompanyPage(company: c) } label: { rowBody(c, chevron: true) }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("competitor-\(c.id)")
         } else if let o = c.owner {
@@ -169,7 +184,7 @@ struct PlayerCompetitorsSection: View {
     }
 }
 
-struct RivalCompanyPage: View {
+struct CompetitorCompanyPage: View {
     var company: PlayerCompetitor
 
     var body: some View {
@@ -184,7 +199,12 @@ struct RivalCompanyPage: View {
                     MBHairline()
                     MBRow(title: "Size") { Text(PlayerCompetitorsSection.sizeWord(company.staff)).mbText(.rowFigure) }
                 }
-                if let o = company.owner {
+                if let o = company.owner, company.isComputer {
+                    MBHairline()
+                    MBRow(title: "Owner", subtitle: o.displayName, leading: {
+                        PlayerAvatar(colour: o.avatarColour, size: 36, seed: o.displayName, look: o.avatarLook)
+                    })
+                } else if let o = company.owner {
                     MBHairline()
                     NavigationLink { PlayerProfileView(playerID: o.id, knownName: o.displayName) } label: {
                         MBRow(title: "Owner", subtitle: o.displayName, chevron: true, leading: {

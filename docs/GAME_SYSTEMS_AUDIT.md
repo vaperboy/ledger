@@ -19,7 +19,7 @@ Audit of `main` at 187ecdec (build 68, Suppliers), 19 Dec 2026. Sources: code re
 | Franchising, joint ventures, group, boardroom | Working to partial; shared companies wait for the server update |
 | Chains, market research, weekly plan, notebook, abroad | Partial (one or two screens, small effects) |
 | Luxury, football club, AirStay | Present; PARKED_FEATURES proposes hiding them |
-| Rivals, computer players, real players | Three overlapping competitor sources; rivals still unlock at level 8 |
+| Rivals, computer players, real players | Done 20 Dec: one competitor system (`Businesses/Competitors.swift`); computer players and real players are the only rivals; the feature id stays `rivals` at level 8 and reads "Competing players" |
 | Marketplace | Two buying entries (Buy and Deals for personal items, Trade for the player market) |
 | Founding | Two flows (`FounderSetupScreen`, `FoundCompanyScreen`) |
 | Store, gold, boxes, pass, plans | StoreKit 2 wired to server validation; MISSING.md "mock" note is stale |
@@ -81,7 +81,7 @@ Audit of `main` at 187ecdec (build 68, Suppliers), 19 Dec 2026. Sources: code re
 Method: a copy scan of every app and engine file (blocks of 8 or more lines repeated across files) plus three read-only reviews of all app, Businesses and Simulation/GameCore/Finance/Events code. Items marked (checked) were confirmed in the code by hand; the rest come from the reviews.
 
 ### Game rules (engine), by risk to players
-1. Business health: one rule in `Simulation/Insights.companyHealth`, turned back into an enum by matching words in `StructureTree`; rivals use two other word sets (`RivalStories`, `RivalGroups`); the app maps it three more ways (`Group/GroupStructureTab.pill` shows a business under 3 months old as green "New" and merges Thriving into Healthy (checked), `HealthChip`, `OnlineKit`), and `Core/Online/OnlineSession` scores friends' view on other rules.
+1. Business health: one rule in `Simulation/Insights.companyHealth`, turned back into an enum by matching words in `StructureTree`; competitors use the same words through `BusinessHealth.competitor`; the app maps it three more ways (`Group/GroupStructureTab.pill` shows a business under 3 months old as green "New" and merges Thriving into Healthy (checked), `HealthChip`, `OnlineKit`), and `Core/Online/OnlineSession` scores friends' view on other rules.
 2. Market wage three ways (checked): `Employees/Wages.market`, `Businesses/Hiring.marketWage` (no demand factor, used by hire talks and auto-hire), `ManagerModel.marketWage` (fees, raises).
 3. Prices two models (checked): weekly manager pricing sets item prices (`SalesItems`), but answering a manager price proposal moves the old company-wide `priceLevel` (`PriceMoves.managerStep`, ManagerWeek 251/254). Discounts three ways.
 4. Hiring two paths (checked): `StaffingPlan.fillOne` → `ManagerHiring.fill`, and `ManagerOpening.hireOne` (first 8 weeks, own cash rule, skips the search); set-up has a third copy of the offer maths; target headcount twice.
@@ -95,7 +95,7 @@ Method: a copy scan of every app and engine file (blocks of 8 or more lines repe
 12. Reports: day report, daily digest, week recap and story, report summary, digest and annual report each write their own sentences; `netWorthChange` defined five times.
 13. Progression: XP and gold granted in ladder, missions, milestones, trophies, shared goals and login streak with no single grant; `sweepLadder` runs twice on week close.
 14. Net worth worked out about 30 times a day turn, plus a second simpler formula in `Holdings+Reads`.
-15. Still two each (known): rivals vs computer players, business money stores. Selling a business (Marketplace only) and renting out places (AirStay only) are now one each.
+15. Still two each (known): business money stores. Rivals vs computer players is now one (done 20 Dec). Selling a business (Marketplace only) and renting out places (AirStay only) are now one each.
 16. Trade files: `AppointmentServices`, `JobContracts`, `IndustrialItems` share the item set-up (`mix` identical); `RentalUnits`, `TransportItems`, `VenueItems` share season and history code; seasons read inline in seven more places.
 17. Small: `SupplierActions.supplierEnd` has no caller (checked); about 11 save keys are raw strings outside `StateKey`; payback is worked out five ways (mostly on purpose).
 Not a duplicate after checking: `PlayerGameOver.check` and `CreditorPressure.weekly` are called from `PlayerDebt` (a review said otherwise); day forecasts.

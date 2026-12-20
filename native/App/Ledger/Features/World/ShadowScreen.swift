@@ -26,9 +26,7 @@ struct ShadowSummary: ScreenSummary {
 
     static func make(_ e: GameEngine) -> ShadowSummary {
         let world: GovernmentWorld = GovernmentBridge.world(e.state)
-        let targets: [String] = e.rivalsOpen
-            ? e.rivalMarkets().flatMap { (m: RivalMarket) -> [String] in m.cards.map { (c: RivalStories.Card) -> String in c.name } }
-            : []
+        let targets: [String] = e.competitorsOpen ? e.competitorCompanyNames() : []
         let open: [Company] = e.state.companies.filter { $0.status == .open }
         let companies: [ShadowCompany] = open.map { (co: Company) -> ShadowCompany in
             let cur: Currency = e.context.currency(co.countryCode, e.state)

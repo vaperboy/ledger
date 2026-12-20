@@ -129,7 +129,6 @@ struct CompanyInMarketPage: View {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 Text(r.shareText).mbText(.rowFigure, color: MB.ink)
                 if !r.priceText.isEmpty { Text(r.priceText).mbText(.caption, color: MB.inkSoft) }
-                if r.forSale { MBStatusPill(text: "For sale", state: .mark) }
             }
         })
     }

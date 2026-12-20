@@ -18,7 +18,7 @@ extension MarketUI.AssetClass {
         case .crypto: return .diamond
         case .fund: return .chartUp
         case .deposit: return .bank
-        case .groupStake, .partnership, .privateEquity: return .group
+        case .partnership, .privateEquity: return .group
         case .managed: return .person
         }
     }
@@ -268,7 +268,7 @@ struct PositionPage: View {
             MBStatusPill(text: "Very volatile", state: .tight).frame(maxWidth: .infinity, alignment: .leading)
         case .privateEquity:
             Text("Sells whole, at a discount").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-        case .fund, .deposit, .groupStake, .partnership, .managed:
+        case .fund, .deposit, .partnership, .managed:
             if let n = p.sellNote {
                 Text(n).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             }

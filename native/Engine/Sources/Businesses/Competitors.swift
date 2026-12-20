@@ -5,6 +5,7 @@ import ComputerPlayers
 
 public enum Competitors {
     public static let membersKey = "cp"
+    public static let unnamedKey = "ax"
     static let newEntrantStep = 0.015
     static let cutFloor = 0.8
     static let priceCeiling = 1.35
@@ -113,6 +114,7 @@ public enum Competitors {
             list.append(member)
         }
         m[membersKey] = .array(list)
+        m[unnamedKey] = .number(Double(max(0, Int(saturating: jsRound(m["n"].isNull ? 1 : m["n"].double)) - list.count)))
         refresh(&m)
     }
 
@@ -120,7 +122,7 @@ public enum Competitors {
         let list = m[membersKey].array
         guard !list.isEmpty else { return }
         let computers = list.filter { !$0["re"].bool }
-        m["n"] = .number(Double(list.count))
+        m["n"] = .number(Double(list.count) + m[unnamedKey].double)
         m["str"] = .number(list.reduce(0) { $0 + $1["st"].double } / Double(list.count))
         m["aggr"] = .number(list.reduce(0) { $0 + $1["ag"].double } / Double(list.count))
         if !computers.isEmpty { m["pi"] = .number(clamp(computers.reduce(0) { $0 + $1["pf"].double } / Double(computers.count), indexRange.lowerBound, indexRange.upperBound)) }

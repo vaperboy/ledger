@@ -47,6 +47,21 @@ final class CompetitorsTests: XCTestCase {
         XCTAssertEqual(market(e, key)["str"].double, 0.55, accuracy: 0.12)
     }
 
+    func testABigCityKeepsItsCrowdSizeWhileTheNamedPlayersAreTheComputerPlayers() throws {
+        var (e, id, key) = try engine(crowd: 76)
+        materialise(&e, id, key)
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertEqual(Competitors.members(e.state, for: co).count, ComputerPlayerSeeder.competitorsPerCountry)
+        XCTAssertEqual(market(e, key)["n"].double, 76, "the size of the crowd, and so the share maths, is unchanged")
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var m = s.rest[StateKey.cityMarkets]?[key] ?? .null
+            Competitors.leave(&s, &m, company: s.companies[i], data: d)
+            s.rest[StateKey.cityMarkets]?[key] = m
+        }
+        XCTAssertEqual(market(e, key)["n"].double, 75)
+    }
+
     func testCompetitorsComeFromTheComputerPlayerPoolAndNeverTheMarketplaceOnlyList() throws {
         let pool = ComputerPlayerSeeder.competitorProfiles(countryCode: "UK", seed: 777)
         XCTAssertEqual(pool.count, ComputerPlayerSeeder.competitorsPerCountry)

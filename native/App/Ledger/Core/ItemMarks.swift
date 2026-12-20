@@ -15,7 +15,7 @@ extension GameStore {
             for co in e.state.companies where co.status == .open {
                 guard let known = base.texts["rv.\(co.id)"] else { continue }
                 let have: Set<String> = Set(known.split(separator: ",").map { (s: Substring) -> String in String(s) })
-                for r in e.rivalRows(co) where !have.contains(String(r.id)) { out.insert("r\(co.id).\(r.id)") }
+                for r in e.competitorRows(co) where !have.contains(String(r.id)) { out.insert("r\(co.id).\(r.id)") }
             }
             if let seen = base.ints["reviews"] {
                 for co in CompetitionApp.reviewCompanies(e) {
@@ -71,8 +71,8 @@ extension GameStore {
         return hits.map { (m: Message) -> String in "m\(m.id)" }
     }
 
-    func rivalIDList(_ e: GameEngine, _ co: Company) -> String {
-        e.rivalRows(co).map { (r: RivalRow) -> String in String(r.id) }.sorted().joined(separator: ",")
+    func competitorIDList(_ e: GameEngine, _ co: Company) -> String {
+        e.competitorRows(co).map { (r: CompetitorRow) -> String in String(r.id) }.sorted().joined(separator: ",")
     }
 
     func loanMessageIDs() -> [String] {

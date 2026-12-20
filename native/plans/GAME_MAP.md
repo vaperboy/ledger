@@ -171,7 +171,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 
 1. Company value: `E:Businesses/Valuation.swift` uses `youngCompanyWeeks = 8` and a goals cap on owner net flow, not the 26 week and 2.5 times rule. The rule is on `engine/stage10-balance`.
 2. Businesses still carry money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift`, `Payments.companyPays`, per-company `ownership`, `ownerNetFlow`, bills and tax. The plan says businesses hold no money.
-3. Rivals are still in the engine (`E:Businesses/Rivals*`, `RealRivals`) and `LevelFeature.rivals` unlocks at level 8, although the plan removes made-up rivals.
+3. Rivals are one system (`E:Businesses/Competitors`, `RealPlayers`): computer players and real players compete near a business; `LevelFeature.rivals` (level 8) is shown as "Competing players".
 4. AirStay still runs on `E:Businesses/PlaceMarket.swift`, not on Marketplace buildings.
 5. Marketplace Trade tab and phone app are both named Marketplace, but the Buy and Deals sections still serve personal items; Trade is the player market. Two entry points for buying.
 6. World has no player entry (admin only). Matches the plan, but the news Government tab is read-only.

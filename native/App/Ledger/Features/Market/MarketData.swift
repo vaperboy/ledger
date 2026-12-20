@@ -22,7 +22,7 @@ enum MarketUI {
     }
 
     enum AssetClass: String, Hashable {
-        case crypto, fund, deposit, privateEquity, groupStake, partnership, managed
+        case crypto, fund, deposit, privateEquity, partnership, managed
         init(_ k: MarketAssetKind) {
             switch k {
             case .indexFund, .bondFund, .moneyMarketFund: self = .fund
@@ -30,7 +30,6 @@ enum MarketUI {
             case .managedFund: self = .managed
             case .fixedDeposit: self = .deposit
             case .privateEquity: self = .privateEquity
-            case .groupStake: self = .groupStake
             case .companyStake: self = .partnership
             }
         }
@@ -40,7 +39,6 @@ enum MarketUI {
             case .fund: return "Fund"
             case .deposit: return "Fixed deposit"
             case .privateEquity: return "Private equity"
-            case .groupStake: return "Stake in a group"
             case .partnership: return "Company stake"
             case .managed: return "Fund manager"
             }
@@ -50,7 +48,7 @@ enum MarketUI {
             case .crypto: return MBGlyph.luxury
             case .fund: return MBGlyph.invest
             case .deposit: return MBGlyph.bank
-            case .privateEquity, .groupStake, .partnership: return MBGlyph.group
+            case .privateEquity, .partnership: return MBGlyph.group
             case .managed: return MBGlyph.person
             }
         }
@@ -154,17 +152,17 @@ enum MarketUI {
         var id: String
         var name: String
         var mine: Bool
-        var rivalID: Int?
+        var competitorID: Int?
+        var isComputer: Bool
         var shareText: String
         var priceText: String
         var rating: Double?
         var sizeWord: String
         var moneyWord: String
-        var forSale: Bool
     }
 
     struct Signal: Identifiable, Hashable {
-        enum Target: Hashable { case rival(Int, Int), company(Int), asset(String), country(String), nothing }
+        enum Target: Hashable { case company(Int), asset(String), country(String), nothing }
         var id: String
         var title: String
         var detail: String
@@ -193,7 +191,6 @@ enum MarketUI {
         var demand: Double
         var wages: Double
         var rents: Double
-        var rivalGroups: Int
         var yourCompanies: Int
         var isHome: Bool
     }
@@ -313,8 +310,8 @@ enum MarketData {
             let share: String = c.isYours ? m.shareText : (measured ? pct(c.share) : c.sizeWord)
             let price: String = c.priceIndex.map { (x: Double) -> String in abs(x - 1) < 0.03 ? "Market price" : MarketFormat.percent(x - 1, decimals: 0) } ?? ""
             let growth: String = c.growth.map { (g: Double) -> String in MarketFormat.percent(g, decimals: 0) + " a year" } ?? ""
-            return MarketUI.CompareRow(id: c.id, name: c.name, mine: c.isYours, rivalID: c.rivalID, shareText: share, priceText: price, rating: c.rating,
-                                       sizeWord: c.isYours ? "You" : c.sizeWord, moneyWord: c.isYours ? growth : (c.groupName ?? ""), forSale: c.forSale)
+            return MarketUI.CompareRow(id: c.id, name: c.name, mine: c.isYours, competitorID: c.competitorID, isComputer: c.isComputer, shareText: share, priceText: price, rating: c.rating,
+                                       sizeWord: c.isYours ? "You" : c.sizeWord, moneyWord: c.isYours ? growth : "")
         }
     }
 
@@ -357,9 +354,6 @@ enum MarketData {
             let target: MarketUI.Signal.Target
             let glyph: String
             switch o.kind {
-            case .rivalForSale, .rivalInTrouble:
-                glyph = MBGlyph.market
-                if let c = o.companyID, let r = o.rivalID { target = .rival(c, r) } else { target = .nothing }
             case .openCity:
                 glyph = MBGlyph.world
                 target = o.countryCode.map { (c: String) -> MarketUI.Signal.Target in .country(c) } ?? .nothing
@@ -367,14 +361,14 @@ enum MarketData {
                 glyph = MBGlyph.invest
                 target = o.assetID.map { (a: String) -> MarketUI.Signal.Target in .asset(a) } ?? .nothing
             }
-            return MarketUI.Signal(id: o.id, title: o.title, detail: o.detail, tone: o.kind == .rivalForSale ? .opportunity : .neutral,
+            return MarketUI.Signal(id: o.id, title: o.title, detail: o.detail, tone: .neutral,
                                    glyph: glyph, target: target)
         }
     }
 
     static func threats(_ e: GameEngine) -> [MarketUI.Signal] {
         e.marketThreats(limit: 3).map { (t: MarketThreat) -> MarketUI.Signal in
-            let target: MarketUI.Signal.Target = t.rivalID.map { (r: Int) -> MarketUI.Signal.Target in .rival(t.companyID, r) } ?? .company(t.companyID)
+            let target: MarketUI.Signal.Target = .company(t.companyID)
             return MarketUI.Signal(id: t.id, title: t.title, detail: t.detail, tone: .threat, glyph: MBGlyph.warning, target: target)
         }
     }
@@ -383,7 +377,7 @@ enum MarketData {
         let lines: [MarketUI.CountryLine] = e.marketCountries().map { (c: MarketCountry) -> MarketUI.CountryLine in
             MarketUI.CountryLine(id: c.code, name: c.name, flag: c.flag, region: c.region, population: c.populationMillions,
                                  currency: e.data.countries[c.code]?.currencyCode ?? "", profitTax: c.profitTax, demand: c.marketStrength,
-                                 wages: c.wageLevel, rents: c.rentLevel, rivalGroups: RivalGroups.groups(e.state, country: c.code).count,
+                                 wages: c.wageLevel, rents: c.rentLevel,
                                  yourCompanies: c.yourCompanies, isHome: c.isHome)
         }
         return lines.sorted { (a: MarketUI.CountryLine, b: MarketUI.CountryLine) -> Bool in

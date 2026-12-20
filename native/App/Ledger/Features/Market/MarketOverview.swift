@@ -195,7 +195,6 @@ struct MarketOverviewPage: View {
 
     private func follow(_ t: MarketUI.Signal.Target) {
         switch t {
-        case .rival: break
         case .company(let id): open(.company(id))
         case .asset(let id): ticket = .buyAsset(assetID: id)
         case .country(let code): open(.country(code))
@@ -209,7 +208,6 @@ struct MarketSignalCard: View {
     var action: () -> Void
     @Environment(\.mbMotion) private var motion
     @State private var breathe = false
-    @State private var tagShown = false
 
     private var tint: Color {
         switch signal.tone {
@@ -220,11 +218,6 @@ struct MarketSignalCard: View {
     }
 
     private var opens: Bool { signal.target != MarketUI.Signal.Target.nothing }
-
-    private var forSale: Bool {
-        if case .rival = signal.target, signal.tone == .opportunity { return true }
-        return false
-    }
 
     private var edgeOpacity: Double { motion.decorates ? (breathe ? 0.7 : 0.3) : 0.5 }
 
@@ -252,11 +245,6 @@ struct MarketSignalCard: View {
                         .allowsHitTesting(false)
                 }
             }
-            .overlay(alignment: .topTrailing) {
-                if forSale && tagShown {
-                    MBStatusPill(text: "For sale", state: .mark).padding(MB.Space.s).transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
-            }
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
@@ -264,7 +252,6 @@ struct MarketSignalCard: View {
         .disabled(!opens)
         .accessibilityIdentifier("market-signal-\(signal.id)")
         .onAppear {
-            withAnimation(MBMotion.enter) { tagShown = true }
             if signal.tone == .threat && MBAmbient.shared.loops {
                 withAnimation(MBMotion.breathe(4.2)) { breathe = true }
             }

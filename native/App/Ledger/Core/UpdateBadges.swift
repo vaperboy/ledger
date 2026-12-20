@@ -138,7 +138,7 @@ extension GameStore {
         }
         for co in e.state.companies where co.status == .open {
             let k: String = "rv.\(co.id)"
-            if m.texts[k] == nil { m.texts[k] = rivalIDList(e, co) }
+            if m.texts[k] == nil { m.texts[k] = competitorIDList(e, co) }
         }
     }
 
@@ -157,7 +157,7 @@ extension GameStore {
         case .market: s.ints["market"] = UpdateFeed.maxMarketID(e)
         case .rankings:
             s.ints["reviews"] = e.state.week
-            for co in e.state.companies where co.status == .open { s.texts["rv.\(co.id)"] = rivalIDList(e, co) }
+            for co in e.state.companies where co.status == .open { s.texts["rv.\(co.id)"] = competitorIDList(e, co) }
         case .inbox:
             s.texts["news"] = UpdateFeed.newsSignature(e)
             s.texts["weather"] = UpdateFeed.weatherSignature(e)
