@@ -1,6 +1,6 @@
 // Delivers an App Store purchase to the signed-in player: verifies Apple's signature on the StoreKit 2 transaction,
 // then lets grant_purchase pay it once per original transaction (or take it back when Apple revoked it).
-import { APPLE_ROOT_CA_G3_SHA256, verifyAppleJWS } from "../_shared/apple_jws.ts";
+import { APPLE_ROOT_CA_G3_SHA256, verifyAppleTransaction } from "../_shared/apple_jws.ts";
 
 const env = (k: string): string => Deno.env.get(k) ?? "";
 
@@ -26,7 +26,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (typeof jws !== "string" || jws.length < 20 || jws.length > 20000) return reply({ message: "invalid_value" }, 400);
   let tx: Record<string, unknown>;
   try {
-    tx = await verifyAppleJWS(jws, { rootSha256: env("APPLE_ROOT_CA_G3_SHA256") || APPLE_ROOT_CA_G3_SHA256 });
+    tx = await verifyAppleTransaction(jws, { rootSha256: env("APPLE_ROOT_CA_G3_SHA256") || APPLE_ROOT_CA_G3_SHA256 });
   } catch {
     return reply({ message: "invalid_receipt" }, 400);
   }

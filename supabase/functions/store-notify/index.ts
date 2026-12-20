@@ -1,9 +1,8 @@
 // App Store Server Notifications V2: a verified REFUND or REVOKE takes the purchase back (unspent gold and boxes
 // are removed, the rest becomes a debt). Set this function's URL in App Store Connect for production and sandbox.
-import { APPLE_ROOT_CA_G3_SHA256, verifyAppleJWS } from "../_shared/apple_jws.ts";
+import { APPLE_ROOT_CA_G3_SHA256, APP_BUNDLE_ID, verifyAppleTransaction, verifyAppleJWS } from "../_shared/apple_jws.ts";
 
 const env = (k: string): string => Deno.env.get(k) ?? "";
-const BUNDLE_ID = "com.matasdovyda.ledger";
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method !== "POST") return new Response("", { status: 405 });
@@ -19,12 +18,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const type = String(note.notificationType ?? "");
   const data = note.data ?? {};
-  if (data.bundleId !== BUNDLE_ID || (type !== "REFUND" && type !== "REVOKE") || typeof data.signedTransactionInfo !== "string") {
+  if (data.bundleId !== APP_BUNDLE_ID || (type !== "REFUND" && type !== "REVOKE") || typeof data.signedTransactionInfo !== "string") {
     return new Response("", { status: 200 });
   }
   let tx: Record<string, unknown>;
   try {
-    tx = await verifyAppleJWS(data.signedTransactionInfo, { rootSha256: pin });
+    tx = await verifyAppleTransaction(data.signedTransactionInfo, { rootSha256: pin });
   } catch {
     return new Response("", { status: 400 });
   }

@@ -12,6 +12,8 @@ const P384 = [0x2b, 0x81, 0x04, 0x00, 0x22];
 const ECDSA_SHA256 = [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02];
 const ECDSA_SHA384 = [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x03];
 
+export const APP_BUNDLE_ID = "com.matasdovyda.ledger";
+
 export class AppleJWSError extends Error {}
 
 export type TLV = { tag: number; at: number; start: number; end: number; next: number };
@@ -143,4 +145,10 @@ export async function verifyAppleJWS(jws: string, opts: { rootSha256?: string; n
   const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, await key(leaf), b64(parts[2]), signed);
   if (!ok) throw new AppleJWSError("signature");
   return payload;
+}
+
+export async function verifyAppleTransaction(jws: string, opts: { rootSha256?: string; now?: number } = {}): Promise<Record<string, unknown>> {
+  const tx = await verifyAppleJWS(jws, opts);
+  if (tx.bundleId !== APP_BUNDLE_ID) throw new AppleJWSError("bundle");
+  return tx;
 }
