@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 0.
 - Files read: app 661, engine 834, tours 77, migrations 134, server functions 12, SQL tests 64.
 - Shared infrastructure files (design system, core, test kits; not a feature): 278.
-- Orphans (match no feature and no shared group): 39.
+- Orphans (match no feature and no shared group): 31.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
 | Luxury | phone app | 4 | 2 | 0 | 2 |
-| Marketplace | phone app | 16 | 34 | 25 | 1 |
+| Marketplace | phone app | 24 | 34 | 25 | 1 |
 | AirStay | phone app | 2 | 1 | 1 | 1 |
 | Rankings | phone app | 7 | 0 | 1 | 0 |
 | Inbox | phone app | 10 | 0 | 1 | 2 |
@@ -148,7 +148,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: MarketCards, MarketplaceApp, MarketplaceMoves, MarketplacePlayers
+  - `A:Features/Marketplace/`: MarketCards, MarketItems, MarketListingPage, MarketMyListings, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
@@ -567,9 +567,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**App (10)**
+**App (2)**
 - `A:Features/AirStay/`: AirStayLettings
-- `A:Features/Marketplace/`: MarketItems, MarketListingPage, MarketMyListings, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
 - `A:Features/Settings/`: FeedbackEntry
 
 **Server migrations (11)**
@@ -590,7 +589,6 @@ Found by reading the code on `engine/player-company` (13 Dec 2026). Nothing is d
 **Features implemented twice** (still open; save slots, the store shelf and the Admin Bots naming are done)
 - Rivals: done 20 Dec 2026. One system, `E:Businesses/Competitors.swift` and `RealPlayers.swift`, fed by `E:ComputerPlayers`, shown in `A:Features/Market/MarketCompetitors.swift`. Server bots (migrations 0017, 0071 to 0078, 0115 retires them) against `computer_players` (0111 to 0114).
 - Business money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift` and `Payments.swift` against the one account in `E:GameCore/State/PlayerBooks.swift` (GAME_MAP section 8, item 2).
-- Marketplace has two entry points for buying: `A:Features/Marketplace/MarketplaceApp.swift` (Buy, Deals) and `A:Features/MarketTrade` (Trade) (GAME_MAP section 8, item 5).
 - Save slot items: gone from the app and the engine catalogue (GoldBoxesTests guards it). Only the server rows remain: three `saveSlot` gold items (gold.slot.1 to 3), the season reward slot.extra and the price table (migrations 0081 and 0155). Removing them needs a new migration.
 
 **Screens and files no route or type reaches**
