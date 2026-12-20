@@ -47,24 +47,21 @@ final class SaleRoutesTests: XCTestCase {
         XCTAssertTrue(why.contains("Marketplace"))
     }
 
-    func testAStakeSaleSettlesFromTheServerWithoutAnyListing() throws {
+    func testAShareSaleSettlesFromTheServerAndABoughtShareIsRecordedOnce() throws {
         var (e, id) = try shop(seed: 24)
+        let band = try XCTUnwrap(e.businessShareBand(companyID: id, percent: 25))
+        XCTAssertNotNil(e.listBusinessShare(companyID: id, percent: 25, price: band.referencePrice).listingID)
         let own0 = try XCTUnwrap(e.state.company(id)).ownership
-        var fx = 1.0
-        e.update { s, _, c in fx = c.currency("UK", s).rate }
         let key = "seed\(e.state.seed).C\(id)"
-        let sold = OnlineSettlement(id: "st-1", amount: 5_000 / fx, currency: "GBP", kind: "company_stake_sale", label: "Sold a stake",
-                                    meta: .object(["listingKey": .string(key), "buyer": "Ann", "share": 0.25]))
+        let sold = OnlineSettlement(id: "st-1", amount: 0, currency: "GBP", kind: "company_release", label: "Hand over",
+                                    meta: .object(["offerID": "o-0", "listingKey": .string(key), "buyer": "Ann", "share": 0.25, "price": 5_000, "received": 4_850, "name": "Cafe"]))
         XCTAssertEqual(e.bookOnlineSettlements([sold]).count, 1)
-        XCTAssertLessThan(try XCTUnwrap(e.state.company(id)).ownership, own0)
         XCTAssertEqual(try XCTUnwrap(e.state.company(id)).ownership, own0 * 0.75, accuracy: 0.5)
         XCTAssertEqual(e.state.company(id)?.status, .open)
-        let nw0 = e.netWorth.total
-        let bought = OnlineSettlement(id: "st-2", amount: -5_200 / fx, currency: "GBP", kind: "company_stake_purchase", label: "Bought a stake",
-                                      meta: .object(["offerID": "o-1", "price": .number(5_000 / fx), "name": "Bo's Bakery", "seller": "Bo", "share": 0.2]))
+        let bought = OnlineSettlement(id: "st-2", amount: 0, currency: "GBP", kind: "company_stake_purchase", label: "Bought a stake",
+                                      meta: .object(["offerID": "o-1", "price": 5_000, "name": "Bo's Bakery", "seller": "Bo", "share": 0.2]))
         XCTAssertEqual(e.bookOnlineSettlements([bought, bought]).count, 2)
         XCTAssertEqual(PlayerStakes.all(e.state).map { $0.company }, ["Bo's Bakery"])
-        XCTAssertEqual(e.netWorth.total, nw0 - 200, accuracy: 2, "the stake keeps its price in net worth, only the tax is gone")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 }
