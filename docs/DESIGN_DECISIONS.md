@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 20 Dec 2026, owner (next work):
+  - Merge into one: money figures (weekly cost of a business, net worth, business money stores, leases); rewards (one XP and gold grant, ladder checked once a week); events and decisions (one decision system, with the pop-up stage); report sentences (one source, with the daily report stage).
+  - One balance pass after overpricing: fix the game rules until every parked balance test passes, with before and after numbers.
+  - App: largest text size and contrast fixes; the every-screen screenshot test reaches all business pages with a healthy demo game; Marketplace leftovers (one buy sheet, one listing card, dead rent wording, debt notice and ticker once); then the approved stages (managers, pop-ups, daily report, talks, shared banners).
+  - Server: the store purchase function checks the app's bundle id (new migration, owner applies).
 - 20 Dec 2026, owner:
   - Overpricing: fix now; customers keep dropping as price rises so profit peaks near the list price (at most about 1.3x); brand and cash still soften it.
   - Selling a share of a business comes back as a Marketplace listing (players and computer buyers bid, like a whole business).
