@@ -14,6 +14,7 @@ struct MBSegmented<T: Hashable>: View {
     @State private var position: T?
     @State private var frames: [T: CGRect] = [:]
     @Environment(\.mbAccent) private var accent
+    @Environment(\.dynamicTypeSize) private var type
 
     init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String, identifier: ((T) -> String)? = nil, badges: [T: Int] = [:]) {
         _selection = selection
@@ -44,16 +45,22 @@ struct MBSegmented<T: Hashable>: View {
     private var selectedRing: Color { accent == .brass ? MB.selectedEdge : accent.color.opacity(0.55) }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            strip(fills: true)
-            ScrollView(.horizontal) {
-                strip(fills: false).scrollTargetLayout()
-            }
-            .scrollIndicators(.hidden)
-            .scrollPosition(id: $position, anchor: .center)
-            .onAppear { position = selection }
-            .onChange(of: selection) { _, new in
-                withAnimation(MBMotion.enter) { position = new }
+        Group {
+            if type.isAccessibilitySize {
+                strip(fills: true, stacked: true)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    strip(fills: true, stacked: false)
+                    ScrollView(.horizontal) {
+                        strip(fills: false, stacked: false).scrollTargetLayout()
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollPosition(id: $position, anchor: .center)
+                    .onAppear { position = selection }
+                    .onChange(of: selection) { _, new in
+                        withAnimation(MBMotion.enter) { position = new }
+                    }
+                }
             }
         }
         .padding(3)
@@ -63,10 +70,11 @@ struct MBSegmented<T: Hashable>: View {
         .accessibilityLabel(label)
     }
 
-    private func strip(fills: Bool) -> some View {
-        HStack(spacing: 2) {
+    private func strip(fills: Bool, stacked: Bool) -> some View {
+        let layout: AnyLayout = stacked ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        return layout {
             ForEach(items, id: \.self) { (item: T) in
-                segment(item, fills: fills)
+                segment(item, fills: fills, stacked: stacked)
                     .id(item)
             }
         }
@@ -84,7 +92,7 @@ struct MBSegmented<T: Hashable>: View {
         }
     }
 
-    private func segment(_ item: T, fills: Bool) -> some View {
+    private func segment(_ item: T, fills: Bool, stacked: Bool) -> some View {
         let on = item == selection
         let count = badges[item] ?? 0
         return Button {
@@ -97,8 +105,8 @@ struct MBSegmented<T: Hashable>: View {
                 Text(title(item))
                     .mbText(style == .range ? .micro : .buttonS, color: on ? selectedText : MB.inkFaint)
                     .fontWeight(style == .range ? .bold : nil)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .lineLimit(stacked ? nil : 1)
+                    .fixedSize(horizontal: !stacked, vertical: stacked)
                 if count > 0 {
                     MBBadge(count: count)
                 }

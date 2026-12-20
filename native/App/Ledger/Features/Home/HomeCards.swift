@@ -29,9 +29,12 @@ struct HomeTopBar: View, Equatable {
                     HStack(spacing: MB.Space.m) {
                         profile(showsText: false)
                         Spacer(minLength: MB.Space.s)
-                        trailing
                     }
                     words
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: MB.Space.m) { trailing }
+                        VStack(alignment: .leading, spacing: MB.Space.s) { trailing }
+                    }
                 }
             } else {
                 HStack(spacing: MB.Space.m) {
@@ -67,10 +70,11 @@ struct HomeTopBar: View, Equatable {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(greeting + ",").mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
-            Text(header.name).mbText(.screenTitle, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.55)
-            Text("Lv \(header.level) \u{00B7} \(header.dateText)").mbText(.micro, color: MB.brass).lineLimit(1).minimumScaleFactor(0.7)
+            Text(greeting + ",").mbText(.caption, color: MB.inkSoft).mbOneLine(shrinkTo: 0.8)
+            Text(header.name).mbText(.screenTitle, color: MB.inkBright).mbOneLine(shrinkTo: 0.55)
+            Text("Lv \(header.level) \u{00B7} \(header.dateText)").mbText(.micro, color: MB.brass).mbOneLine(shrinkTo: 0.7)
         }
+        .frame(maxWidth: type.isAccessibilitySize ? .infinity : nil, alignment: .leading)
         .layoutPriority(1)
     }
 

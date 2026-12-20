@@ -7,6 +7,7 @@ import Businesses
 struct PhoneHome: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
     @State private var order: [PhoneApp] = PhoneLayout.saved()
     @State private var entering: Bool = !PhoneHomeEntrance.played
@@ -49,7 +50,7 @@ struct PhoneHome: View {
         let rows: [[PhoneApp]] = stride(from: 0, to: ordered.count, by: PhoneHomeFit.columns).map { (i: Int) -> [PhoneApp] in
             Array(ordered[i ..< min(i + PhoneHomeFit.columns, ordered.count)])
         }
-        func screen(_ fit: PhoneHomeFit) -> some View {
+        func screen(_ fit: PhoneHomeFit, list: Bool = false) -> some View {
             VStack(alignment: .leading, spacing: 0) {
                 if let s {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -66,30 +67,47 @@ struct PhoneHome: View {
                         .padding(.top, fit.top / 2)
                         .modifier(PhoneEntrance(index: 1, active: entering))
                 }
-                VStack(spacing: fit.rowGap) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { (r: Int, row: [PhoneApp]) in
-                        HStack(alignment: .top, spacing: PhoneHomeFit.columnGap) {
-                            ForEach(row) { (app: PhoneApp) in
-                                cell(app, fit: fit, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered)
-                            }
-                            ForEach(0 ..< (PhoneHomeFit.columns - row.count), id: \.self) { _ in Color.clear.frame(width: fit.cell) }
+                if list {
+                    VStack(spacing: MB.Space.s) {
+                        ForEach(Array(ordered.enumerated()), id: \.element.id) { (r: Int, app: PhoneApp) in
+                            cell(app, fit: fit, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered, list: true)
+                                .modifier(PhoneEntrance(index: r + 2, active: entering))
                         }
-                        .modifier(PhoneEntrance(index: r + 2, active: entering))
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, fit.top)
+                } else {
+                    VStack(spacing: fit.rowGap) {
+                        ForEach(Array(rows.enumerated()), id: \.offset) { (r: Int, row: [PhoneApp]) in
+                            HStack(alignment: .top, spacing: PhoneHomeFit.columnGap) {
+                                ForEach(row) { (app: PhoneApp) in
+                                    cell(app, fit: fit, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered, list: false)
+                                }
+                                ForEach(0 ..< (PhoneHomeFit.columns - row.count), id: \.self) { _ in Color.clear.frame(width: fit.cell) }
+                            }
+                            .modifier(PhoneEntrance(index: r + 2, active: entering))
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, fit.top)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, fit.top)
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.l)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
-        return ViewThatFits(in: .vertical) {
-            screen(.roomy)
-            screen(.snug)
-            screen(.tight)
-            ScrollView { screen(.packed) }.scrollIndicators(.hidden)
+        return Group {
+            if type.isAccessibilitySize {
+                ScrollView { screen(.snug, list: true) }.scrollIndicators(.hidden)
+            } else {
+                ViewThatFits(in: .vertical) {
+                    screen(.roomy)
+                    screen(.snug)
+                    screen(.tight)
+                    ScrollView { screen(.packed) }.scrollIndicators(.hidden)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .mbClearsTabBar()
@@ -110,10 +128,12 @@ struct PhoneHome: View {
         store.openApp(app)
     }
 
-    private func cell(_ app: PhoneApp, fit: PhoneHomeFit, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
+    private func cell(_ app: PhoneApp, fit: PhoneHomeFit, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp], list: Bool) -> some View {
         let size: CGFloat = fit.icon
         let reason: String? = state.lockText
         let dot: Bool = app == .desk && reason == nil && (s?.deskWaiting ?? false) && badge == 0
+        let tile = PhoneIconTile(app: app, size: size, badge: badge, dot: dot, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
+            .mbShake(shake[app] ?? 0)
         return Button {
             if let reason {
                 shake[app, default: 0] += 1
@@ -123,16 +143,27 @@ struct PhoneHome: View {
                 openApp(app)
             }
         } label: {
-            VStack(spacing: MB.Space.xs) {
-                PhoneIconTile(app: app, size: size, badge: badge, dot: dot, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
-                    .mbShake(shake[app] ?? 0)
-                Text(app.title)
-                    .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(width: fit.cell)
+            if list {
+                HStack(spacing: MB.Space.m) {
+                    tile
+                    Text(app.title)
+                        .mbText(.caption, color: reason != nil ? MB.inkFaint : MB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                .contentShape(Rectangle())
+            } else {
+                VStack(spacing: MB.Space.xs) {
+                    tile
+                    Text(app.title)
+                        .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(width: fit.cell)
+                }
+                .frame(width: fit.cell)
             }
-            .frame(width: fit.cell)
         }
         .buttonStyle(MBScalePressStyle(scale: 0.94))
         .accessibilityIdentifier("phone-app-\(app.title)")

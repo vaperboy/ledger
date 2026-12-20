@@ -39,3 +39,23 @@ private struct MBTextFit: ViewModifier {
         }
     }
 }
+
+extension View {
+    func mbOneLine(shrinkTo scale: CGFloat = 0.8) -> some View {
+        modifier(MBOneLine(scale: scale))
+    }
+}
+
+private struct MBOneLine: ViewModifier {
+    let scale: CGFloat
+    @Environment(\.dynamicTypeSize) private var type
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if type.isAccessibilitySize {
+            content.lineLimit(nil).minimumScaleFactor(1).fixedSize(horizontal: false, vertical: true)
+        } else {
+            content.lineLimit(1).minimumScaleFactor(scale)
+        }
+    }
+}
