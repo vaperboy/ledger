@@ -1,3 +1,2 @@
 BalanceGuardTests.testCapitalHeavyTradesEarnModestReturns
-HiringPaybackTests.testAFullShopThatHiresBeatsOneThatDoesNot
 RoleTuningTests.testAGuardPaysForHimselfInABigShopAcrossSeeds
