@@ -802,7 +802,7 @@ final class FilmTests: XCTestCase {
         hold(4)
     }
 
-    func testF65_FirstLaunchCold() {
+    func testF120_FirstLaunchCold() {
         app = XCUIApplication()
         app.launchArguments = ["-showcase", "-ui-first-launch", "-ui-calm", "-ui-no-tracking", "-ui-slow", "4"]
         app.launch()
