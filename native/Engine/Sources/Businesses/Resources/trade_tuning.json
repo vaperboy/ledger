@@ -146,7 +146,7 @@
    "fixed": 1350
   },
   "grocery": {
-   "cogs": 0.657,
+   "cogs": 0.42,
    "tw": {
     "shrink": 0.115
    }
@@ -177,7 +177,7 @@
   "airline": 4.2,
   "indoorski": 5.0,
   "furniture": 5.0,
-  "courier": 3.2,
+  "courier": 1.0,
   "travel": 3.0,
   "insbroker": 3.4,
   "finbroker": 2.3,
