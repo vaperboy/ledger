@@ -26,20 +26,40 @@ public extension GameEngine {
 }
 
 enum LifeStories {
+    static func startingSavings(country: Country, data: GameData, context: FinanceContext, state s: GameState) -> Double {
+        let fy = data.balance.firstYear
+        let currency = context.currency(country.code, s)
+        let floor: Double = country.shareCapitalMinimum + country.registrationFee
+        return max(floor, currency.tidy(currency.scaledPrice(fy.startSavings)))
+    }
+
     static func applyFresh(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, name: String) -> Bool {
+        guard let country = data.countries[s.homeCountryCode], let city = country.city(s.player.cityID) ?? country.cities.first else { return false }
+        let savings: Double = startingSavings(country: country, data: data, context: context, state: s)
+        Ledger.move(&s, savings, why: "Starting money")
+        guard let id = openFirstCompany(&s, data: data, context: context, tradeID: tradeID, cityID: city.id, name: name, savings: savings) else { return false }
+        return s.company(id)?.status == .open
+    }
+
+    static func applySavings(_ s: inout GameState, data: GameData, context: FinanceContext) -> Bool {
+        guard let country = data.countries[s.homeCountryCode] else { return false }
+        let savings: Double = startingSavings(country: country, data: data, context: context, state: s)
+        Ledger.move(&s, savings, why: "Starting money")
+        s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings), "own": .number(savings), "grant": .number(0),
+                                                  "loan": .number(0), "weeks": .number(Double(data.balance.firstYear.startRunwayWeeks)), "pending": .bool(true)])
+        return true
+    }
+
+    static func openFirstCompany(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, cityID: String, name: String, savings: Double) -> Int? {
         guard TradeUnlocks.isStarter(tradeID), let bd = data.catalog[tradeID], SpecialFamilies.isStartable(bd), let country = data.countries[s.homeCountryCode],
-              let city = country.city(s.player.cityID) ?? country.cities.first else { return false }
+              let city = country.city(cityID) ?? country.cities.first else { return nil }
         let size = CompanySetup.recommendedSize(bd, city: city)
         let fy = data.balance.firstYear
         let weeks: Double = Double(fy.startRunwayWeeks)
-        let currency = context.currency(country.code, s)
-        let floor: Double = country.shareCapitalMinimum + country.registrationFee
-        let savings: Double = max(floor, currency.tidy(currency.scaledPrice(fy.startSavings)))
-        Ledger.move(&s, savings, why: "Starting money")
         let bridge: Double = 1e9
         Ledger.moveRaw(&s, bridge)
         guard let id = build(&s, data: data, context: context, tradeID: tradeID, cityID: city.id, size: size, name: name),
-              let i = s.companyIndex(id) else { return false }
+              let i = s.companyIndex(id) else { return nil }
         Ledger.moveRaw(&s, -bridge)
         let keep: Double = savings * fy.startKeepShare
         let loan: Double = StartGrant.roundUp(max(0, keep - s.cash))
@@ -50,8 +70,10 @@ enum LifeStories {
         StartGrant.pay(&s, companyID: id, amount: grant)
         s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + grant), "own": .number(savings), "grant": .number(grant),
                                    "loan": .number(loan), "weeks": .number(weeks)])
-        return s.companies[i].status == .open
+        return id
     }
+
+    static func firstRunPending(_ s: GameState) -> Bool { s.rest[StateKey.startingStory]?["pending"].bool ?? false }
 
     private static func build(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, cityID: String, size: Double, name: String) -> Int? {
         guard case .success(let id) = CompanySetup.create(&s, tradeID: tradeID, cityID: cityID, size: size, name: name.isEmpty ? nil : name, data: data, context: context) else { return nil }

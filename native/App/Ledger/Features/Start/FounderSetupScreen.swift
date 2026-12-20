@@ -291,7 +291,7 @@ struct FounderSetupScreen: View {
             store.errorText = nil
             try? await Task.sleep(for: .milliseconds(550))
             withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.exit) { leaving = true }
-            let ok: Bool = await store.newGame(name: ProfileLocal.shared.name, countryCode: draft.countryCode, story: .loan)
+            let ok: Bool = await store.newGame(name: ProfileLocal.shared.name, countryCode: draft.countryCode, story: .fresh)
             if ok {
                 ads.resetForNewSave()
             } else {

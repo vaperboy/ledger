@@ -15,7 +15,7 @@ final class FoundingPaybackTests: XCTestCase {
     }
 
     func testEveryChoosableTradeCardShowsAPaybackOnceItsEstimateIsDone() async throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .loan, tutorial: true)
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
         let estimator = StartEstimator()
         let city: String = e.state.player.cityID
         let funded: [String] = e.startableRows(cityID: city).filter { $0.isFunded }.map { $0.tradeID }

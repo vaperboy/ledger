@@ -6,7 +6,7 @@ import Simulation
 
 final class StartPaybackTests: XCTestCase {
     private func firstRunGame(_ country: String) throws -> GameEngine {
-        try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: 7, story: .loan)
+        try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
     }
 
     func testEveryChoosableTradeCanBeGivenAPaybackFigure() throws {

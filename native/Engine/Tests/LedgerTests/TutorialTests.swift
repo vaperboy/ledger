@@ -176,21 +176,21 @@ final class TutorialTests: XCTestCase {
     }
 
     private func firstRun(seed: Int = 11) throws -> GameEngine {
-        try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .loan, tutorial: true)
+        try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .fresh, tutorial: true)
     }
 
-    private func found(_ e: inout GameEngine, _ trade: String = "barber") throws {
+    private func found(_ e: inout GameEngine, _ trade: String = "cafe") throws {
         let city = e.state.player.cityID
         let size = e.affordableStartSize(tradeID: trade, cityID: city)
         let result = e.startCompanyChoosingPremises(tradeID: trade, cityID: city, size: size, name: nil, pick: nil)
         guard case .success = result else { return XCTFail("could not found \(trade): \(result)") }
     }
 
-    func testFirstRunHasALoanAndNoCompanyAndStartsOnChoosingATrade() throws {
+    func testFirstRunHasSavingsAndNoCompanyAndStartsOnChoosingATrade() throws {
         let e = try firstRun()
         XCTAssertTrue(e.state.companies.isEmpty)
         XCTAssertGreaterThan(e.state.cash, 0)
-        XCTAssertFalse(e.state.loans.isEmpty)
+        XCTAssertTrue(e.state.loans.isEmpty)
         XCTAssertEqual(e.tutorialStep, .chooseTrade)
         XCTAssertEqual(e.tutorialPosition, 1)
         XCTAssertTrue(e.tutorialFounding)
@@ -226,7 +226,7 @@ final class TutorialTests: XCTestCase {
         e.tutorialSaw(.tradeList)
         e.tutorialSaw(.setupForm)
         try found(&e)
-        shown = try walk(&e, trade: "barber")
+        shown = try walk(&e, trade: "cafe")
         XCTAssertEqual(shown.first, .setPrice)
         XCTAssertEqual(shown.last, .readResult)
         XCTAssertTrue(shown.contains(.suppliers) && shown.contains(.nextDay))
@@ -235,16 +235,17 @@ final class TutorialTests: XCTestCase {
 
     func testEveryTradeThePickerOffersCanBeFoundedAndLeavesTheFoundingSteps() throws {
         for country in ["UK", "NO"] {
-            let base = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: 3, story: .loan, tutorial: true)
+            let base = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: 3, story: .fresh, tutorial: true)
             let offered = base.tradePickerRows().filter { $0.blocked == nil && $0.isFunded && $0.startUpCost != nil }.map { $0.tradeID }
-            XCTAssertFalse(offered.isEmpty, country)
+            XCTAssertEqual(Set(offered), Set(GameEngine.startableTrades(countryCode: country).map { $0.id }), "\(country): the picker offers the starter trades the old first run offered")
+            XCTAssertTrue(offered.contains("cafe"), country)
             for trade in offered {
                 var e = base
                 let city = e.state.player.cityID
                 guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: trade, cityID: city, size: e.affordableStartSize(tradeID: trade, cityID: city), name: nil, pick: nil) else {
                     XCTFail("\(country) \(trade) could not be founded"); continue
                 }
-                XCTAssertTrue(e.state.company(out.companyID)?.status.isLive ?? false, "\(country) \(trade)")
+                XCTAssertEqual(e.state.company(out.companyID)?.status, .open, "\(country) \(trade)")
                 XCTAssertFalse(e.tutorialFounding, "\(country) \(trade)")
                 if e.state.company(out.companyID)?.status != .open { XCTAssertNotEqual(e.tutorialStep, .setPrice, "\(country) \(trade) waits to be priced before it opens") }
             }

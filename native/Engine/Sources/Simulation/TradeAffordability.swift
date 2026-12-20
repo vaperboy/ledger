@@ -20,10 +20,11 @@ public struct TradeAffordability: Identifiable, Equatable, Sendable {
     public static func rows(state s: GameState, data: GameData, cityID: String, countryCode: String? = nil) -> [TradeAffordability] {
         let country = data.countries.resolve(countryCode ?? s.homeCountryCode, orHome: s.homeCountryCode)
         let city = country.city(cityID) ?? country.cities[0]
-        let available = Payments.liquid(s)
+        let financed: Bool = LifeStories.firstRunPending(s)
+        let available = financed ? Double.greatestFiniteMagnitude : Payments.liquid(s)
         var probe = s; probe.cash += Double(Int32.max)
         let rows: [TradeAffordability] = data.catalog.all.filter { SpecialFamilies.isStartable($0) }.map { t in
-            let blocked = CompanySetup.banReason(t.id, country: country) ?? TradeUnlocks.refusal(t, s)
+            let blocked = CompanySetup.banReason(t.id, country: country) ?? TradeUnlocks.refusal(t, s) ?? (financed && !TradeUnlocks.isStarter(t.id) ? "Bigger trades open as you level up." : nil)
             guard blocked == nil else { return TradeAffordability(tradeID: t.id, cost: nil, available: available, blocked: blocked) }
             let rec = CompanySetup.recommendedSize(t, city: city)
             func price(_ size: Double) -> CompanySetup.Estimate? {

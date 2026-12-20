@@ -91,13 +91,17 @@ public struct GameEngine: Sendable {
         if story == .loan {
             let sized = StartLoanSizing.loan(base: loan, state: state, country: country, data: data, currency: currency)
             StartLoanSizing.raise(&state, to: sized, country: country)
-            state.note("Welcome to Ledger. You have a start-up loan of \(currency.display(sized)). Open your first business with + on the Company tab.", tone: "good")
-            if tutorial { Tutorial.start(&state) }
+            state.note("Welcome to Ledger. You have a start-up loan of \(currency.display(sized)). Tap Start a business on Home to open your first business.", tone: "good")
         } else if story == .fresh {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
-            guard let tradeID, LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "") else { throw CocoaError(.fileReadUnknown) }
-            if let channel, SalesChannel.canChoose(channel, tradeID: tradeID), let first = state.companies.indices.first { state.companies[first].set("chan", channel.rawValue) }
-            state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. The guide shows your first steps.", tone: "good")
+            if let tradeID {
+                guard LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "") else { throw CocoaError(.fileReadUnknown) }
+                if let channel, SalesChannel.canChoose(channel, tradeID: tradeID), let first = state.companies.indices.first { state.companies[first].set("chan", channel.rawValue) }
+                state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. The guide shows your first steps.", tone: "good")
+            } else {
+                guard LifeStories.applySavings(&state, data: data, context: ctx) else { throw CocoaError(.fileReadUnknown) }
+                state.note("Welcome to Ledger. You have \(currency.display(state.cash)) in savings, and the bank lends what your first business costs beyond them. Tap Start a business on Home.", tone: "good")
+            }
             if tutorial { Tutorial.start(&state) }
         } else {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
