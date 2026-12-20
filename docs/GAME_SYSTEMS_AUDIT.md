@@ -95,7 +95,7 @@ Method: a copy scan of every app and engine file (blocks of 8 or more lines repe
 12. Reports: day report, daily digest, week recap and story, report summary, digest and annual report each write their own sentences; `netWorthChange` defined five times.
 13. Progression: XP and gold granted in ladder, missions, milestones, trophies, shared goals and login streak with no single grant; `sweepLadder` runs twice on week close.
 14. Net worth worked out about 30 times a day turn, plus a second simpler formula in `Holdings+Reads`.
-15. Still two each (known): selling a business, renting out places, rivals vs computer players, business money stores.
+15. Still two each (known): rivals vs computer players, business money stores. Selling a business (Marketplace only) and renting out places (AirStay only) are now one each.
 16. Trade files: `AppointmentServices`, `JobContracts`, `IndustrialItems` share the item set-up (`mix` identical); `RentalUnits`, `TransportItems`, `VenueItems` share season and history code; seasons read inline in seven more places.
 17. Small: `SupplierActions.supplierEnd` has no caller (checked); about 11 save keys are raw strings outside `StateKey`; payback is worked out five ways (mostly on purpose).
 Not a duplicate after checking: `PlayerGameOver.check` and `CreditorPressure.weekly` are called from `PlayerDebt` (a review said otherwise); day forecasts.
