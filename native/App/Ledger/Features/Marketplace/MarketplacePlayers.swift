@@ -507,13 +507,31 @@ struct PlayerDealChat: View {
     }
 
     var body: some View {
-        MBChatScreen(talk: MBTalkRouter.playerDeal(summary, thread: []), onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
-                     onBack: { onClose() }, onPayChange: { (_: String, v: Double) in offerValue = v })
+        TalkScreen(talk: MBTalkRouter.playerDeal(summary, thread: []), sendTitle: "Send offer",
+                   branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
+                                      select: { (_: TalkModel, term: String, choice: String) -> MBTalkStep? in choose(choice) },
+                                      send: { (_: TalkModel) -> MBTalkStep? in sendOffer() },
+                                      walkAway: { onClose() }, onBack: { onClose() }))
     }
 
     private func nextID(_ stem: String) -> String {
         lines += 1
         return "mk-player-\(stem)-\(lines)"
+    }
+
+    private static let shares: [Double] = [0.5, 0.6, 0.7, 0.8, 0.9]
+
+    private func offerTerm() -> TalkTerm {
+        let chosen: Double = Self.shares.first(where: { (f: Double) -> Bool in abs((listing.price * f).rounded() - offerValue) < 0.5 }) ?? 0.9
+        return TalkTerm(id: "offer", label: "Your offer", choices: Self.shares.map { (f: Double) -> TalkChoice in
+            TalkChoice(id: "share.\(Int(f * 100))", label: "\(Int(f * 100))%", value: store.marketShort((listing.price * f).rounded(), code: listing.currency))
+        }, selectedID: "share.\(Int(chosen * 100))")
+    }
+
+    private func choose(_ choice: String) -> MBTalkStep? {
+        guard let percent = Int(choice.dropFirst(6)) else { return nil }
+        offerValue = (listing.price * Double(percent) / 100).rounded()
+        return MBTalkStep(messages: [], options: [], status: .needsAnswer, terms: [offerTerm()], sendTitle: "Send offer")
     }
 
     private func answer(_ o: MBChatOption) -> MBTalkStep? {
@@ -523,27 +541,24 @@ struct PlayerDealChat: View {
             let text: String = "Request sent. \(store.marketShort(l.price, code: l.currency)) is held until \(l.sellerName) answers."
             return send(text) { await model.buy(l, store: store, online: online) }
         case "mk-player-offer":
-            let start: Double = (listing.price * 0.9).rounded()
-            offerValue = start
-            let track = MBPayTrackModel(theirAsk: listing.price, yourOffer: start, range: (listing.price * 0.1)...listing.price,
-                                        currency: summary.symbol)
+            offerValue = (listing.price * 0.9).rounded()
             return MBTalkStep(messages: [
                 MBChatMessage(id: nextID("note"), kind: .system, text: "You can make one offer. If \(listing.sellerName) does not answer, you cannot send another."),
-                MBChatMessage(id: nextID("track"), kind: .payTrack, payTrack: track),
-            ], options: [MBChatOption(id: "mk-player-send", title: "Send offer", role: .positive, identifier: "mk-player-send")], status: .needsAnswer)
-        case "mk-player-send":
-            let l: PlayerListing = listing
-            let price: Double = offerValue.rounded()
-            guard price > 0, price < l.price else {
-                return MBTalkStep(messages: [MBChatMessage(id: nextID("sys"), kind: .system, text: "Offer less than the asking price.")],
-                                  options: [MBChatOption(id: "mk-player-send", title: "Send offer", role: .positive, identifier: "mk-player-send")],
-                                  status: .needsAnswer)
-            }
-            let text: String = "Offer sent. \(store.marketShort(price, code: l.currency)) is held until \(l.sellerName) answers."
-            return send(text) { await model.offer(l, price: price, store: store, online: online) }
+            ], options: [], status: .needsAnswer, terms: [offerTerm()], sendTitle: "Send offer")
         default:
             return nil
         }
+    }
+
+    private func sendOffer() -> MBTalkStep? {
+        let l: PlayerListing = listing
+        let price: Double = offerValue.rounded()
+        guard price > 0, price < l.price else {
+            return MBTalkStep(messages: [MBChatMessage(id: nextID("sys"), kind: .system, text: "Offer less than the asking price.")],
+                              options: [], status: .needsAnswer, terms: [offerTerm()], sendTitle: "Send offer")
+        }
+        let text: String = "Offer sent. \(store.marketShort(price, code: l.currency)) is held until \(l.sellerName) answers."
+        return send(text) { await model.offer(l, price: price, store: store, online: online) }
     }
 
     private func send(_ success: String, _ work: @escaping () async -> MarketWrite) -> MBTalkStep {

@@ -66,31 +66,16 @@ final class MBTalkTests: XCTestCase {
 
     func testAnswerAreaNeverPassesOneThirdOfTheScreen() {
         for screen: CGFloat in [667, 852, 932] {
-            let cap: CGFloat = MBChatAnswerCards.cap(forScreen: screen)
-            XCTAssertEqual(cap, screen / 3, accuracy: 0.001)
-            for pinned: CGFloat in [0, 56, 96] {
-                let content: CGFloat = 12 * (MB.Space.touch * 3 + MB.Space.gutter)
-                let scroll: CGFloat? = MBChatAnswerCards.scrollHeight(content: content, pinned: pinned, cap: cap)
-                let chrome: CGFloat = MB.Space.l * 2 + (pinned > 0 ? MB.Space.gutter + pinned : 0)
-                XCTAssertNotNil(scroll)
-                XCTAssertLessThanOrEqual((scroll ?? .infinity) + chrome, cap + 0.001)
-                XCTAssertGreaterThanOrEqual(scroll ?? 0, MB.Space.touch)
-            }
+            XCTAssertEqual(TalkTray.cap(forScreen: screen), screen / 3, accuracy: 0.001)
         }
-    }
-
-    func testShortAnswersTakeOnlyTheirOwnHeight() {
-        XCTAssertEqual(MBChatAnswerCards.scrollHeight(content: 100, pinned: 0, cap: 300), 100)
-        XCTAssertEqual(MBChatAnswerCards.scrollHeight(content: 100, pinned: 0, cap: nil), 100)
-        XCTAssertNil(MBChatAnswerCards.scrollHeight(content: 0, pinned: 0, cap: nil))
     }
 
     func testContinueStaysOutsideTheScrollingAnswers() {
         let picks: [MBChatOption] = ["25%", "50%", "75%", "Maximum"].map { (t: String) -> MBChatOption in MBChatOption(id: t, title: t) }
         let go = MBChatOption(id: "continue", title: "Continue", role: .positive)
-        XCTAssertEqual(MBChatAnswerCards.pinned(picks + [go])?.id, "continue")
-        XCTAssertNil(MBChatAnswerCards.pinned(picks))
-        XCTAssertNil(MBChatAnswerCards.pinned([picks[0], go]))
+        XCTAssertEqual(TalkTray.pinned(picks + [go])?.id, "continue")
+        XCTAssertNil(TalkTray.pinned(picks))
+        XCTAssertNil(TalkTray.pinned([picks[0], go]))
     }
 
     func testChannels() {

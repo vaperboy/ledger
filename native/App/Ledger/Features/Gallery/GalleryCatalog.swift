@@ -565,8 +565,8 @@ private struct GalleryChatHost: View {
     let close: () -> Void
 
     var body: some View {
-        MBChatScreen(talk: talk, onAnswer: { (option: MBChatOption) -> MBTalkStep? in MBTalkSamples.advance(talk, with: option) },
-                     onSend: talk.allowsFreeText ? { (_: String) -> Void in } : nil, onBack: close)
+        TalkScreen(talk: talk, branch: TalkBranch(answer: { (option: MBChatOption) -> MBTalkStep? in MBTalkSamples.advance(talk, with: option) },
+                                                  sendText: talk.allowsFreeText ? { (_: String) -> Void in } : nil, onBack: close))
     }
 }
 

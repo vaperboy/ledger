@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
 - Features with no files: 0.
-- Files read: app 661, engine 841, tours 77, migrations 134, server functions 12, SQL tests 64.
-- Shared infrastructure files (design system, core, test kits; not a feature): 281.
+- Files read: app 664, engine 841, tours 77, migrations 134, server functions 12, SQL tests 64.
+- Shared infrastructure files (design system, core, test kits; not a feature): 284.
 - Orphans (match no feature and no shared group): 31.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -533,7 +533,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/`: AvatarComposer, BusinessEmblem, EmblemCatalog, EmblemView, FrameMeter, ReduceMotionSource, RewardThumb, Words
   - `A:Design/Art/`: ArtLibrary, ArtLoader, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, ProductPicture, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDonut, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
-  - `A:Design/Chat/`: MBChatAnswerCards, MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatHeader, MBChatMessage, MBChatOfferCard, MBChatScreen, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
+  - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
   - `A:Design/Components/`: BusinessHealthStyle, MBActionCircle, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBBusinessCrest, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBCrestWell, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBManagerFigure, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, MBWelcomeBack, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBRecap, MBToast
@@ -545,6 +545,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, SwipeBack
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardGlass, MBCardSurface, MBChromeFrost, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays
+  - `A:Design/Talk/`: TalkControls, TalkHeader, TalkModel, TalkReply, TalkScreen, TalkTray
   - `A:Design/Tokens/`: MBAccent, MBArea, MBColor, MBDayPhase, MBGloss, MBMetrics, MBPalettes, MBRarity
   - `A:Design/Type/`: MBFont, MBMoneyFormat, MBText, MBTextRole
   - `A:Features/Gallery/`: EventGallery, GalleryCatalog, GalleryControls, GalleryEmpire, GalleryEmpireBoard, GalleryEmpireNetwork, GalleryEmpireSale, GalleryPeople, GalleryPopups, GalleryScreen, GalleryStage10, GalleryStage8c, StatesGallery

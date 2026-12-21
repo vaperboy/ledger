@@ -77,6 +77,10 @@ struct MBTalkStep: Equatable {
     var options: [MBChatOption]
     var status: MBTalkStatus
     var mood: Double? = nil
+    var terms: [TalkTerm]? = nil
+    var patience: TalkPatience? = nil
+    var sendTitle: String? = nil
+    var sendBlockedReason: String? = nil
 }
 
 struct MBTalk: Identifiable, Equatable, Codable {

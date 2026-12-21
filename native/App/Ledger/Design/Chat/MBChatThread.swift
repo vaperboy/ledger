@@ -39,7 +39,7 @@ struct MBChatThread: View {
                         .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
                         .padding(.vertical, MB.Space.gutter)
                     ForEach(Array(messages.enumerated()), id: \.element.id) { (i: Int, m: MBChatMessage) in
-                        row(m, last: lastOfRun(i))
+                        MBChatRow(message: m, last: lastOfRun(i), animatesVote: animatesVote, onPayChange: onPayChange)
                             .padding(.top, gap(i))
                             .transition(.mbCard)
                     }
@@ -82,20 +82,26 @@ struct MBChatThread: View {
         guard !awayFromEnd else { return }
         withAnimation(MBMotion.enter) { proxy.scrollTo(endID, anchor: .bottom) }
     }
+}
 
-    @ViewBuilder
-    private func row(_ m: MBChatMessage, last: Bool) -> some View {
-        switch m.kind {
+struct MBChatRow: View {
+    let message: MBChatMessage
+    var last = false
+    var animatesVote = true
+    var onPayChange: (String, Double) -> Void = { _, _ in }
+
+    var body: some View {
+        switch message.kind {
         case .theirs, .yours, .system:
-            MBChatBubble(message: m, showsBadge: last)
+            MBChatBubble(message: message, showsBadge: last)
         case .offer:
-            if let offer = m.offer { MBChatOfferCard(offer: offer) }
+            if let offer = message.offer { MBChatOfferCard(offer: offer) }
         case .figures:
-            MBChatFiguresCard(figures: m.figures)
+            MBChatFiguresCard(figures: message.figures)
         case .payTrack:
-            if let track = m.payTrack { MBPayTalk(track: track) { (v: Double) -> Void in onPayChange(m.id, v) } }
+            if let track = message.payTrack { MBPayTalk(track: track) { (v: Double) -> Void in onPayChange(message.id, v) } }
         case .vote:
-            if let vote = m.vote { MBChatVoteCard(vote: vote, animated: animatesVote) }
+            if let vote = message.vote { MBChatVoteCard(vote: vote, animated: animatesVote) }
         }
     }
 }

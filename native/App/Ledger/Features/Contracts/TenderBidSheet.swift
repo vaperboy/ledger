@@ -155,11 +155,11 @@ struct TenderChatHost: View {
     var body: some View {
         Group {
             if let talk {
-                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, in: talk) }, onSend: nil,
-                             onPayChange: { (_: String, v: Double) -> Void in
-                                 let snapped = min(max((v / 5).rounded() * 5, 85), 110) / 100
-                                 withAnimation(MBMotion.roll) { factor = snapped }
-                             })
+                TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, in: talk) },
+                                                          trackMoved: { (_: String, v: Double) -> Void in
+                                                              let snapped = min(max((v / 5).rounded() * 5, 85), 110) / 100
+                                                              withAnimation(MBMotion.roll) { factor = snapped }
+                                                          }))
                     .safeAreaInset(edge: .top, spacing: 0) {
                         if showsWorth { worthStrip }
                     }

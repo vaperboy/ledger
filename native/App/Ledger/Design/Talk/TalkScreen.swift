@@ -1,0 +1,79 @@
+import SwiftUI
+import GameCore
+
+struct TalkScreen: View {
+    let branch: TalkBranch
+    var live: MBTalk? = nil
+
+    @Environment(GameStore.self) private var store
+    @State private var model: TalkModel
+    @State private var draft = ""
+    @State private var areaHeight: CGFloat = 0
+    private let talkID: String
+
+    init(talk: MBTalk, terms: [TalkTerm] = [], patience: TalkPatience? = nil, sendTitle: String = "Send offer",
+         branch: TalkBranch = TalkBranch(), live: MBTalk? = nil) {
+        self.branch = branch
+        self.live = live
+        talkID = talk.id
+        _model = State(initialValue: TalkModel(talk: talk, terms: terms, patience: patience, sendTitle: sendTitle))
+    }
+
+    private var limit: Double? {
+        guard let currency = store.engine?.homeCurrency else { return nil }
+        return ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TalkHeader(model: model)
+            TalkReply(model: model)
+            TalkTray(model: model, limit: limit, optionsHeight: areaHeight > 0 ? TalkTray.cap(forScreen: areaHeight) : nil,
+                     canWalkAway: branch.walkAway != nil, composerText: branch.sendText == nil ? nil : $draft,
+                     onFocus: { (t: TalkTerm) -> Void in model.focus(term: t.id) },
+                     onChoose: { (t: TalkTerm, c: TalkChoice) -> Void in choose(t, c) },
+                     onSend: send, onWalkAway: { branch.walkAway?() }, onPick: pick,
+                     onText: sendText, onTrack: { (id: String, v: Double) -> Void in branch.trackMoved(id, v) })
+        }
+        .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+            if abs(h - areaHeight) > 0.5 { areaHeight = h }
+        }
+        .mbScreen(title: model.party.name, subtitle: model.party.role)
+        .mbBack(branch.onBack)
+        .accessibilityElement(children: .contain)
+        .onChange(of: live) { _, next in if let next { model.absorb(next) } }
+        .onAppear { store.events.beginTask(talkID) }
+        .onDisappear { store.events.endTask(talkID) }
+        .onChange(of: model.status) { old, next in settled(from: old, to: next) }
+    }
+
+    private func settled(from old: MBTalkStatus, to next: MBTalkStatus) {
+        guard next == .resolved, old != .resolved else { return }
+        let bad: Bool = model.messages.contains { (m: MBChatMessage) -> Bool in m.figures.contains { (f: MBChatFigure) -> Bool in f.tone == .loss } }
+        MBHaptics.play(bad ? .outcomeBad : .outcomeGood)
+        MBSound.play(bad ? .outcomeBad : .outcomeGood)
+    }
+
+    private func pick(_ option: MBChatOption) {
+        model.answer(option, reply: branch.answer)
+    }
+
+    private func choose(_ term: TalkTerm, _ choice: TalkChoice) {
+        if choice.blockedReason != nil {
+            MBHaptics.play(.refuse)
+            MBSound.play(.refuse)
+            return
+        }
+        MBHaptics.play(.select)
+        model.choose(term: term.id, choice: choice.id, reply: branch.select)
+    }
+
+    private func send() {
+        model.send(reply: branch.send)
+    }
+
+    private func sendText(_ line: String) {
+        model.say(line)
+        branch.sendText?(line)
+    }
+}

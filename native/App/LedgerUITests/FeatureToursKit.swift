@@ -475,8 +475,8 @@ class FeatureTourCase: XCTestCase {
     }
 
     func answerInPane(_ pred: (Hit) -> Bool, wait: TimeInterval = 3) -> Hit? {
-        _ = find(wait: wait) { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") }
-        _ = settled { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") }
+        _ = find(wait: wait) { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") || h.id.hasPrefix("talk-") }
+        _ = settled { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") || h.id.hasPrefix("talk-") }
         for _ in 0..<8 {
             let hs: [Hit] = hits()
             let bottom: CGFloat = band(hs).bottom

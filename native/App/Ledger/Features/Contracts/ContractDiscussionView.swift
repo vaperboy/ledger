@@ -531,9 +531,8 @@ struct ContractDiscussionHost: View {
     var body: some View {
         Group {
             if let summary, summary.isEmployee {
-                MBChatScreen(talk: MBTalkRouter.contractTalk(summary, history: lines),
-                             onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
-                             onBack: { dismiss() })
+                TalkScreen(talk: MBTalkRouter.contractTalk(summary, history: lines),
+                           branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }, onBack: { dismiss() }))
                     .mbSheet(isPresented: $promiseOpen, title: "Promise", detent: .fit) { promiseMaker(summary) }
             } else if summary != nil {
                 ZStack {

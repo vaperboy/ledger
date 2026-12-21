@@ -408,56 +408,36 @@ private final class BrandMeetingSession {
         BrandTerm.allCases.filter { ($0 != .rent || summary.hasPremises) && ($0 != .vehicles || summary.hasVehicles) }
     }
 
-    func menu() -> [MBChatOption] {
-        var list: [MBChatOption] = available.map { (t: BrandTerm) -> MBChatOption in
-            MBChatOption(id: "term.\(t.rawValue)", title: t.name, consequence: t.label(t.values[t.index(ask)], royalty: summary.royalty), role: .neutral)
+    func talkTerms() -> [TalkTerm] {
+        available.map { (t: BrandTerm) -> TalkTerm in
+            TalkTerm(id: t.rawValue, label: t.name, choices: t.values.enumerated().map { (i: Int, v: Double) -> TalkChoice in
+                TalkChoice(id: "\(i)", label: t.label(v, royalty: summary.royalty))
+            }, selectedID: "\(t.index(ask))")
         }
-        list.append(MBChatOption(id: "propose", title: "Propose these terms", role: .positive))
-        if terms != nil {
-            list.append(MBChatOption(id: "sign", title: "Sign this deal", role: .positive, holds: true))
-        }
-        return list
     }
 
-    private func steps(_ term: BrandTerm) -> [MBChatOption] {
-        let i: Int = term.index(ask)
-        let values: [Double] = term.values
-        let canUp: Bool = i < values.count - 1
-        let canDown: Bool = i > 0
-        return [
-            MBChatOption(id: "set.\(term.rawValue).\(i + 1)", title: term.upTitle, consequence: canUp ? term.label(values[i + 1], royalty: summary.royalty) : "",
-                         role: .neutral, blockedReason: canUp ? nil : "That is as far as they go."),
-            MBChatOption(id: "set.\(term.rawValue).\(i - 1)", title: term.downTitle, consequence: canDown ? term.label(values[i - 1], royalty: summary.royalty) : "",
-                         role: .neutral, blockedReason: canDown ? nil : "That is the standard end of the range."),
-            MBChatOption(id: "keep", title: "Keep \(term.label(values[i], royalty: summary.royalty))", role: .neutral),
-        ]
+    var signOptions: [MBChatOption] {
+        terms == nil ? [] : [MBChatOption(id: "sign", title: "Sign this deal", role: .positive, holds: true)]
     }
 
     func start() -> MBTalk {
         var talk: MBTalk = MBTalkRouter.brandMeeting(summary)
         talk.messages.append(standardOffer())
-        talk.options = menu()
         return talk
     }
 
-    func answer(_ o: MBChatOption, store: GameStore) -> MBTalkStep? {
-        if o.id == "keep" { return MBTalkStep(messages: [], options: menu(), status: .needsAnswer) }
-        if o.id.hasPrefix("term."), let term = BrandTerm(rawValue: String(o.id.dropFirst(5))) {
-            return MBTalkStep(messages: [], options: steps(term), status: .needsAnswer)
-        }
-        if o.id.hasPrefix("set.") {
-            let parts: [Substring] = o.id.split(separator: ".")
-            guard parts.count == 3, let term = BrandTerm(rawValue: String(parts[1])), let index = Int(parts[2]), term.values.indices.contains(index) else { return nil }
-            term.apply(&ask, term.values[index])
-            terms = nil
-            return MBTalkStep(messages: [], options: steps(term), status: .needsAnswer)
-        }
-        if o.id == "propose" { return propose(store) }
-        if o.id == "sign" { return sign(store) }
-        return nil
+    func choose(_ termID: String, _ choiceID: String) -> MBTalkStep? {
+        guard let term = BrandTerm(rawValue: termID), let index = Int(choiceID), term.values.indices.contains(index) else { return nil }
+        term.apply(&ask, term.values[index])
+        terms = nil
+        return MBTalkStep(messages: [], options: [], status: .needsAnswer, terms: talkTerms(), sendTitle: "Propose these terms")
     }
 
-    private func propose(_ store: GameStore) -> MBTalkStep? {
+    func answer(_ o: MBChatOption, store: GameStore) -> MBTalkStep? {
+        o.id == "sign" ? sign(store) : nil
+    }
+
+    func propose(_ store: GameStore) -> MBTalkStep? {
         let id = summary.brandID
         let current = ask
         guard let r = store.act({ $0.negotiateFranchise(id, ask: current) }) ?? nil else { return nil }
@@ -466,7 +446,7 @@ private final class BrandMeetingSession {
         terms = signable ? r.terms : nil
         var messages: [MBChatMessage] = [line(r.message)]
         if let t = r.terms { messages.append(termsOffer(t, r.kind == .counter ? .countered : nil)) }
-        return MBTalkStep(messages: messages, options: menu(), status: .needsAnswer)
+        return MBTalkStep(messages: messages, options: signOptions, status: .needsAnswer, terms: talkTerms(), sendTitle: "Propose these terms")
     }
 
     private func sign(_ store: GameStore) -> MBTalkStep? {
@@ -475,11 +455,11 @@ private final class BrandMeetingSession {
         store.act { $0.signFranchiseTerms(id, terms: t) }
         if store.engine?.franchiseAgreedTerms(id) != nil {
             outcome = ("Terms agreed. Start the company under the brand from the list.", "good")
-            return MBTalkStep(messages: [line("Then we have a deal."), termsOffer(t, .signed)], options: [], status: .resolved)
+            return MBTalkStep(messages: [line("Then we have a deal."), termsOffer(t, .signed)], options: [], status: .resolved, terms: [])
         }
         terms = nil
         MBHaptics.play(.refuse)
-        return MBTalkStep(messages: [line("We did not sign. Talk to me again.")], options: menu(), status: .needsAnswer)
+        return MBTalkStep(messages: [line("We did not sign. Talk to me again.")], options: [], status: .needsAnswer, terms: talkTerms(), sendTitle: "Propose these terms")
     }
 }
 
@@ -504,7 +484,11 @@ struct BrandMeetingView: View {
     var body: some View {
         Group {
             if let session, let talk, summary?.blocked == nil {
-                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in session.answer(o, store: store) }, onSend: nil, onBack: { leave(session) })
+                TalkScreen(talk: talk, terms: session.talkTerms(), sendTitle: "Propose these terms",
+                           branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in session.answer(o, store: store) },
+                                              select: { (_: TalkModel, term: String, choice: String) -> MBTalkStep? in session.choose(term, choice) },
+                                              send: { (_: TalkModel) -> MBTalkStep? in session.propose(store) },
+                                              walkAway: { leave(session) }, onBack: { leave(session) }))
             } else if let summary, let why = summary.blocked {
                 MBEmptyState.nothingYet(title: why).mbScreen(title: summary.name, subtitle: summary.subtitle, showsBack: true)
             } else if loaded {

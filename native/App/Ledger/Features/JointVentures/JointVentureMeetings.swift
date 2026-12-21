@@ -300,7 +300,7 @@ struct JVMeetingTalkView: View {
 
     var body: some View {
         ZStack {
-            MBChatScreen(talk: flow.talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in flow.answer(o) })
+            TalkScreen(talk: flow.talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in flow.answer(o) }))
             if sealed {
                 MBSeal(text: "Cast")
                     .transition(motion.reduceMotion ? .opacity : .scale(scale: 1.3).combined(with: .opacity))
@@ -549,6 +549,6 @@ struct JVCallTalkView: View {
     var flow: JVCallFlow
 
     var body: some View {
-        MBChatScreen(talk: flow.talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in flow.answer(o) })
+        TalkScreen(talk: flow.talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in flow.answer(o) }))
     }
 }

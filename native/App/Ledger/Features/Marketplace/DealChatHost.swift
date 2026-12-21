@@ -16,7 +16,7 @@ struct DealChatHost: View {
     var body: some View {
         Group {
             if let thread {
-                MBChatScreen(talk: MBTalkRouter.dealTalk(deal: deal, otherName: otherName, thread: thread.messages),
+                TalkScreen(talk: MBTalkRouter.dealTalk(deal: deal, otherName: otherName, thread: thread.messages),
                              live: MBTalkRouter.dealTalk(deal: deal, otherName: otherName, thread: thread.messages))
                     .onAppear { thread.open() }
                     .onDisappear { thread.close() }

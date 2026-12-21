@@ -252,7 +252,7 @@ struct OwnerReviewHost: View {
     var body: some View {
         Group {
             if let built {
-                MBChatScreen(talk: built.talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in built.flow.answer(o) })
+                TalkScreen(talk: built.talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in built.flow.answer(o) }))
             } else if loaded {
                 MBEmptyState.nothingYet(title: "They are not here any more.", action: nil)
                     .mbScreen(title: "Review", showsBack: true)
@@ -413,10 +413,10 @@ struct BoardMeetingScreen: View {
     var body: some View {
         Group {
             if let talk, let flow {
-                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in
+                TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in
                     if o.id == "close" { dismiss(); return nil }
                     return flow.answer(o)
-                })
+                }))
                 .environment(\.mbShowTable, { tableOpen = true })
                 .mbSheet(isPresented: $tableOpen, title: "The table", detent: .full) {
                     MBBoardTable(summary: flow.table, namespace: ns)

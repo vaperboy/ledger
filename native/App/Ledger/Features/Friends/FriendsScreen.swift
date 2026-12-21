@@ -238,8 +238,8 @@ struct FriendsScreen: View {
     private func chatScreen(_ f: PlayerProfile) -> some View {
         let talk: MBTalk = MBTalkRouter.friendTalk(f, thread: thread?.messages ?? [])
         let live: MBTalk? = thread.map { (t: ServerChatThread) -> MBTalk in MBTalkRouter.friendTalk(f, thread: t.messages) }
-        return MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) },
-                            onSend: { (text: String) in Task { await thread?.send(text) } }, live: live)
+        return TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) },
+                                                         sendText: { (text: String) in Task { await thread?.send(text) } }), live: live)
             .id(f.id)
             .onAppear { thread?.open() }
             .onDisappear { thread?.close() }

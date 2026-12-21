@@ -366,8 +366,8 @@ struct HireTalkHost: View {
     var body: some View {
         Group {
             if let talk, let built {
-                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, built) }, onSend: nil,
-                             live: live, onPayChange: { (_: String, v: Double) -> Void in drag(v) })
+                TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, built) },
+                                                          trackMoved: { (_: String, v: Double) -> Void in drag(v) }), live: live)
             } else if gone {
                 MBEmptyState.nothingFound(title: "This person is no longer on the market.", action: nil).mbScreen(title: "Hire")
             } else {

@@ -89,7 +89,7 @@ struct ContractChatHost: View {
     var body: some View {
         Group {
             if let talk {
-                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, in: talk) }, onSend: nil)
+                TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, in: talk) }))
             } else {
                 Color.clear
             }
