@@ -36,7 +36,7 @@ struct TradeChoiceCard: View, Equatable {
                 MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "",
                               status: choice.choosable ? status : nil, height: 66)
                     .overlay(alignment: .bottomLeading) {
-                        MBCrestWell(art: .file("trade.\(choice.id)"), size: .s44, label: choice.name)
+                        CompanyCrest(art: .file("trade.\(choice.id)"), size: .s44, label: choice.name)
                             .offset(x: MB.Space.l, y: 22)
                     }
                     .padding(.horizontal, -MB.Space.l)

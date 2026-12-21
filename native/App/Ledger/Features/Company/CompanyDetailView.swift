@@ -109,7 +109,8 @@ struct CompanyDetailView: View {
         }
         .transformEnvironment(\.mbTrail) { (trail: inout [String]) in trail.append(summary.title) }
         .mbScreen(title: "", showsBack: true, titleVisible: false, pinned: {
-            CompanyHeaderBand(header: summary.header)
+            CompanyBanner(identity: ownedIdentity(summary.header.identity, e), backdrop: LookKit.item(e.companyBackdrop(companyID: companyID)), dimmed: summary.header.lightsOff,
+                          nameIdentifier: "area-" + MBArea.company.rawValue, standingIdentifier: "company-status")
                 .equatable()
                 .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.xs)
@@ -179,14 +180,17 @@ struct CompanyDetailView: View {
                 switcherOpen = false
                 store.replaceTop(with: route.with(company: id))
             } label: {
-                MBRow(title: co.name, subtitle: e.cityName(co), leading: {
-                    MBCrestWell(art: TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: co.type), size: .s44, label: co.name)
-                        .scaleEffect(0.9)
-                }, trailing: { EmptyView() })
+                CompanyRow(identity: CompanyIdentity.mine(e, co), detail: e.cityName(co)) { EmptyView() }
             }
             .buttonStyle(MBPressStyle())
             .accessibilityIdentifier("company-switch-\(id)")
         }
+    }
+
+    private func ownedIdentity(_ identity: CompanyIdentity, _ e: GameEngine) -> CompanyIdentity {
+        var owned: CompanyIdentity = identity
+        owned.ownerName = ProfileLocal.shared.shown(e.state.player.name)
+        return owned
     }
 
     private var route: NavRoute { .company(companyID) }

@@ -126,10 +126,10 @@ struct ProfileView: View {
 
     private func founder(_ s: ProfileSummary) -> some View {
         VStack(spacing: MB.Space.s) {
-            MBFounderCard(summary: s.founder, stage: .live, backdrop: s.backdrop,
-                          flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
-                          supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame, levelProgress: s.level.progress,
-                          onName: { renaming = true })
+            PlayerBanner(summary: s.founder, rankPosition: BoardRankMemory.lastRank(.netWorth), backdrop: s.backdrop,
+                         flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
+                         supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame, levelProgress: s.level.progress,
+                         onName: { renaming = true })
                 .mbStagger(0)
             if local.nameTaken {
                 Text("Your username is taken by another player. Tap your name to choose a new one.").mbText(.caption, color: MB.loss)

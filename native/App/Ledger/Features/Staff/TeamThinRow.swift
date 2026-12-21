@@ -18,7 +18,7 @@ struct ThinPersonRow: View {
     var body: some View {
         HStack(spacing: MB.Space.m) {
             if isYou, let name {
-                PlayerAvatar(name: name, isYou: true, size: Self.portrait)
+                PlayerFace(identity: PlayerIdentity(id: name, name: name, isYou: true), size: Self.portrait)
             } else if name == nil {
                 TeamInitials(name: nil, size: Self.portrait)
             } else {

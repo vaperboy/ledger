@@ -54,7 +54,7 @@ struct TalkHeader: View {
         } else if let face = party.face {
             MBPortrait(face: face, name: party.name, mood: party.mood, size: .m, label: party.name, ring: .none)
         } else if let crest = party.crest {
-            MBCrestWell(art: crest, size: .s44, label: party.name)
+            CompanyCrest(art: crest, size: .s44, label: party.name)
         } else {
             MBIconView(party.icon ?? model.kind.icon, size: MB.Icon.l, color: MB.brass)
                 .frame(width: 40, height: 40)

@@ -40,6 +40,7 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var attention: Int
     var isOpen: Bool
     var mark: EmblemSpec? = nil
+    var identity: CompanyIdentity
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
@@ -278,6 +279,7 @@ struct HomeSummary: Equatable, Sendable {
             status: status.1, statusText: status.0, weekProfit: weekProfit, weekSales: weekSales, staffCount: staffCount,
             weekSpoken: "sales \(sales) this week, estimated profit \(profit), \(staffText)",
             weekProfitSpoken: profit + " estimated profit this week",
-            currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open, mark: e.businessMark(co))
+            currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open, mark: e.businessMark(co),
+            identity: CompanyIdentity.make(e, co, ownerName: ""))
     }
 }

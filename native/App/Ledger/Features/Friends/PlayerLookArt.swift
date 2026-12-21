@@ -17,17 +17,6 @@ enum PlayerLookArt {
     }
 }
 
-struct PlayerBackdropTile: View {
-    var name: String
-    var colour: Int
-    var look: String?
-    var size: CGFloat = 44
-
-    var body: some View {
-        PlayerAvatar(colour: colour, size: size, seed: name, look: look)
-    }
-}
-
 @MainActor
 final class SupplierOwners: ObservableObject {
     static let shared = SupplierOwners()

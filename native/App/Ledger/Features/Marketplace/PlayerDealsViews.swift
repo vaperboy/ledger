@@ -78,7 +78,7 @@ struct PlayerFranchiseShelf: View {
     private func offer(_ cur: Currency, _ i: PlayerFranchiseShelfSummary.Item) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: EmpireArt.trade(i.tradeID), size: .s44, label: i.brand)
+                CompanyCrest(art: EmpireArt.trade(i.tradeID), size: .s44, label: i.brand)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(i.brand).mbText(.name).lineLimit(2)
                     Text("\(i.tradeName) \u{00B7} run by \(i.owner)").mbText(.caption, color: MB.inkSoft).lineLimit(2)

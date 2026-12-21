@@ -151,13 +151,7 @@ private struct StatsCompanyRow: View {
             MBHaptics.play(.tick)
             onOpen()
         } label: {
-            HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(summary.name).mbText(.name, color: MB.ink)
-                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft)
-                }
-                Spacer(minLength: MB.Space.xs)
+            CompanyRow(identity: summary.identity, detail: summary.kindLine) {
                 MBSparkline(points: summary.spark, tone: summary.weekProfit < 0 ? .loss : .gain)
                     .frame(width: 44, height: 24)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
@@ -168,8 +162,6 @@ private struct StatsCompanyRow: View {
                 }
             }
             .padding(.horizontal, MB.Space.m)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .contentShape(Rectangle())
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityElement(children: .combine)

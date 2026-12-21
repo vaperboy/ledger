@@ -97,7 +97,7 @@ struct MBAlarmCard: View {
             }
             if let name = companyName {
                 HStack(spacing: MB.Space.s) {
-                    MBCrestWell(art: event.crest, size: .s44, label: name)
+                    CompanyCrest(art: event.crest, size: .s44, label: name)
                     Text(name).mbText(.name, color: MB.ink).lineLimit(2)
                 }
             }

@@ -204,7 +204,7 @@ struct FranchiseBrandRow: View {
         let b = line.brand
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: EmpireArt.trade(b.tradeID), size: .s44, label: b.name)
+                CompanyCrest(art: EmpireArt.trade(b.tradeID), size: .s44, label: b.name)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(b.name).mbText(.name, color: MB.ink).lineLimit(2)
                     Text(b.tierDescription).mbText(.caption, color: MB.inkSoft).lineLimit(2)

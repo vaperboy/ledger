@@ -75,7 +75,7 @@ struct MBToast: View {
         if event.face != nil {
             MBPortrait(face: event.face, mood: nil, size: .xs, label: event.title)
         } else if event.crest != nil {
-            MBCrestWell(art: event.crest, size: .s44, label: event.title)
+            CompanyCrest(art: event.crest, size: .s44, label: event.title)
                 .scaleEffect(28.0 / 44.0)
                 .frame(width: 28, height: 28)
         } else {

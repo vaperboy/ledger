@@ -80,7 +80,7 @@ struct CarBrandList: View {
         let met: Int = t.standards.filter { $0.ok }.count
         let share: Double = t.standards.isEmpty ? 1 : Double(met) / Double(t.standards.count)
         return HStack(alignment: .center, spacing: MB.Space.m) {
-            MBCrestWell(art: .file("trade.cardealer"), size: .s44, label: t.brand.name)
+            CompanyCrest(art: .file("trade.cardealer"), size: .s44, label: t.brand.name)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(t.brand.name).mbText(.name, color: MB.ink)
                 Text(t.brand.segment + " \u{00B7} \(t.years) years").mbText(.caption, color: MB.inkSoft)

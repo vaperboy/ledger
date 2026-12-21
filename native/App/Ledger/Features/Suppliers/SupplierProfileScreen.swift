@@ -227,7 +227,7 @@ struct SupplierHeaderBand: View {
         if profile.source == .government {
             MBIconView(.building, size: 28, color: MB.brass).frame(width: 48, height: 48)
         } else {
-            MBBusinessCrest(art: art, mark: mark, size: .s78, label: profile.name)
+            CompanyCrest(art: art, mark: mark, size: .s78, label: profile.name)
         }
     }
 

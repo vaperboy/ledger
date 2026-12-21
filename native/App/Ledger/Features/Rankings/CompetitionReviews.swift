@@ -16,10 +16,7 @@ struct ReviewCardLine: Equatable, Sendable, Identifiable {
 struct ReviewsSummary: ScreenSummary {
     struct CompanyRef: Equatable, Sendable, Identifiable {
         var id: Int
-        var name: String
-        var kindLine: String
-        var crest: MBArtKey
-        var mark: EmblemSpec?
+        var identity: CompanyIdentity
         var verdict: String
     }
 
@@ -39,8 +36,7 @@ struct ReviewsSummary: ScreenSummary {
             let own: ReviewSummary = e.reviewSummary(c, limit: max(1, c.value("rv41").array.count))
             let held: Bool = !own.lines.isEmpty && own.enough
             let verdict: String = held ? own.word + " \u{00B7} " + NumberStyle.home.number(own.rating, decimals: 1) + " out of 5" : "No rating yet"
-            return CompanyRef(id: c.id, name: c.name, kindLine: HomeSummary.kindLine(c, e),
-                              crest: TradeArt.crest(logoID: e.companyLogoID(companyID: c.id), tradeID: c.type), mark: e.businessMark(c), verdict: verdict)
+            return CompanyRef(id: c.id, identity: CompanyIdentity.make(e, c, ownerName: ""), verdict: verdict)
         }
         let excluded: Int = CompetitionApp.excludedCount(e)
         let note: String? = excluded > 0 ? "Banks, energy companies and clubs have no customer reviews." : nil
@@ -121,19 +117,9 @@ struct CompetitionReviews: View {
                     MBHaptics.play(.tick)
                     withAnimation(MBMotion.enter) { companyID = c.id }
                 } label: {
-                    HStack(spacing: MB.Space.m) {
-                        MBBusinessCrest(art: c.crest, mark: c.mark, size: .s44, label: c.name)
-                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            Text(c.name).mbText(.name, color: c.id == s.chosenID ? MB.brassHi : MB.ink).fixedSize(horizontal: false, vertical: true)
-                            Text(c.kindLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                            Text(c.verdict).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: MB.Space.s)
+                    CompanyRow(identity: c.identity, detail: c.identity.kindLine + "\n" + c.verdict) {
                         if c.id == s.chosenID { MBIconView(.check, size: 18, color: MB.brassHi) }
                     }
-                    .padding(.vertical, MB.Space.m)
-                    .frame(minHeight: MB.Space.row)
-                    .contentShape(Rectangle())
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityAddTraits(c.id == s.chosenID ? .isSelected : [])

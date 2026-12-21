@@ -457,7 +457,7 @@ private struct FoundingPreview: View {
         if let trade {
             MBPictureBand(art: .cell(sheet: "premises", cell: trade.premisesKey), kind: "", height: 84)
                 .overlay(alignment: .bottomLeading) {
-                    MBCrestWell(art: .file("trade.\(trade.id)"), size: .s44, label: trade.name).offset(x: MB.Space.l, y: 22)
+                    CompanyCrest(art: .file("trade.\(trade.id)"), size: .s44, label: trade.name).offset(x: MB.Space.l, y: 22)
                 }
                 .animation(MBMotion.fade, value: trade.id)
         } else {

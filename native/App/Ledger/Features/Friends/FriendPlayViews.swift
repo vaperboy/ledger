@@ -51,10 +51,14 @@ struct FriendPlayGroups: View {
 
     private func direction(_ g: Double) -> MBPill.Direction { g > 0 ? .up : (g < 0 ? .down : .flat) }
 
-    private func avatar(_ r: RaceEntry) -> PlayerAvatar {
-        if r.isYou, let me = online.profile { return PlayerAvatar(player: me, size: 44) }
-        if let p = friends.first(where: { (f: PlayerProfile) -> Bool in f.id == r.id }) { return PlayerAvatar(player: p, size: 44) }
-        return PlayerAvatar(colour: 0, isYou: r.isYou, size: 44, seed: String(r.name.prefix(1)).uppercased())
+    private func identity(_ r: RaceEntry, rank: Int? = nil) -> PlayerIdentity {
+        if r.isYou, let me = online.profile {
+            var own = PlayerIdentity(profile: me, rank: rank)
+            own.isYou = true
+            return own
+        }
+        if let p = friends.first(where: { (f: PlayerProfile) -> Bool in f.id == r.id }) { return PlayerIdentity(profile: p, rank: rank) }
+        return PlayerIdentity(id: r.id, name: r.name, isYou: r.isYou, face: .seeded(colour: 0, seed: String(r.name.prefix(1)).uppercased(), look: nil), rank: rank)
     }
 
     private var raceGroup: some View {
@@ -63,14 +67,12 @@ struct FriendPlayGroups: View {
                 Text("Add a friend to start a race.").mbText(.body)
             } else {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    RacePodium(entries: Array(model.race.prefix(3)), avatar: { (r: RaceEntry) -> PlayerAvatar in avatar(r) })
+                    RacePodium(entries: Array(model.race.prefix(3)), identity: { (r: RaceEntry) -> PlayerIdentity in identity(r) })
                         .mbLivePulse(orderChanged)
                     ForEach(Array(model.race.prefix(8).enumerated().dropFirst(3)), id: \.element.id) { (i: Int, r: RaceEntry) in
-                        MBRow(title: r.isYou ? "You" : r.name, leading: {
-                            Text("\(i + 1)").mbText(.rowFigure, color: MB.inkFaint).monospacedDigit().frame(width: 24, alignment: .leading)
-                        }, trailing: {
+                        PlayerRow(identity: identity(r, rank: i + 1)) {
                             MBPill(text: percent(r.growth), direction: direction(r.growth))
-                        })
+                        }
                     }
                 }
                 .animation(MBMotion.enter, value: model.race.map { (r: RaceEntry) -> String in r.id })
@@ -134,7 +136,7 @@ struct FriendPlayGroups: View {
 
 struct RacePodium: View {
     var entries: [RaceEntry]
-    var avatar: (RaceEntry) -> PlayerAvatar
+    var identity: (RaceEntry) -> PlayerIdentity
 
     private static let heights: [Int: CGFloat] = [1: 72, 2: 56, 3: 44]
 
@@ -144,7 +146,7 @@ struct RacePodium: View {
             ForEach(order, id: \.self) { (place: Int) in
                 let r: RaceEntry = entries[place - 1]
                 VStack(spacing: MB.Space.xs) {
-                    avatar(r)
+                    PlayerFace(identity: identity(r), size: 44)
                     Text(r.isYou ? "You" : r.name).mbText(.caption).lineLimit(1)
                     MBPill(text: Figures.percentChange(r.growth, decimals: 1), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
                     Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)

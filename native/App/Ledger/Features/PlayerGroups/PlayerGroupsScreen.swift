@@ -6,12 +6,12 @@ import Simulation
 
 struct GroupCrestWell: View {
     var tradeID: String?
-    var size: MBCrestWell.Size = .s78
+    var size: CompanyCrest.Size = .s78
     var label: String
 
     var body: some View {
         if let tradeID, !tradeID.isEmpty {
-            MBCrestWell(art: EmpireArt.trade(tradeID), size: size, label: label)
+            CompanyCrest(art: EmpireArt.trade(tradeID), size: size, label: label)
         } else {
             ZStack {
                 Circle().fill(MB.portraitWell)

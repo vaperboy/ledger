@@ -114,7 +114,7 @@ struct FriendsScreen: View {
 
     private func profileLink(_ p: PlayerProfile, status: @escaping (Date) -> String) -> some View {
         NavigationLink { PlayerProfileView(playerID: p.id, preset: p) } label: {
-            FriendLine(player: p, status: status)
+            PlayerProfileRow(player: p, status: status) { EmptyView() }
         }
         .buttonStyle(.plain)
     }

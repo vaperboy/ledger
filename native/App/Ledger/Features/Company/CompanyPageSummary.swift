@@ -6,16 +6,12 @@ import Businesses
 
 struct CompanyHeaderSummary: Equatable, Sendable {
     var routeKey: String
-    var name: String
-    var kindLine: String
-    var context: String
     var picture: MBArtKey
-    var bannerID: String
     var crest: MBArtKey
     var status: MBStatusPill.State
     var statusText: String
     var lightsOff: Bool
-    var mark: EmblemSpec? = nil
+    var identity: CompanyIdentity
 }
 
 struct CompanyPageSummary: ScreenSummary {
@@ -30,8 +26,9 @@ struct CompanyPageSummary: ScreenSummary {
     static func make(_ e: GameEngine, companyID: Int) -> CompanyPageSummary {
         let routeKey = NavRoute.company(companyID).key
         guard let co = e.state.company(companyID) else {
-            let empty = CompanyHeaderSummary(routeKey: routeKey, name: "", kindLine: "", context: "", picture: .file("premises.none-small.1"), bannerID: "",
-                                             crest: .file("trade.cafe"), status: .closed, statusText: "Closed", lightsOff: true)
+            let empty = CompanyHeaderSummary(routeKey: routeKey, picture: .file("premises.none-small.1"),
+                                             crest: .file("trade.cafe"), status: .closed, statusText: "Closed", lightsOff: true,
+                                             identity: CompanyIdentity.listed(id: routeKey, name: "", crest: nil, tradeID: "", trade: "", city: "", ownerName: ""))
             return CompanyPageSummary(header: empty, tabs: [.dashboard], hasProjects: false, workTitle: "", isSetup: false, exists: false, title: "")
         }
         let gauge = e.tradeGauge(companyID: companyID)
@@ -49,23 +46,14 @@ struct CompanyPageSummary: ScreenSummary {
         case .sold: (status, statusText) = (.closed, "Sold")
         case .bust: (status, statusText) = (.bad, "Shut down")
         }
-        var parts: [String] = []
-        let runner = CompanyRunner.of(co, e).short
-        if !runner.isEmpty { parts.append(runner) }
-        let tradeName: String = e.tradeName(co)
-        let city: String = e.cityName(co)
         let header = CompanyHeaderSummary(
             routeKey: routeKey,
-            name: co.name,
-            kindLine: tradeName.caseInsensitiveCompare(co.name) == .orderedSame ? city : tradeName + " \u{00B7} " + city,
-            context: parts.joined(separator: " \u{00B7} "),
             picture: TradeArt.hero(tradeID: co.type, premisesKind: kind, squareMetres: m2, companyID: companyID),
-            bannerID: e.companyBackdrop(companyID: companyID),
             crest: TradeArt.crest(logoID: e.companyLogoID(companyID: companyID), tradeID: co.type),
             status: status,
             statusText: statusText,
             lightsOff: gauge.map { $0.status == .closed || $0.status == .sold || $0.status == .bust } ?? false,
-            mark: e.businessMark(co))
+            identity: CompanyIdentity.make(e, co, ownerName: e.state.player.name))
         return CompanyPageSummary(
             header: header,
             tabs: CompanyDetailView.tabs(co, e),

@@ -104,7 +104,7 @@ struct MBOrderTicket<Extra: View>: View {
     private var header: some View {
         HStack(spacing: MB.Space.m) {
             if let crest {
-                MBCrestWell(art: crest, size: .s44, label: subject)
+                CompanyCrest(art: crest, size: .s44, label: subject)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(subject).mbText(.cardTitle, color: MB.ink)

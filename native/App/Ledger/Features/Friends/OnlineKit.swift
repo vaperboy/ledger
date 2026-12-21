@@ -40,46 +40,6 @@ extension PlayerProfile {
     }
 }
 
-struct PlayerRow<Trailing: View>: View {
-    var player: PlayerProfile
-    @ViewBuilder var trailing: () -> Trailing
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { (ctx: TimelineViewDefaultContext) in
-            content(now: ctx.date)
-        }
-    }
-
-    private func content(now: Date) -> some View {
-        HStack(spacing: MB.Space.m) {
-            ZStack(alignment: .bottomTrailing) {
-                if player.relation != .you, PlayerLookArt.backdrop(player.avatarLook) != nil {
-                    PlayerBackdropTile(name: player.displayName, colour: player.avatarColour, look: player.avatarLook, size: 40)
-                } else {
-                    PlayerAvatar(player: player, size: 40)
-                }
-                if player.isOnline(now: now) {
-                    Circle().fill(MB.gain).frame(width: 8, height: 8)
-                        .mbLivePulse(true)
-                        .accessibilityHidden(true)
-                }
-            }
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                HStack(spacing: MB.Space.xs) {
-                    Text(player.displayName).mbText(.name)
-                    if let flair = PlayerLookArt.flair(player.avatarLook) { FlairMark(reward: flair, size: 18, glows: false) }
-                }
-                Text(player.subline(now: now)).mbText(.caption)
-                    .contentTransition(.opacity)
-            }
-            Spacer(minLength: MB.Space.s)
-            trailing()
-        }
-        .padding(.vertical, MB.Space.s).frame(minHeight: 56)
-        .contentShape(Rectangle())
-    }
-}
-
 struct OnlineLine: View {
     var glyph: String
     var title: String
@@ -144,16 +104,8 @@ struct OnlineCompanyList: View {
         ForEach(Array(companies.enumerated()), id: \.element.id) { (i: Int, c: OnlineCompany) in
             VStack(alignment: .leading, spacing: 0) {
                 if i > 0 { Divider().overlay(MB.hair) }
-                HStack(spacing: MB.Space.m) {
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(c.name).mbText(.name).lineLimit(2)
-                        Text(c.trade + " · " + c.city + ", " + OnlineCountry.name(c.countryCode)).mbText(.caption).lineLimit(2)
-                    }
-                    Spacer(minLength: MB.Space.s)
-                    MBStatusPill(health: c.health)
-                }
-                .padding(.vertical, MB.Space.s).frame(minHeight: 52)
-                .accessibilityElement(children: .combine)
+                CompanyRow(identity: CompanyIdentity.make(c, ownerName: ""),
+                           detail: c.trade + " \u{00B7} " + c.city + ", " + OnlineCountry.name(c.countryCode)) { EmptyView() }
             }
         }
     }
@@ -173,7 +125,7 @@ struct InviteAcceptCard: View {
                     if !online.isSignedIn {
                         OnlineLine(glyph: MBGlyph.person, title: "Go online to accept", note: "Invite code " + code)
                     } else if let p = found {
-                        PlayerRow(player: p) { EmptyView() }
+                        PlayerProfileRow(player: p) { EmptyView() }
                         Button("Add " + p.displayName) { Task { await add(p) } }
                             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                             .environment(\.mbButtonLoading, working)

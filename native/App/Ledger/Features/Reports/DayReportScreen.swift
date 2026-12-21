@@ -88,11 +88,10 @@ struct DayReportTable: View {
 
     @ViewBuilder private func line(_ co: DayReportCompany) -> some View {
         let cur: Currency = companyCurrency(co)
-        let row = MBRow(title: co.name, chevron: onSelect != nil, leading: {
-            MBCrestWell(art: art(co), size: .s44, label: co.name)
-        }, trailing: {
+        let row = CompanyRow(identity: CompanyIdentity.listed(id: "day-\(co.id)", name: co.name, crest: art(co), tradeID: "", trade: "", city: "", ownerName: "")) {
             MBMoney(amount: co.profit, currency: cur, role: .rowFigure, kind: .change, countsUp: counting)
-        })
+            if onSelect != nil { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
+        }
         if let onSelect {
             Button { MBHaptics.play(.tick); onSelect(co) } label: { row }
                 .buttonStyle(MBRowButtonStyle())
@@ -124,7 +123,7 @@ struct DayReportCompanyDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: art, size: .s78, label: company.name)
+                CompanyCrest(art: art, size: .s78, label: company.name)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(company.name).mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                     Text(company.units == 1 ? "1 sold" : "\(company.units) sold").mbText(.caption, color: MB.inkSoft)

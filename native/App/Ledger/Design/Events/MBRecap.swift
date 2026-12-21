@@ -22,7 +22,7 @@ struct MBRecapCard: View {
         .frame(maxWidth: .infinity, minHeight: 140 - 2 * MB.Space.l, maxHeight: 140 - 2 * MB.Space.l, alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
             if let crest = summary.crest {
-                MBCrestWell(art: crest, size: .s44, label: summary.title)
+                CompanyCrest(art: crest, size: .s44, label: summary.title)
                     .frame(width: 28, height: 28)
             }
         }

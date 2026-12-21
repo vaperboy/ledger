@@ -94,6 +94,9 @@ struct MarketListingPage: View {
         return MBScroll {
             hero(overlayText: item.inStock ? "In stock" : (item.stock > 1 ? "\(item.stock) available" : nil))
             VStack(alignment: .leading, spacing: MB.Space.l) {
+                if row.kind == .wholeBusiness || row.kind == .businessShare, let cid = row.businessCompanyID, let e = store.engine, let co = e.state.company(cid) {
+                    CompanyBanner(identity: CompanyIdentity.make(e, co, ownerName: row.sellerName)).accessibilityIdentifier("mk-business-banner")
+                }
                 headline(row.title, seller: row.sellerName + " \u{00B7} " + (store.engine?.marketCountryName(row.countryCode) ?? row.countryCode))
                 Text(store.unitPrice(row.unitPrice * Double(count))).mbText(.displayFigure, color: MB.inkBright).mbStagger(1)
                 if s.limit > 1 || count > 1 { quantityPicker(row, s, count) }
@@ -299,17 +302,10 @@ struct MarketListingPage: View {
     }
 
     @ViewBuilder private func sellerCard(_ l: PlayerListing) -> some View {
-        let card = HStack(spacing: MB.Space.m) {
-            PlayerAvatar(colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), size: 40, seed: ArtLibrary.initials(l.sellerName))
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(l.sellerName).mbText(.name)
-                if l.sellerOnline {
-                    MBStatusPill(text: "Online", state: .live)
-                } else {
-                    MBStatusPill(text: ListingFormat.lastSeen(l.sellerLastSeen, online: false), state: .closed)
-                }
-            }
-            Spacer(minLength: 0)
+        let seller = PlayerIdentity(id: l.sellerID, name: l.sellerName, isYou: l.mine,
+                                    face: .seeded(colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), seed: ArtLibrary.initials(l.sellerName), look: nil),
+                                    subline: l.sellerOnline ? "Online" : ListingFormat.lastSeen(l.sellerLastSeen, online: false))
+        let card = PlayerRow(identity: seller) {
             if let lv = l.sellerLevel { Text("Level \(lv)").mbText(.caption) }
         }
         .padding(MB.Space.l)

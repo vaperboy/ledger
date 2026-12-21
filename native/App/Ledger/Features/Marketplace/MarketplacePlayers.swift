@@ -657,11 +657,9 @@ struct MarketDealsView: View {
         let currency: Currency? = MBReceiptMoney.currency(d.currency, store)
         let status = pill(d)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                PlayerAvatar(colour: AvatarCatalog.colour(for: d.otherName), size: 28, seed: ArtLibrary.initials(d.otherName))
-                Text(d.otherName).mbText(.name)
+            PlayerRow(identity: PlayerIdentity(id: d.otherName, name: d.otherName, isYou: false,
+                                               face: .seeded(colour: AvatarCatalog.colour(for: d.otherName), seed: ArtLibrary.initials(d.otherName), look: nil))) {
                 if d.otherOnline { MBStatusPill(text: "Online", state: .live) } else { MBStatusPill(text: "Offline", state: .closed) }
-                Spacer(minLength: 0)
             }
             Text(d.title).mbText(.name).lineLimit(2)
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {

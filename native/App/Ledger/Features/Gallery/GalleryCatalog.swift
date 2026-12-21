@@ -810,7 +810,7 @@ private struct GalleryFriendsState: View {
         GalleryOnlineFrame {
             OnlineScreenBody(phase: phase) { (players: [PlayerProfile]) in
                 VStack(spacing: 0) {
-                    ForEach(players) { (p: PlayerProfile) in PlayerRow(player: p) { EmptyView() } }
+                    ForEach(players) { (p: PlayerProfile) in PlayerProfileRow(player: p) { EmptyView() } }
                 }
             }
         }
@@ -835,7 +835,7 @@ private struct GalleryChatDeliverySample: View {
 private struct GalleryPresenceSample: View {
     var body: some View {
         GalleryOnlineFrame {
-            ForEach(GalleryOnlineSample.friends) { (p: PlayerProfile) in PlayerRow(player: p) { EmptyView() } }
+            ForEach(GalleryOnlineSample.friends) { (p: PlayerProfile) in PlayerProfileRow(player: p) { EmptyView() } }
         }
     }
 }

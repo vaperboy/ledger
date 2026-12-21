@@ -102,9 +102,9 @@ struct PlayerProfileView: View {
 
     private func card(_ p: PlayerProfile) -> some View {
         let data: PlayerCardData = PlayerCardData(profile: p)
-        return MBFounderCard(summary: MBFounderCard.Summary(profile: p), stage: .live, backdrop: FounderBackdrop(worn: data.worn),
-                             flair: LookKit.item(data.worn[SeasonReward.Kind.richListFlair.rawValue] ?? ""),
-                             badges: data.exclusiveBadges, badgeTexts: data.badgeTexts, supporter: data.supporter, hallOfFame: data.hallOfFame)
+        return PlayerBanner(summary: MBFounderCard.Summary(profile: p), backdrop: FounderBackdrop(worn: data.worn),
+                            flair: LookKit.item(data.worn[SeasonReward.Kind.richListFlair.rawValue] ?? ""),
+                            badges: data.exclusiveBadges, badgeTexts: data.badgeTexts, supporter: data.supporter, hallOfFame: data.hallOfFame)
     }
 
     @ViewBuilder private func detailGroups(_ p: PlayerProfile) -> some View {

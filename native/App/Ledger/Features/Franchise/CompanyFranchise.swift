@@ -33,7 +33,7 @@ struct FranchiseeCard: View {
         let below: Bool = company.quality < minQ
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: EmpireArt.trade(brand?.tradeID ?? company.type), size: .s44, label: f["brandName"].string)
+                CompanyCrest(art: EmpireArt.trade(brand?.tradeID ?? company.type), size: .s44, label: f["brandName"].string)
                 Text(f["brandName"].string).mbText(.cardTitle, color: MB.ink).lineLimit(2)
                 Spacer(minLength: MB.Space.s)
             }

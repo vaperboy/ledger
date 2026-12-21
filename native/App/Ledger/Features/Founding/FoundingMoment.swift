@@ -156,7 +156,7 @@ struct FoundingMoment: View {
 
     private func dressing(_ s: Summary, width: CGFloat) -> some View {
         ZStack(alignment: .top) {
-            MBCrestWell(art: .file("trade.\(s.tradeID)"), size: .s78, label: s.tradeName)
+            CompanyCrest(art: .file("trade.\(s.tradeID)"), size: .s78, label: s.tradeName)
                 .offset(y: -32)
             MBSeal(text: "Founded", feel: nil, cue: nil)
                 .opacity(chromeOut ? 0 : 1)

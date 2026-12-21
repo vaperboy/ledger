@@ -348,7 +348,7 @@ private struct TryOnPage: View {
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
             } else {
-                PlayerAvatar(name: name, isYou: false, size: 44)
+                PlayerFace(identity: PlayerIdentity(id: name, name: name, isYou: false), size: 44)
             }
             Text(name).mbText(.name, color: you ? MB.brassHi : MB.ink).lineLimit(1)
             if you, let flair { FlairMark(reward: flair, size: 24, glows: false) }

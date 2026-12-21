@@ -215,11 +215,11 @@ struct MBMomentCard: View {
         let shown = phase >= MBMomentRise.crests
         let rightIcon = content.rightIcon ?? (layout == .listing ? MBIcon.exchange : nil)
         return ZStack(alignment: .top) {
-            MBCrestWell(art: event.crest, size: .s78, label: content.leftName)
+            CompanyCrest(art: event.crest, size: .s78, label: content.leftName)
                 .frame(width: width, alignment: .leading)
                 .padding(.leading, 25)
             if rightCrest != nil {
-                MBCrestWell(art: rightCrest, size: .s78, label: content.rightName ?? "")
+                CompanyCrest(art: rightCrest, size: .s78, label: content.rightName ?? "")
                     .frame(width: width, alignment: .trailing)
                     .padding(.trailing, 25)
             } else if let rightIcon {

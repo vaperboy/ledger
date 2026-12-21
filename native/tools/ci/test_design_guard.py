@@ -27,6 +27,7 @@ BAD_LINES = {
     "motion-read": '@Environment(\\.accessibilityReduceMotion) var rm',
     "store-object": '@EnvironmentObject var store: GameStore',
     "store-heading": 'store.tell("Done", "x")',
+    "identity-draw": 'let c = CompanyCrest(art: nil, size: .s44, label: "")',
     "legacy-name": 'let c = Theme.ink',
 }
 

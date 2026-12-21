@@ -87,7 +87,7 @@ struct SupplierListScreen: View {
         if m.source == .government {
             MBIconView(.building, size: 28, color: MB.brass).frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
         } else if let e = store.engine, let id = m.companyID, let co = e.state.company(id) {
-            MBBusinessCrest(art: TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: co.type), mark: e.businessMark(co), size: .s44, label: m.name)
+            CompanyCrest(art: TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: co.type), mark: e.businessMark(co), size: .s44, label: m.name)
         } else {
             SupplierGoodPicture(good: good, name: name)
         }

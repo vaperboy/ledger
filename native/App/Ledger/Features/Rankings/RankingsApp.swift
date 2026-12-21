@@ -214,7 +214,7 @@ struct RankingsBoards: View {
         linked(l) {
             VStack(spacing: MB.Space.s) {
                 Text("\(l.rank)").mbText(.cardFigure, color: l.rank == 1 || l.isYou ? MB.brassHi : MB.inkSoft)
-                avatar(l.avatar, 56)
+                PlayerFace(identity: identity(l), size: 56)
                 Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -233,42 +233,16 @@ struct RankingsBoards: View {
 
     private func row(_ l: RankRowLine) -> some View {
         linked(l) {
-            HStack(spacing: MB.Space.m) {
-                Text("\(l.rank)").mbText(.rowFigure, color: l.isYou ? MB.brassHi : MB.inkSoft)
-                    .contentTransition(.numericText(value: Double(l.rank)))
-                    .frame(width: 32, alignment: .leading)
-                avatar(l.avatar, 36)
-                HStack(spacing: MB.Space.xs) {
-                    Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let flair = flair(l) { FlairMark(reward: flair, size: 18, glows: false) }
-                }
-                Spacer(minLength: MB.Space.s)
-                if l.showsFigure {
-                    Text(l.valueText).mbText(.rowFigure, color: valueColor(l)).lineLimit(1).minimumScaleFactor(0.6)
-                }
-            }
-            .padding(.vertical, MB.Space.s)
-            .frame(minHeight: MB.Space.row)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
+            PlayerRow(identity: identity(l), worthTint: valueColor(l))
+                .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
         }
     }
 
-    private func flair(_ l: RankRowLine) -> SeasonReward? {
+    private func identity(_ l: RankRowLine) -> PlayerIdentity {
+        let worth: String? = l.showsFigure ? l.valueText : nil
         switch l.avatar {
-        case .directory(let p): return PlayerLookArt.flair(p.avatarLook)
-        case .name(_, let isYou): return isYou ? PlayerLookArt.ownFlair : nil
-        }
-    }
-
-    @ViewBuilder private func avatar(_ a: RankAvatar, _ size: CGFloat) -> some View {
-        switch a {
-        case .directory(let p):
-            PlayerAvatar(player: p, size: size)
-        case .name(let n, let isYou):
-            PlayerAvatar(name: n, isYou: isYou, size: size)
+        case .directory(let p): return PlayerIdentity(profile: p, worthText: worth, rank: l.rank)
+        case .name(let n, let isYou): return PlayerIdentity(id: l.id, name: n, isYou: isYou, worthText: worth, rank: l.rank)
         }
     }
 
@@ -297,7 +271,7 @@ struct RankingsBoards: View {
     private func climb(_ b: RankBoardSummary, week: Int) -> RankReplay? {
         guard scope == .global, let you = b.you else { return nil }
         let d = UserDefaults.standard
-        let rankKey = "rankings.lastRank.\(kind.rawValue)"
+        let rankKey = BoardRankMemory.rankKey(kind)
         let weekKey = "rankings.lastWeek.\(kind.rawValue)"
         let lastRank: Int = d.integer(forKey: rankKey)
         let lastWeek: Int? = d.object(forKey: weekKey) == nil ? nil : d.integer(forKey: weekKey)

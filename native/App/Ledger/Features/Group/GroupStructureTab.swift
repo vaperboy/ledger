@@ -11,6 +11,7 @@ struct StructureSummary: ScreenSummary {
         var weekChange: Double?
         var entityID: String?
         var own: Bool
+        var identity: CompanyIdentity
         var id: String { node.id }
     }
 
@@ -61,7 +62,9 @@ struct StructureSummary: ScreenSummary {
             var week: Double? = nil
             if let c = n.companyID { week = weekChange([c]) }
             if let week { changeTexts[n.id] = (week >= 0 ? "+" : "-") + e.homeCurrency.compact(abs(week)) + " this week" }
-            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.compact(n.value), weekChange: week, entityID: own ? target?.id : nil, own: own)
+            let identity: CompanyIdentity = CompanyIdentity.listed(id: n.id, name: n.name, crest: crest, tradeID: "", trade: "", city: "", ownerName: "",
+                                                                   standing: CompanyStanding(health: n.health, weekProfit: week))
+            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.compact(n.value), weekChange: week, entityID: own ? target?.id : nil, own: own, identity: identity)
         }
         var auto = Set<String>()
         for n in nodes where n.health == .struggling || n.waitingDecisions > 0 {
@@ -166,17 +169,15 @@ struct GroupStructureTab: View {
                 let target: GroupEntity? = item.entityID.flatMap { (id: String) -> GroupEntity? in list.first(where: { (g: GroupEntity) -> Bool in g.id == id }) }
         return HStack(spacing: 0) {
             Button { MBHaptics.play(.tick); perform(n, own: item.own, target: target) } label: {
-                MBRow(title: n.name, subtitle: n.roleLabel, chevron: !sum.hasKids.contains(n.id),
-                      leading: { MBCrestWell(art: item.crest, size: .s44, label: n.name) },
-                      trailing: {
-                          VStack(alignment: .trailing, spacing: MB.Space.xs) {
-                              Text(item.valueText).mbText(.rowFigure, color: MB.inkBright)
-                              if let w = item.weekChange, let t = sum.changeTexts[n.id] {
-                                  Text(t).mbText(.caption, color: w >= 0 ? MB.gain : MB.loss)
-                              }
-                              MBStatusPill(health: n.health)
-                          }
-                      })
+                CompanyRow(identity: item.identity, detail: n.roleLabel) {
+                    VStack(alignment: .trailing, spacing: MB.Space.xs) {
+                        Text(item.valueText).mbText(.rowFigure, color: MB.inkBright)
+                        if let w = item.weekChange, let t = sum.changeTexts[n.id] {
+                            Text(t).mbText(.caption, color: w >= 0 ? MB.gain : MB.loss)
+                        }
+                    }
+                    if !sum.hasKids.contains(n.id) { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
+                }
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier(target.map { (g: GroupEntity) -> String in "group-entity-\(g.id)" } ?? "group-node-\(n.id)")

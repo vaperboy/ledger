@@ -104,7 +104,7 @@ struct WardrobeBusinessPart: View {
         let art: MBArtKey = TradeArt.crest(logoID: look.logo, tradeID: co.type)
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         return VStack(spacing: MB.Space.s) {
-            MBBusinessCrest(art: art, mark: mark, size: .s78, label: co.name)
+            CompanyCrest(art: art, mark: mark, size: .s78, label: co.name)
             Text(co.name).mbText(.screenTitle, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
             Text(e.tradeName(co) + " \u{00B7} " + e.cityName(co)).mbText(.caption, color: MB.ink).lineLimit(1)
         }

@@ -1,6 +1,7 @@
 import SwiftUI
+import GameCore
 
-struct MBCrestWell: View {
+struct CompanyCrest: View {
     enum Size: CGFloat {
         case s44 = 40, s78 = 64
     }
@@ -12,6 +13,7 @@ struct MBCrestWell: View {
     ]
 
     let art: MBArtKey?
+    var mark: EmblemSpec? = nil
     let size: Size
     let label: String
 
@@ -25,17 +27,34 @@ struct MBCrestWell: View {
     private var isPhoto: Bool { tradeName.map { Self.photoTrades.contains($0) } ?? false }
 
     var body: some View {
+        Group {
+            if let mark {
+                emblem(mark)
+            } else {
+                well
+            }
+        }
+        .padding(2)
+        .background(Circle().fill(MB.ground.opacity(0.8)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(.isImage)
+    }
+
+    private var well: some View {
         ZStack {
             Circle().fill(MB.portraitWell)
             picture
             Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.rim)
         }
         .frame(width: diameter, height: diameter)
-        .padding(2)
-        .background(Circle().fill(MB.ground.opacity(0.8)))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(.isImage)
+    }
+
+    private func emblem(_ spec: EmblemSpec) -> some View {
+        var round: EmblemSpec = spec
+        round.shape = .round
+        return EmblemView(spec: round, size: diameter)
+            .overlay(Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.rim))
     }
 
     private var inner: CGFloat { diameter * (isPhoto ? 0.88 : 0.74) }

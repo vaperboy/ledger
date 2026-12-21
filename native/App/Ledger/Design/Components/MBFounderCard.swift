@@ -154,26 +154,10 @@ struct MBFounderCard: View {
         .allowsHitTesting(false)
     }
 
-    private var hasBadges: Bool { hallOfFame || supporter || !badges.isEmpty || !badgeTexts.isEmpty }
+    private var hasBadges: Bool { !PlayerBadgeLine.isEmpty(hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts) }
 
     private var badgeRow: some View {
-        ViewThatFits(in: .horizontal) {
-            badgeLine(pills: 2)
-            badgeLine(pills: 1)
-            badgeLine(pills: 0)
-        }
-        .frame(minHeight: 36, alignment: .leading)
-    }
-
-    private func badgeLine(pills: Int) -> some View {
-        HStack(spacing: 0) {
-            if hallOfFame { HallOfFameMark() }
-            ForEach(badges, id: \.self) { (id: String) in
-                if let b = ProfileBadge(rawValue: id) { ProfileBadgeMark(badge: b) }
-            }
-            if supporter { SupporterMark() }
-            ForEach(badgeTexts.prefix(pills), id: \.self) { (t: String) in MBPill(text: t, direction: .flat).padding(.leading, MB.Space.xs) }
-        }
+        PlayerBadgeLine(hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts)
     }
 
     @ViewBuilder private var nameLabel: some View {
@@ -287,7 +271,7 @@ struct MBFounderCard: View {
         withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.draw) { drawn = 1 }
     }
 
-    private static func currency(for code: String?) -> Currency? {
+    static func currency(for code: String?) -> Currency? {
         guard let code, let all = try? CountryBook.bundled().countries,
               let c = all.first(where: { $0.currencyCode == code }) else { return nil }
         return Currency(country: c, rates: ExchangeRates())

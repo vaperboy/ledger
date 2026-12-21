@@ -137,7 +137,7 @@ struct MBTradeHero: View, Equatable {
                 .saturation(summary.lightsOff ? 0 : 1)
                 .brightness(summary.lightsOff ? -0.35 : 0)
                 .overlay(alignment: .bottomLeading) {
-                    MBCrestWell(art: summary.crest, size: .s78, label: summary.name)
+                    CompanyCrest(art: summary.crest, size: .s78, label: summary.name)
                         .opacity(summary.lightsOff ? 0.7 : 1)
                         .padding(.leading, crestInset)
                         .padding(.bottom, MB.Space.m)
@@ -176,7 +176,7 @@ struct MBTradeHero: View, Equatable {
 
     private var strip: some View {
         HStack(spacing: MB.Space.m) {
-            MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
+            CompanyCrest(art: summary.crest, size: .s44, label: summary.name)
                 .opacity(summary.lightsOff ? 0.7 : 1)
             VStack(alignment: .leading, spacing: 0) {
                 Text(summary.name).mbText(.name)

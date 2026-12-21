@@ -221,19 +221,7 @@ struct HomeCompanyRow: View, Equatable {
             MBHaptics.play(.tick)
             store.push(.company(summary.id))
         } label: {
-            HStack(spacing: MB.Space.m) {
-                MBBusinessCrest(art: summary.crest, mark: summary.mark, size: .s44, label: summary.name)
-                    .mbBreathe(enabled: summary.isOpen)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(summary.name).mbText(.name, color: MB.ink).lineLimit(2)
-                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-                        Circle().fill(summary.isOpen ? MB.gain : MB.inkFaint).frame(width: 6, height: 6)
-                        Text(summary.statusText + " \u{00B7} " + salesLine).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                    }
-                    .accessibilityHidden(true)
-                }
-                Spacer(minLength: MB.Space.xs)
+            CompanyRow(identity: summary.identity, detail: summary.kindLine + "\n" + summary.statusText + " \u{00B7} " + salesLine, breathes: summary.isOpen) {
                 VStack(alignment: .trailing, spacing: 0) {
                     MBRollingFigure(value: summary.weekProfit, format: { (v: Double) -> String in
                         MBMoneyFormat.parts(v, currency: summary.currency, signed: true, short: true).text
@@ -245,16 +233,13 @@ struct HomeCompanyRow: View, Equatable {
                 }
             }
             .padding(.horizontal, MB.Space.m)
-            .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
-            .contentShape(Rectangle())
             .mbEdgeFlash(flashColor, radius: MB.Radius.control)
         }
         .buttonStyle(MBPressStyle())
         .foundingArrival(companyID: summary.id)
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(summary.name), \(summary.kindLine), \(summary.statusText), \(summary.weekSpoken)")
+        .accessibilityLabel("\(summary.name), \(summary.kindLine), \(summary.statusText), \(summary.identity.standing.word), \(summary.weekSpoken)")
         .accessibilityHint("Opens the business")
         .accessibilityIdentifier("home-company-\(summary.id)")
     }

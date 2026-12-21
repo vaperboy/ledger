@@ -135,14 +135,15 @@ struct PlayerCompetitorsSection: View {
     private func rowBody(_ c: PlayerCompetitor, chevron: Bool) -> some View {
         let who: String = c.owner?.displayName ?? "Owner keeps to themselves"
         let size: String = Self.sizeWord(c.staff)
-        return MBRow(title: c.name, subtitle: who + " \u{00B7} " + c.health.title, chevron: chevron, leading: {
-            PlayerAvatar(colour: c.owner?.avatarColour ?? 0, size: 36, seed: c.owner?.displayName ?? c.name, look: c.owner?.avatarLook)
-        }, trailing: {
+        let identity: CompanyIdentity = CompanyIdentity.listed(id: c.id, name: c.name, crest: nil, tradeID: "", trade: c.trade, city: c.city, ownerName: who,
+                                                               standing: CompanyStanding(health: c.health))
+        return CompanyRow(identity: identity, detail: who + " \u{00B7} " + c.health.title) {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 MBPill(text: Self.priceWord(c.priceLevel), direction: .flat)
                 if !size.isEmpty { Text(size).mbText(.caption, color: MB.inkSoft) }
             }
-        })
+            if chevron { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
+        }
     }
 
     static func priceWord(_ level: Int) -> String { level < 0 ? "Cheaper" : (level > 0 ? "Dearer" : "Market price") }
@@ -202,13 +203,13 @@ struct CompetitorCompanyPage: View {
                 if let o = company.owner, company.isComputer {
                     MBHairline()
                     MBRow(title: "Owner", subtitle: o.displayName, leading: {
-                        PlayerAvatar(colour: o.avatarColour, size: 36, seed: o.displayName, look: o.avatarLook)
+                        PlayerFace(identity: PlayerIdentity(owner: o), size: 36)
                     })
                 } else if let o = company.owner {
                     MBHairline()
                     NavigationLink { PlayerProfileView(playerID: o.id, knownName: o.displayName) } label: {
                         MBRow(title: "Owner", subtitle: o.displayName, chevron: true, leading: {
-                            PlayerAvatar(colour: o.avatarColour, size: 36, seed: o.displayName, look: o.avatarLook)
+                            PlayerFace(identity: PlayerIdentity(owner: o), size: 36)
                         })
                     }
                     .buttonStyle(MBRowButtonStyle())

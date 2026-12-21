@@ -113,9 +113,9 @@ struct MBDecisionCard: View {
             .frame(width: 44, height: 44)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
         case .crest(let art, _), .portraitWithCrest(_, let art):
-            MBCrestWell(art: art, size: .s44, label: "")
+            CompanyCrest(art: art, size: .s44, label: "")
         case .crestPair(let first, _):
-            MBCrestWell(art: first, size: .s44, label: "")
+            CompanyCrest(art: first, size: .s44, label: "")
         case .glyph(let icon):
             MBIconView(icon, size: MB.Icon.l, color: MB.brass)
                 .frame(width: 44, height: 44)

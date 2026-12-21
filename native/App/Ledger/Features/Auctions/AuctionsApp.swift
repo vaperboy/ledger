@@ -563,12 +563,11 @@ struct AuctionLadder: View, Equatable {
     private func rung(_ r: AuctionRung) -> some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous)
         return HStack(spacing: MB.Space.m) {
-            PlayerAvatar(name: r.name, isYou: r.isMe, size: 28)
-            Text(r.name).mbText(r.isTop ? .bodyStrong : .body)
-            if r.isTop { MBStatusPill(text: "Leading", state: .live) }
-            Spacer(minLength: MB.Space.s)
-            if let currency { MBMoney(amount: r.amount, currency: currency, role: .rowFigure, kind: .amount) }
-            Text(r.ago).mbText(.caption, color: MB.inkSoft)
+            PlayerRow(identity: PlayerIdentity(id: r.id, name: r.name, isYou: r.isMe)) {
+                if r.isTop { MBStatusPill(text: "Leading", state: .live) }
+                if let currency { MBMoney(amount: r.amount, currency: currency, role: .rowFigure, kind: .amount) }
+                Text(r.ago).mbText(.caption, color: MB.inkSoft)
+            }
         }
         .padding(.horizontal, MB.Space.m)
         .frame(height: 52)

@@ -131,8 +131,7 @@ struct PlayerGroupPage: View {
         } else {
             MBRowStack {
                 ForEach(mine) { (co: Company) in
-                    MBRow(title: co.name, subtitle: "Your company",
-                          leading: { MBCrestWell(art: EmpireArt.company(co.id, in: e), size: .s44, label: co.name) })
+                    CompanyRow(identity: CompanyIdentity.mine(e, co), detail: "Your company") { EmptyView() }
                 }
                 ForEach(rows) { (r: AssociationMemberRow) in
                     NavigationLink { PlayerProfileView(playerID: r.id) } label: {
@@ -216,10 +215,7 @@ struct PlayerGroupPage: View {
         let id: Int = co.id
         let member: Bool = held?.club.id == c.id
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: EmpireArt.company(co.id, in: e), size: .s44, label: co.name)
-                Text(co.name).mbText(.cardTitle)
-                Spacer(minLength: MB.Space.s)
+            CompanyRow(identity: CompanyIdentity.mine(e, co)) {
                 if member { MBStatusPill(text: "Member", state: .ok).transition(.mbCard) }
             }
             if member {
