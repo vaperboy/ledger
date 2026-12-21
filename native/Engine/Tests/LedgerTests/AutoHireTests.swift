@@ -102,6 +102,7 @@ final class AutoHireTests: XCTestCase {
                 let i = s.companyIndex(id)!
                 s.companies[i].status = .open
                 s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0)
+                ManagerModel.setAuthority(&s, companyID: id, authority: .fullTrust)
                 if let m = s[staffAt: i].last {
                     role = m.role
                     s[staffAt: i].removeLast()
@@ -132,7 +133,7 @@ final class AutoHireTests: XCTestCase {
                     let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
                     Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 3)
                     _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
-                    if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0); s.companies[i].set("chose", 1) }
+                    if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0); s.companies[i].set("chose", 1); ManagerModel.setAuthority(&s, companyID: id, authority: .withinBudget) }
                 }
                 var seen = Set(e.state.staff(ofBusiness: id).map { $0.id })
                 let startStaff: Int = seen.count
