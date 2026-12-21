@@ -132,7 +132,7 @@ final class SeasonModel: ObservableObject {
         pass = p
         persist()
         if StoreSession.shared.isServerBacked { bonusBefore = bonusBefore ?? before }
-        StoreSession.shared.receiveSeasonBonus(prize)
+        StoreSession.shared.receiveSeasonBonus(prize, after: before, through: p.bonusClaimedSteps, premium: premium)
         return prize
     }
 
@@ -150,7 +150,7 @@ final class SeasonModel: ObservableObject {
         var p: SeasonPass = next
         if let ended = p.settlement, let plus {
             let rewards: [SeasonPass.SettledReward] = p.takeSettlement(premium: plus || premiumSeason == ended.season - 1, today: today)
-            if !StoreSession.shared.isServerBacked { rewards.forEach { (r: SeasonPass.SettledReward) in StoreSession.shared.receiveSeason(r.reward) } }
+            if !StoreSession.shared.isServerBacked { rewards.forEach { (r: SeasonPass.SettledReward) in StoreSession.shared.receiveSeason(r.reward, track: r.track, tier: r.tier, season: ended.season) } }
             settledNote = SeasonPass.settledNote(rewards) ?? settledNote
         }
         if p != pass { pass = p; persist() }

@@ -422,10 +422,11 @@ final class FriendPlayModel {
             return out.gold
         }
         let gold: Int = lastReward
+        let week: Int = saved.pendingWeek
         saved.pendingWeek = 0
         persist()
         lastReward = 0
-        StoreSession.shared.receiveDaily(boxes: [], gold: gold)
+        StoreSession.shared.receiveAccount(.raceWeek(week: week, gold: gold))
         return gold
     }
 

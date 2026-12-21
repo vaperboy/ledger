@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 import OnlineLogic
 import Observation
 import Simulation
@@ -46,6 +47,7 @@ final class StoreSession {
     @ObservationIgnored var holdHandler: ((Int) -> Void)?
     @ObservationIgnored var adminHandler: ((Bool) -> Void)?
     @ObservationIgnored var lootHandler: ((String) -> Void)?
+    @ObservationIgnored var rewardHandler: ((AccountReward, @escaping (RewardGrant?) -> Void) -> Void)?
     @ObservationIgnored var grantHandler: ((ServerGiftReward) -> Void)?
     @ObservationIgnored var grantNoteHandler: ((String) -> Void)?
     @ObservationIgnored private let store: any StoreService
@@ -503,6 +505,14 @@ final class StoreSession {
         Task { state = await store.grant(boxes: boxes, gold: gold) }
     }
 
+    func receiveAccount(_ reward: AccountReward) {
+        guard remote == nil, let rewardHandler else { return }
+        rewardHandler(reward) { (grant: RewardGrant?) -> Void in
+            guard let grant, grant.gold > 0 || grant.boxes > 0 else { return }
+            Task { @MainActor in self.state = await self.store.grant(boxes: Array(repeating: BoxKind.free, count: grant.boxes), gold: grant.gold) }
+        }
+    }
+
     func claimLoginDay() async -> ServerLoginDay? {
         guard let remote else { return nil }
         if server == nil || readOnly { await load() }
@@ -555,7 +565,7 @@ final class StoreSession {
         grantCollections(done)
     }
 
-    func receiveSeason(_ r: SeasonReward, track: SeasonPass.Track = .free, tier: Int = 0) {
+    func receiveSeason(_ r: SeasonReward, track: SeasonPass.Track = .free, tier: Int = 0, season: Int? = nil) {
         if let remote {
             guard tier > 0 else { return }
             let pass: SeasonPass = SeasonModel.shared.pass
@@ -568,17 +578,17 @@ final class StoreSession {
             return
         }
         guard r.kind == .box || r.kind == .gold else { return }
-        Task { state = await store.grant(boxes: r.kind == .box ? Array(repeating: BoxKind.free, count: r.amount) : [], gold: r.kind == .gold ? r.amount : 0) }
+        receiveAccount(.seasonTier(season: season ?? SeasonModel.shared.pass.seasonNumber, track: track, tier: tier, reward: r))
     }
 
-    func receiveSeasonBonus(_ prize: SeasonBonusTrack.Prize) {
+    func receiveSeasonBonus(_ prize: SeasonBonusTrack.Prize, after: Int, through: Int, premium: Bool) {
         if let remote {
             let pass: SeasonPass = SeasonModel.shared.pass
             Task { await claimBonusOnServer(remote, season: pass.seasonNumber, seasonXP: pass.reportedTotalXP) }
             return
         }
         guard !prize.isEmpty else { return }
-        Task { state = await store.grant(boxes: Array(repeating: BoxKind.free, count: prize.boxes), gold: prize.gold) }
+        receiveAccount(.seasonBonus(season: SeasonModel.shared.pass.seasonNumber, after: after, through: through, premium: premium))
     }
 
     private func claimBonusOnServer(_ remote: ServerStore, season: Int, seasonXP: Int) async {

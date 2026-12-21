@@ -254,6 +254,9 @@ final class GameStore {
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.whenIdle { self?.applyAdminLevels(on) } }
         StoreSession.shared.grantHandler = { [weak self] (reward: ServerGiftReward) -> Void in self?.showRewards("Sent to you", reward.unlockables) }
         StoreSession.shared.grantNoteHandler = { [weak self] (note: String) -> Void in self?.whenIdle { self?.addTeamNote(note) } }
+        StoreSession.shared.rewardHandler = { [weak self] (reward: AccountReward, done: @escaping (RewardGrant?) -> Void) -> Void in
+            self?.whenIdle { done(self?.act({ (e: inout GameEngine) -> RewardGrant? in e.pay(reward) }) ?? nil) }
+        }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
             if let found = Unlockable(itemID: id) { self?.showRewards("Mission find", [found]) }
             else { self?.tell("Mission find", "You found a new look with your mission reward. Wear it in Customise.", tone: "good") }

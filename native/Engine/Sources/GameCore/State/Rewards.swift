@@ -1,15 +1,16 @@
 import Foundation
 
 public enum RewardSource: String, Sendable, CaseIterable {
-    case ladder, mission, firstStep, day, week, trophy
+    case ladder, mission, firstStep, day, week, trophy, streak, race, season, seasonBonus
 
-    var remembersEveryKey: Bool { self != .day && self != .week }
+    var remembersEveryKey: Bool { self != .day && self != .week && self != .streak }
 }
 
 public struct RewardGrant: Equatable, Sendable {
     public var xp: Int
     public var gold: Int
-    public init(xp: Int, gold: Int) { self.xp = xp; self.gold = gold }
+    public var boxes: Int
+    public init(xp: Int, gold: Int, boxes: Int = 0) { self.xp = xp; self.gold = gold; self.boxes = boxes }
 }
 
 public enum RewardLedger {

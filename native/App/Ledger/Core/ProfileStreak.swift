@@ -25,7 +25,7 @@ final class StreakModel: ObservableObject {
         let out = LoginStreakRules.open(streak, today: GameStore.calendarDay())
         guard let reward = out.reward else { return nil }
         save(out.streak)
-        StoreSession.shared.receiveDaily(boxes: Array(repeating: BoxKind.free, count: reward.boxes), gold: reward.gold)
+        StoreSession.shared.receiveAccount(.loginDay(today: GameStore.calendarDay(), streakDay: out.streak.count))
         return reward
     }
 
