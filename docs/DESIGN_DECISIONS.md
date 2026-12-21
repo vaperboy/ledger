@@ -6,6 +6,15 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 21 Dec 2026, owner (stages mockups, https://claude.ai/artifact/2uqnFxdY6xVC9zxEBdra3v):
+  - Events: no card on Home. Events and decisions come after the daily report, one at a time, no cap. One event system with a catalogue so new events are easy to add or refresh; review the current event list into it.
+  - Serious events use the existing full-screen moment screens (no new design). Normal events use the card.
+  - Unanswered events wait in Inbox; if skipped, the outcome is per event and realistic for not acting (ignoring has its own consequence, not the best choice).
+  - Daily report: approved as in the mockup.
+  - Talks: one system; reply at top, term boxes, value chips and Send offer together at the bottom, styled clearly as buttons.
+  - Shared banners: approved as in the mockup (company banner and row, player banner and row; real and computer players share the row).
+  - Second loading screen: leave until the owner describes it.
+  - Overnight: work without reports until the owner says hello.
 - 21 Dec 2026, manager screen approved (mockup "Ledger: manager screen"), with direction on one line:
   - Two tabs: Expectations (direction Steady/Grow/Lean/Quality/Cash; authority Asks first / Within budget / Full trust with a table of what the manager may do; weekly budget for new hires and purchases with a used-this-week bar; targets for profit, team size, rating; Pay and bonus; Replace) and Delivery (each target vs result with a bar, one line from the manager, what they did with amount and reason, a "asks you" card).
   - Rules: hire and buy equipment: Asks first = asks you, Within budget = inside the weekly budget, Full trust = yes. Prices: asks / up to 10% / yes. Suppliers: asks unless Full trust. Letting staff go: always asks you.
