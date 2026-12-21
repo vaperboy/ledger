@@ -59,7 +59,7 @@ public enum Delegation {
     }
 
     public static func managerMayTake(_ m: Message, _ co: Company, _ s: GameState, data: GameData) -> Bool {
-        ManagerModel.budget(of: co).actsAlone && ManagerModel.withinBudget(co, amount: amount(of: m), s, data: data)
+        ManagerModel.withinBudget(co, amount: amount(of: m), s, data: data)
     }
 
     public static func ownerOnlyAbove(_ s: GameState, data: GameData) -> Double { ManagerModel.playerCurrency(s, data).scaledPrice(5_000_000) }

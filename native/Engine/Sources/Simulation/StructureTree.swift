@@ -56,7 +56,7 @@ public extension GameEngine {
         func tradeName(_ c: Company) -> String { data.catalog[c.type]?.name ?? "Company" }
         func runner(_ c: Company) -> (name: String, title: String, personID: Int, authority: String)? {
             guard let mid = c.managerID, let n = s.people[mid] else { return nil }
-            return (n.name, ManagerModel.managerTitle(c, data: data), n.id, GameEngine.authorityText(level: ManagerModel.budget(of: c).rawValue))
+            return (n.name, ManagerModel.managerTitle(c, data: data), n.id, GameEngine.authorityText(level: ManagerModel.authority(of: c).rawValue))
         }
 
         var nodes: [StructureNode] = []

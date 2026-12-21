@@ -26,21 +26,20 @@ final class ManagerStoreTests: XCTestCase {
         e.update { s, d, _ in ManagerStore.pricing(&s, s.companyIndex(id)!, data: d) }
     }
 
-    func testTheFiveOrdersNeedAManager() throws {
+    func testTheManagerDeskNeedsAManager() throws {
         let (e, id) = try managedCafe(seed: 5)
-        XCTAssertEqual(e.managerOrders(companyID: id).map(\.key), [.direction, .budget, .headcount, .pay, .replace])
-        XCTAssertEqual(e.managerOrders(companyID: id).map(\.title), ["Direction", "Budget", "Headcount", "Pay and bonus", "Replace"])
+        XCTAssertNotNil(e.managerDesk(companyID: id))
         var none = e
         none.update { s, _, _ in s.clearManager(ofBusiness: s.companies[s.companyIndex(id)!].id) }
-        XCTAssertTrue(none.managerOrders(companyID: id).isEmpty)
+        XCTAssertNil(none.managerDesk(companyID: id))
     }
 
     func testTheDirectionIsSetAndReadBack() throws {
         var (e, id) = try managedCafe(seed: 5)
-        XCTAssertEqual(e.managerOrders(companyID: id)[0].value, "Steady")
+        XCTAssertNil(try XCTUnwrap(e.managerDesk(companyID: id)).direction)
         e.setDirection(companyID: id, direction: .quality)
         XCTAssertEqual(ManagerModel.direction(of: try XCTUnwrap(e.state.company(id))), .quality)
-        XCTAssertEqual(e.managerOrders(companyID: id)[0].value, "Quality first")
+        XCTAssertEqual(try XCTUnwrap(e.managerDesk(companyID: id)).direction, .quality)
         e.setDirection(companyID: id, direction: nil)
         XCTAssertNil(ManagerModel.direction(of: try XCTUnwrap(e.state.company(id))))
         XCTAssertTrue(ManagerModel.Direction.grow.marketingShare > ManagerModel.Direction.quality.marketingShare)
@@ -64,14 +63,14 @@ final class ManagerStoreTests: XCTestCase {
         e.setDirection(companyID: id, direction: .lean)
         review(&e, id)
         XCTAssertTrue(ratios(e, id).allSatisfy { abs($0 - 1.0) < 1e-6 }, "lean holds the market price")
-        XCTAssertFalse((e.state.company(id)?.value("mgrLog").array ?? []).isEmpty, "the move is in the manager's report")
+        XCTAssertFalse(ManagerModel.actions(try XCTUnwrap(e.state.company(id))).isEmpty, "the move is in the manager's report")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testAManagerRestocksFromTheMarketOnlyWithinTheBudget() throws {
-        func spent(_ budget: Budget) throws -> Double {
+        func spent(_ budget: Authority) throws -> Double {
             var (e, id) = try managedCafe(seed: 7)
-            e.setManagerBudget(companyID: id, budget: budget)
+            e.setManagerAuthority(companyID: id, authority: budget)
             e.update { s, _, _ in
                 let co = s.company(id)!
                 for weight in GoodsFlow.plan(co)?.weights ?? [] {
@@ -83,7 +82,7 @@ final class ManagerStoreTests: XCTestCase {
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
             return before - e.state.cash
         }
-        let tight = try spent(.tight), free = try spent(.free)
+        let tight = try spent(.asksFirst), free = try spent(.fullTrust)
         XCTAssertGreaterThan(free, 0, "a free budget restocks")
         XCTAssertLessThanOrEqual(tight, free)
     }
@@ -95,7 +94,7 @@ final class ManagerStoreTests: XCTestCase {
                 s.addMessage(kind: "ask", from: "M", title: t, body: "", companyID: id, tone: "n", status: "open", options: [.option("Approve")], action: act,
                              data: .object(["t": .string(t), "role": "barista", "cost": 1, "id": ""]), expiresWeek: s.week + 3)
             }
-            Budget.migrate(&s)
+            Authority.migrate(&s)
         }
         let open = e.state.messages.filter { $0.companyID == id && $0.from == "M" && $0.status == "open" }.map { $0.title }
         XCTAssertEqual(open, ["eq"], "only the equipment question is still open")

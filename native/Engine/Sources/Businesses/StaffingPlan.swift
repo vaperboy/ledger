@@ -28,17 +28,15 @@ public enum StaffingPlan {
 
     struct Hirer {
         var name: String
-        var level: Double
-        var buy: Double
-        func mayGrow(monthly: Double) -> Bool { level >= 1 && monthly <= buy }
+        var authority: Authority
+        var mayGrow: Bool { authority.actsAlone }
     }
 
     static func hirer(_ s: GameState, _ co: Company, data: GameData) -> Hirer? {
         if let mid = co.managerID {
             let n = s.people[mid]
-            let auth = co.value(CompanyKey.authority)
             let mayHire = n.map { ManagerModel.dutyAllows($0, "hire") } ?? true
-            return Hirer(name: n?.name ?? "The manager", level: mayHire ? auth["lvl"].double : 0, buy: auth["buy"].double * (n.map { ManagerVoice.budgetUse($0) } ?? 0.75))
+            return Hirer(name: n?.name ?? "The manager", authority: mayHire ? ManagerModel.authority(of: co) : .asksFirst)
         }
         return nil
     }
@@ -59,7 +57,7 @@ public enum StaffingPlan {
         if let h = h, ManagerHiring.demandLimited(co), let role = ManagerModel.bottleneckRole(s, co, bd, data: data),
            isStaffRole(role, data: data), owner[role] == nil, ManagerHiring.heads(s, co, role: role).count >= (out[role] ?? 0) {
             let wage = Wages.market(role: role, company: co, state: s, data: data)
-            if h.mayGrow(monthly: wage), ManagerModel.hireShort(s, co, cost: wage * 12, data: data) <= 0 { out[role] = (out[role] ?? 0) + 1 }
+            if h.mayGrow, ManagerModel.hireShort(s, co, cost: wage * 12, data: data) <= 0 { out[role] = (out[role] ?? 0) + 1 }
         }
         for (role, v) in owner where role != seasonalKey && isStaffRole(role, data: data) { out[role] = v.int }
         return out
@@ -88,7 +86,7 @@ public enum StaffingPlan {
         let crew = s.staff(of: co).filter { m in m.value("seas").array.contains { $0.int == ahead || $0.int == now } }
         guard plan != nil || !crew.isEmpty, let role = plan?.role ?? crew.first?.role else { return nil }
         let set = co.value(CompanyKey.staffingPlan)["t"][seasonalKey]
-        let target = plan.map { p in set.isNull ? ((h?.mayGrow(monthly: p.monthlyCost) ?? false) ? p.count : 0) : set.int } ?? crew.count
+        let target = plan.map { p in set.isNull ? ((h?.mayGrow ?? false) ? p.count : 0) : set.int } ?? crew.count
         return Row(role: role, roleName: data.catalog.tables.roles[role]?.name ?? role, target: target, filled: crew.count, leaving: 0, weeksOpen: 0,
                    ownerSet: !set.isNull, seasonal: true, hirerName: h?.name ?? "")
     }
@@ -159,7 +157,6 @@ public enum StaffingPlan {
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
-        let context = FinanceContext(countries: data.countries, trades: data.catalog)
         for i in s.companies.indices {
             let co = s.companies[i]
             guard co.status == .open, let bd = data.catalog[co.type], !bd.hasTrait("noStaff"), bd.family != "rent" else { continue }
@@ -167,21 +164,28 @@ public enum StaffingPlan {
             let rows = permanentRows(s, co, bd, h, data: data)
             track(&s, i, rows)
             guard let boss = h else { continue }
-            if trimOne(&s, i, rows, boss, data: data) { continue }
+            if trimOne(&s, i, rows, data: data) { continue }
             let owner = ownerTargets(co)
             let standing = Delegation.autoRehire(s, co)
             guard standing || !owner.isEmpty, !s.staff(of: co).isEmpty || !owner.isEmpty else { continue }
-            if !fillOne(&s, i, rows, boss, standing: standing, context: context, data: data) { seasonalStep(&s, i, boss, data: data) }
+            if !fillOne(&s, i, rows, boss, standing: standing, waitForSearch: true, data: data) { seasonalStep(&s, i, boss, data: data) }
         }
+    }
+
+    public static func openingFill(_ s: inout GameState, companyIndex ci: Int, data: GameData) -> Bool {
+        let co = s.companies[ci]
+        guard let bd = data.catalog[co.type], let boss = hirer(s, co, data: data) else { return false }
+        let rows = permanentRows(s, co, bd, boss, data: data).filter { $0.vacancies > 0 }
+        return fillOne(&s, ci, rows, boss, standing: true, waitForSearch: false, data: data)
     }
 
     static let idleUtilisation = 0.45
     static let idleWeeksBeforeTrim = 8
     static let idleKey = "lo"
 
-    private static func trimOne(_ s: inout GameState, _ ci: Int, _ rows: [Row], _ boss: Hirer, data: GameData) -> Bool {
+    private static func trimOne(_ s: inout GameState, _ ci: Int, _ rows: [Row], data: GameData) -> Bool {
         let co = s.companies[ci]
-        guard co.managerID != nil, boss.level >= 1 else { return false }
+        guard co.managerID != nil else { return false }
         let lw = co.lastWeek
         let idle = co.hasLastWeek && lw.capacity > 0 && lw.utilization < idleUtilisation
         let before = co.value(CompanyKey.staffingPlan)[idleKey].int
@@ -189,13 +193,11 @@ public enum StaffingPlan {
         if weeks != before { write(&s, ci) { d in d[idleKey] = weeks > 0 ? JSONValue.number(Double(weeks)) : nil } }
         guard weeks >= idleWeeksBeforeTrim, let row = rows.filter({ $0.filled > $0.target }).max(by: { ($0.filled - $0.target, $1.role) < ($1.filled - $1.target, $0.role) }) else { return false }
         let crew = ManagerHiring.heads(s, co, role: row.role).filter { $0.noticeWeeks <= 0 }
-        guard let leaver = crew.min(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }),
-              let quote = Dismissal.quote(s, companyID: co.id, staffID: leaver.id, reason: .redundancy, data: data),
-              s.cash > quote.total * 2 else { return false }
+        guard let leaver = crew.min(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) else { return false }
         let name = s.people[leaver.id]?.name ?? "A team member"
-        guard Dismissal.dismiss(&s, companyID: co.id, staffID: leaver.id, reason: .redundancy, data: data) != nil else { return false }
         write(&s, ci) { d in d[idleKey] = nil }
-        s.note("\(co.name): \(boss.name) let \(name) go as a \(row.roleName.lowercased()): demand no longer needs the extra hand.", tone: "n", companyID: co.id)
+        ManagerModel.askOwner(&s, companyIndex: ci, kind: "letgo", staffID: leaver.id, cost: 0, title: "Let \(name) go from \(co.name)",
+                              reason: "Customers filled under \(Figures.percent(idleUtilisation, decimals: 0)) of what the \(row.roleName.lowercased()) team can serve for \(idleWeeksBeforeTrim) weeks, so the extra hand is not needed", data: data)
         return true
     }
 
@@ -207,12 +209,24 @@ public enum StaffingPlan {
         write(&s, ci) { d in if open.isEmpty { d["o"] = nil } else { d["o"] = .object(open) } }
     }
 
-    private static func fillOne(_ s: inout GameState, _ ci: Int, _ rows: [Row], _ boss: Hirer, standing: Bool, context: FinanceContext, data: GameData) -> Bool {
+    static func hireOutlay(_ s: GameState, _ co: Company, role: String, data: GameData) -> Double {
+        Wages.market(role: role, company: co, state: s, data: data) * (1 + recruitingFeeMonths)
+    }
+
+    private static func gapReason(_ row: Row) -> String {
+        "the plan wants \(row.target) \(row.roleName.lowercased()) and \(row.filled) \(row.filled == 1 ? "is" : "are") in post"
+    }
+
+    private static func fillOne(_ s: inout GameState, _ ci: Int, _ rows: [Row], _ boss: Hirer, standing: Bool, waitForSearch: Bool, data: GameData) -> Bool {
         let co = s.companies[ci]
-        let waiting = rows.filter { $0.vacancies > 0 && $0.weeksOpen >= searchWeeks && (standing || $0.ownerSet) }.sorted { ($0.weeksOpen, $1.role) > ($1.weeksOpen, $0.role) }
+        let waiting = rows.filter { $0.vacancies > 0 && (!waitForSearch || $0.weeksOpen >= searchWeeks) && (standing || $0.ownerSet) }.sorted { ($0.weeksOpen, $1.role) > ($1.weeksOpen, $0.role) }
         guard let row = waiting.first(where: { ManagerHiring.verdict(s, companyID: co.id, role: $0.role, target: $0.target, data: data).allowed }) else { return false }
-        let wage = Wages.market(role: row.role, company: co, state: s, data: data)
-        guard s.cash > context.weeklyCost(co, s) * 4 + wage * 2 else {
+        let outlay = hireOutlay(s, co, role: row.role, data: data)
+        switch ManagerModel.gate(s, co, power: .hire, amount: outlay, authority: boss.authority, data: data) {
+        case .ask:
+            ManagerModel.askOwner(&s, companyIndex: ci, kind: "fill", role: row.role, cost: outlay, title: "Hire a \(row.roleName.lowercased()) for \(co.name)", reason: gapReason(row), data: data)
+            return false
+        case .hold:
             let p = co.value(CompanyKey.staffingPlan)
             if p["w"].isNull || s.week - p["w"].int > 8 {
                 let week = Double(s.week)
@@ -220,11 +234,26 @@ public enum StaffingPlan {
                 s.note("\(co.name) is short of \(row.roleName.lowercased()) but cannot afford to take someone on yet.", tone: "bad", companyID: co.id)
             }
             return false
+        case .go:
+            return hire(&s, ci, row, waitForSearch: waitForSearch, data: data)
         }
-        if let r = ManagerHiring.fill(&s, companyID: co.id, role: row.role, target: row.target, data: data) {
-            s.note("\(co.name): \(r.person.name) hired as \(row.roleName.lowercased()) by the manager\(ManagerHiring.earlyNote(r.verdict)).", tone: "n", companyID: co.id)
-        }
+    }
+
+    @discardableResult
+    static func hire(_ s: inout GameState, _ ci: Int, _ row: Row, waitForSearch: Bool, data: GameData) -> Bool {
+        let co = s.companies[ci]
+        let outlay = hireOutlay(s, co, role: row.role, data: data)
+        guard let r = ManagerHiring.fill(&s, companyID: co.id, role: row.role, target: row.target, waitForSearch: waitForSearch, data: data) else { return true }
+        s.note("\(co.name): \(r.person.name) hired as \(row.roleName.lowercased()) by the manager\(ManagerHiring.earlyNote(r.verdict)).", tone: "n", companyID: co.id)
+        ManagerModel.recordAction(&s, companyIndex: ci, kind: "hire", title: "Hired \(r.person.name) as \(row.roleName.lowercased())", amount: outlay, reason: gapReason(row))
         return true
+    }
+
+    static func approvedHire(_ s: inout GameState, companyIndex ci: Int, role: String, data: GameData) {
+        let co = s.companies[ci]
+        guard let bd = data.catalog[co.type], let boss = hirer(s, co, data: data),
+              let row = permanentRows(s, co, bd, boss, data: data).first(where: { $0.role == role && $0.vacancies > 0 }) else { return }
+        hire(&s, ci, row, waitForSearch: false, data: data)
     }
 
     private static func seasonalStep(_ s: inout GameState, _ ci: Int, _ boss: Hirer, data: GameData) {
@@ -243,7 +272,7 @@ public enum StaffingPlan {
         done()
         let roleName = (data.catalog.tables.roles[plan.role]?.name ?? plan.role).lowercased()
         let when = StaffTalks.seasonText(plan.months)
-        guard !set.isNull || boss.mayGrow(monthly: monthly) else {
+        guard !set.isNull || ManagerModel.gate(s, co, power: .hire, amount: monthly, authority: boss.authority, data: data) == .go else {
             s.note("A busy season is coming at \(co.name) (\(when)). \(boss.name) would need \(count) seasonal \(roleName)\(count > 1 ? "s" : ""); set the crew size in the staffing plan to go ahead.", tone: "n", companyID: co.id)
             return
         }

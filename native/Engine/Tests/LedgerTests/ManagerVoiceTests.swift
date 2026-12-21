@@ -56,27 +56,20 @@ final class ManagerVoiceTests: XCTestCase {
         XCTAssertTrue(["Bold", "Cautious"].contains { card.traits.hasPrefix($0) })
     }
 
-    func testAuthorityLimitsAreRespected() throws {
-        var uses = Set<Double>()
-        for id in 1...60 { var p = Person(raw: [:]); p.set("id", id); p.set("stats", .object([:])); uses.insert(ManagerVoice.budgetUse(p)) }
-        XCTAssertTrue(uses.allSatisfy { $0 <= 1 && $0 > 0 })
-        XCTAssertEqual(uses, [0.75, 1])
-    }
-
     func testLevelZeroManagerAsksAndNeverReportsDoneWork() throws {
         var (e, id, _) = try managedCafe(seed: 5)
-        e.setManagerAuthority(companyID: id, level: 0)
+        e.setManagerAuthority(companyID: id, authority: Authority(rawValue: 0)!)
         for _ in 0..<(20 * 7) { e.nextDay() }
         XCTAssertFalse(e.state.messages.contains { $0.companyID == id && $0.title.hasSuffix(": what I did") })
-        XCTAssertTrue((e.state.company(id)?.value("mgrLog").array ?? []).isEmpty)
+        XCTAssertTrue(ManagerModel.actions(try XCTUnwrap(e.state.company(id))).isEmpty)
     }
 
     func testDigestSpeaksOnlyAboutWhatWasDoneAndIsNotSpam() throws {
         var (e, id, _) = try managedCafe(seed: 6)
-        e.setManagerAuthority(companyID: id, level: 2)
+        e.setManagerAuthority(companyID: id, authority: Authority(rawValue: 2)!)
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            ManagerVoice.record(&s, companyIndex: ci, "raised prices one step: load is at 98%")
+            ManagerModel.recordAction(&s, companyIndex: ci, kind: "price", title: "Raised prices one step", reason: "load is at 98%")
         }
         var perWeek: [Int: Int] = [:]
         for _ in 0..<(40 * 7) {

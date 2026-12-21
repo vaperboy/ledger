@@ -15,28 +15,41 @@ enum ManagerStore {
     static func week(_ s: inout GameState, _ ci: Int, manager n: Person, quality q: Double, _ bd: Trade, utilisation util: Double, data: GameData) {
         guard s.companies[ci].status == .open else { return }
         let co = s.companies[ci]
-        guard ManagerModel.budget(of: co).actsAlone, (s.week + co.id) % reviewWeeks == 0 else { return }
+        guard (s.week + co.id) % reviewWeeks == 0 else { return }
         pricing(&s, ci, data: data)
+        guard ManagerModel.authority(of: co).actsAlone else { return }
         marketing(&s, ci, bd, utilisation: util, data: data)
     }
 
-    static func pricing(_ s: inout GameState, _ ci: Int, data: GameData) {
+    static func pricing(_ s: inout GameState, _ ci: Int, data: GameData, approved: Bool = false) {
         let co = s.companies[ci]
         guard case .manager = SalesItems.priceSetter(s, co) else { return }
         let dir = ManagerModel.direction(of: co)
         let target = 1 + Double(dir?.priceSteps ?? 0) * priceStep
-        var raised: [String] = [], lowered: [String] = []
+        var moves: [(id: String, name: String, price: Double, up: Bool)] = []
         for row in SalesItems.rows(s, companyID: co.id, data: data) where row.marketPrice > 0 && row.discountPercent == 0 {
             guard SalesItems.refusal(s, companyID: co.id, itemID: row.id, data: data) == nil else { continue }
             let now = row.price / row.marketPrice
             guard abs(now - target) > 0.01 else { continue }
             let next = now < target ? min(target, now + priceStep) : max(target, now - priceStep)
-            SalesItems.setPrice(&s, companyID: co.id, itemID: row.id, price: row.marketPrice * next, data: data)
-            if next > now { raised.append(row.name) } else { lowered.append(row.name) }
+            moves.append((row.id, row.name, row.marketPrice * next, next > now))
         }
+        guard !moves.isEmpty else { return }
         let why = dir?.priceReason ?? "to stay at the market price"
-        if !raised.isEmpty { ManagerVoice.record(&s, companyIndex: ci, "Raised the price of \(list(raised)) one step \(why).") }
-        if !lowered.isEmpty { ManagerVoice.record(&s, companyIndex: ci, "Lowered the price of \(list(lowered)) one step \(why).") }
+        let raised = moves.filter { $0.up }.map { $0.name }, lowered = moves.filter { !$0.up }.map { $0.name }
+        if !approved {
+            switch ManagerModel.gate(s, co, power: .prices, priceChange: priceStep, data: data) {
+            case .go: break
+            case .ask:
+                let names = list(moves.map { $0.name })
+                ManagerModel.askOwner(&s, companyIndex: ci, kind: "price", cost: 0, title: "Change prices at \(co.name)", reason: "one step on \(names) \(why)", data: data)
+                return
+            case .hold: return
+            }
+        }
+        for m in moves { SalesItems.setPrice(&s, companyID: co.id, itemID: m.id, price: m.price, data: data) }
+        if !raised.isEmpty { ManagerModel.recordAction(&s, companyIndex: ci, kind: "price", title: "Raised the price of \(list(raised))", reason: "one step \(why)") }
+        if !lowered.isEmpty { ManagerModel.recordAction(&s, companyIndex: ci, kind: "price", title: "Lowered the price of \(list(lowered))", reason: "one step \(why)") }
     }
 
     static func list(_ names: [String]) -> String {
@@ -64,10 +77,10 @@ enum ManagerStore {
             guard Double(s.week) >= (mkt[ch]["lock"].isNull ? 0 : mkt[ch]["lock"].double) else { return }
             if let lower = steps.last(where: { $0 <= room }) {
                 mkt[ch]["b"] = .number(lower)
-                ManagerVoice.record(&s, companyIndex: ci, "Cut \(name) ads to \(cur.amount(lower)) a week to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue.")
+                ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "Cut \(name) ads to \(cur.amount(lower)) a week", reason: "to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
             } else {
                 mkt = Marketing.removing(mkt, ch)
-                ManagerVoice.record(&s, companyIndex: ci, "Stopped the \(name) ads to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue.")
+                ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "Stopped the \(name) ads", reason: "to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
             }
             s.companies[ci].set(CompanyKey.marketing, mkt)
             return
@@ -76,6 +89,6 @@ enum ManagerStore {
         guard co.awareness < awarenessGoal(co), util < 0.95, s.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
         if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))]) } else { mkt[ch]["b"] = .number(next) }
         s.companies[ci].set(CompanyKey.marketing, mkt)
-        ManagerVoice.record(&s, companyIndex: ci, "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.amount(next)) a week because only \(Figures.percentPoints(co.awareness, decimals: 0)) of people know us and the ceiling is \(Figures.percentPoints(Double(share), decimals: 0)) of revenue.")
+        ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.amount(next)) a week", reason: "only \(Figures.percentPoints(co.awareness, decimals: 0)) of people know us and the ceiling is \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
     }
 }

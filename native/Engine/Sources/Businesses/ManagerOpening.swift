@@ -16,28 +16,10 @@ public enum ManagerOpening {
         for ci in s.companies.indices {
             let co = s.companies[ci]
             guard co.status == .open, co.managerID != nil, let bd = data.catalog[co.type],
-                  s.week - (co.openedWeek ?? co.foundedWeek) < windowWeeks, ManagerModel.budget(of: co).actsAlone else { continue }
-            if !bd.hasTrait("noStaff"), bd.family != "rent", hireOne(&s, ci, bd, data: data) { continue }
+                  s.week - (co.openedWeek ?? co.foundedWeek) < windowWeeks else { continue }
+            if !bd.hasTrait("noStaff"), bd.family != "rent", StaffingPlan.openingFill(&s, companyIndex: ci, data: data) { continue }
             if buyEquipment(&s, ci, bd, data: data) { continue }
         }
-    }
-
-    private static func hireOne(_ s: inout GameState, _ ci: Int, _ bd: Trade, data: GameData) -> Bool {
-        let co = s.companies[ci]
-        guard let boss = StaffingPlan.hirer(s, co, data: data) else { return false }
-        let rows = StaffingPlan.permanentRows(s, co, bd, boss, data: data).filter { $0.vacancies > 0 }
-        let weekCost = ManagerModel.weekCost(s, co, data: data)
-        for row in rows {
-            guard ManagerHiring.verdict(s, companyID: co.id, role: row.role, target: row.target, data: data).allowed else { continue }
-            let wage = Wages.market(role: row.role, company: co, state: s, data: data)
-            guard s.cash > weekCost * 4 + wage * 2 else { continue }
-            let found = Hiring.search(role: row.role, company: co, mode: .network, faces: false, state: &s, data: data)
-            guard !found.isEmpty, let p = AutoHire.hireWorker(role: row.role, companyID: co.id, candidates: found, hirer: AutoHire.hirer(person: s.people[co.managerID ?? 0]), state: &s, data: data) else { continue }
-            StaffingPlan.hired(&s, companyIndex: ci, role: row.role, data: data)
-            ManagerVoice.record(&s, companyIndex: ci, "Hired \(p.name) as \(row.roleName.lowercased()) to fill the plan.")
-            return true
-        }
-        return false
     }
 
     private static func buyEquipment(_ s: inout GameState, _ ci: Int, _ bd: Trade, data: GameData) -> Bool {
@@ -45,26 +27,23 @@ public enum ManagerOpening {
         let w = World(state: s, data: data)
         let share = expectedShare(co, week: s.week)
         let std = CompanySetup.standardEquipment(bd, size: co.size)
-        let weekCost = ManagerModel.weekCost(s, co, data: data)
         for e in bd.equipment where CompanySetup.opensTheTrade(e, bd, tables: data.catalog.tables) {
             let full = std[e.id] ?? 1
             let want = e.isRequired && full * share < 1 ? 1 : (full * share).rounded(.up)
             let missing = want - CapacityModel.equipmentCount(s, co, e)
             guard missing > 0 else { continue }
             let unit = CompanySetup.equipmentPrice(e, company: co, w)
-            var q = missing
-            while q >= 1, !(ManagerModel.withinBudget(co, amount: unit * q, s, data: data) && s.cash >= unit * q + weekCost * 3) { q -= 1 }
-            if q < 1 {
-                var fl = s.companies[ci].value(CompanyKey.flags)
-                if fl["opnAsk_\(e.id)"].isNull {
-                    fl["opnAsk_\(e.id)"] = 1; s.companies[ci].set(CompanyKey.flags, fl)
-                    ManagerVoice.record(&s, companyIndex: ci, "Would buy \(e.name) for the customers expected, but one is above my budget. Your call.")
-                }
+            let reason = "\(e.name) is needed for the customers expected"
+            switch ManagerModel.gate(s, co, power: .equipment, amount: unit * missing, data: data) {
+            case .go:
+                guard CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: e.id, quantity: missing, data: data) else { continue }
+                ManagerModel.recordAction(&s, companyIndex: ci, kind: "equipment", title: "Bought \(Int(missing)) x \(e.name)", amount: unit * missing, reason: reason)
+                return true
+            case .ask:
+                ManagerModel.askOwner(&s, companyIndex: ci, kind: "eq", id: e.id, qty: Int(missing), cost: unit * missing, title: "Buy \(e.name) for \(co.name)", reason: reason, data: data)
+            case .hold:
                 continue
             }
-            guard CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: e.id, quantity: q, data: data) else { continue }
-            ManagerVoice.record(&s, companyIndex: ci, "Bought \(Int(q)) x \(e.name) for the customers expected.")
-            return true
         }
         return false
     }

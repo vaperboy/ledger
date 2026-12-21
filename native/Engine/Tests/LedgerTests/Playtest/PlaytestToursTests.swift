@@ -135,7 +135,7 @@ final class PlaytestToursTests: XCTestCase {
         ex(e.state.company(id)?.managerID == p.id, "company shows the manager")
         weeks(&e, 8)
         ex(e.state.company(id)?.managerID == p.id, "manager still in post 8 weeks later (no immediate quit)", sev: 1)
-        ex(e.setManagerAuthority(companyID: id, level: 2) != .refused("x"), "authority can be set")
+        ex(e.setManagerAuthority(companyID: id, authority: Authority(rawValue: 2)!) != .refused("x"), "authority can be set")
         weeks(&e, 20)
         ex(e.state.company(id)?.status == .open, "a managed company keeps trading")
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent", sev: 1)

@@ -50,16 +50,24 @@ extension ManagerModel {
     static func buyForProposal(_ s: inout GameState, _ ci: Int, _ dp: Proposal, _ n: Person, data: GameData) {
         let co = s.companies[ci]
         let w = World(state: s, data: data)
+        let reason = demandReason(co)
+        let name = data.catalog[co.type]?.equipment.first { $0.id == dp.id }?.name ?? "equipment"
         switch dp.kind {
         case "eq":
-            let r = CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data)
-            if r { s.note("\(n.name) bought equipment for \(co.name).", tone: "n", companyID: co.id) }
+            let r = CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: Double(dp.qty), data: data)
+            if r {
+                s.note("\(n.name) bought equipment for \(co.name).", tone: "n", companyID: co.id)
+                recordAction(&s, companyIndex: ci, kind: "equipment", title: dp.qty > 1 ? "Bought \(dp.qty) x \(name)" : "Bought \(name)", amount: dp.cost, reason: reason)
+            }
             else if s.week - co.value(CompanyKey.flags)["cashAsk"].int > 8 || co.value(CompanyKey.flags)["cashAsk"].isNull {
                 var f = s.companies[ci].value(CompanyKey.flags); f["cashAsk"] = .number(Double(s.week)); s.companies[ci].set(CompanyKey.flags, f)
                 s.addMessage(kind: "info", from: n.name, title: "Could not buy equipment", body: "I could not buy the equipment for \(co.name): not enough cash. Put money in or tell me to wait.", companyID: co.id, tone: "bad", status: "done")
             }
         case "veh":
-            if CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data) { s.note("\(n.name) bought a vehicle for \(co.name).", tone: "n", companyID: co.id) }
+            if CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data) {
+                s.note("\(n.name) bought a vehicle for \(co.name).", tone: "n", companyID: co.id)
+                recordAction(&s, companyIndex: ci, kind: "equipment", title: "Added a vehicle", amount: dp.cost, reason: reason)
+            }
         case "space":
             let prem = s.premises(of: co)
             guard let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }
@@ -71,6 +79,7 @@ extension ManagerModel {
                 s.setPremisesValue(prem.value + dv, ofBusiness: co.id)
             } else { Payments.companyPays(&s, companyID: co.id, amount: dp.cost * 0.5, category: "oth", label: "Fit-out of the extra space") }
             s.note("\(n.name) expanded the premises of \(co.name) by \(Int(add)) m2.", tone: "n", companyID: co.id)
+            recordAction(&s, companyIndex: ci, kind: "equipment", title: "Took \(Int(add)) m2 more space", amount: dp.cost, reason: reason)
         default: break
         }
     }

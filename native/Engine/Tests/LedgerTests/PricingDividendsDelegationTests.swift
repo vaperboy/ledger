@@ -75,7 +75,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
             Ledger.move(&s, 900_000_000, why: "Test funds")
             if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) }
         }
-        e.setManagerBudget(companyID: id, budget: .normal)
+        e.setManagerAuthority(companyID: id, authority: .withinBudget)
         let fresh = Array(post().suffix(1))
         XCTAssertEqual(e.routeFreshDecisions(fresh), 1)
         let done = try XCTUnwrap(e.state.messages.first { $0.id == fresh[0].id })
@@ -131,7 +131,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
             Ledger.move(&s, 900_000_000, why: "Test funds")
             if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) }
         }
-        e.setManagerBudget(companyID: id, budget: .normal)
+        e.setManagerAuthority(companyID: id, authority: .withinBudget)
         func post(_ title: String, cost: Double) -> [Message] {
             e.update { s, _, _ in
                 s.addMessage(kind: "decision", from: "Staff", title: title, body: "Needs a call.", companyID: id, tone: "n", status: "open",
@@ -139,7 +139,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
             }
             return e.state.messages.filter { $0.status == "open" && $0.title == title }
         }
-        let limit = Budget.normal.spendLimit(e.homeCurrency)
+        let limit = ManagerModel.weeklyBudget(of: try XCTUnwrap(e.state.company(id)), e.state, data: e.data)
         let small = post("Small spend", cost: limit * 0.1)
         XCTAssertEqual(e.routeFreshDecisions(small), 1, "within the budget the manager decides")
         let big = post("Big spend", cost: limit * 20)

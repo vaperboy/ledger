@@ -174,7 +174,7 @@ final class ContractTalkTests: XCTestCase {
         let preview = e.contractPreview(companyID: id, personID: pid, proposal: .init(.promotion, amount: post.ask, choice: post.id, terms: .init(authority: 2)))
         XCTAssertTrue(preview.blocked.isEmpty)
         XCTAssertTrue(preview.lines.contains { $0.contains("New post") })
-        XCTAssertTrue(preview.lines.contains { $0.contains("Budget free") && $0.contains("decides on their own") }, "the budget term is stated in the preview")
+        XCTAssertTrue(preview.lines.contains { $0.contains("Authority full trust") && $0.contains("decides on their own") }, "the authority term is stated in the preview")
     }
 
     func testHoursSetFullTimeAndSeasons() throws {
@@ -455,10 +455,10 @@ final class ContractTalkTests: XCTestCase {
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.3), .ok)
         let pid = hire(&e, id)
         ask(&e, id, pid, .payRise)
-        e.setManagerAuthority(companyID: id, level: 0)
+        e.setManagerAuthority(companyID: id, authority: Authority(rawValue: 0)!)
         XCTAssertNil(e.contractHandler(companyID: id))
         guard case .notPossible = e.contractLeaveToManager(companyID: id, personID: pid) else { return XCTFail("no authority") }
-        e.setManagerBudget(companyID: id, budget: .normal)
+        e.setManagerAuthority(companyID: id, authority: .withinBudget)
         let h = try XCTUnwrap(e.contractHandler(companyID: id))
         XCTAssertEqual(h.level, 1)
         let co = try XCTUnwrap(e.state.company(id))

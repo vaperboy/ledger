@@ -55,7 +55,7 @@ extension ManagerModel {
 
     static func staffWork(_ s: inout GameState, _ ci: Int, _ bd: Trade, _ n: Person, _ q: Double, data: GameData, revenue: Double) {
         var co = s.companies[ci]
-        let actsAlone = budget(of: co).actsAlone
+        let actsAlone = authority(of: co).actsAlone
         let cur = World(state: s, data: data).currency(co)
         let expF = clamp(1 - n.num("exp") / 8, 0, 1)
         if s.random.chance(0.0025 + 0.011 * expF) {
@@ -112,7 +112,7 @@ extension ManagerModel {
         }
     }
 
-    struct Proposal { var kind: String; var role: String = ""; var cost: Double = 0; var id: String = "" }
+    struct Proposal { var kind: String; var role: String = ""; var cost: Double = 0; var id: String = ""; var qty: Int = 1; var staffID: Int = 0 }
 
     static func decideProposal(_ s: GameState, _ ci: Int, _ bd: Trade, data: GameData, quality q: Double, utilisation util: Double, demand D: Double, capacity cap: Double) -> Proposal? {
         let co = s.companies[ci]
@@ -145,11 +145,8 @@ extension ManagerModel {
         let bd = data.catalog[co.type]
         let utilText = "\(Int(max(0, min(1.5, co.lastWeek.utilization)) * 100))"
         let mayDecide = dutyAllows(n, dp.kind)
-        let affordable = s.cash > dp.cost * 0.5 + weekCost(s, co, data: data) * 6
-        let amount = dp.cost / ManagerVoice.budgetUse(n)
-        if ["eq", "veh", "space"].contains(dp.kind), mayDecide, affordable, withinBudget(co, amount: amount, s, data: data) {
+        if ["eq", "veh", "space"].contains(dp.kind), mayDecide, gate(s, co, power: .equipment, amount: dp.cost, data: data) == .go {
             exec(&s, ci, dp, n, q, data: data)
-            ManagerVoice.record(&s, companyIndex: ci, "\(dp.kind == "veh" ? "Added a vehicle" : dp.kind == "space" ? "Took more space" : "Bought equipment") within the budget because customers were being turned away.")
             return
         }
         let title: String, body: String, opts: [JSONValue]
@@ -171,13 +168,25 @@ extension ManagerModel {
                      data: .object(["t": .string(dp.kind), "role": .string(dp.role), "cost": .number(dp.cost), "id": .string(dp.id)]), expiresWeek: s.week + 3)
     }
 
+    static func letGo(_ s: inout GameState, _ ci: Int, staffID: Int, manager n: Person, reason: String, data: GameData) {
+        let co = s.companies[ci]
+        guard s.staff(of: co).contains(where: { $0.id == staffID }) else { return }
+        let name = s.people[staffID]?.name ?? "A team member"
+        guard Dismissal.dismiss(&s, companyID: co.id, staffID: staffID, reason: .redundancy, data: data) != nil else { return }
+        s.note("\(n.name) reduced staffing at \(co.name).", tone: "n", companyID: co.id)
+        recordAction(&s, companyIndex: ci, kind: "letgo", title: "Let \(name) go", reason: reason)
+    }
+
     static func exec(_ s: inout GameState, _ ci: Int, _ dp: Proposal, _ n: Person, _ q: Double, data: GameData) {
         let co = s.companies[ci]
         switch dp.kind {
         case "eq", "veh", "space": buyForProposal(&s, ci, dp, n, data: data)
         case "cut":
             let weakest = s.staff(of: co).min { (s.people[$0.id]?.skill ?? 0) + $0.skillGain < (s.people[$1.id]?.skill ?? 0) + $1.skillGain }
-            if let w = weakest { Dismissal.dismiss(&s, companyID: co.id, staffID: w.id, reason: .redundancy, data: data); s.note("\(n.name) reduced staffing at \(co.name).", tone: "n", companyID: co.id); ManagerVoice.record(&s, companyIndex: ci, "Let one person go because the load was under half.") }
+            if let w = weakest { letGo(&s, ci, staffID: w.id, manager: n, reason: "the load was under half of what the team can serve", data: data) }
+        case "letgo": letGo(&s, ci, staffID: dp.staffID, manager: n, reason: "the load has been low for weeks", data: data)
+        case "fill": StaffingPlan.approvedHire(&s, companyIndex: ci, role: dp.role, data: data)
+        case "price": ManagerStore.pricing(&s, ci, data: data, approved: true)
         case "ad":
             let ch = (data.catalog[co.type]?.audience ?? 0) > 0.5 ? "google" : "meta"
             var mkt = co.value(CompanyKey.marketing)
@@ -218,7 +227,7 @@ extension ManagerModel {
             if legacyProposalKinds.contains(kind) { return }
             if kind == PremisesProposals.kind { PremisesProposals.answer(&s, message: m, option: idx, data: data); return }
             guard idx == 0, let mid = co.managerID, let n = s.people[mid], let bd = data.catalog[co.type] else { return }
-            let dp = Proposal(kind: kind, role: d["role"].string, cost: d["cost"].double, id: d["id"].string)
+            let dp = Proposal(kind: kind, role: d["role"].string, cost: d["cost"].double, id: d["id"].string, qty: max(1, d["qty"].int), staffID: d["sid"].int)
             exec(&s, ci, dp, n, quality(s.companies[ci], bd, people: s.people), data: data)
         }
     }

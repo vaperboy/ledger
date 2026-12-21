@@ -51,15 +51,26 @@ public extension GameEngine {
     }
 
     @discardableResult
-    mutating func setManagerBudget(companyID: Int, budget: Budget) -> SettingResult {
-        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, data, _ in ManagerModel.setBudget(&s, companyID: companyID, budget: budget, data: data) }
+    mutating func setManagerAuthority(companyID: Int, authority: Authority) -> SettingResult {
+        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in ManagerModel.setAuthority(&s, companyID: companyID, authority: authority) }
     }
 
     @discardableResult
-    mutating func setManagerAuthority(companyID: Int, level: Int? = nil, buy: Double? = nil, pay: Double? = nil, ad: Double? = nil) -> SettingResult {
-        guard let level else { return .unchanged }
-        return setManagerBudget(companyID: companyID, budget: Budget(rawValue: min(2, max(0, level))) ?? .normal)
+    mutating func setWeeklyBudget(companyID: Int, amount: Double) -> SettingResult {
+        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, data, _ in ManagerModel.setWeeklyBudget(&s, companyID: companyID, amount: amount, data: data) }
     }
+
+    @discardableResult
+    mutating func setProfitTarget(companyID: Int, amount: Double) -> SettingResult {
+        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in ManagerModel.setProfitTarget(&s, companyID: companyID, amount: amount) }
+    }
+
+    @discardableResult
+    mutating func setRatingTarget(companyID: Int, rating: Double) -> SettingResult {
+        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in ManagerModel.setRatingTarget(&s, companyID: companyID, rating: rating) }
+    }
+
+    func managerDesk(companyID: Int) -> ManagerDesk? { ManagerModel.desk(state, companyID: companyID, data: data) }
 
     mutating func searchAssistants(companyID: Int) -> [Person]? {
         var out: [Person]?

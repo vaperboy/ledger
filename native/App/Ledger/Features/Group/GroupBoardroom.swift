@@ -170,7 +170,7 @@ final class OwnerReviewFlow {
         self.party = party
         self.settle = settle
         let present: Set<String> = Set((summary.scene?.choices ?? []).map { (c: OwnerMeetings.Choice) -> String in c.group })
-        groups = ["direction", "budget"].filter { present.contains($0) }
+        groups = ["direction", "authority"].filter { present.contains($0) }
     }
 
     private func current(_ group: String) -> String? {
@@ -188,7 +188,7 @@ final class OwnerReviewFlow {
         return MBChatMessage(id: "\(talkID).m\(count)", kind: .theirs, sender: party, text: text)
     }
 
-    private func prompt(_ group: String) -> String { group == "direction" ? "Which way should the company go?" : "And how much may it spend?" }
+    private func prompt(_ group: String) -> String { group == "direction" ? "Which way should the company go?" : "And how much may they decide alone?" }
 
     private func options(_ group: String) -> [MBChatOption] {
         let list: [OwnerMeetings.Choice] = (summary.scene?.choices ?? []).filter { (c: OwnerMeetings.Choice) -> Bool in c.group == group }

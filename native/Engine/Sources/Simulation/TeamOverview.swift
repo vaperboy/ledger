@@ -77,7 +77,7 @@ public struct TeamOverview: Sendable {
 }
 
 public extension GameEngine {
-    static func authorityText(level: Int) -> String { (Budget(rawValue: min(2, max(0, level))) ?? .tight).text }
+    static func authorityText(level: Int) -> String { (Authority(rawValue: min(2, max(0, level))) ?? .asksFirst).text }
 
     func teamOverview() -> TeamOverview {
         let s = state
@@ -133,7 +133,7 @@ public extension GameEngine {
             let card = co.managerID == nil ? nil : Headquarters.review(s, companyID: co.id)
             if let card { cards.append(card) }
             lines.append(.init(id: co.id, name: co.name, managedBy: runner, managerTitle: co.managerID == nil ? nil : ManagerModel.managerTitle(co, data: data),
-                               delegated: delegated, authority: co.managerID == nil ? -1 : ManagerModel.budget(of: co).rawValue,
+                               delegated: delegated, authority: co.managerID == nil ? -1 : ManagerModel.authority(of: co).rawValue,
                                staff: state.staff(of: co).count, monthlyWages: wages,
                                issues: mine.filter { $0.needsOwner }.count,
                                score: card?.score,

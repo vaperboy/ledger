@@ -17,7 +17,7 @@ enum Golden {
         LegacyIds.migrate(&root)
         root = NativeSaveFormat.upgrade(root, from: NativeSaveFormat.stateVersion(root))
         var state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(root)))
-        Budget.migrate(&state)
+        Authority.migrate(&state)
         if oldBills { seedBills(&state, fromOldCompanies: try load(name)["cos"].array) }
         state.adoptingGoldenEquipment()
         state.adoptingGoldenStaff()

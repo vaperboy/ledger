@@ -47,7 +47,6 @@ public enum ManagerVoice {
         let detail = (HashedRandom.first("tr2:\(n.id)") * 0.7 + (st["fin"].isNull ? 0.5 : st["fin"].double / 100) * 0.3) > 0.5
         return Traits(bold: bold, detail: detail)
     }
-    public static func budgetUse(_ n: Person) -> Double { traits(n).bold ? 1 : 0.75 }
 
     struct Vocab { var kpi: String; var close: String }
     static let vocab: [Family: Vocab] = [
@@ -264,19 +263,13 @@ public enum ManagerVoice {
         }
     }
 
-    public static func record(_ s: inout GameState, companyIndex ci: Int, _ text: String) {
-        var log = s.companies[ci].value("mgrLog").array
-        log.append(.object(["w": .number(Double(s.week)), "t": .string(text)]))
-        s.companies[ci].set("mgrLog", .array(Array(log.suffix(12))))
-    }
-
     static func digestWeek(_ s: inout GameState, companyIndex ci: Int, manager n: Person, bd: Trade, utilisation util: Double) {
         let co = s.companies[ci]
-        let budget = ManagerModel.budget(of: co)
-        let weekly = budget == .free
-        guard budget.actsAlone, weekly || s.week % 2 == 0 else { return }
-        let span = Double(weekly ? 1 : 2)
-        let fresh = co.value("mgrLog").array.filter { $0["w"].double > Double(s.week) - span - 1 }
+        let authority = ManagerModel.authority(of: co)
+        let weekly = authority == .fullTrust
+        guard authority.actsAlone, weekly || s.week % 2 == 0 else { return }
+        let all = ManagerModel.actions(co)
+        let fresh = all.filter { !$0.digested }
         guard !fresh.isEmpty else { return }
         let fam = familyOf(n, bd)
         let v = vocab[fam] ?? vocab[.general]!
@@ -284,10 +277,13 @@ public enum ManagerVoice {
         let opener = pick(&s, companyIndex: ci, situation: "digest", seed: n.id, variants: [
             "This \(weekly ? "week" : "fortnight"), on my own authority:", "Done since the last report (\(v.kpi) \(dir)):",
             "What I did, within the limits you set:", "Handled \(weekly ? "this week" : "this fortnight"):"])
-        var body = opener + "\n" + fresh.prefix(5).map { "• " + $0["t"].string }.joined(separator: "\n")
+        var body = opener + "\n" + fresh.suffix(5).map { "\u{2022} " + $0.title + ($0.reason.isEmpty ? "" : ": " + $0.reason) }.joined(separator: "\n")
         body += "\n" + (util > 0.95 ? "Next: \(v.kpi) is at the limit; expect a capacity request." : util < 0.5 ? "Next: \(v.kpi) is soft; I will look at pricing and promotion." : stance(n))
         s.addMessage(kind: "info", from: n.name, title: "\(co.name): what I did", body: body, companyID: co.id, tone: "n", status: "done")
-        s.companies[ci].set("mgrLog", .array([]))
+        let ids = Set(fresh.map { $0.id })
+        var log = co.value(ManagerModel.actionsKey).array
+        for i in log.indices where ids.contains(i) { log[i]["d"] = .bool(true) }
+        s.companies[ci].set(ManagerModel.actionsKey, .array(log))
     }
 
     public struct Scorecard: Sendable {

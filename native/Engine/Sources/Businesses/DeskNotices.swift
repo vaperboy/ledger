@@ -16,7 +16,7 @@ public extension Delegation {
         if audience == "finance" {
             if let emp = s.staff(of: co).first(where: { $0.role == "acct" }) { return Desk(name: s.people[emp.id]?.name ?? "The accountant", title: "accountant") }
         }
-        if let mid = co.managerID, let n = s.people[mid], ManagerModel.budget(of: co).actsAlone { return Desk(name: n.name, title: "manager") }
+        if let mid = co.managerID, let n = s.people[mid], ManagerModel.authority(of: co).actsAlone { return Desk(name: n.name, title: "manager") }
         return nil
     }
 

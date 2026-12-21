@@ -41,9 +41,9 @@ public enum ManagerHiring {
     }
 
     @discardableResult
-    static func fill(_ s: inout GameState, companyID: Int, role: String, target: Int, candidates given: [Person]? = nil, data: GameData) -> (person: Person, verdict: Verdict)? {
+    static func fill(_ s: inout GameState, companyID: Int, role: String, target: Int, candidates given: [Person]? = nil, waitForSearch: Bool = true, data: GameData) -> (person: Person, verdict: Verdict)? {
         let v = verdict(s, companyID: companyID, role: role, target: target, data: data)
-        guard v.allowed, let ci = s.companyIndex(companyID), StaffingPlan.searchDone(s, s.companies[ci], role: role) else { return nil }
+        guard v.allowed, let ci = s.companyIndex(companyID), (!waitForSearch || StaffingPlan.searchDone(s, s.companies[ci], role: role)) else { return nil }
         let cands = given ?? Hiring.search(role: role, company: s.companies[ci], mode: .network, faces: false, state: &s, data: data)
         guard !cands.isEmpty else { return nil }
         let mgr = s.companies[ci].managerID.flatMap { s.people[$0] }

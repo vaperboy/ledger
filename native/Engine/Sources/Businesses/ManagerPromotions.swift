@@ -25,8 +25,8 @@ extension ManagerModel {
 
     public struct PromotionTerms: Equatable, Sendable {
         public var authority: Int = 1
-        public var budget: Budget {
-            get { Budget(rawValue: min(2, max(0, authority))) ?? .normal }
+        public var level: Authority {
+            get { Authority(rawValue: min(2, max(0, authority))) ?? .withinBudget }
             set { authority = newValue.rawValue }
         }
         public var sharesPercent: Double = 0
@@ -171,7 +171,7 @@ extension ManagerModel {
             n.role = "manager"; n.set("k11", k11); n.set("p11", .null)
             leaveJob(&s, c)
             appoint(&s, companyIndex: ti, person: n, wage: w, data: data)
-            setBudget(&s, companyID: post.companyID, budget: u.budget, data: data)
+            setAuthority(&s, companyID: post.companyID, authority: u.level)
             s.companies[ti].set(CompanyKey.mood, max(mood(s.companies[ti]), 62))
             s.note("\(first) now manages \(s.companies[ti].name) on \(cur.amount(w)) a month.", tone: "good", companyID: post.companyID)
             return "\(first) now manages \(s.companies[ti].name)." + (shares ? giveShares(&s, companyID: post.companyID, personID: n.id, percent: u.sharesPercent) : "")
@@ -207,7 +207,7 @@ extension ManagerModel {
         if c.isManager {
             s.clearManager(ofBusiness: s.companies[ci].id)
             let a = s.companies[ci].value(CompanyKey.authority)
-            s.companies[ci].set(CompanyKey.authority, Budget.authRecord(.tight, spend: 0, chosen: Budget.isChosen(a)))
+            s.companies[ci].set(CompanyKey.authority, Authority.record(.asksFirst, chosen: Authority.isChosen(a), keeping: a))
             s.companies[ci].ownerHours = 40
         } else { s[staffAt: ci] = s[staffAt: ci].filter { $0.id != c.n.id } }
         if var n = s.people[c.n.id] { n.employerID = 0; s.people[n.id] = n }

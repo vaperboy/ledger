@@ -86,7 +86,7 @@ final class HiringRebuildTests: XCTestCase {
                 s.people[m.id]?.employerID = id
                 if let i = s.companyIndex(id) { s.appointManager(personID: m.id, ofBusiness: s.companies[i].id, monthlyWage: 0) }
             }
-            e.setManagerBudget(companyID: id, budget: .normal)
+            e.setManagerAuthority(companyID: id, authority: .withinBudget)
         }
         return (e, id, pid, promiseID)
     }

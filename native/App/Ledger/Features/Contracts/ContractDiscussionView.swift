@@ -191,7 +191,7 @@ struct ContractTalkSummary: ScreenSummary {
         let handler = e.contractHandler(companyID: companyID)
         r.hasHandler = handler != nil
         r.handlerLine = handler.flatMap { (h: ContractTalk.Handler) -> String? in
-            isManager ? nil : "\(h.name) may settle up to \(cur.compact(h.payLimit)) a month (\(h.level >= 2 ? "free budget" : "normal budget")); above that it comes to you."
+            isManager ? nil : "\(h.name) may settle up to \(cur.compact(h.payLimit)) a month (\(h.level >= 2 ? "full trust" : "within budget")); above that it comes to you."
         } ?? "Every change is agreed here."
         let talk = e.contractTalk(personID: personID)
         let asked = talk?.proposal.topic
@@ -454,7 +454,7 @@ extension MBTalkRouter {
             for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
             add("pay:-1", "Offer 5% less")
             add("pay:1", "Offer 5% more")
-            for (n, label) in ["Asks you first", "Within limits", "Full control"].enumerated() {
+            for (n, label) in Authority.allCases.map({ (a: Authority) -> String in a.title }).enumerated() {
                 add("auth:\(n)", label, marked(i.authority == n, "Authority"))
             }
         case .hours:

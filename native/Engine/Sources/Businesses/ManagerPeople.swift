@@ -158,10 +158,9 @@ extension ManagerModel {
         co.ownerHours = 0
         co.set(CompanyKey.mood, 60)
         var fl = co.value(CompanyKey.flags); fl["fraud"] = 0; co.set(CompanyKey.flags, fl)
-        let cur = World(state: s, data: data).currency(co)
-        let chosen = Budget.isChosen(co.value(CompanyKey.authority))
-        let b: Budget = chosen ? Budget.of(co.value(CompanyKey.authority)) : max(Budget.of(co.value(CompanyKey.authority)), .normal)
-        co.set(CompanyKey.authority, Budget.authRecord(b, spend: b.spendLimit(cur, monthlyRevenue: rev), chosen: chosen))
+        let old = co.value(CompanyKey.authority)
+        let chosen = Authority.isChosen(old)
+        co.set(CompanyKey.authority, Authority.record(chosen ? Authority.of(old) : max(Authority.of(old), .withinBudget), chosen: chosen, keeping: old))
         if co.status == .closed, co.flag(CompanyKey.idle) { co.status = .open; co.set(CompanyKey.idle, 0); co.set(CompanyKey.closedWeeksLeft, 0) }
         s.companies[ci] = co
         s.appointManager(personID: n.id, ofBusiness: co.id, monthlyWage: wage)

@@ -261,16 +261,14 @@ public enum ContractTalk {
     }
 
     public static func managerMayDecide(_ co: Company, extraMonthly: Double, _ s: GameState, data: GameData) -> Bool {
-        ManagerModel.withinBudget(co, amount: extraMonthly, monthly: true, s, data: data)
+        ManagerModel.withinBudget(co, amount: extraMonthly, s, data: data)
     }
 
     public struct Handler: Equatable, Sendable { public var name: String; public var level: Int; public var payLimit: Double }
 
     public static func handler(_ s: GameState, companyID: Int, data: GameData) -> Handler? {
-        guard let co = s.company(companyID), let mid = co.managerID, let boss = s.people[mid], ManagerModel.budget(of: co).actsAlone else { return nil }
-        let budget = ManagerModel.budget(of: co)
-        let payLimit = budget.payLimit(World(state: s, data: data).currency(co), monthlyRevenue: ManagerModel.recentMonthlyRevenue(co))
-        return Handler(name: boss.name, level: budget.rawValue, payLimit: payLimit)
+        guard let co = s.company(companyID), let mid = co.managerID, let boss = s.people[mid], ManagerModel.authority(of: co).actsAlone else { return nil }
+        return Handler(name: boss.name, level: ManagerModel.authority(of: co).rawValue, payLimit: ManagerModel.payLimit(of: co, s, data: data))
     }
 
     public struct Consequences: Equatable, Sendable {
@@ -382,7 +380,7 @@ public enum ContractTalk {
         case .promotion:
             if let post = ManagerModel.promotionPosts(s, companyID: companyID, personID: personID, data: data).first(where: { $0.id == p.choice }) {
                 c.lines.append("New post: \(post.title) at \(post.place). They ask about \(cur.amount(post.ask)) a month for it.")
-                if post.kind != "role" { c.lines.append("Budget \(p.terms.budget.title.lowercased()): \(p.terms.budget.text).") }
+                if post.kind != "role" { c.lines.append("Authority \(p.terms.level.title.lowercased()): \(p.terms.level.text).") }
                 if post.kind != "role", sub.member != nil || sub.isManager { c.peers.append("They leave their present job; it is empty until it is filled.") }
             }
         case .hours:

@@ -88,7 +88,7 @@ public enum LegacyImporter {
         let patched = try JSONEncoder().encode(JSONValue.object(NativeSaveFormat.upgrade(root, from: version)))
         do {
             var state = try JSONDecoder().decode(GameState.self, from: patched)
-            Budget.migrate(&state)
+            Authority.migrate(&state)
             return state
         } catch { throw SaveError.unreadable("\(error)") }
     }

@@ -7,7 +7,7 @@ import Finance
 import Simulation
 
 final class ManagedRequestsTests: XCTestCase {
-    private func managedShop(level: Int, pay: Double = 0, seed: Int = 5) throws -> (GameEngine, Int, Int) {
+    private func managedShop(level: Int, seed: Int = 5) throws -> (GameEngine, Int, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
@@ -15,7 +15,7 @@ final class ManagedRequestsTests: XCTestCase {
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
         let cands = try XCTUnwrap(e.searchManagers(companyID: id))
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.3), .ok)
-        e.setManagerAuthority(companyID: id, level: level, pay: pay)
+        e.setManagerAuthority(companyID: id, authority: Authority(rawValue: level)!)
         var pid = 0
         e.update { s, d, _ in
             var p = Hiring.generateCandidate(role: "barista", company: s.company(id), tier: "mid", state: &s, data: d)
@@ -72,7 +72,7 @@ final class ManagedRequestsTests: XCTestCase {
 
     func testDeterministicFromTheSameSeed() throws {
         func run() throws -> (Double, Int) {
-            var (e, _, _) = try managedShop(level: 1, pay: 1_000_000, seed: 8)
+            var (e, _, _) = try managedShop(level: 1, seed: 8)
             for _ in 0..<(20 * 7) { e.nextDay() }
             return (e.state.cash, e.openDecisions.count)
         }

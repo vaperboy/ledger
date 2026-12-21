@@ -16,7 +16,7 @@ final class NewGameThreeWeeksTests: XCTestCase {
             e.nextDay()
             _ = e.structureTree()
             _ = e.taxEstimate()
-            _ = e.managerOrders(companyID: id)
+            _ = e.managerDesk(companyID: id)
             _ = e.staffingPlan(companyID: id)
             _ = e.sinceYouLeft(lastSeenDay: lastSeen)
             _ = e.unlockRoadmap()

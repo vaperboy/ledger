@@ -40,9 +40,9 @@ final class OwnerMeetingsTests: XCTestCase {
         XCTAssertEqual(Array(OwnerMeetings.topicTable.keys), ["manager"])
         let sc = try XCTUnwrap(e.ownerScene(companyID: id, personID: mgr, topic: "review"))
         XCTAssertFalse(sc.lines.isEmpty)
-        XCTAssertEqual(Set(sc.choices.map { $0.group }), ["direction", "budget"])
+        XCTAssertEqual(Set(sc.choices.map { $0.group }), ["direction", "authority"])
         XCTAssertEqual(sc.choices.filter { $0.group == "direction" }.map { $0.id }, OwnerMeetings.directives.map { "dir:" + $0.key })
-        XCTAssertEqual(sc.choices.filter { $0.group == "budget" }.count, Budget.allCases.count)
+        XCTAssertEqual(sc.choices.filter { $0.group == "authority" }.count, Authority.allCases.count)
         XCTAssertNil(e.ownerScene(companyID: id, personID: mgr, topic: "results"), "the old talks are gone")
         for c in who where c.position != "manager" { XCTAssertTrue(e.ownerTopics(companyID: id, personID: c.id).isEmpty, c.title) }
     }
@@ -58,7 +58,7 @@ final class OwnerMeetingsTests: XCTestCase {
         XCTAssertTrue(again.text.contains("this quarter"))
         XCTAssertEqual(e.companyDirective(companyID: id), "growth", "the second pick did nothing")
         let m1 = mood(e, id)
-        _ = try XCTUnwrap(e.ownerChoose(companyID: id, personID: mgr, topic: "review", choice: "bud:\(Budget.tight.rawValue)"))
+        _ = try XCTUnwrap(e.ownerChoose(companyID: id, personID: mgr, topic: "review", choice: "bud:\(Authority.asksFirst.rawValue)"))
         XCTAssertLessThan(mood(e, id), m1, "a tight budget is a sign of distrust")
         XCTAssertGreaterThan(e.ownerTopics(companyID: id, personID: mgr).first!.waitWeeks, 0)
         XCTAssertNil(e.ownerChoose(companyID: id, personID: mgr, topic: "review", choice: "nonsense"))
@@ -70,11 +70,11 @@ final class OwnerMeetingsTests: XCTestCase {
 
     func testBudgetChoiceSetsTheManagersBudget() throws {
         var (e, id, mgr) = try setup(seed: 43)
-        for b in [Budget.free, .tight] {
+        for b in [Authority.fullTrust, .asksFirst] {
             e.update { s, _, _ in s.week += OwnerMeetings.cooldownWeeks }
             let out = try XCTUnwrap(e.ownerChoose(companyID: id, personID: mgr, topic: "review", choice: "bud:\(b.rawValue)"))
             XCTAssertTrue(out.text.lowercased().contains(b.title.lowercased()))
-            XCTAssertEqual(ManagerModel.budget(of: try XCTUnwrap(e.state.company(id))), b)
+            XCTAssertEqual(ManagerModel.authority(of: try XCTUnwrap(e.state.company(id))), b)
         }
     }
 

@@ -24,8 +24,8 @@ final class ManagementTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)?.managerID, pick.id)
         XCTAssertEqual(e.state.company(id)?.ownerHours, 0)
         XCTAssertEqual(e.hireManager(personID: pick.id, companyID: id, monthlyWage: 1), .taken)
-        e.setManagerBudget(companyID: id, budget: .free)
-        XCTAssertEqual(e.state.company(id).map { ManagerModel.budget(of: $0) }, .free)
+        e.setManagerAuthority(companyID: id, authority: .fullTrust)
+        XCTAssertEqual(e.state.company(id).map { ManagerModel.authority(of: $0) }, .fullTrust)
         for _ in 0..<(30 * 7) {
             e.nextDay()
             for m in e.openDecisions where ["prop", "mgrraise", "mgrpoach", "staffx"].contains(m.actionID) { e.answer(messageID: m.id, option: 0) }

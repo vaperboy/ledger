@@ -6,7 +6,7 @@ import Finance
 @testable import Simulation
 
 final class ManagerOpeningTests: XCTestCase {
-    private func openedWithManager(_ trade: String, budget: Budget = .normal) throws -> (GameEngine, Int) {
+    static func openedWithManager(_ trade: String, authority: Authority = .withinBudget) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 4)
         var id = 0
         e.update { s, data, ctx in
@@ -23,7 +23,7 @@ final class ManagerOpeningTests: XCTestCase {
                         if ManagerModel.hire(&s, personID: c.id, companyID: id, monthlyWage: c.askingMonthlyWage * 1.4, data: data) == .ok { break }
                     }
                 }
-                ManagerModel.setBudget(&s, companyID: id, budget: budget, data: data)
+                ManagerModel.setAuthority(&s, companyID: id, authority: authority)
             }
         }
         guard e.state.company(id)?.managerID != nil else { throw SetupFailure("no manager hired") }
@@ -31,7 +31,7 @@ final class ManagerOpeningTests: XCTestCase {
     }
 
     func testTheManagerHiresTheTeamAndBuysEquipmentDayByDay() throws {
-        var (e, id) = try openedWithManager("gym", budget: .free)
+        var (e, id) = try Self.openedWithManager("gym", authority: .fullTrust)
         let bd = try XCTUnwrap(e.data.catalog["gym"])
         e.update { s, _, _ in let i = s.companyIndex(id)!; var eq = s.equipmentRecords(of: s.companies[i].id); eq[bd.equipment[0].id]["n"] = 2; s.setEquipmentRecords(eq, for: s.companies[i].id) }
         let before = CapacityModel.equipmentCount(e.state, try XCTUnwrap(e.state.company(id)), bd.equipment[0])
@@ -44,8 +44,8 @@ final class ManagerOpeningTests: XCTestCase {
         XCTAssertTrue(staffByDay.last! - staffByDay.first! <= 14, "at most one hire a day")
     }
 
-    func testATightBudgetManagerDoesNotActAlone() throws {
-        var (e, id) = try openedWithManager("gym", budget: .tight)
+    func testAnAsksFirstManagerDoesNotActAlone() throws {
+        var (e, id) = try Self.openedWithManager("gym", authority: .asksFirst)
         let staff0 = e.state.staff(ofBusiness: id).count
         let n0 = CapacityModel.equipmentCount(e.state, try XCTUnwrap(e.state.company(id)), try XCTUnwrap(e.data.catalog["gym"]).equipment[0])
         for _ in 0..<7 { _ = e.nextDay() }
@@ -55,7 +55,7 @@ final class ManagerOpeningTests: XCTestCase {
     }
 
     func testExpectationsGrowWithTheWeeksAndWithAGrowOrder() throws {
-        var (e, id) = try openedWithManager("cafe")
+        var (e, id) = try Self.openedWithManager("cafe")
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(ManagerOpening.expectedShare(co, week: e.state.week), 0.5, accuracy: 0.001)
         XCTAssertEqual(ManagerOpening.expectedShare(co, week: e.state.week + 3), 0.8, accuracy: 0.001)
@@ -64,7 +64,7 @@ final class ManagerOpeningTests: XCTestCase {
     }
 
     func testTheManagerStopsBuildingAfterTheOpeningWindow() throws {
-        var (e, id) = try openedWithManager("gym")
+        var (e, id) = try Self.openedWithManager("gym")
         e.update { s, _, _ in s.week += ManagerOpening.windowWeeks + 1 }
         let n0 = e.state.staff(ofBusiness: id).count ?? 0
         e.update { s, d, _ in ManagerOpening.runDay(&s, data: d) }
@@ -74,12 +74,12 @@ final class ManagerOpeningTests: XCTestCase {
 
 extension ManagerOpeningTests {
     func testAnItemAboveTheBudgetIsLeftToTheOwner() throws {
-        var (e, id) = try openedWithManager("gym")
+        var (e, id) = try Self.openedWithManager("gym")
         let bd = try XCTUnwrap(e.data.catalog["gym"])
         e.update { s, _, _ in let i = s.companyIndex(id)!; var eq = s.equipmentRecords(of: s.companies[i].id); eq[bd.equipment[0].id]["n"] = 2; s.setEquipmentRecords(eq, for: s.companies[i].id) }
         for _ in 0..<10 { _ = e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(CapacityModel.equipmentCount(e.state, co, bd.equipment[0]), 2)
-        XCTAssertFalse(co.value("flags")["opnAsk_\(bd.equipment[0].id)"].isNull)
+        XCTAssertTrue(e.state.messages.contains { $0.companyID == id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["id"].string == bd.equipment[0].id }, "the owner is asked instead")
     }
 }

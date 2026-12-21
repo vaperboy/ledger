@@ -8,7 +8,7 @@ public enum OwnerMeetings {
     public static let cooldownWeeks = 13
     public static let directives: [(key: String, label: String)] = [("growth", "Grow"), ("lean", "Keep costs lean"), ("quality", "Quality first"), ("cash", "Keep cash")]
     static let reviewTopic = "review"
-    static let groups = ["direction", "budget"]
+    static let groups = ["direction", "authority"]
 
     public struct Counterpart: Identifiable, Equatable, Sendable {
         public var id: Int
@@ -135,18 +135,18 @@ public enum OwnerMeetings {
             return f.p3 >= p ? " That is better than the quarter before." : " That is worse than the quarter before."
         }()
         let dir = directive(co)
-        let now = ManagerModel.budget(of: co)
+        let now = ManagerModel.authority(of: co)
         var L: [String] = ["Over three months we took in \(f.cur.amount(f.r3)) and \(f.p3 >= 0 ? "made \(f.cur.amount(f.p3))" : "lost \(f.cur.amount(-f.p3))").\(trend)"]
         if f.util > 0 { L.append("We are using about \(pct(f.util)) of what we can deliver and \(Figures.percentPoints(f.awareness, decimals: 0)) of the area knows us.") }
         L.append(f.cash + f.avgProfit * 3 < 0 ? "At this pace cash runs short within three months (cash now \(money(f, f.cash)))."
                  : "Cash stays positive for the next three months (about \(money(f, f.cash + f.avgProfit * 3))). Loans: \(f.debt > 0 ? f.cur.amount(f.debt) : "none").")
         L.append("\(f.staff) \(f.staff == 1 ? "person" : "people") on the team, \(f.notice) working their notice. Mood is \(moodWord(f.mood)).")
-        L.append("I would lean toward: \(directiveLabel(suggestion(f)).lowercased()). Direction now: \(dir.map { directiveLabel($0).lowercased() } ?? "not set"). Budget now: \(now.title.lowercased()), \(now.text).")
+        L.append("I would lean toward: \(directiveLabel(suggestion(f)).lowercased()). Direction now: \(dir.map { directiveLabel($0).lowercased() } ?? "not set"). Authority now: \(now.title.lowercased()), \(now.text).")
         var C: [Choice] = []
         for d in directives { C.append(ch("dir:\(d.key)", d.label, (d.key == dir ? "Current. " : "") + directionPreview(d.key), "direction")) }
-        for b in Budget.allCases {
+        for b in Authority.allCases {
             let said: String = String(b.text.prefix(1)).uppercased() + String(b.text.dropFirst()) + "."
-            C.append(ch("bud:\(b.rawValue)", b.title, (b == now ? "Current. " : "") + said, "budget"))
+            C.append(ch("bud:\(b.rawValue)", b.title, (b == now ? "Current. " : "") + said, "authority"))
         }
         return Scene(companyID: companyID, personID: personID, topic: topic, speaker: ManagerModel.firstName(c.name), lines: L, choices: C)
     }
@@ -167,9 +167,9 @@ public enum OwnerMeetings {
             }
             return Outcome(text: "Direction set: \(directiveLabel(key).lowercased()). \(sc.speaker) will lean that way and decide the small things alone.", tone: "good", resigned: false)
         }
-        let b = Budget(rawValue: Int(key) ?? Budget.normal.rawValue) ?? .normal
-        ManagerModel.setBudget(&s, companyID: companyID, budget: b, data: data)
-        bump(b == .free ? 3 : b == .tight ? -3 : 0)
-        return Outcome(text: "Budget \(b.title.lowercased()): \(sc.speaker) \(b.text).", tone: b == .tight ? "n" : "good", resigned: false)
+        let b = Authority(rawValue: Int(key) ?? Authority.withinBudget.rawValue) ?? .withinBudget
+        ManagerModel.setAuthority(&s, companyID: companyID, authority: b)
+        bump(b == .fullTrust ? 3 : b == .asksFirst ? -3 : 0)
+        return Outcome(text: "Authority \(b.title.lowercased()): \(sc.speaker) \(b.text).", tone: b == .asksFirst ? "n" : "good", resigned: false)
     }
 }

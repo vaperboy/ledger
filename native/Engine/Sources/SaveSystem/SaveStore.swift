@@ -62,7 +62,7 @@ public final class SaveStore: @unchecked Sendable {
         guard case .object(let raw)? = env["state"] else { throw SaveError.notAGameSave }
         let stateData = try JSONEncoder().encode(JSONValue.object(NativeSaveFormat.upgrade(raw, from: version)))
         var state = try JSONDecoder().decode(GameState.self, from: stateData)
-        Budget.migrate(&state)
+        Authority.migrate(&state)
         let summary = try? JSONDecoder().decode(SaveSummary.self, from: JSONEncoder().encode(env["summary"] ?? .null))
         return (state, summary)
     }
