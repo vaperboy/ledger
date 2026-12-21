@@ -64,6 +64,7 @@ final class GameStore {
     @ObservationIgnored var onNewGame: (@MainActor () async -> Void)?
     let events = MBEventCenter()
     @ObservationIgnored var postedWeather: Set<String> = []
+    @ObservationIgnored var postedSerious: Set<Int> = []
     @ObservationIgnored var errorIsSave = false
 
     var engine: GameEngine? {
@@ -589,6 +590,7 @@ final class GameStore {
         }
         recap = nil
         events.setCovered(false)
+        postSeriousEvents()
         requestRatingIfDue()
     }
 

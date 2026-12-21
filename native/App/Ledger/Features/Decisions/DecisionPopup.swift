@@ -26,7 +26,6 @@ struct DecisionPopupCard: View {
     let item: DecisionPopupItem
 
     @Environment(GameStore.self) private var store
-    private let board = DecisionBoard.shared
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
@@ -55,8 +54,8 @@ struct DecisionPopupCard: View {
         case .message(let id):
             if let e = store.engine, let m = e.state.messages.first(where: { (x: Message) -> Bool in x.id == id }) {
                 let summary: DecisionCardSummary = DecisionCardSummary.make(m, in: e)
-                DecisionPanel(summary: summary, currencyCode: e.homeCurrency.country.currencyCode, animatesIn: false, onResolved: { settle(item) })
-                if board.lingering != id { laterButton }
+                DecisionPanel(summary: summary, currencyCode: e.homeCurrency.country.currencyCode, animatesIn: false, onResolved: { store.postponeDecision(item) })
+                laterButton
             }
         }
     }
@@ -76,14 +75,5 @@ struct DecisionPopupCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-    }
-
-    private func settle(_ item: DecisionPopupItem) {
-        board.lingering = item.messageID
-        Task { @MainActor in
-            await MBMotion.sleep(1.4)
-            board.lingering = nil
-            store.postponeDecision(item)
-        }
     }
 }

@@ -68,20 +68,6 @@ enum MBEventRouter {
         return out
     }
 
-    static func answerEvents(message m: Message, label: String, answer a: DecisionAnswer, contractsBefore: Set<Int>, _ ctx: MBEventContext) -> [MBEvent] {
-        var out: [MBEvent] = []
-        if !label.isEmpty, let e = event(for: .answer(m, label: label, answer: a, newContractIDs: []), ctx) {
-            out.append(e)
-        }
-        let added = Set(ctx.engine.volumeContracts(companyID: m.companyID).map(\.id)).subtracting(contractsBefore)
-        for id in added.sorted() {
-            if let e = MBDealSignedEvents.build(.contractSigned, .answer(m, label: label, answer: a, newContractIDs: [id]), ctx) {
-                out.append(e)
-            }
-        }
-        return out
-    }
-
     static var samples: [MBEventSample] {
         MBMoneyInEvents.samples + MBMoneyOutEvents.samples + MBPeopleJoinEvents.samples + MBPeopleLeaveEvents.samples
             + MBDealSignedEvents.samples + MBDealLostEvents.samples + MBBreakEvents.samples + MBLawEvents.samples

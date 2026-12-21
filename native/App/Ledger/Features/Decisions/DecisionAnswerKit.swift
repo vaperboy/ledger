@@ -12,16 +12,10 @@ extension DecisionLink {
 }
 
 extension GameStore {
-    func announceDecision(label: String, answer: DecisionAnswer?, message: Message?, contractsBefore: Set<Int> = []) {
-        guard let a = answer, a.applied else {
+    func announceDecision(answer: DecisionAnswer?) {
+        guard answer?.applied == true else {
             tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn")
             return
         }
-        if let m = message {
-            postAnswer(message: m, label: label, answer: a, contractsBefore: contractsBefore)
-            return
-        }
-        guard !a.lines.isEmpty else { return }
-        postSource(.notice(title: label, text: a.lines.joined(separator: " "), tone: a.good ? "good" : "bad", link: a.link?.route))
     }
 }

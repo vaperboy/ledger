@@ -321,7 +321,6 @@ struct HomeResultSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HomeDecisionSlot()
             if store.dayResult.hasResult {
                 DayResultCard(player: store.dayResult, offer: store.shownDecision == .offer ? nil : store.engine?.dayOffer, onOpenOffer: { store.openDecision(.offer) })
             }

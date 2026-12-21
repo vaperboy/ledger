@@ -54,6 +54,7 @@ extension GameStore {
     func finishDayReport() {
         dayReport = nil
         events.setCovered(false)
+        postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         requestRatingIfDue()
     }
@@ -207,6 +208,7 @@ extension GameStore {
         let showsRecap: Bool = recap != nil
         turnPayload = nil
         queueDayDecisions()
+        postSeriousEvents()
         let work = idleWork
         idleWork = []
         for w in work { w() }

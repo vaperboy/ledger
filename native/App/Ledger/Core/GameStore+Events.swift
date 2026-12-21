@@ -29,24 +29,18 @@ extension GameStore {
         MBEventRouter.events(list, ctx).forEach { post($0) }
     }
 
-    func postAnswer(message m: Message, label: String, answer a: DecisionAnswer, contractsBefore: Set<Int>) {
-        guard let ctx = eventContext(.action) else { return }
-        MBEventRouter.answerEvents(message: m, label: label, answer: a, contractsBefore: contractsBefore, ctx).forEach { post($0) }
-    }
-
-    func postAnswerExtras(message m: Message, answer a: DecisionAnswer, contractsBefore: Set<Int>) {
-        postAnswer(message: m, label: "", answer: a, contractsBefore: contractsBefore)
+    func postSeriousEvents() {
+        guard let e = engine, tutorialStep == nil, dayReport == nil, recap == nil, !isDayTurning, let ctx = eventContext(.day) else { return }
+        for q in e.queuedEvents where q.severity == .serious && q.message.isOwnerAddressed && q.message.status == "open" {
+            guard postedSerious.insert(q.message.id).inserted else { continue }
+            post(MBSeriousDecisionEvents.build(q.message, ctx))
+        }
     }
 
     func perform(_ a: MBEventAction, alarm: MBEvent? = nil) {
         switch a {
         case .answer(let id, let option):
-            let m: Message? = engine?.state.messages.first { $0.id == id }
-            let before: Set<Int> = Set(engine?.volumeContracts(companyID: m?.companyID ?? 0).map(\.id) ?? [])
-            let r: DecisionAnswer? = act { $0.answerDecision(messageID: id, option: option) }
-            if let r, r.applied, let m, let e = engine {
-                postAnswer(message: m, label: e.displayText(m.options[option]["l"].string, companyID: m.companyID), answer: r, contractsBefore: before)
-            }
+            _ = act { $0.answerDecision(messageID: id, option: option) }
         case .route(let r): push(r)
         case .company(let id, let s): openCompany(id, section: s)
         case .groupEntity(let c, let s): openGroupEntity(companyID: c, section: s)

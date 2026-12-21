@@ -58,16 +58,15 @@ struct InboxView: View {
         let opt: JSONValue = message.options[index]
         let label: String = e.displayText(opt["l"].string, companyID: message.companyID)
         pending = PendingAction(title: label, message: e.displayText(opt["d"].string, companyID: message.companyID), button: label, alwaysAsk: true) {
-            payDue(message, index, label)
+            payDue(message, index)
         }
     }
 
-    private func payDue(_ message: Message, _ index: Int, _ label: String) {
-        let before: Set<Int> = Set(store.engine?.volumeContracts(companyID: message.companyID).map(\.id) ?? [])
+    private func payDue(_ message: Message, _ index: Int) {
         let result: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: message.id, option: index) }
         if result?.applied ?? false {
             MBHaptics.play(.moneyOut(.m))
-            store.announceDecision(label: label, answer: result, message: message, contractsBefore: before)
+            store.announceDecision(answer: result)
         } else {
             MBHaptics.play(.refuse)
             store.tell("Not applied", "That way of paying could not cover the bill, so it is still open. Choose another way.", tone: "warn")
