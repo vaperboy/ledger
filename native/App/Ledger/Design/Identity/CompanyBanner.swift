@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Simulation
 
 struct CompanyBanner: View, Equatable {
     let identity: CompanyIdentity

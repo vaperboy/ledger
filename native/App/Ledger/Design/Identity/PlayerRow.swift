@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Simulation
 
 struct PlayerRow<Trailing: View>: View {
     let identity: PlayerIdentity

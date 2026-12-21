@@ -64,15 +64,6 @@ struct CompanyIdentity: Equatable, Sendable, Identifiable {
                         foundedWeek: nil, standing: standing, weekProfit: nil, weekProfitText: nil)
     }
 
-    @MainActor static func mine(_ e: GameEngine, _ co: Company) -> CompanyIdentity {
-        make(e, co, ownerName: ProfileLocal.shared.shown(e.state.player.name))
-    }
-
-    static func listed(id: String, name: String, crest: MBArtKey?, tradeID: String, trade: String, city: String, ownerName: String, standing: CompanyStanding = .unknown) -> CompanyIdentity {
-        CompanyIdentity(id: id, name: name, crest: crest, mark: nil, tradeID: tradeID, trade: trade, city: city, ownerName: ownerName,
-                        foundedWeek: nil, standing: standing, weekProfit: nil, weekProfitText: nil)
-    }
-
     static func make(_ c: OnlineCompany, ownerName: String) -> CompanyIdentity {
         CompanyIdentity(
             id: "online-" + c.id,
