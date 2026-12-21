@@ -33,7 +33,11 @@ struct BankAccountScreen: View {
                 .padding(.bottom, MB.Space.s)
         }, trailing: { EmptyView() })
         .navigationDestination(isPresented: $givingOpen) { GivingView().environment(\.mbTrail, parentTrail + ["Bank"]).environment(\.mbPhoneHome, phoneHome) }
-        .navigationDestination(item: $applying) { (r: LoanApplyRequest) in CompanyRouteDestination(route: .loanTalk(r.prefill)).environment(\.mbPhoneHome, phoneHome) }
+        .onChange(of: applying) { _, request in
+            guard let request else { return }
+            applying = nil
+            store.push(.loanTalk(request.prefill), here: true)
+        }
         .onAppear { clearLoanDot() }
         .onChange(of: tab) { _, _ in clearLoanDot() }
         .onChange(of: events.stage == nil) { _, clear in
