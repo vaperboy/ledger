@@ -168,10 +168,11 @@ extension ManagerModel {
         s.companies[ci].set(CompanyKey.flags, fl)
         let cur = World(state: s, data: data).currency(co)
         let price = cost > 0 ? " About \(cur.amount(cost))." : ""
-        s.addMessage(kind: "ask", from: n.name, title: title, body: reason.prefix(1).uppercased() + reason.dropFirst() + "." + price, companyID: co.id, tone: "n", status: "open",
+        s.postEvent(kind: "ask", from: n.name, title: title, body: reason.prefix(1).uppercased() + reason.dropFirst() + "." + price, companyID: co.id, tone: "n", status: "open",
                      options: [.option("Approve", cost > 0 ? "About \(cur.amount(cost))" : ""), .option("Not now")], action: "prop",
                      data: .object(["t": .string(kind), "k": .string(key), "role": .string(role), "id": .string(id), "qty": .number(Double(qty)), "sid": .number(Double(staffID)), "cost": .number(cost), "gate": .number(1)]),
-                     expiresWeek: s.week + 3)
+                     expiresWeek: s.week + 3, event: "manager.ask", severity: .normal,
+                     ignore: IgnoreOutcome(.choice(1), line: "\(n.name) left it, as you gave no answer."))
     }
 
     public struct Ask: Equatable, Identifiable, Sendable {

@@ -277,7 +277,7 @@ public enum ManagerVoice {
         let opener = pick(&s, companyIndex: ci, situation: "digest", seed: n.id, variants: [
             "This \(weekly ? "week" : "fortnight"), on my own authority:", "Done since the last report (\(v.kpi) \(dir)):",
             "What I did, within the limits you set:", "Handled \(weekly ? "this week" : "this fortnight"):"])
-        var body = opener + "\n" + fresh.suffix(5).map { "\u{2022} " + $0.title + ($0.reason.isEmpty ? "" : ": " + $0.reason) }.joined(separator: "\n")
+        var body = opener + "\n" + fresh.suffix(5).map { "• " + $0.title + ($0.reason.isEmpty ? "" : ": " + $0.reason) }.joined(separator: "\n")
         body += "\n" + (util > 0.95 ? "Next: \(v.kpi) is at the limit; expect a capacity request." : util < 0.5 ? "Next: \(v.kpi) is soft; I will look at pricing and promotion." : stance(n))
         s.addMessage(kind: "info", from: n.name, title: "\(co.name): what I did", body: body, companyID: co.id, tone: "n", status: "done")
         let ids = Set(fresh.map { $0.id })
