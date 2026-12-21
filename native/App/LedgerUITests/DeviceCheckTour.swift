@@ -131,18 +131,19 @@ final class DeviceCheckTour: LoopTourCase {
     private func playOneDay(_ day: Int) {
         settle()
         shot("2\(day)-day-before")
-        if element("home-decision-option-0").exists {
-            element("home-decision-option-0").tap()
-            pause(0.8)
-            shot("2\(day)-day-answered")
-            clearAttention()
-        }
         guard press("next-day") else { return }
         var last: TimeInterval = 0
         for t in [0.3, 1.2, 2.4, 4.0, 6.0] {
             pause(t - last)
             last = t
             shot("2\(day)-day-\(Int(t * 10))")
+        }
+        if element("report-continue").exists { element("report-continue").tap() }
+        if element("home-decision-option-0").waitForExistence(timeout: 6) {
+            element("home-decision-option-0").tap()
+            pause(0.8)
+            shot("2\(day)-day-answered")
+            clearAttention()
         }
     }
 

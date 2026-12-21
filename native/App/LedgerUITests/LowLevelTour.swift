@@ -71,7 +71,7 @@ final class LowLevelTour: LoopTourCase {
         foundFirstCompany()
         guard let arrived = reachHome() else { return }
         openTestEvent("tutorial.done")
-        waitFor("home: the move card waits beside Next day", within: LoopBudget.comprehension, since: arrived) { element("home-decision-option-0").exists }
+        waitFor("home: Next day is ready and no decision card is on Home", within: LoopBudget.comprehension, since: arrived) { element("next-day").exists && homeHoldsNoDecision() }
         clearAttention()
         record(!bubbleUp(), "level 1: no hint asks for attention", bubbleUp() ? element("coach-bubble").label : "clean")
         let startElements: Set<String> = navigationElements()

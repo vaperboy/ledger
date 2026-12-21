@@ -66,7 +66,7 @@ final class TutorialTour: LoopTourCase {
     }
 
     private func playTheDay() -> Bool {
-        if element("home-decision-option-0").exists, !answerDecision("tutorial day") { return false }
+        record(homeHoldsNoDecision(), "tutorial day: no decision card on Home", "a decision card is on Home")
         let nextDay: XCUIElement = app.buttons["next-day"]
         guard waitFor("next day: the button is ready", within: Self.patience, { nextDay.exists && nextDay.isEnabled }) != nil else { return false }
         nextDay.tap()

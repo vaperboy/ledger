@@ -254,15 +254,28 @@ class LoopTourCase: XCTestCase {
         if open.waitForExistence(timeout: 2) { open.tap() }
     }
 
+    func homeHoldsNoDecision() -> Bool {
+        !element("home-decision-option-0").exists && !element("decision-panel").exists && !element("home-decisions-waiting").exists
+    }
+
     func answerDecision(_ label: String) -> Bool {
+        let stage: XCUIElement = app.buttons["alarm-choice-0"]
+        if stage.waitForExistence(timeout: 2) {
+            record(!element("decision-panel").exists, "\(label): a serious event comes alone on the full-screen stage", element("decision-panel").exists ? "the card shows beside it" : "alone")
+            stage.tap()
+            waitFor("\(label): the full-screen event closes", within: LoopBudget.result, report: false) { !stage.exists }
+        }
         let answer: XCUIElement = app.buttons["home-decision-option-0"]
         guard answer.waitForExistence(timeout: LoopBudget.comprehension) else {
-            record(false, "\(label): the day's move waits on Home", "no move button within \(text(LoopBudget.comprehension))")
+            record(false, "\(label): the day's move comes after the day report", "no move button within \(text(LoopBudget.comprehension))")
             return false
         }
         answeredMove = answer.label.components(separatedBy: ",")[0].trimmingCharacters(in: .whitespaces)
         tapWithFeedback("\(label): answer tap", tap: { answer.tap() }, feedback: { !answer.isHittable || !answer.exists })
-        return waitFor("\(label): the card takes the answer", within: LoopBudget.result, { element("next-day").exists && !element("home-decision-option-0").exists }) != nil
+        let taken: Bool = waitFor("\(label): the card takes the answer", within: LoopBudget.result, { element("next-day").exists && !element("home-decision-option-0").exists }) != nil
+        let leftover: String = ["event-toast", "decision-result"].first { (id: String) -> Bool in element(id).exists } ?? ""
+        record(leftover.isEmpty, "\(label): nothing shows after the answer", leftover.isEmpty ? "clean" : leftover)
+        return taken
     }
 
     func resultLooksAlive(_ card: XCUIElement) -> Bool {
@@ -290,7 +303,7 @@ class LoopTourCase: XCTestCase {
 
     func playDay(_ number: Int) -> LoopDay? {
         let label: String = "day \(number)"
-        guard answerDecision(label) else { return nil }
+        record(homeHoldsNoDecision(), "\(label): no decision card on Home", "a decision card is on Home")
         let nextDay: XCUIElement = app.buttons["next-day"]
         guard waitFor("\(label): Next day is ready", within: LoopBudget.comprehension, { nextDay.exists && nextDay.isEnabled }) != nil else { return nil }
         let cover: XCUIElement = element("next-day-cover")
@@ -308,6 +321,7 @@ class LoopTourCase: XCTestCase {
         app.buttons["report-continue"].tap()
         let gone: Bool = waitFor("\(label): the day report closes", within: LoopBudget.result, report: false) { !report.exists } != nil
         record(gone, "\(label): the day report closes back to Home", gone ? "" : "day-report still up")
+        guard answerDecision(label) else { return nil }
         note("\(label): \(headline)")
         shot("\(label)-after")
         return LoopDay(number: number, effect: headline, dropSeen: false)
