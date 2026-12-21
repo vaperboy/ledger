@@ -209,6 +209,8 @@ struct MBScroll<Content: View>: View {
     private let lazy: Bool
     @State private var scrolled = false
     @State private var scrolling = false
+    @State private var position = ScrollPosition(edge: .top)
+    @Environment(\.mbTabTopTap) private var topTap
 
     init(lazy: Bool = true, @ViewBuilder content: () -> Content) {
         self.lazy = lazy
@@ -225,6 +227,8 @@ struct MBScroll<Content: View>: View {
         }
         .scrollIndicators(.hidden)
         .defaultScrollAnchor(.top)
+        .scrollPosition($position)
+        .onChange(of: topTap) { _, _ in withAnimation(MBMotion.enter) { position.scrollTo(edge: .top) } }
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, new in
             scrolled = new
         }

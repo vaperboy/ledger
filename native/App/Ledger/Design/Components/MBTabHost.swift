@@ -4,6 +4,10 @@ private struct MBTabActiveKey: EnvironmentKey {
     static let defaultValue = true
 }
 
+private struct MBTabTopTapKey: EnvironmentKey {
+    static let defaultValue = 0
+}
+
 private struct MBTabBarTopKey: EnvironmentKey {
     static let defaultValue: CGFloat? = nil
 }
@@ -12,6 +16,11 @@ extension EnvironmentValues {
     var mbTabActive: Bool {
         get { self[MBTabActiveKey.self] }
         set { self[MBTabActiveKey.self] = newValue }
+    }
+
+    var mbTabTopTap: Int {
+        get { self[MBTabTopTapKey.self] }
+        set { self[MBTabTopTapKey.self] = newValue }
     }
 
     var mbTabBarTop: CGFloat? {
@@ -121,6 +130,7 @@ struct MBTabHost<Content: View>: View {
                     }
                     .animation(slides ? MBMotion.tabContent : nil, value: store.tab)
                     .environment(\.mbTabActive, active)
+                    .environment(\.mbTabTopTap, store.topTap(tab))
                     .environment(\.mbAmbient, active ? MBAmbient.shared : MBAmbient.parked)
                     .mbTabLive()
                     .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in

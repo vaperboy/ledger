@@ -160,6 +160,7 @@ final class GameStore {
     @ObservationIgnored private var lastPush: LastPush?
     private(set) var stacks: [AppTab: [NavRoute]] = [:]
     private(set) var rootTokens: [AppTab: Int] = [:]
+    private(set) var topTaps: [AppTab: Int] = [:]
     private(set) var appRequest: AppRequest?
     private(set) var loadProblem: String?
     private(set) var isLoadingSave: Bool = false
@@ -740,6 +741,7 @@ final class GameStore {
     var customPath: [NavRoute] { path(for: .custom) }
     func depth(_ tab: AppTab) -> Int { path(for: tab).count }
     func rootToken(_ tab: AppTab) -> Int { rootTokens[tab] ?? 0 }
+    func topTap(_ tab: AppTab) -> Int { topTaps[tab] ?? 0 }
 
     func setPath(_ new: [NavRoute], for tab: AppTab) {
         let old = path(for: tab)
@@ -840,6 +842,7 @@ final class GameStore {
     func selectTab(_ t: AppTab, resetRoot: Bool = false) {
         if t != .group, let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
         if t == tab {
+            if (stacks[t] ?? []).isEmpty { topTaps[t] = topTap(t) + 1 }
             popToRoot(t)
         } else {
             if resetRoot { popToRoot(t) }
