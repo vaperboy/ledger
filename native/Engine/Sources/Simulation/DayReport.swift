@@ -10,20 +10,45 @@ public struct DayReportCompany: Equatable, Sendable, Identifiable {
     public var units: Int
     public var sales: Double
     public var profit: Double
-    public var booked: ReportPnL
     public var cashChange: Double
 
     public var costs: Double { max(0, sales - profit) }
+}
+
+public struct DayReportItem: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var label: String
+    public var quantity: Int
+    public var amount: Double
+}
+
+public struct DayReportBusinessLine: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var currencyCode: String
+    public var amount: Double
+    public var homeAmount: Double
+    public var items: [DayReportItem]
+    public var reason: String?
+}
+
+public struct DayReportLine: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var label: String
+    public var amount: Double
+    public var countsInResult: Bool
+    public var businesses: [DayReportBusinessLine]
 }
 
 public struct DayReport: Equatable, Sendable {
     public var week: Int
     public var day: Int
     public var dateLabel: String
+    public var weekdayDate: String
     public var currencyCode: String
     public var sales: Double
     public var profit: Double
-    public var booked: ReportPnL
+    public var lines: [DayReportLine]
     public var moneyIn: Double
     public var moneyOut: Double
     public var cashChange: Double
@@ -39,35 +64,55 @@ public struct DayReport: Equatable, Sendable {
     public var waiting: [String]
 
     public var costs: Double { max(0, sales - profit) }
-    public var costLines: [ReportPnL.Line] { booked.costLines.filter { $0.amount > 0.005 } }
+    public var resultLines: [DayReportLine] { lines.filter(\.countsInResult) }
 }
 
 public extension GameEngine {
     func dayReport(from before: GameEngine, fresh: [Message]) -> DayReport {
         let home: Currency = homeCurrency
         let earlier: [Int: Company] = Dictionary(before.state.companies.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var group = ReportPnL()
         var sales = 0.0
         var profit = 0.0
         var companies: [DayReportCompany] = []
+        var perLine: [String: [DayReportBusinessLine]] = [:]
+        var tax: [DayReportBusinessLine] = []
         for co in state.companies {
             let past: Company? = earlier[co.id]
             guard co.status.isLive || past != nil else { continue }
             var delta: [String: Double] = [:]
             for (k, v) in co.activity.total { delta[k] = v - (past?.activity.total[k] ?? 0) }
+            let facts: GameState.DayCompanyFacts? = state.transient.dayFacts[co.id]
             let booked = ReportPnL(booksDelta: delta)
             let cashChange: Double = state.cash - before.state.cash
             let sold: JSONValue = DailyTrade.soldOn(co, week: state.week, day: state.day)
             let units: Int = sold.isNull ? 0 : Int(saturating: sold["u"].double.rounded())
             let revenue: Double = sold.isNull ? 0 : sold["r"].double
-            let made: Double = co.status.isLive && past?.status.isLive == true ? DayAccrual.profitToday(co) : booked.netProfit
+            let made: Double = facts?.made ?? booked.profitBeforeTax
             if booked.isEmpty && abs(cashChange) < 0.005 && units == 0 && abs(made) < 0.005 && !co.status.isLive { continue }
-            companies.append(DayReportCompany(id: co.id, name: co.name, currencyCode: currency(for: co).country.currencyCode,
-                                              units: units, sales: revenue, profit: made, booked: booked, cashChange: cashChange))
-            let rate: Double = currency(for: co).rate / max(home.rate, 0.000001)
-            group = group + Self.scaled(booked, by: rate)
+            let cur: Currency = currency(for: co)
+            let rate: Double = cur.rate / max(home.rate, 0.000001)
+            companies.append(DayReportCompany(id: co.id, name: co.name, currencyCode: cur.country.currencyCode,
+                                              units: units, sales: revenue, profit: made, cashChange: cashChange))
             sales += revenue * rate
             profit += made * rate
+            let amounts: [String: Double] = moneyLines(co, facts: facts, booked: delta, soldRevenue: revenue, made: made)
+            for (id, amount) in amounts where abs(amount) >= 0.005 {
+                perLine[id, default: []].append(DayReportBusinessLine(
+                    id: co.id, name: co.name, currencyCode: cur.country.currencyCode, amount: amount, homeAmount: amount * rate,
+                    items: lineItems(id, company: co, amount: amount), reason: id == "revenue" ? lostCustomersReason(co, facts: facts) : nil))
+            }
+            let setAside: Double = facts?.booked["tax"] ?? delta["tax"] ?? 0
+            if setAside > 0.005 {
+                tax.append(DayReportBusinessLine(id: co.id, name: co.name, currencyCode: cur.country.currencyCode, amount: -setAside,
+                                                 homeAmount: -setAside * rate, items: [], reason: nil))
+            }
+        }
+        var lines: [DayReportLine] = Self.dayLineOrder.compactMap { (entry: (id: String, label: String)) -> DayReportLine? in
+            guard let businesses = perLine[entry.id], !businesses.isEmpty else { return nil }
+            return DayReportLine(id: entry.id, label: entry.label, amount: businesses.reduce(0) { $0 + $1.homeAmount }, countsInResult: true, businesses: businesses)
+        }
+        if !tax.isEmpty {
+            lines.append(DayReportLine(id: "tax", label: "Tax set aside", amount: tax.reduce(0) { $0 + $1.homeAmount }, countsInResult: false, businesses: tax))
         }
         let moved = cashMoved(since: before.cashByEntity())
         let feed: [Message] = state.feedToday()
@@ -76,7 +121,8 @@ public extension GameEngine {
         let owner: [Message] = fresh.filter { $0.list == .inbox && $0.isOwnerAddressed && $0.status != "open" }
         return DayReport(
             week: state.week, day: state.day, dateLabel: GameCalendar.dateString(week: state.week, dayOffset: state.day),
-            currencyCode: home.country.currencyCode, sales: sales, profit: profit, booked: group,
+            weekdayDate: Self.weekdayDate(week: state.week, day: state.day),
+            currencyCode: home.country.currencyCode, sales: sales, profit: profit, lines: lines,
             moneyIn: moved.moneyIn, moneyOut: moved.moneyOut,
             cashChange: state.cash - cashBefore,
             netWorthChange: netWorth.total - nwBefore,
@@ -89,13 +135,5 @@ public extension GameEngine {
             messages: owner.map(\.title).filter { !$0.isEmpty },
             handled: fresh.filter { !$0.handledBy.isEmpty }.map { "\($0.handledBy): \($0.title)" },
             waiting: openDecisions.map(\.title).filter { !$0.isEmpty })
-    }
-
-    private static func scaled(_ p: ReportPnL, by rate: Double) -> ReportPnL {
-        var r = ReportPnL()
-        r.revenue = p.revenue * rate; r.costOfSales = p.costOfSales * rate; r.wages = p.wages * rate; r.rent = p.rent * rate
-        r.marketing = p.marketing * rate; r.insurance = p.insurance * rate; r.other = p.other * rate; r.depreciation = p.depreciation * rate
-        r.interest = p.interest * rate; r.fines = p.fines * rate; r.losses = p.losses * rate; r.tax = p.tax * rate
-        return r
     }
 }

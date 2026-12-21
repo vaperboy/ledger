@@ -39,8 +39,23 @@ public struct GameState: Codable, Equatable, Sendable {
         public var dayNetWorth: DayNetWorth?
         public var ladderSweeps = 0
         public var worlds = StoredWorldCache()
+        public var dayFacts: [Int: DayCompanyFacts] = [:]
         public init() {}
         public static func == (lhs: Transient, rhs: Transient) -> Bool { lhs.simulatingWeek == rhs.simulatingWeek }
+    }
+
+    public struct DayCompanyFacts: Sendable {
+        public var daily = false
+        public var slotDay = false
+        public var gross = 0.0
+        public var fixed = 0.0
+        public var interest = 0.0
+        public var made = 0.0
+        public var booked: [String: Double] = [:]
+        public var unserved = 0.0
+        public var leaving = 0.0
+        public var stockLost = 0.0
+        public init() {}
     }
 
     public struct ExchangeDrift: Equatable, Sendable {

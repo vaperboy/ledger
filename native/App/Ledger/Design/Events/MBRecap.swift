@@ -177,13 +177,9 @@ struct MBRecapStage: View {
     }
 
     private func dayChapter(_ day: DayReportSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            heading(day.title)
-            Text(day.headline).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            DayReportTable(summary: day, homeCurrency: currency, counting: false, companyCurrency: { (_: DayReportCompany) -> Currency in currency })
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("recap-day")
+        DayReportTable(summary: day, homeCurrency: currency, counting: false, companyCurrency: { (_: Int) -> Currency in currency })
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("recap-day")
     }
 
     private func heading(_ text: String) -> some View {

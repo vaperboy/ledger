@@ -175,6 +175,11 @@ public enum DailyTrade {
             }
             s.random = run.random
             day.figures[co0.id] = run.figures
+            var facts = s.transient.dayFacts[co0.id] ?? GameState.DayCompanyFacts()
+            facts.unserved = run.log.queue
+            facts.leaving = (run.log.queue * (1 - keepShare(bd, shape(bd)))).rounded()
+            facts.stockLost = run.figures.lost
+            s.transient.dayFacts[co0.id] = facts
             var co = run.company
             co.set(CompanyKey.dayLog, run.log.json)
             s.companies[i] = co

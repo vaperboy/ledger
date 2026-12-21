@@ -218,6 +218,7 @@ public struct GameEngine: Sendable {
             SaveGrowth.cap(&state)
             completed = true
         }
+        state.transient.dayFacts = [:]
         let accrual: DayAccrualMark = DayAccrual.mark(state)
         runWeekday()
         var gross: [Int: Double] = [:]

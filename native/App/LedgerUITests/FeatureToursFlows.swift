@@ -44,20 +44,21 @@ extension FeatureToursTests {
             guard has("next-day-cover", wait: 0.5) || has("day-report", wait: 0) else { return .fail("no cover after the tap") }
             return .pass()
         }
-        step("home: the one-screen day report opens with total and balance, a business line opens its detail") {
+        step("home: the day report opens with its result, closed money lines, and a line opens its detail") {
             guard has("day-report", wait: 8) else { return .fail("no day report after the cover") }
-            guard has("day-report-total", wait: 2), has("day-report-balance", wait: 2) else { return .fail("no total or balance line") }
+            guard has("day-report-total", wait: 2), has("day-report-balance", wait: 2) else { return .fail("no result or cash line") }
             pause(2.5)
             let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             attachment.name = "report"
             attachment.lifetime = .keepAlways
             add(attachment)
-            guard tapPrefix("day-report-company-", wait: 2) else { return .fail("no business line to tap") }
-            guard has("day-report-detail", wait: 2) else { return .fail("the business line opened no detail") }
+            guard let line = ids(prefix: "day-report-line-", wait: 2).first else { return .fail("no money line to tap") }
+            guard tapID(line) else { return .fail("the money line did not tap") }
+            guard has("day-report-detail-" + line.dropFirst("day-report-line-".count), wait: 2) else { return .fail("the money line opened no detail") }
             pause(2.0)
             snap("report-detail")
-            guard tapID("day-report-back") else { return .fail("no back button in the detail") }
-            return has("day-report-table", wait: 2) ? .pass() : .fail("back did not return to the report")
+            guard tapID(line) else { return .fail("the open money line did not tap") }
+            return has("day-report-table", wait: 2) ? .pass() : .fail("the report is gone after closing the line")
         }
         step("home: the report closes back to Home") {
             guard tapID("report-continue", wait: 3) else { return .fail("no Back to Home button") }

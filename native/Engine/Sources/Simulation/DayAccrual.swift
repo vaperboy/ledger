@@ -7,6 +7,7 @@ public struct DayAccrualMark: Sendable {
     var profit: [Int: Double] = [:]
     var interest: [Int: Double] = [:]
     var unbooked: [Int: Double] = [:]
+    var totals: [Int: [String: Double]] = [:]
 }
 
 public enum DayAccrual {
@@ -62,6 +63,7 @@ public enum DayAccrual {
             m.profit[co.id] = profit(co)
             m.interest[co.id] = co.activity.total["int"] ?? 0
             m.unbooked[co.id] = unbooked(co)
+            m.totals[co.id] = co.activity.total
         }
         return m
     }
@@ -101,6 +103,18 @@ public enum DayAccrual {
             st.interest += st.dailyInterest
             let made: Double = profit(s.companies[i]) - p0 + st.unbooked - u0
             st.days = Array((st.days + [jsRound(made)]).suffix(daysKept))
+            var facts = s.transient.dayFacts[co.id] ?? GameState.DayCompanyFacts()
+            facts.daily = daily
+            facts.slotDay = slotToday
+            facts.gross = gross
+            facts.fixed = st.fixed / 7
+            facts.interest = st.dailyInterest
+            facts.made = jsRound(made)
+            let earlier: [String: Double] = mark.totals[co.id] ?? [:]
+            facts.booked = s.companies[i].activity.total.reduce(into: [:]) { (out: inout [String: Double], pair: (key: String, value: Double)) in
+                out[pair.key] = pair.value - (earlier[pair.key] ?? 0)
+            }
+            s.transient.dayFacts[co.id] = facts
             s.companies[i].set(key, st.json)
             total += jsRound(made) * context.currency(co.countryCode, s).rate / homeRate
         }

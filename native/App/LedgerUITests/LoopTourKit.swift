@@ -304,7 +304,7 @@ class LoopTourCase: XCTestCase {
         record(opened >= DayCoverBudget.shortest && opened <= DayCoverBudget.longest, "\(label): the cover stays about 2 seconds", text(opened))
         shot("\(label)-report")
         record(element("day-report-total").exists && element("day-report-balance").exists, "\(label): the report shows the day total and the account balance", "missing total or balance")
-        let headline: String = element("day-report-headline").exists ? element("day-report-headline").label : ""
+        let headline: String = element("day-report-total").exists ? element("day-report-total").label : ""
         app.buttons["report-continue"].tap()
         let gone: Bool = waitFor("\(label): the day report closes", within: LoopBudget.result, report: false) { !report.exists } != nil
         record(gone, "\(label): the day report closes back to Home", gone ? "" : "day-report still up")

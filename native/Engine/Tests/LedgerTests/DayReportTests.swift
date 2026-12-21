@@ -32,12 +32,8 @@ final class DayReportTests: XCTestCase {
             XCTAssertEqual(r.week, e.state.week)
             XCTAssertEqual(r.day, e.state.day)
             guard let co = r.companies.first(where: { $0.id == id }) else { return XCTFail("the company is in the day report") }
-            let then = before.state.companies.first { $0.id == id }!.activity.total
             let after = e.state.companies.first { $0.id == id }!
-            let now = after.activity.total
             let log = DailyTrade.soldOn(after, week: e.state.week, day: e.state.day)
-            XCTAssertEqual(co.booked.revenue, (now["rev"] ?? 0) - (then["rev"] ?? 0), accuracy: 0.01)
-            XCTAssertEqual(co.booked.profitBeforeTax, PeriodTotals.profit(now) - PeriodTotals.profit(then), accuracy: 0.01)
             XCTAssertEqual(co.units, Int(log["u"].double.rounded()))
             XCTAssertEqual(co.sales, log["r"].double, accuracy: 0.01)
             XCTAssertEqual(co.profit, DayAccrual.profitToday(after), accuracy: 0.01)
@@ -47,8 +43,7 @@ final class DayReportTests: XCTestCase {
             XCTAssertEqual(r.profit, e.dayResult?.profit ?? r.profit, accuracy: 1)
             XCTAssertGreaterThanOrEqual(r.moneyIn, 0)
             XCTAssertGreaterThanOrEqual(r.moneyOut, 0)
-            XCTAssertTrue(r.costLines.allSatisfy { $0.amount > 0 })
-            booked = booked || !r.booked.isEmpty
+            booked = booked || !r.lines.isEmpty
             sold += r.units
         }
         XCTAssertGreaterThan(sold, 0)
@@ -73,5 +68,76 @@ final class DayReportTests: XCTestCase {
         XCTAssertTrue(r.messages.contains("A letter"))
         XCTAssertFalse(r.messages.contains("Approve the budget"))
         XCTAssertEqual(r.waiting, e.openDecisions.map(\.title).filter { !$0.isEmpty })
+    }
+
+    func testTheLinesAddUpToTheDayResultAndToEachBusinessDayProfit() throws {
+        var (e, id) = try cafeEngine()
+        var checked = 0
+        for _ in 0..<21 {
+            let before = e
+            let out = e.nextDay()
+            guard !out.gameOver else { break }
+            let r = e.dayReport(from: before, fresh: out.newMessages)
+            XCTAssertEqual(r.resultLines.reduce(0) { $0 + $1.amount }, r.profit, accuracy: 0.01)
+            for co in r.companies {
+                let mine = r.resultLines.flatMap(\.businesses).filter { $0.id == co.id }.reduce(0) { $0 + $1.amount }
+                XCTAssertEqual(mine, co.profit, accuracy: 0.01)
+            }
+            for line in r.lines {
+                XCTAssertEqual(line.amount, line.businesses.reduce(0) { $0 + $1.homeAmount }, accuracy: 0.01)
+                for business in line.businesses where !business.items.isEmpty {
+                    XCTAssertEqual(business.items.reduce(0) { $0 + $1.amount }, business.amount, accuracy: 0.01, line.id)
+                }
+            }
+            if r.lines.contains(where: { $0.id == "revenue" && $0.businesses.contains { $0.id == id } }) { checked += 1 }
+        }
+        XCTAssertGreaterThan(checked, 0)
+    }
+
+    func testTheLinesCarryRevenueSuppliesAndRentForACafe() throws {
+        var (e, _) = try cafeEngine()
+        var seen: Set<String> = []
+        var itemised = false
+        for _ in 0..<14 {
+            let before = e
+            let out = e.nextDay()
+            guard !out.gameOver else { break }
+            let r = e.dayReport(from: before, fresh: out.newMessages)
+            seen.formUnion(r.lines.map(\.id))
+            itemised = itemised || r.lines.contains { $0.id == "revenue" && $0.businesses.contains { !$0.items.isEmpty } }
+        }
+        XCTAssertTrue(seen.isSuperset(of: ["revenue", "supplies", "rent"]), "\(seen)")
+        XCTAssertTrue(itemised)
+    }
+
+    func testALostCustomerDayExplainsWhoLeftAndWhy() throws {
+        var (e, id) = try cafeEngine()
+        let before = e
+        let out = e.nextDay()
+        e.update { s, _, _ in s.transient.dayFacts[id]?.leaving = 6 }
+        let r = e.dayReport(from: before, fresh: out.newMessages)
+        let reason = r.lines.first { $0.id == "revenue" }?.businesses.first { $0.id == id }?.reason
+        XCTAssertNotNil(reason)
+        XCTAssertTrue(reason?.hasPrefix("6 customers left the") == true, reason ?? "")
+        e.update { s, _, _ in s.transient.dayFacts[id]?.stockLost = 3 }
+        let sold = e.dayReport(from: before, fresh: out.newMessages)
+        XCTAssertTrue(sold.lines.first { $0.id == "revenue" }?.businesses.first { $0.id == id }?.reason?.contains("sold out") == true)
+    }
+
+    func testADayWithNoLostCustomersHasNoReasonLine() throws {
+        var (e, id) = try cafeEngine()
+        let before = e
+        let out = e.nextDay()
+        e.update { s, _, _ in s.transient.dayFacts[id]?.leaving = 0; s.transient.dayFacts[id]?.stockLost = 0 }
+        let r = e.dayReport(from: before, fresh: out.newMessages)
+        XCTAssertTrue(r.lines.flatMap(\.businesses).allSatisfy { $0.reason == nil })
+    }
+
+    func testTheReportNamesTheWeekdayOfTheDayPlayed() throws {
+        var (e, _) = try cafeEngine()
+        let before = e
+        let out = e.nextDay()
+        let r = e.dayReport(from: before, fresh: out.newMessages)
+        XCTAssertEqual(r.weekdayDate, "Tuesday 6 Oct")
     }
 }

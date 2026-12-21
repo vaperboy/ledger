@@ -87,6 +87,23 @@ extension SalesItems {
         s.companies[i].set(dayKey, .array(rows))
     }
 
+    public struct SoldItem: Equatable, Sendable {
+        public var name: String
+        public var units: Int
+        public var revenue: Double
+    }
+
+    public static func soldOn(_ co: Company, _ bd: Trade, week: Int, day: Int) -> [SoldItem] {
+        let stamp = GameCalendar.cycle(companyID: co.id, week: week, day: day) * 7 + day
+        guard let row = co.value(dayKey).array.first(where: { $0["s"].int == stamp }) else { return [] }
+        let names = Dictionary(items(co, bd).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        return row["i"].object.compactMap { (id: String, sale: JSONValue) -> SoldItem? in
+            let units = sale["u"].int
+            guard units > 0 else { return nil }
+            return SoldItem(name: names[id] ?? id, units: units, revenue: sale["r"].double)
+        }.sorted { $0.revenue != $1.revenue ? $0.revenue > $1.revenue : $0.name < $1.name }
+    }
+
     public static func recentSale(_ co: Company, itemID: String) -> (units: Int, revenue: Double, counted: Bool) {
         let rows = co.value(dayKey).array
         guard !rows.isEmpty else {
