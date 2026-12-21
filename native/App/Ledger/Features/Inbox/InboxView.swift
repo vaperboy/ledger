@@ -78,7 +78,7 @@ struct InboxView: View {
     }
 
     private func showsCard(_ r: InboxRowSummary) -> Bool {
-        r.isDecision && !r.isDue && (r.isOpen || DecisionBoard.shared.resolved[r.id] != nil)
+        r.isDecision && !r.isDue && r.isOpen
     }
 
     @ViewBuilder private func rowView(_ r: InboxRowSummary) -> some View {

@@ -1,5 +1,4 @@
 import SwiftUI
-import Observation
 import GameCore
 import Events
 import Simulation
@@ -73,17 +72,6 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     private static func withoutCompany(_ text: String, company: String) -> String {
         guard !company.isEmpty else { return text }
         return text.replacingOccurrences(of: " from \(company)", with: "")
-    }
-}
-
-@MainActor @Observable
-final class DecisionBoard {
-    static let shared = DecisionBoard()
-
-    var resolved: [Int: ResolvedLine] = [:]
-
-    func clearResolved() {
-        resolved = [:]
     }
 }
 

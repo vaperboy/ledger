@@ -25,6 +25,7 @@ extension GameStore {
         for m in asked where m.status == "open" && !m.options.isEmpty && !decisionsBefore.contains(m.id) && !serious.contains(m.id) && !ids.contains(m.id) {
             ids.append(m.id)
         }
+        if let seeded = TourWorld.dayEventID(e), !ids.contains(seeded) { ids.append(seeded) }
         decisionQueue = ids.map { (id: Int) -> DecisionPopupItem in .message(id) } + (e.dayOffer != nil ? [.offer] : [])
     }
 

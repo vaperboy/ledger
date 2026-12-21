@@ -3,11 +3,11 @@ import XCTest
 extension FeatureToursTests {
 
     func testT42_PrivateOrders() {
-        step("home: a private order waits as a decision card") {
+        step("home: a private order does not show on Home, it waits in the Inbox") {
             guard goTab("Home") else { return .fail("no Home") }
             pause(1.5)
             attachSettledScreen("private-order-home")
-            return .pass()
+            return find(wait: 1, { $0.id == "decision-panel" || $0.id == "home-decision-question" }) == nil ? .pass() : .fail("a decision card is on Home: \(signature().text)")
         }
         step("inbox: the private order shows its three answers") {
             guard openPhoneApp("Inbox"), inboxSegment("Needs you") else { return .fail("Inbox not reachable") }

@@ -12,13 +12,6 @@ struct DecisionPanel: View {
     @Environment(GameStore.self) private var store
     @State private var pending: PendingAction?
 
-    private let board = DecisionBoard.shared
-
-    private var state: DecisionCardState {
-        if let line = board.resolved[summary.id] { return .resolved(line) }
-        return .asked
-    }
-
     private var shownSummary: DecisionCardSummary {
         var s: DecisionCardSummary = summary
         if !linksToInbox { s.waiting = 0 }
@@ -27,7 +20,7 @@ struct DecisionPanel: View {
 
     var body: some View {
         Group {
-            MBDecisionCard(summary: shownSummary, state: state, currencyCode: currencyCode,
+            MBDecisionCard(summary: shownSummary, state: .asked, currencyCode: currencyCode,
                            onAnswer: answer,
                            onOpenInbox: openInbox,
                            onOpenLink: { (r: NavRoute) in store.push(r) })
@@ -49,8 +42,6 @@ struct DecisionPanel: View {
 
     private func commit(_ option: DecisionOptionSummary) {
         guard let a = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: option.id), a.applied else { return }
-        board.resolved[summary.id] = ResolvedLine(good: a.good, text: a.lines.first ?? option.title, amount: a.cashChange != 0 ? a.cashChange : nil,
-                                                  currencyCode: currencyCode, link: a.link?.route, mood: MBManagerMood.forAnswer(good: a.good, cash: a.cashChange))
         onResolved()
     }
 

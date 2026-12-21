@@ -134,9 +134,10 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         if isDue && open && decision {
             answers = m.options.indices.map { (i: Int) -> InboxAnswer in InboxAnswer(index: i, title: text(m.options[i]["l"].string)) }
         }
+        let handler: String = m.handledBy.isEmpty ? m.value("mgrName").string : m.handledBy
         let ageText: String = age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago"
         let caption: String
-        if !m.handledBy.isEmpty { caption = "Handled by " + m.handledBy }
+        if !handler.isEmpty { caption = "Handled by " + handler }
         else if !open && !outcome.isEmpty { caption = outcome }
         else if showsCompany { caption = companyName }
         else { caption = "" }
@@ -153,7 +154,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
             id: m.id, title: title, sender: fromManager ? MBManager.name : m.from, age: ageText,
             body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, manager: fromManager ? m.managerMood : nil, glyph: category(m),
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
-            weeksLeft: left, handledBy: m.handledBy, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
+            weeksLeft: left, handledBy: handler, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
             onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
             isDue: isDue, fullTitle: name, caption: caption, when: when, answers: answers,
             groupKey: groupLabel, groupLabel: groupLabel)

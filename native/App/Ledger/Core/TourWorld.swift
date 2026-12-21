@@ -27,6 +27,10 @@ enum TourWorld {
 
     static let decisionPopupSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decision-popup")
 
+    static let dayEventsSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-day-events")
+
+    static let spareMachineSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-spare-machine")
+
     static let graceSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-grace")
 
     static let poorSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-poor")
@@ -65,6 +69,8 @@ enum TourWorld {
         if buildSeeded { seedBuilding(store) }
         seedLooks(store)
         if decisionsSeeded { seedDecisions(store) }
+        if dayEventsSeeded { seedDayEvents(store) }
+        if spareMachineSeeded { seedSpareMachine(store) }
         if graceSeeded { seedGrace(store) }
         if poorSeeded { seedPoor(store) }
         if cafeManagerSeeded { seedCafeManager(store) }
@@ -171,12 +177,46 @@ enum TourWorld {
                                         action: PersonalFinance.dueAction, data: .object(["owed": .number(owed)]), expiresWeek: s.week + 2, route: .decision)
             let handled: Int = s.addMessage(from: company.name, title: "A late delivery was sorted out",
                                             body: "The supplier delivered two days late. Stock was moved between shelves, so no sale was lost.",
-                                            companyID: company.id, status: "done", handledBy: handler, route: .inbox)
+                                            companyID: company.id, status: "done", handledBy: handler, route: .decision)
             let order: Int = PrivateDeals.announce(&s, company: company, who: "Nora Lund", wayName: "Wedding cake order", units: 12, when: s.week + 4, worth: 4_800, data: d)
             for id in [due, handled, order] {
                 if let k = s.messages.firstIndex(where: { $0.id == id }) { s.messages[k].set("tour", true) }
             }
         } }
+    }
+
+    @MainActor private static func seedDayEvents(_ store: GameStore) {
+        guard let e = store.engine, !e.state.messages.contains(where: { !$0.value("tourday").isNull }),
+              let company = e.state.companies.filter({ $0.status == .open }).min(by: { $0.id < $1.id }) else { return }
+        _ = store.act { $0.update { s, _, _ in
+            let serious: Int = s.postEvent(from: company.name, title: "A big customer is about to leave \(company.name)",
+                                           body: "Their buyer says the contract is not worth renewing at today's prices.",
+                                           companyID: company.id, tone: "bad",
+                                           options: [.option("Offer a better deal", "Keep them and give up some margin."), .option("Let them go", "Keep your prices and lose the customer.")],
+                                           expiryDays: 21, event: "tour.serious", severity: .serious, ignore: .lapse("Nobody answered, so the customer left."))
+            let normal: Int = s.postEvent(from: company.name, title: "A supplier offers a slower, cheaper delivery for \(company.name)",
+                                          body: "Deliveries would take two days longer.",
+                                          companyID: company.id, tone: "n",
+                                          options: [.option("Take the cheaper delivery", "Lower costs, slower stock."), .option("Keep the current supplier", "No change.")],
+                                          expiryDays: 28, event: "tour.normal", severity: .normal, ignore: .lapse("Nobody answered, so the offer lapsed."))
+            for (id, kind) in [(serious, "serious"), (normal, "normal")] {
+                if let k = s.messages.firstIndex(where: { $0.id == id }) { s.messages[k].set("tourday", kind) }
+            }
+        } }
+    }
+
+    @MainActor static func dayEventID(_ e: GameEngine) -> Int? {
+        guard dayEventsSeeded else { return nil }
+        return e.needsYou.first { (m: Message) -> Bool in m.value("tourday").string == "normal" }?.id
+    }
+
+    @MainActor private static func seedSpareMachine(_ store: GameStore) {
+        guard let e = store.engine, e.marketOwnedMachines().allSatisfy({ (m: MarketOwnedMachine) -> Bool in m.state != .idle }),
+              let cafe = e.state.companies.filter({ $0.type == "cafe" && $0.status.isLive }).min(by: { $0.id < $1.id }),
+              let line = e.state.holdings.used(by: cafe.id, kind: .equipment).compactMap({ (r: HoldingRecord) -> String? in r.detail[MachineDetail.line]?.string }).first else { return }
+        _ = store.act { $0.buyEquipmentItem(companyID: cafe.id, equipmentID: line, quantity: 1) }
+        guard let ref = store.engine?.state.machines(ofBusiness: cafe.id, line: line).last?.ref else { return }
+        _ = store.act { $0.detachFromBusiness(ref) }
     }
 
     @MainActor private static func queueSeededDecision(_ store: GameStore) async {

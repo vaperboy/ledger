@@ -54,7 +54,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         let shortcuts: [String] = ids(prefix: "home-")
         step("home: shortcuts are on screen") { shortcuts.isEmpty ? .fail("no home-* buttons") : .pass("\(shortcuts.count): \(shortcuts.joined(separator: ","))") }
-        for id in shortcuts where !id.hasSuffix("-later") && !id.hasPrefix("home-decision-option-") && id != "home-goals" && id != "home-decisions-waiting" {
+        for id in shortcuts where !id.hasSuffix("-later") && id != "home-goals" {
             step("home shortcut \(id): opens something and Back returns") {
                 guard goTab("Home") else { return .fail("cannot get to Home") }
                 let f: CGRect = hit(id)?.frame ?? .zero
@@ -90,12 +90,16 @@ final class FeatureToursTests: FeatureTourCase {
             _ = goTab("Home")
             return homeVisible(4) ? .pass() : .fail("could not get back to Home: \(signature().text)")
         }
-        step("home: 'decisions waiting' on the Needs you card opens the Inbox") {
+        step("home: no decision card, the bell opens the Inbox with the waiting events") {
             guard goTab("Home") else { return .fail("no Home") }
-            guard tapID("home-decisions-waiting", wait: 4, search: true) else { return .fail("no 'decisions waiting' link with several seeded decisions: \(signature().text)") }
-            let ok: Bool = find(wait: 4, { $0.id == "inbox-row" || $0.label == "Inbox" }) != nil
+            guard bringIn({ (h: Hit) -> Bool in h.id == "decision-panel" || h.id == "home-decision-question" || h.id == "home-decisions-waiting" }, wait: 2, search: true) == nil else {
+                return .fail("a decision card is on Home: \(signature().text)")
+            }
+            guard tapID("home-bell", wait: 4, search: true) else { return .fail("no Inbox bell on Home: \(signature().text)") }
+            let waiting: Int? = find(wait: 6, { $0.id.hasPrefix("inbox-filter-") }) != nil ? waitingNumber() : nil
             backToTabs()
-            return ok ? .pass() : .fail("the Inbox did not open: \(signature().text)")
+            guard let n = waiting else { return .fail("the bell did not open the Inbox: \(signature().text)") }
+            return n > 0 ? .pass("\(n) waiting") : .fail("the Inbox shows no waiting event although several are seeded")
         }
     }
 
