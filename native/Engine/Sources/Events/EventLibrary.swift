@@ -20,7 +20,6 @@ public struct GameEvent: Sendable {
     public var condition: Formula?
     public var options: [Option]
     public var lawyerHelps: Bool
-    public var blocking: Bool
     public var trigger: EventTrigger
     public var severity: EventSeverity
     public var ignore: IgnoreOutcome?
@@ -38,7 +37,6 @@ public struct GameEvent: Sendable {
         condition = e["cond"].isNull ? nil : Formula(e["cond"]["expr"].string)
         options = e["opts"].array.map { Option(label: $0["l"].string, detail: $0["d"].string, effects: $0["fx"]) }
         lawyerHelps = e["lawyer"].bool
-        blocking = e["blocking"].bool
         trigger = EventTrigger(json: e)
         severity = e["serious"].bool ? .serious : .normal
         ignore = IgnoreOutcome.parse(e["ign"], choices: options.map { (o: Option) -> JSONValue in o.effects }, runsChoice: false)

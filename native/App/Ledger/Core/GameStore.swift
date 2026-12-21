@@ -531,10 +531,6 @@ final class GameStore {
         dayTask = .invalid
     }
 
-    var blockingMessageID: Int? {
-        let id: Int = memo("blocking") { $0.blockingMessage?.id ?? Int.min } ?? Int.min
-        return id == Int.min ? nil : id
-    }
 
 
     func applyDay(_ r: DayResult) {
@@ -584,8 +580,8 @@ final class GameStore {
             if r.kind == .week {
                 notificationsWaiting = true
                 ratingWaiting = r.headline > 0
-                let blocking: Bool = blockingMessageID != nil
-                Task { await ads.weekReportContinued(reportWeek: week, m4Done: m4, blockingInboxOpen: blocking) }
+                let serious: Bool = engine?.hasOpenSeriousEvent == true
+                Task { await ads.weekReportContinued(reportWeek: week, m4Done: m4, seriousEventOpen: serious) }
             }
         }
         recap = nil

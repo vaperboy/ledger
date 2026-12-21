@@ -7,20 +7,18 @@ enum DayHold: Equatable, Sendable {
     case alarm(title: String)
     case moment(title: String)
     case recap
-    case decision(id: Int, title: String)
 
     var title: String {
         switch self {
         case .alarm: return "Read the alert first"
         case .moment: return "Close this first"
         case .recap: return "Finish the report first"
-        case .decision: return "Decide first"
         }
     }
 
     var detail: String {
         switch self {
-        case .alarm(let t), .moment(let t), .decision(_, let t): return t
+        case .alarm(let t), .moment(let t): return t
         case .recap: return "The report is still open"
         }
     }
@@ -80,10 +78,6 @@ extension GameStore {
         if let a = events.stage ?? events.waitingAlarms.first, a.level == .alarm { return .alarm(title: a.title) }
         if let m = events.stage { return .moment(title: m.title) }
         if recap != nil || dayReport != nil { return .recap }
-        if let id = blockingMessageID {
-            let title: String = engine?.state.messages.first { (m: Message) -> Bool in m.id == id }?.title ?? ""
-            return .decision(id: id, title: title.isEmpty ? "an open message" : title)
-        }
         return nil
     }
 
@@ -95,8 +89,6 @@ extension GameStore {
             events.surfaceAlarm()
         case .moment, .recap:
             break
-        case .decision(let id, _):
-            openMessage(id)
         }
         tell(hold.title, hold.detail, tone: "warn")
     }

@@ -68,8 +68,8 @@ final class AdCoordinator {
     }
 
     @discardableResult
-    func weekReportContinued(reportWeek: Int, m4Done: Bool, blockingInboxOpen: Bool) async -> Bool {
-        let c = AdPolicy.Context(reportWeek: reportWeek, m4Done: m4Done, blockingInboxOpen: blockingInboxOpen, now: Date(), entitlements: entitlements.effective)
+    func weekReportContinued(reportWeek: Int, m4Done: Bool, seriousEventOpen: Bool) async -> Bool {
+        let c = AdPolicy.Context(reportWeek: reportWeek, m4Done: m4Done, seriousEventOpen: seriousEventOpen, now: Date(), entitlements: entitlements.effective)
         var l = ledger
         guard available, !isShowing, weeklyInterstitialDue else { return false }
         let should: Bool = AdPolicy.reportContinued(c, &l)
@@ -88,7 +88,7 @@ final class AdCoordinator {
         let s: GameState = e.state
         let grant: Double = AdRewards.grantCash(s, doubledThrough: ledger.doubledGrantWeek)
         guard AdPolicy.canOfferRewardedDouble(week: s.week, grantCashThisWeek: grant, entitlements: entitlements.effective, now: Date(),
-                                              decisionOpen: game.blockingMessageID != nil, ledger) else { return nil }
+                                              decisionOpen: game.engine?.hasOpenSeriousEvent == true, ledger) else { return nil }
         let extra: Double = AdRewards.doubleExtra(s, currency: e.homeCurrency, doubledThrough: ledger.doubledGrantWeek)
         return extra > 0 ? extra : nil
     }

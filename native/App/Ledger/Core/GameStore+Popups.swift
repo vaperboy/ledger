@@ -21,7 +21,7 @@ extension GameStore {
         }
         let serious: Set<Int> = Set(e.queuedEvents.filter { (q: QueuedEventView) -> Bool in q.severity == .serious }.map { (q: QueuedEventView) -> Int in q.message.id })
         var ids: [Int] = []
-        let asked: [Message] = [e.blockingMessage, e.dayCard].compactMap { (m: Message?) -> Message? in m } + e.popupDecisions
+        let asked: [Message] = [e.dayCard].compactMap { (m: Message?) -> Message? in m } + e.popupDecisions
         for m in asked where m.status == "open" && !m.options.isEmpty && !decisionsBefore.contains(m.id) && !serious.contains(m.id) && !ids.contains(m.id) {
             ids.append(m.id)
         }

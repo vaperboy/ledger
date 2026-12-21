@@ -80,40 +80,16 @@ final class EventRebalanceTests: XCTestCase {
         }
     }
 
-    func testBlockingEventsAreFewAndFollowTheRule() throws {
+    func testNoEventHoldsTheDayAndTheSpillIsSerious() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/Events/Resources/events.json").standardizedFileURL
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let events = try XCTUnwrap(raw?["events"] as? [String: [String: Any]])
+        let holding = events.filter { ($0.value["blocking"] as? Bool) == true }.map(\.key).sorted()
+        XCTAssertEqual(holding, [], "events wait in the Inbox; none holds Next day")
         let lib = try EventLibrary.bundled()
-        let blocking = lib.events.values.filter { $0.blocking }
-        XCTAssertLessThanOrEqual(blocking.count, 8)
-        XCTAssertFalse(blocking.isEmpty)
-        for e in blocking {
-            XCTAssertEqual(e.expiresAfterWeeks, 1, e.id)
-            XCTAssertTrue(["liab", "cyber"].contains(e.category), e.id)
-            XCTAssertFalse(e.options.isEmpty, "\(e.id): a blocking event must be answerable")
-        }
-        let qualifying = lib.events.values.filter { $0.expiresAfterWeeks == 1 && ["liab", "cyber"].contains($0.category) }.sorted { $0.weight > $1.weight }
-        XCTAssertEqual(Set(blocking.map { $0.id }), Set(qualifying.prefix(8).map { $0.id }))
-    }
-
-    func testHasBlockingDecisionFollowsTheOpenInbox() throws {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 3)
-        XCTAssertFalse(e.hasBlockingDecision)
-        var plain = 0, blocking = 0
-        e.update { s, _, _ in
-            let opts = [JSONValue.option("Take the hit", "", effects: [:]), JSONValue.option("Pay", "", effects: ["cash": .number(-1)])]
-            plain = s.addMessage(kind: "decision", from: "Test", title: "plain", body: "", status: "open", options: opts)
-            if let k = s.messages.firstIndex(where: { $0.id == plain }) { s.messages[k].set("ev", "g_power") }
-        }
-        XCTAssertFalse(e.hasBlockingDecision, "a non-blocking decision does not block")
-        e.update { s, _, _ in
-            let opts = [JSONValue.option("Take the hit", "", effects: [:]), JSONValue.option("Pay", "", effects: [:])]
-            blocking = s.addMessage(kind: "decision", from: "Test", title: "blocking", body: "", status: "open", options: opts)
-            if let k = s.messages.firstIndex(where: { $0.id == blocking }) { s.messages[k].set("ev", "g_it") }
-        }
-        XCTAssertTrue(e.hasBlockingDecision)
-        e.update { s, _, _ in
-            if let k = s.messages.firstIndex(where: { $0.id == blocking }) { s.messages[k].set("status", "done") }
-        }
-        XCTAssertFalse(e.hasBlockingDecision, "answered: Play is free again")
+        XCTAssertEqual(lib.events["e_spill"]?.severity, .serious)
+        XCTAssertNotNil(lib.events["e_spill"]?.ignore)
+        XCTAssertNotNil(lib.events["g_it"]?.ignore)
     }
 
     func testEveryNonInformationEventHasOptions() throws {

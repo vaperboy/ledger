@@ -419,7 +419,7 @@ public enum DayOffers {
 
 public extension GameEngine {
     var dayCard: Message? { DayMoves.openCard(state) }
-    var pendingDecision: Message? { blockingMessage ?? dayCard ?? popupDecisions.first }
+    var pendingDecision: Message? { dayCard ?? popupDecisions.first }
     var dayResult: DayLoopResult? { DayLoop.result(state) }
     var dayOffer: DayOffer? { DayLoop.offer(state) }
     var daysPlayed: Int { DayLoop.daysPlayed(state) }

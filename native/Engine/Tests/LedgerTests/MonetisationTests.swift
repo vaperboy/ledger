@@ -49,12 +49,12 @@ final class EntitlementGatesTests: XCTestCase {
 final class AdPolicyTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func script(m4Week: Int, weeks: Int = 30, minutesBetween: Double = 7, blocking: Set<Int> = [], e: EntitlementSnapshot = .free) -> [Int] {
+    private func script(m4Week: Int, weeks: Int = 30, minutesBetween: Double = 7, serious: Set<Int> = [], e: EntitlementSnapshot = .free) -> [Int] {
         var l = AdLedger(), shown: [Int] = []
         for w in 1...weeks {
             let at = t0.addingTimeInterval(Double(w) * minutesBetween * 60)
             if l.rolled(at).sessionsToday < 2 { l.beginSession(now: at); l.beginSession(now: at) }
-            let c = AdPolicy.Context(reportWeek: w, m4Done: w >= m4Week, blockingInboxOpen: blocking.contains(w), now: t0.addingTimeInterval(Double(w) * minutesBetween * 60), entitlements: e)
+            let c = AdPolicy.Context(reportWeek: w, m4Done: w >= m4Week, seriousEventOpen: serious.contains(w), now: t0.addingTimeInterval(Double(w) * minutesBetween * 60), entitlements: e)
             if AdPolicy.reportContinued(c, &l) { shown.append(w) }
         }
         return shown
@@ -78,7 +78,7 @@ final class AdPolicyTests: XCTestCase {
     func testSixRealMinutesAndBlockingInboxAndPaidPlayers() {
         let fast = script(m4Week: 1, minutesBetween: 2)
         for (a, b) in zip(fast, fast.dropFirst()) { XCTAssertGreaterThanOrEqual(Double(b - a) * 2, 6, "at most once per 6 real minutes") }
-        XCTAssertFalse(script(m4Week: 1, blocking: [5]).contains(5), "no ad while a blocking item is open")
+        XCTAssertFalse(script(m4Week: 1, serious: [5]).contains(5), "no ad while a serious event is open")
         XCTAssertTrue(script(m4Week: 1, e: EntitlementSnapshot(owned: [.pro])).isEmpty)
         XCTAssertTrue(script(m4Week: 1, e: EntitlementSnapshot(owned: [.founder])).isEmpty)
         XCTAssertTrue(script(m4Week: 1, e: EntitlementSnapshot(owned: [.plusYearly], plusExpires: t0.addingTimeInterval(1e9))).isEmpty)

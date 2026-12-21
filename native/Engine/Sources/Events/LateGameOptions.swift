@@ -20,7 +20,7 @@ extension EventEngine {
     }
 
     static func lateGameOption(_ e: GameEvent, options: [JSONValue], ctx: Context, company co: Company, state s: GameState) -> JSONValue? {
-        guard isLateGame(s), e.tone == "bad", !e.blocking, e.expiresAfterWeeks >= 2, (2...3).contains(options.count) else { return nil }
+        guard isLateGame(s), e.tone == "bad", e.expiresAfterWeeks >= 2, (2...3).contains(options.count) else { return nil }
         if let m = co.managerID, s.people[m] != nil {
             return .option("Hand it to your manager", "Saves your time: the manager picks the best answer for the business. A fee of a twentieth of a week's sales.",
                            effects: ["tier": .number(4), "delegate": .number(1), "cash": .number(-jsRound(ctx.wk * 0.05))])

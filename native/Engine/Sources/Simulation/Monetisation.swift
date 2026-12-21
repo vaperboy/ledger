@@ -154,17 +154,17 @@ public enum AdPolicy {
     public struct Context: Sendable {
         public var reportWeek: Int
         public var m4Done: Bool
-        public var blockingInboxOpen: Bool
+        public var seriousEventOpen: Bool
         public var now: Date
         public var entitlements: EntitlementSnapshot
-        public init(reportWeek: Int, m4Done: Bool, blockingInboxOpen: Bool = false, now: Date, entitlements: EntitlementSnapshot = .free) {
-            self.reportWeek = reportWeek; self.m4Done = m4Done; self.blockingInboxOpen = blockingInboxOpen; self.now = now; self.entitlements = entitlements
+        public init(reportWeek: Int, m4Done: Bool, seriousEventOpen: Bool = false, now: Date, entitlements: EntitlementSnapshot = .free) {
+            self.reportWeek = reportWeek; self.m4Done = m4Done; self.seriousEventOpen = seriousEventOpen; self.now = now; self.entitlements = entitlements
         }
     }
 
     public static func canShowInterstitial(_ c: Context, _ ledger: AdLedger) -> Bool {
         if c.entitlements.isAdFree(now: c.now) { return false }
-        if c.reportWeek <= freeWeeksWithoutAds || !c.m4Done || c.blockingInboxOpen { return false }
+        if c.reportWeek <= freeWeeksWithoutAds || !c.m4Done || c.seriousEventOpen { return false }
         let l = ledger.rolled(c.now)
         if l.sessionsToday < 2 || l.interstitialsToday >= interstitialsPerDay || l.isQuiet(now: c.now) { return false }
         if let last = l.lastReportWeek, c.reportWeek - last <= 1, l.lastInterstitialWeek == last { return false }

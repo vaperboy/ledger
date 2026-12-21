@@ -186,11 +186,7 @@ public struct GameEngine: Sendable {
         return ok
     }
 
-    public var hasBlockingDecision: Bool { blockingMessage != nil }
 
-    public var blockingMessage: Message? {
-        state.messages.first { $0.status == "open" && events[$0.str("ev")]?.blocking == true }
-    }
 
     public var openDecisions: [Message] { state.messages.filter { $0.status == "open" } }
 
