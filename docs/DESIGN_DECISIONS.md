@@ -80,4 +80,11 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Spending is also capped by a weekly budget per business.
   - Managers do not show forecasts.
   - The whole manager settings section is to be reworked: cleaner, modern, and it must show plainly what the owner expects and how the manager is delivering. Look to be chosen from drawn options before any code.
+- 21 Dec 2026, events (owner, overnight):
+  - Events and decisions come after the day report (after Continue), one at a time, with no cap. There is no decision card on Home.
+  - One event system with one catalogue; a new event is one entry.
+  - Serious events (bankruptcy warning, lawsuit, eviction, losing a big customer and the like) use the existing full-screen moment screens. Normal events use the decision card.
+  - After a choice nothing else appears.
+  - Unanswered events wait in Inbox. When they expire, the outcome is per event and realistic for not acting, never just the first option.
+  - Manager "asks you" proposals are ordinary normal events.
 - None yet in this series. Earlier decisions: `context/DECISIONS.md`, `native/plans/OWNER_REQUESTS.md`.

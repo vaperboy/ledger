@@ -91,7 +91,7 @@ Method: a copy scan of every app and engine file (blocks of 8 or more lines repe
 8. Weekly cost of a business three formulas (`CompanyFigures.weeklyCostEstimate`, `PlayerPayroll.weeklyCost` with inflation cap, payroll without it).
 9. Leases: machines monthly in `Finance/MachineLeases`, company equipment and vans weekly in `CompanyCosts.leaseInstalments` with two different month-to-week conversions; places a third model.
 10. Messages: done 20 Dec. One store (`GameState.messages`) written through `addMessage` (with `note` and `news` as its short forms); every message has a kind and falls in one of two lists (`Message.list`: Inbox for things to act on, News for the rest). Week report, day report, journal and feed read that store; the separate news, report-line, feed and journal copies, the Government news tab, the press candidate list and the "notice from the last note" step are deleted. Old saves move into the store with the save upgrade (version 20).
-11. Decisions: `StrategicDecisions` funnel and the separate `EventEngine`/`PackEvent` model with the same filters; about 25 Businesses files post decision messages directly.
+11. Decisions: done 21 Dec. One event system (see "Event system (21 Dec)"): one catalogue, one queue, one post path (`postEvent`), one expiry path (`expireEvents`).
 12. Reports: day report, daily digest, week recap and story, report summary, digest and annual report each write their own sentences; `netWorthChange` defined five times.
 13. Progression: XP and gold granted in ladder, missions, milestones, trophies, shared goals and login streak with no single grant; `sweepLadder` runs twice on week close.
 14. Net worth worked out about 30 times a day turn, plus a second simpler formula in `Holdings+Reads`.
@@ -190,3 +190,26 @@ Low cash: restock and opening stock are capped to cash left after owed bills, a 
 | webshop | clothes, furniture, paper | legal, accounting, marketing, power |
 | wh3pl | paper, timber | legal, accounting, marketing, guards, power |
 | wholesale | bread, bricks, cement, clothes, flour, furniture, milk, steel | legal, accounting, marketing, guards, power |
+
+## Event system (21 Dec)
+
+Owner rules: events come after the day report, one at a time, no cap; serious events use the existing full-screen stage, normal ones the decision card; nothing appears after a choice; unanswered events wait in Inbox and, when they expire, apply their own ignore outcome (never "the first option").
+
+Built: `GameCore/EventQueue.swift` (queue on `rest["evq"]`, `postEvent`), `Events/EventCatalogue.swift` (one definition shape: id, trigger, severity, choices, `ignoreOutcome`, expiry days), `Events/CodeEvents.swift` (code-defined entries), `Events/EventTrigger.swift` (one filter), `Events/EventQueueRunner.swift` and `Simulation/EventExpiry.swift` (expiry). Resource JSON entries carry `ign` and `serious` keys; `native/tools/ops/event_ignore.py` writes them. Save version 23 converts open questions into the queue.
+
+Inventory before the change (all now post through `postEvent` and are in the catalogue):
+
+| Source file | How it fires | Shown before | Class | Ignore outcome before |
+|---|---|---|---|---|
+| `Events/EventEngine.swift` + `Resources/events.json` (240) | weekly roll per company, filters by family/trade/country/premises | Home slot, popup, Inbox | normal; 13 serious (lawsuit, malpractice, licence, AML, bank run, FSA, no-pay, anchor loss, chain breach and licence, gig, late pay) | passive option guess; not stated |
+| `Events/EventPack.swift` + `Resources/events_pack.json` (207) | weekly roll with the same filters, severity 1 to 3 | Home slot, popup, Inbox | normal; sev 3 serious (ransomware, fire, covid) | passive option guess |
+| `Events/DataDecisions.swift` + `Resources/decisions.json` (43) | strategic funnel per company | Home slot, popup, Inbox | normal; crisis class serious | `def` index |
+| `Events/StrategicDecisions*.swift` (code defs, about 22) | funnel with cooldowns and class caps | Home slot, popup, Inbox | normal; crisis, big customer gone, executive leaves serious | `def` index, two overridden (audit, claim) |
+| `Events/Aftermath.swift` (10 follow-ups) | queued from an earlier answer | popup, Inbox | normal | none |
+| `Events/Shareholders.swift` | board questions | Inbox | normal | handler (`Shareholders.expired`) |
+| `Businesses/*` (about 25 files: Cyber, Lawsuits, EnergyModel, FixedTerm, ContractTalk, Appointments, ManagerPeople and others) | rule in the weekly or daily sim | Inbox, popup, alarm for lawsuit and cyber | lawsuit, cyber, tax due, payment due serious; rest normal | lawsuit default judgement; others none |
+| `Finance/PersonalFinance.swift`, `Simulation/Payday.swift`, `DailyOrders.swift`, `DayMoves.swift` | bills, payday, orders, moves | Inbox, popup | tax due and bills serious | lapse |
+| Manager "asks you" proposals (`ManagerPeople`, `Businesses/Manager*`) | manager rule | Inbox, popup | normal | choice or lapse per event |
+| App `Features/Decisions/{DecisionCards,DecisionPanel,DecisionPopup,HomeDecisionSlot}.swift` | reads the open messages | Home slot, popup | n/a | n/a |
+
+After: every catalogue entry has a severity and an ignore outcome (`EventSystemTests`). Expiry still runs weekly on day 3; `expiryDays` is stored in weeks (rounded up).

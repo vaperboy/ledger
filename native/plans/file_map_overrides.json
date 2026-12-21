@@ -229,7 +229,6 @@
     "Features/Decisions/DecisionCards.swift",
     "Features/Decisions/DecisionPanel.swift",
     "Features/Decisions/DecisionPopup.swift",
-    "Features/Decisions/HomeDecisionSlot.swift",
     "Features/Home",
     "Features/NextDay",
     "Features/Reports",
