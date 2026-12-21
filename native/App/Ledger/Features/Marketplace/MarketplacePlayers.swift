@@ -524,7 +524,7 @@ struct PlayerDealChat: View {
     private func offerTerm() -> TalkTerm {
         let chosen: Double = Self.shares.first(where: { (f: Double) -> Bool in abs((listing.price * f).rounded() - offerValue) < 0.5 }) ?? 0.9
         return TalkTerm(id: "offer", label: "Your offer", choices: Self.shares.map { (f: Double) -> TalkChoice in
-            TalkChoice(id: "share.\(Int(f * 100))", label: "\(Int(f * 100))%", value: store.marketShort((listing.price * f).rounded(), code: listing.currency))
+            TalkChoice(id: "share.\(Int(f * 100))", label: Figures.percent(f, decimals: 0), value: store.marketShort((listing.price * f).rounded(), code: listing.currency))
         }, selectedID: "share.\(Int(chosen * 100))")
     }
 
