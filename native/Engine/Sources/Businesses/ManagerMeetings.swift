@@ -76,7 +76,7 @@ extension ManagerModel {
         let mg = co.managerID.flatMap { s.people[$0] }
         if mg == nil && kind != "mgr" { return }
         emg[kind] = .number(Double(s.week)); s.companies[ci].set("emg12", emg)
-        s.addMessage(kind: "ask", from: mg?.name ?? co.name, title: "\(E.title) at \(co.name)", body: why + (mg != nil ? "\nWhat do you want me to do?" : ""), companyID: companyID, tone: "bad", status: "open",
+        s.postEvent(kind: "ask", from: mg?.name ?? co.name, title: "\(E.title) at \(co.name)", body: why + (mg != nil ? "\nWhat do you want me to do?" : ""), companyID: companyID, tone: "bad", status: "open",
                      options: E.options.map { .option($0.0) }, action: "emg37", data: .object(["kind": .string(kind)]), expiresWeek: s.week + 2)
     }
 

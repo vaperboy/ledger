@@ -88,7 +88,7 @@ public enum Cyber {
         AftermathQueue.schedule(&s, companyID: co.id, kind: "secreview", delay: 3)
         log(&s, i, "Ransomware: systems locked")
         let bk = c["bk"].bool
-        s.addMessage(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Ransomware has locked the systems at \(co.name)",
+        s.postEvent(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Ransomware has locked the systems at \(co.name)",
                      body: "Nothing works: bookings, tills, files and email are encrypted. The attackers want \(cur.amount(demand)) to unlock them. "
                          + (bk ? "We have offline backups, so we can rebuild without them." : "We have no offline backups.") + (co.value(CompanyKey.insurance)["cyber"].bool ? " The cyber insurance covers most of the costs." : ""),
                      companyID: co.id, tone: "bad", status: "open",
@@ -104,7 +104,7 @@ public enum Cyber {
         let fine = (cur.scaledPrice(25000) * sizeFactor(s, co) * (0.6 + h.next()) * f * exposure(co, bd) / 1000).rounded() * 1000
         log(&s, i, "Customer data leaked")
         AftermathQueue.schedule(&s, companyID: co.id, kind: "secreview", delay: 3)
-        s.addMessage(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Customer data has leaked from \(co.name)",
+        s.postEvent(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Customer data has leaked from \(co.name)",
                      body: "Someone got into our systems and copied names, emails and some payment details of our customers. The law says we must tell the data protection authority within 72 hours and warn the customers.",
                      companyID: co.id, tone: "bad", status: "open",
                      options: [.option("Tell them now", "A fine of about \(cur.amount(fine)) and some lost trust."), .option("Keep it quiet", "Nothing now. If it comes out, the fine is far larger and customers leave.")],

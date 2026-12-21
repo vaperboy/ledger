@@ -79,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v22_cafe"
+        let name = "save_native_v23_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -100,6 +100,39 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertEqual(again, loaded, name)
         XCTAssertEqual(Self.money(again), Self.money(raw: raw), name)
         XCTAssertTrue(Ledger.gaps(again).map(\.holder) == Ledger.gaps(loaded).map(\.holder), name)
+    }
+
+    func testThePreviousVersionTwentyTwoGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
+        let name = "save_native_v22_cafe"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 22, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
+        XCTAssertEqual(NativeSaveFormat.currentVersion, 23)
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testAVersionTwentyTwoSaveWithAPendingDecisionLoadsIntoTheEventQueue() throws {
+        let env = try Self.fixture("save_native_v22_cafe")
+        var raw = try XCTUnwrap(env["state"]?.object)
+        var messages = raw["msgs"]?.array ?? []
+        let open: JSONValue = .object(["id": 9_001, "kind": "decision", "from": "Test", "title": "Old question", "body": "", "co": 0, "status": "open", "ev": "g_review",
+                                       "opts": .array([.option("Yes"), .option("No")]), "exp": 9_999, "w": 5])
+        let answered: JSONValue = .object(["id": 9_002, "kind": "decision", "from": "Test", "title": "Old answer", "body": "", "co": 0, "status": "done", "ev": "g_review",
+                                           "opts": .array([.option("Yes")]), "pick": 0, "w": 4])
+        messages.append(contentsOf: [open, answered])
+        raw["msgs"] = .array(messages)
+        raw.removeValue(forKey: StateKey.eventQueue)
+        let upgraded = NativeSaveFormat.upgrade(raw, from: 22)
+        let state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(upgraded)))
+        let queuedIDs = state.eventQueue.map(\.id)
+        XCTAssertTrue(queuedIDs.contains(9_001), "the open question waits in the queue")
+        XCTAssertFalse(queuedIDs.contains(9_002), "an answered one does not")
+        XCTAssertEqual(state.pendingEvents.first { $0.message.id == 9_001 }?.event.eventID, "g_review")
     }
 
     func testThePreviousFormatGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {

@@ -208,7 +208,7 @@ public enum ManagerTargets {
         let se = setter(s, co, data: data)
         let cd: JSONValue = .object(["co": .number(Double(co.id))])
         if !se.isOwner, record(co)["bad"].double >= 3 {
-            s.addMessage(kind: "ask", from: se.name, title: "Three bad months at \(co.name)", body: "\"\(mg.name) has missed most targets three months running. Do we keep them?\"", companyID: co.id, tone: "bad", status: "open",
+            s.postEvent(kind: "ask", from: se.name, title: "Three bad months at \(co.name)", body: "\"\(mg.name) has missed most targets three months running. Do we keep them?\"", companyID: co.id, tone: "bad", status: "open",
                          options: [.option("One more chance", "The manager knows it is serious."), .option("Find a successor", "Time to open the hiring for a new manager.")],
                          action: "tg58bad", data: cd, expiresWeek: s.week + 4)
             return "\(se.name) asks you about \(mg.name)"
@@ -283,7 +283,7 @@ public enum ManagerTargets {
         }
         if !asks.isEmpty {
             let body = asks.compactMap { id in s.company(id).map { "\($0.name): sales \(cur.amount(record($0)["y"]["rev"].double)), profit \(cur.amount(record($0)["y"]["profit"].double))" } }.joined(separator: " · ") + ". Their drafts, from last year and what they think they can do."
-            s.addMessage(kind: "ask", from: "Your managers", title: "Budgets for \(yr) to approve", body: body, tone: "n", status: "open",
+            s.postEvent(kind: "ask", from: "Your managers", title: "Budgets for \(yr) to approve", body: body, tone: "n", status: "open",
                          options: [.option("Approve them", "The managers like a budget they made.")],
                          action: "tg58bud", data: .object(["cos": .array(asks.map { .number(Double($0)) }), "yr": .number(Double(yr))]), expiresWeek: s.week + 4)
         }

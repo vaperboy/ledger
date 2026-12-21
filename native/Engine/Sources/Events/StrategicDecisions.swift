@@ -702,8 +702,9 @@ public enum StrategicDecisions {
         let options: [JSONValue]
         if let dyn = def.dyn { options = dyn(s, i, d, data, fc).map { JSONValue.option($0.0, $0.1) } }
         else { options = def.opts.map { JSONValue.option($0.label, $0.detail) } }
-        s.addMessage(kind: "ask", from: from, title: title, body: body, companyID: cid, tone: def.tone, status: "open", options: options,
-                     action: action, data: .object(["id": .string(def.id), "co": num(Double(co.id)), "d": d]), expiresWeek: s.week + def.exp)
+        s.postEvent(kind: "ask", from: from, title: title, body: body, companyID: cid, tone: def.tone, status: "open", options: options,
+                    action: action, data: .object(["id": .string(def.id), "co": num(Double(co.id)), "d": d]), expiresWeek: s.week + def.exp,
+                    event: def.id)
         return true
     }
 
@@ -716,13 +717,5 @@ public enum StrategicDecisions {
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int, data: GameData, context fc: FinanceContext) {
         run(&s, message: m, option: idx, data: data, context: fc)
-    }
-
-    @discardableResult
-    public static func expired(_ s: inout GameState, message m: Message, data: GameData, context fc: FinanceContext) -> Int {
-        let def = byID[m.value("data")["id"].string]
-        let idx = def?.def ?? 0
-        run(&s, message: m, option: idx, data: data, context: fc)
-        return idx
     }
 }

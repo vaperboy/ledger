@@ -52,10 +52,8 @@ final class LastWorkerTests: XCTestCase {
                 XCTAssertEqual(staffCount(e, id), 1)
                 try fire(&e, id, eventID: eventID)
                 guard e.state.messages.contains(where: { $0.companyID == id && $0.status == "open" && $0.kind == "decision" }) else { continue }
-                e.update { s, data, fc in
-                    s.week += 12
-                    EventEngine.expire(&s, data: data, context: fc)
-                }
+                e.update { s, _, _ in s.week += 12 }
+                e.expireEvents()
                 XCTAssertEqual(staffCount(e, id), 1, "\(eventID) seed \(seed): an unanswered event took the last worker")
             }
         }
@@ -77,10 +75,8 @@ final class LastWorkerTests: XCTestCase {
         }
         XCTAssertEqual(staffCount(e, id), 2)
         try fire(&e, id, eventID: "t_resignation")
-        e.update { s, data, fc in
-            s.week += 12
-            EventEngine.expire(&s, data: data, context: fc)
-        }
+        e.update { s, _, _ in s.week += 12 }
+        e.expireEvents()
         XCTAssertEqual(staffCount(e, id), 1)
     }
 

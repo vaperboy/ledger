@@ -101,7 +101,7 @@ public enum WeeklyFocus {
         }
         options.append(.option("Leave it this week", "No plan. Nothing is lost."))
         let body = "\(co.name): pick one thing to lean on for the week ahead. A small, bounded nudge of about \(Figures.percent(strong, decimals: 0))."
-        s.addMessage(kind: "ask", from: "Weekly plan", title: "Weekly plan for \(co.name)", body: body, companyID: co.id, tone: "n", status: "open", options: options,
+        s.postEvent(kind: "ask", from: "Weekly plan", title: "Weekly plan for \(co.name)", body: body, companyID: co.id, tone: "n", status: "open", options: options,
                      action: action, data: .object(["ids": .array(opts.map { .string($0.id) })]), expiresWeek: s.week + 1, sev: 1)
         var f = s.rest[StateKey.weeklyFocus] ?? .object([:])
         f["cur"] = .object(["w": .number(Double(s.week)), "co": .number(Double(co.id)), "pick": ""])

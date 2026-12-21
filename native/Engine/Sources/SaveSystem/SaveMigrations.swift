@@ -137,5 +137,17 @@ public enum SaveMigrations {
             if s["cos"] != nil { s["cos"] = .array(companies) }
             return s
         },
+        SaveMigration("pending-decisions-into-the-event-queue") { state in
+            var s = state
+            let messages: [Message] = (s[StateKey.messages]?.array ?? []).map { (m: JSONValue) -> Message in Message(raw: m.object) }
+            let pending: [Message] = messages.filter { (m: Message) -> Bool in m.isPendingQuestion }.sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
+            let known: Set<Int> = Set((s[StateKey.eventQueue]?.array ?? []).map { (q: JSONValue) -> Int in q["id"].int })
+            var queue: [JSONValue] = s[StateKey.eventQueue]?.array ?? []
+            for m in pending where !known.contains(m.id) {
+                queue.append(QueuedEvent(id: m.id, eventID: m.eventID, postedWeek: m.week, postedDay: m.arrivedDay ?? 0, expiresWeek: m.expiresWeek).json)
+            }
+            if !queue.isEmpty { s[StateKey.eventQueue] = .array(queue) }
+            return s
+        },
     ]
 }

@@ -172,7 +172,9 @@ final class ChainsAndStreaksTests: XCTestCase {
         late.update { s, data, ctx in
             fire(ev, &s, lid, data: data, ctx: ctx)
             s.week += 10
-            EventEngine.expire(&s, data: data, context: ctx)
+        }
+        late.expireEvents()
+        late.update { s, data, ctx in
             let done = s.messages.first { $0.str("ev") == "g_late" && $0.flag("auto") }
             XCTAssertNotNil(done)
             XCTAssertLessThan(done?.value("pick").int ?? 99, ev.options.count)

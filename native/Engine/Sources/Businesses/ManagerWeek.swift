@@ -32,7 +32,7 @@ extension ManagerModel {
             request.ask = pct; request.reason = "A year in the role."
             let raiseSay = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .raise, vars: ["up": cur.amount(ask), "pct": "\(Figures.percent(pct, decimals: 0))"])
             ContractTalk.store(request, &s, personID: mid)
-            s.addMessage(kind: "ask", from: n.name, title: "\(n.name) asks for a raise at \(co.name)", body: raiseSay,
+            s.postEvent(kind: "ask", from: n.name, title: "\(n.name) asks for a raise at \(co.name)", body: raiseSay,
                          companyID: co.id, tone: "n", status: "open",
                          options: [.option("Grant the raise", "+\(cur.amount(ask))/month"), .option("Delay \(ContractTalk.delayWeeks) weeks", "If you do not answer, they feel turned down."), .option("Decline", "They may leave")],
                          action: "mgrraise", data: .object(["ask": .number(ask), "npc": .number(Double(mid))]), expiresWeek: s.week + 3)
@@ -103,7 +103,7 @@ extension ManagerModel {
             } else if let k = s[staffAt: ci].firstIndex(where: { $0.id == m.id }) {
                 var st = s[staffAt: ci]; st[k].set("askW", s.week); s[staffAt: ci] = st
                 let roleName = data.catalog.tables.roles[m.role]?.name ?? m.role
-                s.addMessage(kind: "ask", from: n.name, title: "Pay review: \(nn.name) at \(co.name)",
+                s.postEvent(kind: "ask", from: n.name, title: "Pay review: \(nn.name) at \(co.name)",
                              body: "\(nn.name) (\(roleName)) \(reason). I negotiated it down to \(cur.amount(target)) per month (+\(cur.amount(d))).",
                              companyID: co.id, tone: "n", status: "open",
                              options: [.option("Approve", "+\(cur.amount(d))/month"), .option("Not now", "May leave")],
@@ -164,7 +164,7 @@ extension ManagerModel {
             opts = [.option("Approve", "About \(cur.amount(dp.cost))"), .option("Decline")]
         default: return
         }
-        s.addMessage(kind: "ask", from: n.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: opts, action: "prop",
+        s.postEvent(kind: "ask", from: n.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: opts, action: "prop",
                      data: .object(["t": .string(dp.kind), "role": .string(dp.role), "cost": .number(dp.cost), "id": .string(dp.id)]), expiresWeek: s.week + 3)
     }
 

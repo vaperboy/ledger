@@ -112,7 +112,7 @@ public enum PremisesProposals {
         let body = "We are turning away about \(Int(saturating: p.unmetUnitsPerWeek.rounded())) sales a week because the place is full. \(p.placeName) (\(p.landlord)) is \(Int(p.toSquareMetres)) m2 instead of \(Int(p.fromSquareMetres)) m2:" +
             " about \(Figures.percentPoints(p.extraCapacityPercent, decimals: 0)) more capacity,\(places) \(rent). It should add about \(cur.amount(p.projectedWeeklyProfitUplift * 52 / 12)) profit a month once we are in, and the move costs about \(cur.amount(p.oneOffCost)) (deposit, fit-out and moving)."
         let l = p.listing
-        s.addMessage(kind: "ask", from: n.name, title: "Move \(co.name) to bigger premises?", body: body, companyID: co.id, tone: "n", status: "open",
+        s.postEvent(kind: "ask", from: n.name, title: "Move \(co.name) to bigger premises?", body: body, companyID: co.id, tone: "n", status: "open",
                      options: [.option("Approve the move", "About \(cur.amount(p.oneOffCost)) once; \(rent)."), .option("Not now", "I will not ask again for a year.")],
                      action: "prop",
                      data: .object(["t": .string(kind), "kind": .string(kind), "co": .number(Double(co.id)), "amt": .number(p.oneOffCost), "li": .number(Double(l.index)), "ln": .string(l.name),

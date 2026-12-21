@@ -149,7 +149,7 @@ extension ManagerModel {
         }
         let first = firstName(n.name)
         for x in props {
-            s.addMessage(kind: "ask", from: n.name, title: x.title, body: x.why + "\nAdded cost " + (x.once > 0 ? "\(cur.amount(x.once)) once" : "\(cur.amount(x.addedCost))/wk") + ", added revenue about \(cur.amount(x.addedRevenue))/wk.",
+            s.postEvent(kind: "ask", from: n.name, title: x.title, body: x.why + "\nAdded cost " + (x.once > 0 ? "\(cur.amount(x.once)) once" : "\(cur.amount(x.addedCost))/wk") + ", added revenue about \(cur.amount(x.addedRevenue))/wk.",
                          companyID: companyID, tone: "n", status: "open",
                          options: [.option("Approve"), .option("Let \(first) decide"), .option("Not now")], action: "mprop",
                          data: .object(["t": .string(x.kind), "role": .string(x.role), "id": .string(x.id), "cost": .number(x.once > 0 ? x.once : x.addedCost * 52), "cw": .number(x.addedCost), "rw": .number(x.addedRevenue), "title": .string(x.title)]),

@@ -195,12 +195,10 @@ public enum EventEngine {
         } else {
             var shown = options
             if let extra = lateGameOption(e, options: options, ctx: ctx, company: co, state: s) { shown.append(extra) }
-            let id = s.addMessage(kind: "decision", from: co.name, title: title, body: decisionBody(co, e, currency: cur), companyID: co.id, tone: e.tone,
-                                  status: "open", options: shown, expiresWeek: s.week + e.expiresAfterWeeks)
-            if let k = s.messages.firstIndex(where: { $0.id == id }) {
-                s.messages[k].set("ev", e.id)
-                s.messages[k].set("cat", e.category)
-            }
+            let id = s.postEvent(kind: "decision", from: co.name, title: title, body: decisionBody(co, e, currency: cur), companyID: co.id, tone: e.tone,
+                                 status: "open", options: shown, expiresWeek: s.week + e.expiresAfterWeeks,
+                                 event: e.id, severity: e.severity, ignore: EventQueueRunner.snapshot(e.ignore, ctx: ctx, currency: cur))
+            if let k = s.messages.firstIndex(where: { $0.id == id }) { s.messages[k].set("cat", e.category) }
         }
     }
 
@@ -317,61 +315,8 @@ public enum EventEngine {
         if let k2 = s.messages.firstIndex(where: { $0.id == messageID }) {
             s.messages[k2].set("status", "done"); s.messages[k2].set("pick", idx); s.messages[k2].isRead = true
         }
+        s.dequeueEvent(messageID)
         return true
-    }
-
-    public static func expire(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        for due in s.messages.filter({ $0.status == "open" && $0.expiresWeek.map { s.week >= $0 } == true }).map({ $0.id }) {
-            guard var k = s.messages.firstIndex(where: { $0.id == due }) else { continue }
-            let m = s.messages[k]
-            let i = s.companyIndex(m.companyID)
-            if m.kind == "decision" {
-                guard let ci = i else { s.messages[k].set("status", "done"); continue }
-                let ctx = context(for: s.companies[ci], state: s, data: data, country: fc.country(of: s.companies[ci], s))
-                let bestIndex = passiveOption(m.options, ctx, keepLastWorker: isLastWorker(s, s.companies[ci]))
-                let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
-                apply(&s, companyIndex: ci, keepingWorker(m.options[bestIndex]["fx"], lastWorker: isLastWorker(s, s.companies[ci])), ctx: ctx, event: e, data: data, context: fc)
-                if let k2 = s.messages.firstIndex(where: { $0.id == due }) { k = k2 }
-                s.messages[k].set("status", "done"); s.messages[k].set("pick", bestIndex); s.messages[k].set("auto", 1)
-                s.note("No answer in time on \"\(m.title)\". Nothing was done: \(m.options[bestIndex]["l"].string).", tone: "bad", companyID: m.companyID)
-            } else if m.actionID == StrategicDecisions.action {
-                let pick = StrategicDecisions.expired(&s, message: m, data: data, context: fc)
-                if let k2 = s.messages.firstIndex(where: { $0.id == due }) { k = k2 }
-                s.messages[k].set("status", "done"); s.messages[k].set("pick", pick); s.messages[k].set("auto", 1)
-                s.note("No answer in time on \"\(m.title)\". Default taken: \(m.options.indices.contains(pick) ? m.options[pick]["l"].string : "").", tone: "bad", companyID: m.companyID)
-            } else if m.actionID == Shareholders.action {
-                Shareholders.expired(&s, message: m, data: data, context: fc)
-                if let k2 = s.messages.firstIndex(where: { $0.id == due }) { k = k2 }
-                s.messages[k].set("status", "done"); s.messages[k].set("pick", -1); s.messages[k].set("auto", 1)
-            } else if !m.actionID.isEmpty {
-                s.messages[k].set("status", "done"); s.messages[k].set("pick", -1); s.messages[k].set("auto", 1)
-            }
-        }
-    }
-
-    public static func passiveOption(of m: Message, _ s: GameState, data: GameData, context fc: FinanceContext) -> Int {
-        guard let co = s.company(m.companyID) else { return 0 }
-        return passiveOption(m.options, context(for: co, state: s, data: data, country: fc.country(of: co, s)), keepLastWorker: isLastWorker(s, co))
-    }
-
-    static func passiveOption(_ options: [JSONValue], _ ctx: Context, keepLastWorker: Bool = false) -> Int {
-        var open = options.indices.filter { options[$0]["fx"]["tier"].isNull }
-        if keepLastWorker, open.contains(where: { !losesAWorker(options[$0]) }) { open = open.filter { !losesAWorker(options[$0]) } }
-        guard let first = open.first else { return 0 }
-        if let idle = open.last(where: { options[$0]["fx"].object.isEmpty }) { return idle }
-        let free = open.filter { options[$0]["fx"]["cash"].double >= 0 && options[$0]["fx"]["raise"].double <= 0 }
-        var pick = first
-        if free.isEmpty {
-            var cheapest = -Double.infinity
-            for n in open where options[n]["fx"]["cash"].double > cheapest { cheapest = options[n]["fx"]["cash"].double; pick = n }
-            return pick
-        }
-        var worst = Double.infinity
-        for n in free {
-            let v = score(options[n]["fx"], ctx)
-            if v <= worst { worst = v; pick = n }
-        }
-        return pick
     }
 
     public static func openDecisionCount(_ s: GameState) -> Int { s.messages.filter { $0.status == "open" }.count }

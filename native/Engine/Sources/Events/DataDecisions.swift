@@ -22,21 +22,17 @@ public struct DecisionSpec: Sendable {
     public let choices: [Choice]
     public let variables: [(name: String, expression: String)]
     public let category: String
-    public let families: Set<String>
-    public let trades: Set<String>
-    public let excludedTrades: Set<String>
-    public let countries: Set<String>
+    public let trigger: EventTrigger
     public let months: Set<Int>
-    public let needsGoods: Bool
-    public let minBusinessShare: Double
     public let minStaff: Int
     public let managerRule: Bool?
-    public let needsPremises: Bool
     public let needsEquipment: Bool
     public let minAgeWeeks: Int
     public let minWeeklyRevenue: Double
     public let minNetWorth: Double
     public let isTrap: Bool
+    public let severity: EventSeverity
+    public let ignore: IgnoreOutcome?
 
     init(id: String, json e: JSONValue) {
         func set(_ k: String) -> Set<String> { Set(e[k].array.map { $0.string }) }
@@ -52,21 +48,17 @@ public struct DecisionSpec: Sendable {
         choices = e["opts"].array.map { Choice(label: $0["l"].string, detail: $0["d"].string, effects: $0["fx"]) }
         variables = e["vars"].object.sorted { $0.key < $1.key }.map { (name: $0.key, expression: $0.value.string) }
         category = e["cat"].isNull ? "none" : e["cat"].string
-        families = set("fam")
-        trades = set("tr")
-        excludedTrades = set("notTr")
-        countries = set("cc")
+        trigger = EventTrigger(json: e)
         months = Set(e["mo"].array.map { $0.string }.compactMap { Int($0) })
-        needsGoods = e["goods"].bool
-        minBusinessShare = e["b2b"].double
         minStaff = e["staff"].int
         managerRule = e["mgr"].isNull ? nil : e["mgr"].bool
-        needsPremises = e["prem"].bool
         needsEquipment = e["eq"].bool
         minAgeWeeks = e["minAge"].int
         minWeeklyRevenue = e["minWk"].double
         minNetWorth = e["minNW"].double
         isTrap = e["trap"].bool
+        severity = e["serious"].bool ? .serious : .normal
+        ignore = IgnoreOutcome.parse(e["ign"], choices: choices.map { (c: Choice) -> JSONValue in c.effects }, runsChoice: true)
     }
 }
 
@@ -95,15 +87,10 @@ enum DataDecisions {
 
     static func applies(_ spec: DecisionSpec, _ s: GameState, _ co: Company, _ data: GameData) -> Bool {
         guard let bd = data.catalog[co.type] else { return false }
-        if !spec.families.isEmpty && !spec.families.contains(bd.family) { return false }
-        if !spec.trades.isEmpty && !spec.trades.contains(bd.id) { return false }
-        if spec.excludedTrades.contains(bd.id) { return false }
-        if !spec.countries.isEmpty && !spec.countries.contains(co.countryCode) { return false }
-        if spec.needsGoods && bd.costOfSales <= 0.08 { return false }
-        if spec.minBusinessShare > 0 && bd.businessShare <= spec.minBusinessShare { return false }
+        if !spec.trigger.matches(trade: bd, country: co.countryCode) { return false }
         if s.staff(of: co).count < spec.minStaff { return false }
         if let m = spec.managerRule, m != (co.managerID != nil) { return false }
-        if spec.needsPremises && !s.premises(of: co).hasPlace { return false }
+        if spec.trigger.needsPremises && !s.premises(of: co).hasPlace { return false }
         if spec.needsEquipment && s.equipmentRecords(of: co.id).object.isEmpty && s.vehicles(of: co.id).isEmpty { return false }
         if spec.minAgeWeeks > 0 && s.week - (co.openedWeek ?? co.foundedWeek) < spec.minAgeWeeks { return false }
         if !spec.months.isEmpty && !spec.months.contains(GameCalendar.month(week: s.week) + 1) { return false }

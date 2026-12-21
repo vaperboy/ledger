@@ -89,7 +89,7 @@ public enum PrivateDeals {
     @discardableResult
     public static func announce(_ s: inout GameState, company co: Company, who: String, wayName: String, units: Double, when: Int, worth: Double, data: GameData) -> Int {
         let cur = World(state: s, data: data).currency(co)
-        return s.addMessage(kind: "ask", from: who, title: "\(who) asks about \(wayName.lowercased())",
+        return s.postEvent(kind: "ask", from: who, title: "\(who) asks about \(wayName.lowercased())",
                      body: "\(Int(units)) \u{00B7} deliver week \(when) \u{00B7} \(cur.amount(worth))",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at your price."),
@@ -121,7 +121,7 @@ public enum PrivateDeals {
         let cur = World(state: s, data: data).currency(co)
         let base = d["worth"].double
         let asked = cur.amount(base * (1 + counterPremium))
-        s.addMessage(kind: "ask", from: who, title: "\(who) counters at \(Figures.percent(counterPremium, decimals: 0)) more",
+        s.postEvent(kind: "ask", from: who, title: "\(who) counters at \(Figures.percent(counterPremium, decimals: 0)) more",
                      body: "\(Figures.percentChange(counterPremium, decimals: 0)): \(asked) instead of \(cur.amount(base))",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at the counter-offer."), .option("Decline", "Turn the order down.")],

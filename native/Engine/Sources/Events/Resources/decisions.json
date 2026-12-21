@@ -61,6 +61,10 @@
 "goods": true,
 "vars": {
 "v": "wk*6"
+},
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Keep orders small."
 }
 },
 "d_festival_shift": {
@@ -138,7 +142,11 @@
 "svc"
 ],
 "staff": 1,
-"mo": "5,6,7,8,9"
+"mo": "5,6,7,8,9",
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Open as normal."
+}
 },
 "d_secondhand_gear": {
 "cls": "strat",
@@ -189,6 +197,10 @@
 "eq": true,
 "vars": {
 "v": "min(eqv*0.08, wk*3)"
+},
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Pass."
 }
 },
 "d_local_ad": {
@@ -249,7 +261,11 @@
 ],
 "notTr": [
 "webshop"
-]
+],
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: No thanks."
+}
 },
 "d_trainee": {
 "cls": "strat",
@@ -296,7 +312,11 @@
 "prod",
 "project"
 ],
-"staff": 1
+"staff": 1,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Not now."
+}
 },
 "d_popup_market": {
 "cls": "strat",
@@ -347,7 +367,11 @@
 "webshop",
 "casino",
 "hotel"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Skip it."
+}
 },
 "d_friend_job": {
 "cls": "strat",
@@ -408,7 +432,11 @@
 "project",
 "prod"
 ],
-"trap": true
+"trap": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Politely decline."
+}
 },
 "d_seo_promise": {
 "cls": "strat",
@@ -471,7 +499,11 @@
 "svc",
 "prod"
 ],
-"trap": true
+"trap": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Say no."
+}
 },
 "d_cheap_supplier": {
 "cls": "strat",
@@ -540,7 +572,11 @@
 "exp": 3,
 "tone": "n",
 "goods": true,
-"trap": true
+"trap": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Stay with your supplier."
+}
 },
 "d_extra_phone_line": {
 "cls": "strat",
@@ -575,7 +611,11 @@
 "tone": "n",
 "fam": [
 "svc"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: No thanks."
+}
 },
 "d_lease_expand": {
 "cls": "strat",
@@ -651,7 +691,11 @@
 "vars": {
 "v": "wk*8"
 },
-"prem": true
+"prem": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Stay as you are."
+}
 },
 "d_rival_talks": {
 "cls": "opp",
@@ -715,7 +759,11 @@
 "def": 2,
 "exp": 3,
 "tone": "n",
-"minWk": 3000
+"minWk": 3000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Decline politely."
+}
 },
 "d_sponsor_team": {
 "cls": "strat",
@@ -774,7 +822,11 @@
 "prod",
 "logi"
 ],
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Decline."
+}
 },
 "d_supplier_lock": {
 "cls": "strat",
@@ -838,7 +890,11 @@
 "exp": 3,
 "tone": "n",
 "goods": true,
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Stay on market prices."
+}
 },
 "d_premium_line": {
 "cls": "strat",
@@ -913,7 +969,11 @@
 "svc"
 ],
 "minWk": 2500,
-"staff": 2
+"staff": 2,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Not now."
+}
 },
 "d_online_orders": {
 "cls": "strat",
@@ -984,7 +1044,11 @@
 "webshop",
 "casino"
 ],
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Not now."
+}
 },
 "d_salesperson": {
 "cls": "strat",
@@ -1048,7 +1112,11 @@
 ],
 "b2b": 0.3,
 "staff": 2,
-"minWk": 2500
+"minWk": 2500,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: No."
+}
 },
 "d_certification": {
 "cls": "strat",
@@ -1105,7 +1173,11 @@
 ],
 "b2b": 0.3,
 "staff": 3,
-"minWk": 2500
+"minWk": 2500,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Wait a year."
+}
 },
 "d_energy_contract": {
 "cls": "strat",
@@ -1154,7 +1226,11 @@
 "logi"
 ],
 "prem": true,
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Stay on the market rate."
+}
 },
 "d_fleet_replace": {
 "cls": "strat",
@@ -1214,7 +1290,11 @@
 "fam": [
 "logi"
 ],
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Run them as they are."
+}
 },
 "d_tender_bid": {
 "cls": "strat",
@@ -1284,7 +1364,11 @@
 "logi"
 ],
 "b2b": 0.3,
-"minWk": 2500
+"minWk": 2500,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Skip this one."
+}
 },
 "d_customer_credit": {
 "cls": "strat",
@@ -1349,7 +1433,11 @@
 "project"
 ],
 "b2b": 0.3,
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Decline."
+}
 },
 "d_profit_share": {
 "cls": "strat",
@@ -1410,7 +1498,11 @@
 "exp": 3,
 "tone": "n",
 "staff": 4,
-"minWk": 2500
+"minWk": 2500,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Refuse."
+}
 },
 "d_relocate": {
 "cls": "opp",
@@ -1478,7 +1570,11 @@
 "notTr": [
 "webshop",
 "casino"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Stay where you are."
+}
 },
 "d_hire_star": {
 "cls": "strat",
@@ -1520,7 +1616,11 @@
 "project"
 ],
 "staff": 3,
-"minWk": 2500
+"minWk": 2500,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Pass."
+}
 },
 "d_agency_rebrand": {
 "cls": "strat",
@@ -1581,7 +1681,11 @@
 "prod"
 ],
 "minWk": 2500,
-"trap": true
+"trap": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Not now."
+}
 },
 "d_equipment_upgrade": {
 "cls": "strat",
@@ -1652,6 +1756,10 @@
 "staff": 2,
 "vars": {
 "v": "min(eqv*0.2, wk*4)"
+},
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Keep running it."
 }
 },
 "d_bank_overdraft": {
@@ -1693,7 +1801,11 @@
 "def": 1,
 "exp": 3,
 "tone": "n",
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Say no."
+}
 },
 "d_price_rise": {
 "cls": "strat",
@@ -1758,7 +1870,11 @@
 "def": 2,
 "exp": 3,
 "tone": "n",
-"minWk": 2000
+"minWk": 2000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Hold prices."
+}
 },
 "d_free_trial": {
 "cls": "strat",
@@ -1810,7 +1926,11 @@
 "notTr": [
 "casino",
 "hotel"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Not now."
+}
 },
 "d_partner_exit": {
 "cls": "opp",
@@ -1891,7 +2011,11 @@
 "tone": "n",
 "minWk": 6000,
 "minNW": 500000,
-"mgr": true
+"mgr": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Let them sell to an outsider."
+}
 },
 "d_lobby": {
 "cls": "opp",
@@ -1970,7 +2094,11 @@
 "retail",
 "venue",
 "project"
-]
+],
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Stay out."
+}
 },
 "d_big_contract": {
 "cls": "opp",
@@ -2050,7 +2178,11 @@
 ],
 "b2b": 0.3,
 "minWk": 6000,
-"minNW": 300000
+"minNW": 300000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Decline."
+}
 },
 "d_foundation": {
 "cls": "opp",
@@ -2092,7 +2224,11 @@
 "exp": 3,
 "tone": "n",
 "minWk": 6000,
-"minNW": 500000
+"minNW": 500000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Not now."
+}
 },
 "d_pension": {
 "cls": "strat",
@@ -2135,7 +2271,11 @@
 "exp": 3,
 "tone": "n",
 "staff": 10,
-"minWk": 5000
+"minWk": 5000,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Keep the legal minimum."
+}
 },
 "d_brand_licence": {
 "cls": "opp",
@@ -2190,7 +2330,11 @@
 "svc"
 ],
 "minWk": 5000,
-"minNW": 300000
+"minNW": 300000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Decline."
+}
 },
 "d_export_trial": {
 "cls": "strat",
@@ -2243,7 +2387,11 @@
 "prod",
 "retail"
 ],
-"minWk": 3000
+"minWk": 3000,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Skip it."
+}
 },
 "d_buy_customers": {
 "cls": "strat",
@@ -2307,7 +2455,11 @@
 "def": 2,
 "exp": 3,
 "tone": "n",
-"minWk": 4000
+"minWk": 4000,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Pass."
+}
 },
 "d_cost_consultant": {
 "cls": "strat",
@@ -2372,7 +2524,11 @@
 "tone": "n",
 "staff": 10,
 "minWk": 6000,
-"trap": true
+"trap": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so nothing changed: Decline."
+}
 },
 "d_exec_team": {
 "cls": "strat",
@@ -2419,7 +2575,11 @@
 "tone": "n",
 "staff": 8,
 "minWk": 5000,
-"mgr": false
+"mgr": false,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Not now."
+}
 },
 "d_data_review": {
 "cls": "crisis",
@@ -2465,7 +2625,12 @@
 "svc",
 "fin",
 "venue"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Skip it."
+},
+"serious": true
 },
 "d_staff_housing": {
 "cls": "strat",
@@ -2507,7 +2672,11 @@
 "exp": 3,
 "tone": "n",
 "staff": 8,
-"minWk": 4000
+"minWk": 4000,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so nothing changed: Decline."
+}
 },
 "d_crisis_pr": {
 "cls": "crisis",
@@ -2587,7 +2756,12 @@
 "retail",
 "prod",
 "svc"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so nothing changed: Talk to the reporter and say what happened."
+},
+"serious": true
 }
 }
 }

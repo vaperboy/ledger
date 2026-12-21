@@ -161,6 +161,7 @@ extension GameState {
         m.id = makeID()
         if r == .drop { return m.id }
         messages.insert(m, at: 0)
+        if m.isPendingQuestion { enqueueEvent(QueuedEvent(id: m.id, eventID: m.eventID, postedWeek: week, postedDay: day, expiresWeek: m.expiresWeek)) }
         return m.id
     }
 

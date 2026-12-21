@@ -153,7 +153,7 @@ public enum PersonalFinance {
 
     static func askHowToPay(_ s: inout GameState, owed: Double, currency cur: Currency) {
         s.tax.pending = owed
-        s.addMessage(kind: "ask", from: "Tax office", title: "Tax bill of \(cur.amount(owed)) is more than your accounts hold",
+        s.postEvent(kind: "ask", from: "Tax office", title: "Tax bill of \(cur.amount(owed)) is more than your accounts hold",
                      body: "Your account did not cover the year's personal tax, and \(cur.amount(owed)) is still owed. Choose how to settle it within \(decisionWeeks) weeks. "
                          + "Otherwise it is taken from your account and the bank's overdraft rules apply.",
                      tone: "bad", status: "open",

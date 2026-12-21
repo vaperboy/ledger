@@ -318,7 +318,7 @@ extension UsedCarDealer {
         let cur = World(state: s, data: data).currency(co)
         let basis = c["cost"].double + c["rep"].double
         let note = price < basis ? "That is \(cur.amount(basis - price)) under what it cost you." : "That is \(cur.amount(price - basis)) over what it cost you."
-        s.addMessage(kind: "ask", from: "A used car wholesaler", title: "Offer for the \(c["name"].string) at \(co.name)",
+        s.postEvent(kind: "ask", from: "A used car wholesaler", title: "Offer for the \(c["name"].string) at \(co.name)",
                      body: "It has sat on your lot for \(s.week - c["wk"].int) weeks. They will take it today for \(cur.amount(price)). \(note) Your own price is \(cur.amount(ask(c, markup: markup(co)))).",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept the offer", "Sold today for \(cur.amount(price)); the lot space is free again."), .option("Keep the car", "Keep trying to sell it at your price.")],

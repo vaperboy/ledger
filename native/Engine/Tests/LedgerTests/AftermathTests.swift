@@ -90,14 +90,17 @@ final class AftermathTests: XCTestCase {
 
     func testPatchedMachineRelapsesAndIgnoringItCostsCustomers() throws {
         var (e, id) = try engineWithCompany()
+        var repBefore = 0.0
         e.update { s, data, ctx in
             apply(&s, id, event: "g_break", fx: .object(["fixeq": 1, "cap": .array([0.78, 2])]), data: data, ctx: ctx)
             XCTAssertEqual(kinds(s, id), ["relapse"])
             fireDue(&s, data: data, ctx: ctx)
             XCTAssertNotNil(openAft(s, id, "relapse"))
-            let repBefore = s.company(id)!.reputation
+            repBefore = s.company(id)!.reputation
             s.week += 5
-            EventEngine.expire(&s, data: data, context: ctx)
+        }
+        e.expireEvents()
+        e.update { s, data, ctx in
             XCTAssertNil(openAft(s, id, "relapse"))
             XCTAssertLessThan(s.company(id)!.reputation, repBefore)
             XCTAssertTrue(hasMod(s, id, "dem") && hasMod(s, id, "cap"))

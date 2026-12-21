@@ -91,7 +91,7 @@ public enum Lawsuits {
             s.addMessage(from: co.name, title: "A customer is suing \(co.name)", body: "\(body) \(mgr.name) chose: \(choice == 0 ? "settle" : "go to court"). \(result.text)", companyID: co.id, tone: "bad")
             return
         }
-        s.addMessage(kind: "ask", from: co.name, title: "A customer is suing \(co.name)", body: body, companyID: co.id, tone: "bad", status: "open",
+        s.postEvent(kind: "ask", from: co.name, title: "A customer is suing \(co.name)", body: body, companyID: co.id, tone: "bad", status: "open",
                      options: [.option("Settle · \(cur.amount(settle))", "Pay now and the case is closed."),
                                .option("Go to court · \(cur.amount(fee)) lawyer", big ? "Ruling in \(weeks) weeks." : "Decided at one hearing.")],
                      action: "sue16", data: d, expiresWeek: s.week + 3)

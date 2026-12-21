@@ -762,7 +762,7 @@ public enum ContractTalk {
             if r.changedTerms { return }
             body += " \(boss.name) could not decide this within their authority, so it comes to you."
         }
-        s.addMessage(kind: "ask", from: n.name, title: title, body: body, companyID: co.id, tone: "n", status: "open",
+        s.postEvent(kind: "ask", from: n.name, title: title, body: body, companyID: co.id, tone: "n", status: "open",
                      options: [.option("Agree", agree), .option("Delay \(rules.delayWeeks) weeks", "Say you will decide later. If you do not, they feel turned down."), .option("Decline", "Disappointed. They may start looking around.")],
                      action: "staffx", data: .object(["t": .string(kind), "sid": .number(Double(staffID)), "ask": .number(talk.proposal.amount), "post": .string(talk.proposal.choice)]), expiresWeek: s.week + 3)
     }

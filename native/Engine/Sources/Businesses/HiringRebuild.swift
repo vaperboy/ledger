@@ -126,7 +126,7 @@ public enum PromiseReminders {
                 options.append(left > 0
                                ? .option("Ask to wait", "Moves the date by \(waitWeeks) weeks. \(first) loses some patience: \(left) wait\(left == 1 ? "" : "s") left.", effects: ["rep": .number(-1)])
                                : .option("Let it slide", "\(first) has waited long enough. They will feel let down and may leave.", effects: ["rep": .number(-5)]))
-                s.addMessage(kind: "ask", from: n.name, title: "\(first) asks about your promise",
+                s.postEvent(kind: "ask", from: n.name, title: "\(first) asks about your promise",
                              body: "\(first) was promised: \(p.text) It is due \(GameCalendar.dateString(week: p.dueWeek)).\(left == 0 ? " They have already waited twice." : "")",
                              companyID: p.companyID, tone: "n", status: "open", options: options, action: action,
                              data: .object(["pid": .number(Double(id)), "prid": .number(Double(p.id))]))

@@ -239,7 +239,7 @@ public enum EnergyModel {
             let sell = jsRound(res * 1000 * 25 * pow(s.economy.oil, 0.5) / 1e5) * 1e5
             let cur = currency(s, co, data)
             let cash = s.cash
-            s.addMessage(kind: "ask", from: co.name, title: "Discovery: \(name)",
+            s.postEvent(kind: "ask", from: co.name, title: "Discovery: \(name)",
                          body: "About \(Int(saturating: jsRound(res / 1000))) million barrels. Developing it costs about \(cur.amount(capex)) over three years before any oil flows. You have \(cur.amount(cash)) in the company.",
                          companyID: id, tone: "good", status: "open",
                          options: [.option("Develop it ourselves", "You pay all of the development and keep all of the oil."),

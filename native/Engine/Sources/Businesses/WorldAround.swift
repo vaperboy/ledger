@@ -247,7 +247,7 @@ public enum WorldAround {
             if f.kind == .owe, let due = f.due, s.week >= due, !(s.rest[StateKey.contacts]?["f"].array.first { $0["id"].int == f.id }?["asked"].bool ?? false) {
                 setFavour(&s, id: f.id) { $0["asked"] = true }
                 let text = f.text.prefix(1).uppercased() + f.text.dropFirst()
-                s.addMessage(kind: "ask", from: f.name, title: "\(f.name) asks you to return the favour", body: "You owe me one. \(text)?", tone: "n", status: "open",
+                s.postEvent(kind: "ask", from: f.name, title: "\(f.name) asks you to return the favour", body: "You owe me one. \(text)?", tone: "n", status: "open",
                              options: [.option("Return the favour"), .option("Not now")], action: "fav31", data: .object(["f": .number(Double(f.id)), "k": "back"]), expiresWeek: s.week + 2)
             }
         }
@@ -265,7 +265,7 @@ public enum WorldAround {
         let cur = fc.homeCurrency(s)
         let cost = a.cost > 0 ? cur.scaledPrice(a.cost) : 0
         var n2 = net(s); n2["ask"] = .number(Double(s.week)); n2["la"][c.id] = .number(Double(s.week)); s.rest[StateKey.contacts] = n2
-        s.addMessage(kind: "ask", from: c.name, title: "\(c.name) \(a.text)",
+        s.postEvent(kind: "ask", from: c.name, title: "\(c.name) \(a.text)",
                      body: "\(c.organisation). " + (cost > 0 ? "It would cost about \(cur.amount(cost)). " : "") + "Help now and they owe you one.", tone: "n", status: "open",
                      options: [.option("Help now" + (cost > 0 ? " · \(cur.amount(cost))" : "")), .option("Promise to help later"), .option("Say no")],
                      action: "fav31", data: .object(["who": .string(c.id), "name": .string(c.name), "role": .string(c.role.rawValue), "t": .string(a.text.replacingOccurrences(of: "asks you to ", with: "")), "give": .string(a.give), "cost": .number(cost)]),

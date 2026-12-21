@@ -102,7 +102,7 @@ public enum Shareholders {
                     s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).amount(pay)) under the policy its owners voted for.", tone: "good", companyID: co.id)
                 }
             } else if amt > 0 {
-                s.addMessage(kind: "ask", from: "Shareholders of \(co.name)", title: "Dividend for \(co.name) this quarter?",
+                s.postEvent(kind: "ask", from: "Shareholders of \(co.name)", title: "Dividend for \(co.name) this quarter?",
                              body: "By the policy (\((policyNames[pol] ?? "").lowercased())) the dividend is \(fc.currency(co.countryCode, s).amount(amt)).",
                              companyID: co.id, tone: "n", status: "open", options: ["Pay it", "Pay half", "Not this quarter"].map { .option($0) }, action: action,
                              data: .object(["co": .number(Double(co.id)), "kind": .string("divq"), "amt": .number(amt)]), expiresWeek: s.week + 4)
@@ -169,7 +169,7 @@ public enum Shareholders {
             body = "They have held their \(Figures.percentPoints(unhappy["pct"].double, decimals: 1)) for \(Int(saturating: (Double(s.week - unhappy["w0"].int) / 52).rounded())) years and want their money back: sell the company, or buy their stake for about \(cur.amount(amt))."
             opts = ["Buy their stake", "Sell the whole company", "Refuse"]; kind = "exit"
         } else { return }
-        s.addMessage(kind: "ask", from: "\(name), shareholder", title: title, body: body + tail, companyID: co.id, tone: "bad", status: "open",
+        s.postEvent(kind: "ask", from: "\(name), shareholder", title: title, body: body + tail, companyID: co.id, tone: "bad", status: "open",
                      options: opts.map { .option($0) }, action: action, data: .object(["co": .number(Double(co.id)), "kind": .string(kind), "amt": .number(amt), "hn": .string(name)]), expiresWeek: s.week + 3)
     }
 
@@ -283,7 +283,7 @@ public enum Shareholders {
         let price = buyBackPrice(s, companyID: co.id, holder: old, data: data) ?? 0
         let cur = fc.currency(co.countryCode, s)
         let shares = CapTable.table(s.companies[i]).holders.first { $0.name == old }?.shares ?? 0
-        s.addMessage(kind: "ask", from: "\(old), shareholder", title: "\(old) wants to sell its stake in \(co.name)",
+        s.postEvent(kind: "ask", from: "\(old), shareholder", title: "\(old) wants to sell its stake in \(co.name)",
                      body: "\(old) holds \(shares) shares (\(Figures.percent(list[k]["pct"].double / 100, decimals: 1))) and has found a buyer: \(buyer). You may buy the stake first for about \(cur.amount(price)); if you do not answer, the sale goes ahead and neither you nor the company receives anything.",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Buy the stake first for \(cur.amount(price))"), .option("Let them sell to \(buyer)")], action: action,

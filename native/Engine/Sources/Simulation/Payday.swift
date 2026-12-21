@@ -137,7 +137,7 @@ public enum Payday {
             s.messages[k] = m
             return
         }
-        s.addMessage(kind: toOwner ? "ask" : "info", from: co.name, title: "Payroll short at \(co.name)", body: intro + "\n" + line,
+        s.postEvent(kind: toOwner ? "ask" : "info", from: co.name, title: "Payroll short at \(co.name)", body: intro + "\n" + line,
                      companyID: co.id, tone: "bad", status: toOwner ? "open" : "done", options: toOwner ? [.option("Understood")] : [], action: "pay29s",
                      data: .object(["k": "short", "ids": .array([.number(Double(co.id))]), "l": .array([.string(line)])]),
                      sev: toOwner ? 3 : 2, aud: toOwner ? "owner" : "finance", handledBy: who)

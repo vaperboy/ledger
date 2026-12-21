@@ -300,7 +300,7 @@ public enum DayMoves {
         let options: [JSONValue] = moves.map { (m: DayMove) -> JSONValue in .option(m.title, m.detail(o, cur)) }
         let data: JSONValue = .object(["kind": .string(kind), "co": .number(Double(co.id)), "sit": .string(situation.rawValue),
                                        "moves": .array(moves.map { (m: DayMove) -> JSONValue in .string(m.rawValue) })])
-        s.addMessage(kind: "ask", from: co.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: options,
+        s.postEvent(kind: "ask", from: co.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: options,
                      action: action, data: data, expiresWeek: nil)
         s.rest[cadenceKey] = .number(Double(today))
         DayLoop.edit(&s) { (v: inout JSONValue) -> Void in v["pair"] = .array(chosen.map { (m: DayMove) -> JSONValue in .string(m.rawValue) }) }

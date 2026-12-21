@@ -53,7 +53,7 @@ public enum DailyOrders {
         let detail = "Bonus \(cur.amount(o.bonus)) if you reach \(Int(saturating: o.target)) units."
         let info: JSONValue = .object(["kind": .string("dorder"), "co": .number(Double(co.id)), "who": .string(o.customer),
                                        "target": .number(o.target), "bonus": .number(o.bonus)])
-        s.addMessage(kind: "ask", from: o.customer, title: title, body: body, companyID: co.id, tone: "n", status: "open",
+        s.postEvent(kind: "ask", from: o.customer, title: title, body: body, companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", detail), .option("Not now", "No cost.")],
                      action: action, data: info, expiresWeek: s.week + 1)
     }

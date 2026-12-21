@@ -617,7 +617,7 @@ public enum FootballModel {
                 let who = Hiring.personName(country, &s.random)
                 let to = s.random.pick(brandWords) + " " + s.random.pick(bidderSuffixes)
                 let cur = Currency(country: country, rates: ExchangeRates(drift: s.exchangeRates.values))
-                s.addMessage(kind: "ask", from: co.name, title: "\(to) bid \(cur.amount(fee)) for \(who)",
+                s.postEvent(kind: "ask", from: co.name, title: "\(to) bid \(cur.amount(fee)) for \(who)",
                              body: "\(who) is one of your \(pts > 4 ? "best players" : "regular starters"). Selling brings cash now but weakens the team until you replace him.",
                              companyID: co.id, tone: "n", status: "open",
                              options: [.option("Sell for \(cur.amount(fee))", "Cash now, weaker squad."), .option("Keep him", "No change.")],

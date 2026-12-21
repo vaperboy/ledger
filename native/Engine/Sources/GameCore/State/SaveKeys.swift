@@ -53,6 +53,7 @@ public enum StateKey {
     public static let closedSaleListings = "salesClosed"
     public static let listingRequests = "listReq"
     public static let saveVersion = "sv"
+    public static let eventQueue = "evq"
     public static let taxLossLots = "taxLoss"
     public static let startingStory = "start"
     public static let stocks = "stocks"

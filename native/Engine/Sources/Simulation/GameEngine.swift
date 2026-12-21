@@ -143,7 +143,7 @@ public struct GameEngine: Sendable {
     }
 
     @discardableResult
-    public mutating func answer(messageID: Int, option: Int) -> Bool {
+    public mutating func answer(messageID: Int, option: Int, ignored: Bool = false) -> Bool {
         let d = data, c = context, mk = marketing
         let answeredCompany = state.messages.first { $0.id == messageID }?.companyID
         let ok = EventEngine.answer(&state, messageID: messageID, option: option, data: d, context: c) { s, m, idx in
@@ -179,7 +179,7 @@ public struct GameEngine: Sendable {
             s.note("Unknown inbox action \"\(m.actionID)\": the answer was not applied.", tone: "bad")
             return false
         }
-        if ok {
+        if ok && !ignored {
             ReportCounters.add(&state, ReportCounters.Key.answered, 1)
             if let id = answeredCompany { OwnerAttention.stamp(&state, companyID: id) }
         }
@@ -328,7 +328,7 @@ public struct GameEngine: Sendable {
             Cyber.weekly(&state, data: data)
             StaffingPlan.weekly(&state, data: data)
             Aftermath.weekly(&state, data: data, context: context)
-            EventEngine.expire(&state, data: data, context: context)
+            expireEvents()
             Unlocks.weekly(&state, context: context)
             Engagement.weekly(&state, data: data)
         case 4:

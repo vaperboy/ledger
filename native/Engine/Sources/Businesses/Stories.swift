@@ -75,7 +75,7 @@ public enum Stories {
                     m.set("an28", y); fresh = false
                     s.companies[ci].set("sl28", s.week)
                     let party = cur.scaledPrice(4000) + Double(teamSize) * cur.scaledPrice(400)
-                    s.addMessage(kind: "ask", from: co.name, title: "\(n.name): \(y) years at \(co.name)",
+                    s.postEvent(kind: "ask", from: co.name, title: "\(n.name): \(y) years at \(co.name)",
                                  body: "\(n.name) started here \(y) years ago. The team wants to mark it.", companyID: co.id, tone: "good", status: "open",
                                  options: [.option("A party for the team", "\(cur.amount(party)). Everyone remembers it."), .option("A bonus of a month's pay", "\(cur.amount(m.monthlyWage))."),
                                            .option("A card and a thank-you", "Free.")],
@@ -88,7 +88,7 @@ public enum Stories {
                 m.set("pr28", s.week); fresh = false
                 s.companies[ci].set("sl28", s.week)
                 let wage = roundTo(max(m.monthlyWage * 1.15, Wages.market(role: to, company: co, state: s, data: data) * 0.95), step: 100)
-                s.addMessage(kind: "ask", from: co.name, title: "Promote \(n.name) to \(roleName(s, data, to))?",
+                s.postEvent(kind: "ask", from: co.name, title: "Promote \(n.name) to \(roleName(s, data, to))?",
                              body: "\(n.name) started as \(role) \(y) year\(y > 1 ? "s" : "") ago and has learned the job next door. \(first(n.name)) would earn \(cur.amount(wage)) a month.",
                              companyID: co.id, tone: "good", status: "open",
                              options: [.option("Promote \(first(n.name))", "Loyal, motivated, and already knows the place."), .option("Not yet", "\(first(n.name)) may look elsewhere.")],
@@ -97,7 +97,7 @@ public enum Stories {
             if Double(n.age) + Double(s.week - hired) / 52 >= 67 && m.value("ret28").isNull && fresh {
                 m.set("ret28", s.week); fresh = false
                 s.companies[ci].set("sl28", s.week)
-                s.addMessage(kind: "ask", from: n.name, title: "\(n.name) is retiring",
+                s.postEvent(kind: "ask", from: n.name, title: "\(n.name) is retiring",
                              body: "After \(max(1, y)) year\(y > 1 ? "s" : "") at \(co.name), \(first(n.name)) is retiring. How do you say goodbye?", companyID: co.id, tone: "n", status: "open",
                              options: [.option("A farewell party", "\(cur.amount(cur.scaledPrice(8000))). The whole team comes."), .option("A gift and a speech", "\(cur.amount(cur.scaledPrice(3000)))."), .option("A card", "")],
                              action: retAction, data: .object(["co": .number(Double(co.id)), "s": .number(Double(id)), "y": .number(Double(max(1, y)))]), expiresWeek: s.week + 2)
@@ -118,7 +118,7 @@ public enum Stories {
                 let e = events[min(2, Int(roll(s, "ev:\(id)") * 3))]
                 fresh = false
                 s.companies[ci].set("sl28", s.week)
-                s.addMessage(kind: "ask", from: co.name, title: "\(n.name) \(e.0)", body: "Good news from \(first(n.name)), \(role) at \(co.name).", companyID: co.id, tone: "good", status: "open",
+                s.postEvent(kind: "ask", from: co.name, title: "\(n.name) \(e.0)", body: "Good news from \(first(n.name)), \(role) at \(co.name).", companyID: co.id, tone: "good", status: "open",
                              options: [.option("Send a gift from the company", "\(cur.amount(cur.scaledPrice(1500)))."), .option("Congratulate them", "")],
                              action: lifeAction, data: .object(["co": .number(Double(co.id)), "s": .number(Double(id)), "t": .string(e.1)]), expiresWeek: s.week + 2)
             }

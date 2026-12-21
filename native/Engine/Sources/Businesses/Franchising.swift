@@ -375,7 +375,7 @@ public enum Franchising {
         let body = kind == "owed"
             ? "\(u["name"].string) (\(city)) is \(Int(u["late"].double)) weeks behind and owes \(money(s, fc, co, u["owed"].double)) in royalties. The unit is losing money."
             : "\(u["name"].string) (\(city)) failed a brand inspection. Poor units drag down the whole brand."
-        s.addMessage(kind: "ask", from: "\(co.name) franchise", title: kind == "owed" ? "Franchisee behind on royalties" : "Franchisee below standard", body: body, companyID: co.id, tone: "bad", status: "open",
+        s.postEvent(kind: "ask", from: "\(co.name) franchise", title: kind == "owed" ? "Franchisee behind on royalties" : "Franchisee below standard", body: body, companyID: co.id, tone: "bad", status: "open",
                      options: [.option(kind == "owed" ? "Give them time" : "Warn them", kind == "owed" ? "Arrears stay on the books; they repay when they can." : "They get three months to fix it."),
                                .option("Terminate the contract", "The unit loses your brand. You chase " + (kind == "owed" ? "the arrears through a lawyer." : "nothing, but the brand is protected."))],
                      action: "fr24", data: .object(["u": u["id"], "kind": .string(kind)]), expiresWeek: s.week + 3)
@@ -530,7 +530,7 @@ public enum Franchising {
             body = "The \(years)-year franchise agreement for \(co.name) is up. Renew on the same terms, or go independent (new signs, fewer people know the name)."
             opts = [.option("Renew · \(money(s, fc, co, renewFee))", "Another \(years) years on the same royalty."), .option("Go independent", "No more royalties. Awareness drops.")]
         }
-        s.addMessage(kind: "ask", from: bn, title: title, body: body, companyID: co.id, tone: kind == "end" ? "n" : "bad", status: "open", options: opts,
+        s.postEvent(kind: "ask", from: bn, title: title, body: body, companyID: co.id, tone: kind == "end" ? "n" : "bad", status: "open", options: opts,
                      action: "fb24", data: .object(["kind": .string(kind)]), expiresWeek: s.week + 3)
     }
 

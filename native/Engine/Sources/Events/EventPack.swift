@@ -11,16 +11,10 @@ public struct PackEvent: Sendable {
     public let weight: Double
     public let cooldown: Int
     public let body: String
-    public let families: Set<String>
-    public let trades: Set<String>
-    public let excludedTrades: Set<String>
-    public let countries: Set<String>
+    public let trigger: EventTrigger
     public let weather: Set<String>
     public let months: Set<Int>
     public let needsStaff: Bool
-    public let needsGoods: Bool
-    public let needsBusinessCustomers: Bool
-    public let needsPremises: Bool
     public let needsInvoices: Bool
     public let needsLoan: Bool
     public let countryWide: Bool
@@ -34,16 +28,10 @@ public struct PackEvent: Sendable {
         weight = e["w"].double
         cooldown = max(1, e["cool"].int)
         body = e["b"].string
-        families = set("fam")
-        trades = set("tr")
-        excludedTrades = set("notTr")
-        countries = set("cc")
+        trigger = EventTrigger(json: e)
         weather = set("wx")
         months = Set(e["mo"].array.map { $0.string }.compactMap { Int($0) })
         needsStaff = e["staff"].bool
-        needsGoods = e["goods"].bool
-        needsBusinessCustomers = e["b2b"].bool
-        needsPremises = e["prem"].bool
         needsInvoices = e["recv"].bool
         needsLoan = e["loan"].bool
         countryWide = e["macro"].bool
@@ -53,6 +41,13 @@ public struct PackEvent: Sendable {
         event = GameEvent(id: id, json: .object(raw))
     }
 
+    public var families: Set<String> { trigger.families }
+    public var trades: Set<String> { trigger.trades }
+    public var excludedTrades: Set<String> { trigger.excludedTrades }
+    public var countries: Set<String> { trigger.countries }
+    public var needsGoods: Bool { trigger.needsGoods }
+    public var needsBusinessCustomers: Bool { trigger.minimumBusinessShare > 0 }
+    public var needsPremises: Bool { trigger.needsPremises }
     public var title: String { event.text }
     public var tone: String { event.tone }
     public var hasOptions: Bool { !event.options.isEmpty }
@@ -72,16 +67,7 @@ public enum EventPack {
 
     public static let byID: [String: PackEvent] = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
 
-    public static func appliesTo(_ e: PackEvent, trade bd: Trade, country cc: String) -> Bool {
-        if !e.families.isEmpty && !e.families.contains(bd.family) { return false }
-        if !e.trades.isEmpty && !e.trades.contains(bd.id) { return false }
-        if e.excludedTrades.contains(bd.id) { return false }
-        if !e.countries.isEmpty && !e.countries.contains(cc) { return false }
-        if e.needsGoods && bd.costOfSales <= 0.08 { return false }
-        if e.needsBusinessCustomers && bd.businessShare <= 0.3 { return false }
-        if e.needsPremises && bd.premisesKind == nil { return false }
-        return true
-    }
+    public static func appliesTo(_ e: PackEvent, trade bd: Trade, country cc: String) -> Bool { e.trigger.matches(trade: bd, country: cc) }
 
     static let weatherShare: [String: Double] = ["heat": 0.06, "cold": 0.07, "snow": 0.05, "rain": 0.25, "storm": 0.04, "sun": 0.25]
 
@@ -253,8 +239,9 @@ public enum EventPack {
         if !cover.isEmpty { body += " " + cover }
         let weeks = max(1, e.event.expiresAfterWeeks)
         body += " Answer within \(weeks) week\(weeks == 1 ? "" : "s"), or nothing is done and it plays out."
-        let id = s.addMessage(kind: "decision", from: co.name, title: title, body: body, companyID: co.id, tone: e.tone,
-                              status: "open", options: options, expiresWeek: s.week + weeks)
+        let id = s.postEvent(kind: "decision", from: co.name, title: title, body: body, companyID: co.id, tone: e.tone,
+                             status: "open", options: options, expiresWeek: s.week + weeks,
+                             event: e.id, severity: e.event.severity, ignore: EventQueueRunner.snapshot(e.event.ignore, ctx: ctx, currency: cur, cap: cap))
         mark(&s, id, e)
     }
 }

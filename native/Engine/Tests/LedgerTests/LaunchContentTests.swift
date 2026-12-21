@@ -53,7 +53,7 @@ final class LaunchContentTests: XCTestCase {
         let lib = try EventLibrary.bundled()
         let data = try GameData.bundled()
         for (id, e) in lib.events {
-            for t in e.excludedTrades { XCTAssertNotNil(data.catalog[t], "\(id) excludes unknown trade \(t)") }
+            for t in e.trigger.excludedTrades { XCTAssertNotNil(data.catalog[t], "\(id) excludes unknown trade \(t)") }
         }
     }
 

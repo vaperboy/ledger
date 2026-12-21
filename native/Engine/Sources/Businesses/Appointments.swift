@@ -43,7 +43,7 @@ public enum Appointments {
         guard auth.needsConfirmationFrom != nil else { return false }
         let co = s.companies[ci]
         let cur = World(state: s, data: data).currency(co)
-        s.addMessage(kind: "ask", from: mgr.name, title: "Hire \(p.name) as assistant manager of \(co.name)?",
+        s.postEvent(kind: "ask", from: mgr.name, title: "Hire \(p.name) as assistant manager of \(co.name)?",
                      body: "\(mgr.name) wants \(p.name) as assistant manager at \(cur.amount(w)) a month. A manager cannot make this hire alone: it needs your confirmation.",
                      companyID: companyID, tone: "n", status: "open",
                      options: [.option("Confirm the hire", "\(cur.amount(w)) a month."), .option("Decline", "No assistant for now.")],

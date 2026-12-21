@@ -46,7 +46,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_heat_cooling_bill": {
 "area": "weather",
@@ -89,7 +93,17 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.08) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "w_heat_slow_site": {
 "area": "weather",
@@ -134,7 +148,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_heat_empty_shops": {
 "area": "weather",
@@ -181,7 +199,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_cold_heating": {
 "area": "weather",
@@ -224,7 +246,17 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.09) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "w_cold_pipes": {
 "area": "weather",
@@ -277,7 +309,11 @@
 "retail",
 "prod",
 "svc"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it played out as: Call a plumber now."
+}
 },
 "w_snow_slow": {
 "area": "weather",
@@ -328,7 +364,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_snow_quiet": {
 "area": "weather",
@@ -377,7 +417,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_snow_hardware": {
 "area": "weather",
@@ -423,7 +467,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_snow_ski": {
 "area": "weather",
@@ -467,7 +515,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_rain_online": {
 "area": "weather",
@@ -511,7 +563,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_rain_indoor": {
 "area": "weather",
@@ -558,7 +614,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_rain_leak": {
 "area": "weather",
@@ -615,7 +675,11 @@
 "retail",
 "prod",
 "svc"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it played out as: Repair the roof properly."
+}
 },
 "w_rain_site": {
 "area": "weather",
@@ -658,7 +722,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_storm_deliveries": {
 "area": "weather",
@@ -702,7 +770,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_storm_sign": {
 "area": "weather",
@@ -744,7 +816,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_storm_power": {
 "area": "weather",
@@ -795,7 +871,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_sun_terrace": {
 "area": "weather",
@@ -842,7 +922,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_sun_outdoor_work": {
 "area": "weather",
@@ -886,7 +970,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_sun_gym_quiet": {
 "area": "weather",
@@ -930,7 +1018,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_heat_farm": {
 "area": "weather",
@@ -985,7 +1077,11 @@
 "tr": [
 "farm",
 "vineyard"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Accept a smaller harvest."
+}
 },
 "w_frost_farm": {
 "area": "weather",
@@ -1042,7 +1138,11 @@
 "tr": [
 "farm",
 "vineyard"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Take the loss."
+}
 },
 "w_xmas_rush": {
 "area": "weather",
@@ -1092,7 +1192,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_january_slump": {
 "area": "weather",
@@ -1139,7 +1243,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_gym_resolutions": {
 "area": "weather",
@@ -1183,7 +1291,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_summer_quiet_office": {
 "area": "weather",
@@ -1227,7 +1339,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "w_school_return": {
 "area": "weather",
@@ -1276,7 +1392,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_valentines": {
 "area": "weather",
@@ -1323,7 +1443,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_wedding_season": {
 "area": "weather",
@@ -1372,7 +1496,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_tax_deadline": {
 "area": "weather",
@@ -1426,7 +1554,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_black_friday": {
 "area": "weather",
@@ -1485,7 +1617,11 @@
 "notTr": [
 "cardealer",
 "usedcar"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Hold your prices."
+}
 },
 "w_easter_travel": {
 "area": "weather",
@@ -1534,7 +1670,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "w_festival_season": {
 "area": "weather",
@@ -1585,7 +1725,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "s_price_spike": {
 "area": "supply",
@@ -1636,7 +1780,11 @@
 }
 }
 ],
-"goods": true
+"goods": true,
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Absorb it."
+}
 },
 "s_supplier_strike": {
 "area": "supply",
@@ -1677,7 +1825,11 @@
 }
 }
 ],
-"goods": true
+"goods": true,
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Wait it out."
+}
 },
 "s_port_delay": {
 "area": "supply",
@@ -1727,7 +1879,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "s_recall": {
 "area": "supply",
@@ -1778,7 +1934,16 @@
 "retail",
 "venue",
 "prod"
-]
+],
+"ign": {
+"fx": {
+"loss": {
+"expr": "(wk*0.3) * 1.5"
+},
+"rep": -1
+},
+"t": "Nobody answered the claim in time, so it went against you by default and cost more."
+}
 },
 "s_bankrupt_supplier": {
 "area": "supply",
@@ -1818,7 +1983,19 @@
 ]
 }
 }
-]
+],
+"ign": {
+"fx": {
+"cap": [
+0.965,
+2
+],
+"loss": {
+"expr": "(((-wk*0.1) * 0.5) - wk * 0.0252 * (0.5 + co.util)) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "s_energy_spike": {
 "area": "supply",
@@ -1864,7 +2041,19 @@
 "prod",
 "retail",
 "logi"
-]
+],
+"ign": {
+"fx": {
+"dem": [
+0.96,
+4
+],
+"loss": {
+"expr": "(-wk*0.05) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "s_fuel_up": {
 "area": "supply",
@@ -1903,7 +2092,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "s_fuel_down": {
 "area": "supply",
@@ -1942,7 +2135,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "s_commodity_fall": {
 "area": "supply",
@@ -1979,7 +2176,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "s_new_supplier_offer": {
 "area": "supply",
@@ -2035,7 +2236,11 @@
 }
 }
 ],
-"goods": true
+"goods": true,
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so only the free part happened: Try the new supplier."
+}
 },
 "s_bulk_buy": {
 "area": "supply",
@@ -2067,7 +2272,11 @@
 "fx": {}
 }
 ],
-"goods": true
+"goods": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Pass."
+}
 },
 "s_late_delivery": {
 "area": "supply",
@@ -2104,7 +2313,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "s_wrong_goods": {
 "area": "supply",
@@ -2138,7 +2351,17 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.04) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "s_damaged_shipment": {
 "area": "supply",
@@ -2177,7 +2400,11 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "s_packaging_cost": {
 "area": "supply",
@@ -2219,7 +2446,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "s_machine_part": {
 "area": "supply",
@@ -2261,7 +2492,11 @@
 "logi",
 "project",
 "venue"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Wait for the proper part."
+}
 },
 "s_tariff": {
 "area": "supply",
@@ -2304,7 +2539,11 @@
 "retail",
 "prod",
 "venue"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Absorb the cost."
+}
 },
 "s_local_sourcing": {
 "area": "supply",
@@ -2350,7 +2589,11 @@
 "venue",
 "retail",
 "prod"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Stay with the current supplier."
+}
 },
 "s_freight_rates": {
 "area": "supply",
@@ -2391,7 +2634,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "s_cold_chain": {
 "area": "supply",
@@ -2447,7 +2694,11 @@
 "brewery",
 "salmon",
 "kiosk"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Sell what you can, quickly."
+}
 },
 "d_viral_post": {
 "area": "demand",
@@ -2491,7 +2742,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_new_competitor": {
 "area": "demand",
@@ -2541,7 +2796,11 @@
 "aware": 3
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Ignore them and focus on service."
+}
 },
 "d_competitor_closes": {
 "area": "demand",
@@ -2579,7 +2838,11 @@
 "aware": 3
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_bad_review_wave": {
 "area": "demand",
@@ -2635,7 +2898,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Ignore it."
+}
 },
 "d_five_star": {
 "area": "demand",
@@ -2681,7 +2948,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_local_festival": {
 "area": "demand",
@@ -2729,7 +3000,11 @@
 "venue",
 "retail",
 "svc"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Carry on as usual."
+}
 },
 "d_trade_fair": {
 "area": "demand",
@@ -2778,7 +3053,11 @@
 "project",
 "logi",
 "retail"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Stay home."
+}
 },
 "d_trend_product": {
 "area": "demand",
@@ -2822,7 +3101,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_price_war": {
 "area": "demand",
@@ -2864,7 +3147,11 @@
 "retail",
 "logi",
 "venue"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Hold your prices."
+}
 },
 "d_sales_slump": {
 "area": "demand",
@@ -2900,7 +3187,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "d_busy_spell": {
 "area": "demand",
@@ -2936,7 +3227,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_big_order": {
 "area": "demand",
@@ -2989,7 +3284,11 @@
 }
 }
 ],
-"b2b": true
+"b2b": true,
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Accept at the normal price."
+}
 },
 "d_customer_complaint": {
 "area": "demand",
@@ -3039,7 +3338,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Defend your side."
+}
 },
 "d_press_feature": {
 "area": "demand",
@@ -3077,7 +3380,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_influencer_ask": {
 "area": "demand",
@@ -3122,7 +3429,11 @@
 "venue",
 "retail",
 "svc"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Politely decline."
+}
 },
 "d_online_boycott": {
 "area": "demand",
@@ -3180,7 +3491,11 @@
 "venue",
 "retail",
 "prod"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Stay silent."
+}
 },
 "d_tourist_wave": {
 "area": "demand",
@@ -3227,7 +3542,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_road_works": {
 "area": "demand",
@@ -3285,7 +3604,11 @@
 ],
 "notTr": [
 "webshop"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Wait it out."
+}
 },
 "d_new_road": {
 "area": "demand",
@@ -3326,7 +3649,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_office_move": {
 "area": "demand",
@@ -3368,7 +3695,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_factory_closes": {
 "area": "demand",
@@ -3411,7 +3742,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "d_repeat_customers": {
 "area": "demand",
@@ -3449,7 +3784,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_seasonal_tail": {
 "area": "demand",
@@ -3490,7 +3829,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "d_referral_stream": {
 "area": "demand",
@@ -3532,7 +3875,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_gift_voucher_wave": {
 "area": "demand",
@@ -3573,7 +3920,11 @@
 "rep": 1
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Keep the money."
+}
 },
 "d_cancellations": {
 "area": "demand",
@@ -3614,7 +3965,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "d_event_nearby": {
 "area": "demand",
@@ -3660,7 +4015,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_negative_news": {
 "area": "demand",
@@ -3709,7 +4068,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Say nothing."
+}
 },
 "d_member_surge": {
 "area": "demand",
@@ -3754,7 +4117,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "d_corporate_account": {
 "area": "demand",
@@ -3808,7 +4175,11 @@
 "dental",
 "hotel",
 "courier"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Decline."
+}
 },
 "t_flu_wave": {
 "area": "staff",
@@ -3853,7 +4224,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "t_illness_key": {
 "area": "staff",
@@ -3890,7 +4265,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Share the work around."
+}
 },
 "t_burnout": {
 "area": "staff",
@@ -3934,7 +4313,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Push on."
+}
 },
 "t_poached": {
 "area": "staff",
@@ -3978,7 +4361,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so it was left as it was: Let them go."
+}
 },
 "t_star_employee": {
 "area": "staff",
@@ -4022,7 +4409,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so only the free part happened: Promote them."
+}
 },
 "t_good_hire": {
 "area": "staff",
@@ -4061,7 +4452,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "t_union_ask": {
 "area": "staff",
@@ -4112,7 +4507,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so it was left as it was: Say no."
+}
 },
 "t_resignation": {
 "area": "staff",
@@ -4141,7 +4540,11 @@
 "stay": 0.8
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let them go."
+}
 },
 "t_late_arrivals": {
 "area": "staff",
@@ -4180,7 +4583,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "t_training_offer": {
 "area": "staff",
@@ -4223,7 +4630,11 @@
 "fx": {}
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Skip it."
+}
 },
 "t_injury": {
 "area": "staff",
@@ -4280,7 +4691,16 @@
 "logi",
 "venue",
 "retail"
-]
+],
+"ign": {
+"fx": {
+"loss": {
+"expr": "(wk*0.3) * 1.5"
+},
+"rep": -1
+},
+"t": "Nobody answered the claim in time, so it went against you by default and cost more."
+}
 },
 "t_pregnancy_leave": {
 "area": "staff",
@@ -4317,7 +4737,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "t_team_event": {
 "area": "staff",
@@ -4358,7 +4782,11 @@
 "fx": {}
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Decline politely."
+}
 },
 "t_hiring_wave": {
 "area": "staff",
@@ -4386,7 +4814,11 @@
 "stay": 0.6
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Hold pay where it is."
+}
 },
 "t_conflict": {
 "area": "staff",
@@ -4441,7 +4873,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Hope it passes."
+}
 },
 "t_overtime_peak": {
 "area": "staff",
@@ -4478,7 +4914,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Hold to normal hours."
+}
 },
 "t_apprentice": {
 "area": "staff",
@@ -4529,7 +4969,11 @@
 "project",
 "prod",
 "venue"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Not now."
+}
 },
 "t_pay_gap_found": {
 "area": "staff",
@@ -4570,7 +5014,11 @@
 }
 }
 ],
-"staff": true
+"staff": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Explain the differences."
+}
 },
 "t_holiday_cover": {
 "area": "staff",
@@ -4620,7 +5068,11 @@
 "7",
 "8",
 "12"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Refuse some requests."
+}
 },
 "t_stealing_staff": {
 "area": "staff",
@@ -4669,7 +5121,11 @@
 "fam": [
 "venue",
 "retail"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Write it off."
+}
 },
 "t_great_week": {
 "area": "staff",
@@ -4708,7 +5164,11 @@
 "rep": 1
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "t_remote_request": {
 "area": "staff",
@@ -4756,7 +5216,11 @@
 "fam": [
 "svc",
 "fin"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Say no."
+}
 },
 "r_inspection_ok": {
 "area": "regulatory",
@@ -4792,7 +5256,11 @@
 "rep": 1
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "r_inspection_notice": {
 "area": "regulatory",
@@ -4838,7 +5306,11 @@
 "prod",
 "logi",
 "project"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Delay the fixes."
+}
 },
 "r_new_tax_rule": {
 "area": "regulatory",
@@ -4871,7 +5343,17 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.08) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "r_tax_audit_clean": {
 "area": "regulatory",
@@ -4912,7 +5394,17 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.05) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "r_permit_renewal": {
 "area": "regulatory",
@@ -4951,7 +5443,17 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.06) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "r_minimum_wage": {
 "area": "regulatory",
@@ -4986,7 +5488,11 @@
 "raise": 0.02
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Hold pay where it is."
+}
 },
 "r_fire_safety": {
 "area": "regulatory",
@@ -5036,7 +5542,11 @@
 "retail",
 "prod",
 "svc"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Do it next month."
+}
 },
 "r_food_hygiene": {
 "area": "regulatory",
@@ -5097,7 +5607,11 @@
 "hotel",
 "grocery",
 "kiosk"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Carry on as usual."
+}
 },
 "r_data_rule": {
 "area": "regulatory",
@@ -5136,7 +5650,16 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"loss": {
+"expr": "((-wk*0.1) * 0.5) * 1.5"
+},
+"rep": -1
+},
+"t": "Nobody answered the claim in time, so it went against you by default and cost more."
+}
 },
 "r_noise_complaint": {
 "area": "regulatory",
@@ -5189,7 +5712,11 @@
 "fun",
 "pcbang",
 "hotel"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Carry on."
+}
 },
 "r_licence_review": {
 "area": "regulatory",
@@ -5251,7 +5778,11 @@
 "hotel",
 "taxi",
 "foodtruck"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Respond yourself."
+}
 },
 "r_environment_rule": {
 "area": "regulatory",
@@ -5296,7 +5827,11 @@
 "logi",
 "energy",
 "project"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Wait until you must."
+}
 },
 "r_consumer_complaint": {
 "area": "regulatory",
@@ -5340,7 +5875,11 @@
 "retail",
 "venue",
 "svc"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Contest it."
+}
 },
 "r_subsidy": {
 "area": "regulatory",
@@ -5378,7 +5917,11 @@
 "d": "Nothing changes.",
 "fx": {}
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Skip it."
+}
 },
 "r_tax_refund": {
 "area": "regulatory",
@@ -5411,7 +5954,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Keep the money."
+}
 },
 "r_planning_issue": {
 "area": "regulatory",
@@ -5460,7 +6007,11 @@
 "fam": [
 "venue",
 "retail"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Take the sign down."
+}
 },
 "r_wasterules": {
 "area": "regulatory",
@@ -5501,7 +6052,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "r_safety_recall_law": {
 "area": "regulatory",
@@ -5546,7 +6101,16 @@
 "retail",
 "prod",
 "venue"
-]
+],
+"ign": {
+"fx": {
+"loss": {
+"expr": "(wk*0.25) * 1.5"
+},
+"rep": -1
+},
+"t": "Nobody answered the claim in time, so it went against you by default and cost more."
+}
 },
 "r_trading_hours": {
 "area": "regulatory",
@@ -5587,7 +6151,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "r_drivers_hours": {
 "area": "regulatory",
@@ -5629,7 +6197,11 @@
 ],
 "fam": [
 "logi"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Contest the finding."
+}
 },
 "f_rate_up": {
 "area": "finance",
@@ -5665,7 +6237,15 @@
 }
 }
 ],
-"loan": true
+"loan": true,
+"ign": {
+"fx": {
+"loss": {
+"expr": "(-wk*0.06) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "f_rate_down": {
 "area": "finance",
@@ -5705,7 +6285,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "f_late_payer": {
 "area": "finance",
@@ -5741,7 +6325,11 @@
 }
 }
 ],
-"recv": true
+"recv": true,
+"ign": {
+"opt": 2,
+"t": "Nobody answered in time, so it was left as it was: Wait."
+}
 },
 "f_bad_debt": {
 "area": "finance",
@@ -5782,7 +6370,11 @@
 }
 }
 ],
-"recv": true
+"recv": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Write it off."
+}
 },
 "f_fraud_attempt": {
 "area": "finance",
@@ -5829,7 +6421,16 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"loss": {
+"expr": "wk*0.4"
+},
+"rep": -1
+},
+"t": "Nobody answered the claim in time, so it went against you by default and cost more."
+}
 },
 "f_card_fraud": {
 "area": "finance",
@@ -5866,7 +6467,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "f_bank_fee_rise": {
 "area": "finance",
@@ -5899,7 +6504,17 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.03) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "f_loan_offer": {
 "area": "finance",
@@ -5926,7 +6541,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Ignore it."
+}
 },
 "f_cash_squeeze": {
 "area": "finance",
@@ -5960,7 +6579,17 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.08) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "f_overpaid_supplier": {
 "area": "finance",
@@ -5994,7 +6623,11 @@
 "rep": 1
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Keep the money."
+}
 },
 "f_invoice_error": {
 "area": "finance",
@@ -6033,7 +6666,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "f_insurance_premium": {
 "area": "finance",
@@ -6066,7 +6703,17 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.04) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "f_early_payment": {
 "area": "finance",
@@ -6100,7 +6747,11 @@
 "rep": 1
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Keep the money."
+}
 },
 "f_currency_swing_up": {
 "area": "finance",
@@ -6137,7 +6788,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "f_currency_swing_down": {
 "area": "finance",
@@ -6174,7 +6829,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "f_tax_surprise": {
 "area": "finance",
@@ -6207,7 +6866,17 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.1) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "f_credit_note": {
 "area": "finance",
@@ -6240,7 +6909,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Keep the money."
+}
 },
 "f_equipment_finance": {
 "area": "finance",
@@ -6281,7 +6954,11 @@
 "logi",
 "project",
 "venue"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Decline."
+}
 },
 "f_payment_terms": {
 "area": "finance",
@@ -6332,7 +7009,11 @@
 "prod",
 "logi",
 "project"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Refuse."
+}
 },
 "f_check_account": {
 "area": "finance",
@@ -6365,7 +7046,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Keep the money."
+}
 },
 "f_loan_review": {
 "area": "finance",
@@ -6399,7 +7084,17 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"q": -3,
+"rep": -1.5,
+"loss": {
+"expr": "((-wk*0.04) * 0.5) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "m_recession": {
 "area": "macro",
@@ -6437,7 +7132,11 @@
 }
 }
 ],
-"macro": true
+"macro": true,
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it played out as: Cut costs and wait."
+}
 },
 "m_boom": {
 "area": "macro",
@@ -6474,7 +7173,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_inflation_spike": {
 "area": "macro",
@@ -6512,7 +7215,11 @@
 }
 }
 ],
-"macro": true
+"macro": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Hold prices."
+}
 },
 "m_consumer_confidence": {
 "area": "macro",
@@ -6553,7 +7260,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_consumer_gloom": {
 "area": "macro",
@@ -6597,7 +7308,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "m_energy_crisis": {
 "area": "macro",
@@ -6644,7 +7359,19 @@
 "prod",
 "retail",
 "logi"
-]
+],
+"ign": {
+"fx": {
+"dem": [
+0.95,
+8
+],
+"loss": {
+"expr": "(-wk*0.1) * 1.3"
+}
+},
+"t": "Nobody answered in time, so the problem was left to get worse and cost more."
+}
 },
 "m_strong_currency": {
 "area": "macro",
@@ -6682,7 +7409,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "m_weak_currency": {
 "area": "macro",
@@ -6720,7 +7451,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "m_tourism_boom": {
 "area": "macro",
@@ -6769,7 +7504,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_housing_slump": {
 "area": "macro",
@@ -6818,7 +7557,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "m_housing_boom": {
 "area": "macro",
@@ -6867,7 +7610,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_rate_shock": {
 "area": "macro",
@@ -6911,7 +7658,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "m_wage_growth": {
 "area": "macro",
@@ -6952,7 +7703,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_trade_war": {
 "area": "macro",
@@ -6994,7 +7749,11 @@
 "prod",
 "logi",
 "retail"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Absorb the costs."
+}
 },
 "m_freight_boom": {
 "area": "macro",
@@ -7034,7 +7793,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_labour_shortage": {
 "area": "macro",
@@ -7063,7 +7826,11 @@
 "stay": 0.6
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Hold pay where it is."
+}
 },
 "m_cheap_credit": {
 "area": "macro",
@@ -7110,7 +7877,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_energy_cheap": {
 "area": "macro",
@@ -7157,7 +7928,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_crypto_wave": {
 "area": "macro",
@@ -7202,7 +7977,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "m_stock_crash": {
 "area": "macro",
@@ -7250,7 +8029,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "p_friend_invites": {
 "area": "world",
@@ -7279,7 +8062,11 @@
 "d": "The business gets your full attention.",
 "fx": {}
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Stay and work."
+}
 },
 "p_media_interest": {
 "area": "world",
@@ -7316,7 +8103,11 @@
 "d": "Nothing changes.",
 "fx": {}
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Decline."
+}
 },
 "p_charity_ask": {
 "area": "world",
@@ -7352,7 +8143,11 @@
 "d": "Nothing changes.",
 "fx": {}
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Politely decline."
+}
 },
 "p_school_visit": {
 "area": "world",
@@ -7384,7 +8179,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "p_business_breakfast": {
 "area": "world",
@@ -7425,7 +8224,11 @@
 "d": "Nothing changes.",
 "fx": {}
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Skip it."
+}
 },
 "p_neighbour_tip": {
 "area": "world",
@@ -7466,7 +8269,11 @@
 "fx": {}
 }
 ],
-"b2b": true
+"b2b": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Leave it."
+}
 },
 "p_award_nomination": {
 "area": "world",
@@ -7498,7 +8305,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "p_university": {
 "area": "world",
@@ -7539,7 +8350,11 @@
 "svc",
 "prod",
 "project"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Decline."
+}
 },
 "p_relative_wedding": {
 "area": "world",
@@ -7571,7 +8386,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Close for a day or two."
+}
 },
 "p_mentor": {
 "area": "world",
@@ -7609,7 +8428,11 @@
 "d": "Nothing changes.",
 "fx": {}
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Accept the offer."
+}
 },
 "p_old_friend_customer": {
 "area": "world",
@@ -7643,7 +8466,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Keep the money."
+}
 },
 "p_team_dinner": {
 "area": "world",
@@ -7683,7 +8510,11 @@
 "fx": {}
 }
 ],
-"goods": true
+"goods": true,
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Decline."
+}
 },
 "p_local_newspaper": {
 "area": "world",
@@ -7729,7 +8560,11 @@
 "venue",
 "retail",
 "svc"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: No thanks."
+}
 },
 "p_hometown_pride": {
 "area": "world",
@@ -7761,7 +8596,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "p_scam_call": {
 "area": "world",
@@ -7808,7 +8647,16 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"loss": {
+"expr": "wk*0.05"
+},
+"rep": -1
+},
+"t": "Nobody answered the claim in time, so it went against you by default and cost more."
+}
 },
 "p_burglary_attempt": {
 "area": "world",
@@ -7848,7 +8696,11 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "p_theft_stock": {
 "area": "world",
@@ -7886,7 +8738,11 @@
 "rep": -1.5
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "p_vandalism": {
 "area": "world",
@@ -7924,7 +8780,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "p_cyber_phishing": {
 "area": "world",
@@ -7965,7 +8825,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Hope nothing happened."
+}
 },
 "p_ransomware": {
 "area": "world",
@@ -8016,7 +8880,17 @@
 }
 }
 }
-]
+],
+"ign": {
+"fx": {
+"loss": {
+"expr": "(wk*0.5) * 1.5"
+},
+"rep": -1
+},
+"t": "Nobody answered the claim in time, so it went against you by default and cost more."
+},
+"serious": true
 },
 "p_fire_small": {
 "area": "world",
@@ -8059,7 +8933,12 @@
 "retail",
 "prod",
 "svc"
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it played out as: Repair everything properly."
+},
+"serious": true
 },
 "p_neighbour_dispute": {
 "area": "world",
@@ -8105,7 +8984,11 @@
 "venue",
 "retail",
 "prod"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it played out as: Stand your ground."
+}
 },
 "p_celebrity_visit": {
 "area": "world",
@@ -8147,7 +9030,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "p_sports_win": {
 "area": "world",
@@ -8193,7 +9080,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "p_power_cut": {
 "area": "world",
@@ -8241,7 +9132,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "p_water_main": {
 "area": "world",
@@ -8283,7 +9178,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "p_internet_down": {
 "area": "world",
@@ -8324,7 +9223,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "p_covid_style": {
 "area": "world",
@@ -8382,7 +9285,12 @@
 "webshop",
 "grocery",
 "casino"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Wait for it to pass."
+},
+"serious": true
 },
 "k_no_oil_down": {
 "area": "macro",
@@ -8429,7 +9337,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "k_no_midnight_sun": {
 "area": "weather",
@@ -8483,7 +9395,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "k_uk_bank_holiday": {
 "area": "weather",
@@ -8534,7 +9450,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "k_us_thanksgiving": {
 "area": "weather",
@@ -8585,7 +9505,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "k_de_energy": {
 "area": "macro",
@@ -8629,7 +9553,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "k_jp_typhoon": {
 "area": "weather",
@@ -8686,7 +9614,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "k_au_bushfire_smoke": {
 "area": "weather",
@@ -8735,7 +9667,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "k_es_siesta_summer": {
 "area": "weather",
@@ -8783,7 +9719,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "k_lt_euro_funds": {
 "area": "regulatory",
@@ -8825,7 +9765,11 @@
 "cc": [
 "LT",
 "PL"
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Skip it."
+}
 },
 "k_ch_franc": {
 "area": "macro",
@@ -8870,7 +9814,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "k_ae_expo": {
 "area": "macro",
@@ -8920,7 +9868,11 @@
 ]
 }
 }
-]
+],
+"ign": {
+"opt": 1,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 },
 "k_ca_cold": {
 "area": "weather",
@@ -8970,7 +9922,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Take the hit."
+}
 },
 "k_nl_bike_rain": {
 "area": "weather",
@@ -9018,7 +9974,11 @@
 }
 }
 }
-]
+],
+"ign": {
+"opt": 0,
+"t": "Nobody answered in time, so it was left as it was: Let it run."
+}
 }
 }
 }

@@ -100,7 +100,7 @@ public enum WeatherEvents {
                 var st = state(s); var sent = st["sent"]; sent[nkey] = true; st["sent"] = sent; s.rest[StateKey.weatherEvents] = st
                 let P = L.filter { physical(s, $0, data) }
                 let cost = roundTo(P.reduce(0) { $0 + cur.scaledPrice(3500) * pow(max(0.5, $1.size), 0.7) }, step: 500)
-                s.addMessage(kind: "ask", from: "Weather service", title: "\(cap(stormName(cc))) is coming to \(countryName) next week",
+                s.postEvent(kind: "ask", from: "Weather service", title: "\(cap(stormName(cc))) is coming to \(countryName) next week",
                              body: "Strong winds and heavy rain are forecast. Places that are not secured can be damaged: roofs, windows, signs, stock and equipment. Securing \(P.count) \(P.count > 1 ? "places" : "place") (shutters, sandbags, moving stock and equipment) costs about \(cur.amount(cost)). Outdoor work and travel will slow down either way.",
                              companyID: P[0].id, tone: "bad", status: "open",
                              options: [.option("Secure the places", "\(cur.amount(cost))"), .option("Take the risk", "")],

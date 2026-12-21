@@ -21,8 +21,9 @@ public struct GameEvent: Sendable {
     public var options: [Option]
     public var lawyerHelps: Bool
     public var blocking: Bool
-    public var excludedTrades: Set<String>
-    public var needsPremises: Bool
+    public var trigger: EventTrigger
+    public var severity: EventSeverity
+    public var ignore: IgnoreOutcome?
 
     init(id: String, json e: JSONValue) {
         self.id = id
@@ -38,15 +39,12 @@ public struct GameEvent: Sendable {
         options = e["opts"].array.map { Option(label: $0["l"].string, detail: $0["d"].string, effects: $0["fx"]) }
         lawyerHelps = e["lawyer"].bool
         blocking = e["blocking"].bool
-        excludedTrades = Set(e["notTr"].array.map { $0.string })
-        needsPremises = e["prem"].bool
+        trigger = EventTrigger(json: e)
+        severity = e["serious"].bool ? .serious : .normal
+        ignore = IgnoreOutcome.parse(e["ign"], choices: options.map { (o: Option) -> JSONValue in o.effects }, runsChoice: false)
     }
 
-    func appliesTo(_ bd: Trade) -> Bool {
-        if excludedTrades.contains(bd.id) { return false }
-        if needsPremises, let k = bd.premisesKind, k != "none", k != "home" { return true }
-        return !needsPremises
-    }
+    func appliesTo(_ bd: Trade) -> Bool { trigger.matches(trade: bd) }
 }
 
 public struct EventLibrary: Sendable {

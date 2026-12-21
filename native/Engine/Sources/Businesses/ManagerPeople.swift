@@ -243,7 +243,7 @@ extension ManagerModel {
         s.companies[ci].set(CompanyKey.managerNotice, .object(["w": .number(Double(s.week + wk)), "npc": .number(Double(mid)), "why": .string(why), "to": .string(rival)]))
         s.companies[ci].set(CompanyKey.mood, max(0, mood(co) - 5))
         let said = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: nil, situation: .resign, vars: ["why": why.isEmpty ? "" : why.prefix(1).uppercased() + why.dropFirst() + "."])
-        s.addMessage(kind: "info", from: n.name, title: "\(n.name) has resigned from \(co.name)",
+        s.postEvent(kind: "info", from: n.name, title: "\(n.name) has resigned from \(co.name)",
                      body: "\(said) I will work my notice and leave on \(GameCalendar.dateString(week: s.week + wk, dayOffset: 0))\(rival.isEmpty ? "" : ", when I start at \(rival)"). That gives you about \(Int(saturating: jsRound(Double(wk) / 4.33))) months to find someone. Hire my successor before then and I will hand over and go.",
                      companyID: co.id, tone: "bad", status: "open",
                      options: [.option("Find a successor", "Pays for an executive search now."), .option("I will handle it", "")],
@@ -271,7 +271,7 @@ extension ManagerModel {
         let cur = World(state: s, data: data).currency(co)
         let up = cur.roundedStep(s.managerWage(ofBusiness: co.id) * 0.15, about: 100)
         let pitch = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: data.catalog[co.type], situation: .poach, vars: ["up": cur.amount(up)]) + (s.managerWage(ofBusiness: co.id) < managerGoingRate(company: co, state: s, data: data) * 0.9 ? " I am paid under the going rate." : "")
-        s.addMessage(kind: "ask", from: n.name, title: "A rival wants to hire \(n.name) away from \(co.name)",
+        s.postEvent(kind: "ask", from: n.name, title: "A rival wants to hire \(n.name) away from \(co.name)",
                      body: pitch, companyID: co.id, tone: "bad", status: "open",
                      options: [.option("Match it", "+\(cur.amount(up))/month. Most stay."), .option("Let them go", "They work their notice.")],
                      action: "mgrpoach", data: .object(["up": .number(up), "npc": .number(Double(n.id))]), expiresWeek: s.week + 2)
