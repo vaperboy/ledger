@@ -6,6 +6,10 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 21 Dec 2026, manager screen approved (mockup "Ledger: manager screen"), with direction on one line:
+  - Two tabs: Expectations (direction Steady/Grow/Lean/Quality/Cash; authority Asks first / Within budget / Full trust with a table of what the manager may do; weekly budget for new hires and purchases with a used-this-week bar; targets for profit, team size, rating; Pay and bonus; Replace) and Delivery (each target vs result with a bar, one line from the manager, what they did with amount and reason, a "asks you" card).
+  - Rules: hire and buy equipment: Asks first = asks you, Within budget = inside the weekly budget, Full trust = yes. Prices: asks / up to 10% / yes. Suppliers: asks unless Full trust. Letting staff go: always asks you.
+  - Over-budget actions become an "asks you" card with Approve / Not now.
 - 20 Dec 2026, owner (player business sales and Marketplace):
   - Listing a business or share hands it to the server at once: the business leaves the seller's game and is paused (no income, no costs) while listed; withdraw returns it unchanged; a buyer gets it immediately, seller online or not. No 5-day wait, no 48-hour offline block, listing visible at once.
   - Taxes: buyer pays the country's transfer tax, seller pays capital gains tax on the profit over what they paid, plus the 3% Marketplace fee.
