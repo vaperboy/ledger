@@ -404,7 +404,7 @@ public enum StrategicDecisions {
                          let co = s.companies[i], k = fc.country(of: co, s)
                          let wk = EventEngine.context(for: co, state: s, data: data, country: k).wk
                          let who = s.random.pick(["a former employee", "a supplier", "a customer", "a competitor"])
-                         return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(30000), wk * 52 * 0.01))), "who": .string(who)]) },
+                         return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(8000), wk * 52 * 0.01))), "who": .string(who)]) },
                      pre: { s, x in pay(&s, x, x.d["c"].double * 0.2, "oth", "Lawyers") },
                      title: { co, d, _ in "\(co.name) is sued by \(d["who"].string)" },
                      body: { _, d, cur in "They claim about \(cur.amount(d["c"].double * 3)). Legal costs have started. Settling is cheaper and certain; defending may clear you, or cost more." },

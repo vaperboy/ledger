@@ -236,12 +236,16 @@ extension FeatureToursTests {
     }
 
     private func answerStage() -> Bool {
-        guard let choice = find(wait: 3, { $0.id == "alarm-choice-0" && $0.type == .button }) else { return false }
+        guard find(wait: 3, { $0.id.hasPrefix("alarm-choice-") && $0.type == .button }) != nil else { return false }
         let title: String? = stageTitle()
-        touch(choice)
-        pause(1.5)
-        guard stageTitle() == title, let again = find(wait: 1, { $0.id == "alarm-choice-0" && $0.type == .button }) else { return true }
-        hold(again, 1.8)
+        for n in 0..<4 {
+            guard let choice = find(wait: 1, { $0.id == "alarm-choice-\(n)" && $0.type == .button }) else { continue }
+            touch(choice)
+            pause(1.5)
+            if stageTitle() != title { return true }
+            if let again = find(wait: 1, { $0.id == "alarm-choice-\(n)" && $0.type == .button }) { hold(again, 1.8); pause(1.0) }
+            if stageTitle() != title { return true }
+        }
         return true
     }
 
