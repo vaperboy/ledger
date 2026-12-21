@@ -405,15 +405,19 @@ final class ContractTalkTests: XCTestCase {
         }
     }
 
-    func testARequestNobodyTouchesIsForgottenWithoutPenalty() throws {
+    func testARequestNobodyTouchesIsTurnedDownOnceWithNoFurtherPenalty() throws {
         var (e, id) = try shop()
         let pid = hire(&e, id)
         ask(&e, id, pid, .payRise)
         XCTAssertNotNil(e.contractTalk(personID: pid))
         let asked = e.state.week
+        let wageBefore = wage(e, id, pid)
         for _ in 0..<((Negotiation.memoryWeeks + 2) * 7) { e.nextDay() }
         if let again = e.contractTalk(personID: pid) { XCTAssertGreaterThan(again.week, asked, "the old request is gone") }
-        XCTAssertEqual(member(e, id, pid)?.int("denied") ?? 0, 0)
+        let denied = member(e, id, pid)?.int("denied") ?? 0
+        XCTAssertGreaterThanOrEqual(denied, asked, "ignoring the request counts as one decline")
+        XCTAssertLessThanOrEqual(denied, asked + 4, "stamped when the request expired, not repeated afterwards")
+        XCTAssertEqual(wage(e, id, pid), wageBefore, accuracy: 1e-9, "no raise, no cut")
     }
 
     func testInboxOptionsAreTheSameEnginePathAsTheDiscussion() throws {

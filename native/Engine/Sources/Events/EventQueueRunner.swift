@@ -61,6 +61,7 @@ public enum EventQueueRunner {
     public static func runHandler(_ name: String, _ s: inout GameState, due: DueEvent, data: GameData, context fc: FinanceContext) {
         switch name {
         case "shareholders": Shareholders.expired(&s, message: due.message, data: data, context: fc)
+        case "claimDefault": StrategicDecisions.claimJudgedByDefault(&s, message: due.message, data: data, context: fc)
         default: break
         }
     }

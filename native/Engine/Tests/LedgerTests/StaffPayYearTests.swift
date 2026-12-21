@@ -68,6 +68,7 @@ final class StaffPayYearTests: XCTestCase {
         var y = Year()
         for _ in 0..<52 {
             for _ in 0..<7 { e.nextDay() }
+            for ask in e.openDecisions where ask.companyID == id && ask.actionID == "prop" && ["letgo", "fill"].contains(ask.value("data")["t"].string) { _ = e.answer(messageID: ask.id, option: 0) }
             if (e.state.company(id)?.num("bnPend") ?? 0) > 0 { y.bonusSeen = true }
         }
         let co = try XCTUnwrap(e.state.company(id))

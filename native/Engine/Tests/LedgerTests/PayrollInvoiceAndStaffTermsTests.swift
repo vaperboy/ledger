@@ -60,9 +60,10 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
                   case .success(let tid) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { continue }
             _ = e.quickSetup(companyID: tid); _ = e.openCompany(companyID: tid)
             var sawDraft = false
-            for _ in 0..<90 {
+            for _ in 0..<270 {
                 e.playDaysAttended(1)
                 if records(tid).contains(where: { $0.closed == "draft" }) { sawDraft = true }
+                if sawDraft && records(tid).contains(where: { $0.closed != "draft" }) { break }
             }
             let list = records(tid)
             if list.isEmpty { continue }

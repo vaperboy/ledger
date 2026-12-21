@@ -718,4 +718,13 @@ public enum StrategicDecisions {
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int, data: GameData, context fc: FinanceContext) {
         run(&s, message: m, option: idx, data: data, context: fc)
     }
+
+    public static let claimJudgementShare = 1.5
+
+    public static func claimJudgedByDefault(_ s: inout GameState, message m: Message, data: GameData, context fc: FinanceContext) {
+        let payload = m.value("data")
+        guard let i = s.companyIndex(payload["co"].int), s.companies[i].status.isLive else { return }
+        let x = X(i: i, d: payload["d"], data: data, fc: fc, cur: fc.currency(s.companies[i].countryCode, s))
+        pay(&s, x, x.d["c"].double * claimJudgementShare, "oth", "Judgment by default")
+    }
 }

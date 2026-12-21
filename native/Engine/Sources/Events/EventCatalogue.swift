@@ -106,7 +106,8 @@ public enum EventCatalogue {
     }
 
     static let seriousStrategic: Set<String> = ["g_bigcustgo", "e_execleave"]
-    static let ignoredChoice: [String: Int] = ["e_audit": 2, "x_claim": 1]
+    static let ignoredChoice: [String: Int] = ["e_audit": 2]
+    static let ignoredHandler: [String: IgnoreOutcome] = ["x_claim": .handler("claimDefault", "Nobody answered the claim, so the court gave judgment by default for part of it.")]
 
     static func strategicDefinitions() -> [EventDefinition] {
         let data = Set(DataDecisions.specs.map { (d: DecisionSpec) -> String in d.id })
@@ -116,6 +117,10 @@ public enum EventCatalogue {
             guard !choices.isEmpty else {
                 return EventDefinition(id: d.id, source: .strategic, title: d.id, tone: d.tone, severity: serious ? .serious : .normal, interactive: false,
                                        ignoreOutcome: noChoice, expiryDays: d.exp * 7)
+            }
+            if let handler = ignoredHandler[d.id] {
+                return EventDefinition(id: d.id, source: .strategic, title: d.id, tone: d.tone, severity: serious ? .serious : .normal, choices: choices,
+                                       ignoreOutcome: handler, expiryDays: d.exp * 7)
             }
             let pick: Int = min(max(0, ignoredChoice[d.id] ?? d.def), choices.count - 1)
             return EventDefinition(id: d.id, source: .strategic, title: d.id, tone: d.tone, severity: serious ? .serious : .normal, choices: choices,
