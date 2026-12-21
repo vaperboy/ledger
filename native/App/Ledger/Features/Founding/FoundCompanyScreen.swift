@@ -65,7 +65,7 @@ struct FoundCompanyScreen: View {
         let d: NewCompanyDraft = draft
         let done: [String: StartEstimate] = estimator.done
         let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done) }.value
-        if built != summary { summary = built }
+        if !Task.isCancelled, built != summary { summary = built }
     }
 
     private var preview: some View {

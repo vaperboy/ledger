@@ -26,4 +26,25 @@ final class FoundingPaybackTests: XCTestCase {
             XCTAssertNotNil(t.payback, "\(t.id) still reads Working out payback")
         }
     }
+
+    func testWarmSplitsEveryTradeIntoALaneOnce() {
+        let ids: [String] = (0..<11).map { "t\($0)" }
+        let lanes: [[String]] = StartEstimator.split(ids, lanes: StartEstimator.lanes)
+        XCTAssertEqual(lanes.count, StartEstimator.lanes)
+        XCTAssertEqual(lanes.flatMap { $0 }.sorted(), ids.sorted())
+    }
+
+    func testWarmFillsEveryFundedTrade() async throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let estimator = StartEstimator()
+        let city: String = e.state.player.cityID
+        let funded: Int = e.startableRows(cityID: city).filter { $0.isFunded }.count
+        estimator.warm(e, cityID: city)
+        var waited = 0
+        while estimator.done.count < funded && waited < 600 {
+            try await Task.sleep(nanoseconds: 100_000_000)
+            waited += 1
+        }
+        XCTAssertEqual(estimator.done.count, funded)
+    }
 }

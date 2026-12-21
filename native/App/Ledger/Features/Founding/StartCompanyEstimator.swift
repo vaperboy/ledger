@@ -6,7 +6,8 @@ import Simulation
 @MainActor @Observable final class StartEstimator {
     private(set) var done: [String: StartEstimate] = [:]
     private var running: [String: Task<StartEstimate?, Never>] = [:]
-    private var warmTask: Task<Void, Never>?
+    private var warmTasks: [Task<Void, Never>] = []
+    static let lanes = 3
     private var warmedKey = ""
 
     nonisolated static func key(_ e: GameEngine, _ tradeID: String, _ cityID: String) -> String {
@@ -35,9 +36,16 @@ import Simulation
         return v
     }
 
+    nonisolated static func split(_ ids: [String], lanes: Int) -> [[String]] {
+        let count: Int = max(1, lanes)
+        return (0..<count).map { (lane: Int) -> [String] in
+            ids.enumerated().filter { $0.offset % count == lane }.map { $0.element }
+        }.filter { !$0.isEmpty }
+    }
+
     func cancelWarm() {
-        warmTask?.cancel()
-        warmTask = nil
+        warmTasks.forEach { $0.cancel() }
+        warmTasks = []
         warmedKey = ""
     }
 
@@ -45,13 +53,15 @@ import Simulation
         let k = "\(cityID)|\(e.state.week)|\(Int(Payments.liquid(e.state)))"
         if k == warmedKey { return }
         warmedKey = k
-        warmTask?.cancel()
+        warmTasks.forEach { $0.cancel() }
         let ids: [String] = e.startableRows(cityID: cityID).filter { $0.isFunded }.map { $0.tradeID }
-        warmTask = Task { [weak self] in
-            for id in ids {
-                if Task.isCancelled { break }
-                guard let self else { break }
-                _ = await self.estimate(e, tradeID: id, cityID: cityID)
+        warmTasks = Self.split(ids, lanes: Self.lanes).map { (lane: [String]) -> Task<Void, Never> in
+            Task { [weak self] in
+                for id in lane {
+                    if Task.isCancelled { break }
+                    guard let self else { break }
+                    _ = await self.estimate(e, tradeID: id, cityID: cityID)
+                }
             }
         }
     }

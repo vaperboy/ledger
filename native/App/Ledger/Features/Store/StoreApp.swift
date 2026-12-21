@@ -15,6 +15,7 @@ struct StoreApp: View {
     @Environment(AdCoordinator.self) private var ads
     @Environment(Entitlements.self) private var ent
     @Environment(\.openURL) private var openURL
+    @Environment(\.mbTabActive) private var tabActive
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
     private let focus = StoreFocus.shared
@@ -55,7 +56,11 @@ struct StoreApp: View {
                     boxes.id(StoreRow.boxes)
                     pass
                 }
+                .id(StoreRow.top)
                 .onChange(of: focus.target) { _, _ in takeFocus(proxy) }
+                .onChange(of: tabActive) { _, now in
+                    if now { takeFocus(proxy) } else { proxy.scrollTo(StoreRow.top, anchor: .top) }
+                }
                 .onAppear { takeFocus(proxy) }
             }
         }
@@ -234,7 +239,7 @@ struct StoreApp: View {
     }
 
     private func takeFocus(_ proxy: ScrollViewProxy) {
-        guard let target = focus.target, let row = StoreRow(target: target) else { return }
+        guard tabActive, let target = focus.target, let row = StoreRow(target: target) else { return }
         withAnimation(MBMotion.enter) { proxy.scrollTo(row, anchor: .top) }
         focus.target = nil
     }
