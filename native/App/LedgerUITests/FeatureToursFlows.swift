@@ -231,11 +231,16 @@ extension FeatureToursTests {
         find { $0.id == "event-toast" || $0.id == "decision-result" || $0.id == "moment-continue" || $0.id == "alert-continue" }?.id
     }
 
+    private func stageTitle() -> String? {
+        find { $0.id == "alarm-title" }?.label
+    }
+
     private func answerStage() -> Bool {
         guard let choice = find(wait: 3, { $0.id == "alarm-choice-0" && $0.type == .button }) else { return false }
+        let title: String? = stageTitle()
         touch(choice)
-        if find(wait: 1.5, { $0.id.hasPrefix("alarm-choice-") }) == nil { return true }
-        guard let again = find(wait: 1, { $0.id == "alarm-choice-0" && $0.type == .button }) else { return true }
+        pause(1.5)
+        guard stageTitle() == title, let again = find(wait: 1, { $0.id == "alarm-choice-0" && $0.type == .button }) else { return true }
         hold(again, 1.8)
         return true
     }
@@ -273,12 +278,17 @@ extension FeatureToursTests {
             snap("events-serious-stage")
             return .pass()
         }
-        step("events: answering the serious event shows nothing afterwards") {
-            guard answerStage() else { return .fail("no answer on the full-screen event") }
-            pause(1.5)
-            if has("alarm-choice-0") { return .fail("the full-screen event is still up after answering") }
-            if let id = leftoverAfterChoice() { return .fail("something showed after the answer: \(id)") }
-            return .pass()
+        step("events: answering a serious event shows nothing afterwards; the next waiting one follows") {
+            var answered: [String] = []
+            while answered.count < 8, let title = stageTitle() {
+                guard answerStage() else { return .fail("no answer on the full-screen event '\(title)'") }
+                pause(1.5)
+                if stageTitle() == title { return .fail("'\(title)' is still up after answering") }
+                if let id = leftoverAfterChoice() { return .fail("something showed after answering '\(title)': \(id)") }
+                answered.append(title)
+            }
+            if stageTitle() != nil { return .fail("serious events keep coming after \(answered.count) answers") }
+            return answered.isEmpty ? .fail("no full-screen event to answer") : .pass(answered.joined(separator: " / "))
         }
         step("events: the normal event comes next as the decision card, with answers") {
             guard find(wait: 15, { $0.id == "popup-card" }) != nil else { return .fail("no pop-up after the full-screen event: \(signature().text)") }

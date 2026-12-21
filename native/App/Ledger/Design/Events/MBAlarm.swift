@@ -147,6 +147,7 @@ struct MBAlarmCard: View {
                 .mbText(.momentTitle, color: MB.alarmInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("alarm-title")
         }
     }
 
