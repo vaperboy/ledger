@@ -70,7 +70,7 @@ struct RecipeSheet: View {
             ForEach(recipes) { (r: RecipeRead) in
                 MBChoiceRow(
                     title: r.outputName,
-                    subtitle: (r.inputNames.isEmpty ? "Grown here" : "From " + r.inputNames.joined(separator: ", ")) + " \u{00B7} \(r.machine.title.lowercased()), \(r.workers) workers",
+                    subtitle: (r.inputNames.isEmpty ? "Grown here" : "From " + r.inputNames.joined(separator: ", ")) + " \u{00B7} \(r.machine.title.lowercased()), \(r.workers) workers" + quoteText(r.quote),
                     trailing: store.compact(r.machinePrice), selected: r.id == chosen
                 ) { chosen = r.id }
                 .accessibilityIdentifier("recipe-\(r.id)")
@@ -82,6 +82,15 @@ struct RecipeSheet: View {
                 .disabled(chosen == nil)
                 .accessibilityIdentifier("recipe-start")
         }
+    }
+
+    private func quoteText(_ quote: ProductionQuoteRead) -> String {
+        var parts = [(quote.losesMoney ? "loses " : "earns ") + store.compact(abs(quote.weeklyProfit)) + " a week"]
+        if quote.weeklyImportedInputs > 0 {
+            parts.append((quote.losesMoneyOnImports ? "loses " : "earns ") + store.compact(abs(quote.weeklyProfitOnImports)) + " with imported inputs")
+        }
+        if quote.makesMoreThanTheCountryBuys { parts.append("more than the country buys") }
+        return " \u{00B7} " + parts.joined(separator: " \u{00B7} ")
     }
 
     private func start() {

@@ -145,3 +145,37 @@ final class ProductionStockTests: XCTestCase {
         XCTAssertLessThan(e.netWorth.total, worth - value * 0.9)
     }
 }
+
+final class ProductionPaybackTests: XCTestCase {
+    private let targetPayback = 60.0...150.0
+
+    func testEveryRecipePaysBackInOneBandAndNoneLosesOnLocalInputs() throws {
+        let catalogue = try ProductionCatalogue.bundled()
+        let property = PropertyTuning.bundled
+        let linesPerBuilding = 4.0
+        func building(_ kind: BuildingKind) -> Double {
+            let spec = property.spec(for: kind)
+            let land = spec.plotSizeM2 * property.plot.basePricePerM2 * spec.landPriceFactor
+            var cost = 0.0
+            for (name, quantity) in spec.materialsPerFloor { cost += quantity * (catalogue.good(GoodID(rawValue: name))?.basePrice ?? 0) }
+            let weeks = (spec.fixedWeeks + spec.weeksPerFloor).rounded(.up)
+            return (land + cost + Double(spec.crewSize) * weeks * property.crewWeeklyWage + spec.permit.fee) / linesPerBuilding
+        }
+        var report: [String] = []
+        for recipe in catalogue.recipes where !recipe.isExternal {
+            let batches = min(catalogue.machineHoursPerWeek / recipe.hoursPerBatch, catalogue.workerHoursPerWeek / recipe.hoursPerBatch).rounded(.down)
+            let yield = ProductionSeason.allCases.reduce(0) { $0 + recipe.yieldFactor(in: $1) } / 4
+            func value(_ flows: [(GoodID, Double)]) -> Double { flows.reduce(0) { $0 + $1.1 * (catalogue.good($1.0)?.basePrice ?? 0) } }
+            let revenue = value(recipe.outputs.map { ($0.good, $0.quantity) }) * yield * batches
+            let inputs = value(recipe.inputs.map { ($0.good, $0.quantity) }) * batches
+            let machine = try XCTUnwrap(catalogue.machineSpec(recipe.machine))
+            let wages = Double(recipe.workers) * catalogue.workerHoursPerWeek * catalogue.wagePerHour
+            let profit = revenue - inputs - wages - machine.wearCostPerBatch * batches
+            let investment = building(recipe.isExtraction ? .farm : .factory) + machine.purchasePrice + inputs + wages
+            report.append("\(recipe.id) profit \(Int(profit)) invest \(Int(investment)) payback \(Int(investment / max(1, profit)))")
+            XCTAssertGreaterThan(profit, 0, recipe.id)
+            XCTAssertTrue(targetPayback.contains(investment / profit), "\(recipe.id): \(investment / profit)")
+        }
+        print(report.joined(separator: "\n"))
+    }
+}

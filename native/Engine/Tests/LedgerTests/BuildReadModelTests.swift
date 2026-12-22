@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import Businesses
 import Finance
 import Property
 import Production
@@ -135,6 +136,24 @@ final class BuildReadModelTests: XCTestCase {
         let sold = try e.sellAtMarket(good: good.good, building: setup.farm).get()
         XCTAssertEqual(e.state.cash - before, sold, accuracy: 1)
         XCTAssertTrue(try XCTUnwrap(e.buildBuilding(setup.farm.id)).stock.filter { $0.good == good.good }.isEmpty)
+    }
+
+    func testTheRecipeQuoteShowsALossAndAnOutputTheCountryCannotBuyBeforeTheLineStarts() throws {
+        var e = try BuildTestSupport.engine()
+        let setup = try ProductionTestSupport.setup(&e)
+        func steel() throws -> ProductionQuoteRead { try XCTUnwrap(e.productionRecipes(building: setup.farm).first { $0.id == "smelt-steel" }).quote }
+        let fair = try steel()
+        XCTAssertFalse(fair.losesMoney)
+        XCTAssertFalse(fair.losesMoneyOnImports)
+        XCTAssertGreaterThan(fair.weeklyImportedInputs, fair.weeklyInputs)
+        XCTAssertEqual(fair.weeklyOutput, 8)
+        XCTAssertFalse(fair.makesMoreThanTheCountryBuys)
+        let country = try XCTUnwrap(e.state.building(setup.farm)).plot.country
+        let dearOre = try XCTUnwrap(e.goodsMarketQuote(GoodID(rawValue: "ironOre"), countryCode: country)).price * 3
+        e.applyGoodsMarketQuotes([GoodsMarketQuote(good: GoodID(rawValue: "ironOre"), countryCode: country, price: dearOre, demand: 1, supply: 1)])
+        XCTAssertTrue(try steel().losesMoney)
+        e.applyGoodsMarketQuotes([GoodsMarketQuote(good: GoodID(rawValue: "steel"), countryCode: country, price: 1, demand: 7, supply: 1)])
+        XCTAssertTrue(try steel().makesMoreThanTheCountryBuys)
     }
 
     func testBuildersShowTheirProject() throws {
