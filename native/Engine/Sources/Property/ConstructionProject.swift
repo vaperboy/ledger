@@ -25,6 +25,7 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
     public var delayedWeeks: Int
     public var targetBuildingID: Int?
     public var managerFeeShare: Double
+    public var contractID: Int?
 
     public init(id: Int, owner: OwnerRef, plot: Plot, kind: BuildingKind, scope: ConstructionScope, luxury: Int, mode: ConstructionMode, targetBuildingID: Int? = nil, tuning: PropertyTuning = .bundled) {
         self.id = id
@@ -44,6 +45,8 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
         self.targetBuildingID = targetBuildingID
         self.managerFeeShare = tuning.projectManager.feeShare
     }
+
+    public var isContracted: Bool { contractID != nil }
 
     public var projectManagerFee: Double { mode == .projectManager ? plan.buildCost * managerFeeShare : 0 }
 

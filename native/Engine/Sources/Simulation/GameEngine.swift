@@ -145,6 +145,7 @@ public struct GameEngine: Sendable {
     public func refusal(messageID: Int, option: Int) -> String? {
         guard let m = state.messages.first(where: { $0.id == messageID }), m.status == "open" else { return nil }
         if m.actionID == PersonalFinance.dueAction { return TaxSettlement.refusal(state, option: option, data: data, context: context) }
+        if m.actionID == ContractPayments.lateAction, option == 0, let c = state.paymentContract(m.value("data")["id"].int), state.cash < c.owedNow { return ContractRefusal.notEnoughCash.message }
         return nil
     }
 
@@ -182,6 +183,7 @@ public struct GameEngine: Sendable {
             if m.actionID == Press.interviewAction { Press.answerInterview(&s, questionIndex: m.value("data")["q"].int, option: idx); return true }
             if m.actionID == WeatherEvents.prepareAction { WeatherEvents.answerPrepare(&s, data: d, message: m, option: idx); return true }
             if m.actionID == "pay29s" { return true }
+            if m.actionID == ContractPayments.lateAction { return ContractPayments.answer(&s, message: m, option: idx) }
             s.note("Unknown inbox action \"\(m.actionID)\": the answer was not applied.", tone: "bad")
             return false
         }
@@ -224,7 +226,10 @@ public struct GameEngine: Sendable {
         let accrual: DayAccrualMark = DayAccrual.mark(state)
         runWeekday()
         var gross: [Int: Double] = [:]
-        if !state.isGameOver { gross = tradeAndPay(day: state.day) }
+        if !state.isGameOver {
+            gross = tradeAndPay(day: state.day)
+            ContractPayments.collectDay(&state)
+        }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
         recordDay()
         if !completed { sweepLadder() }

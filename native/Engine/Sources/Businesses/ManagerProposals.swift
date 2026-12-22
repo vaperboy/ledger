@@ -71,6 +71,7 @@ extension ManagerModel {
         case "space":
             let prem = s.premises(of: co)
             guard let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }
+            if let building = prem.building, s.isFrozen(building) { return }
             let add = jsRound(prem.squareMetres * 0.25)
             s.setPremisesSquareMetres(prem.squareMetres + add, ofBusiness: co.id)
             if prem.owned {

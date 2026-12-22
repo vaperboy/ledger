@@ -13,7 +13,7 @@ public enum Valuation {
     public static let standardMultiple: Double = ServerValuationRules.profitMultiple
 
     public static func companyValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
-        worth(co, state: s, trades: trades, loans: s.debt(onAssetsOf: co.id))
+        worth(co, state: s, trades: trades, loans: s.debt(onAssetsOf: co.id) + s.contractDebt(ofBusiness: co.id))
     }
 
     public static func valueBeforeLoans(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
@@ -71,7 +71,9 @@ public enum Valuation {
     }
 
     public static func totalOwed(_ s: GameState) -> Double {
-        max(0, -s.accountBalance) + s.loans.reduce(0) { $0 + $1.balance } + s.companies.filter { $0.status.isLive }.reduce(0) { $0 + CompanyFigures.billsOwed($1, bills: s.bills) }
+        let loans: Double = s.loans.reduce(0) { $0 + $1.balance }
+        let bills: Double = s.companies.filter { $0.status.isLive }.reduce(0) { $0 + CompanyFigures.billsOwed($1, bills: s.bills) }
+        return max(0, -s.accountBalance) + loans + s.contractDebt + bills
     }
 
     public static let youngCompanyWeeks = 8
@@ -115,7 +117,8 @@ public enum Valuation {
         let stockInCompanies = s.companies.filter { $0.status.isLive }.reduce(0) { $0 + $1.inventory * $1.ownership / 100 }
         companies += buildAssets.filter { $0.ref.kind != .stockLot }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) } + stockInLots - stockInCompanies
         let lux = (s.rest[StateKey.luxury]?.array ?? []).filter { $0["co"].isNull || $0["co"].double == 0 }.reduce(0) { $0 + $1["val"].double }
-        let debt = s.loans.reduce(0) { $0 + $1.balance }
+        let debt = s.loans.reduce(0) { $0 + $1.balance } + s.contractDebt
+        companies += s.contractWorkInProgress
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
                         luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s) + VentureStakes.value(s), heldInBids: s.accountHeldInBids)

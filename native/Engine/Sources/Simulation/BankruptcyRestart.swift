@@ -23,7 +23,7 @@ public enum BankruptcyRestart {
         let idle = shops.map { OwnerAttention.idleWeeks($0, week: s.week) }.max() ?? 0
         add("idle", "Nobody ran the shop, so customers drifted away.", idle >= 3 && shops.contains { $0.managerID == nil } ? min(1, Double(idle) / 10) : 0)
 
-        let loans = s.loans.reduce(0) { $0 + $1.balance }
+        let loans = s.loans.reduce(0) { $0 + $1.balance } + s.contractDebt
         let ownedAssets = shops.reduce(0) { $0 + CompanyFigures.assets($1, in: s) }
         add("debt", "Loans were bigger than the business could carry.", loans > 0 ? min(1, loans / max(1, loans + ownedAssets)) * (loans > ownedAssets ? 1 : 0.5) : 0)
 

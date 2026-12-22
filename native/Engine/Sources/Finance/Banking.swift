@@ -59,7 +59,7 @@ public enum Banking {
     public static let personalOverdraftExtra = 0.02
 
     public static func totalDebt(_ s: GameState) -> Double {
-        s.loans.reduce(0) { $0 + $1.balance }
+        s.loans.reduce(0) { $0 + $1.balance } + s.contractDebt
     }
 
     public static let incomeMultiple = 5.0

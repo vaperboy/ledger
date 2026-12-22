@@ -8,13 +8,13 @@ public enum ConstructionRules {
         var next = project
         var effects: [PropertyEffect] = []
         if let permit = project.plan.permit {
-            effects.append(.pay(permit.fee, .permitFee))
+            if !project.isContracted { effects.append(.pay(permit.fee, .permitFee)) }
             next.state = .waitingForPermit
             next.permitWeeksLeft = project.plan.permitWeeks
         } else {
             next.state = .waitingForMaterials
         }
-        if project.mode == .projectManager {
+        if project.mode == .projectManager, !project.isContracted {
             effects.append(.pay(project.projectManagerFee, .projectManagerFee))
         }
         return (next, effects)
@@ -68,7 +68,8 @@ public enum ConstructionRules {
         let baseStep = 1 / Double(max(project.plan.weeks, 1))
         if project.mode == .projectManager {
             next.crewAssigned = project.plan.crewNeeded
-            effects += purchases(&next, upTo: min(project.progress + baseStep, 1), tuning: tuning)
+            let bought = purchases(&next, upTo: min(project.progress + baseStep, 1), tuning: tuning)
+            if !project.isContracted { effects += bought }
         }
         let desired = next.progress + baseStep * crewFactor(next)
         let reached = min(desired, next.materialsShare, 1)
@@ -83,7 +84,7 @@ public enum ConstructionRules {
         if crewFactor(next) < 1 - epsilon {
             effects.append(.notice(PropertyNotice(kind: .crewShort, subjectID: project.id)))
         }
-        if project.mode == .projectManager, gain > epsilon {
+        if project.mode == .projectManager, !project.isContracted, gain > epsilon {
             effects.append(.pay(Double(next.plan.crewNeeded) * tuning.crewWeeklyWage, .constructionCrew))
         }
         if next.progress >= 1 - epsilon {

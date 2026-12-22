@@ -6,11 +6,13 @@ extension BusinessLocations {
     public enum CloseRefusal: Error, Equatable, Sendable {
         case lastLocation
         case notALocation
+        case unpaidContract
 
         public var text: String {
             switch self {
             case .lastLocation: return "This is the only location. Close or sell the business itself."
             case .notALocation: return "That building is not a location of this business."
+            case .unpaidContract: return "This building is still being paid for. Pay the contract off before closing it."
             }
         }
     }
@@ -28,6 +30,7 @@ extension BusinessLocations {
         let records = s.locationRecords(ofBusiness: businessID)
         guard records.contains(where: { $0.ref == building }) else { return .failure(.notALocation) }
         guard records.count >= 2 else { return .failure(.lastLocation) }
+        guard !s.isUnderContract(building) else { return .failure(.unpaidContract) }
         guard let record = s.holdings.record(building) else { return .failure(.notALocation) }
         let p = s.premises(of: record)
         let debt = p.owned ? s.loans.first { $0.id == p.loanID }?.balance ?? 0 : 0

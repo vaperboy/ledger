@@ -25,6 +25,7 @@ public enum StateKey {
     public static let leagues = "lg"
     public static let leases = "lease"
     public static let luxury = "lux"
+    public static let paymentContracts = "pcon"
     public static let marketEvents = "mev"
     public static let marketRegime = "mkt"
     public static let minorityStakes = "stakes"

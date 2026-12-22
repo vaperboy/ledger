@@ -1,0 +1,315 @@
+import Foundation
+import GameCore
+import Countries
+import Finance
+import Businesses
+import Property
+
+extension GameEngine {
+    func signBlock(_ contract: PaymentContract, extra: Double = 0) -> ContractRefusal? {
+        if state.hasLateContract { return .lateContract }
+        if Banking.graceUntil(state) != nil, GraceRules.isBig(contract.contractPrice, state: state, context: context) { return .graceHold }
+        if state.cash < contract.deposit + extra { return .notEnoughCash }
+        return nil
+    }
+
+    func quote(_ c: PaymentContract, paidNow: [ContractCostLine] = [], extraBlock: ContractRefusal? = nil) -> ContractQuote {
+        ContractQuote(subject: c.subject, financing: .sellerContract, title: c.title, sellerName: c.sellerName, lines: c.lines, cashPrice: c.cashPrice,
+                      contractPrice: c.contractPrice, deposit: c.deposit, termDays: c.termDays, minimumDaily: c.minimumDaily, paidNow: paidNow,
+                      signBlock: signBlock(c, extra: paidNow.reduce(0) { $0 + $1.amount }) ?? extraBlock)
+    }
+
+    private mutating func commit(_ trial: GameState) {
+        update { s, _, _ in s = trial }
+    }
+
+    private static func split(_ total: Double, _ parts: [(String, String, Double)], rest: (String, String)) -> [ContractCostLine] {
+        let lines = parts.map { ContractCostLine($0.0, $0.1, jsRound(total * $0.2)) }
+        return [ContractCostLine(rest.0, rest.1, total - lines.reduce(0) { $0 + $1.amount })] + lines
+    }
+
+    private func plotDraft(cityID: String, district: String, intendedKind: BuildingKind, sizeM2: Double?, countryCode: String?, daily: Double?) -> Result<(GameState, PlotOffer, PaymentContract), ContractRefusal> {
+        var trial = state
+        let rules = BuildRules(state: state, data: data)
+        let code = countryCode ?? state.homeCountryCode
+        switch rules.plotOffer(&trial, data: data, countryCode: code, cityID: cityID, districtName: district, intendedKind: intendedKind, sizeM2: sizeM2) {
+        case .failure(let why): return .failure(.build(why))
+        case .success(let offer):
+            let cityName = data.countries[code]?.city(cityID)?.name ?? cityID
+            let lines = Self.split(offer.plot.price, [("legal", "Legal work and permits", PaymentContractTuning.plotLegalShare),
+                                                      ("preparation", "Site preparation", PaymentContractTuning.plotPreparationShare)], rest: ("land", "Land"))
+            let contract = PaymentContract(id: trial.makeID(), subject: .plot, title: "Plot in \(district)", sellerName: "\(cityName) Land Office", lines: lines,
+                                           startDay: trial.contractDay, dailyPayment: daily, assets: [offer.plot.assetRef])
+            return .success((trial, offer, contract))
+        }
+    }
+
+    public func quotePlotContract(cityID: String, district: String, intendedKind: BuildingKind, sizeM2: Double? = nil, countryCode: String? = nil) -> Result<ContractQuote, ContractRefusal> {
+        plotDraft(cityID: cityID, district: district, intendedKind: intendedKind, sizeM2: sizeM2, countryCode: countryCode, daily: nil).map { quote($0.2) }
+    }
+
+    @discardableResult
+    public mutating func signPlotContract(cityID: String, district: String, intendedKind: BuildingKind, sizeM2: Double? = nil, countryCode: String? = nil, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
+        switch plotDraft(cityID: cityID, district: district, intendedKind: intendedKind, sizeM2: sizeM2, countryCode: countryCode, daily: dailyPayment) {
+        case .failure(let why): return .failure(why)
+        case .success((var trial, let offer, let contract)):
+            if let why = signBlock(contract) { return .failure(why) }
+            BuildRules(state: state, data: data).takePlot(&trial, offer)
+            ContractPayments.payDeposit(&trial, contract: contract)
+            trial.storeContract(contract)
+            commit(trial)
+            return .success(contract.id)
+        }
+    }
+
+    private enum Works {
+        case new(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int)
+        case upgrade(building: AssetRef, scope: ConstructionScope, luxury: Int?)
+    }
+
+    private struct WorksDraft {
+        var state: GameState
+        var project: ConstructionProject
+        var contract: PaymentContract
+        var held: AssetRef
+        var listed: Bool
+        var capacity: Int
+        var capacityUnit: String
+    }
+
+    private func worksDraft(_ works: Works, daily: Double?) -> Result<WorksDraft, ContractRefusal> {
+        var trial = state
+        let rules = BuildRules(state: state, data: data)
+        let candidate: Result<ConstructionProject, BuildRefusal>
+        let held: AssetRef
+        switch works {
+        case .new(let plot, let kind, let floors, let luxury):
+            held = plot
+            candidate = rules.buildCandidate(&trial, plotRef: plot, kind: kind, floors: floors, luxury: luxury, mode: .projectManager)
+        case .upgrade(let building, let scope, let luxury):
+            held = building
+            candidate = rules.upgradeCandidate(&trial, buildingRef: building, scope: scope, luxury: luxury, mode: .projectManager)
+        }
+        switch candidate {
+        case .failure(let why): return .failure(.build(why))
+        case .success(var project):
+            let spec = rules.property.spec(for: project.kind)
+            let existing = project.targetBuildingID.flatMap { _ in trial.building(held) }
+            var floors = existing?.floors ?? 0
+            var rooms = existing?.extraRooms ?? 0
+            switch project.scope {
+            case .newBuilding(let n): floors = n
+            case .addFloors(let n): floors += n
+            case .addRooms(let n): rooms += n
+            case .raiseLuxury: break
+            }
+            var lines = [ContractCostLine("materials", "Materials", jsRound(project.plan.materialCost)),
+                         ContractCostLine("crew", "Building crew", jsRound(project.plan.crewCost))]
+            if let permit = project.plan.permit { lines.append(ContractCostLine("permits", "Building permit", jsRound(permit.fee))) }
+            lines.append(ContractCostLine("contractor", "Contractor's fee", jsRound(project.projectManagerFee)))
+            let id = trial.makeID()
+            project.contractID = id
+            let cityName = data.countries[project.plot.country]?.city(project.plot.city)?.name ?? project.plot.city
+            var contract = PaymentContract(id: id, subject: .construction, title: BuildProjectNames.title(project), sellerName: "\(cityName) Building Company",
+                                           lines: lines, startDay: trial.contractDay, dailyPayment: daily, assets: [held], projectID: project.id)
+            contract.workInProgress = contract.cashPrice
+            return .success(WorksDraft(state: trial, project: project, contract: contract, held: held, listed: state.marketWorld.market.isListed(held),
+                                       capacity: spec.capacity.capacity(floors: floors, extraRooms: rooms), capacityUnit: spec.capacity.unit.rawValue))
+        }
+    }
+
+    private func worksQuote(_ d: WorksDraft) -> ContractQuote {
+        var q = quote(d.contract, extraBlock: d.listed ? .listedForSale : nil)
+        q.buildDays = (d.project.plan.permitWeeks + d.project.plan.weeks) * 7
+        q.crew = d.project.plan.crewNeeded
+        q.capacity = d.capacity
+        q.capacityUnit = d.capacityUnit
+        return q
+    }
+
+    private mutating func signWorks(_ works: Works, daily: Double?) -> Result<Int, ContractRefusal> {
+        switch worksDraft(works, daily: daily) {
+        case .failure(let why): return .failure(why)
+        case .success(let d):
+            if let why = signBlock(d.contract) { return .failure(why) }
+            if d.listed { return .failure(.listedForSale) }
+            var trial = d.state
+            ContractPayments.payDeposit(&trial, contract: d.contract)
+            trial.storeContract(d.contract)
+            if case .failure(let why) = BuildRules(state: state, data: data).begin(&trial, project: d.project) { return .failure(.build(why)) }
+            commit(trial)
+            return .success(d.contract.id)
+        }
+    }
+
+    public func quoteConstructionContract(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1) -> Result<ContractQuote, ContractRefusal> {
+        worksDraft(.new(plot: plot, kind: kind, floors: floors, luxury: luxury), daily: nil).map { worksQuote($0) }
+    }
+
+    @discardableResult
+    public mutating func signConstructionContract(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
+        signWorks(.new(plot: plot, kind: kind, floors: floors, luxury: luxury), daily: dailyPayment)
+    }
+
+    public func quoteUpgradeContract(building: AssetRef, scope: ConstructionScope, luxury: Int? = nil) -> Result<ContractQuote, ContractRefusal> {
+        worksDraft(.upgrade(building: building, scope: scope, luxury: luxury), daily: nil).map { worksQuote($0) }
+    }
+
+    @discardableResult
+    public mutating func signUpgradeContract(building: AssetRef, scope: ConstructionScope, luxury: Int? = nil, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
+        signWorks(.upgrade(building: building, scope: scope, luxury: luxury), daily: dailyPayment)
+    }
+
+    private struct PremisesDraft {
+        var contract: PaymentContract
+        var terms: CompanySetup.PremisesTerms
+    }
+
+    private func premisesDraft(companyID: Int, listing: CompanySetup.Listing, cityID: String?, daily: Double?) -> Result<PremisesDraft, ContractRefusal> {
+        guard var co = state.company(companyID), let bd = data.catalog[co.type] else { return .failure(.premisesUnavailable) }
+        if let cityID { co.cityID = cityID }
+        let world = World(state: state, data: data)
+        guard let terms = CompanySetup.premisesTerms(co, listing, data: data, world: world),
+              let record = state.holdings.record(listing.building) ?? CompanySetup.offeredBuildings(for: co, bd, world).first(where: { $0.ref == listing.building }) else { return .failure(.premisesUnavailable) }
+        let lines = Self.split(terms.purchasePrice, [("legal", "Legal work and registration", PaymentContractTuning.premisesLegalShare)], rest: ("property", "Premises"))
+        var seed = state
+        let title = record.detail[BuildingDetail.title]?.string ?? ""
+        let contract = PaymentContract(id: seed.makeID(), subject: .premises, title: title.isEmpty ? "Premises of \(co.name)" : title,
+                                       sellerName: ComputerLandlords.displayName(record.owner, countries: data.countries), lines: lines,
+                                       startDay: state.contractDay, dailyPayment: daily)
+        return .success(PremisesDraft(contract: contract, terms: terms))
+    }
+
+    private func premisesTrial(companyID: Int, listing: CompanySetup.Listing, cityID: String?, contract: PaymentContract?, from base: GameState) -> (GameState, CompanySetup.PremisesResult) {
+        var trial = base
+        if let contract { trial.nextID = max(trial.nextID, contract.id) }
+        if cityID != nil, let status = trial.company(companyID)?.status, status != .open, status != .setup { return (base, .bad) }
+        let result = CompanySetup.setPremises(&trial, companyID: companyID, listing: listing, buy: true, data: data, additionalLocationIn: cityID, sellerContract: contract)
+        return (trial, result)
+    }
+
+    public func quotePremisesContract(companyID: Int, listing: CompanySetup.Listing, financing: ContractFinancing, cityID: String? = nil) -> Result<ContractQuote, ContractRefusal> {
+        premisesDraft(companyID: companyID, listing: listing, cityID: cityID, daily: nil).flatMap { d in
+            let fitOut = d.terms.fitOut > 0 ? [ContractCostLine("fitout", "Fit-out", jsRound(d.terms.fitOut))] : []
+            var rich = state
+            rich.cash = max(rich.cash, 1e12)
+            let locked: ContractRefusal? = cityID != nil && !canOpenLocations ? .levelLocked : nil
+            if financing == .sellerContract {
+                let possible = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: d.contract, from: rich).1 == .ok
+                return .success(quote(d.contract, paidNow: fitOut, extraBlock: locked ?? (possible || state.hasLateContract ? nil : .premisesUnavailable)))
+            }
+            let (trial, result) = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: nil, from: rich)
+            let before = Set(state.loans.map(\.id))
+            let loan = trial.loans.first { !before.contains($0.id) }
+            let down = jsRound(d.terms.downPayment)
+            let monthly = loan?.monthlyPayment ?? 0
+            let due = down + fitOut.reduce(0) { $0 + $1.amount }
+            var block: ContractRefusal? = locked
+            if block == nil, state.hasLateContract { block = .lateContract }
+            if block == nil, state.cash < due { block = .notEnoughCash }
+            if block == nil, result != .ok || premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: nil, from: state).1 != .ok { block = .premisesUnavailable }
+            return .success(ContractQuote(subject: .premises, financing: .bankMortgage, title: d.contract.title, sellerName: d.contract.sellerName, lines: d.contract.lines,
+                                          cashPrice: d.contract.cashPrice, contractPrice: down + monthly * Double(MortgageTerms.months), deposit: down,
+                                          termDays: MortgageTerms.months * MortgageTerms.daysPerMonth, minimumDaily: (monthly / Double(MortgageTerms.daysPerMonth)).rounded(.up),
+                                          paidNow: fitOut, signBlock: block))
+        }
+    }
+
+    @discardableResult
+    public mutating func signPremisesContract(companyID: Int, listing: CompanySetup.Listing, financing: ContractFinancing, cityID: String? = nil, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
+        if cityID != nil, !canOpenLocations { return .failure(.levelLocked) }
+        if state.hasLateContract { return .failure(.lateContract) }
+        switch premisesDraft(companyID: companyID, listing: listing, cityID: cityID, daily: dailyPayment) {
+        case .failure(let why): return .failure(why)
+        case .success(let d):
+            let contract: PaymentContract? = financing == .sellerContract ? d.contract : nil
+            if let contract, let why = signBlock(contract, extra: d.terms.fitOut) { return .failure(why) }
+            let (trial, result) = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: contract, from: state)
+            switch result {
+            case .notEnoughCash: return .failure(.notEnoughCash)
+            case .bad: return .failure(.premisesUnavailable)
+            case .ok:
+                let before = Set(state.loans.map(\.id))
+                commit(trial)
+                return .success(contract?.id ?? trial.loans.first { !before.contains($0.id) }?.id ?? 0)
+            }
+        }
+    }
+
+    private func franchiseDraft(brandID: String, cityID: String, daily: Double?) -> Result<PaymentContract, ContractRefusal> {
+        guard let brand = franchiseBrand(brandID) else { return .failure(.notAgreed) }
+        let applied = franchiseApplication(brandID)["country"].string
+        let country = applied.isEmpty ? state.homeCountryCode : applied
+        let fee = jsRound(franchiseAgreedTerms(brandID)?.fee ?? franchiseEntryFee(brand, country: country))
+        let lines = Self.split(fee, [("support", "Opening training and support", PaymentContractTuning.franchiseSupportShare)], rest: ("licence", "Franchise licence"))
+        var seed = state
+        let cityName = data.countries[country]?.city(cityID)?.name ?? cityID
+        return .success(PaymentContract(id: seed.makeID(), subject: .franchiseSite, title: "\(brand.name) franchise in \(cityName)", sellerName: brand.name,
+                                        lines: lines, startDay: state.contractDay, dailyPayment: daily))
+    }
+
+    public func quoteFranchiseContract(brandID: String, cityID: String) -> Result<ContractQuote, ContractRefusal> {
+        franchiseDraft(brandID: brandID, cityID: cityID, daily: nil).map { quote($0, extraBlock: franchiseAgreedTerms(brandID) == nil ? .notAgreed : nil) }
+    }
+
+    public mutating func signFranchiseContract(brandID: String, cityID: String, name: String?, pick: NewCompanyPlan.Pick?, dailyPayment: Double? = nil) -> Result<NewCompanyOutcome, ContractRefusal> {
+        guard franchiseAgreedTerms(brandID) != nil else { return .failure(.notAgreed) }
+        switch franchiseDraft(brandID: brandID, cityID: cityID, daily: dailyPayment) {
+        case .failure(let why): return .failure(why)
+        case .success(var contract):
+            if let why = signBlock(contract) { return .failure(why) }
+            var trial = self
+            var ids = trial.state
+            contract.id = ids.makeID()
+            trial.commit(ids)
+            switch trial.startFranchisedCompany(brandID: brandID, cityID: cityID, name: name, pick: pick, financed: contract) {
+            case .failure(let why): return .failure(.company(why))
+            case .success(let outcome):
+                guard trial.state.paymentContract(contract.id) != nil else { return .failure(.notEnoughCash) }
+                self = trial
+                return .success(outcome)
+            }
+        }
+    }
+
+    private func expansionDraft(companyID: Int, countryCode: String, daily: Double?) -> Result<(PaymentContract, Country), ContractRefusal> {
+        guard let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type] else { return .failure(.abroad(.notOpen)) }
+        guard let country = data.countries[countryCode], countryCode != co.countryCode else { return .failure(.abroad(.unknownCountry)) }
+        if co.reputation < Abroad.minimumReputation { return .failure(.abroad(.brandTooWeak)) }
+        if let why = CompanySetup.banReason(co.type, country: country) { return .failure(.abroad(.banned(why))) }
+        let fee = CompanySetup.foreignEntryFee(bd, countryCode: countryCode, state: state, data: data, context: context)
+        let lines = [ContractCostLine("entry", "Local representative, travel and legal counsel", fee),
+                     ContractCostLine("registration", "Company registration", jsRound(country.registrationFee))].filter { $0.amount > 0 }
+        var seed = state
+        return .success((PaymentContract(id: seed.makeID(), subject: .expansion, title: "\(co.name) in \(country.name)", sellerName: "\(country.name) Business Registry",
+                                         lines: lines, startDay: state.contractDay, dailyPayment: daily), country))
+    }
+
+    public func quoteExpansionContract(companyID: Int, countryCode: String) -> Result<ContractQuote, ContractRefusal> {
+        expansionDraft(companyID: companyID, countryCode: countryCode, daily: nil).map { contract, country -> ContractQuote in
+            let reserve = max(country.shareCapitalMinimum, context.currency(countryCode, state).scaledPrice(50000))
+            return quote(contract, extraBlock: !levelOpen(.abroad) ? .levelLocked : state.cash < contract.deposit + reserve ? .notEnoughCash : nil)
+        }
+    }
+
+    @discardableResult
+    public mutating func signExpansionContract(companyID: Int, countryCode: String, cityID: String? = nil, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
+        guard levelOpen(.abroad) else { return .failure(.levelLocked) }
+        switch expansionDraft(companyID: companyID, countryCode: countryCode, daily: dailyPayment) {
+        case .failure(let why): return .failure(why)
+        case .success((var contract, _)):
+            if let why = signBlock(contract) { return .failure(why) }
+            var trial = state
+            switch Abroad.expand(&trial, companyID: companyID, country: countryCode, cityID: cityID, data: data, context: context, financedDeposit: contract.deposit) {
+            case .failure(let why): return .failure(.abroad(why))
+            case .success(let id):
+                contract.id = trial.makeID()
+                contract.companyID = id
+                ContractPayments.payDeposit(&trial, contract: contract)
+                trial.storeContract(contract)
+                commit(trial)
+                return .success(contract.id)
+            }
+        }
+    }
+}

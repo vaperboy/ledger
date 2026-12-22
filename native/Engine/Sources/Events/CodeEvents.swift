@@ -7,6 +7,7 @@ enum CodeEvents {
     }
 
     static let definitions: [EventDefinition] = [
+        entry("contractlate", "A contract payment is late", days: 14, .lapse("Nobody answered, so it stays frozen and the late fees go on."), serious: true, tone: "bad"),
         entry("sue16", "A customer is suing a business", days: 21, .lapse("Nobody answered the lawsuit, so the court rules for the customer by default."), serious: true, tone: "bad"),
         entry("cy56r", "Ransomware has locked the systems", days: 7, .choice(1, "Nobody answered, so the systems were rebuilt without paying the attackers."), serious: true, tone: "bad"),
         entry("cy56l", "Customer data has leaked", days: 7, .choice(1, "Nobody answered, so the leak was kept quiet and nobody was told."), serious: true, tone: "bad"),

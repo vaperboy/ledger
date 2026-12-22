@@ -7,7 +7,7 @@ extension CompanySetup {
     public static let leaseTermMonths = 12
     static let purchaseDownShare = 0.35
 
-    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil) -> PremisesResult {
+    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil, sellerContract: PaymentContract? = nil) -> PremisesResult {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let kind0 = bd.premisesKind,
               case let kind = (PremisesExtras.isHomeTrade(bd) && lst != nil) ? PremisesExtras.placeKind(bd) : kind0,
               data.catalog.tables.premises[kind] != nil else { return .bad }
@@ -26,20 +26,35 @@ extension CompanySetup {
         let old = s.premises(ofBusiness: companyID)
         let refund = !additional && old.hasPlace && !old.owned ? old.deposit : 0
         let co = s.companies[i]
-        let franchiseBuilding = !buy && co.value(CompanyKey.franchisee)["bld"].bool
+        let franchiseBuilding = !buy && sellerContract == nil && co.value(CompanyKey.franchisee)["bld"].bool
         var t = t0
         if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
-        if s.cash + refund < (buy ? t.downPayment : t.deposit) + t.fitOut { return .notEnoughCash }
-        if buy, !LoanChecks.approves(s, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
+        let buy = buy || sellerContract != nil
+        let upfront = sellerContract?.deposit ?? (buy ? t.downPayment : t.deposit)
+        if buy, s.hasLateContract { return .bad }
+        if s.cash + refund < upfront + t.fitOut { return .notEnoughCash }
+        if buy, sellerContract == nil, !LoanChecks.approves(s, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
         if !additional {
             returnDeposit(&s, companyID: companyID)
             s.releasePremises(ofBusiness: companyID)
         }
         if !s.holdings.contains(record.ref) { try? s.holdings.add(record) }
-        if buy {
+        if var contract = sellerContract {
+            contract.assets = [record.ref]
+            contract.companyID = companyID
+            ContractPayments.payDeposit(&s, contract: contract)
+            s.storeContract(contract)
+            try? s.holdings.transfer(record.ref, to: s.playerOwner)
+            s.setBuildingDetail(record.ref, BuildingDetail.value, .number(t.purchasePrice))
+            s.setBuildingDetail(record.ref, BuildingDetail.cost, .number(t.purchasePrice))
+        } else if buy {
             Payments.companyPays(&s, companyID: companyID, amount: t.downPayment, category: nil, label: "Premises purchase (equity)")
             let loanID = EquipmentMarket.openLoan(&s, name: "Commercial mortgage", amount: t.purchasePrice - t.downPayment, months: 180,
                                                   extraMargin: max(0.012, Banking.creditMargin(s.credit) * 0.45) + 0.004 - Banking.creditMargin(s.credit))
+            if let li = s.loans.firstIndex(where: { $0.id == loanID }) {
+                s.loans[li].set("orig", .number(t.purchasePrice - t.downPayment))
+                s.loans[li].set("dep", .number(t.downPayment))
+            }
             try? s.holdings.transfer(record.ref, to: s.playerOwner)
             s.setBuildingDetail(record.ref, BuildingDetail.value, .number(t.purchasePrice))
             s.setBuildingDetail(record.ref, BuildingDetail.cost, .number(t.purchasePrice))
@@ -73,7 +88,7 @@ extension CompanySetup {
     public static func giveUpPremises(_ s: inout GameState, companyID: Int, data: GameData) -> Bool {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], bd.premisesKind == "home" else { return false }
         let prem = s.premises(ofBusiness: companyID)
-        guard prem.hasPlace, let building = prem.building else { return false }
+        guard prem.hasPlace, let building = prem.building, !s.isUnderContract(building) else { return false }
         if prem.owned {
             let debt = s.loans.first { $0.id == prem.loanID }?.balance ?? 0
             s.loans.removeAll { $0.id == prem.loanID }

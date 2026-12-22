@@ -111,6 +111,12 @@ public extension GameEngine {
             guard let businesses = perLine[entry.id], !businesses.isEmpty else { return nil }
             return DayReportLine(id: entry.id, label: entry.label, amount: businesses.reduce(0) { $0 + $1.homeAmount }, countsInResult: true, businesses: businesses)
         }
+        let contracts: [DayReportBusinessLine] = state.paymentContracts.filter { $0.paidOnDay == state.contractDay }.map {
+            DayReportBusinessLine(id: $0.id, name: $0.title, currencyCode: home.country.currencyCode, amount: -$0.paidThatDay, homeAmount: -$0.paidThatDay, items: [], reason: nil)
+        }
+        if !contracts.isEmpty {
+            lines.append(DayReportLine(id: "contracts", label: "Contract payments", amount: contracts.reduce(0) { $0 + $1.homeAmount }, countsInResult: false, businesses: contracts))
+        }
         if !tax.isEmpty {
             lines.append(DayReportLine(id: "tax", label: "Tax set aside", amount: tax.reduce(0) { $0 + $1.homeAmount }, countsInResult: false, businesses: tax))
         }

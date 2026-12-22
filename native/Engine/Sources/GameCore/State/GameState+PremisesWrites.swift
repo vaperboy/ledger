@@ -72,6 +72,10 @@ extension GameState {
 
     public mutating func removeOwnedBuildings(of businessID: Int) {
         for r in holdings.used(by: businessID, kind: .building) where r.owner == playerOwner {
+            if isUnderContract(r.ref) {
+                try? holdings.unassign(r.ref)
+                continue
+            }
             for i in loans.indices where loans[i].security == r.ref { loans[i].security = nil }
             _ = try? holdings.remove(r.ref)
         }

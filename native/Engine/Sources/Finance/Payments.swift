@@ -3,6 +3,7 @@ import GameCore
 import Countries
 
 public enum Payments {
+    public static let missedInstalmentCreditDrop = 4.0
     static let monthlyCategories: Set<String> = ["oth", "mkt", "ins", "acc", "rent"]
 
     @discardableResult
@@ -91,7 +92,7 @@ public enum Payments {
         Ledger.move(&s, -jsRound(total), why: "Loan payment: \(loanName)")
         s.stats.interestPaid += interest
         if s.cash < -s.overdraftLimit {
-            s.credit = clamp(s.credit - 4, 0, 100)
+            s.credit = clamp(s.credit - missedInstalmentCreditDrop, 0, 100)
             s.note("You could not cover a loan payment in full.", tone: "bad")
             return false
         }

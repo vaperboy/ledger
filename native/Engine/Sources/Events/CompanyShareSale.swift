@@ -16,6 +16,7 @@ extension CompanySale {
     public static func shareProblem(_ s: GameState, companyID: Int, percent: Int) -> String? {
         guard let co = s.company(companyID), canSell(s, companyID: companyID) else { return "That business cannot be sold now." }
         if let why = SaleListings.boardBlock(s, companyID: companyID) { return why }
+        if s.openContracts(ofBusiness: companyID).contains(where: { $0.state == .late }) { return "\(co.name) is frozen until its late payments are paid." }
         if Shareholders.isBlocked(s, companyID: companyID) { return "The other owners block big moves for now." }
         let largest = largestShareSold(s, companyID: companyID)
         if largest < smallestShareSold { return "You must keep at least \(Int(keptShare))% of \(co.name)." }

@@ -12,6 +12,7 @@ extension BuildRules {
     func setTownRent(_ s: inout GameState, data: GameData, buildingRef: AssetRef, rentPerUnit: Double?) -> Result<Double, BuildRefusal> {
         guard var building = s.building(buildingRef) else { return .failure(.buildingNotOwned) }
         guard property.spec(for: building.kind).rentable else { return .failure(.notRentable) }
+        guard !s.isFrozen(buildingRef) else { return .failure(.assetFrozen) }
         if case .usedByBusiness = building.use { return .failure(.inUseByBusiness) }
         let index = districtIndex(of: building, state: s)
         let level = cityRentLevel(country: building.plot.country, city: building.plot.city, data: data)
@@ -58,6 +59,7 @@ extension BuildRules {
     func installColdStorage(_ s: inout GameState, buildingRef: AssetRef) -> Result<Double, BuildRefusal> {
         guard let building = s.storageBuilding(buildingRef) else { return .failure(.notAStorageBuilding) }
         guard !s.isCold(buildingRef) else { return .failure(.alreadyCold) }
+        guard !s.isFrozen(buildingRef) else { return .failure(.assetFrozen) }
         let fee = building.buildCost * Self.coldStorageShareOfBuildCost
         guard s.cash >= fee else { return .failure(.notEnoughCash) }
         Payments.playerPays(&s, fee, label: "Cold storage")

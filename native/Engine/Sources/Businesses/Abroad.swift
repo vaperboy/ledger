@@ -14,6 +14,8 @@ public enum Abroad {
         public var hasDesk: Bool
     }
 
+    public static let minimumReputation = 35.0
+
     public static func hasDesk(_ s: GameState, country: String) -> Bool { s.hasHeadOffice("cd_" + country) }
 
     public static func options(_ s: GameState, companyID: Int, data: GameData) -> [Option] {
@@ -38,13 +40,13 @@ public enum Abroad {
         return out
     }
 
-    public static func expand(_ s: inout GameState, companyID: Int, country code: String, cityID: String? = nil, data: GameData, context: FinanceContext) -> Result<Int, Failure> {
+    public static func expand(_ s: inout GameState, companyID: Int, country code: String, cityID: String? = nil, data: GameData, context: FinanceContext, financedDeposit: Double? = nil) -> Result<Int, Failure> {
         guard let co = s.company(companyID), co.status == .open else { return .failure(.notOpen) }
         guard let C = data.countries[code], code != co.countryCode else { return .failure(.unknownCountry) }
-        if co.reputation < 35 { return .failure(.brandTooWeak) }
+        if co.reputation < minimumReputation { return .failure(.brandTooWeak) }
         if let why = CompanySetup.banReason(co.type, country: C) { return .failure(.banned(why)) }
         let r = CompanySetup.create(&s, tradeID: co.type, cityID: cityID ?? (C.cities.first?.id ?? ""), name: co.name + " " + C.name,
-                                    countryCode: code, data: data, context: context)
+                                    countryCode: code, data: data, context: context, financedDeposit: financedDeposit)
         switch r {
         case .failure(let e): return .failure(.cannotStart(e))
         case .success(let id):

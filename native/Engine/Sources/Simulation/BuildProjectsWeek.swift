@@ -23,9 +23,12 @@ extension BuildRules {
         let targetRef = project.targetBuildingID.map { AssetRef(kind: .building, id: $0) }
         let stillValid = project.scope.isNewBuilding ? s.plot(plotRef) != nil : targetRef.flatMap { s.building($0) } != nil
         guard stillValid else {
+            s.finishContractWork(projectID: record.id, replacing: nil, with: nil)
             s.removeBuildProject(record.id)
             return
         }
+        let held: AssetRef = project.scope.isNewBuilding ? plotRef : (targetRef ?? plotRef)
+        if s.isFrozen(held) { return }
         if project.mode == .selfManaged {
             current.crewIDs = current.crewIDs.filter { s.builder(personID: $0) != nil }
             project = ConstructionRules.assignCrew(current.crewIDs.count, to: project)
@@ -38,7 +41,7 @@ extension BuildRules {
             s.save(current)
             return
         }
-        complete(next, plotRef: plotRef, &s)
+        complete(next, projectID: record.id, plotRef: plotRef, &s)
         s.removeBuildProject(record.id)
     }
 
@@ -55,10 +58,11 @@ extension BuildRules {
         return delivering
     }
 
-    private func complete(_ project: ConstructionProject, plotRef: AssetRef, _ s: inout GameState) {
+    private func complete(_ project: ConstructionProject, projectID: Int, plotRef: AssetRef, _ s: inout GameState) {
         let existing = project.targetBuildingID.flatMap { s.building(AssetRef(kind: .building, id: $0)) }
         guard let built = ConstructionCompletion.finish(project, existing: existing, newBuildingID: s.makeID(), tuning: property) else { return }
         if project.scope.isNewBuilding { s.removePlot(plotRef) }
+        s.finishContractWork(projectID: projectID, replacing: project.scope.isNewBuilding ? plotRef : nil, with: project.scope.isNewBuilding ? built.assetRef : nil)
         let index = s.districtIndex(country: built.plot.country, city: built.plot.city, name: built.plot.district)
         s.writeBuilding(built, value: BuildingValuation.value(built, districtIndex: index, tuning: property).total)
     }

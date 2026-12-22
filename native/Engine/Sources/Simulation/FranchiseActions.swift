@@ -111,6 +111,10 @@ public extension GameEngine {
     }
 
     mutating func startFranchisedCompanyChoosingPremises(brandID: String, cityID: String, name: String?, pick: NewCompanyPlan.Pick?) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
+        startFranchisedCompany(brandID: brandID, cityID: cityID, name: name, pick: pick, financed: nil)
+    }
+
+    internal mutating func startFranchisedCompany(brandID: String, cityID: String, name: String?, pick: NewCompanyPlan.Pick?, financed: PaymentContract?) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
         guard let b = franchiseBrand(brandID), let t = franchiseAgreedTerms(brandID) else { return .failure(.notAllowedHere) }
         let country = franchiseApplication(brandID)["country"].string
         let cc = country.isEmpty ? state.homeCountryCode : country
@@ -124,8 +128,15 @@ public extension GameEngine {
         var out = NewCompanyOutcome(companyID: id, premises: nil, setupNotes: [])
         update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            if s.cash >= t.fee {
-                Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
+            if s.cash >= financed?.deposit ?? t.fee {
+                if var contract = financed {
+                    contract.companyID = id
+                    ContractPayments.payDeposit(&s, contract: contract)
+                    s.storeContract(contract)
+                    Payments.book(&s, companyID: id, category: "oth", amount: contract.cashPrice)
+                } else {
+                    Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
+                }
                 FranchiseBrands.applyToCompany(&s, companyIndex: i, brand: b, terms: t, data: d)
                 var m = s.rest[StateKey.franchiseApplications]?.object ?? [:]; m[brandID] = nil; s.rest[StateKey.franchiseApplications] = .object(m)
             } else {
