@@ -33,7 +33,7 @@ struct StoreCelebration: View {
 
     var body: some View {
         ZStack {
-            MB.shadowInk.opacity(0.78).ignoresSafeArea().onTapGesture(perform: close)
+            MB.shadowInk.opacity(0.92).ignoresSafeArea().onTapGesture(perform: close)
             VStack(spacing: MB.Space.l) {
                 ZStack {
                     if motion.decorates { sparks }

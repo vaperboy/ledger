@@ -72,3 +72,4 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 Each step has a balance run: 10 to 15% fewer sales in a recession, no sensibly run business bankrupt from it.
 
 - AirStay: computer landlords list in random cities, so a player may find nothing to rent near their business. Make fake players list where players have companies (market work, step 2).
+- Luxury purchases: a full-screen "Acquired" moment is drawn (`luxuryAcquired`) but nothing sends it; today the receipt shows. Decide with the sound and motion work: send it for the dearest items or delete it.

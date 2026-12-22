@@ -12,6 +12,7 @@ struct BoxPlan: Equatable {
     var cost: Int { kind.isPaid ? toPay * kind.price : 0 }
     var possible: Bool { toPay == 0 || (kind.isPaid && cost <= gold) }
     var needsGold: Bool { kind.isPaid && toPay > 0 && cost > gold }
+    var asksFirst: Bool { cost > 0 && GoldConfirmRule.asks(price: cost, shownOnButton: true) }
 
     var title: String {
         let what: String = count == 1 ? "box" : "\(count) boxes"
@@ -36,6 +37,7 @@ struct BoxView: View {
     @State private var stageRequest: BoxStageRequest?
     @State private var shortOfGold = false
     @State private var shortNeed = 0
+    @State private var pending: PendingAction?
     @State private var showInfo = false
     @State private var working = false
     @State private var summary: BoxCounterSummary?
@@ -79,6 +81,7 @@ struct BoxView: View {
             summary = BoxCounterSummary(stock: stock, gold: session.available, one: one, ten: ten, status: statusLine(stock))
         }
         .boxStage($stageRequest)
+        .mbConfirm($pending)
         .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full) { LootBoxInfoSheet(kind: kind) }
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
@@ -177,7 +180,13 @@ struct BoxView: View {
     private func tap(_ plan: BoxPlan) {
         if plan.needsGold { ask(gold: plan.cost); return }
         guard plan.possible else { return }
-        present(.open(kind, count: plan.count))
+        guard plan.asksFirst else { present(.open(kind, count: plan.count)); return }
+        let offer: GoldOffer = GoldOffer(title: "Open \(plan.count) \(kind.title)es?",
+                                         effect: plan.stock > 0 ? "Uses your \(plan.stock) in stock and buys \(plan.toPay) more." : "Buys and opens \(plan.count) boxes one by one now.",
+                                         price: plan.cost, icon: "art:" + BoxPicture.name(kind))
+        StorePurchase.ask(offer: offer, pending: $pending, priceShown: true, onShort: { ask(gold: $0) }) {
+            StorePurchase.afterPopup { present(.open(kind, count: plan.count)) }
+        }
     }
 
     private func ask(gold: Int) {
