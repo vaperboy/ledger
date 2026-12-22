@@ -239,6 +239,8 @@ public struct GameEngine: Sendable {
         if !state.isGameOver {
             gross = tradeAndPay(day: state.day)
             ContractPayments.collectDay(&state)
+            Claims.runDay(&state)
+            settlePolicyDates()
         }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
         recordDay()
@@ -360,6 +362,7 @@ public struct GameEngine: Sendable {
             if !GameCalendar.isMonthEnd(week: state.week) { ManagerTargets.weekly(&state, data: data) }
             GovernmentBridge.weekly(&state, data: data, context: context)
         default:
+            Claims.advanceShortfall(&state)
             state.bills.closeWeek(cashBelowZero: state.cash < 0)
             runFailureChecks()
         }

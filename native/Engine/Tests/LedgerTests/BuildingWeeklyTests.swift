@@ -87,6 +87,7 @@ final class BuildingWeeklyTests: XCTestCase {
             s.week = hit.week
             BuildWeek.run(&s, data: d)
         }
+        e.payOpenClaims()
         let tuning = BuildTestSupport.rules(e).property
         let repair = BuildingValuation.repairCost(try XCTUnwrap(hit.building), damageShare: hit.damage.share)
         let deductible = PropertyInsurance.deductible(value: value, repair: repair, tuning: tuning)

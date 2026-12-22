@@ -13,6 +13,10 @@ extension EventEngine {
         s.companies[i].set(CompanyKey.modifiers, .array(mods))
     }
 
+    static let claimTitles: [String: String] = ["prop": "Property damage", "liab": "Liability claim", "prof": "Professional claim", "cyber": "Cyber loss", "bi": "Closed for business", "key": "Key person loss"]
+
+    static func claimTitle(_ category: String) -> String { claimTitles[category] ?? "Insured loss" }
+
     static func apply(_ s: inout GameState, companyIndex i: Int, _ fx: JSONValue, ctx: Context, event e: GameEvent, data: GameData, context fc: FinanceContext) {
         if fx.isNull { return }
         let id = s.companies[i].id
@@ -36,15 +40,9 @@ extension EventEngine {
             let covered = cat != "none" && s.companies[i].value(CompanyKey.insurance)[cat].bool
             if covered {
                 let deductible = currency.scaledPrice(10000)
-                let net = min(amt, deductible)
-                var paid = amt - net
-                if paid > 0 {
-                    paid = Advisers.claimPaid(&s, i, paid: paid)
-                    if paid > 0 {
-                        Payments.companyReceives(&s, companyID: id, amount: paid, category: nil, label: "Insurance payout")
-                        Payments.book(&s, companyID: id, category: "loss", amount: -paid)
-                        Threat.survived(&s, companyID: id, text: "a loss at \(s.companies[i].name), mostly paid by your insurance.")
-                    }
+                let paid = amt - min(amt, deductible)
+                if paid > 0, CoverLimits.claim(&s, companyID: id, product: cat, title: claimTitle(cat), damage: amt, approved: paid, book: "loss", data: data) > 0 {
+                    Threat.survived(&s, companyID: id, text: "a loss at \(s.companies[i].name), mostly covered by your insurance.")
                 }
             }
             Payments.companyPays(&s, companyID: id, amount: amt, category: "loss", label: "Loss: incident")
@@ -90,8 +88,7 @@ extension EventEngine {
             let weeks = fx["close"].double
             if s.companies[i].value(CompanyKey.insurance)["bi"].bool {
                 let pay = ctx.wk * 0.6 * weeks
-                Payments.companyReceives(&s, companyID: id, amount: pay, category: nil, label: "Business-interruption cover")
-                Payments.book(&s, companyID: id, category: "rev", amount: pay)
+                CoverLimits.claim(&s, companyID: id, product: "bi", title: claimTitle("bi"), damage: pay, approved: pay, book: "rev", data: data, insurerMayReduce: false)
             }
             s.companies[i].status = .closed
             s.companies[i].set(CompanyKey.closedWeeksLeft, weeks)

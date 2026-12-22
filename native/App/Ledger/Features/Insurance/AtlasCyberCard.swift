@@ -19,7 +19,7 @@ struct AtlasCyberCard: View {
                 store.settle(store.act { $0.setCyberLevel(companyID: company.id, level: i) }, "Cyber protection: \(Cyber.levels[i].name).", same: "That protection level is already in place.")
             }
         )
-        return PageGroup(title: "Cyber", trailing: {
+        return MBCardSection(title: "Cyber", trailing: {
             Text(c.yearOdds > 0.1 ? "Likely to be hit this year" : c.yearOdds > 0.03 ? "Could be hit this year" : "Unlikely to be hit this year")
                 .mbText(.micro, color: c.yearOdds > 0.1 ? MB.loss : MB.inkFaint)
         }) {
@@ -63,7 +63,6 @@ struct AtlasCyberCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
         }
     }
 }

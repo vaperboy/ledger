@@ -246,8 +246,10 @@ public enum Luxury {
                     if risk[1].string == "theft" {
                         let pay = jsRound(x["val"].double - excess)
                         gone.append(x["id"].int)
-                        if owner != 0 { Payments.companyReceives(&s, companyID: owner, amount: pay, category: nil, label: "Insurance: \(it.name)") } else { Payments.playerReceives(&s, pay, label: "Insurance: \(it.name) stolen") }
-                        s.addMessage(kind: "info", from: "Your insurer", title: "\(it.name) was stolen", body: "The police have not found it. The insurer pays the value less the excess.", tone: "bad")
+                        let place = owner != 0 ? s.company(owner)?.name ?? "Your collection" : "Your collection"
+                        Claims.file(&s, ClaimDraft(companyID: owner, product: "luxury", title: "\(it.name) stolen", place: place, damage: x["val"].double, approved: pay,
+                                                   insured: x["val"].double, reliability: Claims.buildingReliability))
+                        s.addMessage(kind: "info", from: "Your insurer", title: "\(it.name) was stolen", body: "The police have not found it. A claim for the value less the excess is open.", tone: "bad")
                     } else {
                         if owner != 0 { Payments.companyPays(&s, companyID: owner, amount: excess, category: "oth", label: "Insurance excess: \(it.name)") } else { Payments.playerPays(&s, excess, label: "Insurance excess: \(it.name)") }
                         s.addMessage(kind: "info", from: "Your insurer", title: "Damage to \(it.name)", body: "Repaired; you paid the excess.", tone: "bad")

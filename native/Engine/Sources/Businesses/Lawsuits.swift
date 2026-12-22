@@ -11,10 +11,13 @@ enum Incidents {
             var paid = amt - min(amt, cur.scaledPrice(10000))
             if paid > 0 {
                 var h = HashedRandom("\(s.seed):insloss:\(s.week):\(companyID):\(Int(amt))")
+                let full = paid
                 paid = jsRound(paid * (h.next() < 0.15 ? 0.3 + 0.4 * h.next() : 1))
                 if paid > 0 {
-                    Payments.companyReceives(&s, companyID: companyID, amount: paid, category: nil, label: "Insurance payout")
-                    Payments.book(&s, companyID: companyID, category: "loss", amount: -paid)
+                    let co = s.companies[i]
+                    Claims.file(&s, ClaimDraft(companyID: companyID, product: cat, title: label, place: co.name, damage: amt, approved: paid,
+                                               insured: CoverLimits.insuredAmount(co, product: cat, World(state: s, data: data)),
+                                               reliability: Advisers.payoutReliability(co), book: "loss", reducedByInsurer: paid < full))
                 }
             }
         }

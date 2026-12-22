@@ -3,6 +3,7 @@ import Foundation
 public enum StateKey {
     public static let bigOffer = "bigOff"
     public static let cityMarkets = "mk"
+    public static let claims = "clm"
     public static let contacts = "net31"
     public static let crypto = "crypto"
     public static let dayLoop = "dloop"

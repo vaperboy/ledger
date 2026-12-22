@@ -133,3 +133,77 @@ struct MBPhotoTag: View {
             .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.phoneGround.opacity(MBPhoneGlass.tagSurface)))
     }
 }
+
+struct MBStep: Identifiable, Equatable, Sendable {
+    var title: String
+    var detail: String
+    var isDone: Bool
+    var id: String { title }
+}
+
+struct MBStepTrack: View {
+    let steps: [MBStep]
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.element.id) { (i: Int, step: MBStep) in
+                row(step, next: i + 1 < steps.count ? steps[i + 1] : nil)
+            }
+        }
+    }
+
+    private var tint: Color { palette.ink(MB.brassHi, accent) }
+
+    private func row(_ step: MBStep, next: MBStep?) -> some View {
+        HStack(alignment: .top, spacing: MB.Space.m) {
+            VStack(spacing: 0) {
+                marker(step)
+                if let next {
+                    Rectangle()
+                        .fill(next.isDone ? tint : palette.track)
+                        .frame(width: MBPhoneGlass.trackLine)
+                        .frame(maxHeight: .infinity)
+                }
+            }
+            words(step)
+        }
+        .frame(minHeight: MBPhoneGlass.stepHeight, alignment: .top)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(step.title), \(step.detail)")
+        .accessibilityValue(step.isDone ? "Done" : "Not yet")
+    }
+
+    private func marker(_ step: MBStep) -> some View {
+        ZStack {
+            if step.isDone {
+                Circle().fill(tint)
+                MBIconView(.check, size: MB.Icon.s, color: accent.ink)
+            } else {
+                Circle().strokeBorder(MB.phoneInkSoft.opacity(MBPhoneGlass.cross), lineWidth: MBPhoneGlass.trackLine)
+            }
+        }
+        .frame(width: MBPhoneGlass.stepDot, height: MBPhoneGlass.stepDot)
+    }
+
+    @ViewBuilder private func words(_ step: MBStep) -> some View {
+        let title = Text(step.title).mbText(.body, color: step.isDone ? MB.ink : MB.inkSoft)
+        let detail = Text(step.detail).mbText(.caption, color: MB.inkSoft)
+        if type.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                title
+                detail
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                title
+                Spacer(minLength: MB.Space.s)
+                detail
+            }
+        }
+    }
+}
