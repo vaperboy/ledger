@@ -93,11 +93,12 @@ public extension GameEngine {
         (o.costsThisYear, o.costTotalThisYear) = breakdown(cos.map { $0.activity.year })
 
         if companyID == nil {
-            let est = taxEstimate().total
-            if est > 0 || s.tax.pending > 0 {
-                o.taxes.append(FinanceLine(id: "personal", label: "Your tax", amount: max(est, s.tax.pending),
-                                           detail: "Year to date after what was already paid as it arose (income tax on your profit, dividends, gains, interest, wealth); only the difference is settled at year end"))
-                o.taxesOwed += s.tax.pending
+            let tax = taxAccount
+            let remaining = max(0, taxEstimate().annual - s.tax.withheld - s.tax.paidDividend - s.tax.paidGains - s.tax.paidInterest - s.tax.paidWealth)
+            if remaining > 0 || tax.owed > 0 {
+                o.taxes.append(FinanceLine(id: "personal", label: "Your tax", amount: tax.owed + remaining,
+                                           detail: "Tax not yet paid (income tax on your profit, dividends, gains, interest, wealth). It becomes a bill at the end of each quarter; you pay it in Bank."))
+                o.taxesOwed += tax.owed
             }
         }
 
@@ -127,6 +128,12 @@ public extension GameEngine {
         }
         if companyID == nil { for l in s.loans where l.kind != "start" && l.balance > 1 { loanRow(l, id: "loan\(l.id)") } }
         if companyID == nil, let start = s.loans.first(where: { $0.kind == "start" && $0.balance > 1 }) { loanRow(start, id: "loan\(start.id)") }
+        if companyID == nil {
+            let tax = taxAccount
+            if let due = tax.dueDay {
+                add("taxbill", "Tax bill", tax.dueText + ", paid by you in Bank", tax.billed + tax.penalty + tax.interest, today + due - s.contractDay, kind: .tax, essential: true, company: 0)
+            }
+        }
         o.upcoming.sort { $0.dayNumber < $1.dayNumber }
         o.dueWithin30Days = o.upcoming.filter { $0.daysAway <= 30 }.reduce(0) { $0 + $1.amount }
 

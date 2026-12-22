@@ -28,6 +28,8 @@ public extension GameEngine {
         var reason: String?
         if let until = Banking.loanBanUntil(state) {
             reason = "After a bankruptcy the bank lends again from \(GameCalendar.dateString(week: until))."
+        } else if let late = TaxBills.blockedReason(state) {
+            reason = late
         } else if let until = Banking.graceUntil(state) {
             reason = "The bank lends again once your grace period ends on \(GameCalendar.dateString(week: until))."
         }

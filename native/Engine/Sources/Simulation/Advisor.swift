@@ -49,16 +49,20 @@ public extension GameEngine {
                                       detail: "It cannot trade until documents, premises and equipment are in place.", tone: .warn, action: .openCompany(co.id, section: "setup"), actionLabel: "Continue"))
             }
         }
-        let est = taxEstimate().total
+        let tax = taxAccount
         let liquid = max(0, s.cash)
-        if s.tax.pending > 0 {
-            out.append(Suggestion(id: "tax", symbol: "doc.text", title: "Tax to pay", detail: "\(cur.amount(s.tax.pending)) is still owed. Keep cash for it.", tone: .warn, action: .openTax, actionLabel: "See tax"))
-        } else if est > liquid, PersonalFinance.weeksToYearEnd(week: s.week) <= TaxSettlement.warnWeeks {
-            out.append(Suggestion(id: "taxshort", symbol: "doc.text", title: "Tax bill is bigger than your cash",
-                                  detail: "About \(cur.amount(est)) is left to settle at year end; your account holds \(cur.amount(liquid)). Take dividends, sell investments or arrange a loan.",
+        let billNow = tax.billed + tax.penalty + tax.interest
+        if billNow > 0 {
+            let late = tax.state == .late || tax.state == .finalNotice
+            out.append(Suggestion(id: "tax", symbol: "doc.text", title: late ? "Tax bill is late" : "Tax bill to pay",
+                                  detail: "\(cur.amount(billNow)) · \(tax.dueText). Pay it in Bank.", tone: late ? .bad : .warn, action: .openTax, actionLabel: "See tax"))
+        } else if tax.accrued > liquid {
+            out.append(Suggestion(id: "taxshort", symbol: "doc.text", title: "Tax adding up is more than your cash",
+                                  detail: "\(cur.amount(tax.accrued)) has added up and becomes a bill at the end of the quarter; your account holds \(cur.amount(liquid)).",
                                   tone: .bad, action: .openTax, actionLabel: "See tax"))
-        } else if est > 0 {
-            out.append(Suggestion(id: "taxest", symbol: "doc.text", title: "Tax estimate", detail: "About \(cur.amount(est)) still to settle at year end; the rest was paid as it arose.", tone: .neutral, action: .openTax, actionLabel: "See tax"))
+        } else if tax.accrued > 0 {
+            out.append(Suggestion(id: "taxest", symbol: "doc.text", title: "Tax adding up",
+                                  detail: "\(cur.amount(tax.accrued)) so far. It becomes a bill at the end of the quarter; you can pay it early in Bank.", tone: .neutral, action: .openTax, actionLabel: "See tax"))
         }
         if s.companies.isEmpty {
             out.append(Suggestion(id: "first", symbol: "building.2", title: "Start your first business",

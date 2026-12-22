@@ -77,7 +77,7 @@ public enum Banking {
     }
 
     public static func offer(kind: String, amount: Double, state s: GameState, netWorth: Double, collateral: Double = 0,
-                             security: AssetRef? = nil, context: FinanceContext) -> LoanOffer {
+                             security: AssetRef? = nil, forTax: Bool = false, context: FinanceContext) -> LoanOffer {
         let band = creditBand(s.credit)
         var margin = creditMargin(s.credit) + (kind == "secured" ? -0.012 : kind == "cons" ? 0.03 : kind == "lomb" ? -0.004 : 0)
         let bandOpen = band != "E"
@@ -95,6 +95,7 @@ public enum Banking {
             maxLoan = 0
         }
         if kind != "lomb", lendingPaused(s) { maxLoan = 0 }
+        if !forTax, TaxBills.isLate(s) { maxLoan = 0 }
         if totalDebt(s) > max(1, netWorth) * 0.6 { margin += 0.012 }
         margin += context.lending.marginAdjustment(kind, s)
         return LoanOffer(maximum: (maxLoan / 1000).rounded(.down) * 1000, margin: margin, creditBand: band)
@@ -126,7 +127,7 @@ public enum Banking {
         f["graceW"] = .null
         s.rest[StateKey.flags] = f
     }
-    public static func lendingPaused(_ s: GameState) -> Bool { loanBanUntil(s) != nil || graceUntil(s) != nil }
+    public static func lendingPaused(_ s: GameState) -> Bool { loanBanUntil(s) != nil || graceUntil(s) != nil || TaxBills.isLate(s) }
 
     public static func loanBanUntil(_ s: GameState) -> Int? {
         guard let w = s.rest[StateKey.flags]?["bustW"], !w.isNull else { return nil }
@@ -142,9 +143,9 @@ public enum Banking {
     public static let termChoices = [12, 24, 36, 60, 84, 120]
 
     public static func take(kind: String, amount: Double, termMonths: Int, security: AssetRef? = nil, state s: inout GameState, netWorth: Double,
-                            collateral: Double = 0, context: FinanceContext) -> LoanResult {
+                            collateral: Double = 0, forTax: Bool = false, context: FinanceContext) -> LoanResult {
         guard amount.isFinite, let shortest = termChoices.min(), let longest = termChoices.max(), (shortest...longest).contains(termMonths) else { return .declined }
-        let off = offer(kind: kind, amount: amount, state: s, netWorth: netWorth, collateral: collateral, security: security, context: context)
+        let off = offer(kind: kind, amount: amount, state: s, netWorth: netWorth, collateral: collateral, security: security, forTax: forTax, context: context)
         if amount > off.maximum { return .declined }
         let currency = context.currency(s.homeCountryCode, s)
         if amount < currency.scaledPrice(5000) { return .tooSmall }

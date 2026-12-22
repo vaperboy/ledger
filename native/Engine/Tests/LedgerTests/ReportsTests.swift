@@ -146,7 +146,8 @@ final class ReportsTests: XCTestCase {
     func testPlayerMoneyIsClassified() throws {
         XCTAssertEqual(ReportCounters.key(forLabel: "Dividend from Café"), ReportCounters.Key.dividends)
         XCTAssertEqual(ReportCounters.key(forLabel: "Bought ACME"), ReportCounters.Key.markets)
-        XCTAssertEqual(ReportCounters.key(forLabel: "Annual tax assessment (income, gains, wealth)"), ReportCounters.Key.tax)
+        XCTAssertEqual(ReportCounters.key(forLabel: TaxBills.paymentLabel), ReportCounters.Key.tax)
+        XCTAssertEqual(ReportCounters.key(forLabel: "Tax office: tax refund"), ReportCounters.Key.tax)
         XCTAssertEqual(ReportCounters.key(forLabel: "something new"), ReportCounters.Key.other)
     }
 

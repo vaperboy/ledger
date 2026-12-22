@@ -19,9 +19,9 @@ public enum PersonalFinance {
     public static func withholdNow(_ s: inout GameState, context: FinanceContext) {
         let c = context.homeCountry(s)
         let t = s.tax
-        let dividend = withhold(&s, owed: Taxes.dividendTax(t.dividends, shield: t.dividendShield, in: c), paid: t.paidDividend, label: "Dividend tax")
-        let gains = withhold(&s, owed: Taxes.capitalGainsTax(t.gains, in: c), paid: t.paidGains, label: "Tax on gains")
-        let interest = withhold(&s, owed: Taxes.savingsInterestTax(t.interest, in: c), paid: t.paidInterest, label: "Tax on interest")
+        let dividend = withhold(&s, owed: Taxes.dividendTax(t.dividends, shield: t.dividendShield, in: c), paid: t.paidDividend)
+        let gains = withhold(&s, owed: Taxes.capitalGainsTax(t.gains, in: c), paid: t.paidGains)
+        let interest = withhold(&s, owed: Taxes.savingsInterestTax(t.interest, in: c), paid: t.paidInterest)
         s.tax.paidDividend += dividend
         s.tax.paidGains += gains
         s.tax.paidInterest += interest
@@ -31,16 +31,15 @@ public enum PersonalFinance {
         guard context.homeCountry(s).wealthRate > 0 else { return }
         let annual = breakdown(s, context: context, netWorth: netWorth, ownedCompanyValue: ownedCompanyValue).wealthTax
         let months = Double(GameCalendar.monthIndex(week: s.week) % 12 + 1)
-        let paid = withhold(&s, owed: annual * months / 12, paid: s.tax.paidWealth, label: "Wealth tax")
-        s.tax.paidWealth += paid
+        let added = withhold(&s, owed: annual * months / 12, paid: s.tax.paidWealth)
+        s.tax.paidWealth += added
     }
 
-    private static func withhold(_ s: inout GameState, owed: Double, paid: Double, label: String) -> Double {
-        let pay = jsRound(owed - paid)
-        guard pay > 0 else { return 0 }
-        Payments.playerPays(&s, pay, label: label)
-        s.stats.taxPaid += pay
-        return pay
+    private static func withhold(_ s: inout GameState, owed: Double, paid: Double) -> Double {
+        let more = jsRound(owed - paid)
+        guard more > 0 else { return 0 }
+        TaxBills.accrue(&s, more)
+        return more
     }
 
     public struct TaxBreakdown: Equatable, Sendable {
@@ -116,61 +115,19 @@ public enum PersonalFinance {
     }
 
     public static let dueAction = "taxdue"
-    static let decisionWeeks = 4
-    static let overdraftShare = 0.4
 
     public static func yearEnd(_ s: inout GameState, context: FinanceContext, netWorth: Double, ownedCompanyValue: Double) {
+        TaxBills.adoptOldBalance(&s)
         let b = breakdown(s, context: context, netWorth: netWorth, ownedCompanyValue: ownedCompanyValue)
-        let carried = s.tax.pending
-        let total = b.total
+        let total = jsRound(b.total)
         let cur = context.homeCurrency(s)
-        let room = max(0, s.overdraftLimit + min(0, s.cash))
-        let short = max(0, total - max(0, s.cash))
-        let deferred = max(0, short - room * overdraftShare)
-        let lines: [(name: String, amount: Double, early: Double)] = [
-            ("income tax", b.incomeDue, 0), ("dividend tax", b.dividendTax - b.paidDividend, b.paidDividend), ("tax on gains", b.gainsTax - b.paidGains, b.paidGains),
-            ("tax on interest", b.interestTax - b.paidInterest, b.paidInterest), ("wealth tax", b.wealthTax - b.paidWealth, b.paidWealth)]
-        var budget = max(0, lines.reduce(0) { $0 + max(0, $1.amount) } - deferred)
-        var paid = 0.0, booked = 0.0
-        for l in lines where l.amount != 0 {
-            let part = l.amount < 0 ? l.amount : min(l.amount, budget)
-            if part == 0 { continue }
-            if part > 0 { budget -= part }
-            paid += part
-            let line = jsRound(paid) - booked
-            booked += line
-            if line != 0 { Payments.playerPays(&s, line, label: (l.early > 0 ? "Annual tax true-up: " : "Annual tax: ") + l.name) }
-        }
-        s.stats.taxPaid += paid
+        TaxBills.settleYear(&s, total)
         s.rest["taxLast"] = b.json
         ProfitTax.rollYear(&s, context: context)
-        s.note(assessmentNote(annual: b.annual, paidEarlier: b.paidSoFar, due: total, income: b.taxableIncome, incomeTax: b.incomeTax, withheld: b.withheld, gains: b.gainsTax,
+        s.note(assessmentNote(annual: b.annual, addedEarlier: b.paidSoFar, due: total, income: b.taxableIncome, incomeTax: b.incomeTax, withheld: b.withheld, gains: b.gainsTax,
                               dividends: b.dividends, shield: b.shield, dividendTax: b.dividendTax, interest: b.interestTax, wealth: b.wealthTax, currency: cur), tone: "n")
         s.tax = PersonalTaxYear(raw: ["wage": 0, "ytdDiv": 0, "withheld": 0, "gain": 0, "int": 0, "shield": 0])
         s.stats.yearsPlayed += 1
-        if deferred + carried > 0 { askHowToPay(&s, owed: deferred + carried, currency: cur) }
-    }
-
-    static func askHowToPay(_ s: inout GameState, owed: Double, currency cur: Currency) {
-        s.tax.pending = owed
-        s.postEvent(kind: "ask", from: "Tax office", title: "Tax bill of \(cur.amount(owed)) is more than your accounts hold",
-                     body: "Your account did not cover the year's personal tax, and \(cur.amount(owed)) is still owed. Choose how to settle it within \(decisionWeeks) weeks. "
-                         + "Otherwise it is taken from your account and the bank's overdraft rules apply.",
-                     tone: "bad", status: "open",
-                     options: [.option("Sell investments", "Funds, shares and crypto are sold for as much as it takes. The tax on the gains is paid at once."),
-                               .option("Loan against your companies", "A bank loan secured on your share of the companies you own, over 5 years."),
-                               .option("Payment plan", "The tax office lets you pay in 12 monthly instalments, with interest."),
-                               .option("Take it from the account", "The balance is charged now and the account may go overdrawn.")],
-                     action: dueAction, data: .object(["owed": .number(owed)]), expiresWeek: s.week + decisionWeeks)
-    }
-
-    public static func collectDeferred(_ s: inout GameState, context: FinanceContext) {
-        let owed = s.tax.pending
-        guard owed > 0 else { return }
-        Payments.playerPays(&s, owed, label: "Annual tax: balance collected")
-        s.stats.taxPaid += owed
-        s.tax.pending = 0
-        s.note("The tax office collected the unpaid \(context.homeCurrency(s).amount(owed)) from your account.", tone: "bad")
     }
 
     public static func creditLine(_ s: GameState, base: Double, netWorth: Double) -> Double {
@@ -178,11 +135,11 @@ public enum PersonalFinance {
         return max(base, jsRound(max(0, netWorth) * f))
     }
 
-    static func assessmentNote(annual: Double, paidEarlier: Double, due: Double, income: Double, incomeTax: Double, withheld: Double, gains: Double, dividends: Double, shield: Double,
+    static func assessmentNote(annual: Double, addedEarlier: Double, due: Double, income: Double, incomeTax: Double, withheld: Double, gains: Double, dividends: Double, shield: Double,
                                dividendTax: Double, interest: Double, wealth: Double, currency cur: Currency) -> String {
         var parts: [String] = []
         if incomeTax > 0 || withheld > 0 {
-            parts.append("income tax \(cur.amount(incomeTax)) on \(cur.amount(income))" + (withheld != 0 ? " (\(cur.amount(withheld)) already withheld)" : ""))
+            parts.append("income tax \(cur.amount(incomeTax)) on \(cur.amount(income))" + (withheld != 0 ? " (\(cur.amount(withheld)) already counted)" : ""))
         }
         if dividendTax > 0 {
             parts.append("dividend tax \(cur.amount(dividendTax)) on \(cur.amount(dividends))" + (shield > 0 ? " (\(cur.amount(shield)) tax-free)" : ""))
@@ -190,8 +147,8 @@ public enum PersonalFinance {
         if gains > 0 { parts.append("tax on gains \(cur.amount(gains))") }
         if interest > 0 { parts.append("tax on interest \(cur.amount(interest))") }
         if wealth > 0 { parts.append("wealth tax \(cur.amount(wealth))") }
-        let settle = due < 0 ? "refund of \(cur.amount(-due))" : "balance of \(cur.amount(due))"
-        return "Personal tax for the year: \(cur.amount(annual)), of which \(cur.amount(paidEarlier)) was paid as it arose, so a \(settle) is settled now"
+        let settle = due < 0 ? "\(cur.amount(-due)) comes back to you" : "the last \(cur.amount(due)) is added to your tax bill"
+        return "Personal tax for the year: \(cur.amount(annual)), of which \(cur.amount(addedEarlier)) was added to your tax bill during the year, so \(settle)"
             + (parts.isEmpty ? "" : ". " + parts.joined(separator: ", ")) + "."
     }
 }

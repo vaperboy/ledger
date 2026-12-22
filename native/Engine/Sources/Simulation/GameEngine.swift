@@ -229,6 +229,7 @@ public struct GameEngine: Sendable {
         if !state.isGameOver {
             gross = tradeAndPay(day: state.day)
             ContractPayments.collectDay(&state)
+            TaxSettlement.day(&state, data: data, context: context)
         }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
         recordDay()
@@ -370,6 +371,7 @@ public struct GameEngine: Sendable {
         BuildWeek.monthly(&state, data: data)
         MonthEnd.closeMonth(&state, data: data, context: context)
         if GameCalendar.isYearEnd(week: state.week, day: state.day) { MonthEnd.closeYear(&state, data: data, context: context) }
+        if TaxSettlement.isQuarterEnd(week: state.week, day: state.day) { TaxSettlement.issueBill(&state, context: context) }
         ManagerTargets.weekly(&state, data: data)
     }
 }

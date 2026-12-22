@@ -34,11 +34,13 @@ extension GameState {
         let isVehicle = ref.kind == .vehicle
         let leaseMonthly = MachineLeases.monthly(price: price, isVehicle: isVehicle)
         var financeRefusal: String?
-        if Banking.lendingPaused(self) { financeRefusal = Banking.loanBanText }
+        if let late = TaxBills.blockedReason(self) { financeRefusal = late }
+        else if Banking.lendingPaused(self) { financeRefusal = Banking.loanBanText }
         else if Banking.creditBand(credit) == "E" { financeRefusal = "The bank will not lend to you at your credit." }
         else if loan < price * MachineFinanceRules.minimumLoanShare || loan <= 0 { financeRefusal = "This machine is too cheap to finance." }
         var leaseRefusal: String?
-        if Banking.lendingPaused(self) { leaseRefusal = Banking.loanBanText }
+        if let late = TaxBills.blockedReason(self) { leaseRefusal = late }
+        else if Banking.lendingPaused(self) { leaseRefusal = Banking.loanBanText }
         else if Banking.creditBand(credit) == "E" { leaseRefusal = "The lessor will not lease to you at your credit." }
         return MachineQuote(price: price, downPayment: price - loan, loanAmount: loan, financeMonthly: monthly, leaseMonthly: leaseMonthly,
                             termMonths: MachineFinanceRules.financeTermMonths, buyout: jsRound(price * MachineLeases.buyoutShare),

@@ -74,6 +74,7 @@ public extension GameEngine {
         if kind != "cons" && kind != "secured" { refusal = "The bank does not offer that loan here." }
         else if kind == "secured", security.flatMap({ state.holdings.record($0) }) == nil { refusal = "Choose a building or machine you own to secure the loan." }
         else if let until = Banking.loanBanUntil(state) { refusal = "After a bankruptcy the bank lends again from \(GameCalendar.dateString(week: until))." }
+        else if let late = TaxBills.blockedReason(state) { refusal = late }
         else if let until = Banking.graceUntil(state) { refusal = "The bank lends again once your grace period ends on \(GameCalendar.dateString(week: until))." }
         else if kind == "secured", let record = security.flatMap({ state.holdings.record($0) }), !record.meetsSecurityConditions { refusal = "A building that secures a loan must be insured." }
         else if offer.maximum <= 0 { refusal = "The bank would not lend to you at the moment." }
