@@ -207,7 +207,7 @@ struct HireWorkersView: View {
 
     private func askMove() {
         let cid = companyID
-        pending = PendingAction(title: "Move to bigger premises?", message: "Cost: the move is paid now. Benefit: there is room to hire. Risk: the company needs the cash.",
+        pending = PendingAction(title: "Move to bigger premises?", message: "Cost: the move is paid now. Benefit: there is room to hire. Risk: you need the cash.",
                                 button: "Move", tone: .info, icon: "house") {
             switch store.act({ $0.moveForRoom(companyID: cid) }) {
             case .ok?: store.show("Moved to bigger premises. There is room to hire.", tone: "good")

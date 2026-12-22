@@ -439,7 +439,7 @@ public enum PlayerInventory {
         guard i.isFree else { return i.isListed ? "Take it off the market first." : "It is in repair." }
         let lot = UsedCarDealer.lot(s, co)
         if lot.free <= 0 { return lot.spaces == 0 ? "These premises have no lot spaces for cars." : "The lot is full." }
-        if s.cash < i.paid { return "The company does not have the cash to buy it from you." }
+        if s.cash < i.paid { return "You do not have the cash for this." }
         return nil
     }
 

@@ -79,4 +79,79 @@ final class OneAccountCashWarningTests: XCTestCase {
         }
         XCTAssertTrue(warnings(e).isEmpty)
     }
+
+    private func advertise(_ e: inout GameEngine, _ id: Int, _ budget: Double) {
+        e.update { s, _, _ in
+            if let i = s.companyIndex(id) { s.companies[i].set(CompanyKey.marketing, .object(["meta": .object(["b": .number(budget), "since": 0])])) }
+        }
+    }
+
+    private func drain(_ e: inout GameEngine, _ ids: [Int], cash: Double, weeks: Int) {
+        setCash(&e, cash)
+        for _ in 0..<weeks { week(&e, ids, sales: [10_000, 10_000, 50_000], wages: [40_000, 60_000, 30_000]) }
+    }
+
+    func testNoMarketingChoiceWhenNothingIsSpent() throws {
+        var (e, ids) = try threeCafes(seed: 83)
+        drain(&e, ids, cash: 600_000, weeks: 7)
+        let m = try XCTUnwrap(warnings(e).first)
+        XCTAssertEqual(m.options.map { $0["l"].string }, ["Borrow from the bank", "Wait and watch"])
+    }
+
+    func testStoppingMarketingStopsItOnlyWhereMoneyIsLost() throws {
+        var (e, ids) = try threeCafes(seed: 84)
+        for id in ids { advertise(&e, id, 2_000) }
+        drain(&e, ids, cash: 600_000, weeks: 7)
+        let m = try XCTUnwrap(warnings(e).first)
+        XCTAssertEqual(m.options[0]["l"].string, "Stop marketing where money is lost")
+        XCTAssertTrue(m.options[0]["d"].string.contains(e.homeCurrency.amount(4_000)), m.options[0]["d"].string)
+        XCTAssertTrue(e.answerDecision(messageID: m.id, option: 0).applied)
+        for (k, id) in ids.enumerated() {
+            XCTAssertEqual(try XCTUnwrap(e.state.company(id)).value(CompanyKey.marketing).object.isEmpty, k < 2)
+        }
+    }
+
+    func testBorrowingOpensTheBankOrIsGreyedWithTheReason() throws {
+        var (e, ids) = try threeCafes(seed: 85)
+        drain(&e, ids, cash: 600_000, weeks: 7)
+        let m = try XCTUnwrap(warnings(e).first)
+        var refused = e
+        refused.update { s, _, _ in Banking.recordBankruptcy(&s) }
+        XCTAssertNotNil(refused.refusal(messageID: m.id, option: 0))
+        XCTAssertFalse(refused.answer(messageID: m.id, option: 0))
+        XCTAssertNil(e.refusal(messageID: m.id, option: 0))
+        let answer = e.answerDecision(messageID: m.id, option: 0)
+        XCTAssertTrue(answer.applied)
+        XCTAssertEqual(answer.link?.app, "bank")
+    }
+
+    func testOneWarningPerCrunchAndAgainOnlyWhenClearlyWorseAfterFourWeeks() throws {
+        var (e, ids) = try threeCafes(seed: 86)
+        drain(&e, ids, cash: 600_000, weeks: 7)
+        let first = try XCTUnwrap(warnings(e).first)
+        XCTAssertTrue(e.answer(messageID: first.id, option: first.options.count - 1))
+        for later in 1...4 {
+            setCash(&e, 120_000)
+            week(&e, ids, sales: [10_000, 10_000, 50_000], wages: [40_000, 60_000, 30_000])
+            XCTAssertEqual(warnings(e).count, later < 4 ? 1 : 2, "\(later) weeks later")
+        }
+    }
+
+    func testOldSavedCashEmergenciesCollapseIntoOneThatCanBeAnswered() throws {
+        var (e, ids) = try threeCafes(seed: 87)
+        e.update { s, _, _ in
+            for id in ids {
+                s.postEvent(kind: "ask", from: "Manager", title: "Cash is running out at X", body: "old", companyID: id, tone: "bad", status: "open",
+                            options: [.option("Stop all marketing"), .option("Wait and watch")], action: "emg37", data: .object(["kind": "cash"]), expiresWeek: s.week + 2)
+            }
+        }
+        var loaded = GameEngine(state: e.state, data: e.data, events: e.events, marketing: e.marketing)
+        XCTAssertEqual(warnings(loaded).count, 1)
+        let m = try XCTUnwrap(warnings(loaded).first)
+        XCTAssertEqual(m.title, "Your cash is running low")
+        XCTAssertEqual(m.companyID, 0)
+        XCTAssertEqual(loaded.state.eventQueue.filter { $0.eventID == "emg37.cash" }.count, 1)
+        XCTAssertTrue(loaded.answer(messageID: m.id, option: m.options.count - 1))
+        XCTAssertEqual(warnings(loaded).filter { $0.status == "open" }.count, 0)
+    }
 }

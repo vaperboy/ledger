@@ -158,7 +158,7 @@ public enum PublicExchange {
         let now = today(s)
         if inst.dividendDay >= 0, now - inst.dividendDay < ExchangeRules.dividendGapDays { return .tooSoon(daysLeft: ExchangeRules.dividendGapDays - (now - inst.dividendDay)) }
         if amount <= 0 { return .nothingToPay }
-        if Payments.payDividend(&s, companyID: companyID, amount: amount) == .notEnoughCash { return .refused("The company needs the cash for its costs first.") }
+        if Payments.payDividend(&s, companyID: companyID, amount: amount) == .notEnoughCash { return .refused("You do not have the cash for that dividend.") }
         let dps = amount / Double(max(1, inst.shares))
         inst.dividendDay = now
         inst.dividendPerShare = dps

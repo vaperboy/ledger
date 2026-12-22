@@ -102,7 +102,7 @@ enum LoadingTips {
         "Insurance opens at level 6. Cover your companies against fire, theft and lawsuits.",
         "Auctions open at level 7. List one of your artifacts or bid on another player's piece.",
         "Rivals open at level 8. Open one to see how they price and answer their moves.",
-        "Group opens at level 10. It shows all your companies, and their cash, as one group.",
+        "Group opens at level 10. It shows all your companies as one group.",
         "Rankings open at level 11. Climb the board to bring in customers.",
         "Market research opens at level 12. Study a market before you spend on it.",
         "The Marketplace opens at level 13. Buy used items from private sellers and haggle.",
