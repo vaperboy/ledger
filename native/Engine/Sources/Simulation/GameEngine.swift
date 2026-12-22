@@ -142,6 +142,12 @@ public struct GameEngine: Sendable {
         body(&state, data, context)
     }
 
+    public func refusal(messageID: Int, option: Int) -> String? {
+        guard let m = state.messages.first(where: { $0.id == messageID }), m.status == "open" else { return nil }
+        if m.actionID == PersonalFinance.dueAction { return TaxSettlement.refusal(state, option: option, data: data, context: context) }
+        return nil
+    }
+
     @discardableResult
     public mutating func answer(messageID: Int, option: Int, ignored: Bool = false) -> Bool {
         let d = data, c = context, mk = marketing

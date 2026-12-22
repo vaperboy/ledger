@@ -265,6 +265,31 @@ struct MBAlarmCard: View {
 
     @ViewBuilder
     private func choiceButton(_ choice: MBEventChoice, index: Int) -> some View {
+        if let refusal = choice.refusal {
+            refusedChoice(choice, refusal: refusal, index: index)
+        } else {
+            liveChoice(choice, index: index)
+        }
+    }
+
+    private func refusedChoice(_ choice: MBEventChoice, refusal: String, index: Int) -> some View {
+        VStack(spacing: MB.Space.xxs) {
+            Button {} label: { label(choice) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .disabled(true)
+                .accessibilityIdentifier("alarm-choice-\(index)")
+            Text(refusal)
+                .mbText(.caption, color: MB.alarmInk.opacity(0.8))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("alarm-refusal-\(index)")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(choice.title + ", not available. " + refusal)
+    }
+
+    @ViewBuilder
+    private func liveChoice(_ choice: MBEventChoice, index: Int) -> some View {
         let identifier = choice.action == .dismiss ? "alert-continue" : "alarm-choice-\(index)"
         switch choice.style {
         case .hold:

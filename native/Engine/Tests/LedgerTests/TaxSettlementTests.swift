@@ -31,6 +31,22 @@ final class TaxSettlementTests: XCTestCase {
         XCTAssertEqual(e.state.loans.first { $0.name == "Tax payment plan" }?.balance ?? 0, owed, accuracy: 1)
     }
 
+    func testAnswersThatCannotWorkSayWhyBeforeTheyAreTapped() throws {
+        var e = try game()
+        e.update { s, _, ctx in
+            s.tax.gains = ctx.homeCurrency(s).scaledPrice(100_000_000)
+            PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
+        }
+        let id = e.state.messages.first { $0.actionID == PersonalFinance.dueAction }!.id
+        let investments = try XCTUnwrap(e.refusal(messageID: id, option: 0))
+        XCTAssertTrue(investments.hasPrefix("Your investments are worth"), investments)
+        XCTAssertNotNil(e.refusal(messageID: id, option: 1), "no companies to lend against")
+        XCTAssertNil(e.refusal(messageID: id, option: 2), "a payment plan always works")
+        XCTAssertFalse(e.answer(messageID: id, option: 0))
+        XCTAssertTrue(e.answer(messageID: id, option: 2))
+        XCTAssertNil(e.refusal(messageID: id, option: 0), "an answered bill refuses nothing")
+    }
+
     func testRefusingTakesTheBalanceFromTheAccount() throws {
         var e = try game()
         e.update { s, _, ctx in

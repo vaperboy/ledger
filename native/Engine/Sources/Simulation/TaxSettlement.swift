@@ -48,6 +48,26 @@ public enum TaxSettlement {
         PersonalFinance.collectDeferred(&s, context: context)
     }
 
+    public static func refusal(_ s: GameState, option idx: Int, data: GameData, context: FinanceContext) -> String? {
+        let owed = s.tax.pending
+        guard owed > 0 else { return nil }
+        let cur = context.homeCurrency(s)
+        let need = max(0, owed - max(0, s.cash))
+        switch idx {
+        case 0:
+            let worth = marketHoldings(s).reduce(0) { $0 + $1.value }
+            return worth >= need * 1.02 ? nil : "Your investments are worth \(cur.amount(worth)), \(cur.amount(need * 1.02)) is needed."
+        case 1:
+            let nw = Valuation.netWorth(s, trades: data.catalog).total
+            let collateral = ownedCompanyValue(s, data: data) * 0.5
+            let off = Banking.offer(kind: "lomb", amount: need, state: s, netWorth: nw, collateral: collateral, context: context)
+            let amount = need.rounded(.up)
+            return amount <= off.maximum ? nil : "The bank would lend \(cur.amount(off.maximum)) against your companies, \(cur.amount(amount)) is needed."
+        default:
+            return nil
+        }
+    }
+
     @discardableResult
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int, data: GameData, context: FinanceContext) -> Bool {
         let owed = s.tax.pending

@@ -155,7 +155,8 @@ enum MBEventKit {
                 amount: need.irreversible ? nil : need.amount,
                 id: i,
                 style: style,
-                action: .answer(messageID: m.id, option: i)
+                action: .answer(messageID: m.id, option: i),
+                refusal: ctx.engine.refusal(messageID: m.id, option: i)
             )
         }
     }

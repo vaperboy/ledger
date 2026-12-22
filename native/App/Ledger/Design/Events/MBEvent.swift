@@ -66,6 +66,7 @@ struct MBEventChoice: Equatable, Sendable {
     var id: Int = 0
     var style: Style = .secondary
     var action: MBEventAction = .dismiss
+    var refusal: String? = nil
 }
 
 enum MBEventLead: Equatable, Sendable {

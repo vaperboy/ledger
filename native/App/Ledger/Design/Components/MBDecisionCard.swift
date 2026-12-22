@@ -86,11 +86,16 @@ struct MBDecisionCard: View {
         } label: {
             HStack(spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(o.title).mbText(.name, color: MB.ink)
-                    if !o.effect.isEmpty { Text(o.effect).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+                    Text(o.title).mbText(.name, color: o.refusal == nil ? MB.ink : MB.inkFaint)
+                    if let refusal = o.refusal {
+                        Text(refusal).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("home-decision-refusal-\(o.id)")
+                    } else if !o.effect.isEmpty {
+                        Text(o.effect).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                    }
                 }
                 Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+                if o.refusal == nil { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
             }
             .padding(.horizontal, MB.Space.m)
             .padding(.vertical, MB.Space.s)
@@ -99,7 +104,8 @@ struct MBDecisionCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityLabel(o.effect.isEmpty ? o.title : o.title + ", " + o.effect)
+        .disabled(o.refusal != nil)
+        .accessibilityLabel(o.refusal.map { o.title + ", not available. " + $0 } ?? (o.effect.isEmpty ? o.title : o.title + ", " + o.effect))
         .accessibilityIdentifier("home-decision-option-\(o.id)")
     }
 

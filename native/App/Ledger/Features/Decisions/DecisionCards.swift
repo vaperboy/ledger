@@ -22,6 +22,7 @@ struct DecisionOptionSummary: Equatable, Sendable, Identifiable {
     var title: String
     var effect: String
     var holds: Bool
+    var refusal: String? = nil
 }
 
 extension Message {
@@ -50,7 +51,7 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
         let options: [DecisionOptionSummary] = MBTalkRouter.decisionOptions(for: m, in: e).compactMap { (o: MBChatOption) -> DecisionOptionSummary? in
             guard o.role != .postpone else { return nil }
             return Int(o.id).map { (i: Int) -> DecisionOptionSummary in
-                DecisionOptionSummary(id: i, title: o.title, effect: o.consequence, holds: o.holds)
+                DecisionOptionSummary(id: i, title: o.title, effect: o.consequence, holds: o.holds, refusal: e.refusal(messageID: m.id, option: i))
             }
         }
         return DecisionCardSummary(
