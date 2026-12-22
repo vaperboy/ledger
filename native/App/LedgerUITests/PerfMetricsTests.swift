@@ -121,11 +121,11 @@ final class PerfMetricsTests: XCTestCase {
         launch(Self.manyBusinesses)
         waitForHome()
         app.buttons["tab-Group"].tap()
-        let people = app.buttons["group-home-tab-people"]
+        let people = app.buttons["group-home-tab-People"]
         XCTAssertTrue(people.waitForExistence(timeout: 10))
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
             people.tap()
-            app.buttons["group-home-tab-overview"].tap()
+            app.buttons["group-home-tab-Overview"].tap()
         }
     }
 
