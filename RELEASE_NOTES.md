@@ -1,4 +1,15 @@
 # What's new
+- Everything is a little smaller, so more fits on each screen.
+- One Marketplace with working search. Buy government equipment in any quantity, see your own listings, and listings refresh by themselves.
+- Sell a whole business or a share to other players in Marketplace. All renting, to guests and players, is in AirStay.
+- Managers work within the authority and weekly budget you give them, and show what they did and why.
+- Events come after the day report, one at a time. Serious ones take the full screen, and nothing pops up after you choose. Events you skip have their own outcome and never stop Next day.
+- The day report is split by money line; tap a line to see each business and product, and why.
+- All talks (hiring, loans, contracts, franchise, sales) use one screen with the terms and Send at the bottom.
+- Suppliers are open from the start, and each trade buys what it really needs.
+- Fixed: the loan chat ignoring taps, the Store opening scrolled down, trade cards stuck on "Working out payback".
+
+# Previous build
 - Suppliers are rebuilt: one full-screen list per need, for goods and services. Your own companies come first (your marketing agency now shows up for your other companies), then other players, then the Government last.
 - Tap a supplier to see its page: the backdrop its owner picked, its story, fun facts, track record and terms.
 - One Sign contract button replaces the old popup. Contracts roll on, and you cancel with one week's notice.
