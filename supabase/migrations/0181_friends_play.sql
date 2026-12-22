@@ -214,3 +214,18 @@ revoke execute on function public.my_friend_invite(), public.renew_friend_invite
 grant execute on function public.my_friend_invite(), public.renew_friend_invite(), public.revoke_friend_invite(), public.friend_invite_profile(text),
   public.send_friend_challenge(uuid, text), public.answer_friend_challenge(uuid, boolean), public.cancel_friend_challenge(uuid),
   public.read_friend_challenges(), public.claim_challenge_gold(uuid), public.export_my_data() to authenticated;
+
+create function private.push_friend_challenge() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    perform private.queue_push(new.opponent_id, 'friends', private.push_name(new.challenger_id) || ' challenged you', 'Open Ledger to accept or decline.', 'challenge:' || new.id);
+  elsif new.status is distinct from old.status and new.status in ('accepted', 'declined') then
+    perform private.queue_push(new.challenger_id, 'friends', private.push_name(new.opponent_id) || ' ' || new.status || ' your challenge', 'Open Ledger to see your challenges.', 'challenge:' || new.id || ':' || new.status);
+  elsif new.status is distinct from old.status and new.status = 'done' then
+    perform private.queue_push(new.challenger_id, 'race', 'Your challenge is over', 'Open Ledger to see who won.', 'challenge:' || new.id || ':done');
+    perform private.queue_push(new.opponent_id, 'race', 'Your challenge is over', 'Open Ledger to see who won.', 'challenge:' || new.id || ':done');
+  end if;
+  return new;
+end $$;
+revoke all on function private.push_friend_challenge() from public, anon, authenticated;
+create trigger push_friend_challenge after insert or update on public.friend_challenges for each row execute function private.push_friend_challenge();

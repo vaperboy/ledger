@@ -2,51 +2,98 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-enum PushCategory: String, CaseIterable, Identifiable {
-    case auction, supplier, gift, race, daily, board
+enum PushCategory: String, CaseIterable, Identifiable, Sendable {
+    case events, daily, board, sale, bid, auction, shares, supplier, delivery, contracts, franchise, gift, friends, messages, rank, race
 
     var id: String { rawValue }
 
+    var isPlannedOnPhone: Bool { self == .events || self == .daily || self == .board }
+
     var title: String {
         switch self {
-        case .auction: return "Auctions"
-        case .supplier: return "Supplier requests"
-        case .gift: return "Friend gifts"
-        case .race: return "Weekly race result"
-        case .daily: return "Daily reward ready"
+        case .events: return "Decisions waiting"
+        case .daily: return "Daily reminder"
         case .board: return "Board votes and offers"
+        case .sale: return "Sales"
+        case .bid: return "Offers and bids"
+        case .auction: return "Auctions"
+        case .shares: return "Share trades"
+        case .supplier: return "Supplier requests"
+        case .delivery: return "Supply deliveries"
+        case .contracts: return "Leases and contracts"
+        case .franchise: return "Franchise"
+        case .gift: return "Friend gifts"
+        case .friends: return "Friend requests"
+        case .messages: return "Messages"
+        case .rank: return "Rankings"
+        case .race: return "Weekly race result"
         }
     }
 
     var glyph: String {
         switch self {
-        case .auction: return MBGlyph.auctionGavel
-        case .supplier: return MBGlyph.suppliers
-        case .gift: return MBGlyph.people
-        case .race: return MBGlyph.rankPodium
+        case .events: return MBGlyph.warning
         case .daily: return MBGlyph.calendar
         case .board: return MBGlyph.ballotBox
+        case .sale: return MBGlyph.till
+        case .bid: return MBGlyph.handshake
+        case .auction: return MBGlyph.auctionGavel
+        case .shares: return MBGlyph.ventures
+        case .supplier: return MBGlyph.suppliers
+        case .delivery: return MBGlyph.opsBox
+        case .contracts: return MBGlyph.licence
+        case .franchise: return MBGlyph.stamp
+        case .gift: return MBGlyph.people
+        case .friends: return MBGlyph.person
+        case .messages: return MBGlyph.inbox
+        case .rank: return MBGlyph.rankPodium
+        case .race: return MBGlyph.rivalsFlag
         }
     }
 
     var detail: String {
         switch self {
-        case .auction: return "When you are outbid or win"
+        case .events: return "When a serious decision is waiting for you"
+        case .daily: return "On days you have not played, at the time you pick"
+        case .board: return "When a co-owner calls a vote, writes or makes you an offer"
+        case .sale: return "When something you listed is bought"
+        case .bid: return "When someone makes you an offer or answers yours"
+        case .auction: return "When you are outbid, win or your auction ends"
+        case .shares: return "When your order on the exchange is filled"
         case .supplier: return "When a buyer signs up for your supply"
+        case .delivery: return "When your goods reach a buyer"
+        case .contracts: return "When a lease or supply contract changes"
+        case .franchise: return "When someone applies to your brand or answers you"
         case .gift: return "When a friend sends you a piece"
+        case .friends: return "When someone asks or accepts to be your friend"
+        case .messages: return "When a friend writes to you"
+        case .rank: return "When a rival overtakes you"
         case .race: return "When the friend race week closes"
-        case .daily: return "When your daily reward is waiting"
-        case .board: return "When a co-owner calls an emergency vote or makes you an offer"
         }
     }
 }
 
 protocol PushService: Sendable {
     func registerPushToken(_ payload: PushTokenPayload) async throws
+    func reportPushPlan(_ plan: PushPlanPayload) async throws -> Int?
 }
 
 extension PushService {
     func registerPushToken(_ payload: PushTokenPayload) async throws {}
+    func reportPushPlan(_ plan: PushPlanPayload) async throws -> Int? { nil }
+}
+
+struct PushPlanPayload: Equatable, Sendable {
+    var timezone: String
+    var reminderHour: Int
+    var alerts: [LocalAlert]
+
+    var rpcParams: [String: Any] {
+        let local: [[String: Any]] = alerts.map { (a: LocalAlert) -> [String: Any] in
+            ["category": a.category.rawValue, "at": a.date.timeIntervalSince1970.rounded()]
+        }
+        return ["p_timezone": timezone, "p_reminder_hour": reminderHour, "p_local": local]
+    }
 }
 
 struct PushTokenPayload: Equatable, Sendable {
@@ -74,7 +121,43 @@ struct PushTokenPayload: Equatable, Sendable {
 @MainActor
 enum PushAlerts {
     static let tokenArrived: Notification.Name = Notification.Name("ledger.pushTokenArrived")
+    static let routeArrived: Notification.Name = Notification.Name("ledger.pushRouteArrived")
     private static let tokenKey: String = "pushToken"
+    private static let hourKey: String = "push.reminderHour"
+    private static let sentKey: String = "push.sentCount"
+    private static let sentDayKey: String = "push.sentDay"
+    private static var pendingRoute: PushRoute?
+
+    static var reminderHour: Int {
+        get { UserDefaults.standard.object(forKey: hourKey) as? Int ?? 18 }
+        set { UserDefaults.standard.set(newValue, forKey: hourKey) }
+    }
+
+    static func sentToday(now: Date = Date(), calendar: Calendar = .current) -> Int {
+        let day: Double = calendar.startOfDay(for: now).timeIntervalSince1970
+        return UserDefaults.standard.double(forKey: sentDayKey) == day ? UserDefaults.standard.integer(forKey: sentKey) : 0
+    }
+
+    static func noteSent(_ count: Int, now: Date = Date(), calendar: Calendar = .current) {
+        UserDefaults.standard.set(calendar.startOfDay(for: now).timeIntervalSince1970, forKey: sentDayKey)
+        UserDefaults.standard.set(count, forKey: sentKey)
+    }
+
+    static func report(_ alerts: [LocalAlert], service: any PushService, signedIn: Bool) async {
+        guard signedIn else { return }
+        let plan = PushPlanPayload(timezone: TimeZone.current.identifier, reminderHour: reminderHour, alerts: alerts)
+        if let sent = try? await service.reportPushPlan(plan) { noteSent(sent) }
+    }
+
+    static func tapped(category: String?, message: Int?) {
+        pendingRoute = PushRoute.from(category: category, message: message)
+        NotificationCenter.default.post(name: routeArrived, object: nil)
+    }
+
+    static func takeRoute() -> PushRoute? {
+        defer { pendingRoute = nil }
+        return pendingRoute
+    }
 
     static var environment: String {
         #if DEBUG
@@ -84,7 +167,11 @@ enum PushAlerts {
         #endif
     }
 
-    static func enabled(_ c: PushCategory) -> Bool { UserDefaults.standard.object(forKey: "push." + c.rawValue) as? Bool ?? true }
+    static func enabled(_ c: PushCategory) -> Bool {
+        if let chosen = UserDefaults.standard.object(forKey: "push." + c.rawValue) as? Bool { return chosen }
+        guard c == .events || c == .daily else { return true }
+        return UserDefaults.standard.object(forKey: "remindersEnabled") as? Bool ?? true
+    }
 
     static func setEnabled(_ c: PushCategory, _ on: Bool) { UserDefaults.standard.set(on, forKey: "push." + c.rawValue) }
 
@@ -114,7 +201,21 @@ enum PushAlerts {
     }
 }
 
-final class PushAppDelegate: NSObject, UIApplicationDelegate {
+final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let info: [AnyHashable: Any] = response.notification.request.content.userInfo
+        let category: String? = info["category"] as? String
+        let message: Int? = info["message"] as? Int
+        Task { @MainActor in PushAlerts.tapped(category: category, message: message) }
+        completionHandler()
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in PushAlerts.received(deviceToken) }
     }
@@ -125,5 +226,10 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
 extension SupabaseOnlineService {
     func registerPushToken(_ payload: PushTokenPayload) async throws {
         _ = try await rpcData("register_push_token", payload.rpcParams)
+    }
+
+    func reportPushPlan(_ plan: PushPlanPayload) async throws -> Int? {
+        let data: Data = try await rpcData("push_plan", plan.rpcParams)
+        return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["sent"] as? Int
     }
 }

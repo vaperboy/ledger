@@ -5,7 +5,7 @@ struct ReminderPromptSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("Get a reminder when a decision is about to expire or your cash runs low.")
+            Text("Get told when a decision is waiting, something sells or a rival passes you. At most 3 a day, none at night. Choose which in Settings.")
                 .mbText(.body, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: MB.Space.s) {

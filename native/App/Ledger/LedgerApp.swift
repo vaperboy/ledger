@@ -43,7 +43,9 @@ struct LedgerApp: App {
                 .task(id: online.isSignedIn && scenePhase == .active) {
                     await online.runPresence(store: store)
                 }
-                .task(id: online.isSignedIn) { PushAlerts.registerIfAllowed(); await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
+                .task(id: online.isSignedIn) { PushAlerts.registerIfAllowed(); await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn); await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }
+                .onReceive(NotificationCenter.default.publisher(for: PushAlerts.routeArrived)) { (_: Notification) in followPush() }
+                .onChange(of: store.engine != nil, initial: true) { _, _ in followPush() }
                 .onReceive(NotificationCenter.default.publisher(for: PushAlerts.tokenArrived)) { (_: Notification) in
                     Task { await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
                 }
@@ -54,9 +56,18 @@ struct LedgerApp: App {
                     OnlineLive.shared.setScene(phase)
                     if phase == .background { Analytics.shared.background() }
                     if phase == .active { Analytics.shared.sessionBegan() }
-                    if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveForBackground(); Task { await online.shareProgress(from: store.engine) } }
-                    if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); store.prepareWelcomeBack(); Task { await purchases.refreshEntitlements() } }
+                    if phase == .background {
+                        let alerts: [LocalAlert] = store.scheduleReminders()
+                        store.noteLeaving(); store.saveForBackground()
+                        Task { await PushAlerts.report(alerts, service: online.service, signedIn: online.isSignedIn); await online.shareProgress(from: store.engine) }
+                    }
+                    if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); Task { await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }; store.prepareWelcomeBack(); Task { await purchases.refreshEntitlements() } }
                 }
         }
+    }
+
+    private func followPush() {
+        guard store.engine != nil, let route = PushAlerts.takeRoute() else { return }
+        store.follow(route)
     }
 }

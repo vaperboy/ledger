@@ -38,6 +38,7 @@ enum AppRequest: Equatable {
     case airStay(companyID: Int)
     case atlas(companyID: Int)
     case ventures
+    case friends
     case newsPlayers
     case auctionListing(String)
     case goals(tab: GoalsTab, focus: String?)
@@ -126,9 +127,21 @@ final class GameStore {
         openGoals(tab: t.tab, focus: t.focus)
     }
     nonisolated static func calendarDay() -> Int { TrustedClock.today() }
-    func scheduleReminders() {
-        guard let e = engine else { return }
-        Reminders.schedule(SessionHooks.reminders(e.state))
+    func scheduleReminders() -> [LocalAlert] {
+        guard let e = engine else { return [] }
+        let name: (Int) -> String = { (id: Int) -> String in
+            e.state.companies.first(where: { $0.id == id })?.name ?? e.state.companies.first?.name ?? "Ledger"
+        }
+        let serious: PushPlanner.Waiting? = e.queuedEvents
+            .first { $0.severity == .serious && $0.message.status == "open" && $0.message.isOwnerAddressed }
+            .map { PushPlanner.Waiting(id: "ledger.serious", title: name($0.message.companyID), message: $0.message.id) }
+        let input = PushPlanner.Input(now: Date(), calendar: .current, reminderHour: PushAlerts.reminderHour,
+                                      enabled: Set(PushAlerts.enabledCategories), sentToday: PushAlerts.sentToday(),
+                                      companyName: e.state.companies.first?.name ?? "Ledger", serious: serious,
+                                      waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) })
+        let alerts: [LocalAlert] = PushPlanner.plan(input)
+        Reminders.schedule(alerts)
+        return alerts
     }
     static let leftAtKey = "ledger.leftAt"
     @ObservationIgnored var welcomeTask: Task<Void, Never>?
@@ -961,6 +974,33 @@ final class GameStore {
     }
 
     func openMessage(_ id: Int) { openApp(.inbox, request: .message(id)) }
+
+    func openFriends() {
+        if path(for: tab).last == .app(.profile) { appRequest = .friends; return }
+        openApp(.profile, request: .friends)
+    }
+
+    func takeFriendsRequest() -> Bool {
+        guard case .friends? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
+
+    func follow(_ route: PushRoute) {
+        switch route {
+        case .message(let id): openMessage(id)
+        case .inbox: openApp(.inbox, tab: .inbox)
+        case .buy: openApp(.marketplace, tab: .buy)
+        case .auctions: openApp(.marketplace, tab: .auctions)
+        case .shares: openVentures()
+        case .friends: openFriends()
+        case .rankings: openApp(.rankings, tab: .board)
+        case .home: selectTab(.company, resetRoot: true)
+        case .suppliers, .franchise:
+            guard let id = engine?.state.companies.first?.id else { selectTab(.company, resetRoot: true); return }
+            if route == .suppliers { openCompany(id, section: .suppliers) } else { openGroupEntity(companyID: id) }
+        }
+    }
 
     func takeAuctionListing() -> String? {
         guard case .auctionListing(let id)? = appRequest else { return nil }

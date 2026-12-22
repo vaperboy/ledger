@@ -164,6 +164,9 @@ do $$
 declare u uuid := pg_temp.mk('Pip Push', 'NO'); r jsonb; n int;
 begin
   insert into public.device_tokens (token, user_id, environment) values (repeat('cd', 32), u, 'production');
+  insert into private.push_players (user_id, timezone)
+    select u, 'Etc/GMT' || case when o > 0 then '-' || o when o < 0 then '+' || -o else '' end
+      from (select 12 - extract(hour from now() at time zone 'utc')::int as o) x;
   perform private.queue_push(u, 'gift', 'A gift', 'Someone sent you a gift.');
   r := public.claim_push_batch(10);
   if jsonb_array_length(r) <> 1 or r #>> '{0,user_id}' <> u::text then raise exception 'first claim: %', r; end if;

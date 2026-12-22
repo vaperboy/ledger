@@ -17,6 +17,7 @@ struct ProfileView: View {
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary: ProfileSummary?
     @State private var showLadder = false
+    @State private var showFriends = false
     @State private var renaming = false
     @State private var friends: [PlayerProfile]?
     @State private var privacy: PrivacyLevel = .everyone
@@ -37,6 +38,9 @@ struct ProfileView: View {
                 }
                 .levelLadderPopup(isPresented: $showLadder, engine: e)
                 .task(id: store.revision) { rebuild(e) }
+                .navigationDestination(isPresented: $showFriends) { FriendsScreen() }
+                .onAppear { openRequestedFriends() }
+                .onChange(of: store.appRequest) { _, _ in openRequestedFriends() }
                 .onChange(of: local.avatar) { _, _ in rebuild(e) }
                 .onChange(of: local.name) { _, _ in rebuild(e) }
                 .onChange(of: season.pass.equipped) { _, _ in rebuild(e) }
@@ -160,6 +164,11 @@ struct ProfileView: View {
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-customise")
+    }
+
+    private func openRequestedFriends() {
+        guard online.isSignedIn, store.takeFriendsRequest() else { return }
+        showFriends = true
     }
 
     @ViewBuilder private var friendsRow: some View {

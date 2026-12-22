@@ -8,7 +8,7 @@ struct SettingsView: View {
     @Environment(Entitlements.self) private var ent
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var local = ProfileLocal.shared
-    @State private var reminders: Bool = Reminders.enabled
+    @State private var reminderHour: Int = PushAlerts.reminderHour
     @State private var pushOn: Set<PushCategory> = Set(PushAlerts.enabledCategories)
     @State private var askStep = ConfirmThreshold.step
     @State private var pending: PendingAction?
@@ -31,11 +31,6 @@ struct SettingsView: View {
         .onChange(of: askStep) { _, v in
             ConfirmThreshold.step = v
             store.saved("asking before spending: " + askLabel(v).lowercased())
-        }
-        .onChange(of: reminders) { _, v in
-            Reminders.enabled = v
-            if v { MBSound.play(.toast) }
-            store.saved("reminders " + (v ? "on" : "off"))
         }
         .mbConfirm($pending)
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
@@ -126,18 +121,33 @@ struct SettingsView: View {
 
     private var alertsCard: some View {
         card {
-            head(.bell, "Reminders and alerts", "Alerts need notifications allowed for Ledger in iOS Settings.")
-            MBRow(title: "Reminders") { MBSwitch(isOn: $reminders, label: "Reminders") }
+            head(.bell, "Reminders and alerts", "At most 3 a day, none from 22:00 to 08:00. Alerts need notifications allowed for Ledger in iOS Settings.")
             ForEach(PushCategory.allCases) { (c: PushCategory) in
                 MBRow(title: c.title, subtitle: c.detail) { MBSwitch(isOn: pushBinding(c), label: c.title) }
+                if c == .daily && pushOn.contains(c) { reminderHours }
             }
         }
+    }
+
+    private var reminderHours: some View {
+        WrapRow(spacing: MB.Space.s) {
+            ForEach(PushPlanner.reminderHours, id: \.self) { (hour: Int) in
+                MBChip(title: String(format: "%02d:00", hour), isSelected: reminderHour == hour) {
+                    reminderHour = hour
+                    PushAlerts.reminderHour = hour
+                    store.saved("daily reminder at \(hour):00")
+                }
+                .accessibilityIdentifier("reminder-hour-\(hour)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func pushBinding(_ c: PushCategory) -> Binding<Bool> {
         Binding<Bool>(get: { pushOn.contains(c) }, set: { (v: Bool) in
             if v { pushOn.insert(c) } else { pushOn.remove(c) }
             PushAlerts.setEnabled(c, v)
+            if v && Reminders.promptsAllowed { Reminders.requestPermission() }
             store.saved(c.title.lowercased() + " alerts " + (v ? "on" : "off"))
             Task { await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
         })
