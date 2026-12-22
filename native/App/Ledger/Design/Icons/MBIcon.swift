@@ -3,6 +3,7 @@ import UIKit
 
 enum MBIcon: String, CaseIterable {
     case edit
+    case feedback
     case home
     case team
     case group
@@ -214,6 +215,7 @@ enum MBIcon: String, CaseIterable {
     var symbol: String? {
         switch self {
         case .edit: return "pencil"
+        case .feedback: return "bubble.left"
         case .home: return "house"
         case .team: return "person.2"
         case .group: return "square.stack.3d.up"

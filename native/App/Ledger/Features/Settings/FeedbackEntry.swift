@@ -8,7 +8,7 @@ struct FeedbackHeaderButton: View {
 
     var body: some View {
         if let online, access.canSend {
-            MBRoundButton(icon: .edit, label: "Send feedback", size: 32) {
+            MBRoundButton(icon: .feedback, label: "Send feedback", size: 32) {
                 model = FeedbackModel(service: online.service, device: FeedbackDevice.current(), screenshot: FeedbackScreenMemory.shared.take(), place: place)
             }
             .accessibilityIdentifier("header-feedback")
