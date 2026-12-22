@@ -604,7 +604,7 @@ struct StartFranchisedView: View {
     @ViewBuilder private func plan(_ e: GameEngine, _ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double),
                                    cur: Currency, city: String, pick: NewCompanyPlan.Pick?) -> some View {
         let f: StartFigures = figures(e, fp)
-        let why: ContractRefusal? = pick.flatMap { e.franchisePremisesRefusal(brandID: brandID, cityID: city, pick: $0) }
+        let why: ContractRefusal? = pick.flatMap { refusal(city: city, pick: $0) }
         PremisesPicker(plan: fp.plan, cur: cur, refusal: why?.message, rentIndex: $rentIndex, buying: $buying)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBHeroFigure(label: "Total to find", amount: f.total, currency: cur)
@@ -654,6 +654,14 @@ struct StartFranchisedView: View {
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
+    }
+
+    private func refusal(city: String, pick: NewCompanyPlan.Pick) -> ContractRefusal? {
+        let brand: String = brandID
+        let found: [ContractRefusal]? = store.memo("franchise.place.\(brand).\(city).\(pick)") { (e: GameEngine) -> [ContractRefusal] in
+            e.franchisePremisesRefusal(brandID: brand, cityID: city, pick: pick).map { [$0] } ?? []
+        }
+        return found?.first
     }
 
     private func proceed(city: String) {
