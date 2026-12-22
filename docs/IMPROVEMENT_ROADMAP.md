@@ -39,7 +39,8 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 - Server: `supabase/migrations/0177_analytics.sql`. Tables `private.analytics_*`, client RPC `track_events(batch)` (50 events a call, 10 calls a minute, 500 a day), rollup job `analytics` every 6 hours over the last 8 days, raw events deleted after 180 days, everything of a deleted account removed. `heartbeat` also counts the player as active that day.
 - Admin reads: `admin_analytics_overview`, `_funnel`, `_retention`, `_economy`, `_store`, `_errors` (errors also returns daily crash counts from `report_crash`). The crash list stays `admin_crash_list`.
 - App: `Core/Diagnostics/Analytics.swift` (queue in memory and on disk, sends every 60 s, at 20 events and on leaving the app; off in debug, test, showcase and tour launches), `Core/GameStore+Analytics.swift`. Privacy manifest updated; the App Store privacy answers still have to be changed by the owner.
-- Still to do: web dashboard (3), push (4).
+- Web dashboard: `docs/dashboard/` (static, not hosted), steps in `docs/DASHBOARD_SETUP.md`, checks `node native/tools/dashboard/check.js`.
+- Still to do: push (4).
 
 ## Build order (owner, 22 Dec 2026: no questions, code the full plan)
 1. Payment contracts in the engine; one goods market in the engine; server prices (0178); server land (0179).
