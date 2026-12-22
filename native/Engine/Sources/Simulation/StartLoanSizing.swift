@@ -23,6 +23,7 @@ enum StartLoanSizing {
         guard let i = s.loans.firstIndex(where: { $0.kind == "start" }), loan > s.loans[i].balance else { return }
         let extra = loan - s.loans[i].balance
         s.loans[i].balance = loan
+        if s.loans[i].originalAmount > 0 { s.loans[i].originalAmount += extra }
         s.loans[i].monthlyPayment = Banking.payment(principal: loan, margin: Banking.startLoanMargin, months: Double(country.startLoanTermMonths), state: s)
         s.cash += extra
         s.openingCash += extra

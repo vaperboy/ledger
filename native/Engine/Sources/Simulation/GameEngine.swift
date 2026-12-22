@@ -78,7 +78,7 @@ public struct GameEngine: Sendable {
         var state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(json)))
         if story == .loan {
             var l = Loan(raw: [:])
-            l.id = state.makeID(); l.kind = "start"; l.name = "Start-up loan"; l.balance = loan; l.set("rate", 0); l.margin = Banking.startLoanMargin
+            l.id = state.makeID(); l.kind = "start"; l.name = "Start-up loan"; l.balance = loan; l.originalAmount = loan; l.set("rate", 0); l.margin = Banking.startLoanMargin
             l.termMonths = country.startLoanTermMonths; l.startWeek = 0
             l.monthlyPayment = Banking.payment(principal: loan, margin: Banking.startLoanMargin, months: Double(country.startLoanTermMonths), state: state)
             state.loans.append(l)
