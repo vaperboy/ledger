@@ -32,12 +32,12 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 ### Home (`A:Features/Home/HomeView.swift`, `HomeCards.swift`)
 - Top bar: avatar (opens Profile), gold pill (when Store is open), bell (opens Inbox, with unread badge).
 - Balance card: net worth; tap opens Profile > Records.
-- Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab).
+- Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: the screens (tabs Day, Week, Season, Ladder) open from this button, the first-steps card and the "season" link.
 - Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet, day result section.
 - Next day (round button and bar), decisions popup, welcome-back report, weekly report, day report.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
-### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases)
+### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 12 cases, 11 on the grid: the `goals` case is the route to the Goals screens, which open from Home and have no tile)
 Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 
 | App | Section | One line |
@@ -50,9 +50,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
 | Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
-| Notebook (desk) | Daily | One small question a day. Level 15. |
 | Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
-| Goals | You | Tabs: Day, Week, Season (Battle Pass), Ladder (levels). |
 | Settings | You | Spending confirmations, reminders and alerts, tutorial replay, account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 
@@ -70,7 +68,7 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 
 ## 3. Every feature, its ONE home, engine, server, level
 
-Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 = open at start. "-" = no gate.
+Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 = open at start. "-" = no gate. Level 15 opens nothing.
 
 | Feature | Home (screen folder) | Engine source | Server | Level |
 |---|---|---|---|---|
@@ -99,12 +97,11 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Cyber` | - | 6 |
 | Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 12 |
-| Weekly plan | Business > Overview | `E:Businesses/Knobs` (not verified) | - | 14 |
-| Notebook | Phone > Notebook | `E:Businesses/DeskStories`, `DeskNotices` | - | 15 |
+| Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |
 | Luxury | Phone > Luxury | `E:Businesses/Luxury*` | - | 22 |
 | Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
 | Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
-| Goals, missions, level ladder, streak | Phone > Goals; Home goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
+| Goals, missions, level ladder, streak | Home > Goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
 | Battle Pass (seasons 1 to 3) | Goals > Season; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 3) |
 | Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 3 |
 | Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
