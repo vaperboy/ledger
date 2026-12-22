@@ -32,7 +32,6 @@ public enum StateKey {
     public static let minorityStakes = "stakes"
     public static let messages = "msgs"
     public static let journalCursor = "evjc"
-    public static let newsDesk = "desk"
     public static let onlineSettlements = "online"
     public static let heldListings = "bhold"
     public static let computerTakes = "cptake"

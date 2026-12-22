@@ -6,14 +6,12 @@ import Businesses
 public enum DecisionChannel: Equatable, Sendable {
     case home
     case inbox
-    case desk
 }
 
 public enum DecisionPopups {
-    static let inboxOnlyActions: Set<String> = [PersonalFinance.dueAction]
+    static let inboxOnlyActions: Set<String> = [PersonalFinance.dueAction, WeeklyFocus.action]
 
-    public static func channel(_ m: Message, _ s: GameState) -> DecisionChannel {
-        if m.actionID == WeeklyFocus.action && DeskStories.isOpen(s) { return .desk }
+    public static func channel(_ m: Message) -> DecisionChannel {
         if m.deferred || m.route != .decision || inboxOnlyActions.contains(m.actionID) { return .inbox }
         return .home
     }
@@ -25,7 +23,7 @@ public enum DecisionPopups {
 
 public extension GameEngine {
     var needsYou: [Message] {
-        state.messages.filter { (m: Message) -> Bool in DecisionPopups.waiting(m) && DecisionPopups.channel(m, state) != .desk }
+        state.messages.filter { (m: Message) -> Bool in DecisionPopups.waiting(m) }
             .sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
     }
 
@@ -36,7 +34,7 @@ public extension GameEngine {
     var pendingDecisionCount: Int { needsYou.count + payrollAlerts().count }
 
     var popupDecisions: [Message] {
-        needsYou.filter { (m: Message) -> Bool in DecisionPopups.channel(m, state) == .home }
+        needsYou.filter { (m: Message) -> Bool in DecisionPopups.channel(m) == .home }
     }
 
     var popupAlerts: [Message] {
@@ -44,7 +42,7 @@ public extension GameEngine {
             .sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
     }
 
-    func decisionChannel(_ m: Message) -> DecisionChannel { DecisionPopups.channel(m, state) }
+    func decisionChannel(_ m: Message) -> DecisionChannel { DecisionPopups.channel(m) }
 
     mutating func deferDecision(messageID: Int) {
         update { s, _, _ in if let k = s.messages.firstIndex(where: { (m: Message) -> Bool in m.id == messageID }) { s.messages[k].deferred = true } }
