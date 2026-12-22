@@ -14,6 +14,7 @@
 - Short answers, verified results only. Say a thing works only after a test or CI run showed it.
 - Code only: no comments, helper text or prompts inside code; names carry the meaning.
 - Rewrite whole screens and files when a redesign calls for it; delete the code a redesign replaces.
+- Before adding any feature, check whether it already exists (FILE_MAP.md, GAME_MAP.md, a search). If it exists, build on it; if not, put it where it belongs in the system grouping, never in a new parallel place.
 - Agents run on the cheapest model that can do the job: `haiku` for searches, log reading and CI waits, `sonnet` for coding and fixes. A costlier model only when the user asks for it.
 
 # Build and test (no Mac here: CI is the compiler)
