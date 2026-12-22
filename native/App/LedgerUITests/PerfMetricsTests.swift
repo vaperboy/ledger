@@ -129,6 +129,49 @@ final class PerfMetricsTests: XCTestCase {
         }
     }
 
+    private static let threeBusinesses = ["-showcase", "-showcase-rich", "-showcase-unlock-all", "-showcase-level", "30"]
+
+    private func measureTaps(tab: String?, _ ids: [String]) {
+        launch(Self.threeBusinesses)
+        waitForHome()
+        if let tab { app.buttons["tab-" + tab].tap() } else { firstCompany().tap() }
+        XCTAssertTrue(app.buttons[ids[0]].waitForExistence(timeout: 10))
+        measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
+            for id in ids where app.buttons[id].exists { app.buttons[id].tap() }
+        }
+    }
+
+    func testCompanySectionSwitchThreeBusinesses() {
+        measureTaps(tab: nil, ["company-tab-team", "company-tab-manage", "company-tab-sales", "company-tab-results", "company-tab-dashboard"])
+    }
+
+    func testGroupSectionSwitchThreeBusinesses() {
+        measureTaps(tab: "Group", ["group-home-tab-People", "group-home-tab-Overview"])
+    }
+
+    func testPhoneAppsOpenThreeBusinesses() {
+        launch(Self.threeBusinesses)
+        waitForHome()
+        app.buttons["tab-Phone"].tap()
+        XCTAssertTrue(app.buttons["phone-app-Bank"].waitForExistence(timeout: 10))
+        measure(metrics: [signpost("ScreenOpen"), XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
+            for title in ["Bank", "Invest", "Marketplace", "Inbox"] where app.buttons["phone-app-" + title].exists {
+                app.buttons["phone-app-" + title].tap()
+                goBack()
+            }
+        }
+    }
+
+    func testMainTabSwitchThreeBusinesses() {
+        launch(Self.threeBusinesses)
+        waitForHome()
+        measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
+            for title in ["Build", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
+                app.buttons["tab-" + title].tap()
+            }
+        }
+    }
+
     func testRosterScroll() {
         launch(["-showcase", "-showcase-rich"])
         waitForHome()

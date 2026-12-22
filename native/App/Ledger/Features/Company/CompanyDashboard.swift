@@ -208,6 +208,7 @@ struct CompanyDashboardSummary: ScreenSummary {
 }
 
 struct CompanyDashboard: View {
+    @Environment(\.mbTabActive) var tabActive
     @Environment(GameStore.self) var store
     @Environment(\.mbAmbient) private var ambient
     var engine: GameEngine
@@ -220,7 +221,7 @@ struct CompanyDashboard: View {
 
     var body: some View {
         let co = company
-        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)") { CompanyDashboardSummary.make($0, companyID: co.id) }
+        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: co.id) }
             ?? CompanyDashboardSummary.make(engine, companyID: co.id)
         let cur: Currency = engine.currency(for: co)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
