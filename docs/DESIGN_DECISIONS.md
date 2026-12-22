@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, Claude's choices for friend challenges: "Most profit" is measured as net worth growth, because the server holds no weekly profit; a win pays 2 gold, at most twice a week; both accounts at least 7 days old.
 - 22 Dec 2026, Claude's choices for payment contracts (owner asked for no more questions): markup 4%, deposit 20%, 130 days for land and construction, 365 for premises, franchise sites and expansion, 3 grace days, late fee 1% of the overdue amount per 7 days. An asset with an unpaid contract cannot be sold. Approved pictures: docs/mockups/.
 - 22 Dec 2026, owner, land: all players share one limited amount of land per country, held on the server; a large fixed amount based on the country's real size; when it is gone, land is only bought from other players. Only empty plots count; existing buildings do not. Market and production mockup approved (https://claude.ai/artifact/G2rCyQgrsp1BNqruqTQAQf).
 - 22 Dec 2026, owner, one market driven by supply and demand (rules in docs/MARKET_RULES.md):
