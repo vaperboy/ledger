@@ -24,7 +24,8 @@ final class TestHooks {
     let requireApple: Bool
     let linkOffline: Bool
     let launchForce: String?
-    var forceTitle = false
+    let startMenuAsked: Bool
+    let awaySample: Bool
     let net: NetMode?
     let feedbackPreview: Bool
     let netFor: Double
@@ -73,6 +74,8 @@ final class TestHooks {
         gallerySection = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
+        startMenuAsked = a.contains("-ui-menu")
+        awaySample = a.contains("-ui-menu") && a.contains("-ui-away")
         feedbackPreview = a.contains("-showcase") && a.contains("-ui-feedback-admin")
         requireApple = a.contains("-showcase") && a.contains("-ui-require-apple")
         linkOffline = a.contains("-showcase") && a.contains("-ui-link-offline")

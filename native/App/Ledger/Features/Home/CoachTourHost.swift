@@ -36,7 +36,7 @@ private struct CoachTourLayer: View {
     @State private var markIndex: Int = 0
 
     private var blocked: Bool {
-        host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing || FoundingCenter.shared.isActive
+        LaunchState.shared.menuOpen || host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing || FoundingCenter.shared.isActive
     }
 
     private func atRoot(_ t: AppTab) -> Bool { store.tab == t && store.path(for: t).isEmpty }

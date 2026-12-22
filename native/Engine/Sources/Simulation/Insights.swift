@@ -16,7 +16,7 @@ public struct Insight: Identifiable, Equatable, Sendable {
         case "cap", "rivals", "repair": return "operations"
         case "slack", "mkt": return "marketing"
         case "wages": return "staff"
-        case "rent", "cash", "overdrawn", "bigpay", "cashprofit", "margin": return "finances"
+        case "rent", "bigpay", "margin": return "finances"
         case "setup": return "setup"
         case "prop", "vacancy", "cover", "worn", "carry": return "properties"
         case "regulator", "solvency", "claims", "products", "capital", "cbfacility", "hwm": return "book"
@@ -149,10 +149,6 @@ public extension GameEngine {
         if rev > 0, wages / rev > 0.55 { out.append(Insight(id: "wages", symbol: "banknote", text: "Wages are \(Figures.percent(wages / rev, decimals: 0)) of this month's revenue, which leaves little for profit.", tone: .warn)) }
         if rev > 0, rent / rev > 0.2 { out.append(Insight(id: "rent", symbol: "building", text: "Rent takes \(Figures.percent(rent / rev, decimals: 0)) of revenue this month.", tone: .warn)) }
         let hist = co.activityHistory
-        if hist.count >= 3, let before = state.books.cash(atMonth: hist[hist.count - 3].monthIndex), state.cash < before * 0.8, state.cash > 0, hist.last!.revenue > 0 {
-            out.append(Insight(id: "cash", symbol: "arrow.down.right", text: "Cash has fallen over the last three months, from \(cur.amount(before)) to \(cur.amount(state.cash)).", tone: .warn))
-        }
-        if state.cash < 0 { out.append(Insight(id: "overdrawn", symbol: "exclamationmark.triangle", text: "The account is overdrawn. Put money in before the next payday.", tone: .bad)) }
         if let g = companyHealth(co).revenueGrowth, abs(g) > 0.08 {
             out.append(Insight(id: "growth", symbol: g > 0 ? "chart.line.uptrend.xyaxis" : "chart.line.downtrend.xyaxis", text: "Revenue is \(g > 0 ? "up" : "down") \(Figures.percent(abs(g), decimals: 0)) on the previous three months.", tone: g > 0 ? .good : .warn))
         }
@@ -172,10 +168,6 @@ public extension GameEngine {
             let ma = ra > 0 ? a.reduce(0) { $0 + $1.profit } / ra : 0, mb = rb > 0 ? b.reduce(0) { $0 + $1.profit } / rb : 0
             if ra > rb * 1.05, mb - ma > 0.04 {
                 out.append(Insight(id: "margin", symbol: "arrow.down.forward.and.arrow.up.backward", text: "Revenue is growing, but the profit margin fell from \(Figures.percent(mb, decimals: 0)) to \(Figures.percent(ma, decimals: 0)): costs are rising faster than sales.", tone: .warn))
-            }
-            let profit3 = a.reduce(0) { $0 + $1.profit }
-            if profit3 > 0, let c0 = b.last.flatMap({ state.books.cash(atMonth: $0.monthIndex) }), state.cash < c0 * 0.85 {
-                out.append(Insight(id: "cashprofit", symbol: "arrow.left.arrow.right", text: "The company made \(cur.amount(profit3)) in three months, yet cash fell from \(cur.amount(c0)) to \(cur.amount(state.cash)): repayments, purchases or payouts exceed earnings.", tone: .warn))
             }
         }
         if co.status.isLive, let big = financeOverview(companyID: co.id).upcoming.filter({ $0.daysAway <= 31 && $0.essential }).max(by: { $0.amount < $1.amount }),

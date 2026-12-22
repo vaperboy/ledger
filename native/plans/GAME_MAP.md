@@ -34,10 +34,12 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 - Balance card: net worth; tap opens Profile > Records.
 - Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab).
 - Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet, day result section.
-- Next day (round button and bar), decisions popup, welcome-back report, weekly report, day report.
+- Next day (round button and bar), decisions popup, weekly report, day report.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
-After an app update, What's new opens once over Home (up to 5 pages, before the welcome-back report and other pop-ups).
+After an app update, What's new opens once over Home (up to 5 pages, before other pop-ups).
+
+Start menu (`A:Features/Start/StartView.swift`, `StartMenu.swift`): shows when the app is opened fresh, on the loading city. Away card (only when something happened; sources in `ServerAwaySource`, ordering in `E:OnlineLogic/AwayMapping.swift`; waiting first, then money, three lines and "N more"), player card, Continue, What's new, Settings, New game. Without a save: Start and Settings. It never shows on return from the background; a link or notification opens its page directly. Pop-ups, events and tours wait until Continue.
 
 ### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases)
 Launcher sections: Money, Invest, Shops, Competition, Daily, You.
@@ -126,6 +128,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 4. Money rules
 
 - One account per player. Businesses hold no cash, no debts, no profit of their own. A business page may show sales and a read-only profit estimate, never a balance.
+- Low cash is one warning for the account (`E:Businesses/CashWatch.swift`): running sales and costs over up to 8 weeks plus loan instalments, tax owed set aside, under 4 weeks left; no business has a cash warning of its own.
 - Every money movement has a clear reason that the player can read in the Bank statement.
 - Whole units: products and services sell in whole units (only goods sold by measure, litres or kilos, may be fractional). Money earned equals units sold times price charged.
 - A new business sells only its core product; the player turns on the rest, and each needs its equipment and staff (PRODUCT_REQUIREMENTS.md). Sales never exceed stock held. A business earns nothing while it is setting up.

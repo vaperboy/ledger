@@ -17,12 +17,12 @@ struct WhatsNewHost: View {
     }
 
     private var homeReady: Bool {
-        LaunchState.shared.phase == .done && !store.isLoadingSave && store.engine != nil && !store.showsGameOverPage
+        LaunchState.shared.phase == .done && !LaunchState.shared.menuOpen && !store.isLoadingSave && store.engine != nil && !store.showsGameOverPage
             && store.tab == .company && store.depth(.company) == 0
     }
 
     private var quiet: Bool {
-        !store.popupOpen && !popups.hasVisible && store.awayReport == nil && store.recap == nil && store.workerPopup == nil
+        !store.popupOpen && !popups.hasVisible && store.recap == nil && store.workerPopup == nil
             && store.rewardReveal == nil && !store.reminderPromptOpen && !store.isAdvancing && !store.isDayTurning
             && !store.events.alarmPending && online.accountChoice == nil && ent.paywall == nil && !FoundingCenter.shared.isActive
     }
@@ -54,7 +54,6 @@ struct WhatsNewHost: View {
     private func close() {
         center.dismiss()
         store.events.endTask(WhatsNewCenter.task)
-        store.prepareWelcomeBack()
     }
 }
 

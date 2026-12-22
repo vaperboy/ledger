@@ -299,7 +299,7 @@ struct EquipmentDetailScreen: View {
     private func short(of cost: Double, _ cur: Currency) {
         let cash: Double = store.engine?.state.cash ?? 0
         let need: Double = max(0, cost - cash)
-        pending = PendingAction(title: "Not enough cash", message: "The company needs about " + cur.compact(need) + " more. Put money in or take a loan.", button: "Get a loan",
+        pending = PendingAction(title: "Not enough cash", message: "You need about " + cur.compact(need) + " more. A loan can cover it.", button: "Get a loan",
                                 alwaysAsk: true, icon: "banknote") {
             store.openBank(tab: .loans, applyLoan: need > 0 ? (need / 100).rounded(.up) * 100 : nil)
         }

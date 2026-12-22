@@ -838,7 +838,7 @@ final class FilmTests: XCTestCase {
 
     func testF121_OpenWithSave() {
         app = XCUIApplication()
-        app.launchArguments = ["-seedSave", "-ui-no-tracking", "-ui-slow", "4"]
+        app.launchArguments = ["-seedSave", "-ui-menu", "-ui-no-tracking", "-ui-slow", "4"]
         app.launch()
         for i in 0..<36 {
             let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

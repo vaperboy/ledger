@@ -194,7 +194,7 @@ public enum Shareholders {
                 let amt = idx == 0 ? d["amt"].double : (d["amt"].double / 2000).rounded() * 1000
                 let r = Payments.payDividend(&s, companyID: id, amount: amt)
                 if r == .ok { if idx == 0 { s.companies[i].set(CompanyKey.dividendPolicy, "mid") }; bump(&s, i, idx == 0 ? 18 : 8) }
-                else { s.note("\(co.name) could not pay: not enough cash.", tone: "bad", companyID: id); bump(&s, i, -4) }
+                else { s.note("You could not pay for \(co.name): not enough cash.", tone: "bad", companyID: id); bump(&s, i, -4) }
                 return
             }
             refused(&s, i, d, data: data, context: fc)
@@ -203,7 +203,7 @@ public enum Shareholders {
             let amt = idx == 0 ? d["amt"].double : (d["amt"].double / 2000).rounded() * 1000
             let r = Payments.payDividend(&s, companyID: id, amount: amt)
             if r == .ok { s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).amount(amt)).", tone: "good", companyID: id) }
-            else { s.note("\(co.name) could not pay: not enough cash.", tone: "bad", companyID: id) }
+            else { s.note("You could not pay for \(co.name): not enough cash.", tone: "bad", companyID: id) }
         case "growth":
             if idx == 0 {
                 let a = d["amt"].double

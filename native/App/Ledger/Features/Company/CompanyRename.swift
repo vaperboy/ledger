@@ -84,7 +84,7 @@ struct CompanyRenameHost: ViewModifier {
         case .ok?: MBHaptics.play(.outcomeGood); store.show("Now called \(name).", tone: "good")
         case .tooShort?: MBHaptics.play(.refuse); store.show("Choose a different name of at least two letters.", tone: "warn")
         case .nameTaken?: MBHaptics.play(.refuse); store.show("Another company already has that name.", tone: "warn")
-        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("The company does not have the cash for new signs.", tone: "warn")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You do not have the cash for new signs.", tone: "warn")
         case .cooldown?: MBHaptics.play(.refuse); store.show("The name cannot change yet.", tone: "warn")
         case nil: break
         default: MBHaptics.play(.refuse); store.show("It cannot be renamed now.", tone: "warn")
