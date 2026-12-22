@@ -255,6 +255,7 @@ enum TestHookRunner {
             for name in names { fire(named: name, store: store) }
         }
         hooks.applyWindowSpeed()
+        if MockOnlineService.previewAdmin { store.applyAdminLevels(true) }
         if hooks.calm {
             store.calmDown()
             await MBMotion.sleep(3 / hooks.slow)

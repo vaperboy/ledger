@@ -701,7 +701,7 @@ final class StoreSession {
         for c in done { SeasonModel.shared.own(c.rewardID) }
     }
 
-    var isAdmin: Bool { server?.isAdmin ?? false }
+    var isAdmin: Bool { server?.isAdmin ?? MockOnlineService.previewAdmin }
     var adminPowers: Bool { isAdmin && !viewAsFree }
 
     func setViewAsFree(_ on: Bool) {

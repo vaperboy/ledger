@@ -7,11 +7,18 @@ extension ScreenShotsTests {
             app.open(URL(string: "ledger://test/open?route=galleryStates")!)
             return ok(has("states-gallery", wait: 6), "the states gallery did not open")
         }
-        for i in 2...8 {
-            page("states-gallery-\(i)") {
+        var page = 2
+        while page <= 8 {
+            let before: [String] = placeKeys(hits())
+            var moved = false
+            act {
                 app.swipeUp()
-                return nil
+                pause(0.8)
+                moved = placeKeys(hits()) != before
             }
+            if !moved { break }
+            screen("states-gallery-\(page)") { nil }
+            page += 1
         }
     }
 }

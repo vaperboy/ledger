@@ -25,7 +25,7 @@ struct SeasonTrackSection: View {
             if let s = summary {
                 header(s)
                 claimAllButton(s)
-                MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections")
+                MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections", identifier: { (t: Tab) -> String in "season-tab-\(t.rawValue)" })
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     switch tab {
                     case .track:

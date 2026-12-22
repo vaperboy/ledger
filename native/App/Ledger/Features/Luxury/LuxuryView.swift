@@ -40,10 +40,9 @@ struct LuxuryView: View {
     private func app(_ e: GameEngine) -> some View {
         VStack(spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
-                        style: .tabs, label: "Luxury")
-                .accessibilityIdentifier("luxury-tabs")
+                        style: .tabs, label: "Luxury",
+                        identifier: { (t: Tab) -> String in t == .showroom ? "luxury-tab-showroom" : "luxury-tab-vault" })
                 .mbReceiptTarget("luxury-tab-vault")
-                .accessibilityIdentifier("luxury-tab-vault")
                 .padding(.horizontal, MB.Space.page)
             MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
                 switch t {
