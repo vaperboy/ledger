@@ -7,8 +7,9 @@ Newest first. Only decisions the owner approved are listed as decided.
 
 ## Decided
 - 22 Dec 2026, owner, phone apps: every phone app gets its own layout, animations, transitions and background, as if made by a different developer. One app per stage, three mockups each; if none is liked, the plan for that app is deleted and the owner sends a prompt. Notebook is deleted; Goals leaves the phone and stays on Home. Order (Claude's choice): Bank, Invest, Marketplace, AirStay, Luxury, Insurance, Rankings, Inbox, Profile, Settings.
-  - Stage 1, Bank: Pocket, Strongroom or Passbook, https://claude.ai/artifact/D1g3tyXzdyy1SRcanVzV7M (docs/mockups/bank-looks.png). Waiting for the owner.
-- 22 Dec 2026, owner, What's new: full-screen pages with a picture on the first open after an update; after several missed updates, one page per top feature. Mockup in the same artifact (docs/mockups/whats-new.png). Waiting for the owner.
+  - Stage 1, Bank: the owner liked none of the first three looks (a bright phone bank, a steel vault, a paper passbook). Plan deleted; waiting for the owner's own description. Do not reuse those three.
+- 22 Dec 2026, owner, What's new: approved. Full-screen pages with a picture, Next and Skip, shown once on the first open after an update; at most 5 pages, the best features across all missed updates, newest first; older patches can be read again in Settings. Mockup docs/mockups/whats-new.png, https://claude.ai/artifact/D1g3tyXzdyy1SRcanVzV7M.
+- 22 Dec 2026, owner, release: ship the finished work without the goods market after the full check (every screen, every tour), merge into main and upload.
 - 22 Dec 2026, owner: World and Economy are one page. It extends the existing `WorldCountriesPage` and `CountryPage` (Features/World), no new screen beside them. Mockup, waiting for approval: https://claude.ai/artifact/32YzuxBBAhqUfHydW1sgtu, picture docs/mockups/world-economy.png.
 - 22 Dec 2026, owner, world economy (built after the goods market and contract screens):
   - One shared economy per country on the server, moved by what players do, with a small random part. It replaces the per-save phase, inflation, policy rate and exchange rate dice in `Simulation/WorldWeek.swift`.
