@@ -32,7 +32,31 @@ struct MBChip: View {
 
     private static let iconSize: CGFloat = 16
 
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
     var body: some View {
+        if palette.isPhone { phone } else { game }
+    }
+
+    private var phone: some View {
+        let shape = Capsule()
+        return Button(action: action) {
+            HStack(spacing: MB.Space.snug) {
+                if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.ink : MB.inkSoft) }
+                Text(title).mbText(.buttonS, color: isSelected ? MB.ink : MB.inkSoft).mbOneLine()
+            }
+            .padding(.horizontal, MB.Space.l)
+            .frame(minHeight: MBPhoneGlass.chipHeight)
+            .background(shape.fill(isSelected ? accent.color.opacity(MBPhoneGlass.selected) : Color.clear))
+            .overlay { if !isSelected { shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair) } }
+        }
+        .buttonStyle(MBTouchPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var game: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.brass : MB.ink) }

@@ -145,21 +145,6 @@ struct TradeFigure: View {
     }
 }
 
-struct TradePanel<Content: View>: View {
-    var title: String
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(title).mbText(.overline, color: MB.inkFaint).padding(.horizontal, MB.Space.xxs)
-            VStack(alignment: .leading, spacing: MB.Space.s) { content() }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard(lift: .flat)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
 struct TradeBand: View {
     var band: MarketReferenceBand
     var price: Double

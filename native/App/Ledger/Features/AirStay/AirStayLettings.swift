@@ -40,7 +40,7 @@ struct AirStayLettingsPage: View {
     }
 
     private func places(_ rows: [PlaceLettable]) -> some View {
-        TradePanel(title: "Places you can let out") {
+        MBCardSection("Places you can let out") {
             ForEach(rows) { (p: PlaceLettable) in
                 Button { letting = LettingPick(id: p.id, ref: p.ref) } label: {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -56,7 +56,7 @@ struct AirStayLettingsPage: View {
     }
 
     private func listings(_ rows: [MarketListingRow]) -> some View {
-        TradePanel(title: "Waiting for a guest") {
+        MBCardSection("Waiting for a guest") {
             ForEach(rows) { (row: MarketListingRow) in
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
@@ -76,7 +76,7 @@ struct AirStayLettingsPage: View {
     }
 
     private func leases(_ rows: [MarketLeaseRow]) -> some View {
-        TradePanel(title: "Lettings") {
+        MBCardSection("Lettings") {
             ForEach(rows) { (l: MarketLeaseRow) in
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     TradeFigure(label: l.title, value: store.unitPrice(l.monthlyRent) + " a month")

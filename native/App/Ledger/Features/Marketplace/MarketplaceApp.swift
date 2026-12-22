@@ -82,6 +82,7 @@ struct MarketplaceApp: View {
     @Environment(OnlineSession.self) private var online
     @Environment(PhoneTabSelection.self) private var selection
     @ObservedObject private var players = PlayerMarketModel.shared
+    @Environment(\.dynamicTypeSize) private var type
 
     @State private var opened: MarketplaceRoute?
     @State private var category: MarketCategory?
@@ -222,6 +223,7 @@ struct MarketplaceApp: View {
             }
         }
         .mbScreen(title: r.title, subtitle: "Marketplace", accent: PhoneApp.marketplace.mbAccent)
+        .mbPhoneStyle(PhoneApp.marketplace.mbAccent)
     }
 
     private func current(_ id: String) -> MarketItem? {
@@ -278,29 +280,7 @@ struct MarketplaceApp: View {
 
     private var searchBar: some View {
         HStack(spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                MBIconView(.magnifier, size: 18, color: MB.inkSoft)
-                MBField(text: $query)
-                    .overlay(alignment: .leading) {
-                        if query.isEmpty {
-                            Text("Search the whole Marketplace").mbText(.body, color: MB.inkFaint).padding(.leading, MB.Space.fieldInset).allowsHitTesting(false)
-                        }
-                    }
-                    .accessibilityLabel("Search")
-                    .accessibilityIdentifier("mk-search")
-                if !query.isEmpty {
-                    Button {
-                        MBHaptics.play(.tick)
-                        query = ""
-                    } label: {
-                        MBIconView(.close, size: 16, color: MB.inkSoft).frame(width: MB.Space.touch, height: MB.Space.touch)
-                    }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityLabel("Clear search")
-                    .accessibilityIdentifier("mk-search-clear")
-                }
-            }
-            .frame(maxWidth: .infinity)
+            MBSearchField(text: $query, placeholder: "Search the whole Marketplace", identifier: "mk-search")
             MBRoundButton(icon: .sort, label: "Sort") { sorting = true }
                 .accessibilityIdentifier("mk-sort")
             MBRoundButton(icon: .filter, label: "Filter", lit: filterOn) { filtering = true }
@@ -368,7 +348,7 @@ struct MarketplaceApp: View {
                         .accessibilityIdentifier("mk-focus")
                 }
                 HStack(spacing: MB.Space.s) {
-                    Text(countLine(shown.count)).mbText(.cardTitle)
+                    Text(countLine(shown.count)).mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     MBChip(title: summary.countryName, icon: .globe) { sheet = .country }
                         .accessibilityIdentifier("mk-country-chip")
@@ -376,7 +356,7 @@ struct MarketplaceApp: View {
                 if shown.isEmpty {
                     emptyState(totalCount: all.count)
                 } else {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], alignment: .leading, spacing: MB.Space.l) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.m, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: MB.Space.l) {
                         ForEach(shown) { (item: MarketItem) in
                             Button { open(item) } label: { MarketCard(item: item) }
                                 .buttonStyle(MBPressStyle())

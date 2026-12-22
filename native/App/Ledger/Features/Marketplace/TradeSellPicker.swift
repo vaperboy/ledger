@@ -15,23 +15,29 @@ struct TradeSellPicker: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if empty && includeMachines { MBEmptyState.nothingYet(title: "You have nothing to sell yet. Machines, buildings, plots and businesses show up here.") }
                 if includeMachines && !summary.machines.isEmpty {
-                    TradePanel(title: "Machines and vehicles") {
-                        ForEach(summary.machines) { (m: MarketOwnedMachine) in
-                            pickRow(title: m.name, detail: TradeWords.age(m.ageYears), block: m.block ?? (m.band == nil ? "It cannot be priced." : nil), id: "machine-\(m.id)") { choose(.machine(m.ref)) }
+                    MBCardSection("Machines and vehicles") {
+                        MBRowStack {
+                            ForEach(summary.machines) { (m: MarketOwnedMachine) in
+                                pickRow(title: m.name, detail: TradeWords.age(m.ageYears), icon: .wrench, block: m.block ?? (m.band == nil ? "It cannot be priced." : nil), id: "machine-\(m.id)") { choose(.machine(m.ref)) }
+                            }
                         }
                     }
                 }
                 if !summary.properties.isEmpty {
-                    TradePanel(title: "Buildings and plots") {
-                        ForEach(summary.properties) { (p: MarketSellableProperty) in
-                            pickRow(title: p.title + (p.isPlot ? "" : ", to sell"), detail: p.usage, block: p.saleBlock, id: "sale-\(p.id)") { choose(.property(p.ref)) }
+                    MBCardSection("Buildings and plots") {
+                        MBRowStack {
+                            ForEach(summary.properties) { (p: MarketSellableProperty) in
+                                pickRow(title: p.title + (p.isPlot ? "" : ", to sell"), detail: p.usage, icon: .building, block: p.saleBlock, id: "sale-\(p.id)") { choose(.property(p.ref)) }
+                            }
                         }
                     }
                 }
                 if !summary.businesses.isEmpty {
-                    TradePanel(title: "Whole businesses") {
-                        ForEach(summary.businesses) { (b: MarketSellableBusiness) in
-                            pickRow(title: b.name, detail: "\(b.machineCount) machines, \(b.staffCount) staff", block: b.block, id: "business-\(b.id)") { choose(.business(b.companyID)) }
+                    MBCardSection("Whole businesses") {
+                        MBRowStack {
+                            ForEach(summary.businesses) { (b: MarketSellableBusiness) in
+                                pickRow(title: b.name, detail: "\(b.machineCount) machines, \(b.staffCount) staff", icon: .storefront, block: b.block, id: "business-\(b.id)") { choose(.business(b.companyID)) }
+                            }
                         }
                     }
                 }
@@ -39,10 +45,10 @@ struct TradeSellPicker: View {
         }
     }
 
-    private func pickRow(title: String, detail: String, block: String?, id: String, action: @escaping () -> Void) -> some View {
+    private func pickRow(title: String, detail: String, icon: MBIcon, block: String?, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                MBRow(title: title, subtitle: detail, chevron: block == nil)
+                MBRow(title: title, subtitle: detail, chevron: block == nil, leading: { MBIconWell(icon: icon) })
                 if let block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             }
         }

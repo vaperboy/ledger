@@ -593,12 +593,12 @@ struct MarketDealsView: View {
             }
             LazyVStack(alignment: .leading, spacing: MB.Space.gutter) {
                 if !model.state.incoming.isEmpty {
-                    Text("Wants to buy from you").mbText(.name)
+                    Text("Wants to buy from you").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
                     ForEach(model.state.incoming) { (d: MarketDeal) in dealCard(d) }
                         .animation(MBMotion.enter, value: model.state.incoming.map(\.id))
                 }
                 if !model.state.outgoing.isEmpty {
-                    Text("Your requests").mbText(.name)
+                    Text("Your requests").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
                     ForEach(model.state.outgoing) { (d: MarketDeal) in dealCard(d) }
                         .animation(MBMotion.enter, value: model.state.outgoing.map(\.id))
                 }
@@ -732,8 +732,7 @@ struct MarketSellView: View {
             let pieces: [Luxury.Piece] = Luxury.pieces(e.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && e.luxurySaleProblem(pieceID: p.id) == nil }
             let nothing: Bool = (summary?.machines.isEmpty ?? true) && (summary?.properties.isEmpty ?? true) && (summary?.businesses.isEmpty ?? true) && items.isEmpty && pieces.isEmpty
             MBScroll {
-                Text("What you can sell").mbText(.screenTitle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                MBHeadline(label: "You can sell") { Text(sellCount(summary, items, pieces) == 0 ? "Nothing yet" : "\(sellCount(summary, items, pieces))").mbText(.dashFigure) }
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("mk-sell")
                 if nothing {
@@ -751,15 +750,15 @@ struct MarketSellView: View {
         }
     }
 
+    private func sellCount(_ s: TradeSellSummary?, _ items: [InventoryItem], _ pieces: [Luxury.Piece]) -> Int {
+        (s?.machines.count ?? 0) + (s?.properties.count ?? 0) + (s?.businesses.count ?? 0) + items.count + pieces.count
+    }
+
     private func ownedPanel(_ e: GameEngine, _ items: [InventoryItem], _ pieces: [Luxury.Piece]) -> some View {
-        TradePanel(title: "Items you own") {
-            ForEach(items) { (i: InventoryItem) in
-                inventoryRow(e, i)
-                if i.id != items.last?.id || !pieces.isEmpty { MBHairline() }
-            }
-            ForEach(pieces) { (p: Luxury.Piece) in
-                vaultRow(e, p)
-                if p.id != pieces.last?.id { MBHairline() }
+        MBCardSection("Items you own") {
+            MBRowStack {
+                ForEach(items) { (i: InventoryItem) in inventoryRow(e, i) }
+                ForEach(pieces) { (p: Luxury.Piece) in vaultRow(e, p) }
             }
         }
     }
@@ -819,6 +818,7 @@ struct InventoryItemPage: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.mbPalette) private var palette
     @ObservedObject var model: PlayerMarketModel
     var itemID: String
 
@@ -846,7 +846,6 @@ struct InventoryItemPage: View {
                     repairSection(e, i)
                     stockSection(e, i)
                 }
-                .padding(.horizontal, MB.Space.page)
             }
             .accessibilityIdentifier("mk-inventory-item")
             .mbConfirm($pending)
@@ -941,7 +940,7 @@ struct InventoryItemPage: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
-        .background(MB.ground)
+        .background(palette.ground)
     }
 
     private func listSheet(_ e: GameEngine, _ i: InventoryItem) -> some View {
