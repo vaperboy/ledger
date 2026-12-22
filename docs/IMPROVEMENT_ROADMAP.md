@@ -26,3 +26,11 @@ Shared parts are drawn once and used everywhere; each system has one folder.
 5. One talk system with branches per kind. Mockup first.
 Then: design-guard rules that fail a screen drawing its own banner, row, pop-up, card or statement line. Engine folders split as each system is reworked.
 
+
+## Backend: analytics and push (owner decisions 22 Dec 2026)
+1. Analytics on our own server: `analytics_events` table (player id hashed, session id, name, small JSON props, app build, time), batched inserts through one rate-limited RPC, 180-day retention, daily rollup tables for the dashboard. No third party.
+2. Events: first-session funnel steps, session start/end and day 1/7/30 return, weekly economy snapshot (profit, cash, level, trade, bankruptcies, events answered vs skipped), store views and purchases, failed server calls, slow screens and Next day timings.
+3. Dashboard: private web page with charts (players, funnel, retention, economy, store, errors, crashes), reading only admin-only aggregate RPCs after admin sign-in; never the raw tables or a service key in the page.
+4. Push: categories for serious event waiting, Marketplace sale or bid, rival overtook you, daily reminder at a chosen time, and one category per away action (sales, hires, quits, supplier deliveries, contracts, friend actions); every push opens the right screen; per-category switches in Settings.
+5. Privacy: App Store privacy answers updated for first-party analytics (usage data and diagnostics, linked to the account, not used for tracking).
+6. Server changes are written as migration files and functions; the owner applies them.
