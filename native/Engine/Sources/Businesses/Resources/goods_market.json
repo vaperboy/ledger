@@ -7,7 +7,7 @@
  "kinds": {"raw": "raw", "intermediate": "processed", "finished": "finished"},
  "approach": 0.25,
  "smoothingDays": 7,
- "householdSpendingPerMillion": 200000,
+ "householdSpendingPerMillion": 40000,
  "importMarkupLow": 1.25,
  "importMarkupHigh": 1.5,
  "deliveryDays": 5
