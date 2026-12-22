@@ -17,13 +17,20 @@ struct LuxuryView: View {
 
     var body: some View {
         Group {
-            if let e = store.engine { app(e) }
+            if store.engine != nil { pages }
         }
-        .mbScreen(title: PhoneApp.luxury.title, accent: accent)
-        .mbSheet(item: $itemSheet, detent: .full) { (s: LuxuryID) in
+        .mbScreen(title: PhoneApp.luxury.title, accent: accent, pinned: {
+            MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
+                        style: .tabs, label: "Luxury",
+                        identifier: { (t: Tab) -> String in t == .showroom ? "luxury-tab-showroom" : "luxury-tab-vault" })
+                .mbReceiptTarget("luxury-tab-vault")
+                .padding(.horizontal, MB.Space.page)
+                .padding(.bottom, MB.Space.s)
+        }, trailing: { EmptyView() })
+        .mbSheet(item: $itemSheet, detent: .full, bleed: true) { (s: LuxuryID) in
             LuxuryItemSheet(itemID: s.id, onBought: { bought = true })
         }
-        .mbSheet(item: $inspected, detent: .full) { (s: LuxuryPieceID) in
+        .mbSheet(item: $inspected, detent: .full, bleed: true) { (s: LuxuryPieceID) in
             LuxuryInspectSheet(pieceID: s.id)
         }
         .onChange(of: MBReceiptCenter.shared.current) { _, new in
@@ -37,19 +44,11 @@ struct LuxuryView: View {
         }
     }
 
-    private func app(_ e: GameEngine) -> some View {
-        VStack(spacing: MB.Space.m) {
-            MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
-                        style: .tabs, label: "Luxury")
-                .accessibilityIdentifier("luxury-tabs")
-                .mbReceiptTarget("luxury-tab-vault")
-                .accessibilityIdentifier("luxury-tab-vault")
-                .padding(.horizontal, MB.Space.page)
-            MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
-                switch t {
-                case .showroom: LuxuryShowroom { itemSheet = LuxuryID(id: $0) }
-                case .vault: LuxuryVaultTab(onInspect: { inspected = LuxuryPieceID(id: $0) }, onShowroom: { withAnimation(MBMotion.tabContent) { tab = .showroom } })
-                }
+    private var pages: some View {
+        MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
+            switch t {
+            case .showroom: LuxuryShowroom { itemSheet = LuxuryID(id: $0) }
+            case .vault: LuxuryVaultTab(onInspect: { inspected = LuxuryPieceID(id: $0) }, onShowroom: { withAnimation(MBMotion.tabContent) { tab = .showroom } })
             }
         }
     }

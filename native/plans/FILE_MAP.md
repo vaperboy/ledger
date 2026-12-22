@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 57 (tabs 5, phone apps 11, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 683, engine 851, tours 79, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 684, engine 851, tours 79, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 293.
 - Orphans (match no feature and no shared group): 41.
 
@@ -23,7 +23,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
-| Luxury | phone app | 4 | 2 | 0 | 2 |
+| Luxury | phone app | 5 | 2 | 0 | 1 |
 | Marketplace | phone app | 24 | 34 | 26 | 1 |
 | AirStay | phone app | 2 | 1 | 1 | 1 |
 | Rankings | phone app | 7 | 0 | 1 | 0 |
@@ -139,10 +139,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Luxury (phone app)
 - Screens and app logic:
-  - `A:Features/Luxury/`: LuxuryItemSheet, LuxuryShowroom, LuxuryVault, LuxuryView
+  - `A:Features/Luxury/`: LuxuryItemSheet, LuxuryPlates, LuxuryShowroom, LuxuryVault, LuxuryView
 - Engine rules:
   - `E:Businesses/`: Luxury, LuxuryExtras
-- Tours: PopupShotsTests, FilmTests+Luxury
+- Tours: FilmTests+Luxury
 
 ### Marketplace (phone app)
 - Screens and app logic:

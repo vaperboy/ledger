@@ -39,6 +39,7 @@ struct LuxuryShowroomSummary: ScreenSummary {
 
 struct LuxuryShowroom: View {
     @Environment(GameStore.self) var store
+    @Environment(\.dynamicTypeSize) private var type
     var onOpen: (String) -> Void
     @State private var category = "all"
     @State private var highFirst = true
@@ -51,6 +52,7 @@ struct LuxuryShowroom: View {
         }), let e = store.engine {
             MBScroll {
                 if !s.open { openingRow(s, e.homeCurrency) }
+                if let first = s.pages.first { plate(first, at: 0, height: 320, e.homeCurrency) }
                 categoryChips
                 HStack {
                     Text(s.pages.count == 1 ? "1 piece" : "\(s.pages.count) pieces").mbText(.cardTitle)
@@ -59,14 +61,45 @@ struct LuxuryShowroom: View {
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("luxury-sort")
                 }
-                ForEach(Array(s.pages.enumerated()), id: \.element.id) { (n: Int, p: LuxuryShowroomSummary.Page) in
-                    Button { MBHaptics.play(.tick); onOpen(p.id) } label: { LuxuryCard(page: p, currency: e.homeCurrency) }
-                        .buttonStyle(MBPressStyle())
-                        .accessibilityIdentifier(n == 0 ? "luxury-hero" : "luxury-piece-" + p.id)
+                ForEach(LuxuryShelf.rows(count: s.pages.count, wides: true)) { (row: LuxuryShelf.Row) in
+                    if row.wide {
+                        plate(s.pages[row.indices[0]], at: row.indices[0], height: 200, e.homeCurrency)
+                    } else {
+                        pair(row, s, e.homeCurrency)
+                    }
                 }
             }
             .animation(MBMotion.fade, value: key)
         }
+    }
+
+    private func pair(_ row: LuxuryShelf.Row, _ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
+        let stacks: Bool = type.isAccessibilitySize
+        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(spacing: MB.Space.page)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.l))
+        return layout {
+            ForEach(row.indices, id: \.self) { (i: Int) in tile(s.pages[i], at: i, currency) }
+            if row.indices.count == 1 && !stacks { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+        }
+    }
+
+    private func plate(_ p: LuxuryShowroomSummary.Page, at n: Int, height: CGFloat, _ currency: Currency) -> some View {
+        piece(p, at: n) {
+            LuxuryHeroPlate(source: p.photo, title: p.name, line: p.category + " \u{00B7} " + p.trend + " \u{00B7} " + currency.compact(p.upkeep) + " a month to keep",
+                            price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: height)
+        }
+    }
+
+    private func tile(_ p: LuxuryShowroomSummary.Page, at n: Int, _ currency: Currency) -> some View {
+        piece(p, at: n) {
+            LuxuryTile(source: p.photo, title: p.name, price: currency.compact(p.price),
+                       lines: [currency.compact(p.upkeep) + " a month to keep", p.trend], tag: p.owned ? "In your vault" : nil)
+        }
+    }
+
+    private func piece<Face: View>(_ p: LuxuryShowroomSummary.Page, at n: Int, @ViewBuilder face: () -> Face) -> some View {
+        Button { MBHaptics.play(.tick); onOpen(p.id) } label: { face() }
+            .buttonStyle(MBScalePressStyle())
+            .accessibilityIdentifier(n == 0 ? "luxury-hero" : "luxury-piece-" + p.id)
     }
 
     private func openingRow(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
@@ -84,24 +117,6 @@ struct LuxuryShowroom: View {
                     category = id
                 }
             }
-        }
-    }
-}
-
-struct LuxuryCard: View {
-    var page: LuxuryShowroomSummary.Page
-    var currency: Currency
-
-    var body: some View {
-        BrandPhotoCard(source: page.photo, kindLine: page.category,
-                       status: page.owned ? (text: "In your vault", state: .ok) : nil, fallbackIcon: .diamond) {
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(page.name).mbText(.name).lineLimit(2)
-                MBMoney(amount: page.price, currency: currency, role: .cardFigure, kind: .cost)
-                Text(currency.compact(page.upkeep) + " a month to keep").mbText(.caption)
-                Text(page.trend).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
