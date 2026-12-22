@@ -31,6 +31,7 @@ struct InvestOffersSection: View {
                                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                                     .accessibilityIdentifier("invest-fund-offer-\(o.id)")
                             }
+                            .fixedSize()
                         })
                     }
                 }

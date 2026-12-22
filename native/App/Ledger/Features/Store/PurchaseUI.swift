@@ -22,6 +22,7 @@ struct StoreAppStoreButton: View {
             Text(label(price))
         }
         .modifier(PurchaseButtonLook(style: style))
+        .environment(\.mbButtonWraps, true)
         .environment(\.mbButtonLoading, busy)
         .disabled(manager.isBusy || price == nil)
         .accessibilityHint(unavailable ? (manager.catalogError ?? "Not available right now.") : "")
