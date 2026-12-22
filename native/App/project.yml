@@ -27,6 +27,7 @@ targets:
         excludes:
           - "Resources/art/cells/**"
           - "Resources/art/NEEDED.md"
+          - "Resources/SOUND_CREDITS.md"
           - "Resources/Content/**"
       - path: Ledger/Resources/art/cells
         type: folder
