@@ -306,10 +306,10 @@ struct ContractDealSummary: ScreenSummary {
     private static func figures(_ contract: ContractQuote?, own: BuildQuote?, runner: BuildRunner, _ cur: Currency) -> [ContractRowLine] {
         var out: [ContractRowLine] = []
         if runner == .contractor, let contract {
-            out.append(ContractRowLine("Construction", cur.amount(contract.cashPrice)))
+            out.append(ContractRowLine("Build cost", cur.amount(contract.cashPrice)))
             out.append(ContractRowLine("Build time", ContractWords.weeks(days: contract.buildDays ?? 0)))
         } else if let own {
-            out.append(ContractRowLine("Construction", cur.amount(own.materialCost + own.crewCost + own.permitFee)))
+            out.append(ContractRowLine("Build cost", cur.amount(own.materialCost + own.crewCost + own.permitFee)))
             out.append(ContractRowLine("Build time", ContractWords.weeks(days: (own.permitWeeks + own.weeks) * 7)))
         }
         if let capacity = contract?.capacity, let unit = contract?.capacityUnit {
