@@ -176,6 +176,7 @@ extension GameStore {
         isDayTurning = false
         ambient?.dayTurned()
         let held: [MBEvent] = events.takeHeldToasts()
+        if let r = turnPayload?.result { trackDayEnd(r) }
         if let p = turnPayload?.result.payment {
             postSource(.payment(amount: p.amount, from: p.from, companyID: 0), phase: .day)
         }

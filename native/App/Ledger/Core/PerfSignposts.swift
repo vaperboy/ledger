@@ -14,6 +14,7 @@ enum Perf {
 
     @MainActor private static var launchState: OSSignpostIntervalState?
     @MainActor private static var launchDone = false
+    @MainActor fileprivate static var launchBegun: CFTimeInterval?
 
     static func begin(_ span: Span) -> OSSignpostIntervalState {
         let id = signposter.makeSignpostID()
@@ -61,12 +62,14 @@ extension Perf {
     static func launchBegan() {
         guard launchState == nil, !launchDone else { return }
         launchState = begin(.launch)
+        launchBegun = CACurrentMediaTime()
     }
 
     static func launchEnded() {
         guard !launchDone, let state = launchState else { return }
         launchDone = true
         launchState = nil
+        if let began = launchBegun { Analytics.shared.screenTook("launch", seconds: CACurrentMediaTime() - began, limitMs: Analytics.slowLaunchMs) }
         Task { @MainActor in
             end(.launch, state)
         }
@@ -89,6 +92,7 @@ enum TabSwitchTimer {
         started = nil
         Task { @MainActor in
             Perf.end(.tabSwitch, s.state)
+            Analytics.shared.screenTook("tab." + tab.rawValue, seconds: CACurrentMediaTime() - s.at)
             #if DEBUG
             let ms: Double = (CACurrentMediaTime() - s.at) * 1000
             let text: String = NumberStyle.home.number(ms, decimals: 1)
@@ -100,16 +104,21 @@ enum TabSwitchTimer {
 
 @MainActor
 enum ScreenOpenTimer {
-    private static var pending: [String: OSSignpostIntervalState] = [:]
+    private static var pending: [String: (at: CFTimeInterval, state: OSSignpostIntervalState)] = [:]
 
     static func begin(_ key: String) {
-        pending[key] = Perf.begin(.screenOpen)
+        pending[key] = (at: CACurrentMediaTime(), state: Perf.begin(.screenOpen))
     }
 
     static func end(_ key: String) {
-        guard let state = pending.removeValue(forKey: key) else { return }
+        guard let opened = pending.removeValue(forKey: key) else { return }
         Task { @MainActor in
-            Perf.end(.screenOpen, state)
+            Perf.end(.screenOpen, opened.state)
+            Analytics.shared.screenTook(screenName(key), seconds: CACurrentMediaTime() - opened.at)
         }
+    }
+
+    nonisolated static func screenName(_ key: String) -> String {
+        key.split(separator: ".").filter { (part: Substring) -> Bool in !part.contains { (c: Character) -> Bool in c.isNumber } }.joined(separator: ".")
     }
 }

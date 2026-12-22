@@ -27,6 +27,10 @@ enum OnlineBackend {
     static let standIn: MockOnlineService = MockOnlineService()
 
     static let shared: any OnlineService = make()
+
+    static func analyticsSender(_ service: any OnlineService) -> Analytics.Sender {
+        { (events: [AnalyticsEvent]) in try await service.trackEvents(events) }
+    }
 }
 
 enum InviteLink {
@@ -423,6 +427,7 @@ final class OnlineSession {
         problem = nil
         do {
             try await service.deleteAccount()
+            Analytics.shared.clear()
             pausedByPlayer = service.createsAccountsItself
             clearAccount()
         } catch {

@@ -38,6 +38,7 @@ extension GameStore {
         let key: String = GameStore.tutorialDoneKey(e.state)
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
+        Analytics.shared.tutorialDone()
         MBHaptics.play(.outcomeGood)
         MBSound.play(.outcomeGood)
         tell("", "Tutorial done. Play out your first week.", tone: "good")

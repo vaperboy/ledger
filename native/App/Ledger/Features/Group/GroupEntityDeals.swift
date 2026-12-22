@@ -107,7 +107,7 @@ struct GroupEntityOwnership: View {
         let label: String = engine.displayText(m.options[i]["l"].string, companyID: m.companyID)
         let need: DecisionConfirmation = DecisionConfirm.confirmation(for: m, option: i)
         let run: () -> Void = {
-            let ok: Bool = store.act { $0.answer(messageID: messageID, option: i) } ?? false
+            let ok: Bool = store.answer(messageID: messageID, option: i)
             if ok {
                 MBHaptics.play(.outcomeGood)
                 store.show(label + ".", tone: "good")

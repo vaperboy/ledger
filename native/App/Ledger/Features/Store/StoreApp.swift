@@ -65,6 +65,7 @@ struct StoreApp: View {
             }
         }
         .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
+        .onChange(of: tabActive, initial: true) { _, now in if now { Analytics.shared.track(.storeView, ["screen": .text("store")]) } }
         .task(id: summaryKey) { refresh() }
         .mbScreen(title: "Store", accent: MBAccent.store, showsBack: false) {
             HStack(spacing: MB.Space.s) {

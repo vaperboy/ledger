@@ -63,7 +63,7 @@ struct InboxView: View {
     }
 
     private func payDue(_ message: Message, _ index: Int) {
-        let result: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: message.id, option: index) }
+        let result: DecisionAnswer? = store.answerDecision(messageID: message.id, option: index)
         if result?.applied ?? false {
             MBHaptics.play(.moneyOut(.m))
             store.announceDecision(answer: result)

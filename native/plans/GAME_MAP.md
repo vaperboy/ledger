@@ -115,6 +115,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Sign in with Apple at first launch, device check | Start, after terms; `A:Features/Account/AppleStartGate.swift` | server only (`private.gate_*`, edge function `attest`) | apple_links, attest_keys, gate_rules | 1 |
 | Full-screen states: No connection, Update required, Back soon | Over everything; `A:Features/Online/FullScreenNotice.swift`, `A:Core/Online/LaunchGuard.swift` | server only | launch_config | 1 |
 | Crash and hang reports (MetricKit), Admin > Launch | `A:Core/Diagnostics/CrashReporter.swift`; Admin app | server only | crash_reports | admin |
+| Game analytics (our own server) and timing reports | `A:Core/Diagnostics/Analytics.swift`, `A:Core/GameStore+Analytics.swift`, `A:Core/PerfSignposts.swift` | server only | analytics_* (private) | 1 |
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
 

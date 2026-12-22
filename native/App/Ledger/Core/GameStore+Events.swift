@@ -40,7 +40,7 @@ extension GameStore {
     func perform(_ a: MBEventAction, alarm: MBEvent? = nil) {
         switch a {
         case .answer(let id, let option):
-            _ = act { $0.answerDecision(messageID: id, option: option) }
+            answerDecision(messageID: id, option: option)
         case .route(let r): push(r)
         case .company(let id, let s): openCompany(id, section: s)
         case .groupEntity(let c, let s): openGroupEntity(companyID: c, section: s)

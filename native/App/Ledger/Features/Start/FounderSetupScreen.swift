@@ -170,11 +170,11 @@ struct FounderSetupScreen: View {
     @ViewBuilder private var action: some View {
         switch step {
         case .face:
-            Button("Next") { MBHaptics.play(.tick); advance(to: .name) }
+            Button("Next") { MBHaptics.play(.tick); Analytics.shared.funnel(.funnelFace); advance(to: .name) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("avatar-continue")
         case .name:
-            Button("Next") { MBHaptics.play(.tick); commitName(); advance(to: .country) }
+            Button("Next") { MBHaptics.play(.tick); Analytics.shared.funnel(.funnelName); commitName(); advance(to: .country) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(!nameOK)
                 .accessibilityIdentifier("founder-next-name")
@@ -284,6 +284,7 @@ struct FounderSetupScreen: View {
     private func begin() {
         guard !signing else { return }
         signing = true
+        Analytics.shared.funnel(.funnelCountry)
         cardStage = .signed
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(750))

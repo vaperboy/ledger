@@ -139,6 +139,8 @@ final class PurchaseManager {
         }
         inFlight = item
         defer { inFlight = nil }
+        let sold: [String: AnalyticsValue] = ["product": .text(product.id)]
+        Analytics.shared.track(.purchaseStart, sold)
         var options: Set<Product.PurchaseOption> = []
         if let token = await StoreSession.shared.accountToken() { options.insert(.appAccountToken(token)) }
         do {
@@ -150,17 +152,20 @@ final class PurchaseManager {
             }
             switch result {
             case .success(let verification):
+                if case .verified = verification { Analytics.shared.track(.purchaseDone, sold) }
                 await handle(verification, interactive: true)
             case .pending:
                 notice = PurchaseNotice(kind: .info, title: "Waiting for approval",
                                         lines: ["The purchase is waiting for approval. It is added the moment it is approved, nothing is lost."])
             case .userCancelled:
-                break
+                Analytics.shared.track(.purchaseFail, sold.merging(["reason": .text("cancelled")]) { (a: AnalyticsValue, _: AnalyticsValue) -> AnalyticsValue in a })
             @unknown default:
+                Analytics.shared.track(.purchaseFail, sold)
                 notice = Self.failure("The purchase did not go through. Try again.", retry: item)
             }
         } catch StoreKitError.userCancelled {
         } catch {
+            Analytics.shared.track(.purchaseFail, sold)
             notice = Self.failure(Self.describe(error), retry: item)
         }
     }

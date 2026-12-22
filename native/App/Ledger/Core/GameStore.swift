@@ -72,6 +72,7 @@ final class GameStore {
             memoBox.removeAll(keepingCapacity: true)
             revision &+= 1
             if let e = engine, !isShowcase {
+                Analytics.shared.tutorial(step: e.tutorialStep?.rawValue)
                 ProfileStore.record(PlayerLevel.profile(of: e.state))
                 SeasonModel.shared.activate(save: Self.saveID(e.state))
             }
@@ -98,6 +99,7 @@ final class GameStore {
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = []
     @ObservationIgnored var decisionsBefore: Set<Int> = []
+    @ObservationIgnored var dayClock: DayClock?
     private(set) var revision: Int = 0
     let dayTurn = MBDayTurn()
     let dayResult = DayResultPlayer()
@@ -507,6 +509,7 @@ final class GameStore {
         settleOpenOffer()
         guard let start = engine else { return }
         decisionsBefore = Set(start.openDecisions.map(\.id))
+        startDayClock(start)
         isAdvancing = true
         beginDayTurn()
         seedUpdateMarks()
@@ -523,6 +526,7 @@ final class GameStore {
             guard let self else { return }
             defer { self.endDayTask() }
             guard generation == self.gameGeneration else { return }
+            self.dayClockComputed()
             self.arrive(payload)
             DispatchQueue.main.async { Perf.end(.dayAdvance, span) }
         }
@@ -645,7 +649,21 @@ final class GameStore {
     }
 
     func answer(_ message: Message, option: Int) {
-        act { $0.answer(messageID: message.id, option: option) }
+        answer(messageID: message.id, option: option)
+    }
+
+    @discardableResult
+    func answer(messageID: Int, option: Int) -> Bool {
+        let done: Bool = act { $0.answer(messageID: messageID, option: option) } ?? false
+        if done { Analytics.shared.track(.decisionAnswered) }
+        return done
+    }
+
+    @discardableResult
+    func answerDecision(messageID: Int, option: Int) -> DecisionAnswer? {
+        let result: DecisionAnswer? = act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
+        if result?.applied == true { Analytics.shared.track(.decisionAnswered) }
+        return result
     }
 
     func markRead(_ id: Int) {

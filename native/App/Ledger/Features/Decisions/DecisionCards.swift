@@ -79,6 +79,6 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
 enum DecisionAnswering {
     @MainActor
     static func applyOnCard(_ store: GameStore, messageID: Int, option: Int) -> DecisionAnswer? {
-        store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
+        store.answerDecision(messageID: messageID, option: option)
     }
 }

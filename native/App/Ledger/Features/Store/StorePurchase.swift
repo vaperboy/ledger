@@ -26,6 +26,20 @@ enum GoldGood {
         case .moneyPack(let pack): return MoneyPacks.price(pack)
         }
     }
+
+    var analyticsKind: String {
+        switch self {
+        case .boxBundle: return "boxes"
+        case .cosmetic: return "cosmetic"
+        case .deal: return "deal"
+        case .limited: return "limited"
+        case .itemSet: return "set"
+        case .starter: return "starter"
+        case .service: return "service"
+        case .username: return "username"
+        case .moneyPack: return "money"
+        }
+    }
 }
 
 struct GoldOffer {

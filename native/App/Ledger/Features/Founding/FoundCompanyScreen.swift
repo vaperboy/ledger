@@ -403,6 +403,7 @@ struct FoundCompanyScreen: View {
         let request = FoundingRequest(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: draft.name.trimmingCharacters(in: .whitespaces), pick: draft.pick, choices: draft.choices)
         switch CompanyFounding.commit(request, store: store) {
         case .founded(let id, let note):
+            if first { Analytics.shared.funnel(.funnelCompany) }
             let state = store.engine?.state
             let name: String = state?.companies.first { $0.id == id }?.name ?? tradeName
             FoundingCenter.shared.begin(FoundingMoment.Summary(

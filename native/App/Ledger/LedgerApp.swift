@@ -35,6 +35,7 @@ struct LedgerApp: App {
                     store.onNewGame = { await online.resetCloudSave(from: store.engine) }
                     AccountSyncCoordinator.shared.cashCorrection = { (difference: Double) in store.act { (e: inout GameEngine) in e.adoptServerCash(difference) } }
                 }
+                .task { Analytics.shared.start(sender: OnlineBackend.analyticsSender(online.service)); Analytics.shared.sessionBegan() }
                 .task { await store.loadInitialSave() }
                 .task { purchases.start() }
                 .task { await TourWorld.seed(store) }
@@ -51,6 +52,8 @@ struct LedgerApp: App {
                 .tint(MB.brass)
                 .onChange(of: scenePhase) { _, phase in
                     OnlineLive.shared.setScene(phase)
+                    if phase == .background { Analytics.shared.background() }
+                    if phase == .active { Analytics.shared.sessionBegan() }
                     if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveForBackground(); Task { await online.shareProgress(from: store.engine) } }
                     if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); store.prepareWelcomeBack(); Task { await purchases.refreshEntitlements() } }
                 }

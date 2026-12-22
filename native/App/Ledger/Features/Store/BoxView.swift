@@ -70,6 +70,7 @@ struct BoxView: View {
             }
         }
         .task {
+            Analytics.shared.track(.storeView, ["screen": .text("box")])
             await session.load()
             if xray { await session.loadScans() }
             if let unseen = session.pendingOpening { present(.resume(unseen)) }

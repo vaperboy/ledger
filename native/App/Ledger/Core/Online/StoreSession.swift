@@ -280,6 +280,12 @@ final class StoreSession {
 
     @discardableResult
     func buy(_ good: GoldGood, paidBoxesAllowed: Bool) async -> Bool {
+        let done: Bool = await spend(good, paidBoxesAllowed: paidBoxesAllowed)
+        if done { Analytics.shared.track(.goldSpend, ["kind": .text(good.analyticsKind), "price": .int(good.price)]) }
+        return done
+    }
+
+    private func spend(_ good: GoldGood, paidBoxesAllowed: Bool) async -> Bool {
         problem = nil
         guard adminPowers || available >= good.price else { problem = StoreError.notEnoughGold(missing: good.price - available).errorDescription; return false }
         if let remote { return await buyOnServer(good, remote: remote, paidBoxesAllowed: paidBoxesAllowed) }

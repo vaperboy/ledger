@@ -131,6 +131,8 @@ insert into reset_kept values
   ('public.world_flags'),
   ('public.world_rules'),
   ('public.xray_scans');
+insert into reset_kept select t from unnest(array['private.analytics_salt', 'private.analytics_names', 'private.analytics_events',
+  'private.analytics_players', 'private.analytics_player_days', 'private.analytics_funnel', 'private.analytics_daily']) t where to_regclass(t) is not null;
 create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
 create temp table reset_wiped(t text primary key) on commit drop;

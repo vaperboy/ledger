@@ -147,6 +147,10 @@ actor SupabaseOnlineService: OnlineService {
         ])
     }
 
+    func trackEvents(_ events: [AnalyticsEvent]) async throws {
+        _ = try await rpcData("track_events", ["batch": events.map(\.wire)])
+    }
+
     func verifyDevice() async {
         guard let session: SupabaseSession = try? await liveSession() else { return }
         _ = try? await attestor.renew(userID: session.userID, call: attestCall(token: session.accessToken))
@@ -325,6 +329,15 @@ actor SupabaseOnlineService: OnlineService {
     private func liveSession() async throws -> SupabaseSession { try await tokens.validSession() }
 
     private func raw(path: String, method: String, query: [URLQueryItem] = [], body: Data? = nil, prefer: String? = nil, extra: [String: String] = [:]) async throws -> Data {
+        do {
+            return try await answered(path: path, method: method, query: query, body: body, prefer: prefer, extra: extra)
+        } catch {
+            Analytics.report(failure: error, path: path)
+            throw error
+        }
+    }
+
+    private func answered(path: String, method: String, query: [URLQueryItem], body: Data?, prefer: String?, extra: [String: String]) async throws -> Data {
         let session: SupabaseSession = try await liveSession()
         var token: String = session.accessToken
         var (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: token, prefer: prefer, extra: extra)

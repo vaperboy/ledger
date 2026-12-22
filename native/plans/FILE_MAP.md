@@ -7,10 +7,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 56 (tabs 5, phone apps 13, systems 38, screens 0).
+- Features mapped: 57 (tabs 5, phone apps 13, systems 39, screens 0).
 - Features with no files: 0.
-- Files read: app 668, engine 849, tours 77, migrations 134, server functions 12, SQL tests 64.
-- Shared infrastructure files (design system, core, test kits; not a feature): 292.
+- Files read: app 670, engine 849, tours 77, migrations 135, server functions 12, SQL tests 65.
+- Shared infrastructure files (design system, core, test kits; not a feature): 291.
 - Orphans (match no feature and no shared group): 31.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -69,6 +69,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Sign in with Apple at first launch, device check | system | 1 | 0 | 1 | 1 |
 | Full-screen states: No connection, Update required, Back soon | system | 2 | 0 | 1 | 0 |
 | Crash and hang reports (MetricKit), Admin > Launch | system | 1 | 0 | 1 | 0 |
+| Game analytics (our own server) and timing reports | system | 3 | 0 | 1 | 0 |
 | Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
 | World: elections, president | system | 12 | 0 | 3 | 0 |
 
@@ -501,6 +502,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Diagnostics/`: CrashReporter
 - Server migrations: 0150_launch_essentials
 
+### Game analytics (our own server) and timing reports (system)
+- Screens and app logic:
+  - `A:Core/`: GameStore+Analytics, PerfSignposts
+  - `A:Core/Diagnostics/`: Analytics
+- Server migrations: 0177_analytics
+- Server SQL tests: analytics
+
 ### Ads (rewarded, one a week) (system)
 - Screens and app logic:
   - `A:Core/Ads/`: AdCoordinator, AdMobProvider, AdProvider, AdUnits, TrackingPolicy
@@ -564,7 +572,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Test hooks
 - App:
-  - `A:Core/`: PerfSignposts, TestHookRunner, TestHooks, TourWorld
+  - `A:Core/`: TestHookRunner, TestHooks, TourWorld
 
 ## Orphans
 

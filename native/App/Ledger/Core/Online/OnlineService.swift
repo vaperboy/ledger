@@ -264,6 +264,7 @@ protocol OnlineService: AdminService, FeedbackService, OnlineWorldService, Onlin
     func onlineAccess() async throws -> OnlineAccess
     func launchStatus(build: Int) async throws -> LaunchStatus
     func reportCrash(_ report: CrashReport) async throws
+    func trackEvents(_ events: [AnalyticsEvent]) async throws
     func verifyDevice() async
     func createProfile(adultConfirmed: Bool) async throws -> PlayerProfile
     func claimLinkReward() async throws -> LinkRewardResult
@@ -296,6 +297,7 @@ extension OnlineService {
     func onlineAccess() async throws -> OnlineAccess { .open }
     func launchStatus(build: Int) async throws -> LaunchStatus { .open }
     func reportCrash(_ report: CrashReport) async throws {}
+    func trackEvents(_ events: [AnalyticsEvent]) async throws {}
     func verifyDevice() async {}
 
     var createsAccountsItself: Bool { false }

@@ -386,10 +386,10 @@ struct ManagerSheet: View {
                     Text(a.title).mbText(.name)
                     Text(a.reason).mbText(.caption).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: MB.Space.s) {
-                        Button("Approve") { _ = store.act { $0.answer(messageID: a.id, option: 0) } }
+                        Button("Approve") { store.answer(messageID: a.id, option: 0) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .small))
                             .accessibilityIdentifier("manager-ask-approve-\(a.id)")
-                        Button("Not now") { _ = store.act { $0.answer(messageID: a.id, option: 1) } }
+                        Button("Not now") { store.answer(messageID: a.id, option: 1) }
                             .buttonStyle(MBQuietButtonStyle())
                             .accessibilityIdentifier("manager-ask-decline-\(a.id)")
                     }

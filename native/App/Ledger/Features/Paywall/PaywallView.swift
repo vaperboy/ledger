@@ -28,6 +28,7 @@ struct PaywallView: View {
             }
         }
         .task { await enter() }
+        .onAppear { Analytics.shared.track(.storeView, ["screen": .text("paywall")]) }
         .onChange(of: ent.isPro) { _, now in if now && request.feature != nil { ent.paywall = nil } }
     }
 

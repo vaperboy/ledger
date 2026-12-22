@@ -23,7 +23,7 @@ struct RootView: View {
                 } else if let e = store.engine, !store.isLoadingSave {
                     if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
                 } else if !store.isLoadingSave {
-                    StartView().onAppear { Perf.launchEnded() }
+                    StartView().onAppear { Perf.launchEnded(); if !store.hasSavedGame { Analytics.shared.funnel(.funnelStart) } }
                 } else {
                     MB.ground
                 }
