@@ -66,6 +66,7 @@ enum LifeStories {
         guard var assembly = assemble(&s, data: data, context: context, tradeID: tradeID, cityID: cityID, name: name, savings: savings, size: size, pick: pick, choices: choices) else {
             return .failure(.notAllowedHere)
         }
+        if pick?.buy == true, assembly.premises != .ok { return .failure(.notAllowedHere) }
         guard assembly.loan <= loanCap(savings: savings, data: data) else { return .failure(.notEnoughCash) }
         finance(&s, assembly: &assembly, data: data, context: context, savings: savings)
         return .success(assembly)

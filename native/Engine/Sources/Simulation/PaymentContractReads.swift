@@ -17,6 +17,7 @@ public enum ContractRefusal: Error, Equatable, Sendable {
     case notAgreed
     case levelLocked
     case premisesUnavailable
+    case refused(String)
     case build(BuildRefusal)
     case abroad(Abroad.Failure)
     case company(CompanySetup.StartError)
@@ -36,6 +37,7 @@ public enum ContractRefusal: Error, Equatable, Sendable {
         case .notAgreed: return "Agree the franchise terms first."
         case .levelLocked: return "This is not open at your level yet."
         case .premisesUnavailable: return "These premises are not available on these terms."
+        case .refused(let why): return why
         case .build(let why): return why.message
         case .abroad(let why):
             switch why {
@@ -54,7 +56,7 @@ public enum ContractRefusal: Error, Equatable, Sendable {
     }
 }
 
-public enum ContractFinancing: String, Equatable, Sendable, CaseIterable {
+public enum ContractFinancing: String, Hashable, Sendable, CaseIterable {
     case sellerContract, bankMortgage
 }
 
@@ -78,6 +80,31 @@ public struct ContractQuote: Equatable, Sendable {
 
     public var markup: Double { contractPrice - cashPrice }
     public var dueAtSigning: Double { deposit + paidNow.reduce(0) { $0 + $1.amount } }
+}
+
+public struct FoundingOrder: Hashable, Sendable {
+    public var tradeID: String
+    public var cityID: String
+    public var size: Double?
+    public var name: String?
+    public var pick: NewCompanyPlan.Pick
+    public var choices: SetupChoices
+
+    public init(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick, choices: SetupChoices = SetupChoices()) {
+        self.tradeID = tradeID; self.cityID = cityID; self.size = size; self.name = name; self.pick = pick; self.choices = choices
+    }
+
+    func financed(_ financing: ContractFinancing) -> FoundingOrder {
+        var out = self
+        out.pick.buy = true
+        out.pick.financing = financing
+        return out
+    }
+}
+
+public struct FoundingSigned: Equatable {
+    public var outcome: NewCompanyOutcome
+    public var contractID: Int
 }
 
 public struct ContractStatus: Equatable, Sendable, Identifiable {

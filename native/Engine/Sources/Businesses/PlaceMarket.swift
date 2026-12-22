@@ -30,12 +30,14 @@ public enum PlaceMarket {
         public var listingID: Int = 0
         public var price: Double = 0
         public var isSale: Bool = false
+        public var contractAvailable: Bool = false
 
         public init(id: String, originCompanyID: Int, listing: CompanySetup.Listing, placeKind: String, category: Category, buildingType: String, cityID: String, cityName: String,
-                    canBuy: Bool, title: String, photoSlot: Int, listingID: Int, price: Double, isSale: Bool) {
+                    canBuy: Bool, title: String, photoSlot: Int, listingID: Int, price: Double, isSale: Bool, contractAvailable: Bool = false) {
             self.id = id; self.originCompanyID = originCompanyID; self.listing = listing; self.placeKind = placeKind; self.category = category
             self.buildingType = buildingType; self.cityID = cityID; self.cityName = cityName; self.canBuy = canBuy; self.title = title
             self.photoSlot = photoSlot; self.listingID = listingID; self.price = price; self.isSale = isSale
+            self.contractAvailable = contractAvailable
         }
     }
 

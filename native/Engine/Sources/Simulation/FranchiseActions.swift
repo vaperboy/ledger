@@ -142,13 +142,8 @@ public extension GameEngine {
             } else {
                 s.note("Not enough funding for the franchise fee, so \(s.companies[i].name) starts independent.", tone: "bad", companyID: id)
             }
-            if let pick, let bd = d.catalog[s.companies[i].type], let k = bd.premisesKind, k != "none", k != "home",
-               let l = CompanySetup.listings(for: s.companies[i], bd, World(state: s, data: d)).first(where: { $0.index == pick.listingIndex }) {
-                out.premises = CompanySetup.setPremises(&s, companyID: id, listing: l, buy: pick.buy, data: d)
-            }
-            var options = CompanySetup.SetupOptions()
-            options.autoPremises = pick != NewCompanyPlan.Pick.premisesLater
-            out.setupNotes = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: options).log
+            out.premises = CompanyAssembly.takePickedPremises(&s, data: d, companyID: id, pick: pick)
+            out.setupNotes = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions()).log
         }
         return .success(out)
     }

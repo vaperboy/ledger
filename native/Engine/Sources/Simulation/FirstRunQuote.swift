@@ -24,6 +24,10 @@ public extension GameEngine {
         let cap: Double = LifeStories.loanCap(savings: savings, data: data)
         var next: GameState = state
         guard var assembly = LifeStories.assemble(&next, data: data, context: context, tradeID: tradeID, cityID: cityID, name: "", savings: savings, size: size, pick: pick, choices: choices) else { return nil }
+        if pick?.buy == true, assembly.premises != .ok {
+            return FirstRunQuote(savings: savings, loan: assembly.loan, loanCap: cap, monthlyPayment: 0, grant: 0, cashAfter: Payments.liquid(next),
+                                 refusal: ContractRefusal.premisesUnavailable.message)
+        }
         if assembly.loan > cap {
             let cur = homeCurrency
             return FirstRunQuote(savings: savings, loan: assembly.loan, loanCap: cap, monthlyPayment: 0, grant: 0, cashAfter: Payments.liquid(next),
@@ -44,6 +48,8 @@ public extension GameEngine {
             FinanceLine(id: "running", label: "Running costs", amount: CompanyCosts.fixedOverhead(co, bd, w) * perMonth),
             FinanceLine(id: "accounting", label: "Filings and bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth),
             FinanceLine(id: "wages", label: "Wages", amount: context.weeklyPayroll(co, s) * perMonth),
+            FinanceLine(id: "premises", label: "Premises payments",
+                        amount: s.paymentContracts.filter { $0.companyID == companyID && $0.isOpen }.reduce(0) { $0 + $1.dailyPayment } * Double(MortgageTerms.daysPerMonth)),
             FinanceLine(id: "loan", label: "Opening loan repayment", amount: loanPayment),
         ].filter { $0.amount > 0 }
         return MonthlyFixedCostEstimate(lines: lines, total: lines.reduce(0) { $0 + $1.amount }, staffCount: members.count)

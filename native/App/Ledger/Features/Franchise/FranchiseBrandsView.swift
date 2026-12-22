@@ -604,7 +604,8 @@ struct StartFranchisedView: View {
     @ViewBuilder private func plan(_ e: GameEngine, _ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double),
                                    cur: Currency, city: String, pick: NewCompanyPlan.Pick?) -> some View {
         let f: StartFigures = figures(e, fp)
-        PremisesPicker(plan: fp.plan, cur: cur, rentIndex: $rentIndex, buying: $buying)
+        let why: ContractRefusal? = pick.flatMap { e.franchisePremisesRefusal(brandID: brandID, cityID: city, pick: $0) }
+        PremisesPicker(plan: fp.plan, cur: cur, refusal: why?.message, rentIndex: $rentIndex, buying: $buying)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBHeroFigure(label: "Total to find", amount: f.total, currency: cur)
             Text("Estimate plus entry fee, before the brand's cover.").mbText(.caption, color: MB.inkSoft)
@@ -616,6 +617,7 @@ struct StartFranchisedView: View {
         risks(b, t, f, cur)
         Button("Continue") { proceed(city: city) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(why != nil && (buying || why != .notEnoughCash))
             .accessibilityIdentifier("franchise-continue")
     }
 

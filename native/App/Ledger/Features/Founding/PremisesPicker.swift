@@ -9,6 +9,7 @@ struct PremisesPicker: View {
     @Environment(GameStore.self) var store
     var plan: NewCompanyPlan
     var cur: Currency
+    var refusal: String? = nil
     @Binding var rentIndex: Int?
     @Binding var buying: Bool
 
@@ -63,6 +64,12 @@ struct PremisesPicker: View {
                     Text(upfront).mbText(.rowFigure, color: MB.ink).multilineTextAlignment(.trailing)
                 }
                 .padding(.top, MB.Space.s)
+                if let why = o.unavailable ?? (selected ? refusal : nil) {
+                    Text(why).mbText(.caption, color: MB.caution).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, MB.Space.xs)
+                        .accessibilityIdentifier("premises-refusal")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard(lift: .card)
@@ -73,6 +80,7 @@ struct PremisesPicker: View {
             }
         }
         .buttonStyle(MBPressStyle())
+        .disabled(o.unavailable != nil)
         .accessibilityLabel("\(o.name), \(line), \(upfront), \(o.landlord)")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("premises-\(o.index)")

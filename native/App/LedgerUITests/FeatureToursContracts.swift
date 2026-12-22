@@ -29,6 +29,14 @@ extension FeatureToursTests {
             guard let drawn = find(wait: 4, { (h: Hit) -> Bool in h.id == "contract-sign" }), drawn.enabled else { return .fail("the sign button stayed off after drawing") }
             return health("signing sheet")
         }
+        step("contract: an edge swipe on the signing step goes back to the details") {
+            swipeBackFromEdge()
+            pause(1)
+            guard find(wait: 4, { (h: Hit) -> Bool in h.id == "contract-continue" }) != nil, has("contract-costs", wait: 3) else { return .fail("the swipe left the flow: " + signature().text) }
+            guard tapID("contract-continue", wait: 3), find(wait: 6, { (h: Hit) -> Bool in h.id == "contract-sign" }) != nil else { return .fail("no signing sheet after the swipe") }
+            guard drawSignature() else { return .fail("no signature box") }
+            return health("signing sheet again")
+        }
         step("contract: signing opens the payment agreement with the signature") {
             guard tapID("contract-sign", wait: 3) else { return .fail("could not sign") }
             guard find(wait: 12, { (h: Hit) -> Bool in h.id == "contract-status" }) != nil else { return .fail("the agreement did not open: " + signature().text) }

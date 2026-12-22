@@ -117,6 +117,23 @@ final class PaymentContractFlowTests: XCTestCase {
         XCTAssertEqual(limits.clamped(1), 640)
     }
 
+    func testBuyingWhileFoundingSignsBeforeThereIsACompany() throws {
+        var e = try engine()
+        let city = e.state.player.cityID
+        let plan = try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: city, size: 1))
+        let option = try XCTUnwrap(plan.options.first)
+        let purchase: ContractPurchase = .founding(FoundingOrder(tradeID: "cafe", cityID: city, size: 1, name: "Corner",
+                                                                  pick: .init(listingIndex: option.index, buy: true)))
+        let companies = e.state.companies.count
+        let s = ContractDealSummary.make(e, purchase: purchase, pay: .contract, runner: .contractor)
+        XCTAssertEqual(s.pays.map(\.title), ["Seller contract", "Bank mortgage"])
+        XCTAssertTrue(s.canContinue)
+        XCTAssertEqual(e.state.companies.count, companies)
+        let outcome = try purchase.sign(&e, pay: .contract).get()
+        XCTAssertEqual(e.state.companies.count, companies + 1)
+        XCTAssertEqual(e.state.paymentContract(outcome.contractID)?.companyID, outcome.companyID)
+    }
+
     func testALateContractShowsWhatIsFrozen() throws {
         var e = try engine()
         let outcome = try plot(e).sign(&e, pay: .contract).get()

@@ -154,6 +154,7 @@ struct AirStayListingSummary: ScreenSummary {
     var subtitle = ""
     var figures: [StayFigure] = []
     var isSale = false
+    var sellerContract = false
     var lines: [StayLine] = []
     var upfront: Double = 0
     var monthly: Double = 0
@@ -208,6 +209,7 @@ struct AirStayListingSummary: ScreenSummary {
             : note + " Offered by another player."
         return AirStayListingSummary(currency: cur, available: true, id: o.id, title: o.title,
                                      subtitle: "\(o.buildingType) in \(o.cityName) \u{00B7} \(o.listing.landlord)", figures: figures, isSale: buy,
+                                     sellerContract: o.contractAvailable,
                                      lines: lines, upfront: upfront, monthly: buy ? 0 : rent,
                                      rentCaption: "Then " + cur.compact(rent) + " a month",
                                      saleCaption: "One payment from your account", ownSpaceNote: own, about: about, payers: payers,
@@ -553,6 +555,15 @@ struct AirStayApp: View {
             .padding(.vertical, MB.Space.s)
             .mbCard()
             .mbStagger(4)
+            if s.isSale {
+                if s.sellerContract {
+                    Button("Pay over time with a contract") { openContract(s) }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("stay-contract")
+                } else {
+                    Text("From another player: paid in full today.").mbText(.caption, color: MB.inkSoft)
+                }
+            }
             if !s.payers.isEmpty {
                 BrandPayerChips(choices: s.payers, selected: s.payerID) { (id: Int) in payerID = id }
                     .mbStagger(5)
@@ -569,6 +580,12 @@ struct AirStayApp: View {
             .mbCard()
             .mbStagger(6)
         }
+    }
+
+    private func openContract(_ s: AirStayListingSummary) {
+        let purchase: ContractPurchase = .listing(company: s.payerID, offer: s.id)
+        opened = nil
+        after(MBMotion.medium) { store.push(.contractDeal(purchase)) }
     }
 
     private func place(_ s: AirStayListingSummary) -> BrandPayResult {

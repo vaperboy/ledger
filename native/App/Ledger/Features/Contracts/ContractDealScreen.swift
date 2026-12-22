@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Finance
 import Property
 import Simulation
 
@@ -44,10 +45,11 @@ struct ContractDealScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { if s.failure == nil { footer(s) } }
         .mbScreen(title: onPaper ? "Sign the contract" : s.title, subtitle: s.subtitle)
         .mbBack(back)
+        .swipeBackEnabled(canStep: { onPaper }, step: { leaveSheet() })
     }
 
     @ViewBuilder private func details(_ s: ContractDealSummary) -> some View {
-        if case .premises = purchase {
+        if purchase.choosesPremisesFinancing {
             ContractCard {
                 HStack(alignment: .firstTextBaseline) {
                     Text(s.priceCaption).mbText(.body, color: MB.inkSoft)
@@ -249,6 +251,8 @@ struct ContractDealScreen: View {
         let target: ContractPurchase = purchase
         let chosen: ContractPayChoice = s.pay
         var refusal: ContractRefusal?
+        let cashBefore: Double = store.engine.map { Payments.liquid($0.state) } ?? 0
+        let first: Bool = store.engine.map { (e: GameEngine) -> Bool in !e.state.companies.contains { $0.status.isLive } } ?? false
         let outcome: ContractSignOutcome? = signing.sign { () -> ContractSignOutcome? in
             let result: Result<ContractSignOutcome, ContractRefusal>? = store.act { (e: inout GameEngine) -> Result<ContractSignOutcome, ContractRefusal> in
                 target.sign(&e, pay: chosen)
@@ -268,14 +272,19 @@ struct ContractDealScreen: View {
         }
         let ink: String = signing.ink.encoded
         store.act { $0.storeContractSignature(ink, contractID: outcome.contractID) }
+        if let other = outcome.premisesContractID { store.act { $0.storeContractSignature(ink, contractID: other) } }
         sealed = s
         MBSound.play(.signature)
         Task { @MainActor in
             await MBMotion.sleep(MBMotion.medium)
             stamped = true
             await MBMotion.sleep(MBMotion.sweep)
-            store.replaceTop(with: .contract(outcome.contractID))
-            if let next = outcome.premises { store.push(.contractDeal(next)) }
+            if case .founding(let order) = target, let company = outcome.companyID {
+                CompanyFounding.celebrate(companyID: company, tradeID: order.tradeID, cityID: order.cityID, cost: nil, cashBefore: cashBefore, first: first, store: store)
+                store.popToRoot(store.tab)
+            } else {
+                store.replaceTop(with: .contract(outcome.contractID))
+            }
         }
     }
 }

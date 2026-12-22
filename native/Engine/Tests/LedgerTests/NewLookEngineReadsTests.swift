@@ -90,7 +90,9 @@ final class NewLookEngineReadsTests: XCTestCase {
         XCTAssertEqual(m.lines.first?.label, "Rent")
         XCTAssertEqual(m.lines.first { $0.id == "wages" }?.amount, e.newCompanyPlan(tradeID: "cafe", cityID: city, size: size)!.estimate.firstPayroll)
         XCTAssertEqual(m.total, m.lines.reduce(0) { $0 + $1.amount }, accuracy: 0.01)
-        XCTAssertEqual(e.monthlyFixedCostEstimate(tradeID: "cafe", cityID: city, premises: pick)?.lines.first?.label, "Mortgage payment")
+        XCTAssertEqual(e.monthlyFixedCostEstimate(tradeID: "cafe", cityID: city, premises: pick)?.lines.first?.label, "Premises payments")
+        let mortgaged = NewCompanyPlan.Pick(listingIndex: plan.options[0].index, buy: true, financing: .bankMortgage)
+        XCTAssertEqual(e.monthlyFixedCostEstimate(tradeID: "cafe", cityID: city, premises: mortgaged)?.lines.first?.label, "Mortgage payment")
     }
 
     func testApplicantsShowOnlyWhatIsVisibleAndSearchesAreFree() throws {
