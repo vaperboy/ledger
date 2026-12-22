@@ -5,8 +5,10 @@ private struct MBGlassModifier<S: Shape>: ViewModifier {
     let tint: Color?
     let strong: Bool
     @Environment(\.mbPaper) private var paper
+    @Environment(\.mbPalette) private var palette
 
     private var base: Color {
+        if palette.isPhone { return strong ? palette.surface : MB.phoneWell }
         if paper { return strong ? MB.glassFillStrong : MB.glassFill }
         return strong ? MB.ground.opacity(MBCardGlass.insetStrongShade) : Color.white.opacity(MBCardGlass.insetGlassFill)
     }

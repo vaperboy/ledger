@@ -423,6 +423,8 @@ struct MBIconView: View {
     let icon: MBIcon
     let size: CGFloat
     let color: Color
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     init(_ icon: MBIcon, size: CGFloat, color: Color) {
         self.icon = icon
@@ -431,7 +433,8 @@ struct MBIconView: View {
     }
 
     var body: some View {
-        Group {
+        let color: Color = palette.ink(self.color, accent)
+        return Group {
             if let name = icon.symbol {
                 Image(systemName: name)
                     .font(.system(size: size, weight: size >= 20 ? .light : .regular))

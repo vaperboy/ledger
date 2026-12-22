@@ -8,6 +8,8 @@ struct MBRow<Leading: View, Trailing: View>: View {
     private let leading: Leading
     private let trailing: Trailing
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     init(
         title: String,
@@ -25,20 +27,24 @@ struct MBRow<Leading: View, Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var stacks: Bool { palette.isPhone && type.isAccessibilitySize }
+
     var body: some View {
         HStack(spacing: MB.Space.m) {
             leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    if isNew { Circle().fill(MB.brassHi).frame(width: 6, height: 6) }
-                    Text(title).mbText(.name, color: MB.ink).lineLimit(2)
+            if stacks {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    words
+                    trailing
                 }
-                if let subtitle {
-                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                }
+                Spacer(minLength: 0)
+            } else {
+                words
+                Spacer(minLength: MB.Space.s)
+                trailing
             }
-            Spacer(minLength: MB.Space.s)
-            trailing
             if chevron { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
         }
         .padding(.vertical, MB.Space.m)
@@ -47,6 +53,18 @@ struct MBRow<Leading: View, Trailing: View>: View {
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(chevron ? .isButton : [])
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                if isNew { Circle().fill(palette.ink(MB.brassHi, accent)).frame(width: 6, height: 6) }
+                Text(title).mbText(.name, color: MB.ink).lineLimit(stacks ? nil : 2)
+            }
+            if let subtitle {
+                Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(stacks ? nil : 2)
+            }
+        }
     }
 }
 
@@ -77,9 +95,32 @@ enum MBRowMetrics {
 struct MBRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? MB.well : Color.clear)
+            .modifier(MBRowPressFill(pressed: configuration.isPressed))
             .scaleEffect(configuration.isPressed ? 0.99 : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
+    }
+}
+
+private struct MBRowPressFill: ViewModifier {
+    let pressed: Bool
+    @Environment(\.mbPalette) private var palette
+
+    func body(content: Content) -> some View {
+        content.background(pressed ? palette.well : Color.clear)
+    }
+}
+
+struct MBIconWell: View {
+    let icon: MBIcon
+    var color: Color = MB.brass
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.iconWellRadius, style: .continuous)
+        MBIconView(icon, size: MB.Icon.m, color: color)
+            .frame(width: MBPhoneGlass.iconWellSize, height: MBPhoneGlass.iconWellSize)
+            .background(shape.fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.well))
     }
 }
 

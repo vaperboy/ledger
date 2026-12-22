@@ -35,6 +35,7 @@ private struct MBGlassCardModifier: ViewModifier {
     let glow: Bool
     @State private var glowImage: Image?
     @Environment(\.mbPaper) private var paper
+    @Environment(\.mbPalette) private var palette
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
@@ -58,7 +59,9 @@ private struct MBGlassCardModifier: ViewModifier {
     }
 
     @ViewBuilder private func surface(_ shape: RoundedRectangle) -> some View {
-        if paper {
+        if palette.isPhone {
+            shape.fill(palette.surface)
+        } else if paper {
             Color.clear.mbGlass(shape, tint: MB.glassTop, strong: true)
         } else {
             ZStack {

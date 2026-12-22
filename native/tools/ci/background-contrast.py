@@ -99,6 +99,32 @@ def check_buttons(table):
     return bad
 
 
+def check_phone():
+    palette = (ROOT / "Design" / "Tokens" / "MBPhonePalette.swift").read_text()
+    accents = (ROOT / "Design" / "Tokens" / "MBAccent.swift").read_text()
+
+    def token(name):
+        return rgb(int(re.search(name + r" = Color\(hex: 0x([0-9A-Fa-f]{6})", palette).group(1), 16))
+
+    def strength(name):
+        return float(re.search(r"static let " + name + r" = ([0-9.]+)", palette).group(1))
+
+    ground, surface = token("phoneGround"), token("phoneSurface")
+    inks = {"ink": token("phoneInk"), "soft ink": token("phoneInkSoft")}
+    bad = 0
+    for app, hexv in re.findall(r"case \.([A-Za-z]+): return MBAccent\(0x([0-9A-Fa-f]{6})", accents):
+        accent = rgb(int(hexv, 16))
+        card = ground * (1 - strength("surface")) + surface * strength("surface")
+        surfaces = [ground * (1 - strength("topGlow")) + accent * strength("topGlow"), card]
+        low = min(contrast(float(luminance(i)), float(luminance(b))) for i in inks.values() for b in surfaces)
+        heart = surface * (1 - strength("tileGlow")) + accent * strength("tileGlow")
+        low = min(low, contrast(float(luminance(inks["ink"])), float(luminance(heart))))
+        low = min(low, contrast(float(luminance(accent)), float(luminance(surface))), contrast(float(luminance(ground)), float(luminance(accent))))
+        bad += 0 if low >= NEEDED else 1
+        print(f"phone {app}: worst {low:.2f}:1 {'ok' if low >= NEEDED else 'TOO LOW'}")
+    return bad
+
+
 def main():
     table = {k: float(v) for k, v in re.findall(r'"(screen\.[a-z]+)":\s*([0-9.]+)', TABLE.read_text())}
     bad = 0
@@ -110,6 +136,7 @@ def main():
         bad += 0 if ok else 1
         print(f"{key}: dim {table[key]:.2f} gives {ratio:.2f}:1 {'ok' if ok else 'TOO BRIGHT'}")
     bad += check_buttons(table)
+    bad += check_phone()
     sys.exit(1 if bad else 0)
 
 

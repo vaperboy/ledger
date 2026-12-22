@@ -11,9 +11,13 @@ struct MBFigureItem: Identifiable {
 struct MBFigureGrid: View {
     var items: [MBFigureItem]
     var columns: Int = 3
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+
+    private var stacks: Bool { palette.isPhone && type.isAccessibilitySize }
 
     var body: some View {
-        let count: Int = max(1, columns)
+        let count: Int = stacks ? 1 : max(1, columns)
         let starts: [Int] = Array(stride(from: 0, to: items.count, by: count))
         VStack(spacing: MB.Space.m) {
             ForEach(starts, id: \.self) { (start: Int) in
@@ -30,8 +34,8 @@ struct MBFigureGrid: View {
 
     private func cell(_ it: MBFigureItem) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(it.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            Text(it.value).mbText(.rowFigure, color: it.tint).lineLimit(1)
+            Text(it.label).mbText(.caption, color: MB.inkSoft).lineLimit(stacks ? nil : 2)
+            Text(it.value).mbText(.rowFigure, color: it.tint).lineLimit(stacks ? nil : 1)
             if !it.note.isEmpty { Text(it.note).mbText(.micro, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,8 +47,27 @@ struct MBCardSection<Content: View, Trailing: View>: View {
     var title: String
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
+        if palette.isPhone { inside } else { outside }
+    }
+
+    private var inside: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).mbText(.cardTitle)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: MB.Space.s)
+                trailing()
+            }
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private var outside: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).mbText(.overline, color: MB.inkFaint)

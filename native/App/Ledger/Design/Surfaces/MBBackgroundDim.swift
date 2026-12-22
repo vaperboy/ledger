@@ -25,9 +25,12 @@ enum MBBackgroundDim {
 struct MBCardFill<S: Shape>: View {
     var shape: S
     @Environment(\.mbPaper) private var paper
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        if paper {
+        if palette.isPhone {
+            shape.fill(palette.surface)
+        } else if paper {
             shape.fill(MB.cardBottom)
         } else {
             MBFrost(shape: shape)

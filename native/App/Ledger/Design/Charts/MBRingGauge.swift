@@ -14,6 +14,8 @@ struct MBRingGauge: View {
     var centre: String? = nil
 
     @State private var shown: Double = 0
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private var clamped: Double { value.isFinite ? min(max(value, 0), 1) : 0 }
     private var percent: String { Figures.percent(clamped, decimals: 0) }
@@ -22,7 +24,7 @@ struct MBRingGauge: View {
     private var fillColor: Color {
         if case .thinning = style, clamped < 0.25 { return MB.caution }
         switch tone {
-        case .brass: return MB.brassHi
+        case .brass: return palette.ink(MB.brassHi, accent)
         case .gain: return MB.gain
         case .caution: return MB.caution
         case .loss: return MB.loss
@@ -52,7 +54,7 @@ struct MBRingGauge: View {
         switch style {
         case .fill, .thinning:
             ZStack {
-                Circle().inset(by: inset).stroke(MB.hair, lineWidth: lineWidth)
+                Circle().inset(by: inset).stroke(palette.track, lineWidth: lineWidth)
                 Circle().inset(by: inset)
                     .trim(from: 0, to: shown)
                     .stroke(fillColor, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -63,7 +65,7 @@ struct MBRingGauge: View {
             ZStack {
                 ForEach(0..<n, id: \.self) { i in
                     let arc = MBGaugeArc(index: i, count: n)
-                    arc.inset(by: inset).stroke(MB.hair, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+                    arc.inset(by: inset).stroke(palette.track, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
                     arc.inset(by: inset)
                         .trim(from: 0, to: min(max(shown * Double(n) - Double(i), 0), 1))
                         .stroke(fillColor, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))

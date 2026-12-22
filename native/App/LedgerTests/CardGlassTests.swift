@@ -56,6 +56,33 @@ final class CardGlassTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(value, 4.5, "inkSoft \(value)")
     }
 
+    func testPhoneInksOnWorstPhoneCard() {
+        for app in PhoneApp.allCases where app != .goals {
+            for (name, ink) in [("phoneInk", MB.phoneInk), ("phoneInkSoft", MB.phoneInkSoft)] {
+                XCTAssertGreaterThanOrEqual(ratio(ink, over: phoneCard(app.mbAccent.color)), 4.5, "\(app.rawValue) \(name)")
+            }
+        }
+    }
+
+    private func phoneCard(_ accent: Color) -> Color {
+        let glowed: [Double] = mix(rgb(MB.phoneGround), rgb(accent), MBPhoneGlass.topGlow)
+        let card: [Double] = mix(glowed, rgb(MB.phoneSurface), MBPhoneGlass.surface)
+        return Color(red: card[0], green: card[1], blue: card[2])
+    }
+
+    private func rgb(_ color: Color) -> [Double] {
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return [Double(r), Double(g), Double(b)]
+    }
+
+    private func mix(_ base: [Double], _ over: [Double], _ amount: Double) -> [Double] {
+        zip(base, over).map { (p: (Double, Double)) -> Double in p.0 * (1 - amount) + p.1 * amount }
+    }
+
     func testStrengthsStayInRange() {
         let strengths = [MBCardGlass.fill, MBCardGlass.shade, MBGlassTint.frostStrength, MBCardGlass.sheen, MBCardGlass.tint, MBCardGlass.rimTop, MBCardGlass.rimBottom, MBCardGlass.insetWellFill, MBCardGlass.insetGlassFill, MBCardGlass.insetStrongShade]
         for value in strengths {

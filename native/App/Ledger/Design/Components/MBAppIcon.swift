@@ -25,7 +25,7 @@ struct MBIconTile: View {
     var size: CGFloat = 60
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MBAppIcon.corner(size), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size * 0.233, style: .continuous)
         ZStack {
             Color.clear
                 .frame(width: size, height: size)
@@ -37,37 +37,5 @@ struct MBIconTile: View {
             MBIconView(icon, size: size * 0.43, color: accent.glyph)
         }
         .frame(width: size, height: size)
-    }
-}
-
-struct MBAppIcon: View {
-    let app: PhoneApp
-    var size: CGFloat = 60
-    var badge: Int? = nil
-    var dot = false
-    var locked = false
-
-    static func corner(_ size: CGFloat) -> CGFloat { size * 0.233 }
-
-    var body: some View {
-        MBIconTile(icon: app.mbIcon, accent: app.mbAccent, size: size)
-        .saturation(locked ? 0 : 1)
-        .opacity(locked ? 0.5 : 1)
-        .overlay(alignment: .bottomTrailing) {
-            if locked { MBIconView(.lock, size: 14, color: MB.inkSoft).padding(4) }
-        }
-        .overlay(alignment: .topTrailing) {
-            if let badge, badge > 0, !locked {
-                MBBadge(count: badge).mbCornerPin(MBAppIcon.corner(size) * 0.3)
-            } else if dot, !locked {
-                MBNewDot().offset(x: 3, y: -3)
-            }
-        }
-        .zIndex((badge ?? 0) > 0 && !locked ? 1 : 0)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(app.title)
-        .accessibilityValue(locked ? "" : (badge.map { "\($0) new" } ?? (dot ? "New" : "")))
-        .accessibilityHint(locked ? "Locked" : "")
-        .accessibilityAddTraits(.isButton)
     }
 }

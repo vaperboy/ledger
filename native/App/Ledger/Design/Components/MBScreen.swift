@@ -114,6 +114,7 @@ struct MBHeader: View {
     @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbHeaderHelp) private var help
     @Environment(\.mbArea) private var area
+    @Environment(\.mbPalette) private var palette
     @State private var feedback: FeedbackModel?
 
     init<Trailing: View>(title: String, subtitle: String = "", trail: [String] = [], showsBack: Bool = true, scrolled: Bool = false,
@@ -139,7 +140,7 @@ struct MBHeader: View {
                 Rectangle()
                     .fill(area == .home ? MB.hair : area.accent.color.opacity(0.45))
                     .frame(height: MB.Stroke.hair)
-                    .opacity(scrolled || area != .home ? 1 : 0)
+                    .opacity(!palette.isPhone && (scrolled || area != .home) ? 1 : 0)
                     .animation(MBMotion.fade, value: scrolled)
                     .allowsHitTesting(false)
             }
@@ -183,12 +184,29 @@ struct MBHeader: View {
                 FeedbackHeaderButton(place: title, model: $feedback)
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.m) {
-                    backButton
-                    titleBlock.fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: MB.Space.s)
-                    tools
-                    homeButton
+                if palette.isPhone {
+                    HStack(spacing: MB.Space.s) {
+                        HStack(spacing: 0) {
+                            backButton
+                            Spacer(minLength: 0)
+                        }
+                        .frame(maxWidth: .infinity)
+                        titleBlock.fixedSize(horizontal: true, vertical: false)
+                        HStack(spacing: MB.Space.s) {
+                            Spacer(minLength: 0)
+                            tools
+                            homeButton
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    HStack(spacing: MB.Space.m) {
+                        backButton
+                        titleBlock.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: MB.Space.s)
+                        tools
+                        homeButton
+                    }
                 }
                 VStack(alignment: .trailing, spacing: MB.Space.xs) {
                     HStack(spacing: MB.Space.m) {
@@ -259,8 +277,10 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     @State private var scrolled = false
     @Environment(\.mbTrail) private var parentTrail
     @Environment(\.mbArea) private var area
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var inherited
 
-    private var tint: MBAccent { accent ?? area.accent }
+    private var tint: MBAccent { accent ?? (palette.isPhone ? inherited : area.accent) }
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {

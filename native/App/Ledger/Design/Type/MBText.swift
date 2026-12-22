@@ -10,6 +10,8 @@ private struct MBTextModifier: ViewModifier {
     let role: MBTextRole
     let color: Color?
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private static let installCheck: Void = MBFont.checkInstalled()
 
@@ -22,17 +24,20 @@ private struct MBTextModifier: ViewModifier {
             .tracking(type.isAccessibilitySize ? 0 : role.tracking * scaled)
             .lineSpacing(spacing)
             .textCase(role == .overline ? .uppercase : nil)
-            .foregroundStyle(color ?? role.defaultColor)
-            .modifier(MBTextFit(shrinks: role.isFigure, accessibilitySize: type.isAccessibilitySize))
+            .foregroundStyle(palette.ink(color ?? role.defaultColor, accent))
+            .modifier(MBTextFit(shrinks: role.isFigure, accessibilitySize: type.isAccessibilitySize, oneFigure: role == .dashFigure))
     }
 }
 
 private struct MBTextFit: ViewModifier {
     let shrinks: Bool
     let accessibilitySize: Bool
+    let oneFigure: Bool
 
     func body(content: Content) -> some View {
-        if accessibilitySize {
+        if oneFigure {
+            content.minimumScaleFactor(0.3).lineLimit(1)
+        } else if accessibilitySize {
             content.minimumScaleFactor(1).lineLimit(nil)
         } else {
             content.minimumScaleFactor(shrinks ? 0.7 : 1)
