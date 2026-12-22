@@ -11,7 +11,7 @@ struct NextDayOrb: View {
     private var title: String { running ? "Day running" : summary.title }
 
     var body: some View {
-        MBOrb(icon: summary.hold == nil ? .play : .warning, title: title,
+        MBOrb(icon: summary.hold == nil ? .play : .warning, title: running ? title : (summary.hold?.tabTitle ?? title),
               ring: (Double(current - 1) + player.dialProgress) / 7, busy: running, action: tap)
             .disabled(running || summary.gameOver)
             .opacity(summary.gameOver ? 0.4 : 1)

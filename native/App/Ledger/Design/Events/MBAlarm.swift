@@ -41,9 +41,7 @@ struct MBAlarmStage: View {
         ZStack {
             MB.alarmGround
             if let p = e.painting {
-                MBArt(.painting(p))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .clipped()
+                MBArtCover(key: .painting(p), alignment: .top)
                     .saturation(0.8)
                     .opacity(0.45)
                     .mask(

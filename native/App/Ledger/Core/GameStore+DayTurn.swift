@@ -16,6 +16,14 @@ enum DayHold: Equatable, Sendable {
         }
     }
 
+    var tabTitle: String {
+        switch self {
+        case .alarm: return "See alert"
+        case .moment: return "Close first"
+        case .recap: return "Report"
+        }
+    }
+
     var detail: String {
         switch self {
         case .alarm(let t), .moment(let t): return t

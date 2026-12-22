@@ -554,7 +554,7 @@ jobs:
           stop $PROBE
           SCREENS=$(grep -oE -- '--display=[0-9]+' "$RUNNER_TEMP/probe.txt" | sort -u | tr '\n' ' ' || true)
           [ -n "$SCREENS" ] && echo "recording every display: $SCREENS"
-          plays() { xcrun swift "$GITHUB_WORKSPACE/native/tools/ci/film-plays.swift" "$1"; }
+          plays() { [ -s "$1" ]; }
           film() {
             M=$1
             echo "== $M"

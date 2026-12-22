@@ -256,8 +256,7 @@ private struct PropertySheet: View {
 
     private func band(_ p: PropertyRow) -> some View {
         ZStack(alignment: .bottomLeading) {
-            MBArt(TradeArt.property(kind: company.type, propertyID: p.id))
-                .frame(maxWidth: .infinity)
+            MBArtCover(key: TradeArt.property(kind: company.type, propertyID: p.id))
                 .frame(height: 120)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
             if let seal {

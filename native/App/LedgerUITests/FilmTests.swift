@@ -311,12 +311,23 @@ final class FilmTests: XCTestCase {
         hold(4)
     }
 
+    func still(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
     func testS5_F_Alarm() {
         launch(["-ui-slow", "4"])
         hold(1.5)
         url("event?name=ev.forcedSale")
-        expect(app.staticTexts["alarm-title"], 60)
-        hold(10)
+        let title: XCUIElement = app.staticTexts["alarm-title"]
+        expect(title, 60)
+        XCTAssertGreaterThanOrEqual(title.frame.minX, 0, "the event is wider than the screen")
+        hold(8)
+        still("alarm")
+        hold(2)
     }
 
     func testS5_F_AlarmReduced() {

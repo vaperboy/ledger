@@ -98,7 +98,7 @@ enum LoadingTips {
         "The Store opens at level 3. Open boxes there and spend gold on plans and looks.",
         "Managers unlock at level 4. Hire one on a company's Manage page to run it day to day.",
         "Level 5 opens the Phone: your inbox, news and every app in one place.",
-        "Suppliers open at level 6. Each company chooses one supplier for each good it uses.",
+        "Every company buys from suppliers. Compare them to pay less or get goods sooner.",
         "Insurance opens at level 6. Cover your companies against fire, theft and lawsuits.",
         "Auctions open at level 7. List one of your artifacts or bid on another player's piece.",
         "Rivals open at level 8. Open one to see how they price and answer their moves.",
