@@ -6,6 +6,13 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner: Bank design approved (docs/mockups/phone-apps-bank.png). Build the shared style and Bank now; next, one mockup each for the five apps after it (Insurance, Invest, Luxury, Marketplace, AirStay) before the owner decides the rest.
+- 22 Dec 2026, owner: tax is paid by hand inside Bank, with reminders and 30 days to pay, and realistic outcomes when it isn't paid. Details chosen by Claude:
+  - Nothing is taken from the account by itself any more. Tax adds up in Bank and can be paid early, in part or in full, any time.
+  - At the end of each quarter it becomes a bill with 30 days to pay. The last bill of the year settles the exact yearly amount.
+  - Reminders on the day the bill comes and with 15, 7, 3 and 1 days left: a dot on Bank, Inbox, and a push for players who allow it.
+  - Day 31: 5% penalty, daily interest, credit drops, no new loans or contracts until paid. Day 45: final notice as a serious event with the ways to pay. Day 60: the tax office takes the money from the account (next week's wages and rent stay), then sells investments, and what is left becomes a payment plan at a higher rate. Companies are never seized.
+  - Old saves: tax already paid this year counts; the first bill comes at the next quarter end.
 - 22 Dec 2026, owner, phone apps: insurance claims become a real feature; favourites, own goals, sending money, team boards, light mode and languages are left out; bought backgrounds show outside phone apps only. The main bar stays on every screen. Details: docs/PHONE_APPS_PROPOSAL.md.
 - 22 Dec 2026, owner, phone apps brief: docs/PHONE_APPS_BRIEF.md. It replaces the plan of three mockups per app and the wish for apps that look like different developers: the apps now share one system and differ by colour and content. Notebook stays deleted and Goals stays off the phone, as the owner said the same day; the Goals page on Home gets the new design. Items in the brief that the game has no feature for are listed in the audit and not faked.
 - 22 Dec 2026, owner, phone apps: every phone app gets its own layout, animations, transitions and background, as if made by a different developer. One app per stage, three mockups each; if none is liked, the plan for that app is deleted and the owner sends a prompt. Notebook is deleted; Goals leaves the phone and stays on Home. Order (Claude's choice): Bank, Invest, Marketplace, AirStay, Luxury, Insurance, Rankings, Inbox, Profile, Settings.
