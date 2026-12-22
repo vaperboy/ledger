@@ -315,6 +315,7 @@ final class FilmTests: XCTestCase {
         launch(["-ui-slow", "4"])
         hold(1.5)
         url("event?name=ev.forcedSale")
+        expect(app.staticTexts["alarm-title"], 60)
         hold(10)
     }
 

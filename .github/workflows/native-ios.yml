@@ -554,7 +554,9 @@ jobs:
           stop $PROBE
           SCREENS=$(grep -oE -- '--display=[0-9]+' "$RUNNER_TEMP/probe.txt" | sort -u | tr '\n' ' ' || true)
           [ -n "$SCREENS" ] && echo "recording every display: $SCREENS"
-          for M in $CLIPS; do
+          plays() { xcrun swift "$GITHUB_WORKSPACE/native/tools/ci/film-plays.swift" "$1"; }
+          film() {
+            M=$1
             echo "== $M"
             clear_recordings
             if ! start_recorders; then
@@ -575,6 +577,15 @@ jobs:
             stop $RECS
             capped 120 xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$M.xcresult" --output-path "$FILM/$M-att" || true
             tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
+          }
+          for CLIP in $CLIPS; do
+            film "$CLIP"
+            plays "$FILM/$CLIP.mp4" && continue
+            echo "film $CLIP: the video is empty, filming it once more"
+            rm -rf "$RUNNER_TEMP/$CLIP.xcresult" "$FILM/$CLIP-att" "$FILM/$CLIP".mp4*
+            reboot_sim
+            film "$CLIP"
+            plays "$FILM/$CLIP.mp4" || { echo "film $CLIP: still no video"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
           done
       - name: Backtrace of app crashes
         if: always()
