@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner, land: all players share one limited amount of land per country, held on the server; a large fixed amount based on the country's real size; when it is gone, land is only bought from other players. Only empty plots count; existing buildings do not. Market and production mockup approved (https://claude.ai/artifact/G2rCyQgrsp1BNqruqTQAQf).
 - 22 Dec 2026, owner, one market driven by supply and demand (rules in docs/MARKET_RULES.md):
   - Prices are worked out on the server, one per good and country. The game does not run offline.
   - Swings are realistic per good. The ranges in MARKET_RULES.md are Claude's reading of "realistic", not the owner's numbers.

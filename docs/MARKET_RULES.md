@@ -31,3 +31,11 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - The server holds the price, demand and supply per good and country and gives them to the game. The game never sets its own price while a server price exists.
 - The engine has the same formula for tests and for computer companies inside a save.
 - One table of classes and numbers, used by both sides, with a test that they match.
+
+## Land
+- One amount of land per country, shared by every player and every use: apartments, factories, farms, shops. Held on the server.
+- Amount = 0.02% of the country's real area, at least 2,000,000 m2 (Claude's number, one constant). It does not grow.
+- Price of new land = today's plot price x a factor from 1 when nothing is taken to 3 when all is taken.
+- Only empty plots bought from the state use land. Existing buildings and plots bought from another player do not. Demolishing leaves the owner the plot.
+- When the state has none left, plots are bought from other players in Marketplace.
+- Plots already owned in saved games keep their owner and count as taken.
