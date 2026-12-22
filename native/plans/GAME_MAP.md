@@ -34,10 +34,12 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 - Balance card: net worth; tap opens Profile > Records.
 - Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab).
 - Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet, day result section.
-- Next day (round button and bar), decisions popup, welcome-back report, weekly report, day report.
+- Next day (round button and bar), decisions popup, weekly report, day report.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
-After an app update, What's new opens once over Home (up to 5 pages, before the welcome-back report and other pop-ups).
+After an app update, What's new opens once over Home (up to 5 pages, before other pop-ups).
+
+Start menu (`A:Features/Start/StartView.swift`, `StartMenu.swift`): shows when the app is opened fresh, on the loading city. Away card (only when something happened), player card, Continue, What's new, Settings, New game. Without a save: Start and Settings. It never shows on return from the background; a link or notification opens its page directly. Pop-ups, events and tours wait until Continue.
 
 ### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases)
 Launcher sections: Money, Invest, Shops, Competition, Daily, You.
