@@ -25,7 +25,7 @@ struct NextDayCover: View {
         .accessibilityIdentifier("next-day-cover")
         .task {
             guard !reduceMotion else { return }
-            withAnimation(MBMotion.timed(.linear, DayCoverTiming.minimum)) { progress = 1 }
+            withAnimation(MBMotion.clock(DayCoverTiming.minimum)) { progress = 1 }
         }
     }
 
@@ -53,7 +53,7 @@ struct NextDayCoverHost: ViewModifier {
                             .transition(.opacity)
                     }
                 }
-                .animation(MBMotion.timed(.easeOut, reduceMotion ? 0.15 : 0.25), value: store.dayCover)
+                .animation(MBMotion.reveal, value: store.dayCover)
             }
     }
 }

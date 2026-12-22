@@ -174,9 +174,9 @@ struct MBSkeletonCard: View {
                 if still {
                     pulse = true
                 } else if calm {
-                    withAnimation(MBMotion.breathe(0.7)) { pulse = true }
+                    withAnimation(MBMotion.breathe(MBMotion.pulseFast)) { pulse = true }
                 } else {
-                    withAnimation(MBMotion.cycle(1.4)) { phase = 1 }
+                    withAnimation(MBMotion.cycle(MBMotion.pulseCalm)) { phase = 1 }
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -239,11 +239,6 @@ struct MBLockedCard<Preview: View>: View {
     @State private var shakes = 0
     @Environment(\.mbMotion) private var motion
 
-    private struct Frame {
-        var x: CGFloat = 0
-        var opacity = 1.0
-    }
-
     init(title: String, requirement: String, progress: Double? = nil, progressText: String? = nil,
          onTap: @escaping () -> Void = {}, @ViewBuilder preview: () -> Preview) {
         self.title = title
@@ -256,7 +251,6 @@ struct MBLockedCard<Preview: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-        let reduce = motion.reduceMotion
         Button {
             MBHaptics.play(.refuse)
             MBSound.play(.refuse)
@@ -284,20 +278,7 @@ struct MBLockedCard<Preview: View>: View {
             }
             .frame(maxWidth: .infinity, minHeight: 140)
             .mbCard(lift: .flat)
-            .keyframeAnimator(initialValue: Frame(), trigger: shakes) { view, f in
-                view.offset(x: f.x).opacity(f.opacity)
-            } keyframes: { _ in
-                KeyframeTrack(\.x) {
-                    LinearKeyframe(reduce ? 0 : 6, duration: 0.075)
-                    LinearKeyframe(reduce ? 0 : -6, duration: 0.075)
-                    LinearKeyframe(reduce ? 0 : 4, duration: 0.075)
-                    LinearKeyframe(0, duration: 0.075)
-                }
-                KeyframeTrack(\.opacity) {
-                    LinearKeyframe(reduce ? 0.5 : 1, duration: 0.15)
-                    LinearKeyframe(1, duration: 0.15)
-                }
-            }
+            .mbShake(shakes)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)

@@ -183,15 +183,7 @@ struct MarketExchangePage: View {
         .overlay(alignment: .topTrailing) {
             if bell != nil {
                 MBIconView(.bell, size: MB.Icon.m, color: MB.brassHi)
-                    .keyframeAnimator(initialValue: 0.0, trigger: rock) { content, angle in
-                        content.rotationEffect(.degrees(angle))
-                    } keyframes: { _ in
-                        LinearKeyframe(0.0, duration: 0.001)
-                        LinearKeyframe(12.0, duration: 0.1125 * TestHooks.shared.slow)
-                        LinearKeyframe(-12.0, duration: 0.1125 * TestHooks.shared.slow)
-                        LinearKeyframe(8.0, duration: 0.1125 * TestHooks.shared.slow)
-                        LinearKeyframe(0.0, duration: 0.1125 * TestHooks.shared.slow)
-                    }
+                    .mbBellRing(rock)
                     .transition(.opacity)
             }
         }

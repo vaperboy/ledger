@@ -218,7 +218,7 @@ struct MBPopupLayer: View {
                     .onTapGesture { card?.onClose() }
                     .allowsHitTesting(card != nil)
                     .accessibilityHidden(true)
-                    .transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2))).zIndex(depth - 0.5)
+                    .transition(.opacity.animation(MBMotion.timed(.easeOut, MBMotion.quick))).zIndex(depth - 0.5)
             }
             ForEach(Array(drawn.enumerated()), id: \.element.key) { (layer: EnumeratedSequence<[MBPopupEntry]>.Element) in
                 let e: MBPopupEntry = layer.element

@@ -34,7 +34,7 @@ struct MBSpotlight: View {
                     .fill(MB.scrim.opacity(0.5), style: FillStyle(eoFill: true))
                     .blur(radius: halo / 2)
                     .opacity(shown ? 1 : 0)
-                    .animation(MBMotion.timed(.easeOut, 0.2), value: shown)
+                    .animation(MBMotion.timed(.easeOut, MBMotion.quick), value: shown)
                     .allowsHitTesting(false)
                 RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
                     .strokeBorder(MB.brassHi, lineWidth: 1.5)
@@ -67,7 +67,7 @@ struct MBSpotlight: View {
             withAnimation(MBMotion.fade) { breathe = false }
             return
         }
-        withAnimation(MBMotion.breathe(1.6)) { breathe = true }
+        withAnimation(MBMotion.breathe(MBMotion.pulseCalm)) { breathe = true }
     }
 
     private var bubble: some View {

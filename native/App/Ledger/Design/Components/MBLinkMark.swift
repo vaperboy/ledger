@@ -21,7 +21,7 @@ struct MBLinkMark: View {
                     .opacity(motion.decorates ? (pulse ? 0.55 : 1) : 1)
                     .onAppear {
                         guard MBAmbient.shared.loops else { return }
-                        withAnimation(MBMotion.breathe(0.9)) { pulse = true }
+                        withAnimation(MBMotion.breathe(MBMotion.pulseFast)) { pulse = true }
                     }
                     .onDisappear { pulse = false }
             }

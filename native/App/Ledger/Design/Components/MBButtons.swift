@@ -58,13 +58,14 @@ struct MBLoadingDots: View {
         HStack(spacing: 6) {
             ForEach(0..<3, id: \.self) { i in
                 if MBAmbient.shared.loops {
+                    let pulse = MBMotion.timed(.easeInOut, MBMotion.medium).delay(MBMotion.quick * Double(i))
                     Circle()
                         .fill(color)
                         .frame(width: 6, height: 6)
                         .phaseAnimator([0.3, 1.0]) { dot, opacity in
                             dot.opacity(opacity)
                         } animation: { _ in
-                            .easeInOut(duration: 0.45).delay(0.15 * Double(i))
+                            pulse
                         }
                 } else {
                     Circle()
@@ -209,7 +210,7 @@ private struct OutlineBody: View {
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
             MBPaperButtonGlassSurface(shape: Capsule(), color: area.paperButton, pressed: pressed)
-                .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
+                .animation(MBMotion.pressDown, value: pressed)
         }
         .accessibilityValue(loading ? "Working" : "")
     }
@@ -238,7 +239,7 @@ private struct OutlineBody: View {
                         .opacity(isEnabled ? 1 : 0.55)
                 }
             }
-            .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
+            .animation(MBMotion.pressDown, value: pressed)
         }
         .overlay {
             if outlined, paper || kind == .main {

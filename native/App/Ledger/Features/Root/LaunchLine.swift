@@ -78,7 +78,7 @@ struct LaunchLine: View {
         .accessibilityLabel("Loading your game")
         .accessibilityHidden(!store.isLoadingSave)
         .onChange(of: target, initial: true) { _, value in
-            withAnimation(MBMotion.timed(.easeOut, 0.25).speed(MBMotion.speed)) { fraction = max(fraction, value) }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)) { fraction = max(fraction, value) }
         }
         .task { await run() }
     }
@@ -93,7 +93,7 @@ struct LaunchLine: View {
         if motion.reduceMotion {
             drawn = 1
         } else {
-            withAnimation(MBMotion.timed(.easeOut, 0.3).speed(MBMotion.speed)) { drawn = 1 }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)) { drawn = 1 }
         }
         await MBMotion.sleep(motion.reduceMotion ? 0.05 : 0.3)
         state.phase = .holding
@@ -106,7 +106,7 @@ struct LaunchLine: View {
         finishing = true
         await MBMotion.sleep(0.2)
         state.phase = .revealing
-        withAnimation(MBMotion.timed(.easeOut, 0.3).speed(MBMotion.speed)) { cover = 0 }
+        withAnimation(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)) { cover = 0 }
         await MBMotion.sleep(0.3)
         state.phase = .done
         state.playedThisProcess = true

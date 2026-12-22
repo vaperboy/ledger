@@ -322,7 +322,7 @@ struct LoanDetailSheet: View {
         withAnimation(MBMotion.reward, completionCriteria: .logicallyComplete) {
             sealed = true
         } completion: {
-            withAnimation(MBMotion.timed(.linear, 1.2).speed(MBMotion.speed), completionCriteria: .logicallyComplete) {
+            withAnimation(MBMotion.clock(MBMotion.sweep).speed(MBMotion.speed), completionCriteria: .logicallyComplete) {
                 hold = 1
             } completion: {
                 close()

@@ -186,7 +186,7 @@ struct MBAlarmCard: View {
                             format: { Self.text($0, cur) },
                             tint: MB.loss,
                             start: motion.reduceMotion ? .previous : .zero,
-                            duration: 0.7,
+                            duration: MBMotion.long,
                             feedback: false
                         )
                         if let suffix = alarm.costSuffix {

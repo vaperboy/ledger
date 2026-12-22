@@ -13,7 +13,7 @@ struct MBChatTyping: View {
                         .fill(MB.inkSoft)
                         .frame(width: 5, height: 5)
                         .opacity(pulses ? (lit ? 1 : 0.3) : 0.6)
-                        .animation(pulses ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true).delay(Double(i) * 0.15) : nil, value: lit)
+                        .animation(pulses ? MBMotion.breathe(MBMotion.pulseFast).delay(Double(i) * MBMotion.quick) : nil, value: lit)
                 }
             }
             .padding(.horizontal, 14)

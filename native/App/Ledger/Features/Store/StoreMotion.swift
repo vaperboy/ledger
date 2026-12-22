@@ -22,7 +22,7 @@ struct StoreShine: ViewModifier {
             .offset(y: live && raised ? -MB.Space.xxs : 0)
             .onAppear {
                 guard motion.decorates else { return }
-                withAnimation(MBMotion.breathe(2.6).delay(delay)) { raised = true }
+                withAnimation(MBMotion.breathe(MBMotion.pulseSlow).delay(delay)) { raised = true }
             }
     }
 

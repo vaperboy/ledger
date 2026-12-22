@@ -180,7 +180,7 @@ struct LendPieceSection: View {
                     .padding(.top, MB.Space.s)
             }
         }
-        .animation(MBMotion.timed(.easeInOut, 0.15), value: summary.lentTo)
+        .animation(MBMotion.timed(.easeInOut, MBMotion.quick), value: summary.lentTo)
         .mbSheet(isPresented: $choosing, title: "Lend to", detent: .fit) {
             VStack(spacing: 0) {
                 ForEach(summary.people) { r in

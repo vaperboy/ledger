@@ -309,7 +309,7 @@ struct RankingsBoards: View {
         MBHaptics.play(.select)
         MBSound.play(.select)
         if motion.reduceMotion {
-            withAnimation(MBMotion.timed(.easeInOut, 0.15)) {
+            withAnimation(MBMotion.timed(.easeInOut, MBMotion.quick)) {
                 showBefore = false
                 heroShown = rank
             }

@@ -39,4 +39,15 @@ final class MBMotionTests: XCTestCase {
             XCTAssertEqual(MBMotion.staggerDelay(index: i, reduceMotion: true), 0)
         }
     }
+
+    func testReduceMotionTurnsTimedAndLoopsIntoFade() {
+        let ctx = MBMotionContext()
+        ctx.reduceMotion = true
+        let fade = String(describing: MBMotion.base(.fade))
+        XCTAssertEqual(String(describing: MBMotion.timed(.easeOut, MBMotion.long, ctx)), fade)
+        XCTAssertEqual(String(describing: MBMotion.breathe(MBMotion.pulseSlow, ctx)), fade)
+        XCTAssertEqual(String(describing: MBMotion.cycle(MBMotion.pulseCalm, ctx)), fade)
+        ctx.reduceMotion = false
+        XCTAssertNotEqual(String(describing: MBMotion.timed(.easeOut, MBMotion.long, ctx)), fade)
+    }
 }

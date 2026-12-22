@@ -250,14 +250,8 @@ struct MBField: View {
     @Environment(\.mbAccent) private var accent
     @Environment(\.mbMotion) private var motion
 
-    private struct Frame {
-        var x: CGFloat = 0
-        var opacity = 1.0
-    }
-
     var body: some View {
-        let reduce = motion.reduceMotion
-        return VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 if !prefix.isEmpty { Text(prefix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
                 TextField(placeholder, text: $text, axis: lines.upperBound > 1 ? .vertical : .horizontal)
@@ -295,20 +289,7 @@ struct MBField: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .keyframeAnimator(initialValue: Frame(), trigger: shakes) { view, f in
-            view.offset(x: f.x).opacity(f.opacity)
-        } keyframes: { _ in
-            KeyframeTrack(\.x) {
-                LinearKeyframe(reduce ? 0 : 6, duration: 0.075)
-                LinearKeyframe(reduce ? 0 : -6, duration: 0.075)
-                LinearKeyframe(reduce ? 0 : 4, duration: 0.075)
-                LinearKeyframe(0, duration: 0.075)
-            }
-            KeyframeTrack(\.opacity) {
-                LinearKeyframe(reduce ? 0.5 : 1, duration: 0.15)
-                LinearKeyframe(1, duration: 0.15)
-            }
-        }
+        .mbShake(shakes)
         .onChange(of: text) { _, new in
             if let limit, new.count > limit { text = String(new.prefix(limit)) }
         }

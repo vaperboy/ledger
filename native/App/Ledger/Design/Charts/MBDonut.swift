@@ -38,7 +38,7 @@ struct MBDonut: View {
             .padding(MB.Space.l)
         }
         .frame(width: 132, height: 132)
-        .animation(MBMotion.timed(.easeInOut, 0.25), value: slices)
+        .animation(MBMotion.timed(.easeInOut, MBMotion.short), value: slices)
         .onAppear { withAnimation(MBMotion.draw) { progress = 1 } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Costs")

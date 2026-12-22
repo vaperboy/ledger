@@ -26,7 +26,7 @@ private struct MBPendingModifier: ViewModifier {
             .animation(MBMotion.fade, value: pending)
             .onChange(of: pending, initial: true) { _, now in
                 guard now, !calm else { lit = false; return }
-                withAnimation(MBMotion.breathe(0.9)) { lit = true }
+                withAnimation(MBMotion.breathe(MBMotion.pulseFast)) { lit = true }
             }
             .accessibilityValue(pending ? label : "")
     }

@@ -107,13 +107,13 @@ struct MBGlowChart: View {
                 MBChartEndDot()
                     .position(x: p.x, y: p.y)
                     .opacity(drawn >= 1 ? 1 : 0)
-                    .animation(MBMotion.timed(.easeOut, 0.15).delay(reduceMotion ? 0 : 0.6), value: drawn >= 1)
+                    .animation(MBMotion.timed(.easeOut, MBMotion.quick).delay(reduceMotion ? 0 : 0.6), value: drawn >= 1)
                     .allowsHitTesting(false)
             }
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .animation(MBMotion.timed(.easeInOut, 0.25), value: range)
+        .animation(MBMotion.timed(.easeInOut, MBMotion.short), value: range)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Net worth chart")
@@ -142,7 +142,7 @@ struct MBGlowChart: View {
             return
         }
         drawn = CGFloat(new.count - 2) / CGFloat(new.count - 1)
-        withAnimation(MBMotion.timed(.easeInOut, 0.5)) { drawn = 1 }
+        withAnimation(MBMotion.timed(.easeInOut, MBMotion.medium)) { drawn = 1 }
     }
 
     private var canvas: some View {

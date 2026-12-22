@@ -91,7 +91,7 @@ struct CompanyOwnershipSection: View {
                 .mbText(.bigFigure, color: MB.inkBright)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .animation(MBMotion.roll.delay(0.6), value: youPercent)
+                .animation(MBMotion.roll.delay(MBMotion.long), value: youPercent)
             OwnershipBar(segments: merged, highlight: highlight)
             Text(s.power).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
@@ -136,7 +136,7 @@ struct CompanyOwnershipSection: View {
                         MBHaptics.play(.sealThud)
                         MBSound.play(.stamp)
                         highlight = "you"
-                        withAnimation(MBMotion.gauge.delay(0.15)) { _ = gone.insert(h.name) }
+                        withAnimation(MBMotion.gauge.delay(MBMotion.quick)) { _ = gone.insert(h.name) }
                         store.show("You bought back \(h.name)'s \(Figures.percentPoints(h.percent, decimals: 0)).", tone: "good")
                         Task { @MainActor in
                             try? await Task.sleep(nanoseconds: 1_200_000_000)

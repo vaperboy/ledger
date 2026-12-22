@@ -83,7 +83,7 @@ private struct MBHeaderHelpButton: View {
                     .allowsHitTesting(false)
                     .onAppear {
                         guard MBAmbient.shared.loops else { return }
-                        withAnimation(MBMotion.breathe(1.6)) { dim = true }
+                        withAnimation(MBMotion.breathe(MBMotion.pulseCalm)) { dim = true }
                     }
             }
         }

@@ -127,7 +127,7 @@ struct PaywallView: View {
         withAnimation(MBMotion.resolved(.enter)) { risen = true }
         guard !reduceMotion else { return }
         try? await Task.sleep(for: .milliseconds(400))
-        withAnimation(MBMotion.timed(.easeInOut, 1.2)) { sheen = 1.4 }
+        withAnimation(MBMotion.timed(.easeInOut, MBMotion.sweep)) { sheen = 1.4 }
     }
 
     @ViewBuilder private var passLink: some View {

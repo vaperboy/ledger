@@ -34,10 +34,4 @@ enum MBDayPhase: CaseIterable {
     }
 
     var overlay: Color? { self == .night ? MB.scrimNight : nil }
-
-    func fade(from old: MBDayPhase) -> Animation {
-        if self == .night { return .easeInOut(duration: 0.25) }
-        if old == .night && self == .dawn { return .easeInOut(duration: 0.35) }
-        return .easeInOut(duration: 2.0)
-    }
 }

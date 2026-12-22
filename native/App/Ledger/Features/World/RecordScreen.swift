@@ -133,7 +133,7 @@ struct RecordScreen: View {
             entered = false
             settled = isQuashed.isEmpty
             withAnimation(MBMotion.enter) { entered = true }
-            withAnimation(MBMotion.fade.delay(0.2 * MBMotion.speed)) { settled = true }
+            withAnimation(MBMotion.fade.delay(MBMotion.quick * MBMotion.speed)) { settled = true }
         }
         var next: [Int: Bool] = [:]
         for c in s.cases { next[c.id] = c.quashed }

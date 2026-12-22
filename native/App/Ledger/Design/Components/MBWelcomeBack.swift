@@ -83,7 +83,7 @@ struct MBWelcomeBack: View {
             VStack(spacing: MB.Space.s) {
                 Text("While you were away").mbText(.overline, color: MB.inkSoft)
                 if arrived {
-                    MBRollingFigure(value: amount, currency: currency, role: .displayFigure, kind: .change, tint: MB.gain, start: .zero, duration: 0.7)
+                    MBRollingFigure(value: amount, currency: currency, role: .displayFigure, kind: .change, tint: MB.gain, start: .zero, duration: MBMotion.long)
                 } else {
                     MBMoney(amount: 0, currency: currency, role: .displayFigure, kind: .change).hidden()
                 }

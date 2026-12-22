@@ -37,7 +37,7 @@ struct MBGameOverStage: View {
     @ViewBuilder private func figure(_ e: GameEngine, end: Double, from: Double) -> some View {
         if rolling {
             MBRollingFigure(value: end, currency: e.homeCurrency, role: .heroFigure, tint: end < 0 ? MB.loss : nil,
-                            start: .value(reduceMotion ? end : from), duration: 1.4, feedback: false)
+                            start: .value(reduceMotion ? end : from), duration: MBMotion.sweep, feedback: false)
         } else {
             MBRollingFigure(value: from, currency: e.homeCurrency, role: .heroFigure, tint: from < 0 ? MB.loss : nil, feedback: false)
         }
@@ -99,7 +99,7 @@ struct GameOverView: View {
                     MBStatusPill(text: "Bankrupt · " + GameCalendar.dateString(week: endWeek), state: .mark)
                     Text("The ledger is closed").mbText(.momentTitle, color: MB.ink)
                     MBRollingFigure(value: endWorth, currency: engine.homeCurrency, role: .displayFigure, tint: endWorth < 0 ? MB.loss : nil,
-                                    start: arrivedFromStage ? .value(endWorth) : .zero, duration: 1.4, feedback: false)
+                                    start: arrivedFromStage ? .value(endWorth) : .zero, duration: MBMotion.sweep, feedback: false)
                     Text("\(s.player.name)'s net worth at the end").mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

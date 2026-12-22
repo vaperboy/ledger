@@ -259,8 +259,8 @@ struct AuctionClock: View {
                 .keyframeAnimator(initialValue: 1.0, trigger: Int(left)) { view, opacity in
                     view.opacity(urgent && !motion.reduceMotion ? opacity : 1)
                 } keyframes: { _ in
-                    LinearKeyframe(0.6, duration: 0.5)
-                    LinearKeyframe(1.0, duration: 0.5)
+                    LinearKeyframe(0.6, duration: MBMotion.medium)
+                    LinearKeyframe(1.0, duration: MBMotion.medium)
                 }
         }
     }

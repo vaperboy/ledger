@@ -27,6 +27,7 @@ RULES = [
     ("sf-symbol", r"\bImage\(systemName:|UIImage\(systemName:|systemImage:", ["Design/Icons/MBIcon.swift"]),
     ("image-load", r"UIImage\(named:|UIImage\(contentsOfFile:|preparingForDisplay\(\)", ["Design/Art/"]),
     ("animation-literal", r"withAnimation\(\s*\.|\.animation\(\s*\.(easeIn|easeOut|easeInOut|linear|spring|bouncy|smooth|snappy|interactiveSpring|interpolatingSpring|default)\b|\bAnimation\.(easeIn|easeOut|easeInOut|linear|spring|bouncy|smooth|snappy)\(", ["Design/Motion/"]),
+    ("motion-timing", r"(?<![\w)\]])\.(easeIn|easeOut|easeInOut|linear|spring|bouncy|smooth|snappy|interactiveSpring|interpolatingSpring|timingCurve)\(|\bduration:\s*[0-9]|\.delay\(\s*[0-9]|MBMotion\.(timed|breathe|cycle|clock)\([^()]*\b[0-9]", ["Design/", "Core/", "LedgerApp.swift"]),
     ("haptic-api", r"UI(Impact|Notification|Selection)FeedbackGenerator|\.sensoryFeedback\(|CHHapticEngine", ["Design/Feel/"]),
     ("hold-control", r"MBHoldButton|MBHoldPhase|plainConfirm|askBelow(?!Step)|\"Hold to |Press and hold", []),
     ("sound-api", r"AudioServicesPlaySystemSound|AVAudioPlayer\(|AVAudioEngine\(", ["Design/Sound/"]),

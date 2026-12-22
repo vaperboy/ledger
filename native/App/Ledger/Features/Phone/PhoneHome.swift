@@ -265,14 +265,14 @@ private struct PhoneIconTile: View {
             guard unlocking else { return }
             grey = 1
             if reduceMotion {
-                withAnimation(MBMotion.timed(.easeOut, 0.15)) { grey = 0 }
+                withAnimation(MBMotion.timed(.easeOut, MBMotion.quick)) { grey = 0 }
                 return
             }
-            withAnimation(MBMotion.timed(.easeInOut, 0.6)) { grey = 0 }
+            withAnimation(MBMotion.timed(.easeInOut, MBMotion.long)) { grey = 0 }
             try? await Task.sleep(for: .seconds(0.15))
             sheen = -0.4
             sheenOn = true
-            withAnimation(MBMotion.timed(.easeOut, 0.6)) { sheen = 1.4 }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.long)) { sheen = 1.4 }
         }
     }
 }

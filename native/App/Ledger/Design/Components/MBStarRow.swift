@@ -40,7 +40,7 @@ struct MBStarRow: View {
         guard animated else { return }
         shownCount = 0
         if reduceMotion {
-            withAnimation(MBMotion.timed(.easeOut, 0.15)) { shownCount = 5 }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.quick)) { shownCount = 5 }
             return
         }
         for i in 0..<5 {
