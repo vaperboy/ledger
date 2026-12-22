@@ -27,6 +27,7 @@ struct AirStayLettingsPage: View {
                 if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")
                 } else {
+                    income(summary)
                     if !summary.places.isEmpty { places(summary.places) }
                     if !summary.listings.isEmpty { listings(summary.listings) }
                     if !summary.leases.isEmpty { leases(summary.leases) }
@@ -39,37 +40,58 @@ struct AirStayLettingsPage: View {
         }
     }
 
+    private func income(_ s: AirStayLettingsSummary) -> some View {
+        let lets: [MarketLeaseRow] = s.leases.filter { (l: MarketLeaseRow) -> Bool in !l.iAmTenant }
+        let monthly: Double = lets.reduce(0) { (sum: Double, l: MarketLeaseRow) -> Double in sum + l.monthlyRent }
+        let counts: String = (lets.count == 1 ? "1 letting" : "\(lets.count) lettings") + (s.listings.isEmpty ? "" : ", \(s.listings.count) waiting for a tenant")
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            MBHeadline(label: "Rent you receive") {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text(store.unitPrice(monthly)).mbText(.dashFigure)
+                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            Text(counts).mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func places(_ rows: [PlaceLettable]) -> some View {
         MBCardSection("Places you can let out") {
-            ForEach(rows) { (p: PlaceLettable) in
-                Button { letting = LettingPick(id: p.id, ref: p.ref) } label: {
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        MBRow(title: p.title, subtitle: p.usage, chevron: p.block == nil)
-                        if let block = p.block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
+            MBRowStack {
+                ForEach(rows) { (p: PlaceLettable) in
+                    Button { letting = LettingPick(id: p.id, ref: p.ref) } label: {
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            MBRow(title: p.title, subtitle: p.usage, chevron: p.block == nil, leading: { MBIconWell(icon: .building) })
+                            if let block = p.block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
+                        }
                     }
+                    .buttonStyle(MBRowButtonStyle())
+                    .disabled(p.block != nil)
+                    .accessibilityIdentifier("stay-let-\(p.id)")
                 }
-                .buttonStyle(MBRowButtonStyle())
-                .disabled(p.block != nil)
-                .accessibilityIdentifier("stay-let-\(p.id)")
             }
         }
     }
 
     private func listings(_ rows: [MarketListingRow]) -> some View {
-        MBCardSection("Waiting for a guest") {
-            ForEach(rows) { (row: MarketListingRow) in
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
-                    Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
-                    HStack(spacing: MB.Space.s) {
-                        Button("Renew") { renew(row) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                            .accessibilityIdentifier("stay-renew-\(row.id)")
-                        Button("Withdraw") { withdraw(row) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                            .accessibilityIdentifier("stay-withdraw-\(row.id)")
+        MBCardSection("Waiting for a tenant") {
+            MBRowStack(inset: 0) {
+                ForEach(rows) { (row: MarketListingRow) in
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
+                        Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
+                        HStack(spacing: MB.Space.s) {
+                            Button("Renew") { renew(row) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                                .accessibilityIdentifier("stay-renew-\(row.id)")
+                            Button("Withdraw") { withdraw(row) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                                .accessibilityIdentifier("stay-withdraw-\(row.id)")
+                        }
+                        if let why = refusals[row.id] { Text(why).mbText(.caption, color: MB.caution) }
                     }
-                    if let why = refusals[row.id] { Text(why).mbText(.caption, color: MB.caution) }
+                    .padding(.vertical, MB.Space.s)
                 }
             }
         }
@@ -77,27 +99,25 @@ struct AirStayLettingsPage: View {
 
     private func leases(_ rows: [MarketLeaseRow]) -> some View {
         MBCardSection("Lettings") {
-            ForEach(rows) { (l: MarketLeaseRow) in
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    TradeFigure(label: l.title, value: store.unitPrice(l.monthlyRent) + " a month")
-                    Text((l.iAmTenant ? "You rent from " : "You let to ") + (l.counterpartKind == .government ? "the government" : l.counterpartName) + ". " + state(l))
-                        .mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !l.noticeGiven {
-                        Button("Give notice") { giveNotice(l) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                            .accessibilityIdentifier("stay-notice-\(l.id)")
+            MBRowStack(inset: 0) {
+                ForEach(rows) { (l: MarketLeaseRow) in
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        TradeFigure(label: l.title, value: store.unitPrice(l.monthlyRent) + " a month")
+                        Text((l.iAmTenant ? "You rent from " : "You let to ") + (l.counterpartKind == .government ? "the government" : l.counterpartName) + ". "
+                             + StayWords.lease(noticeGiven: l.noticeGiven, endsInDays: l.endsInDays, missed: l.missedPayments, nextRentInDays: l.nextRentDueInDays, months: l.termMonths))
+                            .mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !l.noticeGiven {
+                            Button("Give notice") { giveNotice(l) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                                .accessibilityIdentifier("stay-notice-\(l.id)")
+                        }
+                        if let why = refusals[-l.id] { Text(why).mbText(.caption, color: MB.caution) }
                     }
-                    if let why = refusals[-l.id] { Text(why).mbText(.caption, color: MB.caution) }
+                    .padding(.vertical, MB.Space.s)
                 }
             }
         }
-    }
-
-    private func state(_ l: MarketLeaseRow) -> String {
-        if l.noticeGiven, let ends = l.endsInDays { return "Notice given, ends in \(ends) days." }
-        if l.missedPayments > 0 { return "\(l.missedPayments) missed \(l.missedPayments == 1 ? "payment" : "payments")." }
-        return "Next rent in \(l.nextRentDueInDays) days. Term \(TradeWords.months(l.termMonths))."
     }
 
     private func renew(_ row: MarketListingRow) {
