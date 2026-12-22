@@ -17,6 +17,7 @@ struct PlayerBanner: View {
     var onName: (() -> Void)? = nil
 
     @State private var currency: Currency?
+    @Environment(\.dynamicTypeSize) private var type
 
     private let avatarSize: CGFloat = 80
 
@@ -38,7 +39,10 @@ struct PlayerBanner: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-        HStack(alignment: .center, spacing: MB.Space.l) {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
+        layout {
             portrait
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(spacing: MB.Space.xs) {
@@ -53,7 +57,7 @@ struct PlayerBanner: View {
                 }
                 standing
             }
-            Spacer(minLength: 0)
+            if !type.isAccessibilitySize { Spacer(minLength: 0) }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,15 +77,20 @@ struct PlayerBanner: View {
 
     @ViewBuilder private var standing: some View {
         if summary.netWorth != nil || rankPosition != nil {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                if let worth = summary.netWorth, let currency {
-                    MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize()
-                }
-                if let rankPosition {
-                    Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).fixedSize()
-                        .accessibilityIdentifier("player-rank-position")
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) { standingParts }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) { standingParts }
             }
+        }
+    }
+
+    @ViewBuilder private var standingParts: some View {
+        if let worth = summary.netWorth, let currency {
+            MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize()
+        }
+        if let rankPosition {
+            Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).fixedSize()
+                .accessibilityIdentifier("player-rank-position")
         }
     }
 
