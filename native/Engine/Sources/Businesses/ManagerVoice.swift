@@ -33,7 +33,7 @@ public enum ManagerVoice {
         return .general
     }
 
-    public enum Situation: String, CaseIterable, Sendable { case hire, equip, cash, cut, ad, raise, poach, resign, digest }
+    public enum Situation: String, CaseIterable, Sendable { case hire, equip, cut, ad, raise, poach, resign, digest }
 
     public struct Traits: Equatable, Sendable {
         public var bold: Bool
@@ -117,34 +117,6 @@ public enum ManagerVoice {
             .clinic: ["The clinic is limited by {role}. {cost} cuts waiting times.",
                       "Treatment slots are capped by {role}. {cost} reopens them.",
                       "Patients are waiting on {role}. {cost}; I would prioritise it."]],
-        .cash: [
-            .general: ["Cash is down to about {cash} weeks of costs. I recommend putting money in or borrowing now.",
-                       "We have {cash} weeks of runway. Please top up before we miss a payment.",
-                       "Only {cash} weeks of cash left. Inject or I start delaying purchases."],
-            .ops: ["Cash covers {cash} weeks of running costs. I am holding non-essential orders until you top up.",
-                   "Runway is {cash} weeks. Maintenance and parts come first; the rest waits unless you inject.",
-                   "Only {cash} weeks of costs in the account. Please fund it before suppliers tighten terms."],
-            .kitchen: ["The till covers {cash} weeks of suppliers and wages. Please top up before the next delivery.",
-                       "{cash} weeks of cash: the produce bill alone is a worry. Put money in.",
-                       "We are {cash} weeks from trouble with the suppliers. Inject, or I cut the menu."],
-            .store: ["Takings cover {cash} weeks of rent and wages. Top up before the next stock order.",
-                     "{cash} weeks of cash. I will hold the reorder unless you fund the till.",
-                     "Stock orders are at risk: {cash} weeks of cash left. Please fund it."],
-            .sales: ["Cash in hand is {cash} weeks of costs. I will chase customer payments, but you should top up.",
-                     "Receivables are slow and cash is {cash} weeks. Inject while I collect.",
-                     "Only {cash} weeks of cash: I will push early-payment deals, but please add funds."],
-            .fin: ["Liquidity alert: {cash} weeks of cover, below my floor of eight. Recommend an injection or a facility draw.",
-                   "Cash cover is {cash} weeks. Covenant headroom is thin; fund it before month end.",
-                   "Runway {cash} weeks. Options: owner injection, loan, or defer capex. I prefer the injection."],
-            .site: ["Cash covers {cash} weeks; subcontractors are paid on the 30th. Please top up.",
-                    "{cash} weeks of cash on a live site. Fund it or I slow the pours.",
-                    "Materials and wages need cover: {cash} weeks left."],
-            .fleet: ["Fuel and driver pay need cash: {cash} weeks left. Please fund it.",
-                     "{cash} weeks of runway. Maintenance on the vehicles comes before anything else.",
-                     "Only {cash} weeks of cash for the fleet. Inject before fuel cards bounce."],
-            .clinic: ["The clinic has {cash} weeks of cash for wages and consumables. Please fund it.",
-                      "Runway is {cash} weeks. I will not compromise on supplies; top up, please.",
-                      "{cash} weeks of cash left: payroll comes first. Inject or I defer purchases."]],
         .cut: [
             .general: ["We use under half our capacity ({util}%). I suggest letting one person go; severance applies.",
                        "Load is only {util}%. Payroll is ahead of the work; I recommend a reduction of one.",

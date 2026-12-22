@@ -96,8 +96,7 @@ enum TestHookRunner {
         case .foundingFirst:
             return beginSampleFounding(store: store, first: true)
         case .launchLine:
-            LaunchState.shared.phase = .drawing
-            LaunchState.shared.arrivalPending = true
+            LaunchState.shared.reload()
         case .tutorialDone:
             store.tutorialFinish()
             store.noteTutorialDone()
@@ -219,7 +218,7 @@ enum TestHookRunner {
         case WhatsNewCenter.route:
             store.selectTab(.company, resetRoot: true)
             WhatsNewCenter.shared.preview()
-        case "title": TestHooks.shared.forceTitle = true
+        case "title": LaunchState.shared.note(.asked)
         case "tutorial":
             store.tutorialReplay()
             store.selectTab(.company)

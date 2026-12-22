@@ -54,7 +54,7 @@ struct SettingsView: View {
     @ViewBuilder private var cards: some View {
         let hasGame: Bool = store.engine != nil
         AccountSettingsGroup().mbStagger(0)
-        if hasGame { profileCard.mbStagger(1) }
+        if hasGame && !embedded { profileCard.mbStagger(1) }
         if !hasGame { WardrobeSettingsPart().mbStagger(2) }
         if hasGame { askCard.mbStagger(4) }
         alertsCard.mbStagger(5)

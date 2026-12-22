@@ -87,7 +87,7 @@ struct HomeScreen: View {
     }
 
     private var ready: Bool {
-        summary.isReady && LaunchState.shared.phase == .done
+        summary.isReady && LaunchState.shared.phase == .done && !LaunchState.shared.menuOpen
     }
 
     private func refresh() {

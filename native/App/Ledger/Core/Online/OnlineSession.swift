@@ -635,6 +635,7 @@ final class OnlineSession {
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
+        AwayLog.booked(rows.filter { done.contains($0.id) })
         if (try? await service.acknowledgeSettlements(done)) != nil { store.act { (e: inout GameEngine) in e.releaseAcknowledgedSettlements(done) } }
     }
 

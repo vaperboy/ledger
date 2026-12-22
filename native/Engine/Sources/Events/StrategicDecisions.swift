@@ -302,7 +302,7 @@ public enum StrategicDecisions {
                      opts: [
                         Opt(label: "Invest now", detail: "Pay up front, lower costs for years.") { s, x in
                             let c = x.d["c"].double
-                            if s.cash < c { s.note("Not enough cash in \(s.companies[x.i].name).", tone: "bad", companyID: s.companies[x.i].id); return }
+                            if s.cash < c { s.note("Not enough cash.", tone: "bad", companyID: s.companies[x.i].id); return }
                             pay(&s, x, c, nil, "Automation equipment"); cap(&s, x, 0.85, 4); later(&s, 5, "e_auto_done", x.i, .object(["n": num(2)])) },
                         Opt(label: "Phase it in", detail: "Half now, half next year. Half the gain.") { s, x in
                             let c = x.d["c"].double / 2

@@ -38,6 +38,47 @@ final class LaunchRulesTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(OfflineVerdict.probeTimeout, 8)
     }
 
+    func testColdStartWithSaveOpensTheMenu() {
+        let open = StartRule.opensAtLaunch(testLaunch: false, asked: false)
+        XCTAssertEqual(StartRule.surface(blocked: false, loading: false, hasGame: true, menuOpen: open), .menu)
+        XCTAssertEqual(StartRule.surface(blocked: false, loading: true, hasGame: false, menuOpen: open), .loading)
+    }
+
+    func testTestLaunchSkipsTheMenuUnlessAsked() {
+        XCTAssertFalse(StartRule.opensAtLaunch(testLaunch: true, asked: false))
+        XCTAssertTrue(StartRule.opensAtLaunch(testLaunch: true, asked: true))
+    }
+
+    func testReturningFromBackgroundNeverOpensTheMenu() {
+        let closed = StartRule.menuOpen(true, after: .continued)
+        XCTAssertFalse(StartRule.menuOpen(closed, after: .returnedFromBackground))
+        XCTAssertTrue(StartRule.menuOpen(true, after: .returnedFromBackground))
+        XCTAssertEqual(StartRule.surface(blocked: false, loading: false, hasGame: true, menuOpen: closed), .game)
+    }
+
+    func testDeepLinkAndNewGameSkipTheMenu() {
+        XCTAssertFalse(StartRule.menuOpen(true, after: .deepLink))
+        XCTAssertFalse(StartRule.menuOpen(true, after: .newGame))
+    }
+
+    func testBlockingScreensComeFirst() {
+        XCTAssertEqual(StartRule.surface(blocked: true, loading: false, hasGame: true, menuOpen: true), .blocked)
+        XCTAssertEqual(StartRule.surface(blocked: true, loading: false, hasGame: false, menuOpen: false), .blocked)
+    }
+
+    func testNoSaveAndFailedLoadShowTheTitleMenu() {
+        let open = StartRule.menuOpen(true, after: .noSavedGame)
+        XCTAssertEqual(StartRule.surface(blocked: false, loading: false, hasGame: false, menuOpen: open), .title)
+        XCTAssertEqual(StartRule.surface(blocked: false, loading: false, hasGame: true, menuOpen: open), .game)
+    }
+
+    func testAwayDurationText() {
+        XCTAssertEqual(AwayDuration.text(seconds: 200), "3 minutes")
+        XCTAssertEqual(AwayDuration.text(seconds: 3_600), "1 hour")
+        XCTAssertEqual(AwayDuration.text(seconds: 9 * 3_600), "9 hours")
+        XCTAssertEqual(AwayDuration.text(seconds: 3 * 86_400), "3 days")
+    }
+
     func testWelcomeBackShowsAfterThreeMinutes() {
         XCTAssertTrue(WelcomeBackRule.shouldShow(leftAt: 1_000, now: 1_180))
         XCTAssertTrue(WelcomeBackRule.shouldShow(leftAt: 1_000, now: 90_000))

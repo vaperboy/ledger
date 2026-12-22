@@ -831,7 +831,7 @@ final class FilmTests: XCTestCase {
 
     func testF121_OpenWithSave() {
         app = XCUIApplication()
-        app.launchArguments = ["-seedSave", "-ui-no-tracking", "-ui-slow", "4"]
+        app.launchArguments = ["-seedSave", "-ui-menu", "-ui-no-tracking", "-ui-slow", "4"]
         app.launch()
         for i in 0..<36 {
             let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -857,6 +857,10 @@ final class FilmTests: XCTestCase {
     func testF65_FounderSign() {
         launchWithoutHome(["-ui-first-launch", "-ui-slow", "4"])
         for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-start"] {
+            if id == "country-GB" {
+                expect(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'country-'")).firstMatch, 20)
+                for _ in 0..<12 where !app.buttons[id].exists { app.swipeUp() }
+            }
             tapWhenShown(id, timeout: 20)
         }
         hold(6)

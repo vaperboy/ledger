@@ -3,209 +3,175 @@ import Simulation
 import OnlineLogic
 
 struct WelcomeBackSummary: Equatable, Sendable {
-    enum Headline: Equatable, Sendable {
-        case money(Double, currencyCode: String, caption: String)
-        case none
+    struct Line: Equatable, Sendable, Identifiable {
+        let id: String
+        var icon: MBIcon
+        var text: String
+        var amount: Double?
+        var destination: AwayDestination?
     }
 
-    var rank: String
+    static let lineLimit = 3
+
     var away: String
-    var headline: Headline
-    var waiting: [String]
-    var items: [AwayItem]
-    var notes: [String]
-    var motto: String
-    var offline: Bool
+    var lines: [Line]
+    var more: Int
 
-    var isQuiet: Bool {
-        if case .none = headline { return items.isEmpty && notes.isEmpty }
-        return false
-    }
-
-    static let mottos: [String] = [
-        "Discipline beats hype.",
-        "Cash is a fact, profit is an opinion.",
-        "Small margins, steady years.",
-        "Count it twice, spend it once.",
-        "Pay your people before you pay yourself.",
-        "A good name is the best asset.",
-        "Grow slowly, fall rarely.",
-        "Know your costs before your customers do.",
-        "Save in the good weeks.",
-        "Trust the ledger.",
-        "Every sale is a promise.",
-        "Patience compounds."
-    ]
-
-    static func make(_ e: GameEngine, lastSeenDay: Int, online: [AwayItem], offline: Bool) -> WelcomeBackSummary {
-        let items: [AwayItem] = offline ? [] : online
-        let passed: Int = max(0, e.gameDayNumber - lastSeenDay)
-        let away: String = passed == 0 ? "Less than a day away" : passed == 1 ? "1 day away" : "\(passed) days away"
-        let amounts: [Double] = items.compactMap { $0.amount }
-        let total: Double = amounts.reduce(0, +)
-        let headline: Headline = amounts.isEmpty || total == 0
-            ? .none
-            : .money(total, currencyCode: e.homeCurrency.country.currencyCode, caption: "Arrived while you were away")
-        return WelcomeBackSummary(
-            rank: e.playerRank.title,
-            away: away,
-            headline: headline,
-            waiting: waitingLine(items),
-            items: items,
-            notes: e.sinceYouLeft(lastSeenDay: lastSeenDay)?.lines ?? [],
-            motto: mottos[abs(lastSeenDay) % mottos.count],
-            offline: offline
-        )
-    }
-
-    private static func waitingLine(_ items: [AwayItem]) -> [String] {
-        let open: [AwayItem] = items.filter { $0.needsYou }
-        let kinds: [(AwayItem.Kind, String)] = [(.offer, "offer"), (.message, "message"), (.decision, "decision")]
-        var parts: [String] = []
-        var count = 0
-        for (kind, noun) in kinds {
-            let n: Int = open.filter { $0.kind == kind }.count
-            count += n
-            if n > 0 { parts.append("\(n) \(noun)\(n == 1 ? "" : "s")") }
+    static func make(_ e: GameEngine, lastSeenDay: Int, awaySeconds: Double, online: [AwayEntry]) -> WelcomeBackSummary? {
+        let notes: [String] = e.sinceYouLeft(lastSeenDay: lastSeenDay)?.happened ?? []
+        let card = AwayMapping.card(online, notes: notes, limit: lineLimit)
+        guard !card.lines.isEmpty else { return nil }
+        let lines: [Line] = card.lines.map { (entry: AwayEntry) -> Line in
+            let amount: Double? = entry.amount.map { (v: Double) -> Double in entry.currency.map { e.internalAmount(v, currency: $0) } ?? v }
+            return Line(id: entry.id, icon: icon(entry), text: entry.text, amount: amount, destination: entry.destination)
         }
-        guard let last = parts.last else { return [] }
-        let joined: String = parts.count == 1 ? last : parts.dropLast().joined(separator: ", ") + " and " + last
-        return ["\(joined) \(count == 1 ? "is" : "are") waiting"]
+        return WelcomeBackSummary(away: AwayDuration.text(seconds: awaySeconds), lines: lines, more: card.more)
     }
-}
 
-struct AwayItem: Equatable, Sendable, Identifiable {
-    enum Kind: Equatable, Sendable { case auction, sale, offer, decision, gift, message, market, rival, news }
-
-    let id: String
-    var kind: Kind
-    var text: String
-    var amount: Double?
-    var needsYou: Bool
-    var link: NavRoute?
+    private static func icon(_ entry: AwayEntry) -> MBIcon {
+        switch entry.kind {
+        case .auction: return .gavel
+        case .sale: return .coin
+        case .offer: return .handshake
+        case .decision: return .document
+        case .gift: return .gift
+        case .message: return entry.id.hasPrefix("note.") ? .newspaper : .inbox
+        case .market: return .chartUp
+        case .friend: return .personPlus
+        }
+    }
 }
 
 protocol AwaySource: Sendable {
-    func items(since: Date) async throws -> [AwayItem]
+    func items(since: Date) async throws -> [AwayEntry]
 }
 
 struct NoAwaySource: AwaySource {
-    func items(since: Date) async throws -> [AwayItem] { [] }
+    func items(since: Date) async throws -> [AwayEntry] { [] }
 }
 
 enum AwaySources {
     nonisolated(unsafe) static var current: AwaySource = NoAwaySource()
 }
 
-extension GameStore {
-    static let recapAfterAway: Double = WelcomeBackRule.awaySeconds
+@MainActor
+enum AwayLog {
+    private static let limit = 200
+    private(set) static var settlements: [OnlineSettlementRow] = []
+    private(set) static var gifts: [GiftRecord] = []
 
+    static func booked(_ rows: [OnlineSettlementRow]) { settlements = Array((settlements + rows).suffix(limit)) }
+    static func received(_ gift: GiftRecord) { gifts = Array((gifts + [gift]).suffix(limit)) }
+}
+
+struct ServerAwaySource: AwaySource {
+    let service: any OnlineService
+
+    func items(since: Date) async throws -> [AwayEntry] {
+        guard await service.currentAccount() != nil else { throw OnlineError.notSignedIn }
+        async let pending: [OnlineSettlementRow] = service.pendingSettlements()
+        async let market: MarketState = service.marketMine()
+        async let friends: FriendsOverview = service.friends()
+        async let waitingGifts: [GiftRecord] = service.receivedGifts()
+        let board = service as? any VentureBoardService
+        async let shares: [VentureOffer] = Self.offers(board)
+        async let buybacks: VentureBuybacks = Self.backs(board)
+        let (rows, state, people, gifts, offers, backs) = try await (pending, market, friends, waitingGifts, shares, buybacks)
+        let log = await MainActor.run { (AwayLog.settlements, AwayLog.gifts) }
+        return Self.map(rows: log.0 + rows, market: state, requests: people.incoming, gifts: log.1 + gifts,
+                        offers: offers, buybacks: backs.incoming, since: since.timeIntervalSince1970)
+    }
+
+    private static func offers(_ board: (any VentureBoardService)?) async throws -> [VentureOffer] {
+        guard let board else { return [] }
+        return try await board.ventureOffers()
+    }
+
+    private static func backs(_ board: (any VentureBoardService)?) async throws -> VentureBuybacks {
+        guard let board else { return .empty }
+        return try await board.ventureBuybacks()
+    }
+
+    static func map(rows: [OnlineSettlementRow], market: MarketState, requests: [FriendRequest], gifts: [GiftRecord],
+                    offers: [VentureOffer], buybacks: [VentureBuyback], since: Double) -> [AwayEntry] {
+        var out: [AwayEntry] = rows.compactMap { (r: OnlineSettlementRow) -> AwayEntry? in
+            AwayMapping.settlement(id: r.id, kind: r.kind, label: r.label, amount: r.amount, accountAmount: r.accountAmount,
+                                   currency: r.currency, createdAt: r.createdAt?.timeIntervalSince1970)
+        }
+        out += (market.incoming + market.outgoing).compactMap { (d: MarketDeal) -> AwayEntry? in
+            AwayMapping.deal(id: d.id, role: d.role, status: d.status, otherName: d.otherName, title: d.title, createdAt: d.createdAt, answeredAt: d.answeredAt)
+        }
+        out += requests.map { (r: FriendRequest) -> AwayEntry in
+            AwayMapping.friendRequest(id: r.id, name: r.player.displayName, sentAt: r.sentAt.timeIntervalSince1970)
+        }
+        out += gifts.map { (g: GiftRecord) -> AwayEntry in
+            AwayMapping.gift(id: g.id, from: g.fromName, item: ArtifactCatalog.def(g.defID)?.name ?? "a piece")
+        }
+        out += offers.compactMap { (o: VentureOffer) -> AwayEntry? in
+            AwayMapping.shareOffer(id: o.id, from: o.chairName, company: o.companyName, sentAt: o.sentAt?.timeIntervalSince1970)
+        }
+        out += buybacks.compactMap { (b: VentureBuyback) -> AwayEntry? in
+            AwayMapping.buyback(id: b.id, company: b.companyName, sentAt: b.sentAt?.timeIntervalSince1970)
+        }
+        return AwayMapping.fresh(out, since: since)
+    }
+}
+
+struct SampleAwaySource: AwaySource {
+    func items(since: Date) async throws -> [AwayEntry] {
+        let at: Date = since.addingTimeInterval(60)
+        let sale = OnlineSettlementRow(id: "sample", amount: 3_250, currency: "NOK", kind: "market_sale", label: "Your car lift was sold", createdAt: at)
+        let offer = MarketDeal(id: "sample", listingID: "sample", role: "seller", kind: "offer", price: 900, status: "pending", title: "your van",
+                               itemKind: "item", currency: "NOK", listingPrice: 1_000, listingStatus: "active", otherID: "sample", otherName: "Ola",
+                               otherOnline: false, createdAt: at.timeIntervalSince1970)
+        return ServerAwaySource.map(rows: [sale], market: MarketState(listings: [], incoming: [offer], outgoing: []), requests: [], gifts: [],
+                                    offers: [], buybacks: [], since: since.timeIntervalSince1970)
+    }
+}
+
+extension GameStore {
     func prepareWelcomeBack() {
-        welcomeTask?.cancel()
+        guard welcomeTask == nil, LaunchState.shared.menuOpen, let e = engine else { return }
+        let sample: Bool = TestHooks.shared.awaySample
+        let now: Double = Date().timeIntervalSince1970
+        let left: Double = sample ? now - 9 * 3_600 : coldLeftAt
+        guard WelcomeBackRule.shouldShow(leftAt: left, now: now) else { return }
+        let seen: Int = e.lastSeenDay ?? e.gameDayNumber
+        let source: AwaySource = sample ? SampleAwaySource() : AwaySources.current
         welcomeTask = Task { @MainActor [weak self] in
-            for _ in 0..<60 {
-                guard let self, !Task.isCancelled else { return }
-                if self.attemptWelcomeBack() { return }
-                try? await Task.sleep(for: .seconds(1))
+            let since = Date(timeIntervalSince1970: left)
+            let fetched: [AwayEntry]? = try? await withThrowingTaskGroup(of: [AwayEntry].self) { (group: inout ThrowingTaskGroup<[AwayEntry], Error>) in
+                group.addTask { try await source.items(since: since) }
+                group.addTask {
+                    try await Task.sleep(for: .seconds(8))
+                    throw CancellationError()
+                }
+                let first: [AwayEntry] = try await group.next() ?? []
+                group.cancelAll()
+                return first
             }
+            guard let online = fetched, !Task.isCancelled, LaunchState.shared.menuOpen, let self, let engine = self.engine else { return }
+            self.awayReport = WelcomeBackSummary.make(engine, lastSeenDay: seen, awaySeconds: now - left, online: online)
         }
     }
 
-    private func attemptWelcomeBack() -> Bool {
-        let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
-        guard WelcomeBackRule.shouldShow(leftAt: left, now: Date().timeIntervalSince1970) else { return true }
-        guard awayReport == nil else { return true }
-        guard let e = engine, let seen: Int = e.lastSeenDay else { return false }
-        guard !isLoadingSave, LaunchState.shared.phase == .done, !isAdvancing, !isDayTurning, reportSheet == nil, events.stage == nil, !events.alarmPending, !WhatsNewCenter.shared.waiting else { return false }
-        let since = Date(timeIntervalSince1970: left)
-        Task { @MainActor [weak self] in
-            var online: [AwayItem] = []
-            var offline = false
-            do {
-                online = try await withThrowingTaskGroup(of: [AwayItem].self) { (group: inout ThrowingTaskGroup<[AwayItem], Error>) in
-                    group.addTask { try await AwaySources.current.items(since: since) }
-                    group.addTask {
-                        try await Task.sleep(for: .seconds(8))
-                        throw CancellationError()
-                    }
-                    let first: [AwayItem] = try await group.next() ?? []
-                    group.cancelAll()
-                    return first
-                }
-            } catch {
-                offline = true
-            }
-            guard let self, let engine = self.engine, self.awayReport == nil else { return }
-            self.awayReport = WelcomeBackSummary.make(engine, lastSeenDay: seen, online: online, offline: offline)
-            self.selectTab(.company, resetRoot: true)
+    func open(_ destination: AwayDestination) {
+        switch destination {
+        case .bank: openBank()
+        case .marketplace: openApp(.marketplace, tab: .buy)
+        case .auctions: openApp(.marketplace, tab: .auctions)
+        case .shares: openVentures()
+        case .friends: openFriends()
+        case .inbox: openApp(.inbox, tab: .inbox)
         }
-        return true
     }
 
     func finishWelcomeBack() {
+        welcomeTask?.cancel()
         UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
         awayReport = nil
         guard var e = engine else { return }
         e.markSeen()
         engine = e
-    }
-}
-
-struct WelcomeBackHost: ViewModifier {
-    var summary: WelcomeBackSummary? = nil
-    var hold: Double = 0
-    var dismiss: (() -> Void)? = nil
-
-    @Environment(GameStore.self) private var store
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var phase: MBWelcomeBack.Phase = .loading(done: 0)
-
-    private var current: WelcomeBackSummary? { summary ?? store.awayReport }
-
-    func body(content: Content) -> some View {
-        content
-            .overlay {
-                if let s = current, let currency = store.engine?.homeCurrency {
-                    MBWelcomeBack(
-                        summary: s,
-                        currency: currency,
-                        phase: phase,
-                        onContinue: { finish(nil) },
-                        onOpen: { (route: NavRoute) in finish(route) }
-                    )
-                    .transition(.opacity.animation(MBMotion.resolved(.enter)))
-                    .task(id: s.motto + s.away) { await run(s) }
-                }
-            }
-    }
-
-    private func run(_ s: WelcomeBackSummary) async {
-        store.events.beginTask("welcomeBack")
-        phase = .loading(done: 0)
-        let step: Duration = .milliseconds(reduceMotion ? 150 : 350)
-        try? await Task.sleep(for: .milliseconds(250))
-        for done in 1...3 {
-            if Task.isCancelled { return }
-            phase = .loading(done: done)
-            MBHaptics.play(.tick)
-            try? await Task.sleep(for: step)
-        }
-        if hold > 0 {
-            phase = .loading(done: 2)
-            try? await Task.sleep(for: .seconds(hold))
-        }
-        withAnimation(MBMotion.resolved(.enter)) {
-            phase = s.offline ? .offline : s.isQuiet ? .quiet : .ready
-        }
-        MBHaptics.play(.figureLand)
-        MBSound.play(.figureLand)
-    }
-
-    private func finish(_ route: NavRoute?) {
-        MBHaptics.play(.pressMain)
-        MBSound.play(.tapMain)
-        if let dismiss { dismiss() } else { store.finishWelcomeBack() }
-        store.events.endTask("welcomeBack")
-        if let route { store.push(route) }
     }
 }

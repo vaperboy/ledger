@@ -25,6 +25,7 @@ public struct GameEngine: Sendable {
         if data.marketPurchasing == nil { data.marketPurchasing = MarketMachineSupplier() }
         Markets.refreshNames(&state, country: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         MarketBook.backfillCostBases(&state)
+        CashWatch.adopt(&state, data: data)
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
         self.data = data
@@ -144,13 +145,22 @@ public struct GameEngine: Sendable {
 
     public func refusal(messageID: Int, option: Int) -> String? {
         guard let m = state.messages.first(where: { $0.id == messageID }), m.status == "open" else { return nil }
+        if CashWatch.code(of: m, option: option) == "borrow" { return borrowRefusal }
         if m.actionID == PersonalFinance.dueAction { return TaxSettlement.refusal(state, option: option, data: data, context: context) }
         if m.actionID == ContractPayments.lateAction, option == 0, let c = state.paymentContract(m.value("data")["id"].int), state.cash < c.owedNow { return ContractRefusal.notEnoughCash.message }
         return nil
     }
 
+    var borrowRefusal: String? {
+        let unsecured = loanAssessment(kind: "cons")
+        if unsecured.approved { return nil }
+        let secured = state.holdings.held(by: state.playerOwner).contains { loanAssessment(kind: "secured", security: $0.ref).approved }
+        return secured ? nil : unsecured.refusal
+    }
+
     @discardableResult
     public mutating func answer(messageID: Int, option: Int, ignored: Bool = false) -> Bool {
+        if let m = state.messages.first(where: { $0.id == messageID }), CashWatch.code(of: m, option: option) == "borrow", borrowRefusal != nil { return false }
         let d = data, c = context, mk = marketing
         let answeredCompany = state.messages.first { $0.id == messageID }?.companyID
         let ok = EventEngine.answer(&state, messageID: messageID, option: option, data: d, context: c) { s, m, idx in

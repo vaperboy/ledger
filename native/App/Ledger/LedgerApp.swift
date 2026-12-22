@@ -49,7 +49,7 @@ struct LedgerApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: PushAlerts.tokenArrived)) { (_: Notification) in
                     Task { await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
                 }
-                .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if online.receive(url: url) { store.openApp(.profile) } }
+                .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if online.receive(url: url) { LaunchState.shared.note(.deepLink); store.openApp(.profile) } }
                 .preferredColorScheme(.dark)
                 .tint(MB.brass)
                 .onChange(of: scenePhase) { _, phase in
@@ -61,13 +61,14 @@ struct LedgerApp: App {
                         store.noteLeaving(); store.saveForBackground()
                         Task { await PushAlerts.report(alerts, service: online.service, signedIn: online.isSignedIn); await online.shareProgress(from: store.engine) }
                     }
-                    if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); Task { await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }; store.prepareWelcomeBack(); Task { await purchases.refreshEntitlements() } }
+                    if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); Task { await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }; if !LaunchState.shared.menuOpen { UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey) }; Task { await purchases.refreshEntitlements() } }
                 }
         }
     }
 
     private func followPush() {
         guard store.engine != nil, let route = PushAlerts.takeRoute() else { return }
+        LaunchState.shared.note(.deepLink)
         store.follow(route)
     }
 }

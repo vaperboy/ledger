@@ -237,7 +237,7 @@ public enum Cyber {
         let co = s.companies[i]
         if trained(co, week: s.week) { return "The team is already trained." }
         let cost = trainingCost(s, co, cur: World(state: s, data: data).currency(co))
-        if s.cash < cost { return "Not enough cash in \(co.name)." }
+        if s.cash < cost { return "Not enough cash." }
         Payments.companyPays(&s, companyID: co.id, amount: cost, category: "oth", label: "Security training")
         if let j = s.companyIndex(companyID) { var c = s.companies[j].value(CompanyKey.cyber); c["tr"] = .number(Double(s.week)); s.companies[j].set(CompanyKey.cyber, c) }
         return nil

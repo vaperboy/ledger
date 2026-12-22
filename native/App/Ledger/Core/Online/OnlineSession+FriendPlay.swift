@@ -25,6 +25,7 @@ extension OnlineSession {
                 }
                 return true
             }
+            AwayLog.received(g)
             done.append(g.id)
         }
         try? await service.acknowledgeGifts(done)

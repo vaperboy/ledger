@@ -17,7 +17,6 @@ struct CompaniesView: View {
         VStack(spacing: 0) {
             NavigationStack(path: Binding(get: { store.path(for: .company) }, set: { store.setPath($0, for: .company) })) {
                 HomeScreen()
-                    .modifier(WelcomeBackHost())
                     .id(store.rootToken(.company))
                     .overlay {
                         if store.dayTurn.canSkip {

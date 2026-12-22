@@ -41,7 +41,7 @@ public enum FeatureUnlocks {
         Row(feature: .auctions, level: 7, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
         Row(feature: .rivals, level: 8, title: "Competing players", gives: "see the players who compete in your market and how they price", hint: "Open a competing player to see how they price."),
         Row(feature: .newCompany, level: 9, title: "More companies", gives: "start a second company", hint: "Pick a trade for your second company."),
-        Row(feature: .group, level: 10, title: "Group", gives: "see all your companies as one group", hint: "Find every company and its cash in Group."),
+        Row(feature: .group, level: 10, title: "Group", gives: "see all your companies as one group", hint: "Find every company in Group."),
         Row(feature: .rankings, level: 11, title: "Rankings", gives: "see how your companies rank and what customers say", hint: "Climb the board to bring in customers."),
         Row(feature: .research, level: 12, title: "Market research", gives: "study a market before you spend on it", hint: "Research a market before you open in it."),
         Row(feature: .marketplace, level: 13, title: "Marketplace", gives: "buy used items from private sellers and haggle", hint: "Find a bargain and haggle."),

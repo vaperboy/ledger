@@ -28,7 +28,7 @@ public extension Hiring {
             if s.bills.wageShortfall(of: co.id) > 0 || s.bills.weeksNegative > 2 {
                 f += 0.04; why.append("The company has been late with its bills, which makes the job look risky.")
             } else if runwayMonths < 1.5 && !lately.isEmpty {
-                f += 0.02; why.append("The company has little cash in hand.")
+                f += 0.02; why.append("You have little cash in hand.")
             } else if runwayMonths >= 6 && (lately.isEmpty || profit > 0) {
                 f -= 0.01; why.append("The company looks financially safe.")
             }

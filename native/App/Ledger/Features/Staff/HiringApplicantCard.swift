@@ -116,7 +116,7 @@ enum ApplicantTrial {
                 if let seen = store.act({ $0.startTrialWeek(personID: pid, companyID: companyID) }) ?? nil {
                     store.show(seen.first?.text ?? "The trial week is done.", tone: "n")
                 } else {
-                    store.show("Could not arrange a trial week: it was done already, or the company needs \(cur.compact(cost)) in cash.", tone: "warn")
+                    store.show("Could not arrange a trial week: it was done already, or you need \(cur.compact(cost)) in cash.", tone: "warn")
                 }
             }
     }

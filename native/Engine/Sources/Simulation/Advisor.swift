@@ -38,13 +38,10 @@ public extension GameEngine {
         }
         if s.cash < 0 {
             out.append(Suggestion(id: "overdraft", symbol: "exclamationmark.triangle", title: "Your account is overdrawn",
-                                  detail: "\(cur.amount(-s.cash)) overdrawn. Put money in, borrow, or take a dividend or salary from a company.", tone: .bad, action: .openLoans, actionLabel: "Open bank"))
+                                  detail: "\(cur.amount(-s.cash)) overdrawn. Borrow, sell something or cut costs.", tone: .bad, action: .openLoans, actionLabel: "Open bank"))
         }
         for co in s.liveCompanies {
-            if s.cash < 0 {
-                out.append(Suggestion(id: "negcash\(co.id)", symbol: "banknote", title: "\(co.name) is out of cash",
-                                      detail: "It cannot pay its bills. Put money in or it will fall behind.", tone: .bad, action: .openCompany(co.id, section: "finances"), actionLabel: "Open"))
-            } else if co.status == .setup {
+            if co.status == .setup {
                 out.append(Suggestion(id: "setup\(co.id)", symbol: "checklist", title: "Finish setting up \(co.name)",
                                       detail: "It cannot trade until documents, premises and equipment are in place.", tone: .warn, action: .openCompany(co.id, section: "setup"), actionLabel: "Continue"))
             }

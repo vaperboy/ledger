@@ -228,10 +228,13 @@ struct OnlineSettlementRow: Decodable, Equatable, Sendable {
     var units: Int?
     var unitPrice: Double?
     var meta: JSONValue
+    var accountAmount: Double
+    var createdAt: Date?
 
-    private enum Keys: String, CodingKey { case id, amount, currency, kind, label, meta }
+    private enum Keys: String, CodingKey { case id, amount, currency, kind, label, meta, accountAmount, createdAt }
 
-    init(id: String, amount: Double, currency: String, kind: String, label: String, meta: JSONValue = .null) {
+    init(id: String, amount: Double, currency: String, kind: String, label: String, meta: JSONValue = .null, accountAmount: Double = 0, createdAt: Date? = nil) {
+        self.accountAmount = accountAmount; self.createdAt = createdAt
         self.id = id; self.amount = amount; self.currency = currency; self.kind = kind; self.label = label; self.meta = meta
         companyKey = meta["companyKey"].string.isEmpty ? nil : meta["companyKey"].string
         units = meta["units"] == .null ? nil : Int(meta["units"].double)
@@ -243,7 +246,8 @@ struct OnlineSettlementRow: Decodable, Equatable, Sendable {
         let raw: JSONValue = (try? c.decodeIfPresent(JSONValue.self, forKey: .meta)) ?? .null
         self.init(id: try c.decode(String.self, forKey: .id), amount: try c.decode(Double.self, forKey: .amount),
                   currency: try c.decode(String.self, forKey: .currency), kind: try c.decode(String.self, forKey: .kind),
-                  label: (try? c.decode(String.self, forKey: .label)) ?? "", meta: raw)
+                  label: (try? c.decode(String.self, forKey: .label)) ?? "", meta: raw,
+                  accountAmount: (try? c.decode(Double.self, forKey: .accountAmount)) ?? 0, createdAt: try? c.decode(Date.self, forKey: .createdAt))
     }
 }
 

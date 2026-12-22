@@ -15,6 +15,7 @@ final class MBEventCenter {
     private(set) var isHolding = false
     private(set) var openTasks: Set<String> = []
     private(set) var coveredByStage = false
+    private(set) var menuCovers = false
     private(set) var stage: MBEvent?
     private(set) var waitingAlarms: [MBEvent] = []
     private(set) var waitingMoments: [MBEvent] = []
@@ -92,7 +93,7 @@ final class MBEventCenter {
                 let own = e.family == .personJoins && e.team != nil
                 var leaving = false
                 if case .portrait(_, _, let l)? = e.lead { leaving = l }
-                if !own && !leaving {
+                if !own && !leaving && !menuCovers {
                     MBHaptics.play(e.feel ?? .cardLand)
                     MBSound.play(e.sound ?? .toast)
                 }
@@ -158,7 +159,7 @@ final class MBEventCenter {
     }
 
     func surfaceAlarm() {
-        guard gameOverStarted == nil, stage == nil, let a = waitingAlarms.first else { return }
+        guard !menuCovers, gameOverStarted == nil, stage == nil, let a = waitingAlarms.first else { return }
         waitingAlarms.removeFirst()
         toasts = []
         gridEffect = .alarmStrike(companyID: a.companyID, started: .now)
@@ -261,8 +262,15 @@ final class MBEventCenter {
             .map { $0.element }
     }
 
+    func setMenuCovers(_ on: Bool) {
+        guard menuCovers != on else { return }
+        menuCovers = on
+        promote()
+        pump()
+    }
+
     private func pump() {
-        guard gameOverStarted == nil else { return }
+        guard !menuCovers, gameOverStarted == nil else { return }
         if stage == nil, let a = waitingAlarms.first, (!isHolding && !taskOpen) || a.row == .gameOver {
             waitingAlarms.removeFirst()
             toasts = []
@@ -297,7 +305,7 @@ final class MBEventCenter {
     }
 
     private func promote() {
-        guard !isHolding, !coveredByStage, stage == nil else { return }
+        guard !menuCovers, !isHolding, !coveredByStage, stage == nil else { return }
         while toasts.isEmpty, let i = waiting.firstIndex(where: { $0.level == .toast }) {
             let next = waiting.remove(at: i)
             if next.id.hasPrefix(Self.collapsedPrefix) { collapsedCount = 0 }
