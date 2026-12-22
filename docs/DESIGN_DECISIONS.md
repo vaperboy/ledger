@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner: World and Economy are one page. It extends the existing `WorldCountriesPage` and `CountryPage` (Features/World), no new screen beside them. Mockup, waiting for approval: https://claude.ai/artifact/32YzuxBBAhqUfHydW1sgtu, picture docs/mockups/world-economy.png.
 - 22 Dec 2026, owner, world economy (built after the goods market and contract screens):
   - One shared economy per country on the server, moved by what players do, with a small random part. It replaces the per-save phase, inflation, policy rate and exchange rate dice in `Simulation/WorldWeek.swift`.
   - Costs travel down the production chain; fuel affects deliveries; world events move real prices for everyone.
