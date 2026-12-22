@@ -26,7 +26,7 @@ struct BankLoansSummary: ScreenSummary {
     let loans: [LoanCardSummary]
     let offers: LoanOffers
     let debt: HomeDebtSummary?
-    let hasContracts: Bool
+    let contracts: [ContractRowSummary]
 
     static func make(_ e: GameEngine) -> BankLoansSummary {
         let s = e.state
@@ -50,7 +50,7 @@ struct BankLoansSummary: ScreenSummary {
                                 creditWord: Banking.creditWord(s.credit),
                                 bankRateText: "Bank rate " + Figures.percent(s.economy.policyRate, decimals: 2),
                                 loans: cards, offers: e.loanOffers, debt: HomeDebtSummary.make(e),
-                                hasContracts: !ContractListSummary.running(e).rows.isEmpty)
+                                contracts: ContractListSummary.running(e).rows)
     }
 }
 
@@ -71,23 +71,21 @@ struct BankLoansTab: View {
     var body: some View {
         Group {
             if let s = store.summary("bank.loans", { (e: GameEngine) -> BankLoansSummary in BankLoansSummary.make(e) }) {
-                VStack(spacing: MB.Space.gutter) {
+                VStack(spacing: MB.Space.l) {
                     if let debt = s.debt { BankDebtNotice(summary: debt) }
-                    Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("bank-apply-loan")
-                    owedCard(s)
-                    ContractRowsCard(source: .running)
-                    offersCard(s)
-                    if s.loans.isEmpty && !s.hasContracts {
+                    owed(s)
+                    if s.loans.isEmpty && s.contracts.isEmpty {
                         MBEmptyState(drawing: .emptyLoans, title: "You owe nothing. Every loan you take shows here with what is left to pay.")
                             .frame(maxWidth: .infinity)
                             .mbCard()
                             .accessibilityIdentifier("empty-loans")
+                    } else {
+                        runningCard(s)
                     }
-                    ForEach(s.loans) { (c: LoanCardSummary) in
-                        loanCard(c, flat: s.loans.count > 8)
-                    }
+                    offersCard(s)
+                    Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("bank-apply-loan")
                 }
             }
         }
@@ -110,25 +108,21 @@ struct BankLoansTab: View {
         applying = LoanApplyRequest(prefill: amount)
     }
 
-    private func owedCard(_ s: BankLoansSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("You owe").mbText(.cardTitle)
+    private func owed(_ s: BankLoansSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                MBHeadline(label: "You owe") {
                     if s.owed > 0 {
-                        MBRollingFigure(value: s.owed, currency: s.currency, role: .bigFigure, kind: .cost)
-                        Text("\(s.currency.compact(s.monthly)) a month").mbText(.caption)
+                        MBMoney(amount: s.owed, currency: s.currency, role: .dashFigure, kind: .cost, countsUp: true)
                     } else {
-                        Text("Nothing").mbText(.bigFigure, color: MB.ink)
+                        Text("Nothing").mbText(.dashFigure)
                     }
                 }
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xs) {
-                    if s.missed > 0 { MBStatusPill(text: "\(s.missed) missed", state: .bad) }
-                    Text(s.creditWord).mbText(.name)
-                    Text(s.bankRateText).mbText(.caption)
-                }
+                if s.missed > 0 { MBStatusPill(text: "\(s.missed) missed", state: .bad) }
             }
+            Text("Credit: \(s.creditWord.lowercased()). \(s.bankRateText)." + (s.owed > 0 ? " \(s.currency.compact(s.monthly)) a month." : ""))
+                .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
             if s.missed > 0 {
                 Text("Pay it before the next week: a missed payment adds a penalty and hurts your credit.")
                     .mbText(.caption, color: MB.loss)
@@ -136,60 +130,61 @@ struct BankLoansTab: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
-    private func offersCard(_ s: BankLoansSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("What the bank offers").mbText(.cardTitle)
-            if let reason = s.offers.pausedReason {
-                Text(reason).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
-            } else {
-                MBRowStack {
-                    MBRow(title: "Unsecured loan", subtitle: "Against your income",
-                          trailing: { Text("up to " + s.currency.compact(s.offers.unsecuredLimit)).mbText(.rowFigure, color: MB.ink) })
-                        .accessibilityIdentifier("bank-offer-unsecured")
-                    MBRow(title: "Secured loan", subtitle: "Against a building, machine or vehicle you own",
-                          trailing: { Text("up to " + s.currency.compact(s.offers.securedLimit)).mbText(.rowFigure, color: MB.ink) })
-                        .accessibilityIdentifier("bank-offer-secured")
-                }
+    private func runningCard(_ s: BankLoansSummary) -> some View {
+        MBCardSection(title: "Running", trailing: {
+            Text("\(s.loans.count + s.contracts.count)").mbText(.caption, color: MB.inkSoft)
+        }) {
+            MBRowStack(inset: 0) {
+                ForEach(s.loans) { (c: LoanCardSummary) in loanRow(c) }
+                ForEach(s.contracts) { (r: ContractRowSummary) in contractRow(r) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("bank-offers")
     }
 
-    private func loanCard(_ c: LoanCardSummary, flat: Bool) -> some View {
-        Button { open(c.id) } label: {
-            ZStack(alignment: .topTrailing) {
-                HStack(spacing: MB.Space.l) {
-                    MBRingGauge(value: c.repaid, label: "Repaid", tone: c.missed > 0 ? .loss : .brass, size: .s64)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(c.name).mbText(.name)
-                        Text(c.securityText).mbText(.micro, color: MB.brass)
-                        Text(c.line).mbText(.caption).lineLimit(2)
-                        if !c.interestLine.isEmpty { Text(c.interestLine).mbText(.caption).lineLimit(2) }
-                    }
-                    Spacer(minLength: MB.Space.s)
-                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBRollingFigure(value: c.balance, currency: c.currency, role: .cardFigure, kind: .cost)
-                        Text("left to pay").mbText(.micro)
-                    }
-                    MBIconView(.chevron, size: 14, color: MB.inkFaint)
-                }
+    private func loanRow(_ c: LoanCardSummary) -> some View {
+        Button { MBHaptics.play(.tick); open(c.id) } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                MBMeterRow(title: c.name, value: c.currency.compact(c.balance) + " left", detail: c.securityText + " · " + c.line,
+                           note: Figures.percent(c.repaid, decimals: 0) + " paid", fraction: c.repaid, tint: c.missed > 0 ? MB.loss : MB.brass)
+                if !c.interestLine.isEmpty { Text(c.interestLine).mbText(.caption, color: MB.inkSoft) }
                 if c.missed > 0 { MBStatusPill(text: "\(c.missed) missed", state: .bad) }
             }
-            .frame(maxWidth: .infinity)
-            .mbCard(lift: flat ? .flat : .card)
-            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(c))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("bank-loan-\(c.id)")
+    }
+
+    private func contractRow(_ r: ContractRowSummary) -> some View {
+        Button { MBHaptics.play(.tick); store.push(.contract(r.id)) } label: {
+            MBMeterRow(title: r.title, value: r.left + " left", detail: r.line, note: Figures.percent(r.share, decimals: 0) + " paid",
+                       fraction: r.share, tint: r.isLate ? MB.loss : MB.brass)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("contract-row-\(r.id)")
+    }
+
+    private func offersCard(_ s: BankLoansSummary) -> some View {
+        MBCardSection("What the bank offers") {
+            if let reason = s.offers.pausedReason {
+                Text(reason).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
+            } else {
+                MBRowStack {
+                    MBRow(title: "Unsecured loan", subtitle: "Against your income", leading: { MBIconWell(icon: .coin) },
+                          trailing: { Text("up to " + s.currency.compact(s.offers.unsecuredLimit)).mbText(.rowFigure, color: MB.ink) })
+                        .accessibilityIdentifier("bank-offer-unsecured")
+                    MBRow(title: "Secured loan", subtitle: "Against a building, machine or vehicle you own", leading: { MBIconWell(icon: .lock) },
+                          trailing: { Text("up to " + s.currency.compact(s.offers.securedLimit)).mbText(.rowFigure, color: MB.ink) })
+                        .accessibilityIdentifier("bank-offer-secured")
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bank-offers")
     }
 
     private func spoken(_ c: LoanCardSummary) -> String {

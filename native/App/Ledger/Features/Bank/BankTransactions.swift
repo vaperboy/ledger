@@ -94,14 +94,12 @@ struct BankTransactionDetailScreen: View {
                 }
             }
         }
-        .mbScreen(title: "Movement", accent: MBAccent.brass, showsBack: true)
+        .mbScreen(title: "Movement", showsBack: true)
     }
 
     private func header(_ s: BankTransactionDetailSummary) -> some View {
         HStack(spacing: MB.Space.m) {
-            MBIconView(s.icon, size: MB.Icon.m, color: MB.brass)
-                .frame(width: 44, height: 44)
-                .mbWell(radius: 22)
+            MBIconWell(icon: s.icon)
             Text(s.label).mbText(.name).lineLimit(2)
             Spacer(minLength: MB.Space.s)
             MBMoney(amount: s.amount, currency: s.currency, role: .cardFigure, kind: .change, countsUp: true)

@@ -74,35 +74,28 @@ struct BankStatementsTab: View {
     @State private var direction: Int = 0
 
     var body: some View {
-        VStack(spacing: MB.Space.gutter) {
+        VStack(spacing: MB.Space.l) {
             MBSegmented(selection: $kind, items: ReportKind.allCases, title: { $0.title }, style: .tabs, label: "Statement period")
                 .onChange(of: kind) { _, _ in back = 0 }
-            if let s = store.summary("bank.statement.\(kind.rawValue).\(back)", { BankStatementSummary.make($0, kind: kind, back: back) }) {
-                statement(s)
+            let s: BankStatementSummary? = store.summary("bank.statement.\(kind.rawValue).\(back)", { BankStatementSummary.make($0, kind: kind, back: back) })
+            if let s {
+                if s.hasStatement {
+                    header(s)
+                    figures(s)
+                } else {
+                    MBEmptyState(drawing: .emptyReports,
+                                 title: "No \(kind.rawValue) has closed yet. The first statement appears at the end of the first \(kind.rawValue).",
+                                 action: nil)
+                        .frame(maxWidth: .infinity)
+                        .mbCard()
+                }
             }
             if let c = store.summary("bank.costs", { BankCostsSummary.make($0) }) {
                 costs(c)
             }
-        }
-    }
-
-    @ViewBuilder private func statement(_ s: BankStatementSummary) -> some View {
-        if s.hasStatement {
-            VStack(spacing: MB.Space.gutter) {
-                header(s)
-                tiles(s)
+            if let s, s.hasStatement {
                 ledger(s)
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity)
-            .mbCard()
-        } else {
-            MBEmptyState(drawing: .emptyReports,
-                         title: "No \(kind.rawValue) has closed yet. The first statement appears at the end of the first \(kind.rawValue).",
-                         action: nil)
-                .padding(MB.Space.l)
-                .frame(maxWidth: .infinity)
-                .mbCard()
         }
     }
 
@@ -112,21 +105,23 @@ struct BankStatementsTab: View {
     }
 
     private func header(_ s: BankStatementSummary) -> some View {
-        HStack {
+        let net: Double = s.moneyIn - s.moneyOut
+        return HStack(alignment: .center, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                MBHeadline(label: "Money in minus money out") {
+                    MBMoney(amount: net, currency: s.currency, role: .dashFigure, kind: .change, tint: net < 0 ? MB.loss : MB.ink)
+                }
+                Text(s.title + " · " + s.range).mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .id(back)
+            .transition(slide)
             MBRoundButton(icon: .back, label: "Earlier statement") {
                 direction = -1
                 withAnimation(MBMotion.enter) { back += 1 }
             }
             .disabled(back >= s.count - 1)
             .accessibilityIdentifier("bank-statement-earlier")
-            Spacer(minLength: MB.Space.s)
-            VStack(spacing: MB.Space.xxs) {
-                Text(s.title).mbText(.cardTitle)
-                Text(s.range).mbText(.caption)
-            }
-            .id(back)
-            .transition(slide)
-            Spacer(minLength: MB.Space.s)
             MBRoundButton(icon: .chevron, label: "Later statement") {
                 direction = 1
                 withAnimation(MBMotion.enter) { back -= 1 }
@@ -136,27 +131,16 @@ struct BankStatementsTab: View {
         }
     }
 
-    private func tiles(_ s: BankStatementSummary) -> some View {
-        Grid(horizontalSpacing: MB.Space.m, verticalSpacing: MB.Space.m) {
-            GridRow {
-                tile("Opening", s.opening, s.currency, kind: .amount, tint: nil)
-                tile("Money in", s.moneyIn, s.currency, kind: .change, tint: nil)
-            }
-            GridRow {
-                tile("Money out", s.moneyOut, s.currency, kind: .cost, tint: nil)
-                tile("Closing", s.closing, s.currency, kind: .amount, tint: s.closing < 0 ? MB.loss : nil)
-            }
-        }
-    }
-
-    private func tile(_ label: String, _ value: Double, _ currency: Currency, kind: MBMoney.Kind, tint: Color?) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label).mbText(.caption)
-            MBRollingFigure(value: value, currency: currency, role: .cardFigure, kind: kind, tint: tint, feedback: false)
-        }
-        .padding(MB.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbWell()
+    private func figures(_ s: BankStatementSummary) -> some View {
+        MBFigureGrid(items: [
+            MBFigureItem(label: "Opening", value: s.currency.compact(s.opening)),
+            MBFigureItem(label: "In", value: s.currency.compact(s.moneyIn), tint: MB.gain),
+            MBFigureItem(label: "Out", value: s.currency.compact(s.moneyOut)),
+            MBFigureItem(label: "Closing", value: s.currency.compact(s.closing), tint: s.closing < 0 ? MB.loss : MB.ink),
+        ], columns: 4)
+        .mbCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bank-statement-figures")
     }
 
     @ViewBuilder private func ledger(_ s: BankStatementSummary) -> some View {
@@ -167,15 +151,17 @@ struct BankStatementsTab: View {
                     .mbCard()
                     .accessibilityIdentifier("empty-statements")
             } else {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in
-                        if n > 0 { MBHairline() }
-                        Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
-                            BankTransactionRow(line: line, currency: s.currency)
+                MBCardSection("Movements") {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in
+                            if n > 0 { MBHairline() }
+                            Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
+                                BankTransactionRow(line: line, currency: s.currency)
+                            }
+                            .buttonStyle(MBPressStyle())
+                            .accessibilityIdentifier("bank-line-\(n)")
+                            .modifier(RowEntry(index: n))
                         }
-                        .buttonStyle(MBPressStyle())
-                        .accessibilityIdentifier("bank-line-\(n)")
-                        .modifier(RowEntry(index: n))
                     }
                 }
             }
@@ -185,58 +171,25 @@ struct BankStatementsTab: View {
         .transition(slide)
     }
 
-    @ViewBuilder private func costs(_ c: BankCostsSummary) -> some View {
-        let lines: [FinanceLine] = yearlyCosts ? c.year : c.month
+    private func costs(_ c: BankCostsSummary) -> some View {
+        let lines: [FinanceLine] = (yearlyCosts ? c.year : c.month).sorted { $0.amount > $1.amount }
         let total: Double = yearlyCosts ? c.yearTotal : c.monthTotal
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            HStack {
-                Text("Where the money goes").mbText(.cardTitle)
-                Spacer(minLength: MB.Space.s)
-                MBSegmented(selection: $yearlyCosts, items: [false, true], title: { $0 ? "This year" : "This month" },
-                            style: .range, label: "Costs period")
-            }
+        let largest: Double = lines.first?.amount ?? 0
+        return MBCardSection(title: "Where the money goes", trailing: {
+            Text(c.currency.compact(total)).mbText(.caption, color: MB.inkSoft)
+        }) {
+            MBSegmented(selection: $yearlyCosts, items: [false, true], title: { $0 ? "This year" : "This month" },
+                        style: .range, label: "Costs period")
             if lines.isEmpty {
                 MBEmptyState.nothingYet(title: "No costs booked yet.", action: nil)
             } else {
-                let slices = Self.slices(lines)
-                HStack(spacing: MB.Space.gutter) {
-                    MBDonut(slices: slices, centre: c.currency.compact(total), centreCaption: "Total")
-                    VStack(spacing: MB.Space.snug) {
-                        ForEach(slices) { slice in
-                            HStack(spacing: MB.Space.snug) {
-                                Circle().fill(slice.color).frame(width: 6, height: 6)
-                                Text(slice.label).mbText(.caption)
-                                Spacer(minLength: 4)
-                                Text("\(Figures.percent((total > 0 ? (slice.value / total * 100).rounded() : 0) / 100, decimals: 0))")
-                                    .mbText(.micro).monospacedDigit()
-                            }
-                        }
-                    }
-                }
-                VStack(spacing: 0) {
-                    ForEach(Array(lines.enumerated()), id: \.element.id) { n, l in
-                        if n > 0 { MBHairline() }
-                        MBRow(title: l.label) {
-                            MBMoney(amount: l.amount, currency: c.currency, role: .rowFigure, kind: .cost)
-                        }
-                    }
+                ForEach(lines) { (l: FinanceLine) in
+                    MBMeterRow(title: l.label, value: c.currency.compact(l.amount) + " " + Figures.percent(total > 0 ? l.amount / total : 0, decimals: 0),
+                               fraction: largest > 0 ? l.amount / largest : 0)
+                        .accessibilityElement(children: .combine)
                 }
             }
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private static func slices(_ lines: [FinanceLine]) -> [MBDonut.Slice] {
-        let colors: [Color] = [MB.brassHi, MB.info, MB.gain, MB.series4, MB.series5]
-        let sorted = lines.sorted { $0.amount > $1.amount }
-        var out: [MBDonut.Slice] = sorted.prefix(5).enumerated().map { n, l in
-            MBDonut.Slice(id: l.id, label: l.label, value: l.amount, color: colors[n])
-        }
-        let rest = sorted.dropFirst(5).reduce(0) { $0 + $1.amount }
-        if rest > 0 { out.append(MBDonut.Slice(id: "other", label: "Other", value: rest, color: MB.inkFaint)) }
-        return out
     }
 }
 
@@ -253,18 +206,14 @@ struct BankTransactionRow: View {
     let currency: Currency
 
     var body: some View {
-        MBRow(title: line.label, subtitle: line.dateText) {
-            MBIconView(line.icon, size: MB.Icon.s, color: MB.inkSoft)
-                .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
-        } trailing: {
+        MBRow(title: line.label, subtitle: line.dateText, leading: { MBIconWell(icon: line.icon) }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .change)
+                MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .change, tint: line.amount < 0 ? MB.ink : nil)
                 if let b = line.balance {
                     Text("Balance " + currency.compact(b)).mbText(.micro)
                 }
             }
-        }
+        })
     }
 }
 
@@ -281,28 +230,32 @@ struct BankRecentSummary: ScreenSummary {
 }
 
 struct BankRecentList: View {
+    var seeAll: () -> Void
     @Environment(GameStore.self) var store
 
     var body: some View {
         if let s = store.summary("bank.recent", { BankRecentSummary.make($0) }) {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Latest movements").mbText(.cardTitle)
+            MBCardSection(title: "Latest", trailing: {
+                Button { seeAll() } label: {
+                    Text("See all").frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .trailing).contentShape(Rectangle())
+                }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .accessibilityIdentifier("bank-see-all")
+            }) {
                 if s.lines.isEmpty {
                     MBEmptyState.nothingYet(title: "Nothing has moved yet. Play a day and it shows here.", action: nil)
                 } else {
-                    ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in
-                        if n > 0 { MBHairline() }
-                        Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
-                            BankTransactionRow(line: line, currency: s.currency)
+                    MBRowStack {
+                        ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in
+                            Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
+                                BankTransactionRow(line: line, currency: s.currency)
+                            }
+                            .buttonStyle(MBPressStyle())
+                            .accessibilityIdentifier("bank-recent-\(n)")
                         }
-                        .buttonStyle(MBPressStyle())
-                        .accessibilityIdentifier("bank-recent-\(n)")
                     }
                 }
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
         }
     }
 }

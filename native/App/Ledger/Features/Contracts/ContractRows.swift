@@ -9,6 +9,7 @@ struct ContractRowSummary: Equatable, Sendable, Identifiable {
     var line: String
     var left: String
     var isLate: Bool
+    var share: Double
 
     static func make(_ e: GameEngine, _ status: ContractStatus) -> ContractRowSummary {
         let cur: Currency = e.homeCurrency
@@ -16,7 +17,7 @@ struct ContractRowSummary: Equatable, Sendable, Identifiable {
         let line: String = status.state == .late
             ? "\(kind) \u{00B7} late, frozen"
             : "\(kind) \u{00B7} \(cur.amount(status.dailyPayment)) a day"
-        return ContractRowSummary(id: status.id, title: status.title, line: line, left: cur.amount(status.remaining), isLate: status.state == .late)
+        return ContractRowSummary(id: status.id, title: status.title, line: line, left: cur.amount(status.remaining), isLate: status.state == .late, share: status.percentPaid / 100)
     }
 }
 
@@ -49,7 +50,6 @@ struct ContractListSummary: ScreenSummary {
 
 struct ContractRowsCard: View {
     enum Source: Hashable {
-        case running
         case asset(AssetRef)
         case business(Int)
         case project(Int)
@@ -62,7 +62,6 @@ struct ContractRowsCard: View {
         let target: Source = source
         let rows: [ContractRowSummary] = store.summary("contracts.\(target)") { (e: GameEngine) -> ContractListSummary in
             switch target {
-            case .running: return ContractListSummary.running(e)
             case .asset(let ref): return ContractListSummary.on(e, asset: ref)
             case .business(let id): return ContractListSummary.business(e, companyID: id)
             case .project(let id): return ContractListSummary.project(e, projectID: id)

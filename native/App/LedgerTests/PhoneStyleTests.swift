@@ -45,4 +45,10 @@ final class PhoneStyleTests: XCTestCase {
         XCTAssertNil(MBGlowChart.pick(x: 200, plot: plot, count: 0))
         XCTAssertNil(MBGlowChart.pick(x: 200, plot: .zero, count: 5))
     }
+
+    func testPhoneTileCountsReadPlainly() {
+        XCTAssertEqual(PhoneHomeSummary.counted(0, "policy", "policies", none: "No cover"), "No cover")
+        XCTAssertEqual(PhoneHomeSummary.counted(1, "policy", "policies", none: "No cover"), "1 policy")
+        XCTAssertEqual(PhoneHomeSummary.counted(3, "policy", "policies", none: "No cover"), "3 policies")
+    }
 }
