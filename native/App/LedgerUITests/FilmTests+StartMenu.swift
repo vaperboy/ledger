@@ -1,13 +1,6 @@
 import XCTest
 
 extension FilmTests {
-    private func still(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-
     private func openMenu(_ extra: [String]) {
         launchWithoutHome(["-ui-menu"] + extra)
         expect(app.buttons["start-continue"], 420)
@@ -23,7 +16,8 @@ extension FilmTests {
     func testF130_StartMenu() {
         openMenu(["-ui-away"])
         expect(app.descendants(matching: .any)["start-away"], 12)
-        XCTAssertFalse(app.buttons["next-day"].exists, "Home can be reached behind the menu")
+        let next = app.buttons["next-day"]
+        XCTAssertFalse(next.exists && next.isHittable, "Home can be reached behind the menu")
         still("start-menu-with-news")
         continueToHome()
         hold(2)

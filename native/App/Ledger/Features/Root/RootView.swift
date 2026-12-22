@@ -34,16 +34,7 @@ struct RootView: View {
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }
         .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
-        .onChange(of: store.isLoadingSave) { _, loading in
-            if loading { LaunchState.shared.reload() }
-        }
-        .onChange(of: !store.isLoadingSave && store.engine == nil, initial: true) { _, none in
-            if none { LaunchState.shared.note(.noSavedGame) }
-        }
-        .onChange(of: LaunchState.shared.menuOpen, initial: true) { _, open in
-            store.events.setMenuCovers(open)
-            if !open { store.finishWelcomeBack() }
-        }
+        .modifier(StartStateSync())
         .background(MB.ground.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
@@ -97,6 +88,26 @@ struct RootView: View {
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !LaunchState.shared.menuOpen && !FoundingCenter.shared.isActive }
+}
+
+private struct StartStateSync: ViewModifier {
+    @Environment(GameStore.self) private var store
+
+    private var noSavedGame: Bool { !store.isLoadingSave && store.engine == nil }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.isLoadingSave) { _, loading in
+                if loading { LaunchState.shared.reload() }
+            }
+            .onChange(of: noSavedGame, initial: true) { _, none in
+                if none { LaunchState.shared.note(.noSavedGame) }
+            }
+            .onChange(of: LaunchState.shared.menuOpen, initial: true) { _, open in
+                store.events.setMenuCovers(open)
+                if !open { store.finishWelcomeBack() }
+            }
+    }
 }
 
 struct GameShell: View {

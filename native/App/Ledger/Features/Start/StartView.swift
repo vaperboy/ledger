@@ -39,6 +39,8 @@ struct StartView: View {
     private var loadedGame: Bool { launch.hasGame(store) }
     private var hasSave: Bool { loadedGame || (!TestHooks.shared.firstLaunch && store.hasSavedGame) }
 
+    private var leftHome: Bool { store.tab != .company || store.depth(store.tab) > 0 }
+
     private var skipsNetwork: Bool { TestHooks.shared.urlsAllowed || NSClassFromString("XCTestCase") != nil }
 
     private var onlineReady: Bool {
@@ -162,7 +164,7 @@ struct StartView: View {
             withAnimation(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)) { fraction = max(fraction, value) }
         }
         .onChange(of: loadedGame, initial: true) { _, loaded in if loaded { store.prepareWelcomeBack() } }
-        .onChange(of: store.tab != .company || store.depth(store.tab) > 0) { _, left in
+        .onChange(of: leftHome) { _, left in
             if left && launch.menuOpen && loadedGame { close(.deepLink) }
         }
         .mbConfirm($pending)
