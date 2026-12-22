@@ -5,7 +5,7 @@ One path for goods: every good is made, imported, stored, listed, bought and use
 ## Price per good and country
 - `base` = catalogue base price x country cost index x inflation. One scale for all goods, construction goods included.
 - `demand` = smoothed weekly quantity bought plus quantity wanted but not bought (businesses, builds, factories, households).
-- `supply` = smoothed weekly quantity produced and offered by players and computer companies. Imports are not supply.
+- `supply` = smoothed weekly quantity produced and offered by players, real and fake. Imports are not supply.
 - `target` = base x (demand / supply) ^ sensitivity, held inside the range of the good's class.
 - The price moves toward `target` a little at each update, never more than the class limit per day.
 
@@ -29,7 +29,7 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 
 ## Who decides
 - The server holds the price, demand and supply per good and country and gives them to the game. The game never sets its own price while a server price exists.
-- The engine has the same formula for tests and for computer companies inside a save.
+- The engine has the same formula for tests and for fake players.
 - One table of classes and numbers, used by both sides, with a test that they match.
 
 ## Land
