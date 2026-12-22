@@ -77,7 +77,6 @@ testF8A_06_LoanApproved 12 4
 testF8A_07_LoanApprovedReduced 4 4
 testF8A_08_StatementEarlier 3 4
 testF8A_09_ActivityFilter 3 4
-testF8A_10_DeskPick 3 4
 testF8A_11_NewsEdition 3 4
 testF8A_12_WeatherSky 2 1
 testF8A_13_WeatherSkyReduced 2 1

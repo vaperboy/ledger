@@ -7,11 +7,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 59 (tabs 5, phone apps 13, systems 41, screens 0).
+- Features mapped: 57 (tabs 5, phone apps 11, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 683, engine 853, tours 79, migrations 139, server functions 12, SQL tests 69.
+- Files read: app 682, engine 851, tours 79, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 292.
-- Orphans (match no feature and no shared group): 40.
+- Orphans (match no feature and no shared group): 41.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -24,13 +24,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
 | Luxury | phone app | 4 | 2 | 0 | 2 |
-| Marketplace | phone app | 24 | 34 | 25 | 1 |
+| Marketplace | phone app | 24 | 34 | 26 | 1 |
 | AirStay | phone app | 2 | 1 | 1 | 1 |
 | Rankings | phone app | 7 | 0 | 1 | 0 |
 | Inbox | phone app | 10 | 0 | 1 | 3 |
-| Notebook (desk) | phone app | 1 | 2 | 1 | 0 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
-| Goals | phone app | 8 | 0 | 1 | 1 |
 | Settings | phone app | 19 | 0 | 4 | 1 |
 | Admin | phone app | 15 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 14 | 250 | 7 | 8 |
@@ -58,7 +56,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Weekly plan | system | 0 | 1 | 0 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
-| Goals, missions, level ladder, streak | system | 0 | 1 | 3 | 0 |
+| Goals, missions, level ladder, streak | system | 8 | 1 | 4 | 1 |
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 20 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
@@ -98,7 +96,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursTests, ScreenShotsTests, FeatureToursNavHome, FilmTests, FeatureToursCompany, FeatureToursKit, FeatureToursWorld, FilmTests+10 (+17 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursTests, ScreenShotsTests, FeatureToursNavHome, FilmTests, ScreenShotsApps, FeatureToursCompany, FeatureToursKit, FeatureToursWorld (+17 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -155,8 +153,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
-- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock
-- Server SQL tests: market, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended
+- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock
+- Server SQL tests: desk_personas, market, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended
 - Tours: FeatureToursMarket
 
 ### AirStay (phone app)
@@ -183,27 +181,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server SQL tests: pass_news
 - Tours: FeatureToursFlows, ScreenShotsStage8a, PopupShotsTests
 
-### Notebook (desk) (phone app)
-- Screens and app logic:
-  - `A:Features/Notebook/`: DeskApp
-- Engine rules:
-  - `E:Businesses/`: DeskNotices, DeskStories
-- Server migrations: 0096_desk_personas
-- Server SQL tests: desk_personas
-
 ### Profile (phone app)
 - Screens and app logic:
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
   - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, ProfileBadge, ProfileLocal, ProfileSummary, ProfileView, RenameCard, UsernameChange
-
-### Goals (phone app)
-- Screens and app logic:
-  - `A:Core/`: GameStore+Missions
-  - `A:Features/Goals/`: GoalsApp, GoalsFeed, GoalsLadder, GoalsRows, GoalsSummary, LevelLadder, LevelLock
-- Server migrations: 0085_progression
-- Server SQL tests: progression
-- Tours: ScreenShotsApps
 
 ### Settings (phone app)
 - Screens and app logic:
@@ -232,8 +214,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Founding/`: CompanyFounding, FoundCompanyScreen, FoundCompanySummary, FoundingCenter, FoundingDetailsSheet, FoundingMoment, FoundingTotalCard, NewCompanyRoute, PremisesPicker, SalesChannelPicker, StartCompanyEstimator, TradeChoiceCard
   - `A:Features/Start/`: FounderSetupScreen, StartView
 - Engine rules:
-  - `E:Businesses/`: Academy, Advisers, AftermathQueue, Ambitions, AppointmentServices, Appointments, Authority, AutoHire, Balance, BrandPapers, BrandReach, BrandValue, BrandWeek, Brokers, BusinessLocationClose, Capacity, CarBrands, CarDealer, CarRepairJobs, CircleBuying, CityMarket, CommodityMarket, CompanyCarPerk, CompanyCosts, CompanySetup, CompanyWeek, Competitors, Complaints, ComputerLandlords, CounterpartMeeting, CustomerMix, CustomerPayments, DailyTrade, DayMods, DayOutlook, DealerAddons, Delegation, Demand, Dismissal, Documents, EmployerCosts, EmploymentContract, EnergyMarket, EnergyModel, Engagement, EquipmentMarket, EquipmentOutage, EquipmentOwned, EquipmentUnits, EquipmentWarranty, ExternalSupply, FaceBook, FairRules, FinanceItemBases, FinanceItems, FinanceManager, FinanceModel, FirstYear, FixedTerm, FleetGoods, FoodRecipes, GameData, Giving, GoodsFlow, GoodsUse, GroupPeople, GrowthPaths, Headquarters, IndustrialItems, InvoiceBook, ItemHooks, ItemModels, ItemTradeGroups+Appointments, ItemTradeGroups+Brokered, ItemTradeGroups+Finance, ItemTradeGroups+Food, ItemTradeGroups+Industrial, ItemTradeGroups+Jobs, ItemTradeGroups+Professional, ItemTradeGroups+Rentals, ItemTradeGroups+Retail, ItemTradeGroups+Transport, ItemTradeGroups+Venues, ItemTradeGroups, KeyAccounts, KnobChange, KnobPreview, Lawsuits, LivingWorld, LoanChecks, LocalFame, LocationDemand, LogoCatalogue, MarketEvents, MarketMap, MarketPressure, MarketPrices, MarketPurchasing, MarketSettlements, MarketStockLots, MarketWage, Marketing, NewItemOptions, OfficeChecks, OnlineSettlements, OpeningChecklist, OverheadShape, OwnListings, OwnerAttention, OwnerHours, OwnerMeetings, PayPlans, PersonalEquipment, Personas, PlaceNames, PlayerDeals, PlayerDealsOnline, PlayerDemand, PlayerInventory, PlayerNewsRules, PlayerRhythm, PlayerStakes, PremisesExtras, PremisesLease, PremisesListings, PremisesProposals, PremisesTake, Press, PriceInput, PriceMoves, Pricing, PrivateDeals, ProductArt, ProductNeeds, ProfessionalServices, ProjectDeveloper, ProjectModel, ProjectTenders, ProjectWeek, Providers, PublicExchange, PublicRules, QualityModel, RealPlayers, Receipts, RentalFinanceSetup, RentalHoldings, RentalModel, RentalUnits, RetailItems, Reviews, SaleListings, SalesItems, SalesItemsMix, SalesItemsOffer, SalesItemsRows, SalesItemsScale, SalesItemsSold, SalesWays, SalmonModel, Satisfaction, ServerValuationRules, ShareholderBoards, Shelf, SoftwareProducts, SpecialFamilies, StaffBehaviour, StaffContracts, StaffExpenses, StaffExtras, StaffPerks, StaffProfile, StaffPromises, StaffRoutine, StaffTalks, StaffingPlan, StandingWords, StockHandling, Stories, Threat, Trade, TradeAssociations, TradeCatalog, TradeTables, TradeTuning, TransportCost, TransportItems, Uniforms, Unlocks, UsedCarDealer, UsedCarWeek, UsedCarYard, Valuation, Vat, VehicleCatalog, VehicleRunning, VenueItems, VolumeContracts, VolumeTenders, WealthStatement, Weather, WeatherEvents, WeeklyFocus, WholeUnits, WorkLog, WorkerBonus, World, WorldAround, WorldLabour
-  - `E:Businesses/Resources/`: appointment_services.json, balance.json, brokers.json, car_brands.json, contract_terms.json, courses.json, dealer_addons.json, desk.json, equipment_brands.json, finance_items.json, food_recipes.json, franchise_brands.json, goods_use.json, industrial_items.json, itemcatalog.json, job_contracts.json, logo_catalogue.json, luxury.json, market_classes.json, marketing_insurance.json, negotiation.json, overhead_shape.json, pay_plans.json, product_needs.json, professional_services.json, rental_units.json, retail_items.json, sales_ways.json, staff_expenses.json, staff_perks.json, street_styles.json, supplier_terms.json, tables.json, trade_tuning.json, trades.json, transport_services.json, uniforms.json, vehicle_art.json, venue_items.json, weather.json, worker_bonus.json
+  - `E:Businesses/`: Academy, Advisers, AftermathQueue, Ambitions, AppointmentServices, Appointments, Authority, AutoHire, Balance, BrandPapers, BrandReach, BrandValue, BrandWeek, Brokers, BusinessLocationClose, Capacity, CarBrands, CarDealer, CarRepairJobs, CircleBuying, CityMarket, CommodityMarket, CompanyCarPerk, CompanyCosts, CompanySetup, CompanyWeek, Competitors, Complaints, ComputerLandlords, CounterpartMeeting, CustomerMix, CustomerPayments, DailyTrade, DayMods, DayOutlook, DealerAddons, Delegation, Demand, DeskNotices, Dismissal, Documents, EmployerCosts, EmploymentContract, EnergyMarket, EnergyModel, Engagement, EquipmentMarket, EquipmentOutage, EquipmentOwned, EquipmentUnits, EquipmentWarranty, ExternalSupply, FaceBook, FairRules, FinanceItemBases, FinanceItems, FinanceManager, FinanceModel, FirstYear, FixedTerm, FleetGoods, FoodRecipes, GameData, Giving, GoodsFlow, GoodsUse, GroupPeople, GrowthPaths, Headquarters, IndustrialItems, InvoiceBook, ItemHooks, ItemModels, ItemTradeGroups+Appointments, ItemTradeGroups+Brokered, ItemTradeGroups+Finance, ItemTradeGroups+Food, ItemTradeGroups+Industrial, ItemTradeGroups+Jobs, ItemTradeGroups+Professional, ItemTradeGroups+Rentals, ItemTradeGroups+Retail, ItemTradeGroups+Transport, ItemTradeGroups+Venues, ItemTradeGroups, KeyAccounts, KnobChange, KnobPreview, Knobs, Lawsuits, LivingWorld, LoanChecks, LocalFame, LocationDemand, LogoCatalogue, MarketEvents, MarketMap, MarketPressure, MarketPrices, MarketPurchasing, MarketSettlements, MarketStockLots, MarketWage, Marketing, NewItemOptions, OfficeChecks, OnlineSettlements, OpeningChecklist, OverheadShape, OwnListings, OwnerAttention, OwnerHours, OwnerMeetings, PayPlans, PersonalEquipment, Personas, PlaceNames, PlayerDeals, PlayerDealsOnline, PlayerDemand, PlayerInventory, PlayerNewsRules, PlayerRhythm, PlayerStakes, PremisesExtras, PremisesLease, PremisesListings, PremisesProposals, PremisesTake, Press, PriceInput, PriceMoves, Pricing, PrivateDeals, ProductArt, ProductNeeds, ProfessionalServices, ProjectDeveloper, ProjectModel, ProjectTenders, ProjectWeek, Providers, PublicExchange, PublicRules, QualityModel, RealPlayers, Receipts, RentalFinanceSetup, RentalHoldings, RentalModel, RentalUnits, RetailItems, Reviews, SaleListings, SalesItems, SalesItemsMix, SalesItemsOffer, SalesItemsRows, SalesItemsScale, SalesItemsSold, SalesWays, SalmonModel, Satisfaction, ServerValuationRules, ShareholderBoards, Shelf, SoftwareProducts, SpecialFamilies, StaffBehaviour, StaffContracts, StaffExpenses, StaffExtras, StaffPerks, StaffProfile, StaffPromises, StaffRoutine, StaffTalks, StaffingPlan, StandingWords, StockHandling, Stories, Threat, Trade, TradeAssociations, TradeCatalog, TradeTables, TradeTuning, TransportCost, TransportItems, Uniforms, Unlocks, UsedCarDealer, UsedCarWeek, UsedCarYard, Valuation, Vat, VehicleCatalog, VehicleRunning, VenueItems, VolumeContracts, VolumeTenders, WealthStatement, Weather, WeatherEvents, WholeUnits, WorkLog, WorkerBonus, World, WorldAround, WorldLabour
+  - `E:Businesses/Resources/`: appointment_services.json, balance.json, brokers.json, car_brands.json, contract_terms.json, courses.json, dealer_addons.json, equipment_brands.json, finance_items.json, food_recipes.json, franchise_brands.json, goods_use.json, industrial_items.json, itemcatalog.json, job_contracts.json, logo_catalogue.json, luxury.json, market_classes.json, marketing_insurance.json, negotiation.json, overhead_shape.json, pay_plans.json, product_needs.json, professional_services.json, rental_units.json, retail_items.json, sales_ways.json, staff_expenses.json, staff_perks.json, street_styles.json, supplier_terms.json, tables.json, trade_tuning.json, trades.json, transport_services.json, uniforms.json, vehicle_art.json, venue_items.json, weather.json, worker_bonus.json
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0108_player_account_tables, 0131_server_holdings_and_account, 0136_security_hardening, 0137_online_only_money
 - Tours: DeviceCheckTour, FilmTests, ScreenShotsTests, LoopTourKit, FeatureToursFlows, TutorialTour, AppleGateTour, LicenceFilmTests
 
@@ -404,7 +386,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Weekly plan (system)
 - Engine rules:
-  - `E:Businesses/`: Knobs
+  - `E:Businesses/`: WeeklyFocus
 
 ### Football club (system)
 - Screens and app logic:
@@ -421,9 +403,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Tours: FeatureToursLayout
 
 ### Goals, missions, level ladder, streak (system)
+- Screens and app logic:
+  - `A:Core/`: GameStore+Missions
+  - `A:Features/Goals/`: GoalsApp, GoalsFeed, GoalsLadder, GoalsRows, GoalsSummary, LevelLadder, LevelLock
 - Engine rules:
   - `E:Simulation/Resources/Content/season/`: mission_pool.json
-- Server migrations: 0032_server_wallet, 0035_store_admin, 0038_store_ladder_events
+- Server migrations: 0032_server_wallet, 0035_store_admin, 0038_store_ladder_events, 0085_progression
+- Server SQL tests: progression
+- Tours: ScreenShotsApps
 
 ### Battle Pass (seasons 1 to 3) (system)
 - Screens and app logic:
@@ -596,8 +583,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - `A:Features/AirStay/`: AirStayLettings
 - `A:Features/Settings/`: FeedbackEntry
 
-**Server migrations (15)**
-- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql, 0175_suppliers_from_start_feature_levels_and_health_words.sql, 0176_player_business_sales_in_marketplace.sql, 0178_goods_market.sql, 0179_shared_land.sql, 0180_push_categories.sql, 0181_friends_play.sql
+**Server migrations (16)**
+- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql, 0175_suppliers_from_start_feature_levels_and_health_words.sql, 0176_player_business_sales_in_marketplace.sql, 0178_goods_market.sql, 0179_shared_land.sql, 0180_push_categories.sql, 0181_friends_play.sql, 0182_remove_notebook_feature_level.sql
 
 **Server functions (4)**
 - `supabase/functions/_shared/`: app_attest.ts, app_attest_test.ts, apple_jws_test.ts

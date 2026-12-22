@@ -109,6 +109,17 @@
     "server_wallet.sql"
    ]
   },
+  "Cloud backups, the one saved game": {
+   "app": [
+    "Core/SaveWriter.swift"
+   ],
+   "migrations": [
+    "0069_write_once.sql"
+   ],
+   "sqltests": [
+    "write_once.sql"
+   ]
+  },
   "Computer players": {
    "migrations": [
     "0017_world_jobs_bots.sql",
@@ -181,7 +192,7 @@
     "FilmTests+Online.swift"
    ]
   },
-  "Goals": {
+  "Goals, missions, level ladder, streak": {
    "app": [
     "Features/Goals",
     "Features/Goals/LevelLadder.swift",
@@ -320,6 +331,7 @@
     "0073_sales_desk.sql",
     "0077_supply_offers.sql",
     "0093_supply_open_ended.sql",
+    "0096_desk_personas.sql",
     "0097_supply_ask_parties.sql",
     "0100_player_market_helpers.sql",
     "0104_player_market_base_prices.sql",
@@ -331,21 +343,11 @@
     "supply_*.sql",
     "sales_desk.sql",
     "player_market_*.sql",
-    "market_holdings_guard.sql"
+    "market_holdings_guard.sql",
+    "desk_personas.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
-   ]
-  },
-  "Notebook (desk)": {
-   "app": [
-    "Features/Notebook/DeskApp.swift"
-   ],
-   "migrations": [
-    "0096_desk_personas.sql"
-   ],
-   "sqltests": [
-    "desk_personas.sql"
    ]
   },
   "Phone": {
@@ -404,17 +406,6 @@
    "tours": [
     "CompanyBatchTourTests.swift",
     "FeatureToursCompany.swift"
-   ]
-  },
-  "Cloud backups, the one saved game": {
-   "app": [
-    "Core/SaveWriter.swift"
-   ],
-   "migrations": [
-    "0069_write_once.sql"
-   ],
-   "sqltests": [
-    "write_once.sql"
    ]
   },
   "Settings": {

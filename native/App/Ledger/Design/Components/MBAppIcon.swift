@@ -11,7 +11,6 @@ extension PhoneApp {
         case .airStay: return .bed
         case .rankings: return .crown
         case .inbox: return .inbox
-        case .desk: return .calendar
         case .profile: return .person
         case .goals: return .star
         case .settings: return .settings

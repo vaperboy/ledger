@@ -52,9 +52,7 @@ public enum SessionHooks {
         if let g = PlayerGoals.currentLadderGoal(s) {
             out.append(Reminder(id: "ledger.goal", title: g.title, body: g.body, after: 48 * 3600))
         }
-        if out.isEmpty, DeskStories.isOpen(s) {
-            out.append(Reminder(id: "ledger.idle", title: "The Desk", body: "A small question is waiting on your desk.", after: 22 * 3600))
-        } else if out.isEmpty, let name = s.companies.first?.name {
+        if out.isEmpty, let name = s.companies.first?.name {
             out.append(Reminder(id: "ledger.idle", title: name, body: "\(name) is waiting for its next day.", after: 7 * 86400))
         }
         if let v = JointVenture.pendingVote(s, now: now.timeIntervalSince1970) {

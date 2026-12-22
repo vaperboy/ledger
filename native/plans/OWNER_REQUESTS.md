@@ -504,3 +504,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 22 Dec 2026, owner: approved Bank; tax paid by hand in Bank, reminders, 30 days, realistic outcomes; five more app mockups wanted.
 - 22 Dec 2026: mockups of Insurance, Invest, Luxury, Marketplace and AirStay made (docs/mockups/phone-apps-five.png), waiting for the owner.
 - 22 Dec 2026, owner: approved the five app mockups and the unpaid-tax steps. Build them.
+- 22 Dec 2026, owner decision, on branch removeapps (not merged, not in a build): the Notebook app is removed with its daily questions and its level 15 unlock (level 15 now opens nothing; migration 0182 drops the server row, not applied yet). Goals is no longer a phone app; its screens open from Home. The weekly focus decision goes to the Inbox without a popup. Old saves load; unanswered or pending Notebook questions are dropped.

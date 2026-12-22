@@ -40,8 +40,6 @@ struct PhoneAppContent: View {
             PhoneTabHost(app: app, tab: tab)
         case .airStay:
             AirStayApp()
-        case .desk:
-            DeskApp()
         case .goals:
             GoalsApp()
         case .settings:

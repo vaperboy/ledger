@@ -8,7 +8,7 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     case market, luxury
     case marketplace, airStay
     case rankings
-    case inbox, desk
+    case inbox
     case profile, goals, settings
     case admin
     var id: String { rawValue }
@@ -27,7 +27,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .airStay: return "AirStay"
         case .rankings: return "Rankings"
         case .inbox: return "Inbox"
-        case .desk: return "Notebook"
         case .profile: return "Profile"
         case .goals: return "Goals"
         case .settings: return "Settings"
@@ -45,7 +44,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .airStay: return MBGlyph.airStay
         case .rankings: return MBGlyph.rankPodium
         case .inbox: return MBGlyph.inbox
-        case .desk: return MBGlyph.deskNotebook
         case .profile: return MBGlyph.person
         case .goals: return MBGlyph.achievements
         case .settings: return MBGlyph.settings
@@ -69,8 +67,8 @@ enum PhoneSection: String, CaseIterable, Identifiable {
         case .market: return [.market, .luxury]
         case .shops: return [.marketplace, .airStay]
         case .field: return [.rankings]
-        case .daily: return [.inbox, .desk]
-        case .you: return [.profile, .goals, .settings, .admin]
+        case .daily: return [.inbox]
+        case .you: return [.profile, .settings, .admin]
         }
     }
 }
@@ -176,7 +174,6 @@ extension PhoneApp {
         case .market: return .invest
         case .airStay: return .airStay
         case .rankings: return .rankings
-        case .desk: return .desk
         case .goals, .inbox, .settings, .admin, .bank, .profile: return nil
         }
     }

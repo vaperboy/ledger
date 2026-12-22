@@ -27,9 +27,10 @@ do $$
 declare n int;
 begin
   select count(*) into n from public.feature_levels;
-  if n <> 21 then raise exception 'expected 21 gated features, found %', n; end if;
+  if n <> 20 then raise exception 'expected 20 gated features, found %', n; end if;
   if (select min(level) from public.feature_levels) <> 2 or (select max(level) from public.feature_levels) <> 22 then raise exception 'levels must run from 2 to 22'; end if;
-  if (select count(distinct level) from public.feature_levels) <> 21 then raise exception 'every level opens one feature'; end if;
+  if (select count(distinct level) from public.feature_levels) <> 20 then raise exception 'no level opens two features'; end if;
+  if exists (select 1 from public.feature_levels where feature = 'desk' or level = 15) then raise exception 'level 15 opens nothing'; end if;
   if (select level from public.feature_levels where feature = 'auctions') <> 7 then raise exception 'auctions open at level 7'; end if;
   if (select level from public.feature_levels where feature = 'marketplace') <> 13 then raise exception 'marketplace opens at level 13'; end if;
   if (select level from public.feature_levels where feature = 'franchise') <> 18 then raise exception 'franchise opens at level 18'; end if;
@@ -77,7 +78,7 @@ declare viewer uuid := pg_temp.id('l6');
 begin
   perform set_config('request.jwt.claim.sub', viewer::text, true);
   perform set_config('role', 'authenticated', true);
-  if (select count(*) from public.feature_levels) <> 21 then raise exception 'players must read the gates'; end if;
+  if (select count(*) from public.feature_levels) <> 20 then raise exception 'players must read the gates'; end if;
   perform set_config('role', 'postgres', true);
   if has_function_privilege('authenticated', 'private.feature_gate(uuid, text)', 'execute') then raise exception 'gate function open to players'; end if;
 end $$;

@@ -136,7 +136,7 @@ enum TestHookRunner {
         case "phone": store.selectTab(.phone)
         case "app":
             guard let arg, let link = PhoneLink(key: arg) else { return false }
-            store.selectTab(.phone)
+            store.selectTab(NavRoute.app(link.app).homeTab)
             store.open(link)
         case "stats":
             store.selectTab(.phone)

@@ -57,7 +57,6 @@ extension ScreenShotsTests {
         for part in ["players", "weather"] {
             appPart("app-news-" + part, "news-section-" + part, strip: "news-section-")
         }
-        phoneApp("Notebook", "app-desk")
         phoneApp("Settings", "app-settings")
         lower("app-settings-lower", on: appOpen, why: "Settings did not open")
         phoneApp("Profile", "app-profile")
@@ -97,8 +96,9 @@ extension ScreenShotsTests {
         }
         var season = false
         screen("app-goals") {
-            _ = openApp("Goals")
-            return ok(has("goals-app", wait: 2), "no Goals tile on the Phone grid")
+            appOpen = goTab("Home") && tapID("home-goals", wait: 3) && has("goals-app", wait: 3)
+            _ = appOpen && tapID("goals-tab-Day", wait: 3)
+            return ok(appOpen, "the Goals button on Home did not open Goals")
         }
         for tab in ["Week", "Season", "Ladder"] {
             screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }

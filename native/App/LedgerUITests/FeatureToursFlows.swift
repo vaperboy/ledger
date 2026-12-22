@@ -102,7 +102,7 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass("popups: " + seen.joined(separator: ",")) : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("reward: Claim on a ready goal pays it and keeps Goals") {
-            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) || openPhoneApp("Goals") else { return .fail("no goals pill on Home and no Goals app") }
+            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .fail("no goals pill on Home") }
             guard has("goals-app", wait: 3) else { return .fail("the goals pill opened no Goals: \(signature().text)") }
             guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab on Goals: \(signature().text)") }
             guard let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) else {
@@ -137,8 +137,9 @@ extension FeatureToursTests {
 
     func testT21c_GoalsLook() {
         step("goals look: Day, Week, Season, Ladder and a claim") {
-            guard openPhoneApp("Goals") else { return .skip("Goals not reachable") }
+            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .skip("Goals not reachable") }
             guard has("goals-app", wait: 3) else { return .fail("no Goals screen") }
+            _ = tapID("goals-tab-Day", wait: 3)
             pause(1.2)
             snap("goals-day")
             for _ in 0..<3 { dragPage(-600) }

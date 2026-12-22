@@ -674,13 +674,6 @@ final class FilmTests: XCTestCase {
         hold(3)
     }
 
-    func testF8A_10_DeskPick() {
-        launch(["-ui-open", "app:desk", "-ui-slow", "4"])
-        hold(1.5)
-        app.buttons["desk-choice-0"].tap()
-        hold(3)
-    }
-
     func testF8A_11_NewsEdition() {
         launch(["-ui-open", "app:news", "-news.lastEditionSeen", "none", "-ui-slow", "4"])
         hold(3)

@@ -144,6 +144,8 @@ final class FeatureToursTests: FeatureTourCase {
             }
             for _ in 0..<3 { dragPage(-320) }
             let all: [Hit] = hits()
+            let gone: [Hit] = all.filter { $0.id == "phone-app-Goals" || $0.id == "phone-app-Notebook" }
+            guard gone.isEmpty else { return .fail("removed apps still on the grid: \(gone.map { $0.id }.joined(separator: ","))") }
             let tiles: [Hit] = all.filter { $0.id.hasPrefix("phone-app-") && $0.type == .button }
             guard let last = tiles.max(by: { $0.frame.maxY < $1.frame.maxY }) else { return .fail("no tiles") }
             let bar: CGFloat = all.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? win().maxY
@@ -153,7 +155,7 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     func testT03_PhoneAppsB() {
-        for t in ["Invest", "Goals", "Settings", "AirStay", "Insurance", "Marketplace", "Store"] { tourApp(t) }
+        for t in ["Invest", "Settings", "AirStay", "Insurance", "Marketplace", "Store"] { tourApp(t) }
     }
 
     func groupEntity() -> String {

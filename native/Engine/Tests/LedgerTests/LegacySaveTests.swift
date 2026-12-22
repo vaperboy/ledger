@@ -19,6 +19,29 @@ final class LegacySaveTests: XCTestCase {
         o["cos"] = .array(cos)
     }
 
+    func testASaveWithNotebookDataAndAnOpenWeeklyPlanStillLoadsAndPlays() throws {
+        var e = try ScenarioTests.engine("UK")
+        let id = ScenarioTests.start(&e, "cafe")
+        var plan = 0, note = 0
+        e.update { s, _, _ in
+            s.rest["desk"] = .object(["n": .number(4), "cur": .object(["day": .number(20_000), "id": .string("cus-gym"), "pick": .number(-1)]),
+                                      "pend": .array([.object(["id": .string("cus-gym"), "pick": .number(0), "due": .number(0), "co": .number(Double(id))])]),
+                                      "nb": .object(["mon-bank": .object(["pick": .number(0), "res": .string("Done")])]), "rw": .object(["money": .number(2)])])
+            s.rest["unlkG"] = .object(["desk": .object(["w": .number(1), "shown": .number(1), "c": .number(Double(id))])])
+            s.rest["lvl"] = .object(["xp": .number(0), "seen": .array([.string("level.desk")])])
+            note = s.addMessage(from: "Desk", title: "Notebook: Money is complete", body: "b", tone: "good")
+            plan = s.addMessage(kind: "ask", from: "Weekly plan", title: "Plan", body: "b", companyID: id, status: "open", options: [.option("Push sales")], action: "wfoc")
+        }
+        let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        var back = e
+        back.update { s, _, _ in s = loaded }
+        XCTAssertTrue(back.state.messages.contains { $0.id == note })
+        XCTAssertTrue(back.needsYou.contains { $0.id == plan })
+        XCTAssertTrue(back.answer(messageID: plan, option: 0))
+        for _ in 0..<14 { back.nextDay() }
+        XCTAssertFalse(back.state.messages.contains { $0.from == "Desk" && $0.id != note }, "nothing from the removed notebook arrives")
+    }
+
     func testCompanyMoneyInAnOldSaveIsNotPaidIntoYourAccount() throws {
         var e = try ScenarioTests.engine("UK")
         _ = ScenarioTests.start(&e, "cafe")

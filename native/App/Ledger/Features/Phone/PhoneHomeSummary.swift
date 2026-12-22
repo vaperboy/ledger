@@ -28,7 +28,6 @@ struct PhoneHomeSummary: ScreenSummary {
     var mover: PhoneMoverLine?
     var gates: [PhoneApp: GateVisibility]
     var progress: [PhoneApp: Double]
-    var deskWaiting: Bool
 
     static func make(_ e: GameEngine) -> PhoneHomeSummary {
         let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day)
@@ -85,8 +84,7 @@ struct PhoneHomeSummary: ScreenSummary {
             bill: bill,
             mover: mover,
             gates: gates,
-            progress: progress,
-            deskWaiting: e.deskWaiting(realDay: GameStore.calendarDay())
+            progress: progress
         )
     }
 }

@@ -50,7 +50,7 @@ extension PhoneApp {
         case .airStay: return MBAccent(0xF0647A, 0x2B060D, 0xB83A4E)
         case .rankings: return MBAccent(0xF2CF63, 0x2A1F00, 0xB8962E)
         case .inbox: return MBAccent(0xE0A878, 0x2A1606, 0xA8743E)
-        case .desk, .profile, .goals: return .brass
+        case .profile, .goals: return .brass
         case .settings: return MBAccent(0xA8A39A, 0x15130F, 0x6E6A62)
         case .admin: return MBAccent(0xF2B84B, 0x1A1204, 0xA87A1E)
         }

@@ -27,7 +27,7 @@ final class UnlocksTests: XCTestCase {
         let id = ScenarioTests.start(&e, "cafe")
         Self.opened(&e, id, weeksAgo: 0)
         let items = e.unlockState(companyID: id)
-        XCTAssertEqual(items.map { $0.id }, ["board", "research", "marketplace", "desk", "focus", "rivals"])
+        XCTAssertEqual(items.map { $0.id }, ["board", "research", "marketplace", "focus", "rivals"])
         for u in items where u.id != "board" { XCTAssertTrue(u.unlocked, u.id) }
     }
 
@@ -44,10 +44,9 @@ final class UnlocksTests: XCTestCase {
                        FeatureUnlocks.unlockLevel(.marketplace) <= FeatureUnlocks.unlockLevel(.research), "each page opens at its own level")
         Self.level(&e, FeatureUnlocks.unlockLevel(.marketplace))
         XCTAssertTrue(try XCTUnwrap(e.unlockItem("marketplace", companyID: id)).unlocked)
-        XCTAssertFalse(try XCTUnwrap(e.unlockItem("desk", companyID: id)).unlocked)
-        XCTAssertFalse(e.deskOpen)
-        Self.level(&e, FeatureUnlocks.unlockLevel(.desk))
-        XCTAssertTrue(e.deskOpen)
+        XCTAssertFalse(try XCTUnwrap(e.unlockItem("focus", companyID: id)).unlocked)
+        XCTAssertFalse(e.weeklyPlanOpen)
+        Self.level(&e, FeatureUnlocks.unlockLevel(.weeklyPlan))
         XCTAssertTrue(e.weeklyPlanOpen)
         XCTAssertTrue(e.competitorsOpen)
     }
@@ -84,7 +83,7 @@ final class UnlocksTests: XCTestCase {
         e.update { s, _, _ in s.rest["unlkG"] = .object(["research": .object(["w": .number(3), "shown": .number(1), "c": .number(Double(id))])]) }
         XCTAssertTrue(try XCTUnwrap(e.unlockItem("research", companyID: id)).unlocked)
         XCTAssertTrue(FeatureUnlocks.isUnlocked(.research, e.state))
-        XCTAssertFalse(FeatureUnlocks.isUnlocked(.desk, e.state))
+        XCTAssertFalse(FeatureUnlocks.isUnlocked(.marketplace, e.state))
     }
 
     func testOlderPerCompanyRecordsMergeIntoThePlayersTable() throws {

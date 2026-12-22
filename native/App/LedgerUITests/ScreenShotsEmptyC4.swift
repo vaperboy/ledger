@@ -7,7 +7,6 @@ extension ScreenShotsTests {
         let shots: [(route: String, key: String)] = [
             ("bank:personal", "empty-loans"),
             ("bank:personal", "empty-statements"),
-            ("app:desk", "empty-desk"),
             ("app:news", "empty-news"),
             ("app:competition", "empty-reviews"),
         ]
