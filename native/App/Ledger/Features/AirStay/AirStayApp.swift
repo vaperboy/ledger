@@ -312,6 +312,7 @@ struct AirStayApp: View {
     @State private var afterSheet: (() -> Void)?
     @State private var pending: PendingAction?
     @State private var landing = false
+    @State private var taken: String?
 
     var body: some View {
         content
@@ -504,7 +505,11 @@ struct AirStayApp: View {
 
     @ViewBuilder private func listingPage(_ id: String) -> some View {
         if let s = listingSummary(id) {
-            if s.available { listingBody(s) } else {
+            if s.available { listingBody(s) } else if taken == id {
+                MBEmptyState(drawing: .emptyRentals, title: "This place is yours now.", actionTitle: "See your places", action: { opened = nil })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("stay-taken")
+            } else {
                 MBEmptyState.nothingFound(title: "This place is no longer offered.", actionTitle: "Back to Explore", action: { opened = nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -600,6 +605,7 @@ struct AirStayApp: View {
         case .ok?:
             tab = .rented
             landing = true
+            taken = offerID
             let lines: [MBReceiptLine] = s.lines.map { (l: StayLine) -> MBReceiptLine in MBReceiptLine(id: l.id, name: l.name, amount: l.amount) }
             let reference: String = outcome?.reference ?? ""
             return .paid(MBReceiptSummary(id: reference + s.dateText, app: .airStay, brand: "AirStay", lines: lines, total: s.upfront, totalCaption: "Paid now",

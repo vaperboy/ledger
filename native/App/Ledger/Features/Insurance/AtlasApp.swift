@@ -221,7 +221,7 @@ struct AtlasApp: View {
             VStack(alignment: .leading, spacing: 0) {
                 fact("Starts", s?.dateText ?? "")
                 fact("Runs", "Until you switch it off")
-                if let cur { fact("Paid weekly", cur.compact(p.weekly)) }
+                if let cur { fact("Paid weekly", cur.unitPrice(p.weekly)) }
                 fact("Paid from", company)
             }
             if insurer == nil {

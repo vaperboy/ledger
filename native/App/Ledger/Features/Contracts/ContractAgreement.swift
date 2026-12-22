@@ -288,7 +288,8 @@ struct ContractAgreementScreen: View {
                 .disabled(!s.canPay(amount))
                 .accessibilityIdentifier("contract-pay-extra")
             HStack(spacing: MB.Space.s) {
-                Button("Change daily amount") { sheet = .daily }
+                Button("Change daily") { sheet = .daily }
+                    .accessibilityLabel("Change daily amount")
                     .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("contract-change-daily")
                 Button("Pay in full") { askInFull(s) }

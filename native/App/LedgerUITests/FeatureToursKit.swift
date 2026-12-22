@@ -1001,6 +1001,10 @@ class FeatureTourCase: XCTestCase {
         let gutter: CGFloat = w.minX + 12
         var travelled: CGFloat = 0
         var previous: [Hit] = []
+        for _ in 0..<8 {
+            if sideClips(hits()).isEmpty { break }
+            pause(0.25)
+        }
         while swipes < 7 {
             let hs: [Hit] = hits()
             if popupUp() { break }

@@ -155,4 +155,10 @@ final class PaymentContractFlowTests: XCTestCase {
         XCTAssertTrue(s.canCatchUp)
         XCTAssertFalse(ContractDealSummary.make(e, purchase: plot(e), pay: .contract, runner: .contractor).pays.first?.blocked == nil)
     }
+
+    func testOneHomeIsSingular() {
+        XCTAssertEqual(ContractWords.unit("homes", count: 1), "home")
+        XCTAssertEqual(ContractWords.unit("homes", count: 2), "homes")
+        XCTAssertEqual(ContractWords.unit("squareMetres", count: 1), "m\u{00B2}")
+    }
 }

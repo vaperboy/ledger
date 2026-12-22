@@ -177,7 +177,7 @@ struct ContractDealScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.paper))
             .mbPaperInk()
-            Text("Draw your signature with a finger. The button turns gold when the box is signed.")
+            Text("Draw your signature with a finger, then press the button to sign.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,10 +350,11 @@ struct ContractTiles: View {
             ForEach(figures) { (f: ContractRowLine) in
                 VStack(spacing: MB.Space.xxs) {
                     Text(f.value).mbText(.rowFigure).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
-                    Text(f.label).mbText(.caption, color: MB.inkSoft)
+                    Text(f.label).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(MB.Space.s)
+                .padding(.vertical, MB.Space.s)
+                .padding(.horizontal, MB.Space.xs)
                 .mbWell()
                 .accessibilityElement(children: .combine)
             }

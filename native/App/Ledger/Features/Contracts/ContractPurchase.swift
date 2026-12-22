@@ -116,7 +116,7 @@ enum ContractWords {
         switch name {
         case "squareMetres": return "m\u{00B2}"
         case "parkingSpaces": return count == 1 ? "parking space" : "parking spaces"
-        default: return name
+        default: return count == 1 && name.hasSuffix("s") ? String(name.dropLast()) : name
         }
     }
 

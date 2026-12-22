@@ -407,6 +407,7 @@ extension FeatureToursTests {
             let before: TourSig = signature()
             guard let button = find(wait: 3, { $0.id == id && $0.type == .button }) else { return .fail("no \(id) button: " + tabState()) }
             hold(button, 1.8)
+            if popupUp(1), has("confirm-go") { _ = tapID("confirm-go") }
             guard let receipt = find(wait: 3, { $0.id == "receipt" }) else { return .fail("no receipt within 3 s of holding \(id)") }
             tapCenter(receipt)
             pause(0.5)
