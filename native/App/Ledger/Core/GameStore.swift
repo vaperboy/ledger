@@ -145,7 +145,9 @@ final class GameStore {
     }
     static let leftAtKey = "ledger.leftAt"
     @ObservationIgnored var welcomeTask: Task<Void, Never>?
+    let coldLeftAt: Double = UserDefaults.standard.double(forKey: "ledger.leftAt")
     func noteLeaving() {
+        guard !LaunchState.shared.menuOpen else { return }
         whenIdle { [weak self] in
             guard let self, var e = self.engine else { return }
             e.markSeen()
@@ -359,11 +361,6 @@ final class GameStore {
         WhatsNewCenter.shared.prepareAtLaunch(hasSave: hasSavedGame)
         syncPlayerCompanies()
         refreshPending(); syncAdminLevels(); syncMissions(); deliverTeamNotes()
-        showReturnRecap()
-    }
-
-    func showReturnRecap() {
-        prepareWelcomeBack()
     }
 
     private func noteLoadFailure(_ error: Error, saves: SaveStore) {
@@ -435,6 +432,7 @@ final class GameStore {
             loadProblem = nil
             resetNavigation()
             restoreEvents()
+            LaunchState.shared.note(.newGame)
             save()
             refreshPending()
             if let onNewGame { await onNewGame() }
@@ -613,7 +611,7 @@ final class GameStore {
 
     @ObservationIgnored private var ratingWaiting = false
 
-    private var calmMoment: Bool { !popupOpen && events.stage == nil && rewardReveal == nil && rewardQueue.isEmpty }
+    private var calmMoment: Bool { !LaunchState.shared.menuOpen && !popupOpen && events.stage == nil && rewardReveal == nil && rewardQueue.isEmpty }
 
     @ObservationIgnored private var notificationsWaiting = false
     var reminderPromptOpen = false

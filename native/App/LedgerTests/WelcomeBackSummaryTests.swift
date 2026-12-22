@@ -16,37 +16,36 @@ final class WelcomeBackSummaryTests: XCTestCase {
         return (e, try XCTUnwrap(e.lastSeenDay))
     }
 
-    func testMoneySumsOnlyMoneyItems() throws {
-        let (e, seen) = try engine()
-        let items = [item("a", .sale, amount: 100), item("b", .auction, amount: 50), item("c", .message, needsYou: true)]
-        let s = WelcomeBackSummary.make(e, lastSeenDay: seen, online: items, offline: false)
-        guard case .money(let total, _, _) = s.headline else { return XCTFail() }
-        XCTAssertEqual(total, 150)
-        XCTAssertEqual(s.waiting, ["1 message is waiting"])
+    private func make(_ e: GameEngine, _ seen: Int, _ online: [AwayItem]) -> WelcomeBackSummary? {
+        WelcomeBackSummary.make(e, lastSeenDay: seen, awaySeconds: 9 * 3_600, online: online)
     }
 
-    func testQuietWhenNothing() throws {
+    func testMoneyLinesKeepTheirAmounts() throws {
         let (e, seen) = try engine()
-        let s = WelcomeBackSummary.make(e, lastSeenDay: seen, online: [], offline: false)
-        XCTAssertEqual(s.headline, .none)
-        XCTAssertTrue(s.items.isEmpty)
-        XCTAssertTrue(s.isQuiet || !s.notes.isEmpty)
+        let s = try XCTUnwrap(make(e, seen, [item("a", .sale, amount: 100), item("b", .auction, amount: 50)]))
+        XCTAssertEqual(s.lines.map(\.amount), [100, 50])
+        XCTAssertEqual(s.away, "9 hours")
     }
 
-    func testOfflineDropsOnlineItems() throws {
+    func testNoCardWhenNothingHappened() throws {
         let (e, seen) = try engine()
-        let s = WelcomeBackSummary.make(e, lastSeenDay: seen, online: [item("a", .sale, amount: 100)], offline: true)
-        XCTAssertTrue(s.items.isEmpty)
-        XCTAssertEqual(s.headline, .none)
-        XCTAssertTrue(s.offline)
+        XCTAssertNil(make(e, seen, []))
     }
 
-    func testMottoStable() throws {
+    func testThreeLinesAtMostAndTheWaitingLineStays() throws {
         let (e, seen) = try engine()
-        let a = WelcomeBackSummary.make(e, lastSeenDay: seen, online: [], offline: false)
-        let b = WelcomeBackSummary.make(e, lastSeenDay: seen, online: [], offline: false)
-        XCTAssertEqual(a.motto, b.motto)
-        XCTAssertEqual(WelcomeBackSummary.mottos.count, 12)
+        let offer = AwayItem(id: "o", kind: .offer, text: "o", amount: nil, needsYou: true, link: .app(.inbox))
+        let sales = (0..<5).map { item("s\($0)", .sale, amount: 1) }
+        let s = try XCTUnwrap(make(e, seen, sales + [offer]))
+        XCTAssertEqual(s.lines.count, WelcomeBackSummary.lineLimit)
+        XCTAssertEqual(s.lines.last?.id, "o")
+        XCTAssertEqual(s.lines.last?.link, .app(.inbox))
+    }
+
+    func testSeveralWaitingThingsBecomeOneLine() throws {
+        let (e, seen) = try engine()
+        let s = try XCTUnwrap(make(e, seen, [item("a", .offer, needsYou: true), item("b", .message, needsYou: true)]))
+        XCTAssertEqual(s.lines.map(\.text), ["1 offer and 1 message are waiting"])
     }
 
     func testNotesFromReturnRecap() throws {
@@ -58,7 +57,7 @@ final class WelcomeBackSummaryTests: XCTestCase {
             if let k = s.messages.firstIndex(where: { $0.id == mid }) { s.messages[k].set("status", "done"); s.messages[k].set("auto", 1); s.messages[k].set("pick", 0) }
             s.week += 2
         }
-        let s = WelcomeBackSummary.make(e, lastSeenDay: seen, online: [], offline: false)
-        XCTAssertTrue(s.notes.contains("One decision ran out and took the default answer."))
+        let s = try XCTUnwrap(make(e, seen, []))
+        XCTAssertTrue(s.lines.map(\.text).contains("One decision ran out and took the default answer."))
     }
 }
