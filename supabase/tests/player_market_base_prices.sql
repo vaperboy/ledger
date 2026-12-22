@@ -33,7 +33,7 @@ declare n int; no_van numeric; us_van numeric; sid uuid := pg_temp.id('seller');
 begin
   select count(distinct country_code) into n from public.player_market_base_prices;
   if n <> 23 then raise exception 'expected 23 countries, found %', n; end if;
-  if (select count(*) from public.player_market_base_prices where subject like 'good:%') <> 23 * 31 then raise exception 'goods not seeded for every country'; end if;
+  if (select count(*) from public.player_market_base_prices where subject like 'good:%') <> 23 * 41 then raise exception 'goods not seeded for every country'; end if;
   if (select count(*) from public.player_market_base_prices where subject like 'model:veh.%') <> 23 * 26 then raise exception 'vehicles not seeded for every country'; end if;
   if (select count(*) from public.player_market_base_prices where subject like 'model:eq.%') <> 23 * 321 then raise exception 'equipment not seeded for every country'; end if;
   if exists (select 1 from public.player_market_countries c where not exists (select 1 from public.player_market_base_prices b where b.country_code = c.code)) then raise exception 'a country has no prices'; end if;
@@ -42,7 +42,7 @@ begin
   select price into no_van from public.player_market_base_prices where country_code = 'NO' and subject = 'model:eq.' || (select split_part(subject, '.', 2) || '.' || split_part(subject, '.', 3) from public.player_market_base_prices where country_code = 'NO' and subject like 'model:eq.%' order by subject limit 1);
   if no_van <= 0 then raise exception 'equipment price missing'; end if;
   if (select count(distinct price) from public.player_market_base_prices where subject = (select min(subject) from public.player_market_base_prices where subject like 'model:eq.%')) < 2 then raise exception 'equipment prices should follow each country cost index'; end if;
-  if (select count(distinct price) from public.player_market_base_prices where subject = 'good:grain') <> 1 then raise exception 'goods prices should be the same everywhere'; end if;
+  if (select price from public.player_market_base_prices where country_code = 'PL' and subject = 'good:cement') <> 217 then raise exception 'goods prices should follow each country cost index'; end if;
 end $$;
 
 do $$

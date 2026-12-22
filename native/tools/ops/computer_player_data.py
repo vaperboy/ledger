@@ -3,9 +3,8 @@ import json
 import random
 from pathlib import Path
 
-from market_base_prices import ROOT, SOURCES, cost_index, load, number
+from market_base_prices import ROOT, SOURCES, cost_index, load, number, weekly_demand
 
-TOWN_SPENDING_PER_MILLION = 2000.0
 WORKER_WAGE_PER_HOUR = 22.5
 MACHINES = 4
 VEHICLES = 2
@@ -29,8 +28,7 @@ def demand_rows(countries, goods):
     out = []
     for country in countries:
         for good in goods:
-            demand = max(1, int(TOWN_SPENDING_PER_MILLION * country["population"] / good["basePrice"]))
-            out.append(f"  ({quote(country['code'])}, {quote(good['id'])}, {demand})")
+            out.append(f"  ({quote(country['code'])}, {quote(good['id'])}, {weekly_demand(country, good)})")
     return out
 
 
