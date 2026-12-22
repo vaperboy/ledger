@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner approved Insurance, Invest, Luxury, Marketplace and AirStay as drawn (docs/mockups/phone-apps-five.png, https://claude.ai/artifact/3V9Kye33d6haBzPPpEe95Z), and the unpaid-tax steps (day 31, 45, 60; companies never taken).
 - 22 Dec 2026, owner: Bank design approved (docs/mockups/phone-apps-bank.png). Build the shared style and Bank now; next, one mockup each for the five apps after it (Insurance, Invest, Luxury, Marketplace, AirStay) before the owner decides the rest.
 - 22 Dec 2026, owner: tax is paid by hand inside Bank, with reminders and 30 days to pay, and realistic outcomes when it isn't paid. Details chosen by Claude:
   - Nothing is taken from the account by itself any more. Tax adds up in Bank and can be paid early, in part or in full, any time.

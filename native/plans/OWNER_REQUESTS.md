@@ -503,3 +503,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 22 Dec 2026, What's new built on branch whatsnew from the approved mockup (not compiled on a Mac, not merged, in no build): shows once after an update, up to 5 pages, older updates in Settings; content in Content/whats-new.json (next build and build 71); tests WhatsNewTests, tour testT48_WhatsNew, film testF122_WhatsNew.
 - 22 Dec 2026, owner: approved Bank; tax paid by hand in Bank, reminders, 30 days, realistic outcomes; five more app mockups wanted.
 - 22 Dec 2026: mockups of Insurance, Invest, Luxury, Marketplace and AirStay made (docs/mockups/phone-apps-five.png), waiting for the owner.
+- 22 Dec 2026, owner: approved the five app mockups and the unpaid-tax steps. Build them.
