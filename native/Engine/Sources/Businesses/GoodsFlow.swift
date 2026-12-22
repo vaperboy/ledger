@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 import Finance
 
 public enum GoodsFlow {
@@ -24,6 +25,10 @@ public enum GoodsFlow {
         plan(co)?.weights.contains { $0.good == good } == true || lineGoods(co).contains(good)
     }
 
+    public static func tradePrice(_ good: GoodID, _ co: Company, _ w: World) -> Double {
+        GoodsUse.unitPrice(good, co, w) * (GoodsMarket.priceClass(of: good) == nil ? 1 : GoodsMarket.rules.importMarkupHigh)
+    }
+
     public static func weeklyUnits(_ co: Company, _ bd: Trade, _ w: World) -> [(good: GoodID, quantity: Double)] {
         var out: [GoodID: Double] = [:]
         if let plan = plan(co), plan.share > 0 {
@@ -31,7 +36,7 @@ public enum GoodsFlow {
         }
         let base = CompanyCosts.fixedOverhead(co, bd, w)
         for line in OverheadShape.lines(bd.id) {
-            let unit = GoodsUse.unitPrice(line.good, co, w)
+            let unit = tradePrice(line.good, co, w)
             guard unit > 0 else { continue }
             out[line.good, default: 0] += base * line.share / unit
         }
@@ -44,7 +49,7 @@ public enum GoodsFlow {
 
     public static func needs(valueAtReference value: Double, plan: GoodsUse.Plan, _ co: Company, _ w: World) -> [(good: GoodID, quantity: Double)] {
         plan.weights.compactMap { weight in
-            let unit = GoodsUse.unitPrice(weight.good, co, w)
+            let unit = tradePrice(weight.good, co, w)
             guard unit > 0 else { return nil }
             return (weight.good, value * weight.weight / unit)
         }
@@ -58,7 +63,7 @@ public enum GoodsFlow {
         guard value > 0, let plan = plan(co) else { return 1 }
         var covered = 0.0
         for need in needs(valueAtReference: value, plan: plan, co, w) {
-            let unit = GoodsUse.unitPrice(need.good, co, w)
+            let unit = tradePrice(need.good, co, w)
             covered += min(stockOnHand(s, co, good: need.good), need.quantity) * unit
         }
         return clamp(covered / value, 0, 1)
@@ -70,7 +75,7 @@ public enum GoodsFlow {
     }
 
     public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Double {
-        guard let plan = plan(co), plan.share > 0 else { return 1 }
+        guard let plan = plan(co), plan.share > 0, s.cash > committedCash(s, countries: w.countries, trades: w.catalog) else { return 1 }
         let known = weeklyValue(co)
         let value = known > 0 ? known : openingValue(co, bd, w) / openingWeeks
         return 1 - plan.share * (1 - fill(s, co, valueNeeded: value, w))
@@ -109,7 +114,7 @@ public enum GoodsFlow {
         let co = s.companies[i]
         let unit = GoodsUse.unitPrice(good, co, w)
         guard value > 0, unit > 0 else { return Used() }
-        let quantity = value / unit
+        let quantity = value / tradePrice(good, co, w)
         let got = s.takeMarketGoods(owner: s.playerOwner, good: good, quantity: quantity, countryCode: co.countryCode, forBusiness: co.id)
         let missing = max(0, quantity - got.quantity)
         return Used(stock: got.cost, open: buyShortfall(&s, co, good: good, unit: unit, units: missing) * priceFactor)
@@ -126,8 +131,8 @@ public enum GoodsFlow {
             let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode, forBusiness: co.id)
             used.stock += got.cost
             used.open += buyShortfall(&s, co, good: need.good, unit: unit, units: need.quantity - got.quantity)
-            needed += need.quantity * unit
-            taken += got.quantity * unit
+            needed += need.quantity * tradePrice(need.good, co, w)
+            taken += got.quantity * tradePrice(need.good, co, w)
         }
         if value > 0 {
             let wanted = value / max(0.25, availability)
@@ -151,9 +156,13 @@ public enum GoodsFlow {
     public static func coverWeeks(_ co: Company) -> Double { [1.15, 1.4, 1.8][StockHandling.level(co)] }
 
     public static func committedCash(_ s: GameState, data: GameData, weeks: Double = reserveWeeks) -> Double {
+        committedCash(s, countries: data.countries, trades: data.catalog, weeks: weeks)
+    }
+
+    static func committedCash(_ s: GameState, countries: CountryBook, trades: TradeCatalog, weeks: Double = reserveWeeks) -> Double {
         let weeklyRent = s.companies.filter { $0.status.isLive }.reduce(0) { $0 + s.totalWeeklyRent(of: $1) }
         let loanPayments = s.loans.reduce(0) { $0 + $1.monthlyPayment }
-        return s.bills.totalOwed + (FinanceContext(countries: data.countries, trades: data.catalog).weeklyPayroll(s) + weeklyRent) * weeks + loanPayments
+        return s.bills.totalOwed + (FinanceContext(countries: countries, trades: trades).weeklyPayroll(s) + weeklyRent) * weeks + loanPayments
     }
 
     public static func restockBudget(_ s: GameState, _ co: Company, data: GameData) -> Double {

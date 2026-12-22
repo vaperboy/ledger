@@ -108,7 +108,7 @@ extension GameState {
             return .failure(.notServed)
         }
         for k in world.deliveries.indices where k >= deliveriesBefore {
-            if atOnce || listing.seller != MarketFiller.owner { world.deliveries[k].arrivesOnDay = marketToday }
+            if atOnce || listing.seller != MarketFiller.owner || listing.good.flatMap({ GoodsMarket.priceClass(of: $0) }) == nil { world.deliveries[k].arrivesOnDay = marketToday }
             world.deliveries[k].forBusiness = companyID
         }
         arriveMarketDeliveries(world: &world)
@@ -211,7 +211,9 @@ enum SupplierRestock {
             } else {
                 s.companies[i].set(peakKey, .number(peak))
                 need.target = max(need.target, peak * GoodsFlow.coverWeeks(co))
-                if list.contains(where: { $0.sellerID.map(s.supplierIsFiller) == true }), GoodsMarket.priceClass(of: good) != nil { need.target += peak }
+                if GoodsFlow.weeklyValue(co) > 0, list.contains(where: { $0.sellerID.map(s.supplierIsFiller) == true }), GoodsMarket.priceClass(of: good) != nil {
+                    need.target += need.weekly * Double(GoodsMarket.rules.deliveryDays) / 7
+                }
             }
             let own = list.contains { $0.isOwn }
             let stored = own ? s.suppliedStockQuantity(good: good, countryCode: co.countryCode, forBusiness: co.id)

@@ -15,7 +15,7 @@ public enum FleetGoods {
 
     public static func settle(_ s: inout GameState, businessID: Int, good: GoodID, unitPrice: Double, data: GameData) {
         guard let i = s.companyIndex(businessID) else { return }
-        let used = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: unitPrice, World(state: s, data: data))
+        let used = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: GoodsFlow.tradePrice(good, s.companies[i], World(state: s, data: data)), World(state: s, data: data))
         let adjust = unitPrice - used.open
         guard abs(adjust) > 0.005 else { return }
         AccountingLedger.note(category: "veh", label: "Vehicle from supplier stock")
