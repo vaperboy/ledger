@@ -1,9 +1,9 @@
 import XCTest
 import GameCore
 import Finance
-import Businesses
 import PlayerMarket
 @testable import Simulation
+@testable import Businesses
 
 final class ImportTests: XCTestCase {
     private let timber = GoodID.timber
@@ -60,6 +60,54 @@ final class ImportTests: XCTestCase {
             }
             XCTAssertEqual(dry.count, 12, trade)
             XCTAssertGreaterThan(dry.min() ?? 0, 0.8, "\(trade) \(dry)")
+        }
+    }
+
+    private func shortfall(covered: Bool) throws -> (paid: Double, express: Double, importCost: Double) {
+        var e = try ScenarioTests.engine("UK", seed: 3)
+        let id = ScenarioTests.start(&e, "cafe")
+        let goods = GoodsFlow.lineGoods(try XCTUnwrap(e.state.company(id))) + (GoodsFlow.plan(try XCTUnwrap(e.state.company(id)))?.weights.map(\.good) ?? [])
+        var out = (paid: 0.0, express: 0.0, importCost: 0.0)
+        e.update { s, data, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s.cash = 1_000_000
+            s.companies[i].set(GoodsFlow.coveredKey, covered ? .array(goods.map { .string($0.rawValue) }) : .null)
+            for good in goods {
+                _ = s.takeMarketGoods(owner: s.playerOwner, good: good, quantity: 1_000_000, countryCode: s.companies[i].countryCode, forBusiness: id)
+            }
+            let before = s.cash
+            let used = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: 10_000, availability: 1, World(state: s, data: data))
+            out = (before - s.cash + used.open, AccountingLedger.rows(s, businessID: id).filter { $0.label == GoodsFlow.expressLabel }.reduce(0) { $0 - $1.amount }, used.open)
+        }
+        return out
+    }
+
+    func testAShortfallWithoutOrdersPaysExpressDeliveryAsItsOwnLine() throws {
+        let spot = try shortfall(covered: false)
+        XCTAssertGreaterThan(spot.importCost, 0)
+        XCTAssertEqual(spot.express, spot.importCost * (GoodsMarket.rules.expressMarkup - 1), accuracy: 3)
+        XCTAssertEqual(spot.paid, spot.importCost * GoodsMarket.rules.expressMarkup, accuracy: 3)
+    }
+
+    func testAShopWithWorkingOrdersNeverPaysExpressDelivery() throws {
+        let covered = try shortfall(covered: true)
+        XCTAssertGreaterThan(covered.importCost, 0)
+        XCTAssertEqual(covered.express, 0)
+    }
+
+    func testOrderingShopsPayNoExpressDeliveryInTheirFirstWeeks() throws {
+        for trade in ["cafe", "bakery"] {
+            var e = try ScenarioTests.engine("UK", seed: 3)
+            let id = ScenarioTests.start(&e, trade)
+            var days = 0
+            var openDays = 0
+            while openDays < 13 * 7, days < 400 {
+                _ = e.nextDay()
+                days += 1
+                if e.state.company(id)?.status == .open { openDays += 1 }
+            }
+            let express = AccountingLedger.rows(e.state, businessID: id).filter { $0.label == GoodsFlow.expressLabel }
+            XCTAssertEqual(express.reduce(0) { $0 - $1.amount }, 0, "\(trade): \(express.map { "w\($0.week) \($0.amount)" })")
         }
     }
 }

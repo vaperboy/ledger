@@ -18,6 +18,7 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
     public var householdSpendingPerMillion: Double
     public var importMarkupLow: Double
     public var importMarkupHigh: Double
+    public var expressMarkup: Double
     public var deliveryDays: Int
 
     public static let bundled: GoodsMarketRules = {

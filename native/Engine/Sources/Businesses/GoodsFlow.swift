@@ -9,6 +9,8 @@ public enum GoodsFlow {
     static let peakMemory = 0.9
     static let filledKey = "gf"
     public static let orderedKey = "gin"
+    public static let coveredKey = "gcv"
+    public static let expressLabel = "Express delivery"
 
     public static let serviceMarkup = 1.5
     public static let restockHeadroom = 1.7
@@ -88,11 +90,20 @@ public enum GoodsFlow {
         return unit * (good == OverheadShape.powerGood ? 1 : serviceMarkup)
     }
 
-    private static func buyShortfall(_ s: inout GameState, _ co: Company, good: GoodID, unit: Double, units: Double) -> Double {
+    public static func isCovered(_ co: Company, good: GoodID) -> Bool { co.value(coveredKey).array.contains { $0.string == good.rawValue } }
+
+    private static func expressSurcharge(_ co: Company, good: GoodID, price: Double) -> Double {
+        GoodsMarket.priceClass(of: good) == nil || isCovered(co, good: good) ? 0 : price * (GoodsMarket.rules.expressMarkup - 1)
+    }
+
+    private static func buyShortfall(_ s: inout GameState, _ co: Company, good: GoodID, unit: Double, units: Double, expressCategory: String?) -> Double {
         guard units > 0 else { return 0 }
-        let cost = units * shortfallPrice(s, co, good: good, unit: unit)
+        let price = shortfallPrice(s, co, good: good, unit: unit)
         GoodsMarket.imported(&s, good, co.countryCode, units: units)
-        return cost
+        if let expressCategory {
+            Payments.companyPays(&s, companyID: co.id, amount: units * expressSurcharge(co, good: good, price: price), category: expressCategory, label: expressLabel)
+        }
+        return units * price
     }
 
     public struct Used: Equatable, Sendable {
@@ -112,14 +123,14 @@ public enum GoodsFlow {
         return min(ceiling, max(0.5, (first.detail[MarketStockDetail.unitCost]?.double ?? unit) / unit))
     }
 
-    public static func consumeLine(_ s: inout GameState, companyIndex i: Int, good: GoodID, valueAtReference value: Double, priceFactor: Double = 1, _ w: World) -> Used {
+    public static func consumeLine(_ s: inout GameState, companyIndex i: Int, good: GoodID, valueAtReference value: Double, priceFactor: Double = 1, express: Bool = true, _ w: World) -> Used {
         let co = s.companies[i]
         let unit = GoodsUse.unitPrice(good, co, w)
         guard value > 0, unit > 0 else { return Used() }
         let quantity = value / tradePrice(good, co, w)
         let got = s.takeMarketGoods(owner: s.playerOwner, good: good, quantity: quantity, countryCode: co.countryCode, forBusiness: co.id)
         let missing = max(0, quantity - got.quantity)
-        return Used(stock: got.cost, open: buyShortfall(&s, co, good: good, unit: unit, units: missing) * priceFactor)
+        return Used(stock: got.cost, open: buyShortfall(&s, co, good: good, unit: unit, units: missing, expressCategory: express ? "oth" : nil) * priceFactor)
     }
 
     public static func consume(_ s: inout GameState, companyIndex i: Int, valueNeeded value: Double, availability: Double, _ w: World) -> Used {
@@ -132,7 +143,7 @@ public enum GoodsFlow {
             let unit = GoodsUse.unitPrice(need.good, co, w)
             let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode, forBusiness: co.id)
             used.stock += got.cost
-            used.open += buyShortfall(&s, co, good: need.good, unit: unit, units: need.quantity - got.quantity)
+            used.open += buyShortfall(&s, co, good: need.good, unit: unit, units: need.quantity - got.quantity, expressCategory: "cogs")
             needed += need.quantity * tradePrice(need.good, co, w)
             taken += got.quantity * tradePrice(need.good, co, w)
         }

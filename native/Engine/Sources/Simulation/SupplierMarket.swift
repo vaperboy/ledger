@@ -202,6 +202,7 @@ enum SupplierRestock {
         var spent = 0.0
         let needs = s.supplierNeeds(of: co, data: data)
         let incoming = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
+        var covered: [String] = []
         for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
             let list = SupplierBook.contracts(s, companyID: co.id, good: good)
             guard var need = needs.first(where: { $0.good == good }) else { continue }
@@ -271,9 +272,12 @@ enum SupplierRestock {
                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce) {
                     budget -= bought.paid
                     spent += bought.paid
+                    missing -= bought.units
                 }
             }
+            if missing <= 0 { covered.append(good.rawValue) }
         }
+        s.companies[i].set(GoodsFlow.coveredKey, covered.isEmpty ? .null : .array(covered.map { .string($0) }))
         s.marketWorld = world
         let ordered = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
         s.companies[i].set(GoodsFlow.orderedKey, ordered.isEmpty ? .null : .object(Dictionary(uniqueKeysWithValues: ordered.map { ($0.key.rawValue, JSONValue.number(Double($0.value))) })))

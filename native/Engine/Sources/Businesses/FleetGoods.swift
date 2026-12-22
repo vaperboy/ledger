@@ -18,7 +18,7 @@ public enum FleetGoods {
         let w = World(state: s, data: data)
         let listed = GoodsUse.unitPrice(good, s.companies[i], w)
         let value = listed > 0 ? unitPrice / listed * GoodsFlow.tradePrice(good, s.companies[i], w) : 0
-        let used = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: value, w)
+        let used = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: value, express: false, w)
         let adjust = unitPrice - used.open
         guard abs(adjust) > 0.005 else { return }
         AccountingLedger.note(category: "veh", label: "Vehicle from supplier stock")
