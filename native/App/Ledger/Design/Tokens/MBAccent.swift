@@ -17,6 +17,8 @@ struct MBAccent: Equatable {
         self.light = light
     }
 
+    static let phoneHome = MBAccent(0xA6B0B5, 0x071417, 0x5E6A72)
+
     static let brass = MBAccent(color: Color(hex: 0xD6B889), ink: Color(hex: 0x1A1308), light: Color(hex: 0xD6B889))
 
     static let civic = MBAccent(0x86A9DA, 0x07182C, 0x3E5F96)
@@ -42,17 +44,19 @@ extension EnvironmentValues {
 extension PhoneApp {
     var mbAccent: MBAccent {
         switch self {
-        case .bank: return MBArea.finance.accent
-        case .atlas: return MBAccent(0x5E9BEA, 0x05142B, 0x2F5FA8)
-        case .market: return MBAccent(0x7AC8E0, 0x052029, 0x3E8BA0)
-        case .luxury: return MBAccent(0xE8B9A0, 0x2A140A, 0xB8806A)
-        case .marketplace: return MBAccent(0x3DBDB4, 0x03211F, 0x1E7E78)
-        case .airStay: return MBAccent(0xF0647A, 0x2B060D, 0xB83A4E)
-        case .rankings: return MBAccent(0xF2CF63, 0x2A1F00, 0xB8962E)
-        case .inbox: return MBAccent(0xE0A878, 0x2A1606, 0xA8743E)
-        case .desk, .profile, .goals: return .brass
-        case .settings: return MBAccent(0xA8A39A, 0x15130F, 0x6E6A62)
-        case .admin: return MBAccent(0xF2B84B, 0x1A1204, 0xA87A1E)
+        case .bank: return MBAccent(0x75BDF2, 0x071417, 0x1E5E98)
+        case .atlas: return MBAccent(0x83A9EE, 0x071417, 0x2F5FA8)
+        case .market: return MBAccent(0x55D6C5, 0x071417, 0x1E7E78)
+        case .luxury: return MBAccent(0xEAB69F, 0x071417, 0xB8806A)
+        case .marketplace: return MBAccent(0x64D4C8, 0x071417, 0x1E7E78)
+        case .airStay: return MBAccent(0xEE8CA9, 0x071417, 0xB83A4E)
+        case .rankings: return MBAccent(0xEAC66D, 0x071417, 0xB8962E)
+        case .inbox: return MBAccent(0xE9BFA5, 0x071417, 0xA8743E)
+        case .desk: return MBAccent(0xE6D0A9, 0x071417, 0x8A7440)
+        case .profile: return MBAccent(0xB9A4DC, 0x071417, 0x6A4FA0)
+        case .goals: return .brass
+        case .settings: return MBAccent(0xB5BEC4, 0x071417, 0x5E6A72)
+        case .admin: return MBAccent(0xEBC477, 0x071417, 0xA87A1E)
         }
     }
 }

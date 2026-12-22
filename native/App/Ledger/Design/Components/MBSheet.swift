@@ -55,6 +55,7 @@ struct MBSheet<Content: View>: View {
     @State private var atTop = true
     @State private var keyboardUp = false
     @State private var scroll = ScrollPosition(edge: .top)
+    @Environment(\.mbPalette) private var palette
     @AccessibilityFocusState private var titleFocused: Bool
 
     private static var headerHeight: CGFloat { 64 }
@@ -133,6 +134,10 @@ struct MBSheet<Content: View>: View {
     @ViewBuilder private var surface: some View {
         if paper {
             topShape.fill(MB.paper).ignoresSafeArea(edges: .bottom)
+        } else if palette.isPhone {
+            topShape.fill(MB.phoneGroundSecond)
+                .overlay { topShape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair) }
+                .ignoresSafeArea(edges: .bottom)
         } else {
             topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
                 .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
@@ -216,7 +221,7 @@ struct MBSheet<Content: View>: View {
             }
             .padding(.bottom, bottomInset)
             .frame(maxWidth: .infinity)
-            .background(paper ? MB.paper : MB.cardBottom)
+            .background(paper ? MB.paper : (palette.isPhone ? MB.phoneGroundSecond : MB.cardBottom))
             .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
                 if abs(h - footerHeight) > 0.5 { footerHeight = h }
             }

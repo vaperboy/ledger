@@ -1,0 +1,83 @@
+import SwiftUI
+
+struct MBShortcut: Identifiable {
+    var id: String
+    var title: String
+    var icon: MBIcon
+    var action: () -> Void
+}
+
+struct MBShortcutRow: View {
+    let items: [MBShortcut]
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    var body: some View {
+        let stacks: Bool = type.isAccessibilitySize
+        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.xs))
+        layout {
+            ForEach(items) { (item: MBShortcut) in button(item, stacks: stacks) }
+        }
+    }
+
+    private func button(_ item: MBShortcut, stacks: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.controlRadius, style: .continuous)
+        let layout: AnyLayout = stacks ? AnyLayout(HStackLayout(spacing: MB.Space.l)) : AnyLayout(VStackLayout(spacing: MB.Space.snug))
+        return Button {
+            MBHaptics.play(.tick)
+            item.action()
+        } label: {
+            layout {
+                MBIconView(item.icon, size: MB.Icon.l, color: accent.color)
+                    .frame(width: MBPhoneGlass.shortcutSize, height: MBPhoneGlass.shortcutSize)
+                    .background(shape.fill(palette.surface))
+                    .overlay(shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair))
+                Text(item.title)
+                    .mbText(.caption, color: MB.ink)
+                    .mbOneLine(shrinkTo: 0.6)
+            }
+            .frame(maxWidth: .infinity, alignment: stacks ? .leading : .center)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBScalePressStyle())
+        .accessibilityLabel(item.title)
+        .accessibilityIdentifier(item.id)
+    }
+}
+
+struct MBMeterRow: View {
+    let title: String
+    let value: String
+    var detail: String = ""
+    var note: String = ""
+    let fraction: Double
+    var tint: Color = MB.brass
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.snug) {
+            line(Text(title).mbText(.bodyStrong), Text(value).mbText(.rowFigure))
+            if !detail.isEmpty || !note.isEmpty {
+                line(Text(detail).mbText(.caption, color: MB.inkSoft), Text(note).mbText(.caption, color: MB.inkSoft))
+            }
+            MBProgressBar(fraction: fraction, tint: tint)
+        }
+        .padding(.vertical, MB.Space.snug)
+        .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func line<Leading: View, Trailing: View>(_ leading: Leading, _ trailing: Trailing) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                leading
+                Spacer(minLength: MB.Space.s)
+                trailing
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                leading.fixedSize(horizontal: false, vertical: true)
+                trailing.fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

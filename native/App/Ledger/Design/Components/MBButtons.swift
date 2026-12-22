@@ -192,9 +192,41 @@ private struct OutlineBody: View {
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbArea) private var area
     @Environment(\.mbScreenBackground) private var wallpaper
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        if paper && kind == .main && isEnabled { solid } else { outline }
+        if palette.isPhone { phone } else if paper && kind == .main && isEnabled { solid } else { outline }
+    }
+
+    private var phone: some View {
+        let pressed = configuration.isPressed
+        let filled = kind == .main && isEnabled
+        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.buttonRadius, style: .continuous)
+        let color: Color = !isEnabled ? MB.phoneInkSoft : (filled ? accent.ink : phoneText)
+        return ZStack {
+            configuration.label
+                .mbText(size.role, color: color)
+                .mbOneLine()
+                .multilineTextAlignment(.center)
+                .opacity(loading ? 0 : 1)
+            if loading { MBLoadingDots(color: color) }
+        }
+        .padding(.horizontal, size.sidePadding)
+        .padding(.vertical, MB.Space.xs)
+        .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size == .large ? MBPhoneGlass.largeButtonHeight : size.height)
+        .background(shape.fill(filled ? accent.color : palette.surface).opacity(pressed ? MBPhoneGlass.pressed : 1))
+        .overlay { if !filled { shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
+        .accessibilityValue(loading ? "Working" : "")
+    }
+
+    private var phoneText: Color {
+        switch kind {
+        case .main, .secondary: return accent.color
+        case .negative: return MB.loss
+        case .postpone: return MB.info
+        case .neutral: return MB.phoneInk
+        }
     }
 
     private var solid: some View {
@@ -271,8 +303,17 @@ struct MBGoldButtonStyle: ButtonStyle {
             .padding(.horizontal, MB.Space.xl)
             .padding(.vertical, MB.Space.l)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.brass))
+            .modifier(MBGoldFill())
             .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: 0))
+    }
+}
+
+private struct MBGoldFill: ViewModifier {
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    func body(content: Content) -> some View {
+        content.background(RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.buttonRadius : MB.Radius.control, style: .continuous).fill(palette.ink(MB.brass, accent)))
     }
 }
 
@@ -366,8 +407,28 @@ struct MBRoundButton: View {
     var lit = false
     let action: () -> Void
     @Environment(\.mbScreenBackground) private var wallpaper
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
+        if palette.isPhone { phone } else { game }
+    }
+
+    private var phone: some View {
+        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.buttonRadius, style: .continuous)
+        return Button(action: action) {
+            ZStack {
+                shape.fill(lit ? accent.color.opacity(MBPhoneGlass.selected) : palette.surface)
+                shape.strokeBorder(lit ? accent.color : MB.phoneBorder, lineWidth: MB.Stroke.hair)
+                MBIconView(icon, size: MB.Icon.l, color: lit ? accent.color : MB.phoneInk)
+            }
+            .frame(width: MB.Space.touch, height: MB.Space.touch)
+        }
+        .buttonStyle(MBTouchPressStyle(scale: 0.94))
+        .accessibilityLabel(label)
+    }
+
+    private var game: some View {
         Button(action: action) {
             ZStack {
                 if lit {

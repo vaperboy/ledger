@@ -12,13 +12,17 @@ struct MBMoney: View {
     var kind: Kind = .amount
     var symbolColor: Color? = nil
     var countsUp = false
+    var tint: Color? = nil
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private func parts(_ value: Double) -> MBMoneyParts {
         MBMoneyFormat.parts(value, currency: currency, signed: kind == .change, short: false)
     }
 
     private var figureColor: Color {
+        if let tint { return tint }
         switch kind {
         case .amount: return MB.inkBright
         case .change: return MB.change(amount)
@@ -64,7 +68,7 @@ struct MBMoney: View {
                                   relativeTo: role.uiTextStyle, type: type)
         let unitFont = MBFont.custom(size: role.size * 0.6, weight: 600, figure: true,
                                      relativeTo: role.uiTextStyle, type: type)
-        let signColor = symbolColor ?? (onBigRole ? MB.brassHi : figureColor)
+        let signColor = palette.ink(symbolColor ?? (onBigRole && !palette.isPhone ? MB.brassHi : figureColor), accent)
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             if p.symbolTrails {
                 if !p.sign.isEmpty {
@@ -72,7 +76,7 @@ struct MBMoney: View {
                 }
                 digitsText(p.digits)
                 if !p.suffix.isEmpty {
-                    Text(p.suffix).font(unitFont).foregroundStyle(MB.inkFaint).padding(.leading, 2)
+                    Text(p.suffix).font(unitFont).foregroundStyle(palette.ink(MB.inkFaint, accent)).padding(.leading, 2)
                 }
                 Text(p.symbol).mbText(role, color: figureColor).padding(.leading, size * 0.06)
             } else {
@@ -83,7 +87,7 @@ struct MBMoney: View {
                     .padding(.trailing, size * 0.06)
                 digitsText(p.digits)
                 if !p.suffix.isEmpty {
-                    Text(p.suffix).font(unitFont).foregroundStyle(MB.inkFaint).padding(.leading, 2)
+                    Text(p.suffix).font(unitFont).foregroundStyle(palette.ink(MB.inkFaint, accent)).padding(.leading, 2)
                 }
             }
         }

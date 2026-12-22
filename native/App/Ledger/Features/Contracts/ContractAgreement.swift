@@ -168,6 +168,7 @@ private enum ContractPaymentSheet: String, Identifiable {
 }
 
 struct ContractAgreementScreen: View {
+    @Environment(\.mbPalette) private var palette
     let contractID: Int
 
     @Environment(GameStore.self) private var store
@@ -317,7 +318,7 @@ struct ContractAgreementScreen: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)
-        .background { MB.groundDeep.ignoresSafeArea(edges: .bottom) }
+        .background { (palette.isPhone ? MB.phoneGroundSecond : MB.groundDeep).ignoresSafeArea(edges: .bottom) }
     }
 
     private func pay(_ amount: Double) {
