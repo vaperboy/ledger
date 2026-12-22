@@ -48,3 +48,9 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 4. Motion pass, event family icons, speed pass.
 5. Push categories, friends play, web dashboard, crash and error reports, balance from real play.
 6. Full check, release notes, merge into main, TestFlight once the server changes are live.
+
+### Open points from the server market (0178), to close in step 2
+- A listing near the edge of the price band can become unbuyable after a small price move: accept a purchase with tolerance around the band the listing was made in.
+- Computer companies do not stock ten goods (livestock, meat, salmon, soap, medical supplies, paper, fuel, car, van, truck).
+- Class table and base prices must match the engine; rerun `native/tools/ops/market_base_prices.py` if `production.json` changes before 0178 is applied.
+- The app sends `report_goods_week` without Marketplace purchases; the server counts those itself.
