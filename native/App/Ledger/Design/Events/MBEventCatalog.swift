@@ -52,9 +52,7 @@ enum MBEventCatalog {
         "moment.deallost"
     ]
 
-    private static let present: Set<String> = Set(paintingIDs.filter { id in
-        FileManager.default.fileExists(atPath: (Bundle.main.resourcePath ?? "") + "/Content/art/" + id + ".heic")
-    })
+    private static let present: Set<String> = Set(paintingIDs.filter { ArtAsset.exists($0) })
 
     static func paintingExists(_ id: String) -> Bool {
         present.contains(id)
