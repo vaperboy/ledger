@@ -17,6 +17,7 @@ struct BrandPayBar: View {
     let pay: @MainActor () async -> BrandPayResult
 
     @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
     @State private var busy = false
     @State private var landed = false
     @State private var result: BrandPayResult?
@@ -50,12 +51,12 @@ struct BrandPayBar: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
         .background(alignment: .bottom) {
-            LinearGradient(colors: [MB.ground.opacity(0), MB.ground], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [palette.ground.opacity(0), palette.ground], startPoint: .top, endPoint: .bottom)
                 .frame(height: 24)
                 .offset(y: -MB.Space.m)
                 .allowsHitTesting(false)
         }
-        .background(MB.ground)
+        .background(palette.ground)
         .scaleEffect(pulse ? 0.999 : 1)
     }
 

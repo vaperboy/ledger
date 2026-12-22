@@ -304,7 +304,7 @@ struct AuctionHero: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: MBPhoneGlass.photoRadius, style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -312,11 +312,10 @@ struct AuctionHero: View {
 struct AuctionLiveCard: View {
     var card: AuctionCardInfo
     var currency: Currency?
-    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            AuctionHero(item: card.item, height: 156)
+            AuctionHero(item: card.item, height: 200)
                 .overlay(alignment: .topLeading) {
                     MBStatusPill(text: "Live", state: .live, overPicture: true).padding(MB.Space.s)
                 }
@@ -330,7 +329,7 @@ struct AuctionLiveCard: View {
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Current bid").mbText(.caption, color: accent.color)
+                    Text("Current bid").mbText(.caption, color: MB.inkSoft)
                     AuctionFigure(value: card.price, currency: currency, role: .cardFigure)
                 }
                 Spacer(minLength: MB.Space.s)
@@ -343,10 +342,7 @@ struct AuctionLiveCard: View {
                 }
             }
         }
-        .padding(MB.Space.m)
-        .mbCard(lift: .flat)
-        .overlay(alignment: .top) { Rectangle().fill(accent.color).frame(height: 3) }
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        .mbCard()
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -445,8 +441,7 @@ struct MyAuctionsList: View {
     private var sellable: some View {
         let items: [ArtifactItem] = session.state.cabinet.sorted.filter { (i: ArtifactItem) -> Bool in TradeRules.isSellable(i) }
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Put something up").mbText(.overline, color: MB.inkSoft)
-            VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBCardSection("Put something up") {
                 if items.isEmpty {
                     Text("You own nothing that can be auctioned yet. Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
                         .mbText(.body, color: MB.inkSoft)
@@ -455,44 +450,32 @@ struct MyAuctionsList: View {
                     PieceGrid(items: items, idPrefix: "auction-sell-") { (item: ArtifactItem) in listing = item }
                 }
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
             Text("Pick a piece from what you own. Pieces bound to your account cannot be sold.").mbText(.caption, color: MB.inkSoft)
         }
     }
 
     private var notes: some View {
         let list: [(id: String, text: String)] = session.notes.suffix(6).enumerated().map { (i: Int, n: String) -> (id: String, text: String) in (id: "\(i)-\(n)", text: n) }
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Recently").mbText(.overline, color: MB.inkSoft)
-            VStack(spacing: 0) {
-                MBRowStack {
-                    ForEach(list, id: \.id) { (n: (id: String, text: String)) in MBRow(title: n.text) }
-                }
-                Button("Clear") { session.clearNotes() }.buttonStyle(MBQuietButtonStyle())
-                    .padding(.top, MB.Space.s)
+        return MBCardSection("Recently") {
+            MBRowStack(inset: 0) {
+                ForEach(list, id: \.id) { (n: (id: String, text: String)) in MBRow(title: n.text) }
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
+            Button("Clear") { session.clearNotes() }.buttonStyle(MBQuietButtonStyle())
         }
     }
 
     @ViewBuilder private func group(_ title: String, _ footer: String, _ list: [AuctionCardInfo]) -> some View {
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(title).mbText(.overline, color: MB.inkSoft)
-                MBRowStack {
-                    ForEach(list) { (c: AuctionCardInfo) in
-                        Button { MBHaptics.play(.tick); opened = OpenAuction(id: c.id) } label: { AuctionMineRow(card: c, currency: store.engine?.homeCurrency) }
-                            .buttonStyle(MBRowButtonStyle())
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                MBCardSection(title: title, trailing: { Text("\(list.count)").mbText(.caption, color: MB.inkSoft) }) {
+                    MBRowStack {
+                        ForEach(list) { (c: AuctionCardInfo) in
+                            Button { MBHaptics.play(.tick); opened = OpenAuction(id: c.id) } label: { AuctionMineRow(card: c, currency: store.engine?.homeCurrency) }
+                                .buttonStyle(MBRowButtonStyle())
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
                     }
                 }
-                .padding(.horizontal, MB.Space.l)
-                .frame(maxWidth: .infinity)
-                .mbCard(lift: .flat)
                 if !footer.isEmpty { Text(footer).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
         }

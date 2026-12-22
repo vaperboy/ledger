@@ -55,6 +55,7 @@ enum MarketPurchase {
 struct MarketListingPage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.mbPalette) private var palette
     @ObservedObject var model: PlayerMarketModel
     let item: MarketItem
     var onClose: () -> Void
@@ -92,66 +93,87 @@ struct MarketListingPage: View {
 
     private func engineContent(_ id: Int, _ row: MarketListingRow, _ s: MarketPageSummary) -> some View {
         let count: Int = max(1, quantity)
+        let country: String = store.engine?.marketCountryName(row.countryCode) ?? row.countryCode
+        let goodsLike: Bool = row.kind == .equipmentOrVehicle || row.kind == .goods
+        let cash: Double = store.engine?.state.cash ?? 0
+        let about: String = (row.kind == .equipmentOrVehicle ? TradeWords.age(row.ageYears) : TradeWords.title(of: row.kind))
+            + ", from " + row.sellerName + ", " + country + "." + (goodsLike ? " " + TradeWords.arrival(days: s.deliveryDays) + "." : "")
         return MBScroll {
             hero(overlayText: item.inStock ? "In stock" : (item.stock > 1 ? "\(item.stock) available" : nil))
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                if row.kind == .wholeBusiness || row.kind == .businessShare, let cid = row.businessCompanyID, let e = store.engine, let co = e.state.company(cid) {
-                    CompanyBanner(identity: CompanyIdentity.make(e, co, ownerName: row.sellerName)).accessibilityIdentifier("mk-business-banner")
-                }
-                headline(row.title, seller: row.sellerName + " \u{00B7} " + (store.engine?.marketCountryName(row.countryCode) ?? row.countryCode))
-                Text(store.unitPrice(row.unitPrice * Double(count))).mbText(.displayFigure, color: MB.inkBright).mbStagger(1)
-                if s.limit > 1 || count > 1 { quantityPicker(row, s, count) }
-                VStack(spacing: MB.Space.xs) {
-                    MBRow(title: row.kind == .equipmentOrVehicle ? "Condition" : "Kind") { Text(row.kind == .equipmentOrVehicle ? TradeWords.age(row.ageYears) : TradeWords.title(of: row.kind)).mbText(.rowFigure) }
-                    if row.kind == .equipmentOrVehicle { MBRow(title: "Price each") { Text(store.unitPrice(row.unitPrice)).mbText(.rowFigure) } }
-                    MBRow(title: "Market price") { Text(store.unitPrice(row.referencePrice)).mbText(.rowFigure) }
-                    MBRow(title: "Usual range") { Text(store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice)).mbText(.rowFigure) }
-                    if row.kind == .equipmentOrVehicle || row.kind == .goods { MBRow(title: "Delivery") { Text(TradeWords.arrival(days: s.deliveryDays)).mbText(.rowFigure) } }
-                    if s.shipping > 0 { MBRow(title: "Shipping") { Text(store.unitPrice(s.shipping)).mbText(.rowFigure) } }
-                    if !item.inStock { MBRow(title: "Left") { Text(TradeWords.daysLeft(row.daysLeft)).mbText(.rowFigure) } }
-                    MBRow(title: "Cash after") { Text(store.unitPrice((store.engine?.state.cash ?? 0) - s.total)).mbText(.rowFigure, color: (store.engine?.state.cash ?? 0) >= s.total ? MB.ink : MB.caution) }
-                }
-                .padding(.vertical, MB.Space.s)
-                .mbCard()
-                .accessibilityIdentifier("mk-prices")
-                .mbStagger(2)
-                if s.lotSpaces > 0 || s.room != nil { lotCard(s) }
-                if let moves = s.moves { TradeMovesList(moves: moves, forBuyer: true) }
-                if row.kind == .businessShare || row.kind == .wholeBusiness { TradeFairness(row: row) }
+            if row.kind == .wholeBusiness || row.kind == .businessShare, let cid = row.businessCompanyID, let e = store.engine, let co = e.state.company(cid) {
+                CompanyBanner(identity: CompanyIdentity.make(e, co, ownerName: row.sellerName)).accessibilityIdentifier("mk-business-banner")
             }
-            .padding(.horizontal, MB.Space.page)
+            headline(row.title, price: store.unitPrice(row.unitPrice * Double(count)), line: about)
+            MBRowStack {
+                fact("Usual price", .coin, detail: store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice),
+                     value: MarketBrowse.standing(price: row.unitPrice, usual: row.referencePrice))
+                fact("Market price", .chartUp, value: store.unitPrice(row.referencePrice))
+                if row.kind == .equipmentOrVehicle { fact("Price each", .stats, value: store.unitPrice(row.unitPrice)) }
+                if s.shipping > 0 { fact("Shipping", .truck, value: store.unitPrice(s.shipping)) }
+                if !item.inStock { fact("Left", .hourglass, value: TradeWords.daysLeft(row.daysLeft)) }
+                fact("Your balance after", .bank, value: store.unitPrice(cash - s.total), tint: cash >= s.total ? MB.ink : MB.caution)
+            }
+            .padding(.vertical, -MB.Space.xs)
+            .mbCard()
+            .accessibilityIdentifier("mk-prices")
+            .mbStagger(2)
+            if s.limit > 1 || count > 1 { quantityPicker(row, s, count) }
+            if s.lotSpaces > 0 || s.room != nil { lotCard(s) }
+            if let moves = s.moves {
+                TradeMovesList(moves: moves, forBuyer: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .mbCard()
+            }
+            if row.kind == .businessShare || row.kind == .wholeBusiness { TradeFairness(row: row) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { engineBar(id, row, s, count: count) }
+    }
+
+    private func fact(_ title: String, _ icon: MBIcon, detail: String? = nil, value: String, tint: Color = MB.ink) -> some View {
+        MBRow(title: title, subtitle: detail, leading: { MBIconWell(icon: icon) }) { Text(value).mbText(.rowFigure, color: tint) }
     }
 
     private func hero(overlayText: String?) -> some View {
         BrandHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
             .overlay(alignment: .bottomTrailing) {
-                if let overlayText { MBStatusPill(text: overlayText, state: .ok, overPicture: true).padding(MB.Space.m) }
+                if let overlayText { MBPhotoTag(text: overlayText).padding(MB.Space.m) }
             }
             .overlay(alignment: .topLeading) {
-                if item.mine { MarketYourListingTag().padding(MB.Space.m) }
+                if let tag = item.tag { MBPhotoTag(text: tag).padding(MB.Space.m) }
             }
     }
 
-    private func headline(_ title: String, seller: String) -> some View {
+    private func headline(_ title: String, price: String, line: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(title).mbText(.screenTitle).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-            Text(seller).mbText(.caption, color: MB.inkSoft)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+                    Text(title).mbText(.screenTitle).lineLimit(1)
+                    Spacer(minLength: MB.Space.s)
+                    Text(price).mbText(.screenTitle, color: MB.brass)
+                }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(price).mbText(.screenTitle, color: MB.brass)
+                }
+            }
+            Text(line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
         .mbStagger(0)
     }
 
     private func quantityPicker(_ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) -> some View {
-        HStack(alignment: .center, spacing: MB.Space.m) {
-            MBStepper(value: Binding(get: { Double(count) }, set: { (v: Double) in quantity = Int(v.rounded()) }), range: 1...Double(max(1, s.limit)), step: 1, label: "Quantity")
-                .accessibilityIdentifier("mk-quantity")
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(store.unitPrice(row.unitPrice) + " each").mbText(.caption, color: MB.inkSoft)
-                if let room = s.room { Text(room <= 0 ? "No room in your yard" : "Room for \(room) more").mbText(.caption, color: room <= 0 ? MB.caution : MB.inkSoft) }
-                else if !item.inStock { Text("\(item.stock) listed").mbText(.caption, color: MB.inkSoft) }
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.m) {
+                Text("How many").mbText(.body)
+                Spacer(minLength: MB.Space.s)
+                MBStepper(value: Binding(get: { Double(count) }, set: { (v: Double) in quantity = Int(v.rounded()) }), range: 1...Double(max(1, s.limit)), step: 1, label: "Quantity")
+                    .accessibilityIdentifier("mk-quantity")
             }
+            Text(store.unitPrice(row.unitPrice) + " each").mbText(.caption, color: MB.inkSoft)
+            if let room = s.room { Text(room <= 0 ? "No room in your yard" : "Room for \(room) more").mbText(.caption, color: room <= 0 ? MB.caution : MB.inkSoft) }
+            else if !item.inStock { Text("\(item.stock) listed").mbText(.caption, color: MB.inkSoft) }
         }
         .mbStagger(1)
     }
@@ -184,15 +206,15 @@ struct MarketListingPage: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
-        .background(MB.ground)
+        .background(palette.ground)
     }
 
     private func buyTitle(_ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) -> String {
         let price: String = store.unitPrice(s.total)
         switch row.kind {
-        case .wholeBusiness: return "Buy the business \u{00B7} " + price
-        case .businessShare: return "Buy \(TradeWords.share(row.sharePercent ?? 0)) \u{00B7} " + price
-        default: return count > 1 ? "Buy \(count) \u{00B7} " + price : "Buy \u{00B7} " + price
+        case .wholeBusiness: return "Buy the business for " + price
+        case .businessShare: return "Buy \(TradeWords.share(row.sharePercent ?? 0)) for " + price
+        default: return count > 1 ? "Buy \(count) for " + price : "Buy for " + price
         }
     }
 
@@ -260,34 +282,26 @@ struct MarketListingPage: View {
 
     private func playerContent(_ l: PlayerListing) -> some View {
         let cond: Double = l.item["seen"].isNull ? l.item["cond"].double : l.item["seen"].double
-        var facts: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(cond))]
-        if l.item["age"].int > 0 { facts.append((label: "Age", value: "\(l.item["age"].int) years")) }
-        if l.item["km"].int > 0 { facts.append((label: "Distance", value: "\(l.item["km"].int.formatted()) km")) }
-        facts.append((label: "Posted", value: ListingFormat.posted(l.postedAt)))
+        var facts: [(label: String, icon: MBIcon, value: String)] = [(label: "Condition", icon: .wrench, value: ListingFormat.condition(cond))]
+        if l.item["age"].int > 0 { facts.append((label: "Age", icon: .calendar, value: "\(l.item["age"].int) years")) }
+        if l.item["km"].int > 0 { facts.append((label: "Distance", icon: .truck, value: "\(l.item["km"].int.formatted()) km")) }
+        facts.append((label: "Posted", icon: .hourglass, value: ListingFormat.posted(l.postedAt)))
         let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(l.price, currency: l.currency) } ?? l.price
         return MBScroll {
             hero(overlayText: l.status == "sold" ? "Sold" : nil)
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                headline(l.title, seller: l.kind.capitalized + " \u{00B7} " + (l.mine ? "You" : l.sellerName))
-                HStack {
-                    Text(store.unitPrice(amount)).mbText(.displayFigure, color: MB.inkBright)
-                    Spacer(minLength: MB.Space.s)
-                    if l.status == "sold" { MBStatusPill(text: "Sold", state: .closed).mbLivePulse(model.soldAway.contains(l.id)) }
+            headline(l.title, price: store.unitPrice(amount), line: l.kind.capitalized + ", from " + (l.mine ? "You" : l.sellerName) + ".")
+            if l.status == "sold" { MBStatusPill(text: "Sold", state: .closed).mbLivePulse(model.soldAway.contains(l.id)) }
+            MBRowStack {
+                ForEach(Array(facts.enumerated()), id: \.offset) { (_: Int, f: (label: String, icon: MBIcon, value: String)) in
+                    fact(f.label, f.icon, value: f.value)
                 }
-                .mbStagger(1)
-                VStack(spacing: MB.Space.xs) {
-                    ForEach(Array(facts.enumerated()), id: \.offset) { (_: Int, f: (label: String, value: String)) in
-                        MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
-                    }
-                }
-                .padding(.vertical, MB.Space.s)
-                .mbCard()
-                .accessibilityIdentifier("mk-prices")
-                .mbStagger(2)
-                sellerCard(l).mbStagger(3)
-                if let d = l.openDeal { dealNote(d).mbStagger(4) }
             }
-            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, -MB.Space.xs)
+            .mbCard()
+            .accessibilityIdentifier("mk-prices")
+            .mbStagger(2)
+            sellerCard(l).mbStagger(3)
+            if let d = l.openDeal { dealNote(d).mbStagger(4) }
         }
         .accessibilityIdentifier("mk-player-listing")
         .safeAreaInset(edge: .bottom, spacing: 0) { playerBar(l) }
@@ -309,7 +323,6 @@ struct MarketListingPage: View {
         let card = PlayerRow(identity: seller) {
             if let lv = l.sellerLevel { Text("Level \(lv)").mbText(.caption) }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         if l.mine {
@@ -336,7 +349,6 @@ struct MarketListingPage: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
     }
 
@@ -375,7 +387,7 @@ struct MarketListingPage: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
-        .background(MB.ground)
+        .background(palette.ground)
     }
 
     private func askTakeDown(_ l: PlayerListing) {

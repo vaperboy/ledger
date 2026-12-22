@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 import Businesses
 import PlayerMarket
 import Simulation
@@ -24,7 +25,6 @@ struct MarketItem: Equatable, Identifiable, Sendable {
     var kind: String
     var title: String
     var seller: String
-    var whereLine: String
     var amount: Double
     var stock: Int
     var inStock: Bool
@@ -38,6 +38,21 @@ struct MarketItem: Equatable, Identifiable, Sendable {
     var listingKind: ListingKind?
     var family = ""
     var tradeID = ""
+    var usual = 0.0
+
+    var subline: String {
+        var parts: [String] = [mine ? "You" : seller]
+        if !chip.isEmpty { parts.append(chip.prefix(1).lowercased() + chip.dropFirst()) }
+        if online == true && !mine { parts.append("online") }
+        return parts.joined(separator: ", ")
+    }
+
+    var tag: String? {
+        if mine { return "Your listing" }
+        if listingKind == .businessShare { return "Share" }
+        let below: Int = MarketBrowse.percentBelow(price: amount, usual: usual)
+        return below >= 5 ? Figures.percentPoints(Double(below), decimals: 0) + " below usual" : nil
+    }
 
     var search: MarketSearchEntry { MarketSearchEntry(name: title, seller: seller, category: category.rawValue, kind: kind) }
 
@@ -92,15 +107,24 @@ enum MarketBrowse {
         }
     }
 
+    static func percentBelow(price: Double, usual: Double) -> Int {
+        usual > 0 && price < usual ? Int(((1 - price / usual) * 100).rounded()) : 0
+    }
+
+    static func standing(price: Double, usual: Double) -> String {
+        guard usual > 0 else { return "Seller's price" }
+        if price > usual * 1.1 { return "High" }
+        if price < usual * 0.9 { return "Low" }
+        return "Fair"
+    }
+
     static func item(_ row: MarketListingRow, _ e: GameEngine) -> MarketItem {
-        let country: String = e.marketCountryName(row.countryCode)
-        let sellerLine: String = row.isMine ? "You" : row.sellerName
         let parsed = MarketListing(row)
         return MarketItem(id: "e\(row.id)", source: .engine(row.id), category: category(row), kind: kindWord(row), title: row.title, seller: row.sellerName,
-                          whereLine: sellerLine + " \u{00B7} " + country, amount: row.unitPrice, stock: row.kind == .equipmentOrVehicle ? row.buyableCount : 1,
+                          amount: row.unitPrice, stock: row.kind == .equipmentOrVehicle ? row.buyableCount : 1,
                           inStock: row.isShopStock, chip: chip(row), mine: row.isMine, online: nil, daysListed: max(0, MarketCalendar.listingDurationDays - row.daysLeft),
                           daysLeft: row.daysLeft, photo: TradePicture.source(row), groupIDs: row.groupIDs.isEmpty ? [row.id] : row.groupIDs, listingKind: row.kind,
-                          family: parsed.family, tradeID: parsed.tradeID)
+                          family: parsed.family, tradeID: parsed.tradeID, usual: row.referencePrice)
     }
 
     static func playerCategory(_ kind: String) -> MarketCategory {
@@ -114,7 +138,7 @@ enum MarketBrowse {
     static func playerItems(_ listings: [PlayerListing], _ e: GameEngine, now: Double) -> [MarketItem] {
         listings.filter { (l: PlayerListing) -> Bool in l.status == "active" }.map { (l: PlayerListing) -> MarketItem in
             MarketItem(id: "p" + l.id, source: .player(l.id), category: playerCategory(l.kind), kind: l.kind, title: l.title, seller: l.mine ? "You" : l.sellerName,
-                       whereLine: (l.mine ? "You" : l.sellerName) + (l.sellerOnline ? " \u{00B7} Online" : ""), amount: e.internalAmount(l.price, currency: l.currency), stock: 1,
+                       amount: e.internalAmount(l.price, currency: l.currency), stock: 1,
                        inStock: false, chip: ListingFormat.condition(of: l), mine: l.mine, online: l.sellerOnline, daysListed: max(0, Int((now - l.postedAt) / 86_400)),
                        daysLeft: 0, photo: MarketPhoto.player(kind: l.kind, family: l.family, ref: l.item["ref"].string, seed: l.itemID), groupIDs: [], listingKind: nil)
         }

@@ -16,10 +16,9 @@ struct TradeMachinesSection: View {
     var body: some View {
         let summary = store.summary("trade.machines") { TradeMachinesSummary.make($0) }
         if let summary, !summary.machines.isEmpty {
-            TradePanel(title: "Machines and vehicles") {
-                ForEach(summary.machines) { (m: MarketOwnedMachine) in
-                    machineRow(m)
-                    if m.id != summary.machines.last?.id { MBHairline() }
+            MBCardSection("Machines and vehicles") {
+                MBRowStack {
+                    ForEach(summary.machines) { (m: MarketOwnedMachine) in machineRow(m) }
                 }
             }
         }
@@ -36,7 +35,7 @@ struct TradeMachinesSection: View {
     private func machineRow(_ m: MarketOwnedMachine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Button { sell(m.ref) } label: {
-                MBRow(title: m.name, subtitle: TradeWords.age(m.ageYears) + " \u{00B7} " + stateText(m), chevron: m.band != nil)
+                MBRow(title: m.name, subtitle: TradeWords.age(m.ageYears) + " \u{00B7} " + stateText(m), chevron: m.band != nil, leading: { MBIconWell(icon: .wrench) })
             }
             .buttonStyle(MBRowButtonStyle())
             .disabled(m.band == nil)
@@ -50,9 +49,8 @@ struct TradeMachinesSection: View {
                             .accessibilityIdentifier("trade-machine-attach-\(m.id)-\(t.id)")
                     }
                 }
-                .padding(.horizontal, MB.Space.l)
             }
-            if let why = refusals[m.id] { Text(why).mbText(.caption, color: MB.caution).padding(.horizontal, MB.Space.l) }
+            if let why = refusals[m.id] { Text(why).mbText(.caption, color: MB.caution) }
         }
     }
 

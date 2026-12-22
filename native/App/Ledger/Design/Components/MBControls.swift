@@ -154,6 +154,7 @@ struct MBStepper: View {
     @State private var held = false
     @State private var cancelled = false
     @State private var repeated = false
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
@@ -164,8 +165,8 @@ struct MBStepper: View {
         }
         .padding(.horizontal, 3)
         .frame(height: 40)
-        .background(Capsule().fill(MB.well))
-        .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+        .background(Capsule().fill(palette.isPhone ? Color.clear : MB.well))
+        .overlay(Capsule().strokeBorder(palette.isPhone ? Color.clear : MB.hair, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value.formatted())
@@ -180,11 +181,17 @@ struct MBStepper: View {
 
     private func button(_ icon: MBIcon, delta: Double) -> some View {
         ZStack {
-            Circle().fill(Color.clear).mbGlass(Circle())
-            Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
+            if palette.isPhone {
+                let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.segmentRadius, style: .continuous)
+                shape.fill(palette.surface)
+                shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair)
+            } else {
+                Circle().fill(Color.clear).mbGlass(Circle())
+                Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
+            }
             MBIconView(icon, size: 14, color: MB.ink)
         }
-        .frame(width: 32, height: 32)
+        .frame(width: palette.isPhone ? MB.Space.touch : 32, height: palette.isPhone ? MB.Space.touch : 32)
         .frame(width: MB.Space.touch, height: MB.Space.touch)
         .contentShape(Rectangle())
         .opacity(canChange(delta) ? 1 : 0.4)
@@ -247,6 +254,7 @@ struct MBField: View {
     var isAmount = false
     var lines: ClosedRange<Int> = 1...1
     var limit: Int? = nil
+    var bare = false
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
@@ -278,10 +286,12 @@ struct MBField: View {
             .padding(.vertical, lines.upperBound > 1 ? 12 : 0)
             .frame(minHeight: lines.upperBound > 1 ? 48 : 44)
             .frame(height: lines.upperBound > 1 ? nil : 44)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(bare ? Color.clear : palette.well))
             .overlay {
-                RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
-                    .strokeBorder(edge, lineWidth: focused || message != nil ? 1.5 : MB.Stroke.hair)
+                if !bare {
+                    RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
+                        .strokeBorder(edge, lineWidth: focused || message != nil ? 1.5 : MB.Stroke.hair)
+                }
             }
             .contentShape(Rectangle())
             .onTapGesture { focused = true }

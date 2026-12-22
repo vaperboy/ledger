@@ -34,6 +34,13 @@ enum MBPhoneGlass {
     static let tileHeight: CGFloat = 112
     static let barHeight: CGFloat = 6
     static let largeButtonHeight: CGFloat = 50
+    static let photoRadius: CGFloat = 20
+    static let widePhotoRadius: CGFloat = 26
+    static let gridPhotoRatio: CGFloat = 1.3
+    static let widePhotoRatio: CGFloat = 1.69
+    static let chipHeight: CGFloat = 36
+    static let searchHeight: CGFloat = 48
+    static let tagSurface = 0.85
 }
 
 struct MBPalette: Equatable, Sendable {

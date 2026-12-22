@@ -81,3 +81,55 @@ struct MBMeterRow: View {
         }
     }
 }
+
+struct MBSearchField: View {
+    @Binding var text: String
+    let placeholder: String
+    let identifier: String
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.controlRadius, style: .continuous)
+        HStack(spacing: MB.Space.xxs) {
+            MBIconView(.magnifier, size: MB.Icon.m, color: MB.brass)
+            MBField(text: $text, bare: true)
+                .overlay(alignment: .leading) {
+                    if text.isEmpty {
+                        Text(placeholder).mbText(.body, color: MB.inkSoft).mbOneLine(shrinkTo: 0.7)
+                            .padding(.leading, MB.Space.fieldInset)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel(placeholder)
+                .accessibilityIdentifier(identifier)
+            if !text.isEmpty {
+                Button {
+                    MBHaptics.play(.tick)
+                    text = ""
+                } label: {
+                    MBIconView(.close, size: MB.Icon.s, color: MB.inkSoft).frame(width: MB.Space.touch, height: MB.Space.touch)
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityLabel("Clear search")
+                .accessibilityIdentifier(identifier + "-clear")
+            }
+        }
+        .padding(.leading, MB.Space.l)
+        .frame(minHeight: MBPhoneGlass.searchHeight)
+        .background(shape.fill(palette.surface))
+        .overlay(shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair))
+    }
+}
+
+struct MBPhotoTag: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .mbText(.micro, color: MB.brass)
+            .padding(.horizontal, MB.Space.s)
+            .padding(.vertical, MB.Space.xs)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.phoneGround.opacity(MBPhoneGlass.tagSurface)))
+    }
+}
