@@ -73,3 +73,5 @@ Each step has a balance run: 10 to 15% fewer sales in a recession, no sensibly r
 
 - AirStay: computer landlords list in random cities, so a player may find nothing to rent near their business. Make fake players list where players have companies (market work, step 2).
 - Luxury purchases: a full-screen "Acquired" moment is drawn (`luxuryAcquired`) but nothing sends it; today the receipt shows. Decide with the sound and motion work: send it for the dearest items or delete it.
+- Crash and error reports: checked 22 Dec, already complete in code. CrashReporter (crash, hang, cpu, disk) -> report_crash (0150); failed server calls, slow screens and day timings -> track_events (0177); both on the web dashboard. Nothing more to build. Works for players once 0177 is applied.
+- Balance from real play: the weekly economy numbers (0177) are the data source. The tuning itself waits until real players have sent some weeks of numbers.
