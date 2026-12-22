@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 13, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 683, engine 854, tours 80, migrations 139, server functions 12, SQL tests 69.
+- Files read: app 683, engine 854, tours 77, migrations 139, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 291.
 - Orphans (match no feature and no shared group): 40.
 
@@ -22,12 +22,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Store | tab | 39 | 0 | 4 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
-| Invest (market) | phone app | 16 | 0 | 1 | 2 |
-| Luxury | phone app | 4 | 2 | 0 | 2 |
+| Invest (market) | phone app | 16 | 0 | 1 | 3 |
+| Luxury | phone app | 4 | 2 | 0 | 1 |
 | Marketplace | phone app | 24 | 34 | 25 | 1 |
-| AirStay | phone app | 2 | 1 | 1 | 1 |
+| AirStay | phone app | 2 | 1 | 1 | 2 |
 | Rankings | phone app | 7 | 0 | 1 | 0 |
-| Inbox | phone app | 10 | 0 | 1 | 3 |
+| Inbox | phone app | 10 | 0 | 1 | 4 |
 | Notebook (desk) | phone app | 1 | 2 | 1 | 0 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
 | Goals | phone app | 8 | 0 | 1 | 1 |
@@ -49,7 +49,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Computer players | system | 0 | 22 | 12 | 0 |
 | Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
 | Franchising | system | 1 | 2 | 1 | 0 |
-| Joint ventures | system | 7 | 3 | 2 | 0 |
+| Joint ventures | system | 7 | 3 | 2 | 1 |
 | Pitch and ventures (replaces Startups) | system | 6 | 40 | 6 | 1 |
 | Stock exchange, funds, prices | system | 1 | 4 | 5 | 0 |
 | Bank, loans, tax | system | 8 | 17 | 3 | 2 |
@@ -137,14 +137,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Market/`: DataAnalystCard, ExchangePrices, InvestFunds, InvestGroupStakes, MarketApp, MarketBandBar, MarketCompanies, MarketCompetitors, MarketData, MarketExchange, MarketExchangeLive, MarketInvest, MarketOrderTicket, MarketOverview, MarketStock, MarketTicker
 - Server migrations: 0047_market_competitors
 - Server SQL tests: market_competitors
-- Tours: FeatureToursFlows, FeatureToursMarket
+- Tours: FeatureToursFlows, ScreenShotsEmpty, FeatureToursMarket
 
 ### Luxury (phone app)
 - Screens and app logic:
   - `A:Features/Luxury/`: LuxuryItemSheet, LuxuryShowroom, LuxuryVault, LuxuryView
 - Engine rules:
   - `E:Businesses/`: Luxury, LuxuryExtras
-- Tours: PopupShotsTests, FilmTests+Luxury
+- Tours: FilmTests+Luxury
 
 ### Marketplace (phone app)
 - Screens and app logic:
@@ -166,7 +166,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: PlaceMarket
 - Server migrations: 0027_marketplace
 - Server SQL tests: market, player_market_listings
-- Tours: FilmTests+AirStay
+- Tours: ScreenShotsStage8a, FilmTests+AirStay
 
 ### Rankings (phone app)
 - Screens and app logic:
@@ -181,7 +181,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news
-- Tours: FeatureToursFlows, ScreenShotsStage8a, PopupShotsTests
+- Tours: FeatureToursFlows, ScreenShotsStage8a, PopupShotsTests, ScreenShotsEmpty
 
 ### Notebook (desk) (phone app)
 - Screens and app logic:
@@ -364,6 +364,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Events/`: JointVenture, JointVentureRemote, JointVentureRules
 - Server migrations: 0005_joint_ventures, 0028_board_decisions
+- Tours: ScreenShotsTests
 
 ### Pitch and ventures (replaces Startups) (system)
 - Screens and app logic:
