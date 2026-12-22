@@ -13,6 +13,9 @@ struct LedgerApp: App {
     @State private var online = OnlineSession()
 
     init() {
+        #if DEBUG
+        MainThreadWatchdog.startIfAsked()
+        #endif
         Perf.launchBegan()
         CrashReporter.shared.start()
         RatingRequest.beginSession()

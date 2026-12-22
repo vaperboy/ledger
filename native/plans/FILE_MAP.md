@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 13, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 683, engine 855, tours 80, migrations 139, server functions 12, SQL tests 69.
+- Files read: app 684, engine 855, tours 80, migrations 139, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 291.
-- Orphans (match no feature and no shared group): 40.
+- Orphans (match no feature and no shared group): 41.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -591,8 +591,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**App (3)**
+**App (4)**
 - `A:Core/`: PushPlan
+- `A:Core/Diagnostics/`: MainThreadWatchdog
 - `A:Features/AirStay/`: AirStayLettings
 - `A:Features/Settings/`: FeedbackEntry
 

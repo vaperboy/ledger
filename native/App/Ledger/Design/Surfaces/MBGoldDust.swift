@@ -12,6 +12,32 @@ struct MBGoldDust: View {
         self.running = running
     }
 
+    private static let reach: CGFloat = 12
+
+    var body: some View {
+        let still = !MBAmbient.shared.loops
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running || still)) { timeline in
+            let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            MBGoldDustField(layer: layer, reach: Self.reach)
+                .padding(.horizontal, -Self.reach)
+                .offset(x: drift(t))
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func drift(_ t: Double) -> CGFloat {
+        let period = layer == .far ? 14.0 : 9.0
+        let sign = layer == .far ? 1.0 : -1.0
+        return CGFloat(sign * sin(2 * .pi * t / period)) * Self.reach
+    }
+}
+
+private struct MBGoldDustField: View {
+    let layer: MBGoldDust.Layer
+    let reach: CGFloat
+
     private struct Speck { let x: Double, y: Double, r: Double, o: Double }
 
     private struct Model {
@@ -37,28 +63,20 @@ struct MBGoldDust: View {
     private static let front = Model(seed: 22)
 
     var body: some View {
-        let still = !MBAmbient.shared.loops
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running || still)) { timeline in
-            let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context, size in
-                draw(context, size, t)
-            } symbols: {
-                Circle().fill(MB.brassHi).frame(width: 13, height: 13).blur(radius: 3).tag(0)
-            }
+        Canvas { context, size in
+            var inner = context
+            inner.translateBy(x: reach, y: 0)
+            draw(inner, CGSize(width: size.width - reach * 2, height: size.height))
+        } symbols: {
+            Circle().fill(MB.brassHi).frame(width: 13, height: 13).blur(radius: 3).tag(0)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
-    private func draw(_ context: GraphicsContext, _ size: CGSize, _ t: Double) {
+    private func draw(_ context: GraphicsContext, _ size: CGSize) {
         let model = layer == .far ? Self.far : Self.front
-        let period = layer == .far ? 14.0 : 9.0
-        let sign = layer == .far ? 1.0 : -1.0
-        let dx = sign * 12 * sin(2 * .pi * t / period)
-
         for s in model.specks {
             let r = s.r
-            let rect = CGRect(x: s.x * size.width + dx - r, y: s.y * size.height - r, width: r * 2, height: r * 2)
+            let rect = CGRect(x: s.x * size.width - r, y: s.y * size.height - r, width: r * 2, height: r * 2)
             context.fill(Path(ellipseIn: rect), with: .color(MB.brassSpark.opacity(s.o)))
         }
         if let disc = context.resolveSymbol(id: 0) {
@@ -66,11 +84,11 @@ struct MBGoldDust: View {
                 var c = context
                 c.opacity = d.o
                 let side = d.r * 3
-                c.draw(disc, in: CGRect(x: d.x * size.width + dx - side / 2, y: d.y * size.height - side / 2, width: side, height: side))
+                c.draw(disc, in: CGRect(x: d.x * size.width - side / 2, y: d.y * size.height - side / 2, width: side, height: side))
             }
         }
         for g in model.glints {
-            let cx = g.x * size.width + dx
+            let cx = g.x * size.width
             let cy = g.y * size.height
             let a = g.r
             let b = g.r * 0.18

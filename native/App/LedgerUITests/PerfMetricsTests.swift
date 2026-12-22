@@ -6,6 +6,7 @@ final class PerfMetricsTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        executionTimeAllowance = 600
     }
 
     private func options() -> XCTMeasureOptions {
@@ -20,7 +21,7 @@ final class PerfMetricsTests: XCTestCase {
 
     private func launch(_ arguments: [String]) {
         app = XCUIApplication()
-        app.launchArguments = arguments + ["-ui-no-tracking"]
+        app.launchArguments = arguments + ["-ui-no-tracking", "-ui-watchdog"]
         app.launch()
     }
 
@@ -29,31 +30,75 @@ final class PerfMetricsTests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 30))
     }
 
+    private static let answerLimit: TimeInterval = 15
+
+    private func answers(_ element: XCUIElement, within limit: TimeInterval = PerfMetricsTests.answerLimit) -> Bool {
+        let start = Date()
+        let there = element.exists
+        let took = Date().timeIntervalSince(start)
+        XCTAssertLessThan(took, limit, "the app took \(Int(took)) s to answer a query")
+        return there
+    }
+
     private func dismissPopup() {
-        for id in ["popup-close", "report-continue", "alert-continue", "outcome-ok", "moment-continue"] {
+        for id in ["popup-close", "report-continue", "alert-continue", "alarm-choice-0", "outcome-ok", "moment-continue"] {
             let b = app.buttons[id]
-            if b.exists && b.isHittable { b.tap(); return }
+            if answers(b) && b.isHittable { b.tap(); return }
         }
+    }
+
+    private func clearMoments() {
+        let go = app.buttons["moment-continue"]
+        for _ in 0..<24 {
+            guard go.waitForExistence(timeout: 3) else { return }
+            if answers(go) { go.tap() }
+        }
+        XCTFail("moments never ended")
     }
 
     private func firstCompany() -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch
     }
 
+    private func tapShown(_ id: String) -> Bool {
+        let matches = app.buttons.matching(identifier: id)
+        for i in 0..<matches.count {
+            let button = matches.element(boundBy: i)
+            if button.isHittable {
+                button.tap()
+                return true
+            }
+        }
+        return false
+    }
+
     private func goBack() {
-        let back = app.navigationBars.buttons.firstMatch
-        if back.exists { back.tap() } else { app.swipeRight() }
+        if tapShown("phone-home-button") || tapShown("back-button") { return }
+        app.swipeRight()
+    }
+
+    func testMomentAnswers() {
+        launch(["-showcase", "-ui-coach-off", "-ui-no-prompts", "-ui-event", "celebration.rank", "-ui-event-delay", "1"])
+        let go = app.buttons["moment-continue"]
+        XCTAssertTrue(go.waitForExistence(timeout: 60))
+        for _ in 0..<3 { XCTAssertTrue(answers(go, within: 5), "Continue is not there") }
+        clearMoments()
+        XCTAssertFalse(go.exists)
+        let next = app.buttons["next-day"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertTrue(next.isHittable, "Continue did not lead back to Home")
     }
 
     func testDayAdvance() {
         launch(["-showcase", "-showcase-rich"])
         waitForHome()
+        clearMoments()
         measure(metrics: [signpost("DayAdvance"), signpost("DayCompute"), signpost("DayApply")], options: options()) {
             app.buttons["next-day"].tap()
             let deadline = Date().addingTimeInterval(20)
             while Date() < deadline {
                 dismissPopup()
-                if app.buttons["next-day"].exists && app.buttons["next-day"].label == "Next day" { break }
+                if answers(app.buttons["next-day"]) && app.buttons["next-day"].label == "Next day" { break }
                 usleep(100_000)
             }
         }
@@ -62,6 +107,7 @@ final class PerfMetricsTests: XCTestCase {
     func testCompanyPush() {
         launch(["-showcase", "-showcase-rich"])
         waitForHome()
+        clearMoments()
         measure(metrics: [signpost("ScreenOpen"), XCTOSSignpostMetric.navigationTransitionMetric], options: options()) {
             firstCompany().tap()
             goBack()
@@ -71,7 +117,9 @@ final class PerfMetricsTests: XCTestCase {
     func testOpenApp() {
         launch(["-showcase", "-showcase-rich"])
         waitForHome()
+        clearMoments()
         app.buttons["tab-Phone"].tap()
+        XCTAssertTrue(app.buttons["phone-app-Bank"].waitForExistence(timeout: 10))
         measure(metrics: [signpost("ScreenOpen")], options: options()) {
             app.buttons["phone-app-Bank"].tap()
             goBack()
@@ -84,6 +132,7 @@ final class PerfMetricsTests: XCTestCase {
     private func openPhone() {
         launch(Self.manyBusinesses)
         waitForHome()
+        clearMoments()
         app.buttons["tab-Phone"].tap()
     }
 
@@ -106,6 +155,7 @@ final class PerfMetricsTests: XCTestCase {
     func testCompanySectionSwitchManyBusinesses() {
         launch(Self.manyBusinesses)
         waitForHome()
+        clearMoments()
         firstCompany().tap()
         let team = app.buttons["company-tab-team"]
         XCTAssertTrue(team.waitForExistence(timeout: 10))
@@ -120,6 +170,7 @@ final class PerfMetricsTests: XCTestCase {
     func testGroupSectionSwitchManyBusinesses() {
         launch(Self.manyBusinesses)
         waitForHome()
+        clearMoments()
         app.buttons["tab-Group"].tap()
         let people = app.buttons["group-home-tab-People"]
         XCTAssertTrue(people.waitForExistence(timeout: 10))
@@ -134,6 +185,7 @@ final class PerfMetricsTests: XCTestCase {
     private func measureTaps(tab: String?, _ ids: [String]) {
         launch(Self.threeBusinesses)
         waitForHome()
+        clearMoments()
         if let tab { app.buttons["tab-" + tab].tap() } else { firstCompany().tap() }
         XCTAssertTrue(app.buttons[ids[0]].waitForExistence(timeout: 10))
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
@@ -152,6 +204,7 @@ final class PerfMetricsTests: XCTestCase {
     func testPhoneAppsOpenThreeBusinesses() {
         launch(Self.threeBusinesses)
         waitForHome()
+        clearMoments()
         app.buttons["tab-Phone"].tap()
         XCTAssertTrue(app.buttons["phone-app-Bank"].waitForExistence(timeout: 10))
         measure(metrics: [signpost("ScreenOpen"), XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
@@ -165,6 +218,7 @@ final class PerfMetricsTests: XCTestCase {
     func testMainTabSwitchThreeBusinesses() {
         launch(Self.threeBusinesses)
         waitForHome()
+        clearMoments()
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
             for title in ["Build", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
                 app.buttons["tab-" + title].tap()
@@ -175,6 +229,7 @@ final class PerfMetricsTests: XCTestCase {
     func testRosterScroll() {
         launch(["-showcase", "-showcase-rich"])
         waitForHome()
+        clearMoments()
         firstCompany().tap()
         let team = app.buttons["Team"]
         if team.waitForExistence(timeout: 5) { team.tap() }
@@ -187,6 +242,7 @@ final class PerfMetricsTests: XCTestCase {
     func testHomeScroll() {
         launch(["-showcase", "-showcase-rich"])
         waitForHome()
+        clearMoments()
         measure(metrics: [XCTOSSignpostMetric.scrollDecelerationMetric], options: options()) {
             for _ in 0..<3 { app.swipeUp() }
             for _ in 0..<3 { app.swipeDown() }
@@ -194,13 +250,15 @@ final class PerfMetricsTests: XCTestCase {
     }
 
     func testPopup() {
-        launch(["-popupGallery"])
-        let buy = app.buttons["gallery-compact-buy"]
-        XCTAssertTrue(buy.waitForExistence(timeout: 30))
+        launch(["-showcase", "-popupGallery"])
+        let open = app.buttons["gallery-confirm-spend"]
+        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        clearMoments()
         measure(metrics: [signpost("PopupShow")], options: options()) {
-            buy.tap()
-            let cancel = app.buttons["Cancel"]
-            if cancel.waitForExistence(timeout: 5) { cancel.tap() }
+            open.tap()
+            let cancel = app.buttons["confirm-cancel"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+            cancel.tap()
         }
     }
 
