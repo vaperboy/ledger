@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 import Finance
 import Property
 
@@ -41,7 +42,9 @@ enum BuildEffects {
             case .receive(let amount, let category):
                 Payments.playerReceives(&s, amount, label: label(category))
                 book(&s, category, -amount)
-            case .purchaseGoods(_, _, let cost): Payments.playerPays(&s, cost, label: label(.constructionMaterials))
+            case .purchaseGoods(let good, let quantity, let cost):
+                Payments.playerPays(&s, cost, label: label(.constructionMaterials))
+                GoodsMarket.wanted(&s, good, s.homeCountryCode, units: Double(quantity))
             case .needGoods: break
             case .notice(let notice):
                 let m = message(notice.kind, name: name)

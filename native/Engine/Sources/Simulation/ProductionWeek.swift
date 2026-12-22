@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 import Property
 import Production
 
@@ -44,6 +45,7 @@ extension BuildRules {
             let volume = production.good(input.good)?.volume ?? 1
             let room = volume > 0 ? s.warehouse(of: building, tuning: property).freeSpace(production) / volume : missing
             s.drawFromYard(good: input.good, quantity: min(missing, room), into: building.assetRef, countryCode: building.plot.country, business: business)
+            GoodsMarket.wanted(&s, input.good, building.plot.country, units: input.quantity * batches - s.stock(of: input.good, in: building.assetRef))
         }
     }
 

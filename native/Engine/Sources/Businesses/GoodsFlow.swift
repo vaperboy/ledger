@@ -94,6 +94,7 @@ public enum GoodsFlow {
         let quantity = value / unit
         let got = s.takeMarketGoods(owner: s.playerOwner, good: good, quantity: quantity, countryCode: co.countryCode, forBusiness: co.id)
         let missing = max(0, quantity - got.quantity)
+        GoodsMarket.wanted(&s, good, co.countryCode, units: missing)
         let markup = good == OverheadShape.powerGood ? 1 : openMarketMarkup
         return Used(stock: got.cost, open: missing * unit * priceFactor * markup)
     }
@@ -109,6 +110,7 @@ public enum GoodsFlow {
             let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode, forBusiness: co.id)
             used.stock += got.cost
             used.open += max(0, need.quantity - got.quantity) * unit * openMarketMarkup
+            GoodsMarket.wanted(&s, need.good, co.countryCode, units: need.quantity - got.quantity)
             needed += need.quantity * unit
             taken += got.quantity * unit
         }

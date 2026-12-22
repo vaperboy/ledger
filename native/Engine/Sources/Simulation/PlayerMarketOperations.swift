@@ -58,6 +58,9 @@ extension GameState {
         case .success(let id):
             claimLeaseIDs(world.market)
             if let soldCompanyID { world.businessListings[id] = soldCompanyID }
+            if request.kind == .goods, let good = request.good, request.seller == playerOwner {
+                GoodsMarket.offered(&self, good, request.countryCode, units: Double(request.quantity))
+            }
             return .success(id)
         }
     }
@@ -135,6 +138,9 @@ extension GameState {
             if listing.kind == .wholeBusiness { world.businessListings[listingID] = nil }
             if listing.kind == .wholeBusiness { releaseLeasedPremises(of: listing) }
             applyMarketOutcome(outcome, world: &world, soldCompanyID: soldCompany)
+            if listing.kind == .goods, let good = listing.good, buyer == playerOwner {
+                GoodsMarket.wanted(&self, good, listing.countryCode, units: Double(quantity ?? listing.quantity))
+            }
             if listing.kind == .businessShare, let share = listing.bundle?.share {
                 let price = listing.totalPrice
                 let context = FinanceContext(countries: catalog.data.countries, trades: catalog.data.catalog)

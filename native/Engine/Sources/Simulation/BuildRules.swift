@@ -20,7 +20,12 @@ struct BuildRules {
         let home = data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode)
         scale = home.costIndex
         production = Self.bundledProduction.scaled(by: scale)
-        property = PropertyTuning.bundled.scaled(by: scale)
+        var tuning = PropertyTuning.bundled.scaled(by: scale)
+        for good in production.constructionGoods {
+            let list = good.basePrice * state.economy.inflationIndex
+            tuning.materialPrices[good.id.rawValue] = GoodsMarket.price(state, good.id, countryCode: state.homeCountryCode, listPrice: list)
+        }
+        property = tuning
     }
 
     func cityRentLevel(country: String, city: String, data: GameData) -> Double {
