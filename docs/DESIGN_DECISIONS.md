@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner approved polish mockups (https://claude.ai/artifact/5r6daDBZBLubqtTB6Am99Z):
+  - Readability: soft dark fade behind the Home header plus faint text shadow.
+  - First 10 minutes: one goal at a time, First steps checklist, early first-sale win, one gold next button; nothing locked without saying why and when. Built on the existing Start flow, tutorial and First steps card.
+  - Event art: one painting per existing slot in MBEventCatalog (30), generated with OpenArt in one style; normal cards use the family icon.
+  - Sound: fill the existing MBSound cues (34) from a free CC0 library, every licence checked; motion uses the existing Design/Motion set with one timing set and Reduce Motion fades.
 - 21 Dec 2026, owner (stages mockups, https://claude.ai/artifact/2uqnFxdY6xVC9zxEBdra3v):
   - Events: no card on Home. Events and decisions come after the daily report, one at a time, no cap. One event system with a catalogue so new events are easy to add or refresh; review the current event list into it.
   - Serious events use the existing full-screen moment screens (no new design). Normal events use the card.
