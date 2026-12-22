@@ -2,7 +2,7 @@ insert into public.player_market_rules (key, value, minimum, maximum) values
   ('land.share', 0.0002, 0.000001, 0.01),
   ('land.floor_m2', 2000000, 0, 1000000000),
   ('land.price_top', 3, 1, 20),
-  ('land.min_m2', 600, 1, 100000),
+  ('land.min_m2', 200, 1, 100000),
   ('land.max_m2', 100000, 600, 1000000),
   ('land.hold_minutes', 10, 1, 1440),
   ('land.claim_hour', 10, 1, 1000),

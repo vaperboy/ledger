@@ -54,3 +54,8 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 - Computer companies do not stock ten goods (livestock, meat, salmon, soap, medical supplies, paper, fuel, car, van, truck).
 - Class table and base prices must match the engine; rerun `native/tools/ops/market_base_prices.py` if `production.json` changes before 0178 is applied.
 - The app sends `report_goods_week` without Marketplace purchases; the server counts those itself.
+
+### Open points from shared land (0179), to close in step 2
+- The app calls `land_confirm` after buying, `land_relink` when a plot becomes a building or back, `land_give_back` when a plot is lost outside Marketplace.
+- Engine reads the server's new asset ids (`assetIDs`) after a Marketplace purchase.
+- Selling a whole business (`buy_company_listing`) must move its land to the buyer.

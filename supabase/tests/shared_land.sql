@@ -53,7 +53,7 @@ begin
   if (r ->> 'totalM2')::bigint <> 2000000 or (r ->> 'takenM2')::bigint <> 0 or (r ->> 'leftM2')::bigint <> 2000000 or (r ->> 'priceFactor')::numeric <> 1 then raise exception 'empty read wrong %', r; end if;
   perform pg_temp.fails('select public.land_read(''XX'')', 'invalid_country');
 
-  perform pg_temp.fails(format('select pg_temp.claim(%L, 599)', gen_random_uuid()), 'invalid_size');
+  perform pg_temp.fails(format('select pg_temp.claim(%L, 199)', gen_random_uuid()), 'invalid_size');
   perform pg_temp.fails(format('select pg_temp.claim(%L, 100001)', gen_random_uuid()), 'invalid_size');
   perform pg_temp.fails(format('select pg_temp.claim(%L, 600, ''XX'')', gen_random_uuid()), 'invalid_country');
   perform pg_temp.fails('select public.land_claim(null, ''SG'', ''c'', ''d'', 600)', 'invalid_request');
