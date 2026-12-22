@@ -115,7 +115,7 @@ public enum Documents {
                         docs[id]["st"] = "lapsed"; docs[id]["due"] = 0
                         notes.append(("\(dd.name) lapsed for \(co.name) - renewal not paid.", "bad"))
                     } else if due == 1 {
-                        notes.append(("\(dd.name) renewal is due at \(co.name) but the company is short of cash. It lapses in four weeks if unpaid.", "bad"))
+                        notes.append(("\(dd.name) renewal is due at \(co.name) but you are short of cash. It lapses in four weeks if unpaid.", "bad"))
                     }
                 }
             }

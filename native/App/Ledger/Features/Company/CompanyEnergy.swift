@@ -109,7 +109,7 @@ struct CompanyEnergy: View {
             store.show("Ordered \(Int(mw)) MW. Construction has started.", tone: "good")
         } else {
             MBHaptics.play(.refuse)
-            store.show("The company does not have \(cur.compact(cost)) in cash. Put money in under Finances.", tone: "warn")
+            store.show("You do not have \(cur.compact(cost)) in cash.", tone: "warn")
         }
     }
 
@@ -209,7 +209,7 @@ struct CompanyEnergy: View {
             store.show("Stake acquired.", tone: "good")
         default:
             MBHaptics.play(.refuse)
-            store.show("The company needs \(cur.compact(cost)) in cash.", tone: "warn")
+            store.show("You need \(cur.compact(cost)) in cash.", tone: "warn")
         }
     }
 

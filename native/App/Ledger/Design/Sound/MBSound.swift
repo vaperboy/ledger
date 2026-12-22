@@ -63,8 +63,9 @@ enum MBSound {
     static func preload() {
         guard !preloaded else { return }
         preloaded = true
-        let names = [MBSoundCue.tap, .tapMain, .select, .toast, .coinIn(.s), .coinOut(.s)].map(\.fileName)
+        let names = MBSoundCue.allFiles.map(\.fileName)
         Task.detached(priority: .utility) {
+            activateSession()
             var built: [String: [AVAudioPlayer]] = [:]
             for name in names {
                 let players = makePlayers(name)
@@ -72,6 +73,7 @@ enum MBSound {
             }
             let batch = PlayerBatch(players: built)
             await MainActor.run {
+                sessionReady = true
                 for (name, players) in batch.players where pool[name] == nil {
                     pool[name] = players
                 }
@@ -101,6 +103,10 @@ enum MBSound {
     private static func prepareSession() {
         guard !sessionReady else { return }
         sessionReady = true
+        activateSession()
+    }
+
+    nonisolated private static func activateSession() {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)

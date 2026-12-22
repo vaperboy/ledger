@@ -91,7 +91,7 @@ struct LockedTabScreen: View {
             MBScroll {
                 LevelLockCard(feature: .group)
                 if store.engine.map({ (e: GameEngine) -> Bool in FeatureUnlocks.canStartCompany(e.state) }) ?? false {
-                    Text("Group shows all your companies as one, with their cash and structure. You do not need it to grow: start your next company here now, and it runs from Home until Group opens.")
+                    Text("Group shows all your companies as one, with their structure. You do not need it to grow: start your next company here now, and it runs from Home until Group opens.")
                         .mbText(.caption, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

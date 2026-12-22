@@ -37,6 +37,7 @@ jobs:
       - name: "Design guard: no one-off fonts, colours, corners, spacing or retired APIs"
         run: |
           python3 native/tools/ci/test_design_guard.py
+          python3 native/tools/test_perf_compare.py
           python3 native/tools/ci/design-guard.py
       - name: "File map: native/plans/FILE_MAP.md matches the code"
         run: python3 native/tools/ops/file_map.py --check
@@ -285,16 +286,27 @@ jobs:
           UDID=$(echo "$LINE" | cut -f2)
           DEST="platform=iOS Simulator,id=$UDID"
           set -o pipefail
-          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+          echo "PERF_UDID=$UDID" >> "$GITHUB_ENV"
+          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests -resultBundlePath "$RUNNER_TEMP/perf.xcresult" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+      - name: Read the metrics and the main thread log
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results metrics --path "$RUNNER_TEMP/perf.xcresult" > perf-metrics.json || echo "no metrics in the result bundle"
+          if [ -n "$PERF_UDID" ]; then
+            xcrun simctl spawn "$PERF_UDID" log show --last 100m --style compact --predicate 'subsystem == "Ledger" AND category == "Watchdog"' > watchdog.log || echo "no watchdog log"
+          fi
       - name: Compare with the baseline
         if: always()
-        run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json
+        run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json --metrics perf-metrics.json
       - name: Upload the log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: perf-log
-          path: perf.log
+          path: |
+            perf.log
+            perf-metrics.json
+            watchdog.log
           if-no-files-found: warn
 
   screen-shots-build:

@@ -8,7 +8,6 @@ extension ManagerModel {
     public struct EmergencyKind: Sendable { public var title: String; public var options: [(String, String)] }
     public static let emergencyKinds: [String: EmergencyKind] = [
         "drop": EmergencyKind(title: "Revenue fell sharply", options: [("Cut prices one step", "price-"), ("Marketing push, +50%", "mkt+"), ("Wait and watch", "wait")]),
-        "cash": EmergencyKind(title: "Cash is running out", options: [("Stop all marketing", "mkt0"), ("Wait and watch", "wait")]),
         "mgr": EmergencyKind(title: "The manager has left", options: [("Find a new manager now", "hire"), ("Run it yourself, 20 h", "self"), ("Wait and watch", "wait")]),
         "loss": EmergencyKind(title: "Three months of losses", options: [("Put it up for sale", "sell"), ("Cut costs: stop marketing", "mkt0"), ("Give it three more months", "wait")]),
         "stock": EmergencyKind(title: "Selling out again and again", options: [("Ask suppliers for generous orders", "stock"), ("Give stock to the assistant", "asst"), ("Wait and watch", "wait")]),
@@ -29,7 +28,8 @@ extension ManagerModel {
         "wait": "Nothing changed. The company is being watched.",
     ]
 
-    public static func emergencyOutcome(_ s: GameState, message m: Message, option idx: Int) -> String? {
+    public static func emergencyOutcome(_ s: GameState, message m: Message, option idx: Int, data: GameData) -> String? {
+        if let line = CashWatch.outcome(s, message: m, option: idx, data: data) { return line }
         let kind = m.value("data")["kind"].string
         guard let E = emergencyKinds[kind], E.options.indices.contains(idx) else { return nil }
         return emergencyOutcomes[E.options[idx].1]
@@ -85,7 +85,8 @@ extension ManagerModel {
         let d = m.value("data")
         switch m.actionID {
         case "emg37":
-            if let E = emergencyKinds[d["kind"].string], E.options.indices.contains(idx) { doEmergency(&s, companyID: m.companyID, code: E.options[idx].1, data: data) }
+            if d["kind"].string == CashWatch.kind { CashWatch.answer(&s, message: m, option: idx) }
+            else if let E = emergencyKinds[d["kind"].string], E.options.indices.contains(idx) { doEmergency(&s, companyID: m.companyID, code: E.options[idx].1, data: data) }
         case "mprop": answerProposal(&s, message: m, option: idx, data: data, marketing: marketing)
         default: break
         }
@@ -98,8 +99,6 @@ extension ManagerModel {
             var rw = co0.value("rw12").array.map { $0.double }
             rw.append(jsRound(co0.lastWeek.revenue)); rw = Array(rw.suffix(10))
             s.companies[i].set("rw12", .array(rw.map { .number($0) }))
-            let wkD = s.cash - (co0.value("cashPrev").isNull ? s.cash : co0.num("cashPrev"))
-            s.companies[i].set("wkD", wkD); s.companies[i].set("cashPrev", s.cash)
             let co = s.companies[i]
             let cur = World(state: s, data: data).currency(co)
             let age = s.week - (co.openedWeek ?? co.foundedWeek)
@@ -108,9 +107,6 @@ extension ManagerModel {
                 if avg > cur.scaledPrice(2000) && last2.allSatisfy({ $0 < avg * 0.75 }) {
                     emergency(&s, companyID: co.id, kind: "drop", why: "Revenue the last two weeks: \(cur.amount(last2[0])) and \(cur.amount(last2[1])), against about \(cur.amount(jsRound(avg))) a week before.", data: data)
                 }
-            }
-            if wkD < 0 && s.cash > 0 && s.cash / -wkD < 4 {
-                emergency(&s, companyID: co.id, kind: "cash", why: "Cash \(cur.amount(jsRound(s.cash))), and the company burns about \(cur.amount(jsRound(-wkD))) a week. That is under four weeks left.", data: data)
             }
             if !co.value("mgr12").isNull && co.managerID == nil && !s.staff(of: co).isEmpty {
                 emergency(&s, companyID: co.id, kind: "mgr", why: "\(s.people[co.value("mgr12").int]?.name ?? "The manager") is gone. \(s.staff(of: co).count) staff have no one in charge.", data: data)
@@ -133,6 +129,7 @@ extension ManagerModel {
                 emergency(&s, companyID: co.id, kind: "rating", why: "The rating fell from \(NumberStyle.home.number(rth[0], decimals: 1)) to \(NumberStyle.home.number(r, decimals: 1)) in a month.", data: data)
             }
         }
+        CashWatch.weekly(&s, data: data)
         sweepBoards(&s)
         briefing(&s, data: data)
     }
@@ -142,11 +139,11 @@ extension ManagerModel {
         if lh.briefing == "month" && !GameCalendar.isMonthEnd(week: s.week) { return }
         let open = s.messages.filter { $0.status == "open" }.count
         let live = s.companies.filter { $0.status == .open }
-        let losers = live.filter { $0.num("wkD") < 0 }.prefix(3).map { $0.name }
+        let losers = live.filter { CashWatch.lostLastWeek(s, $0.id) }.prefix(3).map { $0.name }
         let so = live.filter { $0.value("dlast")["so"].double > 0 }.prefix(2).map { $0.name }
         let cur = playerCurrency(s, data)
         let lines = [open > 0 ? "\(open) thing\(open > 1 ? "s" : "") wait\(open > 1 ? "" : "s") for you." : "Nothing waits for you.",
-                     losers.isEmpty ? "Every company made money last week." : "Losing money last week: \(losers.joined(separator: ", ")).",
+                     losers.isEmpty ? "Every business made money last week." : "Losing money last week: \(losers.joined(separator: ", ")).",
                      so.isEmpty ? "" : "Sold out: \(so.joined(separator: ", ")).", "Your cash: \(cur.amount(jsRound(s.cash)))."].filter { !$0.isEmpty }
         s.addMessage(kind: "info", from: n.name, title: "\(lh.briefing == "week" ? "Weekly" : "Monthly") briefing", body: lines.joined(separator: "\n"), tone: "n", status: "done")
     }

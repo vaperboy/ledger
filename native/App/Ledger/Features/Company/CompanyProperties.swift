@@ -138,7 +138,7 @@ struct CompanyProperties: View {
         case .ok?:
             MBHaptics.play(.sealThud)
             MBSound.play(.stamp)
-        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("The company needs more cash for the deposit and costs. Put money in under Finances.", tone: "warn")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You need more cash for the deposit and costs.", tone: "warn")
         case .loanDeclined?: MBHaptics.play(.refuse); store.show("The bank will not lend that much.", tone: "warn")
         default: MBHaptics.play(.refuse); store.show("The property could not be bought now.", tone: "warn")
         }

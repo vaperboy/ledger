@@ -259,7 +259,7 @@ public enum Franchising {
             var f2 = s.companies[i].value(CompanyKey.franchisor)
             var apps2 = f2["app"].array
             if let k2 = apps2.firstIndex(where: { $0["id"].int == applicantID }) { apps2[k2]["terms"] = .null; f2["app"] = .array(apps2); s.companies[i].set(CompanyKey.franchisor, f2) }
-            return OfferResult(answer: ans, signed: false, walkedAway: false, note: r == .cash ? "Not enough cash in \(co.name)." : "It could not be signed.")
+            return OfferResult(answer: ans, signed: false, walkedAway: false, note: r == .cash ? "Not enough cash." : "It could not be signed.")
         }
         var f = s.companies[i].value(CompanyKey.franchisor)
         var apps = f["app"].array

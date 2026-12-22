@@ -50,6 +50,10 @@ public struct CompanyMarketPosition: Identifiable, Equatable {
 public extension GameEngine {
 
     func marketPositions() -> [CompanyMarketPosition] {
+        readMemo.value(stateStamp, "marketPositions") { marketPositionsFresh() }
+    }
+
+    private func marketPositionsFresh() -> [CompanyMarketPosition] {
         MarketMap.markets(state, data: data).flatMap { m in m.companyIDs.compactMap { marketPosition(companyID: $0, market: m) } }
     }
 
@@ -73,7 +77,8 @@ public extension GameEngine {
         var prices: [String: Double] = [:]
         if !national {
             for c in mine { prices["c\(c.id)"] = Pricing.ticket(c, bd, w) }
-            for r in rivals { prices["r\(r.id)"] = Competitors.price(co, r, w) }
+            let unit = Pricing.ticket(co, bd, w) / max(0.01, Pricing.priceIndex(co, w))
+            for r in rivals { prices["r\(r.id)"] = unit * r.priceFactor }
         }
         let avgPrice = prices.isEmpty ? 0 : prices.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value } / Double(prices.count)
         func sizeWord(_ rev: Double) -> String {

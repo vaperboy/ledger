@@ -611,7 +611,7 @@ struct AirStayApp: View {
             return .paid(MBReceiptSummary(id: reference + s.dateText, app: .airStay, brand: "AirStay", lines: lines, total: s.upfront, totalCaption: "Paid now",
                                           currencyCode: s.currency.country.currencyCode, dateText: s.dateText, reference: reference, targetID: "stay-tab-rented"))
         case .notEnoughCash?:
-            return .refused("The company does not have enough cash for that.")
+            return .refused("You do not have enough cash for that.")
         default:
             return .refused("Not possible.")
         }
@@ -719,7 +719,7 @@ struct AirStayApp: View {
             msg = "The building is sold at today's value and the mortgage is paid off: \(cur.compact(q.proceeds)) comes back to the company"
             msg += q.shortfall > 0 ? ", but the mortgage is more than the building is worth, so the company pays the \(cur.compact(q.shortfall)) difference." : "."
         } else {
-            msg = "The lease ends and the deposit of \(cur.compact(q.proceeds)) comes back to the company. The fit-out you paid for is not refunded."
+            msg = "The lease ends and the deposit of \(cur.compact(q.proceeds)) comes back to you. The fit-out you paid for is not refunded."
         }
         pending = PendingAction(title: "Work from home again?", message: msg + " Everyone works from home; a team of four or more loses morale and quality every week.",
                                 button: "Move home", destructive: true, tone: .warning, icon: "house") {
@@ -739,7 +739,7 @@ struct AirStayApp: View {
         if let s {
             let chosen: Int = s.targets.contains { (t: StayMoveTarget) -> Bool in t.id == moveTarget } ? moveTarget : s.defaultID
             let canRent: Bool = s.targets.first { (t: StayMoveTarget) -> Bool in t.id == chosen }?.canRent ?? false
-            let blocked: String? = canRent ? nil : "Choose a company with the cash for the deposit."
+            let blocked: String? = canRent ? nil : "You do not have the cash for the deposit."
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 Text("Who takes over the lease from \(s.fromName)? The deposit and the fit-out go with it.").mbText(.body, color: MB.inkSoft)
                 BrandPayerChips(choices: s.payers, selected: chosen) { (id: Int) in moveTarget = id }
