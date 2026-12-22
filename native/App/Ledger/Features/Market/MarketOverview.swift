@@ -96,23 +96,15 @@ struct MarketOverviewPage: View {
     }
 
     private func companies(_ s: MarketOverviewSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Your companies").mbText(.cardTitle, color: MB.ink)
-            VStack(spacing: 0) {
-                ForEach(Array(s.lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.CompanyLine)) in
-                    if pair.offset > 0 { separator }
-                    Button { open(.company(pair.element.id)) } label: { companyRow(pair.element, type: s.companyTypes[pair.element.id] ?? "") }
-                        .buttonStyle(MBPressStyle())
-                        .accessibilityIdentifier("market-company-\(pair.element.id)")
+        MBCardSection("Your companies") {
+            MBRowStack {
+                ForEach(s.lines) { (line: MarketUI.CompanyLine) in
+                    Button { open(.company(line.id)) } label: { companyRow(line, type: s.companyTypes[line.id] ?? "") }
+                        .buttonStyle(MBRowButtonStyle())
+                        .accessibilityIdentifier("market-company-\(line.id)")
                 }
             }
-            .padding(.horizontal, MB.Space.m)
-            .mbCard()
         }
-    }
-
-    private var separator: some View {
-        Rectangle().fill(MB.hair).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
     }
 
     private func companyRow(_ l: MarketUI.CompanyLine, type: String) -> some View {
@@ -137,16 +129,10 @@ struct MarketOverviewPage: View {
 
     @ViewBuilder private func movers(_ list: [MarketUI.Mover], _ cur: Currency) -> some View {
         if !list.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Movers this week").mbText(.cardTitle, color: MB.ink)
-                VStack(spacing: 0) {
-                    ForEach(Array(list.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.Mover)) in
-                        if pair.offset > 0 { separator }
-                        moverRow(pair.element, cur)
-                    }
+            MBCardSection("Movers this week") {
+                MBRowStack {
+                    ForEach(list) { (m: MarketUI.Mover) in moverRow(m, cur) }
                 }
-                .padding(.horizontal, MB.Space.m)
-                .mbCard()
             }
         }
     }
@@ -155,7 +141,7 @@ struct MarketOverviewPage: View {
         let change: String = m.points ? MarketFormat.points(m.change) : MarketFormat.percent(m.change)
         let up: Bool = m.change >= 0
         return MBRow(title: m.title, subtitle: m.detail, leading: {
-            MBIconView(up ? .arrowUpRight : .chartDown, size: 18, color: up ? MB.gain : MB.loss)
+            MBIconWell(icon: up ? .arrowUpRight : .chartDown, color: up ? MB.gain : MB.loss)
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 MBPill(text: change, direction: up ? .up : .down)

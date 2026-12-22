@@ -66,6 +66,13 @@ struct InvestSummary: ScreenSummary {
     var fundManagerMandate: String
     var bigMeetingOffer: StakeOffer?
     var offers: [FundOfferLine]
+    var historyWeeks: [Int]
+    var week: Int
+    var day: Int
+    var weekChange: Double
+    var cash: Double
+
+    var sellable: [MarketUI.Position] { InvestFigures.sellable(positions) }
 
     static func make(_ e: GameEngine) -> InvestSummary {
         let p: MarketUI.Portfolio = MarketData.portfolio(e)
@@ -85,68 +92,197 @@ struct InvestSummary: ScreenSummary {
         }
         return InvestSummary(value: p.value, pnl: p.pnl, pnlShare: p.pnlShare, history: Array(p.history.suffix(52)), classes: classes,
                              positions: p.positions, fundManagerName: e.fundManager?.name,
-                             fundManagerMandate: e.fundManager.map { "\($0.mandate.title) mandate" } ?? "", bigMeetingOffer: stake, offers: offers)
+                             fundManagerMandate: e.fundManager.map { "\($0.mandate.title) mandate" } ?? "", bigMeetingOffer: stake, offers: offers,
+                             historyWeeks: Array(InvestChart.weeks(e.state).suffix(52)), week: e.state.week, day: e.state.day,
+                             weekChange: p.weekMove ?? 0, cash: MarketData.owners(e).first?.cash ?? 0)
+    }
+}
+
+enum InvestChart {
+    static func weeks(_ s: GameState) -> [Int] { (s.rest["pfH"]?.array ?? []).map { (v: JSONValue) -> Int in v["w"].int } }
+
+    static func dates(_ weeks: [Int], now: Int) -> [String] {
+        weeks.map { (w: Int) -> String in
+            if w == now { return "Now" }
+            let d = GameCalendar.date(week: w)
+            return "\(d.day) \(GameCalendar.monthNames[d.month]) \(d.year)"
+        }
+    }
+
+    static func axis(_ weeks: [Int], now: Int) -> [String] {
+        guard let first = weeks.first, let last = weeks.last, weeks.count >= 2 else { return [] }
+        let month: (Int) -> String = { (w: Int) -> String in GameCalendar.monthNames[GameCalendar.date(week: w).month] }
+        let end: String = last == now ? "Now" : month(last)
+        return weeks.count < 3 ? [month(first), end] : [month(first), month(weeks[weeks.count / 2]), end]
+    }
+}
+
+enum InvestFigures {
+    static func weekShare(change: Double, value: Double) -> Double? {
+        let before: Double = value - change
+        return before > 0.5 ? change / before : nil
+    }
+
+    static func sellable(_ positions: [MarketUI.Position]) -> [MarketUI.Position] {
+        positions.filter { (p: MarketUI.Position) -> Bool in p.sellable && p.assetClass != .managed }
+    }
+
+    static func sellKind(_ p: MarketUI.Position) -> MarketOrderKind {
+        if p.assetClass == .privateEquity, let id = Int(p.id.split(separator: ":").last ?? "") { return .fundSale(fundID: id) }
+        return .sellPosition(positionID: p.id)
     }
 }
 
 struct MarketInvestPage: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
     var open: (MarketRoute) -> Void
     @State private var ticket: MarketOrderKind?
+    @State private var selling = false
+    @State private var picked: Int?
 
     var body: some View {
         if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
             let cur: Currency = e.homeCurrency
-            VStack(spacing: 0) {
-                MBScroll {
-                    hero(s, cur)
-                    if !s.positions.isEmpty { positions(s, cur) }
-                    InvestOffersSection(summary: s, ticket: $ticket)
-                    PartnerSharesSection(part: .holdings)
-                    fundManager(s)
+            MBScroll {
+                top(s, cur)
+                if !s.positions.isEmpty {
+                    figures(s, cur)
+                    spread(s)
+                    holdings(s, cur)
                 }
-                Button("Buy") { ticket = .buyAsset(assetID: nil) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("invest-buy")
-                    .padding(.horizontal, MB.Space.page)
-                    .padding(.top, MB.Space.s)
-                    .background(MB.ground)
+                InvestOffersSection(summary: s, ticket: $ticket)
+                PartnerSharesSection(part: .holdings)
+                fundManager(s)
             }
             .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
+            .mbSheet(isPresented: $selling, title: "What to sell", detent: .fit) { sellList(s, cur) }
             .task { await PartnerSharesModel.shared.refresh(online) }
         }
     }
 
-    @ViewBuilder private func hero(_ s: InvestSummary, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            if s.positions.isEmpty {
-                MBEmptyState(drawing: .emptyPortfolio, title: "Tap Buy to invest.")
-                    .mbCard()
-                    .accessibilityIdentifier("empty-portfolio")
-            } else {
-                MBHeroFigure(label: "Portfolio", amount: s.value, currency: cur, unit: cur.country.currencyCode, delta: s.pnl, deltaCaption: "since bought")
-                if s.history.count >= 2 {
-                    MBGlowChart(points: s.history, range: .year, labels: [], valueLabels: [])
-                        .frame(height: MBGlowChart.height)
-                }
-                MarketAllocationBar(lines: s.classes.map { (c: ClassSlice) -> PositionLine in
-                    PositionLine(id: c.id, name: c.assetClass.word, shares: 0, value: c.value, cost: 0, result: 0, fraction: c.fraction)
-                })
+    @ViewBuilder private func top(_ s: InvestSummary, _ cur: Currency) -> some View {
+        if s.positions.isEmpty {
+            MBEmptyState(drawing: .emptyPortfolio, title: "Tap Buy to invest.")
+                .mbCard()
+                .accessibilityIdentifier("empty-portfolio")
+            buyButton
+        } else {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                headline(s, cur)
+                chart(s, cur)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("invest-vault")
+            trade(s)
         }
-        .mbCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("invest-vault")
     }
 
-    private func positions(_ s: InvestSummary, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Positions").mbText(.cardTitle, color: MB.ink)
-            LazyVStack(spacing: 0) {
+    private func headline(_ s: InvestSummary, _ cur: Currency) -> some View {
+        let dates: [String] = InvestChart.dates(s.historyWeeks, now: s.week)
+        let at: Int? = picked.flatMap { (i: Int) -> Int? in s.history.indices.contains(i) && dates.indices.contains(i) ? i : nil }
+        var change: MBHeadlineChange? = nil
+        if at == nil, let share = s.pnlShare {
+            change = MBHeadlineChange(text: cur.change(s.pnl, compact: false) + " (" + MarketFormat.percent(share) + ") since bought", trend: s.pnl)
+        }
+        return MBHeadline(label: at.map { dates[$0] } ?? "Portfolio", change: change) {
+            ZStack(alignment: .leading) {
+                MBMoney(amount: s.value, currency: cur, role: .dashFigure, countsUp: true).opacity(at == nil ? 1 : 0)
+                if let at { MBMoney(amount: s.history[at], currency: cur, role: .dashFigure) }
+            }
+        }
+        .accessibilityIdentifier("invest-value")
+    }
+
+    @ViewBuilder private func chart(_ s: InvestSummary, _ cur: Currency) -> some View {
+        if s.history.count >= 2 {
+            let dates: [String] = InvestChart.dates(s.historyWeeks, now: s.week)
+            MBGlowChart(points: s.history, range: .year, labels: InvestChart.axis(s.historyWeeks, now: s.week), valueLabels: [],
+                        title: "Portfolio chart", pointTexts: zip(dates, s.history).map { (p: (String, Double)) -> String in "\(p.0), \(cur.amount(p.1))" },
+                        selection: $picked)
+                .accessibilityIdentifier("invest-chart")
+        }
+    }
+
+    private var buyButton: some View {
+        Button("Buy") { ticket = .buyAsset(assetID: nil) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("invest-buy")
+    }
+
+    private func trade(_ s: InvestSummary) -> some View {
+        let choices: [MarketUI.Position] = s.sellable
+        return HStack(spacing: MB.Space.m) {
+            buyButton
+            Button("Sell") {
+                if choices.count == 1 { ticket = InvestFigures.sellKind(choices[0]) } else { selling = true }
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .disabled(choices.isEmpty)
+            .accessibilityIdentifier("invest-sell")
+        }
+    }
+
+    private func sellList(_ s: InvestSummary, _ cur: Currency) -> some View {
+        MBRowStack {
+            ForEach(s.sellable) { (p: MarketUI.Position) in
+                Button {
+                    MBHaptics.play(.select)
+                    selling = false
+                    ticket = InvestFigures.sellKind(p)
+                } label: {
+                    MBRow(title: p.name, subtitle: p.assetClass.word, chevron: true, leading: { MBIconWell(icon: p.assetClass.mbIcon) },
+                          trailing: { MBMoney(amount: p.value, currency: cur, role: .rowFigure) })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("invest-sell-pick-\(p.id)")
+            }
+        }
+    }
+
+    private func figures(_ s: InvestSummary, _ cur: Currency) -> some View {
+        let share: String = InvestFigures.weekShare(change: s.weekChange, value: s.value).map { MarketFormat.percent($0) } ?? ""
+        let tint: Color = abs(s.weekChange) < 0.5 ? MB.ink : MB.change(s.weekChange)
+        return MBFigureGrid(items: [
+            MBFigureItem(label: "This week", value: cur.change(s.weekChange, compact: true), note: share, tint: tint),
+            MBFigureItem(label: "Cash to invest", value: cur.compact(s.cash)),
+            MBFigureItem(label: "Next close", value: s.day <= 4 ? MarketBoardWords.weekdays[s.day] : "Monday")
+        ])
+        .mbCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("invest-figures")
+    }
+
+    private func spread(_ s: InvestSummary) -> some View {
+        let lines: [PositionLine] = s.classes.map { (c: ClassSlice) -> PositionLine in
+            PositionLine(id: c.id, name: c.assetClass.word, shares: 0, value: c.value, cost: 0, result: 0, fraction: c.fraction)
+        }
+        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .leading), count: type.isAccessibilitySize ? 1 : 2)
+        return MBCardSection("How it is spread") {
+            MarketAllocationBar(lines: lines)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: MB.Space.s) {
+                ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
+                    HStack(spacing: MB.Space.s) {
+                        Circle().fill(MarketAllocationBar.color(pair.offset, palette: palette, accent: accent)).frame(width: MB.Space.s, height: MB.Space.s)
+                        Text(pair.element.name).mbText(.caption)
+                        Spacer(minLength: MB.Space.s)
+                        Text(Figures.percent(pair.element.fraction, decimals: 0)).mbText(.caption, color: MB.inkSoft)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    private func holdings(_ s: InvestSummary, _ cur: Currency) -> some View {
+        MBCardSection(title: "Holdings", trailing: { Text("\(s.positions.count)").mbText(.caption, color: MB.inkSoft) }) {
+            MBRowStack {
                 ForEach(s.positions) { (p: MarketUI.Position) in
                     Button { open(.position(p.id)) } label: { positionRow(p, cur) }
-                        .buttonStyle(MBPressStyle())
+                        .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("invest-position-\(p.id)")
                 }
             }
@@ -159,9 +295,7 @@ struct MarketInvestPage: View {
         if let u = p.units { sub.append(MarketUnits.text(u) + " units") } else { sub.append(p.assetClass.word) }
         if p.costKnown { sub.append("paid " + cur.compact(p.cost)) }
         return MBRow(title: p.name, subtitle: sub.joined(separator: " \u{00B7} "), leading: {
-            MBIconView(p.assetClass.mbIcon, size: MB.Icon.m, color: MB.inkSoft)
-                .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
+            MBIconWell(icon: p.assetClass.mbIcon)
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 MBRollingFigure(value: p.value, currency: cur, role: .rowFigure)
@@ -175,12 +309,13 @@ struct MarketInvestPage: View {
     private func fundManager(_ s: InvestSummary) -> some View {
         Button { open(.fundManager) } label: {
             MBRow(title: s.fundManagerName ?? "Fund manager", subtitle: s.fundManagerMandate.isEmpty ? nil : s.fundManagerMandate, chevron: true, leading: {
-                MBIconView(.person, size: MB.Icon.m, color: MB.inkSoft)
+                MBIconWell(icon: .person)
             }, trailing: {
                 if s.fundManagerName == nil { Text("Hire").mbText(.caption, color: MB.brass) }
             })
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
+        .mbCard()
         .accessibilityIdentifier("invest-fund-manager")
     }
 }
@@ -195,6 +330,7 @@ struct PositionSummary: ScreenSummary {
 
 struct PositionPage: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbPalette) private var palette
     var positionID: String
     @State private var next: MarketRoute?
     @State private var ticket: MarketOrderKind?
@@ -212,7 +348,7 @@ struct PositionPage: View {
                     actions(p)
                         .padding(.horizontal, MB.Space.page)
                         .padding(.vertical, MB.Space.s)
-                        .background(LinearGradient(colors: [MB.ground.opacity(0), MB.ground], startPoint: .top, endPoint: .bottom))
+                        .background(LinearGradient(colors: [palette.ground.opacity(0), palette.ground], startPoint: .top, endPoint: .bottom))
                 }
                 .mbScreen(title: p.name, subtitle: p.assetClass.word, accent: PhoneApp.market.mbAccent)
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
@@ -225,41 +361,36 @@ struct PositionPage: View {
     }
 
     private func hero(_ p: MarketUI.Position, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBHeroFigure(label: "Value", amount: p.value, currency: cur, unit: cur.country.currencyCode, delta: p.pnlShare == nil ? nil : p.pnl, deltaCaption: "since bought")
+        var change: MBHeadlineChange? = nil
+        if let share = p.pnlShare {
+            change = MBHeadlineChange(text: cur.change(p.pnl, compact: false) + " (" + MarketFormat.percent(share) + ") since bought", trend: p.pnl)
+        }
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBHeadline(label: "Value", change: change) {
+                MBMoney(amount: p.value, currency: cur, role: .dashFigure, countsUp: true)
+            }
             if p.history.count >= 2 {
                 MBGlowChart(points: p.history, range: .year, labels: [], valueLabels: [],
-                            reference: p.costKnown && (p.units ?? 0) > 0 ? p.cost / (p.units ?? 1) : nil, referenceLabel: "Paid")
-                    .frame(height: MBGlowChart.height)
+                            reference: p.costKnown && (p.units ?? 0) > 0 ? p.cost / (p.units ?? 1) : nil, referenceLabel: "Paid", title: "Price chart")
             }
         }
-        .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("position-hero")
     }
 
     private func figures(_ p: MarketUI.Position, _ cur: Currency) -> some View {
-        var items: [(String, String)] = []
+        var items: [MBFigureItem] = []
         if let u = p.units, u > 0 {
-            items.append(("Units", MarketUnits.text(u)))
-            items.append(("Price now", cur.amount(p.value / u)))
-            if p.costKnown { items.append(("Paid per unit", cur.amount(p.cost / u))) }
+            items.append(MBFigureItem(label: "Units", value: MarketUnits.text(u)))
+            items.append(MBFigureItem(label: "Price now", value: cur.amount(p.value / u)))
+            if p.costKnown { items.append(MBFigureItem(label: "Paid per unit", value: cur.amount(p.cost / u))) }
         } else {
-            items.append(("Kind", p.assetClass.word))
-            if !p.symbol.isEmpty { items.append(("Detail", p.symbol)) }
+            items.append(MBFigureItem(label: "Kind", value: p.assetClass.word))
+            if !p.symbol.isEmpty { items.append(MBFigureItem(label: "Detail", value: p.symbol)) }
         }
-        if p.costKnown { items.append(("You paid", cur.compact(p.cost))) }
-        items.append(("Held by", p.ownerName))
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: 3), spacing: MB.Space.s) {
-            ForEach(Array(items.enumerated()), id: \.offset) { item in
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(item.element.0).mbText(.caption, color: MB.inkSoft)
-                    Text(item.element.1).mbText(.cardFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
-                }
-                .padding(MB.Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbWell()
-            }
-        }
+        if p.costKnown { items.append(MBFigureItem(label: "You paid", value: cur.compact(p.cost))) }
+        items.append(MBFigureItem(label: "Held by", value: p.ownerName))
+        return MBFigureGrid(items: items).mbCard()
     }
 
     @ViewBuilder private func notes(_ p: MarketUI.Position) -> some View {
@@ -276,7 +407,7 @@ struct PositionPage: View {
     }
 
     @ViewBuilder private func actions(_ p: MarketUI.Position) -> some View {
-        VStack(spacing: MB.Space.s) {
+        HStack(spacing: MB.Space.m) {
             if p.assetClass == .managed {
                 Button("Manage") { next = .fundManager }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -292,7 +423,7 @@ struct PositionPage: View {
             }
             if let a = p.assetID {
                 Button("Buy more") { ticket = .buyAsset(assetID: a) }
-                    .buttonStyle(MBQuietButtonStyle())
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("position-buy-more")
             }
         }

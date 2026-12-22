@@ -135,6 +135,17 @@ struct MarketPriceFigure: View {
     }
 }
 
+enum ExchangeMoves {
+    static let shown = 4
+
+    static func ranked(_ rows: [ExchangeRow]) -> [ExchangeRow] {
+        rows.enumerated().sorted { (a: (offset: Int, element: ExchangeRow), b: (offset: Int, element: ExchangeRow)) -> Bool in
+            let x: Double = abs(a.element.change), y: Double = abs(b.element.change)
+            return x == y ? a.offset < b.offset : x > y
+        }.map { (p: (offset: Int, element: ExchangeRow)) -> ExchangeRow in p.element }
+    }
+}
+
 struct MarketExchangePage: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -149,10 +160,16 @@ struct MarketExchangePage: View {
     }
 
     private func page(_ s: ExchangeBoardSummary) -> some View {
-        MBScroll {
+        let ranked: [ExchangeRow] = ExchangeMoves.ranked(s.rows)
+        return MBScroll {
             hero(s)
+            if !s.positions.isEmpty { results(s) }
+            if ranked.isEmpty {
+                MBEmptyState.nothingYet(title: "No shares to show yet. Prices appear after the market's first close.")
+            } else {
+                board("Biggest moves at the last close", rows: Array(ranked.prefix(ExchangeMoves.shown)), from: 0, s)
+            }
             VentureExchangeSection(open: open)
-            if let idx = s.index, s.indexHistory.count >= 2 { indexCard(s, idx) }
             if !s.orders.isEmpty || !(bell?.fills ?? []).isEmpty {
                 ordersSection(s)
             } else {
@@ -160,7 +177,10 @@ struct MarketExchangePage: View {
                     .mbCard()
                     .accessibilityIdentifier("empty-exchange")
             }
-            board(s)
+            if ranked.count > ExchangeMoves.shown {
+                board("Other shares", rows: Array(ranked.dropFirst(ExchangeMoves.shown)), from: ExchangeMoves.shown, s)
+            }
+            if let idx = s.index, s.indexHistory.count >= 2 { indexCard(s, idx) }
             if !s.positions.isEmpty || !s.listed.isEmpty { shares(s) }
         }
         .task(id: s.lastRun) { await close(s) }
@@ -172,10 +192,14 @@ struct MarketExchangePage: View {
     }
 
     private func hero(_ s: ExchangeBoardSummary) -> some View {
-        let delta: Double? = abs(s.tradingResult) < 0.5 ? nil : s.tradingResult
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBHeroFigure(label: "Held on the exchange", amount: s.held, currency: s.currency, unit: "", delta: delta, deltaCaption: "trading result")
-            Text(bell != nil ? "Closing bell" : nextClose(s.day)).mbText(.caption, color: MB.inkSoft)
+        let waiting: String = s.orders.isEmpty ? "No orders waiting." : (s.orders.count == 1 ? "1 order waiting." : "\(s.orders.count) orders waiting.")
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Exchange").mbText(.caption, color: MB.inkSoft)
+            Text("\(s.rows.count) listed").mbText(.dashFigure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text((bell != nil ? "Closing bell" : nextClose(s.day)) + ". " + waiting).mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(MBMotion.fade, value: bell != nil)
         }
@@ -187,7 +211,33 @@ struct MarketExchangePage: View {
                     .transition(.opacity)
             }
         }
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("exchange-hero")
+    }
+
+    private func results(_ s: ExchangeBoardSummary) -> some View {
+        MBFigureGrid(items: [
+            MBFigureItem(label: "Held on the exchange", value: s.currency.compact(s.held)),
+            MBFigureItem(label: "Trading result", value: s.currency.change(s.tradingResult, compact: true),
+                         tint: abs(s.tradingResult) < 0.5 ? MB.ink : MB.change(s.tradingResult)),
+            MBFigureItem(label: "Realised", value: s.currency.change(s.realised, compact: true))
+        ])
+        .mbCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("exchange-results")
+    }
+
+    private func board(_ title: String, rows: [ExchangeRow], from start: Int, _ s: ExchangeBoardSummary) -> some View {
+        MBCardSection(title: title, trailing: { Text("Last close and day").mbText(.micro, color: MB.inkSoft) }) {
+            MBRowStack(inset: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeRow)) in
+                    let settled: Bool = bell.map { (b: BellState) -> Bool in start + pair.offset < b.settled } ?? true
+                    ExchangeShareCard(row: pair.element, currency: s.currency, history: s.histories[pair.element.id] ?? [], settled: settled) {
+                        open(.stock(pair.element.id))
+                    }
+                }
+            }
+        }
     }
 
     private func indexCard(_ s: ExchangeBoardSummary, _ idx: ExchangeRow) -> some View {
@@ -213,30 +263,19 @@ struct MarketExchangePage: View {
     }
 
     private func ordersSection(_ s: ExchangeBoardSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Your orders").mbText(.cardTitle, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Text("\(s.orders.count) of \(ExchangeRules.maxOpenOrders)").mbText(.caption, color: MB.inkSoft)
-            }
+        MBCardSection(title: "Your orders", trailing: {
+            Text("\(s.orders.count) of \(ExchangeRules.maxOpenOrders)").mbText(.caption, color: MB.inkSoft)
+        }) {
             ForEach(bell?.fills ?? [], id: \.id) { (f: MarketCloseMemory.SeenOrder) in
                 fillCard(f).transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             }
             if !s.orders.isEmpty {
-                VStack(spacing: 0) {
-                    HStack(spacing: MB.Space.s) {
-                        Text("Side").mbText(.micro, color: MB.inkSoft)
-                        Spacer(minLength: MB.Space.s)
-                        Text("Shares at limit").mbText(.micro, color: MB.inkSoft)
-                    }
-                    .padding(.vertical, MB.Space.s)
+                MBRowStack(inset: 0) {
                     ForEach(Self.book(s.orders)) { (o: ExchangeOpenOrder) in
-                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                         ExchangeOrderCard(order: o, name: s.orderNames[o.id] ?? o.instrument, cur: s.currency, day: s.day) { cancel(o) }
                             .transition(.opacity)
                     }
                 }
-                .mbCard(lift: .flat)
             }
         }
         .animation(MBMotion.exit, value: s.orders.map { (o: ExchangeOpenOrder) -> Int in o.id })
@@ -257,50 +296,18 @@ struct MarketExchangePage: View {
             Text(f.shares.formatted()).mbText(.rowFigure, color: MB.inkBright)
             MBSeal(text: "Filled")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func board(_ s: ExchangeBoardSummary) -> some View {
-        Group {
-            if s.rows.isEmpty {
-                MBEmptyState.nothingYet(title: "No shares to show yet. Prices appear after the market's first close.")
-            } else {
-                VStack(spacing: 0) {
-                    HStack(spacing: MB.Space.s) {
-                        Text("Share").mbText(.micro, color: MB.inkSoft)
-                        Spacer(minLength: MB.Space.s)
-                        Text("Last close and day").mbText(.micro, color: MB.inkSoft)
-                    }
-                    .padding(.vertical, MB.Space.s)
-                    LazyVStack(spacing: 0) {
-                        ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeRow)) in
-                            let settled: Bool = bell.map { (b: BellState) -> Bool in pair.offset < b.settled } ?? true
-                            Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
-                            ExchangeShareCard(row: pair.element, currency: s.currency, history: s.histories[pair.element.id] ?? [], settled: settled) {
-                                open(.stock(pair.element.id))
-                            }
-                        }
-                    }
-                }
-                .mbCard(lift: .flat)
-            }
-        }
+        .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
     }
 
     private func shares(_ s: ExchangeBoardSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        MBCardSection("Your shares") {
             if !s.positions.isEmpty {
-                Text("Your shares").mbText(.cardTitle, color: MB.ink)
                 MarketAllocationBar(lines: s.positions)
-                Text("Realised " + MarketFormat.money(s.realised, s.currency)).mbText(.caption, color: MB.inkSoft)
-                VStack(spacing: 0) {
-                    ForEach(Array(s.positions.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
-                        if pair.offset > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
-                        ExchangePositionCard(line: pair.element, currency: s.currency) { open(.stock(pair.element.id)) }
+                MBRowStack(inset: 0) {
+                    ForEach(s.positions, id: \.id) { (line: PositionLine) in
+                        ExchangePositionCard(line: line, currency: s.currency) { open(.stock(line.id)) }
                     }
                 }
-                .mbCard(lift: .flat)
             }
             ForEach(s.listed) { (r: ExchangeRow) in
                 MBRow(title: r.name, subtitle: "\(r.mine.formatted()) shares \u{00B7} worth " + s.currency.compact(r.value))
@@ -357,8 +364,16 @@ struct MarketAllocationBar: View {
     var lines: [PositionLine]
     @State private var width: CGFloat = 0
     @State private var grown: Bool = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
-    private var colors: [Color] { [MB.brassHi, MB.info, MB.gain, MB.series4, MB.series5] }
+    static let shades: [Double] = [1, 0.68, 0.46, 0.30, 0.18]
+
+    static func color(_ index: Int, palette: MBPalette, accent: MBAccent) -> Color {
+        if palette.isPhone { return accent.color.opacity(shades[index % shades.count]) }
+        let game: [Color] = [MB.brassHi, MB.info, MB.gain, MB.series4, MB.series5]
+        return game[index % game.count]
+    }
 
     private var spoken: String {
         "Allocation: " + lines.map { (p: PositionLine) -> String in "\(p.name) \(Figures.percent(p.fraction, decimals: 0))" }.joined(separator: ", ")
@@ -373,7 +388,7 @@ struct MarketAllocationBar: View {
                 HStack(spacing: MB.Space.xxs) {
                     ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
                         Capsule()
-                            .fill(colors[pair.offset % colors.count])
+                            .fill(Self.color(pair.offset, palette: palette, accent: accent))
                             .frame(width: grown ? room * CGFloat(min(max(pair.element.fraction, 0), 1)) : 0)
                             .animation(MBMotion.gauge.delay(Double(pair.offset) * MBMotion.stagger), value: grown)
                     }
@@ -395,6 +410,7 @@ struct ExchangeShareCard: View {
     var history: [Double]
     var settled: Bool = true
     var action: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     private var previousClose: Double { row.close / (1 + row.change) }
     private var shownClose: Double { settled ? row.close : previousClose }
@@ -414,9 +430,7 @@ struct ExchangeShareCard: View {
             action()
         } label: {
             HStack(spacing: MB.Space.s) {
-                Capsule()
-                    .fill(shownChange > 0.00005 ? MB.gain : (shownChange < -0.00005 ? MB.loss : MB.inkFaint))
-                    .frame(width: 3, height: 34)
+                MBIconWell(icon: shownChange < -0.00005 ? .chartDown : .chartUp, color: shownChange < -0.00005 ? MB.loss : MB.brass)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     HStack(spacing: MB.Space.xs) {
                         Text(row.name).mbText(.name, color: MB.ink)
@@ -425,7 +439,7 @@ struct ExchangeShareCard: View {
                     status
                 }
                 Spacer(minLength: MB.Space.xs)
-                if history.count >= 2 {
+                if history.count >= 2, !type.isAccessibilitySize {
                     MBSparkline(points: history, tone: marketTone(row.change >= 0)).frame(width: 52, height: 24)
                 }
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
@@ -435,7 +449,7 @@ struct ExchangeShareCard: View {
                 }
             }
             .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
             .contentShape(Rectangle())
             .opacity(settled ? 1 : 0.55)
             .animation(MBMotion.fade, value: settled)

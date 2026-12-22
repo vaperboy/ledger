@@ -20,11 +20,11 @@ struct MarketApp: View {
         content
             .mbScreen(title: "Invest", accent: PhoneApp.market.mbAccent, pinned: {
                 VStack(spacing: MB.Space.s) {
-                    MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
                     MBSegmented(selection: $tab, items: MarketUI.Tab.allCases, title: { (t: MarketUI.Tab) -> String in t.rawValue },
                                 style: .tabs, label: "Market sections",
                                 identifier: { (t: MarketUI.Tab) -> String in "market-tab-" + t.rawValue })
                         .padding(.horizontal, MB.Space.page)
+                    MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
                 }
             }, trailing: { EmptyView() })
             .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
@@ -145,6 +145,7 @@ struct MarketDestination: View {
             }
         }
         .id(route)
+        .mbPhoneStyle(PhoneApp.market.mbAccent)
     }
 }
 
