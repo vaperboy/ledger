@@ -47,9 +47,12 @@ struct ExchangePriceBoard: View {
                 if s.rows.isEmpty {
                     MBEmptyState.nothingYet(title: "Raw material prices show after the first week.")
                 } else {
-                    Text("Against 12 weeks ago").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-                    ForEach(s.rows) { (r: EnergyMarket.PriceRow) in
-                        row(r, s)
+                    MBCardSection(title: "Raw materials", trailing: { Text("against 12 weeks ago").mbText(.caption, color: MB.inkSoft) }) {
+                        MBRowStack {
+                            ForEach(s.rows) { (r: EnergyMarket.PriceRow) in
+                                row(r, s)
+                            }
+                        }
                     }
                 }
             }
@@ -89,7 +92,7 @@ struct ExchangePriceBoard: View {
             MBHaptics.play(.tick)
             open(.stock(target))
         } label: {
-            MBRow(title: r.name, subtitle: "against 12 weeks ago") {
+            MBRow(title: r.name, leading: { MBIconWell(icon: .cart) }, trailing: {
                 HStack(spacing: MB.Space.m) {
                     if history.count >= 2 {
                         MBSparkline(points: history, tone: priceTone(r.direction)).frame(width: 64, height: 30)
@@ -99,9 +102,8 @@ struct ExchangePriceBoard: View {
                         MBPill(text: Figures.percentChange(r.change, decimals: 0), direction: priceDirection(r.direction))
                     }
                 }
-            }
-            .mbCard(lift: .flat)
+            })
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
     }
 }
