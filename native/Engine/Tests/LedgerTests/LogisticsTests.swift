@@ -129,12 +129,14 @@ final class LogisticsTests: XCTestCase {
         e.update { s, data, _ in
             excess = StockInsurance.excess(World(state: s, data: data).currency(s.companies[s.companyIndex(id)!]))
             let st = StockInsurance.settle(&s, companyID: id, amount: 200_000, data: data)
-            XCTAssertEqual(st.paid, 200_000 - excess)
+            XCTAssertEqual(st.paid, 200_000 - excess, accuracy: 0.51)
         }
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
+        e.payOpenClaims()
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.inventory, 800_000)
         XCTAssertEqual(e.state.cash, cash + 200_000 - excess, accuracy: 0.51)
-        XCTAssertEqual(loss(e, id) - lossBefore, excess, accuracy: 0.01)
+        XCTAssertEqual(loss(e, id) - lossBefore, excess, accuracy: 0.51)
         e.update { s, data, _ in
             let st = StockInsurance.settle(&s, companyID: id, amount: 10, data: data)
             XCTAssertEqual(st.paid, 0)

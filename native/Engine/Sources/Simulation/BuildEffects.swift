@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Finance
 import Property
+import Businesses
 
 enum BuildEffects {
     static func label(_ category: PropertyMoneyCategory) -> String {
@@ -32,8 +33,24 @@ enum BuildEffects {
         }
     }
 
-    static func apply(_ effects: [PropertyEffect], to s: inout GameState, name: String) {
+    static func apply(_ effects: [PropertyEffect], to s: inout GameState, name: String, building: Building? = nil, value: Double = 0) {
+        var repair = 0.0
+        var cause = "Damage"
+        var claimed = false
         for effect in effects {
+            if let building {
+                if case .receive(let amount, .insuranceClaim) = effect {
+                    fileClaim(&s, building: building, value: value, name: name, title: cause, damage: repair, approved: amount)
+                    claimed = true
+                    continue
+                }
+                if case .pay(let amount, .repair) = effect { repair = amount }
+                if case .notice(let notice) = effect {
+                    if notice.kind == .fire { cause = "Fire damage" }
+                    if notice.kind == .storm { cause = "Storm damage" }
+                    if notice.kind == .claimPaid && claimed { continue }
+                }
+            }
             switch effect {
             case .pay(let amount, let category):
                 Payments.playerPays(&s, amount, label: label(category))
@@ -48,6 +65,12 @@ enum BuildEffects {
                 s.note(m.text, tone: m.tone)
             }
         }
+    }
+
+    private static func fileClaim(_ s: inout GameState, building: Building, value: Double, name: String, title: String, damage: Double, approved: Double) {
+        let place = name.hasPrefix("the ") ? "The " + name.dropFirst(4) : name
+        Claims.file(&s, ClaimDraft(companyID: 0, product: "building", title: title, place: place, damage: damage, approved: approved,
+                                   insured: max(value, building.buildCost), reliability: Claims.buildingReliability, book: "oth"))
     }
 
     static func book(_ s: inout GameState, _ category: PropertyMoneyCategory, _ amount: Double) {

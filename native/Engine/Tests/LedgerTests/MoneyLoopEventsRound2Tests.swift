@@ -120,6 +120,7 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
                 let stockBefore = try XCTUnwrap(e.state.company(id)).inventory
                 let cashBefore = e.state.cash
                 e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, data: d) }
+                e.payOpenClaims()
                 let stockLost = stockBefore - (try XCTUnwrap(e.state.company(id)).inventory)
                 let paid = e.state.cash - cashBefore
                 XCTAssertLessThanOrEqual(paid, stockLost + MoneyLoop.tolerance, "claim \(claim) of \(amount): \(MoneyLoop.money(stockLost)) of stock lost, insurer paid \(MoneyLoop.money(paid))")

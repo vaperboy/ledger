@@ -16,7 +16,7 @@ extension BuildRules {
             let (maintained, upkeep) = BuildingCondition.weekly(b, upkeepSpend: s.cash >= full ? full : 0, tuning: property)
             let value = BuildingValuation.value(maintained, districtIndex: index, tuning: property).total
             let (damaged, risk) = PropertyInsurance.weekly(maintained, week: s.week, seed: s.seed, value: value, tuning: property)
-            BuildEffects.apply(upkeep + risk, to: &s, name: name)
+            BuildEffects.apply(upkeep + risk, to: &s, name: name, building: maintained, value: value)
             let tenanted = TownTenants.weekly(damaged, districtIndex: index, cityRentLevel: level, tuning: property)
             s.writeBuilding(tenanted, value: BuildingValuation.value(tenanted, districtIndex: index, tuning: property).total)
         }

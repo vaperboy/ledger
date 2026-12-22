@@ -206,6 +206,7 @@ final class EventPackTests: XCTestCase {
                 EventPack.fire(&s, companyIndex: i, ev, data: data, context: ctx)
             }
             if let m = e.state.messages.first(where: { $0.id > top && $0.status == "open" }) { e.answer(messageID: m.id, option: 0) }
+            e.payOpenClaims()
             return before - (e.state.cash ?? 0)
         }
         XCTAssertLessThan(drop(insured: true), drop(insured: false))
