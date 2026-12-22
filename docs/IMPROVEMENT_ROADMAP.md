@@ -60,3 +60,13 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 - The app calls `land_confirm` after buying, `land_relink` when a plot becomes a building or back, `land_give_back` when a plot is lost outside Marketplace.
 - Engine reads the server's new asset ids (`assetIDs`) after a Marketplace purchase.
 - Selling a whole business (`buy_company_listing`) must move its land to the buyer.
+
+### World economy (22 Dec, after the contract and market screens)
+1. Audit every place that reads `Economy`, `ExchangeRates` or a computer company, then server economy per country (next free migration number) fed by the goods market, wages, building and lending reports.
+2. Chain costs, fuel in deliveries, world events that change supply or demand.
+3. Trade between countries.
+4. Households with budgets.
+5. Fake players as the only non-human companies: they build, hire, list and close by profit.
+6. Shared job market.
+7. Economy page and price reasons, mockup first.
+Each step has a balance run: 10 to 15% fewer sales in a recession, no sensibly run business bankrupt from it.

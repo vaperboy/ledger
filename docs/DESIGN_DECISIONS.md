@@ -6,6 +6,15 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner, world economy (built after the goods market and contract screens):
+  - One shared economy per country on the server, moved by what players do, with a small random part. It replaces the per-save phase, inflation, policy rate and exchange rate dice in `Simulation/WorldWeek.swift`.
+  - Costs travel down the production chain; fuel affects deliveries; world events move real prices for everyone.
+  - Trade between countries with freight, customs duty and exchange rates.
+  - Households spend what companies in their country pay in wages.
+  - Shared job market; rivals build where profits are high and close where they lose money.
+  - "No computer companies only fake players": everything not run by a real player is a fake player, in the one existing computer player system. No separate computer companies, buyers or sellers anywhere.
+  - Harshness "Realistic but fun". Claude's reading: a recession cuts sales about 10 to 15%, builds over weeks, is announced first, and a sensibly run business survives it.
+  - Economy page per country plus one line of reason beside each changed price. Mockup to the owner before the page is built.
 - 22 Dec 2026, push notifications: serious events always get through outside 22:00-08:00, on top of the 3 a day (owner's choice). Everything else shares the 3 and is bundled. Categories are on once the player allows notifications, each with its own switch. Friend challenges push too.
 - 22 Dec 2026, Claude's choices for friend challenges: "Most profit" is measured as net worth growth, because the server holds no weekly profit; a win pays 2 gold, at most twice a week; both accounts at least 7 days old.
 - 22 Dec 2026, Claude's choices for payment contracts (owner asked for no more questions): markup 4%, deposit 20%, 130 days for land and construction, 365 for premises, franchise sites and expansion, 3 grace days, late fee 1% of the overdue amount per 7 days. An asset with an unpaid contract cannot be sold. Approved pictures: docs/mockups/.
