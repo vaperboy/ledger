@@ -510,7 +510,7 @@ jobs:
           capped() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           stop() {
             for P in "$@"; do kill -INT "$P" 2>/dev/null || true; done
-            for _ in $(seq 1 20); do
+            for _ in $(seq 1 120); do
               ALIVE=""
               for P in "$@"; do if kill -0 "$P" 2>/dev/null; then ALIVE=1; fi; done
               [ -z "$ALIVE" ] && break
@@ -520,7 +520,7 @@ jobs:
           }
           clear_recordings() {
             pkill -INT -f "simctl io $UDID recordVideo" 2>/dev/null || true
-            for _ in $(seq 1 20); do
+            for _ in $(seq 1 120); do
               pgrep -f "simctl io $UDID recordVideo" > /dev/null || break
               sleep 0.5
             done
@@ -569,7 +569,7 @@ jobs:
             capped 900 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
               -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
               -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
-              -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || echo "film $M: test failed or ran over 15 minutes"
+              -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || { echo "film $M: test failed or ran over 15 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
             kill "$WATCH" 2>/dev/null || true
             wait "$WATCH" 2>/dev/null || true
             stop $RECS
@@ -606,4 +606,7 @@ jobs:
           retention-days: 30
       - name: Fail when unit tests failed
         if: env.UNIT_FAILED == '1'
+        run: exit 1
+      - name: Fail when a film's test failed
+        if: env.FILM_FAILED == '1'
         run: exit 1
