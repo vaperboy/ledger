@@ -6,6 +6,9 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner, phone apps: every phone app gets its own layout, animations, transitions and background, as if made by a different developer. One app per stage, three mockups each; if none is liked, the plan for that app is deleted and the owner sends a prompt. Notebook is deleted; Goals leaves the phone and stays on Home. Order (Claude's choice): Bank, Invest, Marketplace, AirStay, Luxury, Insurance, Rankings, Inbox, Profile, Settings.
+  - Stage 1, Bank: Pocket, Strongroom or Passbook, https://claude.ai/artifact/D1g3tyXzdyy1SRcanVzV7M (docs/mockups/bank-looks.png). Waiting for the owner.
+- 22 Dec 2026, owner, What's new: full-screen pages with a picture on the first open after an update; after several missed updates, one page per top feature. Mockup in the same artifact (docs/mockups/whats-new.png). Waiting for the owner.
 - 22 Dec 2026, owner: World and Economy are one page. It extends the existing `WorldCountriesPage` and `CountryPage` (Features/World), no new screen beside them. Mockup, waiting for approval: https://claude.ai/artifact/32YzuxBBAhqUfHydW1sgtu, picture docs/mockups/world-economy.png.
 - 22 Dec 2026, owner, world economy (built after the goods market and contract screens):
   - One shared economy per country on the server, moved by what players do, with a small random part. It replaces the per-save phase, inflation, policy rate and exchange rate dice in `Simulation/WorldWeek.swift`.
