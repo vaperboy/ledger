@@ -140,6 +140,7 @@ final class ScreenReadCostTests: XCTestCase {
             XCTAssertEqual(e.marketListings(kind: k, countryCode: "UK"), other.marketListings(kind: k, countryCode: "UK"), file: file, line: line)
         }
         XCTAssertEqual(e.marketPositions(), other.marketPositions(), file: file, line: line)
+        for c in e.state.companies { XCTAssertEqual(e.ownedEquipment(companyID: c.id), other.ownedEquipment(companyID: c.id), file: file, line: line) }
         XCTAssertEqual(e.financeOverview(), other.financeOverview(), file: file, line: line)
         XCTAssertEqual(e.news, other.news, file: file, line: line)
         for k in ReportKind.allCases { XCTAssertEqual(e.reports(k), other.reports(k), file: file, line: line) }

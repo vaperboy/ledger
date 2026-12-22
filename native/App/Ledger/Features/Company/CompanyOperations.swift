@@ -120,6 +120,7 @@ struct ManageSummary: ScreenSummary {
 }
 
 struct CompanyOperations: View {
+    @Environment(\.mbTabActive) var tabActive
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
@@ -128,7 +129,7 @@ struct CompanyOperations: View {
 
     var body: some View {
         let id: Int = company.id
-        let summary: ManageSummary? = store.summary("manage.\(id)") { (e: GameEngine) -> ManageSummary in ManageSummary.make(e, companyID: id) }
+        let summary: ManageSummary? = store.summary("manage.\(id)", live: tabActive) { (e: GameEngine) -> ManageSummary in ManageSummary.make(e, companyID: id) }
         Group {
             if let summary { grid(summary) }
         }

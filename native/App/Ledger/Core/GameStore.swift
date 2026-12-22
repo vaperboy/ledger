@@ -80,6 +80,7 @@ final class GameStore {
         }
     }
     @ObservationIgnored private var memoBox: [String: Any] = [:]
+    @ObservationIgnored var keptSummaries: [String: Any] = [:]
     nonisolated static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
@@ -1066,6 +1067,7 @@ final class GameStore {
         return id
     }
     private func resetNavigation() {
+        keptSummaries = [:]
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
         reportSheet = nil; dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
