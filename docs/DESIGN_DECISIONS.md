@@ -6,6 +6,15 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner, building and big purchases as a contract (one shared flow, Ledger's own look):
+  - Applies to all big purchases: plots, construction, big upgrades, premises, franchise sites, expanding abroad.
+  - Steps: summary, cost breakdown, details, payment terms, signature, then a payment agreement screen (ring, days left, paid, remaining, payment slider, set daily payment, pay in full).
+  - 20% deposit, the rest in daily payments over a term with a small price markup against paying cash; pay more or in full any time.
+  - Construction: chosen per project, contractor for one price or manage materials and crew yourself for less.
+  - Late payments: late fee and lower credit; the asset is frozen (no building, selling, renting out, no new contracts) until paid. It is never taken away.
+  - Construction can start right after signing.
+  - Buying premises: the player picks the seller contract (20% down) or the bank mortgage (35% down, 15 years); same signature and tracking screens for both.
+  - The signature is drawn by hand on every contract, then the stamp lands with its sound.
 - 22 Dec 2026, owner approved polish mockups (https://claude.ai/artifact/5r6daDBZBLubqtTB6Am99Z):
   - Readability: soft dark fade behind the Home header plus faint text shadow.
   - First 10 minutes: one goal at a time, First steps checklist, early first-sale win, one gold next button; nothing locked without saying why and when. Built on the existing Start flow, tutorial and First steps card.
