@@ -142,6 +142,35 @@ public enum GoodsMarket {
         importPrice(record: s.rest[key] ?? .null, good, countryCode: countryCode, listPrice: listPrice)
     }
 
+    public static let autoSellKey = "asl"
+
+    public static func autoSellGoods(_ s: GameState) -> Set<GoodID> { Set((s.rest[autoSellKey]?.array ?? []).map { GoodID(rawValue: $0.string) }) }
+
+    public static func setAutoSell(_ s: inout GameState, _ good: GoodID, on: Bool) {
+        guard priceClass(of: good) != nil else { return }
+        var goods = autoSellGoods(s)
+        if on { goods.insert(good) } else { goods.remove(good) }
+        s.rest[autoSellKey] = goods.isEmpty ? nil : .array(goods.map(\.rawValue).sorted().map { .string($0) })
+    }
+
+    public static func demandLeft(_ s: GameState, _ good: GoodID, countryCode: String, countries: CountryBook) -> Double {
+        max(0, flows(s, good, countryCode: countryCode, countries: countries).demand - entry(s, good, countryCode)[Field.sold].double)
+    }
+
+    public static func sold(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
+        add(&s, good, countryCode, Field.sold, units)
+    }
+
+    public static func newSalesWeek(_ s: inout GameState) {
+        guard var store = s.rest[key]?.object else { return }
+        for name in store.keys {
+            var entry = store[name]?.object ?? [:]
+            entry[Field.sold] = nil
+            store[name] = entry.isEmpty ? nil : .object(entry)
+        }
+        s.rest[key] = store.isEmpty ? nil : .object(store)
+    }
+
     public static func listPrice(_ good: GoodID, costIndex: Double, inflation: Double) -> Double {
         GoodsUse.referencePrice(good, costIndex: costIndex, inflation: inflation)
     }

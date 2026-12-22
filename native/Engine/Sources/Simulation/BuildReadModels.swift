@@ -73,7 +73,8 @@ public struct BuildStockRead: Equatable, Sendable, Identifiable {
     public var quantity: Double
     public var unit: GoodUnit
     public var value: Double
-    public var townPrice: Double
+    public var marketPrice: Double
+    public var autoSells: Bool
     public var perishable: Bool
 
     public var id: String { good.rawValue }
@@ -197,7 +198,7 @@ extension BuildRules {
         for lot in lots { totals[lot.good, default: (0, 0)].quantity += lot.quantity; totals[lot.good, default: (0, 0)].value += lot.value }
         return totals.keys.sorted { goodName($0) < goodName($1) }.compactMap { good in
             guard let info = production.good(good), let total = totals[good], total.quantity > 0.000001 else { return nil }
-            return BuildStockRead(good: good, name: info.name, quantity: total.quantity, unit: info.unit, value: total.value, townPrice: info.basePrice * TownWholesale.priceShare, perishable: info.isPerishable)
+            return BuildStockRead(good: good, name: info.name, quantity: total.quantity, unit: info.unit, value: total.value, marketPrice: marketPrices[good] ?? info.basePrice, autoSells: autoSell.contains(good), perishable: info.isPerishable)
         }
     }
 

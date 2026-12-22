@@ -12,7 +12,6 @@ enum PlayerMarketWeek {
         var world = state.marketWorld
         state.ensureComputerPlayers(world: &world, catalog: catalog)
         state.arriveMarketDeliveries(world: &world)
-        state.takeDownOwnGoodsListings(world: &world)
         state.expireMarketListings(world: &world)
         state.settleMarketLeases(world: &world)
         for profile in state.computerProfiles(catalog: catalog).sorted(by: { $0.id < $1.id }) {
@@ -33,8 +32,9 @@ enum PlayerMarketWeek {
 }
 
 extension GameState {
-    mutating func takeDownOwnGoodsListings(world: inout MarketWorld) {
-        let taken = Set(world.market.listings.filter { $0.seller == playerOwner && $0.kind == .goods }.map(\.id))
+    mutating func takeDownMirroredGoodsListings(world: inout MarketWorld) {
+        let attached = Set(serverGoodsMirror.localIDs.values)
+        let taken = Set(world.market.listings.filter { $0.seller == playerOwner && $0.kind == .goods && attached.contains($0.id) }.map(\.id))
         guard !taken.isEmpty else { return }
         world.market.listings.removeAll { taken.contains($0.id) }
         var mirror = serverGoodsMirror

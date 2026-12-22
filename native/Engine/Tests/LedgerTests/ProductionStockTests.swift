@@ -3,26 +3,26 @@ import GameCore
 import Finance
 import Property
 import Production
+@testable import Businesses
 @testable import Simulation
 
 final class ProductionStockTests: XCTestCase {
     private let bread = GoodID(rawValue: "bread")
     private let grain = GoodID(rawValue: "grain")
 
-    func testTheTownBuysLeftoversAtFortyPercentOfTheBasePrice() throws {
+    func testProducedGoodsSellAtTheMarketPrice() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
         _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
-        let price = BuildTestSupport.rules(e).production.good(bread)!.basePrice
+        let price = try XCTUnwrap(e.goodsMarketQuote(bread, countryCode: "UK")).price
         let cash = e.state.cash
-        let revenue = try e.sellLeftoversToTown(building: farm, good: bread, quantity: 400).get()
-        XCTAssertEqual(revenue, 400 * price * 0.4, accuracy: 0.01)
+        let revenue = try e.sellAtMarket(good: bread, quantity: 400, building: farm).get()
+        XCTAssertEqual(revenue, 400 * price, accuracy: 0.01)
         XCTAssertEqual(e.state.cash - cash, revenue, accuracy: 1)
         XCTAssertEqual(e.state.stock(of: bread, in: farm), 600, accuracy: 0.001)
-        let rest = try e.sellLeftoversToTown(building: farm, good: bread).get()
-        XCTAssertEqual(rest, 600 * price * 0.4, accuracy: 0.01)
+        _ = try e.sellAtMarket(good: bread, building: farm).get()
         XCTAssertEqual(e.state.stock(of: bread, in: farm), 0)
-        XCTAssertEqual(e.sellLeftoversToTown(building: farm, good: bread).failure, .notEnoughStock)
+        XCTAssertEqual(e.sellAtMarket(good: bread, building: farm).failure, .notEnoughStock)
         XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
     }
 
@@ -30,17 +30,26 @@ final class ProductionStockTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let house = BuildTestSupport.addBuilding(&e, kind: .house)
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        XCTAssertEqual(e.sellLeftoversToTown(building: house, good: bread).failure, .notAStorageBuilding)
-        XCTAssertEqual(e.sellLeftoversToTown(building: farm, good: GoodID(rawValue: "unobtainium")).failure, .unknownGood)
+        XCTAssertEqual(e.sellAtMarket(good: bread, building: house).failure, .notAStorageBuilding)
+        XCTAssertEqual(e.sellAtMarket(good: GoodID(rawValue: "unobtainium"), building: farm).failure, .unknownGood)
     }
 
-    func testSoldLeftoversLeaveTheBooksAtCostAndComeBackAtTheTownPrice() throws {
+    func testAutoSellIsLimitedByDemandAndLowersThePrice() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
-        let worth = e.netWorth.total
-        _ = try e.sellLeftoversToTown(building: farm, good: bread).get()
-        XCTAssertEqual(worth - e.netWorth.total, 1000 * BuildTestSupport.rules(e).production.good(bread)!.basePrice * 0.6, accuracy: 2)
+        let demand = GoodsMarket.householdDemand(grain, countryCode: "UK", countries: e.data.countries)
+        e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: self.grain, quantity: Int(demand) * 3, unitCost: 1, countryCode: "UK") }
+        let before = try XCTUnwrap(e.goodsMarketQuote(grain, countryCode: "UK")).price
+        e.setAutoSell(grain, on: true)
+        XCTAssertEqual(e.autoSellGoods, [grain])
+        e.update { s, d, _ in s.runAutoSell(data: d) }
+        XCTAssertEqual(e.state.stockHeld(of: grain), demand * 2, accuracy: 1)
+        for _ in 0..<7 { e.update { s, d, _ in GoodsMarket.step(&s, countries: d.countries) } }
+        XCTAssertLessThan(try XCTUnwrap(e.goodsMarketQuote(grain, countryCode: "UK")).price, before * 0.95)
+        e.setAutoSell(grain, on: false)
+        XCTAssertTrue(e.autoSellGoods.isEmpty)
+        _ = farm
+        XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
     }
 
     func testStockMovesBetweenBuildingsKeepingCostAndAge() throws {

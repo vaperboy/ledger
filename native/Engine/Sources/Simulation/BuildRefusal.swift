@@ -32,6 +32,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
     case notEnoughRoom
     case workerNotFound
     case alreadyCold
+    case marketFull
 
     public var message: String {
         switch self {
@@ -66,6 +67,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
         case .notEnoughRoom: return "There is not enough room in that building."
         case .workerNotFound: return "That worker does not work for the business."
         case .alreadyCold: return "The building already has cold storage."
+        case .marketFull: return "The market takes no more of this good this week."
         }
     }
 }

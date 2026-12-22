@@ -69,7 +69,7 @@ final class BuildTwoYearTests: XCTestCase {
             try refillWorkers(&e, company: company)
             for building in built {
                 if building.kind == .farm, e.state.stock(of: bread, in: building.assetRef) > 0 {
-                    breadSold += try e.sellLeftoversToTown(building: building.assetRef, good: bread).get()
+                    breadSold += try e.sellAtMarket(good: bread, building: building.assetRef).get()
                 }
                 if building.kind == .factory {
                     if e.state.productionLines.contains(where: { $0.building == building.assetRef.id }) {
@@ -77,7 +77,7 @@ final class BuildTwoYearTests: XCTestCase {
                         _ = e.placeStock(good: limestone, quantity: 24, building: building.assetRef)
                     }
                     if e.state.stock(of: glass, in: building.assetRef) > 0 {
-                        glassSold += try e.sellLeftoversToTown(building: building.assetRef, good: glass).get()
+                        glassSold += try e.sellAtMarket(good: glass, building: building.assetRef).get()
                     }
                 }
                 if case .rentedToTown(let tenancy) = building.use { rentSeen = max(rentSeen, tenancy.occupancy) }

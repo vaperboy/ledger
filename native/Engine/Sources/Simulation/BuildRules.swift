@@ -11,6 +11,8 @@ struct BuildRules {
     let production: ProductionCatalogue
     let scale: Double
     let importPrices: [GoodID: Double]
+    let marketPrices: [GoodID: Double]
+    let autoSell: Set<GoodID>
 
 
     private static let bundledProduction: ProductionCatalogue = {
@@ -33,6 +35,10 @@ struct BuildRules {
             imports[good.id] = CentRounding.cents(GoodsMarket.importPrice(state, good.id, countryCode: state.homeCountryCode, listPrice: good.basePrice * state.economy.inflationIndex))
         }
         importPrices = imports
+        marketPrices = Dictionary(uniqueKeysWithValues: production.goods.map {
+            ($0.id, GoodsMarket.price(state, $0.id, countryCode: state.homeCountryCode, listPrice: $0.basePrice * state.economy.inflationIndex))
+        })
+        autoSell = GoodsMarket.autoSellGoods(state)
     }
 
     func cityRentLevel(country: String, city: String, data: GameData) -> Double {

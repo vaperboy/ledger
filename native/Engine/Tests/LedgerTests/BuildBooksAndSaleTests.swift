@@ -31,7 +31,7 @@ final class BuildBooksAndSaleTests: XCTestCase {
         BuildTestSupport.month(&e)
         XCTAssertGreaterThan(e.state.books.year["ins", default: 0], 0)
         _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
-        let revenue = try e.sellLeftoversToTown(building: farm, good: bread).get()
+        let revenue = try e.sellAtMarket(good: bread, building: farm).get()
         XCTAssertEqual(e.state.books.year["rev", default: 0], revenue, accuracy: 1)
         XCTAssertEqual(e.state.books.year["cogs", default: 0], 1000 * BuildTestSupport.rules(e).production.good(bread)!.basePrice, accuracy: 1)
     }

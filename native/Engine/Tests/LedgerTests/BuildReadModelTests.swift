@@ -130,9 +130,9 @@ final class BuildReadModelTests: XCTestCase {
         XCTAssertEqual(read.workersAssigned, 2)
         XCTAssertFalse(farm.stock.isEmpty)
         let good = try XCTUnwrap(farm.stock.first)
-        XCTAssertGreaterThan(good.townPrice, 0)
+        XCTAssertGreaterThan(good.marketPrice, 0)
         let before = e.state.cash
-        let sold = try e.sellLeftoversToTown(building: setup.farm, good: good.good).get()
+        let sold = try e.sellAtMarket(good: good.good, building: setup.farm).get()
         XCTAssertEqual(e.state.cash - before, sold, accuracy: 1)
         XCTAssertTrue(try XCTUnwrap(e.buildBuilding(setup.farm.id)).stock.filter { $0.good == good.good }.isEmpty)
     }
