@@ -510,7 +510,7 @@ jobs:
           capped() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           stop() {
             for P in "$@"; do kill -INT "$P" 2>/dev/null || true; done
-            for _ in $(seq 1 120); do
+            for _ in $(seq 1 480); do
               ALIVE=""
               for P in "$@"; do if kill -0 "$P" 2>/dev/null; then ALIVE=1; fi; done
               [ -z "$ALIVE" ] && break
