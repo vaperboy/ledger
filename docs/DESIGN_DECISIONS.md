@@ -6,6 +6,18 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 22 Dec 2026, owner, one market driven by supply and demand (rules in docs/MARKET_RULES.md):
+  - Prices are worked out on the server, one per good and country. The game does not run offline.
+  - Swings are realistic per good. The ranges in MARKET_RULES.md are Claude's reading of "realistic", not the owner's numbers.
+  - Government imports are always available and dearer than the market, with delivery days.
+  - Raw goods: buy a plot (same contract flow as building), then steady weekly output. No planting or waiting. Any land can produce any raw good.
+  - Factory and farm companies and production lines become one system; existing companies are converted.
+  - A contractor buys real materials on the market; the player's agreed price stays fixed.
+  - Producers sell by listing, supply contract or auto-sell at the market price; dumping lowers the price. The town buyer is removed.
+  - Building materials get one price scale; free to rebalance, with before and after numbers.
+  - Guidance: a production plan card with ordered steps, cost, time, next button, expected profit at today's prices.
+  - Building contract mockup approved. Market and production screens need a mockup approved before they are built.
+  - Release: Claude may merge into main and upload to TestFlight when everything passes.
 - 22 Dec 2026, owner, building and big purchases as a contract (one shared flow, Ledger's own look):
   - Applies to all big purchases: plots, construction, big upgrades, premises, franchise sites, expanding abroad.
   - Steps: summary, cost breakdown, details, payment terms, signature, then a payment agreement screen (ring, days left, paid, remaining, payment slider, set daily payment, pay in full).
