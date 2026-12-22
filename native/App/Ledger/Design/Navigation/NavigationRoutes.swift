@@ -35,6 +35,8 @@ enum NavRoute: Hashable {
     case plot(Int)
     case buildProject(Int)
     case building(Int)
+    case contractDeal(ContractPurchase)
+    case contract(Int)
 
     var key: String {
         switch self {
@@ -61,6 +63,8 @@ enum NavRoute: Hashable {
         case .plot(let id): return "build.plot.\(id)"
         case .buildProject(let id): return "build.project.\(id)"
         case .building(let id): return "build.building.\(id)"
+        case .contractDeal: return "contract.deal"
+        case .contract(let id): return "contract.\(id)"
         case .abroad(let id): return "abroad.\(id)"
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"

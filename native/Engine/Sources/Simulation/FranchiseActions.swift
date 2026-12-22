@@ -146,7 +146,9 @@ public extension GameEngine {
                let l = CompanySetup.listings(for: s.companies[i], bd, World(state: s, data: d)).first(where: { $0.index == pick.listingIndex }) {
                 out.premises = CompanySetup.setPremises(&s, companyID: id, listing: l, buy: pick.buy, data: d)
             }
-            out.setupNotes = CompanySetup.quickSetup(&s, companyID: id, data: d)
+            var options = CompanySetup.SetupOptions()
+            options.autoPremises = pick != NewCompanyPlan.Pick.premisesLater
+            out.setupNotes = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: options).log
         }
         return .success(out)
     }

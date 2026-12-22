@@ -84,6 +84,7 @@ private struct LocationSheet: View {
                     MBFigureItem(label: "Size", value: "\(Int(line.squareMetres.rounded())) m\u{00B2}"),
                     MBFigureItem(label: line.owned ? "Premises" : "Rent", value: line.owned ? "Owned" : e.homeCurrency.compact(line.monthlyRent) + " / month"),
                 ], identifier: "location-figures")
+                FrozenNotice(asset: building)
                 if !isLast { closing(e) }
             }
             .padding(MB.Space.l)
@@ -104,6 +105,9 @@ private struct LocationSheet: View {
                 ], identifier: "location-close-figures")
                 MBConfirmButton(title: "Close", doneTitle: "Closed", tone: .danger, identifier: "location-close") { close() }
             }
+        } else if case .failure(.unpaidContract) = e.locationClosurePlan(companyID: companyID, building: building) {
+            Text(BusinessLocations.CloseRefusal.unpaidContract.text).mbText(.caption, color: MB.caution)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -159,20 +163,34 @@ private struct AddLocationSheet: View {
 
     @ViewBuilder private func terms(_ e: GameEngine, _ listing: CompanySetup.Listing, _ t: CompanySetup.PremisesTerms, _ city: String) -> some View {
         let cur: Currency = e.homeCurrency
-        let upfront: Double = buy ? t.downPayment + t.fitOut : t.deposit + t.fitOut
+        let upfront: Double = t.deposit + t.fitOut
         MBSegmented(selection: $buy, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
-        MBFigureList(rows: [
-            MBFigureItem(label: buy ? "Down payment" : "Deposit", value: cur.compact(buy ? t.downPayment : t.deposit)),
-            MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
-            MBFigureItem(label: buy ? "Price" : "Rent a month", value: cur.compact(buy ? t.purchasePrice : t.monthlyRent)),
-            MBFigureItem(label: "Needed now", value: cur.compact(upfront)),
-        ], identifier: "location-terms")
-        MBConfirmButton(title: "Open", doneTitle: "Opening", tone: .gold, identifier: "location-open") { open(listing, city) }
-            .disabled(Payments.liquid(e.state) < upfront)
+        if buy {
+            MBFigureList(rows: [
+                MBFigureItem(label: "Price", value: cur.compact(t.purchasePrice)),
+                MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
+            ], identifier: "location-terms")
+            Button("Continue") {
+                let purchase: ContractPurchase = .premises(company: companyID, listing: listing.index, city: city)
+                done()
+                store.push(.contractDeal(purchase))
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("location-continue")
+        } else {
+            MBFigureList(rows: [
+                MBFigureItem(label: "Deposit", value: cur.compact(t.deposit)),
+                MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
+                MBFigureItem(label: "Rent a month", value: cur.compact(t.monthlyRent)),
+                MBFigureItem(label: "Needed now", value: cur.compact(upfront)),
+            ], identifier: "location-terms")
+            MBConfirmButton(title: "Open", doneTitle: "Opening", tone: .gold, identifier: "location-open") { open(listing, city) }
+                .disabled(Payments.liquid(e.state) < upfront)
+        }
     }
 
     private func open(_ listing: CompanySetup.Listing, _ city: String) {
-        switch store.act({ (e: inout GameEngine) in e.openLocation(companyID: companyID, cityID: city, listing: listing, buy: buy) }) {
+        switch store.act({ (e: inout GameEngine) in e.openLocation(companyID: companyID, cityID: city, listing: listing, buy: false) }) {
         case .ok?:
             MBHaptics.play(.cardLand)
             store.show("The new location is open.", tone: "good")

@@ -202,6 +202,7 @@ struct CompanyDetailView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             switch tab {
             case .dashboard:
+                ContractRowsCard(source: .business(co.id))
                 CompanyDashboard(engine: e, company: co,
                                  openPage: { (p: CompanyLanding) in openPage(p, co, e) },
                                  openTab: { (t: CompanyTab) in show(t) },

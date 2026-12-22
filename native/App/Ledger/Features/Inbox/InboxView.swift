@@ -55,6 +55,11 @@ struct InboxView: View {
 
     private func ask(_ r: InboxRowSummary, _ index: Int) {
         guard let e = store.engine, let message = e.state.messages.first(where: { $0.id == r.id }), message.options.indices.contains(index) else { return }
+        if store.openLateContract(messageID: r.id, option: index) {
+            detailID = nil
+            groupKey = nil
+            return
+        }
         let opt: JSONValue = message.options[index]
         let label: String = e.displayText(opt["l"].string, companyID: message.companyID)
         pending = PendingAction(title: label, message: e.displayText(opt["d"].string, companyID: message.companyID), button: label, alwaysAsk: true) {

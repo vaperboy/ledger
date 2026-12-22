@@ -33,6 +33,8 @@ enum TourWorld {
 
     static let graceSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-grace")
 
+    static let lateContractSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-contract-late")
+
     static let poorSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-poor")
 
     static let cafeManagerSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-cafe-manager")
@@ -67,6 +69,7 @@ enum TourWorld {
         seedClaim(store)
         if buildFunded { seedBuildFunds(store) }
         if buildSeeded { seedBuilding(store) }
+        if lateContractSeeded { seedLateContract(store) }
         seedLooks(store)
         if decisionsSeeded { seedDecisions(store) }
         if dayEventsSeeded { seedDayEvents(store) }
@@ -128,6 +131,23 @@ enum TourWorld {
             guard case .success(let plot) = engine.buyPlot(cityID: engine.homeBuildCityID, district: "Outskirts", intendedKind: .house),
                   case .success(let project) = engine.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager) else { return false }
             engine.runBuildWeeks((engine.buildProject(project)?.weeksLeft ?? 40) + 2)
+            return true
+        }
+    }
+
+    @MainActor private static func seedLateContract(_ store: GameStore) {
+        guard let e = store.engine, !e.state.hasLateContract else { return }
+        _ = store.act { (engine: inout GameEngine) -> Bool in
+            guard case .success(let id) = engine.signPlotContract(cityID: engine.homeBuildCityID, district: "Outskirts", intendedKind: .house) else { return false }
+            engine.update { s, _, _ in
+                guard var contract = s.paymentContract(id) else { return }
+                contract.state = .late
+                contract.overdue = contract.dailyPayment * 7
+                contract.lateFees = (contract.contractPrice * 0.01).rounded()
+                contract.missedSince = s.contractDay - 7
+                contract.lateSince = s.contractDay - 4
+                s.storeContract(contract)
+            }
             return true
         }
     }

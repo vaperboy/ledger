@@ -65,6 +65,8 @@ struct CompanyRouteDestination: View {
             case .plot(let id): PlotScreen(plotID: id)
             case .buildProject(let id): ProjectScreen(projectID: id)
             case .building(let id): BuildingScreen(buildingID: id)
+            case .contractDeal(let purchase): ContractDealScreen(purchase: purchase)
+            case .contract(let id): ContractAgreementScreen(contractID: id)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

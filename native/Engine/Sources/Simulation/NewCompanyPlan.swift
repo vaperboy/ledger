@@ -67,6 +67,7 @@ public struct NewCompanyPlan: Equatable {
         public var listingIndex: Int
         public var buy: Bool
         public init(listingIndex: Int, buy: Bool) { self.listingIndex = listingIndex; self.buy = buy }
+        public static let premisesLater = Pick(listingIndex: -1, buy: false)
     }
 
     public var tradeID: String

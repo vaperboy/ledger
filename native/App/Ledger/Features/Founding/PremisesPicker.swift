@@ -80,7 +80,7 @@ struct PremisesPicker: View {
 
     private func modeNote(_ o: NewCompanyPlan.PremisesOption) -> String {
         if buying {
-            return "Buying: \(cur.compact(o.purchasePrice)). You pay \(cur.compact(o.downPayment)) down and \(cur.compact(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
+            return "Buying: \(cur.compact(o.purchasePrice)) and \(cur.compact(o.fitOut)) to fit it out. You choose a seller contract or a bank mortgage before signing. You own the place and pay no rent."
         }
         return "Renting: a deposit of \(cur.compact(o.deposit)) (three months, returned when you leave) and \(cur.compact(o.fitOut)) to fit it out. Then \(cur.compact(o.monthlyRent)) a month. Moving later is possible."
     }

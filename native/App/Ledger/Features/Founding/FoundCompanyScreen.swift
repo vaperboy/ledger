@@ -401,20 +401,28 @@ struct FoundCompanyScreen: View {
         let first: Bool = !e.state.companies.contains { $0.status.isLive }
         let tradeName: String = e.data.catalog[draft.tradeID]?.name ?? ""
         let request = FoundingRequest(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: draft.name.trimmingCharacters(in: .whitespaces), pick: draft.pick, choices: draft.choices)
-        switch CompanyFounding.commit(request, store: store) {
+        let later: Int? = !first && draft.pick?.buy == true ? draft.pick?.listingIndex : nil
+        var sent: FoundingRequest = request
+        if later != nil { sent.pick = .premisesLater }
+        switch CompanyFounding.commit(sent, store: store) {
         case .founded(let id, let note):
             if first { Analytics.shared.funnel(.funnelCompany) }
             let state = store.engine?.state
             let name: String = state?.companies.first { $0.id == id }?.name ?? tradeName
             FoundingCenter.shared.begin(FoundingMoment.Summary(
-                companyName: name, tradeID: draft.tradeID, tradeName: tradeName, cityName: s.cityName, cost: plan.payToday,
+                companyName: name, tradeID: draft.tradeID, tradeName: tradeName, cityName: s.cityName, cost: later == nil ? plan.payToday : max(0, cashBefore - (state.map { Payments.liquid($0) } ?? cashBefore)),
                 cashBefore: cashBefore, cashAfter: state.map { Payments.liquid($0) } ?? cashBefore, loan: state.map { OpeningLoan.amount($0) } ?? 0, grant: state.map { StartGrant.amount($0) } ?? 0, currency: s.currency,
                 dateText: GameCalendar.dateString(week: state?.week ?? 0, dayOffset: state?.day ?? 0), first: first, companyID: id,
                 opensLine: state?.companies.first { $0.id == id }?.status == .open ? "Opens today" : "Opens when set-up is done"), events: store.events)
-            if let note { store.tell("", note, tone: "warn") }
+            if later != nil {
+                store.tell("", "Founded. Sign for your premises next.", tone: "good")
+            } else if let note {
+                store.tell("", note, tone: "warn")
+            }
             Task {
                 await MBMotion.sleep(0.25)
                 store.popToRoot(store.tab)
+                if let later { store.push(.contractDeal(.premises(company: id, listing: later, city: nil))) }
             }
         case .refused(let why):
             founding = false

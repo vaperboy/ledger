@@ -56,9 +56,13 @@ struct BuildingScreen: View {
         }
     }
 
+    private var isFrozen: Bool { store.engine?.frozenReason(AssetRef(kind: .building, id: buildingID)) != nil }
+
     private func content(_ building: BuildBuildingRead) -> some View {
         VStack(spacing: MB.Space.l) {
             overviewCard(building)
+            FrozenNotice(asset: AssetRef(kind: .building, id: buildingID))
+            ContractRowsCard(source: .asset(AssetRef(kind: .building, id: buildingID)))
             useCard(building)
             insuranceCard(building)
             upgradeCard(building)
@@ -102,6 +106,7 @@ struct BuildingScreen: View {
                 BuildFigureLine(label: "Rent coming in", value: "\(store.compact(building.monthlyRent)) a month", tint: MB.gain)
                 Button("Change the rent") { sheet = .rent }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(isFrozen)
                     .accessibilityIdentifier("building-change-rent")
                 Button("Stop renting") { stopRent() }
                     .buttonStyle(MBQuietButtonStyle(role: .cancel))
@@ -122,6 +127,7 @@ struct BuildingScreen: View {
                 if building.rentable {
                     Button("Rent to the town") { sheet = .rent }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .disabled(isFrozen)
                         .accessibilityIdentifier("building-rent")
                 } else {
                     Text(BuildRefusal.notRentable.message).mbText(.caption, color: MB.inkFaint)
@@ -155,6 +161,7 @@ struct BuildingScreen: View {
                 Text("Add floors or rooms, or raise the finish. The building is a work site while it is upgraded.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Button("Upgrade") { sheet = .upgrade }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(isFrozen)
                     .accessibilityIdentifier("building-upgrade")
             }
         }

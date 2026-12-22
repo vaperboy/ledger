@@ -213,6 +213,8 @@ class FeatureTourCase: XCTestCase {
     var seedFlags: [String] {
         if name.contains("testT25_") { return ["-ui-tour-build", "-ui-tour-build-funds"] }
         if name.contains("testT26_") { return ["-ui-tour-build-funds"] }
+        if name.contains("testT46_") { return ["-ui-tour-build-funds"] }
+        if name.contains("testT47_") { return ["-ui-tour-build-funds", "-ui-tour-contract-late"] }
         if name.contains("testT32_") { return ["-ui-tour-grace"] }
         if name.contains("testL07_") { return ["-ui-tour-poor"] }
         if name.contains("testL08_") { return ["-ui-tour-cafe-manager"] }

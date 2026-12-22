@@ -13,20 +13,22 @@ extension FeatureToursTests {
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) != nil else { return .fail("no finished building in the list: " + signature().text) }
             return health("build tab")
         }
-        step("build: Buy a plot lists the districts and buys the plot with a hold") {
+        step("build: Buy a plot lists the districts and buys the plot for cash") {
             guard openBuildTab(), tapID("build-buy-plot", wait: 4), popupUp(3) else { return .fail("the plot sheet did not open") }
             guard bringIn({ (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }, wait: 3, search: true) != nil else { return .fail("no districts in the plot sheet: " + signature().text) }
             _ = tapID("plot-district-Outskirts", search: true)
-            closePopup(prefer: ["confirm-go"])
+            guard tapID("plot-continue", wait: 3) else { closePopup(); return .fail("no Continue on the plot sheet") }
+            guard tapID("contract-pay-cash", wait: 6, search: true) else { return .fail("no cash choice on the contract details: " + signature().text) }
+            guard tapID("contract-continue", wait: 3) else { return .fail("no button to buy for cash") }
             guard find(wait: 8, { (h: Hit) -> Bool in h.id == "plot-build" }) != nil else { return .fail("the plot page did not open after buying: " + signature().text) }
             return health("plot page")
         }
-        step("build: a project-manager build shows the 18% fee and starts") {
+        step("build: running the build yourself starts a project") {
             guard has("plot-build", wait: 2) || (openBuildTab() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-build", wait: 4)) else { return .fail("no plot to build on") }
             guard tapID("plot-build"), popupUp(3) else { return .fail("the build sheet did not open") }
-            guard tapID("build-mode-projectManager", wait: 3) else { closePopup(); return .fail("no project manager choice") }
-            guard find(wait: 3, { (h: Hit) -> Bool in h.label.contains("18%") }) != nil else { closePopup(); return .fail("the project manager fee of 18% is not shown before confirming") }
-            closePopup(prefer: ["confirm-go"])
+            guard tapID("build-continue", wait: 3) else { closePopup(); return .fail("no Continue on the build sheet") }
+            guard tapID("contract-runner-myself", wait: 6, search: true) else { return .fail("no I run it choice: " + signature().text) }
+            guard tapID("contract-continue", wait: 3) else { return .fail("no start button") }
             guard let status = find(wait: 8, { (h: Hit) -> Bool in h.id == "project-status" }) else { return .fail("the project page did not open after starting: " + signature().text) }
             if !status.label.localizedCaseInsensitiveContains("permit") { return .fail("the project does not say it waits for the permit: " + status.label) }
             return health("project page")

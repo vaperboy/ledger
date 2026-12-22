@@ -132,6 +132,15 @@ public extension GameState {
 
     func paymentContract(_ id: Int) -> PaymentContract? { paymentContracts.first { $0.id == id } }
 
+    func contractSignature(_ id: Int) -> String? { rest[StateKey.contractSignatures]?[String(id)].string }
+
+    mutating func storeContractSignature(_ signature: String, contractID: Int) {
+        let kept = Set(paymentContracts.map { String($0.id) } + loans.map { String($0.id) } + [String(contractID)])
+        var all = (rest[StateKey.contractSignatures]?.object ?? [:]).filter { kept.contains($0.key) }
+        all[String(contractID)] = .string(signature)
+        rest[StateKey.contractSignatures] = .object(all)
+    }
+
     mutating func storeContract(_ contract: PaymentContract) {
         var all = paymentContracts
         if let i = all.firstIndex(where: { $0.id == contract.id }) { all[i] = contract } else { all.append(contract) }

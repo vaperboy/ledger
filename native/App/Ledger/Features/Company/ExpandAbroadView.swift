@@ -13,7 +13,8 @@ struct AbroadSummary: ScreenSummary {
         var cost: Double
         var weeks: Int
         var note: String
-        var affordable: Bool
+        var blocked: String?
+        var affordable: Bool { blocked == nil }
         var hasDesk: Bool
         var currencyCode: String
         var id: String { code }
@@ -25,6 +26,13 @@ struct AbroadSummary: ScreenSummary {
     var liquid: Double
     var homeCurrencyCode: String
     var options: [OptionLine]
+
+    static func blocked(_ e: GameEngine, companyID: Int, countryCode: String) -> String? {
+        switch e.quoteExpansionContract(companyID: companyID, countryCode: countryCode) {
+        case .success(let q): return q.signBlock == .notEnoughCash ? q.signBlock?.message : nil
+        case .failure: return nil
+        }
+    }
 
     static func make(_ e: GameEngine, companyID: Int) -> AbroadSummary {
         guard let co = e.state.company(companyID), co.status == .open else {
@@ -41,7 +49,7 @@ struct AbroadSummary: ScreenSummary {
                 cost: o.estimatedStartCost,
                 weeks: Int(o.registrationWeeks),
                 note: have.contains(o.countryCode) ? "You operate here" : (o.hasDesk ? "Head-office desk" : ""),
-                affordable: o.estimatedStartCost <= liquid,
+                blocked: AbroadSummary.blocked(e, companyID: companyID, countryCode: o.countryCode),
                 hasDesk: o.hasDesk,
                 currencyCode: cur.country.code
             )
@@ -61,7 +69,6 @@ struct AbroadOptionsView: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var chosen: String?
-    @State private var pending: PendingAction?
     @State private var showsInfo = false
 
     init(companyID: Int, country: String? = nil) {
@@ -82,7 +89,6 @@ struct AbroadOptionsView: View {
             }
         }
         .mbScreen(title: "Where to?", subtitle: summary.map { "Pick the country for \($0.companyName)" } ?? "", accent: MBAccent.brass, showsBack: true)
-        .mbConfirm($pending)
         .mbSheet(isPresented: $showsInfo, title: "Expanding abroad") {
             Text("\(summary?.companyName ?? "")'s brand carries over in part. Each country sets new rules from time to time; a head-office desk for that country handles them. Without one, a late change is fined.")
                 .mbText(.body, color: MB.inkSoft)
@@ -174,17 +180,17 @@ struct AbroadOptionsView: View {
                 MBIconView(.hourglass, size: 20, color: MB.inkSoft)
             }
             MBRow(title: "Cost about \(o.costText)",
-                  subtitle: o.affordable ? "Covered by your cash and savings." : "More than your cash and savings today.") {
+                  subtitle: o.affordable ? "A deposit today, the rest over time." : "The deposit is more than you have today.") {
                 MBIconView(o.affordable ? .check : .warning, size: 20, color: o.affordable ? MB.gain : MB.caution)
             }
-            Button("Register in \(o.name)") { register(s, e, o) }
+            Button("Register in \(o.name)") { store.push(.contractDeal(.expansion(company: companyID, country: o.code))) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(s.weakBrand || !o.affordable)
                 .accessibilityIdentifier("abroad-register")
             if s.weakBrand {
                 Text("Build the brand's reputation at home first.").mbText(.caption, color: MB.inkSoft)
             } else if !o.affordable {
-                Text("Not enough cash and savings yet. Registration needs about \(o.costText).")
+                Text("Not enough money for the deposit and share capital yet.")
                     .mbText(.caption, color: MB.caution)
                     .accessibilityIdentifier("abroad-blocked")
             }
@@ -192,21 +198,5 @@ struct AbroadOptionsView: View {
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-    }
-
-    private func register(_ s: AbroadSummary, _ e: GameEngine, _ o: AbroadSummary.OptionLine) {
-        let cur = e.context.currency(o.code, e.state)
-        pending = PendingAction(title: "Register \(s.companyName) in \(o.name)?",
-                                message: "Start-up cost about \(cur.amount(o.cost)), taken from your own cash and savings once the company is registered. It is a separate limited company that must finish the foreign registration (about \(o.weeks) weeks) and get local permits before it opens. " + (o.hasDesk ? "" : "Without a head-office desk for \(o.name), new local rules can bring fines. ") + "Most new foreign operations run at a loss for a while.",
-                                button: "Register", amount: o.cost, currency: cur) {
-            switch store.act({ $0.expandAbroad(companyID: companyID, countryCode: o.code) }) {
-            case .success?: store.show("Registered in \(o.name). It opens once the registration is complete.", tone: "good")
-            case .failure(.brandTooWeak)?: store.show("The brand is too weak to go abroad yet.", tone: "warn")
-            case .failure(.banned(let why))?: store.show(why, tone: "bad")
-            case .failure(.cannotStart(_))?: store.show("It could not be started: check your cash for the registration costs.", tone: "warn")
-            case .failure(.notOpen)?: store.show("The company must be open to expand.", tone: "warn")
-            default: store.show("Not possible there.", tone: "warn")
-            }
-        }
     }
 }

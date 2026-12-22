@@ -174,6 +174,10 @@ public extension GameEngine {
         state.openContracts(ofBusiness: companyID).contains { $0.state == .late } ? .assetFrozen : nil
     }
 
+    mutating func storeContractSignature(_ signature: String, contractID: Int) {
+        update { s, _, _ in s.storeContractSignature(signature, contractID: contractID) }
+    }
+
     @discardableResult
     mutating func payContract(_ id: Int, amount: Double) -> Result<Double, ContractRefusal> {
         var outcome = ContractPayments.Outcome.noContract

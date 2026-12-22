@@ -674,9 +674,18 @@ final class GameStore {
 
     @discardableResult
     func answerDecision(messageID: Int, option: Int) -> DecisionAnswer? {
+        if openLateContract(messageID: messageID, option: option) { return nil }
         let result: DecisionAnswer? = act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
         if result?.applied == true { Analytics.shared.track(.decisionAnswered) }
         return result
+    }
+
+    func openLateContract(messageID: Int, option: Int) -> Bool {
+        guard option == 0, let message = engine?.state.messages.first(where: { $0.id == messageID }), message.actionID == ContractPayments.lateAction else { return false }
+        let contractID: Int = message.value("data")["id"].int
+        decisionQueue = []
+        push(.contract(contractID))
+        return true
     }
 
     func markRead(_ id: Int) {

@@ -26,6 +26,7 @@ struct BankLoansSummary: ScreenSummary {
     let loans: [LoanCardSummary]
     let offers: LoanOffers
     let debt: HomeDebtSummary?
+    let hasContracts: Bool
 
     static func make(_ e: GameEngine) -> BankLoansSummary {
         let s = e.state
@@ -48,7 +49,8 @@ struct BankLoansSummary: ScreenSummary {
                                 missed: open.reduce(0) { $0 + $1.int("miss") },
                                 creditWord: Banking.creditWord(s.credit),
                                 bankRateText: "Bank rate " + Figures.percent(s.economy.policyRate, decimals: 2),
-                                loans: cards, offers: e.loanOffers, debt: HomeDebtSummary.make(e))
+                                loans: cards, offers: e.loanOffers, debt: HomeDebtSummary.make(e),
+                                hasContracts: !ContractListSummary.running(e).rows.isEmpty)
     }
 }
 
@@ -75,8 +77,9 @@ struct BankLoansTab: View {
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("bank-apply-loan")
                     owedCard(s)
+                    ContractRowsCard(source: .running)
                     offersCard(s)
-                    if s.loans.isEmpty {
+                    if s.loans.isEmpty && !s.hasContracts {
                         MBEmptyState(drawing: .emptyLoans, title: "You owe nothing. Every loan you take shows here with what is left to pay.")
                             .frame(maxWidth: .infinity)
                             .mbCard()
@@ -91,6 +94,14 @@ struct BankLoansTab: View {
         .mbSheet(item: $openLoan, title: { _ in "Loan" }, detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
         .onAppear { openWithAmount() }
         .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
+    }
+
+    private func open(_ loanID: Int) {
+        if store.engine?.contractStatus(loanID) != nil {
+            store.push(.contract(loanID))
+        } else {
+            openLoan = LoanSheetItem(id: loanID)
+        }
     }
 
     private func openWithAmount() {
@@ -151,7 +162,7 @@ struct BankLoansTab: View {
     }
 
     private func loanCard(_ c: LoanCardSummary, flat: Bool) -> some View {
-        Button { openLoan = LoanSheetItem(id: c.id) } label: {
+        Button { open(c.id) } label: {
             ZStack(alignment: .topTrailing) {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: c.repaid, label: "Repaid", tone: c.missed > 0 ? .loss : .brass, size: .s64)
