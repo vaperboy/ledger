@@ -40,3 +40,11 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 - Admin reads: `admin_analytics_overview`, `_funnel`, `_retention`, `_economy`, `_store`, `_errors` (errors also returns daily crash counts from `report_crash`). The crash list stays `admin_crash_list`.
 - App: `Core/Diagnostics/Analytics.swift` (queue in memory and on disk, sends every 60 s, at 20 events and on leaving the app; off in debug, test, showcase and tour launches), `Core/GameStore+Analytics.swift`. Privacy manifest updated; the App Store privacy answers still have to be changed by the owner.
 - Still to do: web dashboard (3), push (4).
+
+## Build order (owner, 22 Dec 2026: no questions, code the full plan)
+1. Payment contracts in the engine; one goods market in the engine; server prices (0178); server land (0179).
+2. Factory and farm companies merged with production lines; contractor buys on the market; land claims from the server in the plot purchase.
+3. Screens: contract flow, materials in Marketplace, one material, production plan, factory line.
+4. Motion pass, event family icons, speed pass.
+5. Push categories, friends play, web dashboard, crash and error reports, balance from real play.
+6. Full check, release notes, merge into main, TestFlight once the server changes are live.
