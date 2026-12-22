@@ -472,3 +472,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 22 Dec 2026, owner answered the market, production and release questions (docs/DESIGN_DECISIONS.md, docs/MARKET_RULES.md). Build 71 uploaded to TestFlight from main.
 - 22 Dec 2026, owner: land is shared between all players on the server, large fixed amount per country, only empty plots count. Market and production mockup approved.
 - 22 Dec 2026, owner: pause all questions and code the full plan. Claude decides open points and records each in docs/DESIGN_DECISIONS.md.
+- 22 Dec 2026: full check on main: launch passed; screens never got a Mac runner; proof and all tours cancelled to free the queue. All three still to run on the final code.
