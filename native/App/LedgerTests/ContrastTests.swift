@@ -109,6 +109,13 @@ final class ContrastTests: XCTestCase {
         expect(MB.ink, MB.picturePlate, over: Color.white, "ink on picturePlate over white")
     }
 
+    func testTextOnAnyPictureBehindTheSharedScrim() {
+        let inks: [(String, Color)] = [("ink", MB.ink), ("inkBright", MB.inkBright), ("inkSoft", MB.inkSoft), ("inkFaint", MB.inkFaint), ("brass", MB.brass), ("gain", MB.gain), ("loss", MB.loss)]
+        for (name, ink) in inks {
+            expect(ink, MB.ground.opacity(MBTextScrim.strong), over: Color.white, name + " on scrim over white")
+        }
+    }
+
     func testMeaningInks() {
         expect(MB.gainInk, MB.gain, "gainInk on gain")
         expect(MB.lossInk, MB.loss, "lossInk on loss")

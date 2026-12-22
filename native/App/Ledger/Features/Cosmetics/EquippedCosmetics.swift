@@ -14,6 +14,7 @@ enum EquippedCosmetics {
 
 struct EquippedBackground: View {
     var trial: SeasonReward? = nil
+    var textDepth: CGFloat = 0
     @ObservedObject private var season = SeasonModel.shared
 
     private var hero: SeasonReward? {
@@ -27,6 +28,6 @@ struct EquippedBackground: View {
     }
 
     var body: some View {
-        MBGround(background: screen, hero: hero)
+        MBGround(background: screen, hero: hero, textDepth: textDepth)
     }
 }

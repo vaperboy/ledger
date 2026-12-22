@@ -709,7 +709,7 @@ final class GameStore {
 
     func lockedText(_ feature: LevelFeature?, _ reason: String) -> String {
         guard let f = feature, let item = engine?.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + f.rawValue }), !item.detail.isEmpty else { return reason }
-        return reason + "\n" + item.detail
+        return (reason == LevelGates.lockLine(f) ? LevelGates.explained(f) : reason) + "\n" + item.detail
     }
 
     func tellLocked(_ app: PhoneApp, reason: String) {

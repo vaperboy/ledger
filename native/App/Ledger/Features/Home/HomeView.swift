@@ -15,6 +15,7 @@ struct HomeScreen: View {
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
     @State private var scrolled = false
+    @State private var headerDepth: CGFloat = 0
     @State private var range: HomeProfitRange = .month
     @State private var greeting: String = HomeTopBar.greeting(at: Date())
 
@@ -24,6 +25,8 @@ struct HomeScreen: View {
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store), greeting: greeting)
                 .equatable()
+                .mbPictureText()
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { headerDepth = $0 }
                 .background(alignment: .top) {
                     MB.chromeTop.opacity(scrolled ? 1 : 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
                         .animation(MBMotion.fade, value: scrolled)
@@ -33,13 +36,17 @@ struct HomeScreen: View {
                 HomeBalanceCard(summary: summary.card, skin: cardSkin).equatable().background(MBNoTopBounce().frame(width: 0, height: 0))
                 if summary.isReady {
                     HomeActionRow(goals: summary.goalsTile)
-                    if let steps = summary.firstSteps, !steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+                    if let steps = summary.firstSteps {
+                        if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
+                        if !steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+                    }
                     if let debt = summary.debt { HomeDebtCard(summary: debt) }
-                    HomeProfitCard(summary: summary.profit, range: $range)
+                    if summary.firstSteps?.goal == nil { HomeProfitCard(summary: summary.profit, range: $range) }
                     HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
                                          canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
                         .equatable()
                     if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+                    if summary.firstSteps?.goal != nil { HomeProfitCard(summary: summary.profit, range: $range) }
                     HomeOfferCard()
                     HomeResultSection()
                 }
@@ -47,7 +54,7 @@ struct HomeScreen: View {
         }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .mbClearsTabBar()
-        .background(EquippedBackground())
+        .background(EquippedBackground(textDepth: headerDepth))
         .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false

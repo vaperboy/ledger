@@ -153,7 +153,7 @@ enum MBMoneyInEvents {
         m.figure = .money(amount, currencyCode: code)
         m.wellLeft = "Paid by"
         m.wellRight = from
-        m.copy = "Your first customer paid. The money is in your account."
+        m.copy = "Your first customer paid. The money is in your account. Reward: \(FirstSale.xp) XP."
         m.landFeel = .sealThud
         m.landSounds = [.till, .stamp]
         e.moment = m

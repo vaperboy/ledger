@@ -149,7 +149,7 @@ struct CompanyCardView: View {
                 if let def { CardFace(def: def, live: !still) } else { shape.fill(MB.well) }
                 if let backdrop { if still { BackdropStill(reward: backdrop, scrim: 0.12) } else { BackdropFill(reward: backdrop, scrim: 0.12) } }
                 if backdrop != nil || def != nil {
-                    LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0), location: 0.35), .init(color: MB.shadowInk.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
+                    MBTextScrim(edge: .bottom, fade: MB.Space.l)
                 }
             }
             .contentShape(Rectangle())

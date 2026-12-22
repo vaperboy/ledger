@@ -9,6 +9,8 @@ public enum LevelGates {
 
     public static func lockLine(_ f: LevelFeature) -> String { FeatureUnlocks.lockLine(f) }
 
+    public static func explained(_ f: LevelFeature) -> String { lockLine(f) + ". Lets you " + gives(f) + "." }
+
     public static func isOpen(_ f: LevelFeature, _ s: GameState) -> Bool { FeatureUnlocks.isUnlocked(f, s) }
 
     public static func visibility(_ f: LevelFeature, _ s: GameState) -> GateVisibility {

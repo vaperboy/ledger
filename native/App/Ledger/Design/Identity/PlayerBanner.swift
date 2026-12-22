@@ -92,8 +92,7 @@ struct PlayerBanner: View {
                 case .picture(let r): BackdropFill(reward: r, scrim: 0)
                 case .card(let d): CardFace(def: d, radius: 0, live: true)
                 }
-                LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.62), location: 0), .init(color: MB.shadowInk.opacity(0.28), location: 0.6),
-                                       .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
+                MBTextScrim(edge: .leading, fade: MB.Space.xxl * 2)
             }
             .allowsHitTesting(false)
         }

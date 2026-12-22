@@ -5,27 +5,50 @@ import Businesses
 
 public enum FirstSteps {
     public enum Step: String, CaseIterable, Sendable {
-        case openBusiness, hire, setPrice, weeklyProfit, repayInstalment
+        case openBusiness, setPrice, nextDay, firstSale, hire
 
         public var title: String {
             switch self {
-            case .openBusiness: return "Open a business"
-            case .hire: return "Hire someone"
-            case .setPrice: return "Set a price"
-            case .weeklyProfit: return "Make a profit in a week"
-            case .repayInstalment: return "Repay a loan instalment"
+            case .openBusiness: return "Open your first business"
+            case .setPrice: return "Set your prices"
+            case .nextDay: return "Press Next day"
+            case .firstSale: return "Make your first sale"
+            case .hire: return "Hire your first worker"
             }
         }
 
-        public var link: String {
+        public var why: String {
             switch self {
-            case .openBusiness: return "company"
-            case .hire: return "hire"
-            case .setPrice: return "sales"
-            case .weeklyProfit: return "company"
-            case .repayInstalment: return "bank"
+            case .openBusiness: return "Pick a trade and a place. Your business is where the money comes from."
+            case .setPrice: return "Each product shows the local price range. Stay near it to sell well."
+            case .nextDay: return "Next day runs your business for one day and shows what happened."
+            case .firstSale: return "The first customer who pays puts money in your account."
+            case .hire: return "You are working alone. A worker lets you serve more customers."
             }
         }
+
+        public var action: String {
+            switch self {
+            case .openBusiness: return "Start a business"
+            case .setPrice: return "Set prices"
+            case .nextDay, .firstSale: return "Next day"
+            case .hire: return "Hire a worker"
+            }
+        }
+
+        public var link: String? {
+            switch self {
+            case .openBusiness: return "company"
+            case .setPrice: return "sales"
+            case .nextDay, .firstSale: return nil
+            case .hire: return "hire"
+            }
+        }
+
+        var keepsCardOpen: Bool { self != .nextDay && self != .firstSale }
+
+        public var xp: Int { self == .firstSale ? FirstSale.xp : FirstSteps.xp }
+        public var gold: Int { self == .firstSale ? 0 : FirstSteps.gold }
     }
 
     public static let storeKey = "first"
@@ -60,51 +83,38 @@ public enum FirstSteps {
         Set((s.rest[storeKey]?["c"].array ?? []).map { (v: JSONValue) -> String in v.string })
     }
 
-    static func weeklyProfitSeen(_ s: GameState) -> Bool {
-        (s.rest[StateKey.reports]?[ReportKind.week.storeKey] ?? .null).array.lazy.compactMap { (v: JSONValue) -> PeriodReport? in Reports.read(v, as: PeriodReport.self) }
-            .contains { (r: PeriodReport) -> Bool in r.group.pnl.netProfit > 0 }
-    }
-
-    static func instalmentPaid(_ s: GameState) -> Bool {
-        if s.rest[storeKey]?["lr"].int == 1 { return true }
-        return s.loans.contains { (l: Loan) -> Bool in
-            Banking.paidThroughMonth(l) != nil || (l.originalAmount > 0 && l.balance < l.originalAmount - 0.5)
-        }
-    }
-
     public static func isDone(_ step: Step, _ s: GameState) -> Bool {
         switch step {
         case .openBusiness: return s.companies.contains { (c: Company) -> Bool in c.status == .open }
-        case .hire: return PlayerGoals.stepDone("staff", s)
         case .setPrice: return PlayerGoals.stepDone("sell", s)
-        case .weeklyProfit: return weeklyProfitSeen(s)
-        case .repayInstalment: return instalmentPaid(s)
+        case .nextDay: return s.week > 0 || s.day > 0
+        case .firstSale: return FirstSale.claimed(s) || FirstSale.happened(s)
+        case .hire: return PlayerGoals.stepDone("staff", s)
         }
     }
 
     public static func lines(_ s: GameState) -> [Line] {
         let claimed: Set<String> = claimedIDs(s)
         return Step.allCases.map { (st: Step) -> Line in
-            Line(step: st, done: isDone(st, s), claimed: claimed.contains(st.rawValue), xp: xp, gold: gold)
+            Line(step: st, done: isDone(st, s), claimed: claimed.contains(st.rawValue), xp: st.xp, gold: st.gold)
         }
     }
 
     public static func ready(_ s: GameState) -> [Line] { lines(s).filter { (l: Line) -> Bool in l.ready } }
 
     public static func isVisible(_ s: GameState) -> Bool {
-        guard Tutorial.isComplete(s), s.rest[storeKey]?["off"].int != 1 else { return false }
+        guard s.rest[storeKey]?["off"].int != 1 else { return false }
         let claimed: Set<String> = claimedIDs(s)
         if Step.allCases.allSatisfy({ (st: Step) -> Bool in claimed.contains(st.rawValue) }) { return false }
-        return s.week < giveUpWeek || Step.allCases.contains { (st: Step) -> Bool in !claimed.contains(st.rawValue) && isDone(st, s) }
+        return s.week < giveUpWeek || Step.allCases.contains { (st: Step) -> Bool in st.keepsCardOpen && !claimed.contains(st.rawValue) && isDone(st, s) }
     }
 
     public static func sync(_ s: inout GameState) {
         guard Tutorial.isComplete(s) else { return }
+        guard s.rest[storeKey]?["off"].int != 1, Step.allCases.allSatisfy({ (st: Step) -> Bool in claimedIDs(s).contains(st.rawValue) }) else { return }
         var root: JSONValue = s.rest[storeKey] ?? .object([:])
-        if root["lr"].int != 1, instalmentPaid(s) || (root["ls"].int == 1 && s.loans.isEmpty) { root["lr"] = .number(1) }
-        if root["ls"].int != 1, !s.loans.isEmpty { root["ls"] = .number(1) }
-        if root["off"].int != 1, Step.allCases.allSatisfy({ (st: Step) -> Bool in claimedIDs(s).contains(st.rawValue) }) { root["off"] = .number(1) }
-        if s.rest[storeKey] != root, !(s.rest[storeKey] == nil && root.object.isEmpty) { s.rest[storeKey] = root }
+        root["off"] = .number(1)
+        s.rest[storeKey] = root
     }
 
     @discardableResult
@@ -113,7 +123,7 @@ public enum FirstSteps {
         var root: JSONValue = s.rest[storeKey] ?? .object([:])
         root["c"] = .array(root["c"].array + [.string(step.rawValue)])
         s.rest[storeKey] = root
-        let paid: RewardGrant? = Rewards.grant(&s, source: .firstStep, key: step.rawValue, xp: xp, gold: gold)
+        let paid: RewardGrant? = Rewards.grant(&s, source: .firstStep, key: step.rawValue, xp: step.xp, gold: step.gold)
         sync(&s)
         guard let paid else { return .notReady }
         return .claimed(step: step, title: step.title, xp: paid.xp, gold: paid.gold)

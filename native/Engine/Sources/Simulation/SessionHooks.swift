@@ -4,9 +4,22 @@ import Businesses
 import Events
 
 public enum FirstSale {
+    public static let xp = 50
+
+    public static func claimed(_ s: GameState) -> Bool { s.rest["firstSale"] != nil }
+
+    public static func happened(_ s: GameState) -> Bool {
+        s.companies.contains { (c: Company) -> Bool in
+            (c.activity.total["rev"] ?? 0) > 0 || [CompanyKey.dayLog, CompanyKey.lastDayLog].contains { key in
+                c.value(key)["days"].object.values.contains { (d: JSONValue) -> Bool in d["r"].double > 0 }
+            }
+        }
+    }
+
     public static func claim(_ s: inout GameState) -> Bool {
-        if s.rest["firstSale"] != nil { return false }
+        if claimed(s) { return false }
         s.rest["firstSale"] = .object(["w": .number(Double(s.week))])
+        FirstSteps.claim(&s, step: .firstSale)
         return true
     }
 }

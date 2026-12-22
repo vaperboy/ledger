@@ -69,11 +69,19 @@ final class FirstStepsHomeTests: XCTestCase {
 
     func testPillCountsDoneSteps() {
         let summary = HomeFirstStepsSummary(lines: [
-            line(.openBusiness, done: true, claimed: true), line(.hire, done: true, claimed: false),
-            line(.setPrice, done: false, claimed: false), line(.weeklyProfit, done: false, claimed: false),
-            line(.repayInstalment, done: false, claimed: false)])
+            line(.openBusiness, done: true, claimed: true), line(.setPrice, done: true, claimed: false),
+            line(.nextDay, done: false, claimed: false), line(.firstSale, done: false, claimed: false),
+            line(.hire, done: false, claimed: false)])
         XCTAssertEqual(summary.doneCount, 2)
         XCTAssertEqual(summary.pillText, "2 of 5")
+        XCTAssertEqual(summary.progressText, "2 of 5 steps")
+        XCTAssertEqual(summary.goal?.step, .nextDay)
+    }
+
+    func testTheGoalCardLeavesAfterTheFirstWeeks() {
+        let lines = [line(.openBusiness, done: true, claimed: true), line(.hire, done: false, claimed: false)]
+        XCTAssertNil(HomeFirstStepsSummary(lines: lines, week: HomeFirstStepsSummary.earlyWeeks).goal)
+        XCTAssertEqual(HomeFirstStepsSummary(lines: lines, week: 0).goal?.step, .hire)
     }
 
     func testEveryStepHasAWordsTitle() {

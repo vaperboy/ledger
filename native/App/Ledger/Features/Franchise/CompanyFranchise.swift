@@ -218,7 +218,7 @@ struct FranchisingScreen: View {
             .padding(MB.Space.l)
             .mbCard()
         } else {
-            MBLockedCard(title: LevelGates.title(.franchise), requirement: LevelGates.lockLine(.franchise),
+            MBLockedCard(title: LevelGates.title(.franchise), requirement: LevelGates.explained(.franchise),
                          progress: LevelGates.progress(.franchise, e.state).fraction) { EmptyView() }
         }
     }

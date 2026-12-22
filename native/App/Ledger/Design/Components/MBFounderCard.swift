@@ -147,8 +147,7 @@ struct MBFounderCard: View {
             case .picture(let r): BackdropFill(reward: r, scrim: 0)
             case .card(let d): CardFace(def: d, radius: 0, live: stage == .live)
             }
-            LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.62), location: 0), .init(color: MB.shadowInk.opacity(0.28), location: 0.55),
-                                   .init(color: .clear, location: 0.85)], startPoint: .leading, endPoint: .trailing)
+            MBTextScrim(edge: .leading, fade: MB.Space.xxl * 2)
             LinearGradient(stops: [.init(color: .clear, location: 0.55), .init(color: MB.shadowInk.opacity(0.55), location: 1)], startPoint: .top, endPoint: .bottom)
         }
         .allowsHitTesting(false)

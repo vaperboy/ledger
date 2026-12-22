@@ -22,7 +22,7 @@ final class FirstStepsTests: XCTestCase {
     }
 
     func testFiveStepsInOrder() {
-        XCTAssertEqual(FirstSteps.Step.allCases, [.openBusiness, .hire, .setPrice, .weeklyProfit, .repayInstalment])
+        XCTAssertEqual(FirstSteps.Step.allCases, [.openBusiness, .setPrice, .nextDay, .firstSale, .hire])
     }
 
     func testNothingIsDoneAtTheStartAndCardShows() throws {
@@ -32,10 +32,17 @@ final class FirstStepsTests: XCTestCase {
         XCTAssertTrue(e.firstStepsReady.isEmpty)
     }
 
-    func testCardHidesWhileTutorialRuns() throws {
+    func testCardShowsWhileTheTutorialRuns() throws {
         var e = try fresh()
         e.update { s, _, _ in Tutorial.start(&s) }
-        XCTAssertFalse(e.firstStepsVisible)
+        XCTAssertTrue(e.firstStepsVisible)
+    }
+
+    func testEveryStepSaysWhyAndWhatTheButtonDoes() {
+        for step in FirstSteps.Step.allCases {
+            XCTAssertFalse(step.why.isEmpty)
+            XCTAssertFalse(step.action.isEmpty)
+        }
     }
 
     func testOpenBusinessTicksWhenCompanyOpens() throws {
@@ -71,40 +78,28 @@ final class FirstStepsTests: XCTestCase {
         XCTAssertEqual(done(e)[.setPrice], true)
     }
 
-    func testWeeklyProfitTicksOnAProfitableWeekReport() throws {
+    func testNextDayTicksOnceADayIsPlayed() throws {
         var e = try fresh()
-        XCTAssertEqual(done(e)[.weeklyProfit], false)
-        e.update { s, _, _ in
-            var losing = PeriodReport(kind: .week, id: 1, firstWeek: 1, lastWeek: 1, title: "", range: "")
-            losing.group.pnl.revenue = 100
-            losing.group.pnl.wages = 200
-            Reports.setReports(&s, .week, [losing])
-        }
-        XCTAssertEqual(done(e)[.weeklyProfit], false)
-        e.update { s, _, _ in
-            var winning = PeriodReport(kind: .week, id: 2, firstWeek: 2, lastWeek: 2, title: "", range: "")
-            winning.group.pnl.revenue = 500
-            winning.group.pnl.wages = 200
-            Reports.setReports(&s, .week, Reports.stored(s, .week) + [winning])
-        }
-        XCTAssertEqual(done(e)[.weeklyProfit], true)
+        XCTAssertEqual(done(e)[.nextDay], false)
+        e.nextDay()
+        XCTAssertEqual(done(e)[.nextDay], true)
     }
 
-    func testRepayTicksWhenAnInstalmentIsPaid() throws {
+    func testFirstSaleIsRewardedOnce() throws {
         var e = try fresh()
-        XCTAssertFalse(e.state.loans.isEmpty)
-        XCTAssertEqual(done(e)[.repayInstalment], false)
-        let loan = try XCTUnwrap(e.state.loans.first?.id)
-        e.update { s, _, _ in s.cash += 50_000_000 }
-        guard case .paid = e.payLoanInstalmentNow(loanID: loan) else { return XCTFail("instalment should be paid") }
-        XCTAssertEqual(done(e)[.repayInstalment], true)
-    }
-
-    func testClearedLoanStaysRepaid() throws {
-        var e = try fresh()
-        e.update { s, _, _ in FirstSteps.sync(&s) }
-        e.update { s, _, _ in s.loans = []; FirstSteps.sync(&s) }
-        XCTAssertEqual(done(e)[.repayInstalment], true)
+        XCTAssertEqual(done(e)[.firstSale], false)
+        let before = PlayerLevel.info(e.state).xp
+        var first = false
+        var again = true
+        e.update { s, _, _ in
+            first = FirstSale.claim(&s)
+            again = FirstSale.claim(&s)
+        }
+        XCTAssertTrue(first)
+        XCTAssertFalse(again)
+        XCTAssertEqual(done(e)[.firstSale], true)
+        XCTAssertEqual(PlayerLevel.info(e.state).xp, before + FirstSale.xp)
+        XCTAssertEqual(e.claimFirstStep(.firstSale), .notReady)
     }
 
     func testRewardIsClaimableOnceAndPaysXP() throws {
@@ -136,11 +131,8 @@ final class FirstStepsTests: XCTestCase {
             m.id = s.makeID(); m.role = "barista"; m.monthlyWage = 1000
             s.hireStaff(m, intoBusiness: id)
             s.companies[0].set("chose", 1)
-            var r = PeriodReport(kind: .week, id: 1, firstWeek: 1, lastWeek: 1, title: "", range: "")
-            r.group.pnl.revenue = 500
-            Reports.setReports(&s, .week, [r])
-            s.loans = []
-            s.rest[FirstSteps.storeKey] = .object(["lr": .number(1)])
+            s.day = 1
+            _ = FirstSale.claim(&s)
         }
         for step in FirstSteps.Step.allCases { e.claimFirstStep(step) }
         XCTAssertFalse(e.firstStepsVisible)
@@ -158,7 +150,7 @@ final class FirstStepsTests: XCTestCase {
 
     func testSyncDoesNotWriteWhenNothingChanged() throws {
         var e = try fresh()
-        e.update { s, _, _ in s.loans = []; s.rest[FirstSteps.storeKey] = nil; FirstSteps.sync(&s) }
+        e.update { s, _, _ in s.rest[FirstSteps.storeKey] = nil; FirstSteps.sync(&s) }
         XCTAssertNil(e.state.rest[FirstSteps.storeKey]?["c"].array.first)
     }
 }

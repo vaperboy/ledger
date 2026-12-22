@@ -39,6 +39,9 @@ struct MBGround: View {
     var phase: MBDayPhase = .day
     var background: MBSkinItem? = nil
     var hero: SeasonReward? = nil
+    var textDepth: CGFloat = 0
+
+    static let companyTextDepth: CGFloat = 150
 
     @Environment(\.mbScreenBackground) private var equippedBackground
     @Environment(\.mbCompanyBackdrop) private var companyBackdrop
@@ -60,6 +63,11 @@ struct MBGround: View {
 
 
     private var usesCompanyBackdrop: Bool { background == nil && companyBackdrop != nil }
+
+    private var scrimDepth: CGFloat {
+        if textDepth > 0 { return textDepth }
+        return usesCompanyBackdrop ? Self.companyTextDepth : 0
+    }
 
     private var screenItem: MBSkinItem { background ?? equippedBackground ?? EquippedCosmetics.screenBackground }
 
@@ -100,6 +108,9 @@ struct MBGround: View {
                 }
                 if let hero {
                     BackdropHero(reward: hero, width: w, height: h)
+                }
+                if scrimDepth > 0 && (screenArt != nil || hero != nil) {
+                    MBTextScrim().frame(width: w, height: scrimDepth + MBTextScrim.fade)
                 }
                 if let overlay = phase.overlay { overlay }
             }

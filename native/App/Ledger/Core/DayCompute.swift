@@ -23,15 +23,11 @@ struct DayResult: Sendable {
 }
 
 enum DayCompute {
-    private static func lifetimeRevenue(_ e: GameEngine) -> Double {
-        e.state.companies.reduce(0) { (sum: Double, co: Company) -> Double in sum + (co.activity.total["rev"] ?? 0) }
-    }
-
     static func run(_ start: GameEngine, paysDrops: Bool) -> DayResult {
         let span = Perf.begin(.dayCompute)
         defer { Perf.end(.dayCompute, span) }
         var e = start
-        let hadSales: Bool = lifetimeRevenue(start) > 0
+        let hadSales: Bool = FirstSale.happened(start.state)
         let nwBefore: Double? = e.dayHistory.netWorth.last
         let cashBefore: Double? = e.dayHistory.cash.last
         let debtBefore: Double = e.state.loans.reduce(0) { $0 + $1.balance }
@@ -39,6 +35,12 @@ enum DayCompute {
         let tightBefore: Bool = e.cashIsTight
         e.setDropRewardsPaid(paysDrops)
         let out = e.nextDay()
+        var firstSale: DayPayment?
+        if !out.gameOver, !hadSales, FirstSale.happened(e.state), let sold = e.largestPaymentToday(companyID: nil) {
+            var claimed = false
+            e.update { s, _, _ in claimed = FirstSale.claim(&s) }
+            if claimed { firstSale = DayPayment(amount: sold.amount, from: sold.from) }
+        }
         let celebrations: [Celebration] = e.takeCelebrations()
         let digest: ReportDigest? = e.pendingReportDigest()
         var daily: DailyDigest = e.dailyDigest(fresh: out.newMessages)
@@ -49,12 +51,6 @@ enum DayCompute {
         if let nwBefore, let nwAfter = e.dayHistory.netWorth.last, let cashBefore, let cashAfter = e.dayHistory.cash.last {
             daily.netWorthChange = nwAfter - nwBefore
             daily.cashChange = cashAfter - cashBefore
-        }
-        var firstSale: DayPayment?
-        if !out.gameOver, !hadSales, lifetimeRevenue(e) > 0, let sold = e.largestPaymentToday(companyID: nil) {
-            var claimed = false
-            e.update { s, _, _ in claimed = FirstSale.claim(&s) }
-            if claimed { firstSale = DayPayment(amount: sold.amount, from: sold.from) }
         }
         let claim: DayClaim = e.claimDayDrops()
         let payment: DayPayment? = out.gameOver || firstSale != nil ? nil : GameStore.bigPayment(e).map { DayPayment(amount: $0.amount, from: $0.from) }

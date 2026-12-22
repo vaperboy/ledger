@@ -29,8 +29,9 @@ struct ResearchRow: View {
 
     var body: some View {
         if let lock = engine.unlockItem("research", companyID: company.id), !lock.unlocked {
-            Button { store.show(lock.reason, tone: "n") } label: {
-                MBRow(title: "Research", subtitle: lock.reason, leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.inkFaint) }, trailing: { Text("Locked").mbText(.caption, color: MB.inkFaint) })
+            let why: String = lock.reason == LevelGates.lockLine(.research) ? LevelGates.explained(.research) : lock.reason
+            Button { store.show(why, tone: "n") } label: {
+                MBRow(title: "Research", subtitle: why, leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.inkFaint) }, trailing: { Text("Locked").mbText(.caption, color: MB.inkFaint) })
             }.buttonStyle(MBPressStyle())
                 .opacity(0.6)
         } else {

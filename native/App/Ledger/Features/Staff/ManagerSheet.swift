@@ -94,7 +94,7 @@ struct ManagerSheet: View {
     }
 
     private func locked(_ e: GameEngine) -> some View {
-        MBLockedCard(title: LevelGates.title(.management), requirement: LevelGates.lockLine(.management),
+        MBLockedCard(title: LevelGates.title(.management), requirement: LevelGates.explained(.management),
                      progress: LevelGates.progress(.management, e.state).fraction)
     }
 

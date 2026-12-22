@@ -64,7 +64,12 @@ extension GameStore {
     }
 
     func openFirstStep(_ step: FirstSteps.Step) {
-        if step == .repayInstalment { openBank(tab: .loans); return }
-        openLadderLink(step.link)
+        if let link = step.link { openLadderLink(link) }
+    }
+
+    func runFirstStep(_ step: FirstSteps.Step) {
+        guard step.link == nil else { return openFirstStep(step) }
+        guard !isDayTurning, !isAdvancing else { return }
+        if let hold = dayHold { pointAt(hold) } else { nextDay() }
     }
 }

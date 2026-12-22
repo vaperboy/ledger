@@ -3,19 +3,51 @@ import Simulation
 
 struct HomeFirstStepsSummary: Equatable, Sendable {
     var lines: [FirstSteps.Line]
+    var week: Int = 0
+
+    static let earlyWeeks = 4
 
     var doneCount: Int { lines.filter { (l: FirstSteps.Line) -> Bool in l.done }.count }
     var pastOpening: Bool {
         lines.contains { (l: FirstSteps.Line) -> Bool in l.step == .openBusiness && l.done }
     }
+    var currentLine: FirstSteps.Line? { lines.first { (l: FirstSteps.Line) -> Bool in !l.done } }
     var nextLine: FirstSteps.Line? {
-        lines.first { (l: FirstSteps.Line) -> Bool in l.ready } ?? lines.first { (l: FirstSteps.Line) -> Bool in !l.done }
+        lines.first { (l: FirstSteps.Line) -> Bool in l.ready } ?? currentLine
     }
+    var goal: FirstSteps.Line? { week < Self.earlyWeeks ? currentLine : nil }
+    var fraction: Double { lines.isEmpty ? 0 : Double(doneCount) / Double(lines.count) }
+    var progressText: String { "\(doneCount) of \(lines.count) steps" }
     var pillText: String { "\(doneCount) of \(lines.count)" }
 
     static func make(_ e: GameEngine) -> HomeFirstStepsSummary? {
         guard e.firstStepsVisible else { return nil }
-        return HomeFirstStepsSummary(lines: e.firstSteps)
+        return HomeFirstStepsSummary(lines: e.firstSteps, week: e.state.week)
+    }
+}
+
+struct HomeFirstGoalCard: View {
+    let summary: HomeFirstStepsSummary
+    let line: FirstSteps.Line
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Your first goal").mbText(.overline, color: MB.brass)
+            Text(line.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(line.step.why).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            MBProgressBar(fraction: summary.fraction, tint: MB.brass, height: 8)
+            Text(summary.progressText).mbText(.caption, color: MB.inkSoft).monospacedDigit()
+            Button(line.step.action) { store.runFirstStep(line.step) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .disabled(line.step.link == nil && (store.isDayTurning || store.isAdvancing))
+                .accessibilityIdentifier("home-first-goal-action")
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbGlassPanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home-first-goal")
     }
 }
 
@@ -24,7 +56,8 @@ struct HomeFirstStepsCard: View {
     @Environment(GameStore.self) private var store
     @State private var opened = false
 
-    private var collapsed: Bool { summary.pastOpening && !opened }
+    private var folds: Bool { summary.pastOpening && summary.goal == nil }
+    private var collapsed: Bool { folds && !opened }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -57,7 +90,7 @@ struct HomeFirstStepsCard: View {
 
     @ViewBuilder
     private var header: some View {
-        if summary.pastOpening {
+        if folds {
             Button {
                 MBHaptics.play(.tick)
                 withAnimation(MBMotion.enter) { opened.toggle() }
@@ -74,8 +107,9 @@ struct HomeFirstStepsCard: View {
     }
 
     private func row(_ line: FirstSteps.Line) -> some View {
-        GoalRowFrame(title: line.title, titleDim: line.claimed) {
-            GoalLeadWell(icon: line.done ? .check : .flag, color: line.done ? MB.gain : MB.brass)
+        let current: Bool = line.step == summary.currentLine?.step
+        return GoalRowFrame(title: line.title, titleDim: line.claimed || (!line.done && !current)) {
+            GoalLeadWell(icon: line.done ? .check : .flag, color: line.done ? MB.gain : (current ? MB.brass : MB.inkFaint))
         } rewards: {
             if !line.claimed {
                 HStack(spacing: MB.Space.m) {
@@ -90,7 +124,7 @@ struct HomeFirstStepsCard: View {
                     MBHaptics.play(.rewardRise)
                     MBSound.play(.reward)
                 }
-                .buttonStyle(MBPrimaryButtonStyle(size: .compact))
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                 .accessibilityLabel("Claim " + line.title)
                 .accessibilityIdentifier("claim-first-" + line.id)
             }
@@ -98,6 +132,7 @@ struct HomeFirstStepsCard: View {
         .contentShape(Rectangle())
         .onTapGesture { if !line.done { store.openFirstStep(line.step) } }
         .accessibilityElement(children: .contain)
+        .accessibilityValue(line.done ? "Done" : (current ? "Current" : "Later"))
         .accessibilityIdentifier("first-step-" + line.id)
     }
 }

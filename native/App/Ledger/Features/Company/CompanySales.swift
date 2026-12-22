@@ -103,7 +103,8 @@ struct CompanySales: View {
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             salesCard(s, cur)
             productsArea(s, cur)
-            if let marketingLock = store.featureVisibility(.marketing).lockText {
+            if store.featureVisibility(.marketing).lockText != nil {
+                let marketingLock: String = LevelGates.explained(.marketing)
                 shortcutRow("Marketing", detail: marketingLock, icon: .lock, trailing: "", id: "sales-marketing") { store.tell("Marketing", marketingLock) }
             } else if store.levelOpen(.marketing) {
                 shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,

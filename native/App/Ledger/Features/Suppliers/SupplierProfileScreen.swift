@@ -240,8 +240,7 @@ struct SupplierHeaderBand: View {
                     .brightness(-0.3)
                     .accessibilityHidden(true)
             }
-            LinearGradient(stops: [.init(color: MB.pictureShade, location: 0), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
-                .accessibilityHidden(true)
+            MBTextScrim(edge: .leading, fade: MB.Space.xxl * 2)
         }
     }
 }
