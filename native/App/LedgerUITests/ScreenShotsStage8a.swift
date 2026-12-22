@@ -60,10 +60,6 @@ extension ScreenShotsTests {
             openFromHome("market:invest")
             return ok(tapID("invest-fund-manager"), "no fund manager card")
         }
-        screen("desk") {
-            openFromHome("app:desk")
-            return nil
-        }
         screen("news") {
             openFromHome("app:news")
             return ok(has("news-app", wait: 6), "the News did not open")

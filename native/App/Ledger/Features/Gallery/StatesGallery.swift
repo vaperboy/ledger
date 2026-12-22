@@ -32,7 +32,6 @@ struct StatesGallery: View {
         (n: 26, screen: "Bank: statements", drawing: .emptyStatements, title: "No movements kept for this period.", action: nil),
         (n: 27, screen: "Bank: loans", drawing: .emptyLoans, title: "You owe nothing. Loans you take show here with what is left to pay.", action: nil),
         (n: 28, screen: "Activity", drawing: .emptyActivity, title: "Nothing has moved yet. Sales, wages and tax are listed as they happen.", action: nil),
-        (n: 29, screen: "Desk", drawing: .emptyDesk, title: "Nothing on the desk today. Come back tomorrow.", action: nil),
         (n: 30, screen: "News", drawing: .emptyNews, title: "No news yet. Headlines appear as the weeks go by.", action: nil),
         (n: 31, screen: "Reviews", drawing: .emptyReviews, title: "No reviews yet. Customers write once they have bought.", action: nil),
         (n: 32, screen: "AirStay: your rentals", drawing: .emptyRentals, title: "You rent no places yet.", action: "Explore places"),

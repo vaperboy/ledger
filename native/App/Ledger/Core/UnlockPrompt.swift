@@ -30,7 +30,6 @@ extension GameStore {
         case .rankings: return { self.openApp(.rankings) }
         case .invest: return { self.openApp(.market) }
         case .auctions: return { self.openApp(.marketplace, tab: .auctions) }
-        case .desk: return { self.openApp(.desk) }
         case .exchange: return { self.openApp(.market) }
         case .ventures: return { self.openVentures() }
         case .marketing:

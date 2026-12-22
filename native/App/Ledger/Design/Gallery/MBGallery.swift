@@ -88,7 +88,7 @@ private enum GalleryTokens {
         token("bank", 0xD6B889), token("stats", 0x8FB3D9), token("atlas", 0x5E9BEA), token("market", 0x7AC8E0),
         token("luxury", 0xE8B9A0), token("marketplace", 0x3DBDB4), token("airStay", 0xF0647A),
         token("techPro", 0xC6F04D), token("store", 0xF0D49A), token("rankings", 0xF2CF63),
-        token("world", 0x86A9DA), token("inbox", 0xE0A878), token("news", 0xEDE6D6), token("desk", 0xD6B889),
+        token("world", 0x86A9DA), token("inbox", 0xE0A878), token("news", 0xEDE6D6),
         token("profile", 0xD6B889), token("goals", 0xD6B889), token("settings", 0xA8A39A), token("admin", 0xF2B84B),
     ]
 

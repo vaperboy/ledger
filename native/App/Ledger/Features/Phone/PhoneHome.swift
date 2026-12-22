@@ -8,7 +8,6 @@ struct PhoneHome: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
-    @ObservedObject private var season = SeasonModel.shared
     @State private var order: [PhoneApp] = PhoneLayout.saved()
     @State private var entering: Bool = !PhoneHomeEntrance.played
     @State private var unlocking: Set<PhoneApp> = []
@@ -131,8 +130,7 @@ struct PhoneHome: View {
     private func cell(_ app: PhoneApp, fit: PhoneHomeFit, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp], list: Bool) -> some View {
         let size: CGFloat = fit.icon
         let reason: String? = state.lockText
-        let dot: Bool = app == .desk && reason == nil && (s?.deskWaiting ?? false) && badge == 0
-        let tile = PhoneIconTile(app: app, size: size, badge: badge, dot: dot, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
+        let tile = PhoneIconTile(app: app, size: size, badge: badge, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
             .mbShake(shake[app] ?? 0)
         return Button {
             if let reason {
@@ -169,7 +167,7 @@ struct PhoneHome: View {
         .accessibilityIdentifier("phone-app-\(app.title)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
-        .accessibilityValue(reason.map { (r: String) -> String in "Locked. " + r } ?? (badge > 0 ? "\(badge) new" : (dot ? "Today's question is waiting" : "")))
+        .accessibilityValue(reason.map { (r: String) -> String in "Locked. " + r } ?? (badge > 0 ? "\(badge) new" : ""))
         .accessibilityHint(reason == nil ? "" : (s?.progress[app].map { (p: Double) -> String in "\(Figures.percent(p, decimals: 0)) of the way" } ?? ""))
         .accessibilityAddTraits(.isButton)
         .draggable(app.rawValue)
@@ -216,7 +214,6 @@ private struct PhoneIconTile: View {
     let app: PhoneApp
     let size: CGFloat
     let badge: Int
-    let dot: Bool
     let locked: Bool
     let rim: Bool
     let unlocking: Bool
@@ -256,8 +253,6 @@ private struct PhoneIconTile: View {
         .overlay(alignment: .topTrailing) {
             if badge > 0, !locked {
                 MBBadge(count: badge).mbCornerPin(MBAppIcon.corner(size) * 0.3)
-            } else if dot, !locked {
-                MBNewDot().offset(x: 3, y: -3)
             }
         }
         .zIndex(badge > 0 && !locked ? 1 : 0)

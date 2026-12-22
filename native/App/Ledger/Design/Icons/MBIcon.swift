@@ -126,7 +126,6 @@ enum MBIcon: String, CaseIterable {
     case emptyStatements
     case emptyLoans
     case emptyActivity
-    case emptyDesk
     case emptyNews
     case emptyReviews
     case emptyRentals
@@ -146,7 +145,6 @@ enum MBIcon: String, CaseIterable {
     case auctionGavel
     case civicDome
     case clock
-    case deskNotebook
     case exit
     case marketplace
     case opsBox
@@ -189,7 +187,6 @@ enum MBIcon: String, CaseIterable {
         .emptyStatements,
         .emptyLoans,
         .emptyActivity,
-        .emptyDesk,
         .emptyNews,
         .emptyReviews,
         .emptyRentals,
@@ -348,7 +345,6 @@ enum MBIcon: String, CaseIterable {
         case .emptyStatements: return MBGlyph.emptyStatements
         case .emptyLoans: return MBGlyph.emptyLoans
         case .emptyActivity: return MBGlyph.emptyActivity
-        case .emptyDesk: return MBGlyph.emptyDesk
         case .emptyNews: return MBGlyph.emptyNews
         case .emptyReviews: return MBGlyph.emptyReviews
         case .emptyRentals: return MBGlyph.emptyRentals
@@ -368,7 +364,6 @@ enum MBIcon: String, CaseIterable {
         case .auctionGavel: return MBGlyph.auctionGavel
         case .civicDome: return MBGlyph.civicDome
         case .clock: return MBGlyph.clock
-        case .deskNotebook: return MBGlyph.deskNotebook
         case .exit: return MBGlyph.exit
         case .marketplace: return MBGlyph.marketplace
         case .opsBox: return MBGlyph.opsBox
