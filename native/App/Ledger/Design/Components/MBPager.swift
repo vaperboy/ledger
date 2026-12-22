@@ -34,6 +34,7 @@ struct MBPager<T: Hashable, Content: View>: View {
     init(items: [T], selection: Binding<T>, swipes: Bool = true, @ViewBuilder content: @escaping (T) -> Content) {
         self.items = items
         self._selection = selection
+        self._position = State(initialValue: selection.wrappedValue)
         self.swipes = swipes
         self.content = content
     }

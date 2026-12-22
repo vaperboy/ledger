@@ -46,7 +46,7 @@ struct PhoneAppContent: View {
         case .settings:
             SettingsView()
         case .profile:
-            ProfileView()
+            ProfileView(start: store.appRequest == .stats ? .stats : .profile)
         case .admin:
             AdminApp()
         }

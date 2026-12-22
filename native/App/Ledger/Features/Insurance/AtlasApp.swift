@@ -126,6 +126,7 @@ struct AtlasApp: View {
                         }
                     }
                 }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("atlas-home")
             }
         } else {

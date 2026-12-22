@@ -417,9 +417,23 @@ extension FeatureToursTests {
         }
     }
 
+    private func openBuyableMachine() -> Bool {
+        guard openPhoneApp("Marketplace"), tapID("mk-chip-Machines", wait: 5) else { return false }
+        var tried: [String] = []
+        for _ in 0..<6 {
+            let untried: (Hit) -> Bool = { $0.id.hasPrefix("mk-listing-e") && $0.type == .button && !tried.contains($0.id) }
+            guard let card = bringIn(untried, wait: 3, search: true) else { break }
+            tried.append(card.id)
+            touch(card)
+            if find(wait: 3, { $0.id == "mk-buy" && $0.type == .button && $0.enabled }) != nil { return true }
+            if !tapBack() { break }
+        }
+        return !tried.isEmpty
+    }
+
     func testT22_ShopsAndInsurance() {
         holdReceipt("marketplace: Buy holds to the receipt, the receipt closes and keeps the listing",
-                    prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }, hold: "mk-buy")
+                    prepare: { openBuyableMachine() }, hold: "mk-buy")
         holdReceipt("airstay: Rent holds to the receipt, the receipt closes and keeps the listing",
                     prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }, hold: "stay-rent")
         roundTrip("atlas: a covered policy's cancel sheet closes and keeps Atlas", prepare: { openPhoneApp("Insurance") }) {

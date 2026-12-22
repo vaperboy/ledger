@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Finance
 import Businesses
+import PlayerMarket
 
 public extension GameEngine {
     nonisolated(unsafe) package static var debugToolsEnabled: Bool = {
@@ -36,6 +37,7 @@ public extension GameEngine {
             if e.state.isGameOver { break }
         }
         if board { e.addShowcaseBoard() }
+        e.addShowcaseRental()
         return e
     }
 
@@ -46,6 +48,27 @@ public extension GameEngine {
             v["xp"] = .number(Double(max(LevelCurve.threshold(target), LevelCurve.xp(s))))
             s.rest["lvl"] = v
             for r in FeatureUnlocks.table where r.level <= target { UnlockNotices.markSeen(&s, id: LevelGates.noticeID(r.feature)) }
+        }
+    }
+
+    mutating func addShowcaseRental() {
+        guard let cafe = state.companies.first(where: { $0.type == "cafe" }), let trade = data.catalog[cafe.type],
+              let kind = PlaceMarket.placeKind(cafe, trade), let country = data.countries[cafe.countryCode] else { return }
+        let offered = ComputerLandlords.offers(state, cityID: cafe.cityID, countryCode: cafe.countryCode, kind: kind,
+                                               wantedSquareMetres: 60, tables: data.catalog.tables, country: country)
+        guard offered.count > 1, let premises = data.catalog.tables.premises[kind] else { return }
+        var place = offered[1]
+        let squareMetres = place.detail[BuildingDetail.squareMetres]?.double ?? 0
+        place.detail[BuildingDetail.value] = .number(CentRounding.cents(squareMetres * premises.pricePerM2))
+        update { s, d, _ in
+            if !s.holdings.contains(place.ref) { try? s.holdings.add(place) }
+            var world = s.marketWorld
+            let catalog = MarketCatalog(state: s, data: d)
+            let value = s.marketAssetValue(place.ref)
+            _ = s.marketList(ListingRequest(seller: place.owner, kind: .buildingForRent, countryCode: cafe.countryCode, assets: [place.ref],
+                                            unitPrice: CentRounding.cents(value * MarketCatalog.fairRentShare), leaseTermMonths: 12),
+                             world: &world, catalog: catalog)
+            s.marketWorld = world
         }
     }
 

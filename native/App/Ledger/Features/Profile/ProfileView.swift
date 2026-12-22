@@ -23,9 +23,13 @@ struct ProfileView: View {
     @State private var privacy: PrivacyLevel = .everyone
     @State private var seal = 1.0
     @State private var choosingPrivacy = false
-    @State private var tab: ProfileTab = .profile
+    @State private var tab: ProfileTab
     private let session = StoreSession.shared
     private static let lastSeenKey = "ledger.profile.lastSeenLevel"
+
+    init(start: ProfileTab = .profile) {
+        _tab = State(initialValue: start)
+    }
 
     var body: some View {
         Group {
