@@ -77,6 +77,10 @@ public extension GameEngine {
     }
 
     func financeOverview(companyID: Int? = nil) -> FinanceOverview {
+        readMemo.value(stateStamp, "financeOverview|\(companyID.map(String.init) ?? "-")") { financeOverviewFresh(companyID: companyID) }
+    }
+
+    private func financeOverviewFresh(companyID: Int?) -> FinanceOverview {
         var o = FinanceOverview()
         let s = state
         let today = Payday.dayNumber(week: s.week, day: s.day)

@@ -78,6 +78,57 @@ final class PerfMetricsTests: XCTestCase {
         }
     }
 
+    private static let manyBusinesses = ["-showcase", "-showcase-rich", "-showcase-unlock-all", "-showcase-level", "30", "-showcase-empire",
+                                         "-showcase-trades", "barber,restaurant,bakery,cleaning,kiosk,boutique,hotel,pets,physio,drivsk"]
+
+    private func openPhone() {
+        launch(Self.manyBusinesses)
+        waitForHome()
+        app.buttons["tab-Phone"].tap()
+    }
+
+    private func measureOpening(_ title: String) {
+        openPhone()
+        let tile = app.buttons["phone-app-" + title]
+        XCTAssertTrue(tile.waitForExistence(timeout: 10))
+        measure(metrics: [signpost("ScreenOpen"), XCTOSSignpostMetric.navigationTransitionMetric, XCTClockMetric()], options: options()) {
+            tile.tap()
+            goBack()
+        }
+    }
+
+    func testMarketplaceOpenManyBusinesses() { measureOpening("Marketplace") }
+
+    func testInvestOpenManyBusinesses() { measureOpening("Invest") }
+
+    func testBankOpenManyBusinesses() { measureOpening("Bank") }
+
+    func testCompanySectionSwitchManyBusinesses() {
+        launch(Self.manyBusinesses)
+        waitForHome()
+        firstCompany().tap()
+        let team = app.buttons["company-tab-team"]
+        XCTAssertTrue(team.waitForExistence(timeout: 10))
+        measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
+            for id in ["company-tab-team", "company-tab-manage", "company-tab-results", "company-tab-dashboard"] {
+                let tab = app.buttons[id]
+                if tab.exists { tab.tap() }
+            }
+        }
+    }
+
+    func testGroupSectionSwitchManyBusinesses() {
+        launch(Self.manyBusinesses)
+        waitForHome()
+        app.buttons["tab-Group"].tap()
+        let people = app.buttons["group-home-tab-People"]
+        XCTAssertTrue(people.waitForExistence(timeout: 10))
+        measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
+            people.tap()
+            app.buttons["group-home-tab-Overview"].tap()
+        }
+    }
+
     func testRosterScroll() {
         launch(["-showcase", "-showcase-rich"])
         waitForHome()
