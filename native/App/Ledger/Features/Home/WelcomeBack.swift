@@ -116,7 +116,7 @@ extension GameStore {
         guard WelcomeBackRule.shouldShow(leftAt: left, now: Date().timeIntervalSince1970) else { return true }
         guard awayReport == nil else { return true }
         guard let e = engine, let seen: Int = e.lastSeenDay else { return false }
-        guard !isLoadingSave, LaunchState.shared.phase == .done, !isAdvancing, !isDayTurning, reportSheet == nil, events.stage == nil, !events.alarmPending else { return false }
+        guard !isLoadingSave, LaunchState.shared.phase == .done, !isAdvancing, !isDayTurning, reportSheet == nil, events.stage == nil, !events.alarmPending, !WhatsNewCenter.shared.waiting else { return false }
         let since = Date(timeIntervalSince1970: left)
         Task { @MainActor [weak self] in
             var online: [AwayItem] = []

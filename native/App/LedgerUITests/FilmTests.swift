@@ -184,6 +184,26 @@ final class FilmTests: XCTestCase {
         hold(8)
     }
 
+    func testF122_WhatsNew() {
+        launch([])
+        hold(1.5)
+        url("open?route=whatsNew")
+        let next = app.buttons["whats-new-next"]
+        expect(next, 20)
+        hold(2)
+        var pages = 1
+        while next.label != "Start playing" && pages < 5 {
+            next.tap()
+            pages += 1
+            hold(1.5)
+        }
+        XCTAssertEqual(pages, 5)
+        XCTAssertEqual(next.label, "Start playing")
+        next.tap()
+        XCTAssertTrue(next.waitForNonExistence(timeout: 8), "What's new did not close")
+        hold(2)
+    }
+
     func testF26_SheetInOut() {
         launch(["-ui-open", "gallery:popups", "-ui-slow", "4"])
         hold(2.5)

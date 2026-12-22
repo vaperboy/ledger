@@ -356,6 +356,7 @@ final class GameStore {
             noteLoadFailure(error, saves: saves)
         }
         isLoadingSave = false
+        WhatsNewCenter.shared.prepareAtLaunch(hasSave: hasSavedGame)
         syncPlayerCompanies()
         refreshPending(); syncAdminLevels(); syncMissions(); deliverTeamNotes()
         showReturnRecap()

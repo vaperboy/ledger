@@ -51,6 +51,8 @@ targets:
     info:
       path: InfoPlists/Ledger.plist
       properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleURLTypes:
           - CFBundleURLName: com.matasdovyda.ledger.invite
             CFBundleURLSchemes: [ledger]

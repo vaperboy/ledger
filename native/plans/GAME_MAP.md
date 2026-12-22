@@ -37,6 +37,8 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 - Next day (round button and bar), decisions popup, welcome-back report, weekly report, day report.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
+After an app update, What's new opens once over Home (up to 5 pages, before the welcome-back report and other pop-ups).
+
 ### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases)
 Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 
@@ -53,7 +55,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Notebook (desk) | Daily | One small question a day. Level 15. |
 | Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
 | Goals | You | Tabs: Day, Week, Season (Battle Pass), Ladder (levels). |
-| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, account and sign out, terms and privacy, acknowledgements. |
+| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 
 Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listings) and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
@@ -107,6 +109,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Goals, missions, level ladder, streak | Phone > Goals; Home goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
 | Battle Pass (seasons 1 to 3) | Goals > Season; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 3) |
 | Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 3 |
+| What's new | Once after an update over Home; older updates in Settings > What's new; `A:Features/WhatsNew` (content: `Resources/Content/whats-new.json`, one entry per build that players get, `fromBuild` = first build with it) | - | - | 1 |
 | Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
 | Friends, player groups | Profile > Friends (invite link and QR, weekly race, challenges, shared goal), friend profile (Compare, Challenge), Player groups; `A:Features/Account` `A:Features/Admin` `A:Features/Friends` `A:Features/Marketplace/DealChatHost.swift` `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |

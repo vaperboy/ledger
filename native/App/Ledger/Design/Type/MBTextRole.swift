@@ -5,6 +5,7 @@ enum MBTextRole: CaseIterable {
     case displayFigure, heroFigure, bigFigure, cardFigure, rowFigure, smallFigure
     case momentTitle, screenTitle, cardTitle, name, body, bodyStrong
     case caption, micro, overline, buttonL, button, buttonS, pill
+    case storyTitle
 
     var size: CGFloat {
         switch self {
@@ -27,6 +28,7 @@ enum MBTextRole: CaseIterable {
         case .button: return 14
         case .buttonS: return 12
         case .pill: return 12
+        case .storyTitle: return 28
         }
     }
 
@@ -37,7 +39,7 @@ enum MBTextRole: CaseIterable {
         case .rowFigure, .cardTitle, .caption: return 500
         case .smallFigure, .momentTitle, .screenTitle, .bodyStrong, .micro, .pill: return 600
         case .name, .overline, .button, .buttonS: return 700
-        case .buttonL: return 800
+        case .buttonL, .storyTitle: return 800
         }
     }
 
@@ -62,6 +64,7 @@ enum MBTextRole: CaseIterable {
         case .button: return 0
         case .buttonS: return 0
         case .pill: return 0
+        case .storyTitle: return -0.03
         }
     }
 
@@ -86,12 +89,13 @@ enum MBTextRole: CaseIterable {
         case .button: return 18
         case .buttonS: return 16
         case .pill: return 16
+        case .storyTitle: return 33
         }
     }
 
     var uiTextStyle: UIFont.TextStyle {
         switch self {
-        case .displayFigure, .heroFigure, .momentTitle: return .largeTitle
+        case .displayFigure, .heroFigure, .momentTitle, .storyTitle: return .largeTitle
         case .bigFigure: return .title1
         case .cardFigure: return .title2
         case .screenTitle: return .title3

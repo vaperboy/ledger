@@ -18,6 +18,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var showAcknowledgements = false
     @State private var acknowledgements = ""
+    @State private var showWhatsNew = false
 
     var body: some View {
         Group {
@@ -40,6 +41,7 @@ struct SettingsView: View {
         .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {
             ScrollView { Text(acknowledgements).mbText(.body, color: MB.ink).padding(MB.Space.l) }
         }
+        .mbSheet(isPresented: $showWhatsNew, title: "What's new", detent: .full) { WhatsNewHistory() }
         .task(id: online.isSignedIn) {
             if online.isSignedIn { await feedbackAccess.refresh(using: online.service) } else { feedbackAccess.reset() }
         }
@@ -57,6 +59,7 @@ struct SettingsView: View {
         if hasGame { askCard.mbStagger(4) }
         alertsCard.mbStagger(5)
         if hasGame { tutorialCard.mbStagger(6) }
+        whatsNewCard.mbStagger(7)
         proCard.mbStagger(8)
         supportCard.mbStagger(10)
         if feedbackAccess.canSend { feedbackCard.mbStagger(10) }
@@ -255,6 +258,21 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings-feedback")
+    }
+
+    private var whatsNewCard: some View {
+        Button { showWhatsNew = true } label: {
+            HStack(spacing: MB.Space.m) {
+                head(.newspaper, "What's new", "What changed in each update.")
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-whats-new")
     }
 
     private var acknowledgementsCard: some View {

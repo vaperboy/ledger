@@ -262,6 +262,20 @@ struct MBPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+struct MBGoldButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .mbText(.buttonL, color: MB.brassInk)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MB.Space.xl)
+            .padding(.vertical, MB.Space.l)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.brass))
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: 0))
+    }
+}
+
 struct MBSecondaryButtonStyle: ButtonStyle {
     var size: MBButtonSize = .compact
     var onGold = false

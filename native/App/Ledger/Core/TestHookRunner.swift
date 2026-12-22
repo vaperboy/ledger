@@ -216,6 +216,9 @@ enum TestHookRunner {
             store.selectTab(.phone)
             store.push(.gallery)
         case "gameOver": TestHooks.shared.showGameOver = true
+        case WhatsNewCenter.route:
+            store.selectTab(.company, resetRoot: true)
+            WhatsNewCenter.shared.preview()
         case "title": TestHooks.shared.forceTitle = true
         case "tutorial":
             store.tutorialReplay()

@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 58 (tabs 5, phone apps 13, systems 40, screens 0).
+- Features mapped: 59 (tabs 5, phone apps 13, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 679, engine 853, tours 78, migrations 139, server functions 12, SQL tests 69.
+- Files read: app 683, engine 853, tours 79, migrations 139, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 292.
 - Orphans (match no feature and no shared group): 40.
 
@@ -61,6 +61,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Goals, missions, level ladder, streak | system | 0 | 1 | 3 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 20 | 0 |
+| What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
 | Friends, player groups | system | 21 | 11 | 8 | 3 |
@@ -439,6 +440,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/boxes/`: boxes.json, events.json
 - Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0155_store_catalog, 0172_store_catalog
 - Server SQL tests: server_wallet, store_admin, store_deals, store_ladder_events, store_limits
+
+### What's new (system)
+- Screens and app logic:
+  - `A:Features/WhatsNew/`: WhatsNewCenter, WhatsNewData, WhatsNewHistory, WhatsNewStage
 
 ### Wardrobe, avatar, backgrounds, bank card (system)
 - Screens and app logic:
