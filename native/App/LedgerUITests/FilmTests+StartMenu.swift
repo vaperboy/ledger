@@ -43,6 +43,7 @@ extension FilmTests {
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 5)
         app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), "the app did not come back")
         hold(3)
         XCTAssertFalse(app.buttons["start-continue"].exists, "the menu came back after the background")
         XCTAssertFalse(app.descendants(matching: .any)["start-menu"].exists, "the menu came back after the background")
