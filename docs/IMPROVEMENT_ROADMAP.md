@@ -70,3 +70,5 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 6. Shared job market.
 7. Economy page and price reasons, mockup first.
 Each step has a balance run: 10 to 15% fewer sales in a recession, no sensibly run business bankrupt from it.
+
+- AirStay: computer landlords list in random cities, so a player may find nothing to rent near their business. Make fake players list where players have companies (market work, step 2).

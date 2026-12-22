@@ -75,6 +75,7 @@ struct MarketListingPage: View {
                 player(id)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mk-listing")
     }
 

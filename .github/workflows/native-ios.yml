@@ -227,6 +227,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/shots"
           DONE=""
+          FAILED=""
           for KIND in small large; do
             LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" $KIND)
             DEV=$(echo "$LINE" | cut -f1)
@@ -239,7 +240,7 @@ jobs:
               -only-testing:LedgerUITests/PopupShotsTests \
               -destination "platform=iOS Simulator,id=$UDID" \
               -resultBundlePath "$RUNNER_TEMP/$SAFE.xcresult" \
-              CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/$SAFE.log" 2>&1 || { echo "tests failed on $DEV"; grep -E "error:" "$RUNNER_TEMP/$SAFE.log" | sort -u | head -20; }
+              CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/$SAFE.log" 2>&1 || { FAILED="$FAILED [$DEV]"; echo "tests failed on $DEV"; grep -E "error:" "$RUNNER_TEMP/$SAFE.log" | sort -u | head -20; }
             mkdir -p "$GITHUB_WORKSPACE/shots/$SAFE"
             if ! xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$SAFE.xcresult" --output-path "$GITHUB_WORKSPACE/shots/$SAFE"; then
               echo "export attachments failed; trying legacy get"
@@ -247,6 +248,7 @@ jobs:
             fi
           done
           find "$GITHUB_WORKSPACE/shots" -type f | head -n 5
+          [ -z "$FAILED" ] || { echo "pop-up steps failed on:$FAILED"; exit 1; }
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
