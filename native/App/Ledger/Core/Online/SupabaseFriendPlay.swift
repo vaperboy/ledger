@@ -1,6 +1,10 @@
 import Foundation
 import Simulation
 
+private struct InviteRow: Decodable {
+    var token: String?
+}
+
 private struct RaceRow: Decodable {
     var id: String
     var name: String
@@ -30,6 +34,34 @@ extension SupabaseOnlineService {
     func claimGoalReward(week: Int) async throws -> Bool {
         try decode(Bool.self, try await rpcData("claim_friend_goal", ["p_week": week]))
     }
+
+    func inviteToken() async throws -> String? {
+        try decode(InviteRow.self, try await rpcData("my_friend_invite")).token
+    }
+
+    func renewInvite() async throws -> String? {
+        try decode(InviteRow.self, try await rpcData("renew_friend_invite")).token
+    }
+
+    func revokeInvite() async throws { _ = try await rpcData("revoke_friend_invite") }
+
+    func profile(inviteToken: String) async throws -> PlayerProfile {
+        try decode(PlayerProfile.self, try await rpcData("friend_invite_profile", ["p_token": inviteToken]))
+    }
+
+    func challenges() async throws -> [FriendChallenge] {
+        try decode([FriendChallenge].self, try await rpcData("read_friend_challenges"))
+    }
+
+    func sendChallenge(to playerID: String, goal: ChallengeGoal) async throws {
+        _ = try await rpcData("send_friend_challenge", ["p_to": playerID, "p_goal": goal.rawValue])
+    }
+
+    func answerChallenge(_ id: String, accept: Bool) async throws {
+        _ = try await rpcData("answer_friend_challenge", ["p_id": id, "p_accept": accept])
+    }
+
+    func cancelChallenge(_ id: String) async throws { _ = try await rpcData("cancel_friend_challenge", ["p_id": id]) }
 
     func sendGift(to playerID: String, item: ArtifactItem, fromName: String) async throws {
         _ = try await rpcData("send_friend_gift", ["p_to": playerID, "p_def_id": item.defID, "p_serial": item.serial])

@@ -6,6 +6,7 @@ import Simulation
 
 extension OnlineSession {
     func syncFriendPlay(store: GameStore) async {
+        await FriendPlayModel.shared.submitWeek(engine: store.engine, service: service)
         await receiveGifts(store: store)
         await receivePassNotices(store: store)
         await noteRichPass(store: store)

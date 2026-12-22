@@ -337,6 +337,7 @@ final class FriendPlayModel {
     private(set) var lastPlace: Int?
     private(set) var lastReward = 0
     private(set) var goal: GoalState?
+    private(set) var challenges: [FriendChallenge] = []
     private(set) var loaded = false
 
     private init() {
@@ -356,7 +357,7 @@ final class FriendPlayModel {
 
     var goalClaimable: Bool { (goal?.met ?? false) && !(goal?.reward.isEmpty ?? true) && saved.claimedGoalWeek != goal?.week }
 
-    func refresh(engine: GameEngine?, friends: [PlayerProfile], service: any FriendPlayService) async {
+    func submitWeek(engine: GameEngine?, service: any FriendPlayService) async {
         let today: Int = GameStore.calendarDay()
         let week: Int = FriendRace.week(ofDay: today)
         var changed = false
@@ -393,6 +394,12 @@ final class FriendPlayModel {
             try? await service.submitGoalUnits(week: week, units: saved.mine)
             if saved.pendingWeek != 0 { try? await service.submitRaceScore(week: saved.pendingWeek, growth: saved.pendingGrowth) }
         }
+    }
+
+    func refresh(engine: GameEngine?, friends: [PlayerProfile], service: any FriendPlayService) async {
+        let today: Int = GameStore.calendarDay()
+        let week: Int = FriendRace.week(ofDay: today)
+        await submitWeek(engine: engine, service: service)
         let others: [RaceEntry] = (try? await service.raceEntries(week: week, day: today, friends: friends)) ?? []
         race = FriendRace.standings([RaceEntry(id: "me", name: "You", growth: saved.growth, isYou: true)] + others)
         if saved.pendingWeek != 0 {
@@ -407,6 +414,7 @@ final class FriendPlayModel {
         }
         let mates: [Double] = (try? await service.groupContributions(week: week, day: today, friends: friends)) ?? []
         goal = SharedGoalRules.state(week: week, members: friends.count + 1, contributions: [saved.mine] + mates, owned: SeasonModel.shared.pass.owned)
+        await refreshChallenges(service: service)
         loaded = true
     }
 
@@ -428,6 +436,17 @@ final class FriendPlayModel {
         lastReward = 0
         StoreSession.shared.receiveAccount(.raceWeek(week: week, gold: gold))
         return gold
+    }
+
+    func refreshChallenges(service: any FriendPlayService) async {
+        guard let list = try? await service.challenges() else { return }
+        challenges = ChallengeRules.ordered(list)
+    }
+
+    func claimChallenge(_ id: String, service: any FriendPlayService) async -> Int {
+        let out = await StoreSession.shared.claimChallengeGold(id)
+        if out.settled { await refreshChallenges(service: service) }
+        return out.gold
     }
 
     func claimGoal(service: any FriendPlayService) async -> String? {

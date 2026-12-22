@@ -19,6 +19,14 @@ protocol FriendPlayService: Sendable {
     func submitRaceScore(week: Int, growth: Double) async throws
     func submitGoalUnits(week: Int, units: Double) async throws
     func claimGoalReward(week: Int) async throws -> Bool
+    func inviteToken() async throws -> String?
+    func renewInvite() async throws -> String?
+    func revokeInvite() async throws
+    func profile(inviteToken: String) async throws -> PlayerProfile
+    func challenges() async throws -> [FriendChallenge]
+    func sendChallenge(to playerID: String, goal: ChallengeGoal) async throws
+    func answerChallenge(_ id: String, accept: Bool) async throws
+    func cancelChallenge(_ id: String) async throws
 }
 
 extension FriendPlayService {
@@ -32,6 +40,14 @@ extension FriendPlayService {
     func submitRaceScore(week: Int, growth: Double) async throws {}
     func submitGoalUnits(week: Int, units: Double) async throws {}
     func claimGoalReward(week: Int) async throws -> Bool { true }
+    func inviteToken() async throws -> String? { nil }
+    func renewInvite() async throws -> String? { throw OnlineError.offline }
+    func revokeInvite() async throws { throw OnlineError.offline }
+    func profile(inviteToken: String) async throws -> PlayerProfile { throw OnlineError.notFound }
+    func challenges() async throws -> [FriendChallenge] { [] }
+    func sendChallenge(to playerID: String, goal: ChallengeGoal) async throws { throw OnlineError.offline }
+    func answerChallenge(_ id: String, accept: Bool) async throws { throw OnlineError.offline }
+    func cancelChallenge(_ id: String) async throws { throw OnlineError.offline }
 }
 
 extension MockOnlineService {

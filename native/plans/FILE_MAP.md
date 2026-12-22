@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 57 (tabs 5, phone apps 13, systems 39, screens 0).
 - Features with no files: 0.
-- Files read: app 671, engine 853, tours 77, migrations 137, server functions 12, SQL tests 67.
+- Files read: app 673, engine 853, tours 77, migrations 138, server functions 12, SQL tests 68.
 - Shared infrastructure files (design system, core, test kits; not a feature): 293.
-- Orphans (match no feature and no shared group): 35.
+- Orphans (match no feature and no shared group): 37.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -62,7 +62,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 20 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
-| Friends, player groups | system | 19 | 11 | 8 | 3 |
+| Friends, player groups | system | 21 | 11 | 8 | 3 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Cloud backups, the one saved game | system | 1 | 7 | 5 | 0 |
 | Account, delete account, export | system | 5 | 1 | 10 | 0 |
@@ -454,7 +454,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/Online/`: AssociationService, FriendPlayModel, FriendPlayService, MockAssociationService, OnlineSession+FriendPlay, SupabaseAssociations, SupabaseFriendPlay
   - `A:Features/Account/`: AppleGate, DeviceLeaseSheet, LinkRewardBanner, SignInButtons
-  - `A:Features/Friends/`: FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PlayerLookArt, PlayerProfileView
+  - `A:Features/Friends/`: CompareCitiesView, FriendInviteSheet, FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PlayerLookArt, PlayerProfileView
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
@@ -581,15 +581,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - `A:Features/AirStay/`: AirStayLettings
 - `A:Features/Settings/`: FeedbackEntry
 
-**Server migrations (13)**
-- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql, 0175_suppliers_from_start_feature_levels_and_health_words.sql, 0176_player_business_sales_in_marketplace.sql, 0178_goods_market.sql, 0179_shared_land.sql
+**Server migrations (14)**
+- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql, 0175_suppliers_from_start_feature_levels_and_health_words.sql, 0176_player_business_sales_in_marketplace.sql, 0178_goods_market.sql, 0179_shared_land.sql, 0181_friends_play.sql
 
 **Server functions (4)**
 - `supabase/functions/_shared/`: app_attest.ts, app_attest_test.ts, apple_jws_test.ts
 - `supabase/functions/attest/`: index.ts
 
-**Server SQL tests (16)**
-- `supabase/tests/./`: business_sales_marketplace.sql, gift_codes.sql, goods_market.sql, launch_essentials.sql, money_ledger.sql, net_worth_company_records.sql, pitch_escrow.sql, redeem_gift_only.sql, rent_clock.sql, secure_accounts.sql, security_hardening.sql, shared_land.sql, supplier_feature_level.sql, trust_server_derived.sql
+**Server SQL tests (17)**
+- `supabase/tests/./`: business_sales_marketplace.sql, friends_play.sql, gift_codes.sql, goods_market.sql, launch_essentials.sql, money_ledger.sql, net_worth_company_records.sql, pitch_escrow.sql, redeem_gift_only.sql, rent_clock.sql, secure_accounts.sql, security_hardening.sql, shared_land.sql, supplier_feature_level.sql, trust_server_derived.sql
 - `supabase/tests/fixtures/`: fund.sql, saves.sql
 
 ## Duplicates and dead code
