@@ -33,6 +33,9 @@ enum MBPhoneGlass {
     static let shortcutSize: CGFloat = 52
     static let tileHeight: CGFloat = 112
     static let barHeight: CGFloat = 6
+    static let stepDot: CGFloat = 20
+    static let stepHeight: CGFloat = 40
+    static let trackLine: CGFloat = 2
     static let largeButtonHeight: CGFloat = 50
 }
 

@@ -42,7 +42,7 @@ struct AtlasProtection: View {
 
     @ViewBuilder private func providers(_ o: CoverageOverview, _ kind: Advisers.Kind, _ title: String, _ cur: Currency, empty: String) -> some View {
         let current: AdviserOption? = currentAdviser(kind, o)
-        PageGroup(title: title, trailing: { EmptyView() }) {
+        MBCardSection(title) {
             VStack(alignment: .leading, spacing: 0) {
                 MBRow(title: current?.name ?? "None yet", subtitle: current.map { detail($0, cur) } ?? empty) {
                     Button(current == nil ? "Hire" : "Change") { choosingCompany = companyID; choosing = kind }
@@ -53,7 +53,6 @@ struct AtlasProtection: View {
                         .buttonStyle(MBQuietButtonStyle(role: .destructive)).padding(.top, MB.Space.s)
                 }
             }
-            .mbCard(lift: .flat)
         }
     }
 

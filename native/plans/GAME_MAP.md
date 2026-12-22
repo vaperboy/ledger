@@ -45,7 +45,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | App | Section | One line |
 |---|---|---|
 | Bank | Money | The one account. Tabs: Account, Loans, Tax, Statements. Opens on the account. |
-| Insurance (atlas) | Money | One list of policies for all companies, each row names its company; insurer, law firm and cyber below. The one home for insurance. Level 6. |
+| Insurance (atlas) | Money | Two pages. Cover: how many policies are on, price a month, insured amounts, yearly renewal, insurer, law firm and cyber. Claims: every insurance payout as a claim (Reported, Checked, Approved, Paid over 7 to 14 days). The one home for insurance. Level 6. |
 | Invest (market) | Invest | Tabs: Overview, Invest, Exchange, Prices, Players. Pitch and ventures live here. Level 1. |
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
 | Marketplace | Shops | Player to player. Sections: Browse, Auctions, Deals, Sell, My listings. Browse is one search bar plus category chips (Machines, Vehicles, Places, Businesses, Luxury) over every listing, your own tagged Your listing; the government shop is one In stock card with a quantity picker. Level 13 (Auctions level 7). |
@@ -96,7 +96,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Ventures/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |
 | Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |
 | Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
-| Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Cyber` | - | 6 |
+| Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Claims`, `E:Businesses/Cyber`, `E:Simulation/CoverRenewal` | - | 6 |
 | Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 12 |
 | Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |
