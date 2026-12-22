@@ -2,12 +2,13 @@ import XCTest
 import GameCore
 import Events
 import Simulation
+import OnlineLogic
 @testable import Ledger
 
 @MainActor
 final class WelcomeBackSummaryTests: XCTestCase {
-    private func item(_ id: String, _ kind: AwayItem.Kind, amount: Double? = nil, needsYou: Bool = false) -> AwayItem {
-        AwayItem(id: id, kind: kind, text: id, amount: amount, needsYou: needsYou, link: nil)
+    private func item(_ id: String, _ kind: AwayKind, amount: Double? = nil, needsYou: Bool = false) -> AwayEntry {
+        AwayEntry(id: id, kind: kind, text: id, amount: amount, needsYou: needsYou)
     }
 
     private func engine() throws -> (GameEngine, Int) {
@@ -16,7 +17,7 @@ final class WelcomeBackSummaryTests: XCTestCase {
         return (e, try XCTUnwrap(e.lastSeenDay))
     }
 
-    private func make(_ e: GameEngine, _ seen: Int, _ online: [AwayItem]) -> WelcomeBackSummary? {
+    private func make(_ e: GameEngine, _ seen: Int, _ online: [AwayEntry]) -> WelcomeBackSummary? {
         WelcomeBackSummary.make(e, lastSeenDay: seen, awaySeconds: 9 * 3_600, online: online)
     }
 
@@ -25,6 +26,7 @@ final class WelcomeBackSummaryTests: XCTestCase {
         let s = try XCTUnwrap(make(e, seen, [item("a", .sale, amount: 100), item("b", .auction, amount: 50)]))
         XCTAssertEqual(s.lines.map(\.amount), [100, 50])
         XCTAssertEqual(s.away, "9 hours")
+        XCTAssertEqual(s.more, 0)
     }
 
     func testNoCardWhenNothingHappened() throws {
@@ -32,20 +34,22 @@ final class WelcomeBackSummaryTests: XCTestCase {
         XCTAssertNil(make(e, seen, []))
     }
 
-    func testThreeLinesAtMostAndTheWaitingLineStays() throws {
+    func testThreeLinesWaitingFirstAndTheRestCounted() throws {
         let (e, seen) = try engine()
-        let offer = AwayItem(id: "o", kind: .offer, text: "o", amount: nil, needsYou: true, link: .app(.inbox))
+        let offer = AwayEntry(id: "o", kind: .offer, text: "o", needsYou: true, destination: .marketplace)
         let sales = (0..<5).map { item("s\($0)", .sale, amount: 1) }
         let s = try XCTUnwrap(make(e, seen, sales + [offer]))
         XCTAssertEqual(s.lines.count, WelcomeBackSummary.lineLimit)
-        XCTAssertEqual(s.lines.last?.id, "o")
-        XCTAssertEqual(s.lines.last?.link, .app(.inbox))
+        XCTAssertEqual(s.lines.first?.destination, .marketplace)
+        XCTAssertEqual(s.more, 3)
     }
 
-    func testSeveralWaitingThingsBecomeOneLine() throws {
+    func testSampleGoesThroughTheServerMapping() async throws {
         let (e, seen) = try engine()
-        let s = try XCTUnwrap(make(e, seen, [item("a", .offer, needsYou: true), item("b", .message, needsYou: true)]))
-        XCTAssertEqual(s.lines.map(\.text), ["1 offer and 1 message are waiting"])
+        let entries = try await SampleAwaySource().items(since: Date(timeIntervalSince1970: 1_000))
+        let s = try XCTUnwrap(make(e, seen, entries))
+        XCTAssertEqual(s.lines.map(\.text), ["Ola made an offer for your van", "Your car lift was sold"])
+        XCTAssertEqual(s.lines.last?.amount, e.internalAmount(3_250, currency: "NOK"))
     }
 
     func testNotesFromReturnRecap() throws {

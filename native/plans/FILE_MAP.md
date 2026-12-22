@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 13, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 683, engine 853, tours 80, migrations 139, server functions 12, SQL tests 69.
+- Files read: app 683, engine 854, tours 80, migrations 139, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 291.
 - Orphans (match no feature and no shared group): 40.
 
@@ -64,7 +64,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
-| Friends, player groups | system | 21 | 11 | 8 | 3 |
+| Friends, player groups | system | 21 | 12 | 8 | 3 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Cloud backups, the one saved game | system | 1 | 7 | 5 | 0 |
 | Account, delete account, export | system | 5 | 1 | 10 | 0 |
@@ -471,7 +471,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Friends/`: CompareCitiesView, FriendInviteSheet, FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PlayerLookArt, PlayerProfileView
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
-  - `E:OnlineLogic/`: AccountSyncState, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
+  - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
 - Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory
 - Server functions: invite/index.ts
 - Server SQL tests: chat_presence

@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import OnlineLogic
 import Finance
 import SaveSystem
 import Simulation
@@ -74,7 +75,9 @@ struct StartPlayerCard: View {
 struct StartAwayCard: View {
     let summary: WelcomeBackSummary
     let currency: Currency
-    let onOpen: (NavRoute) -> Void
+    let onOpen: (AwayDestination) -> Void
+
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -93,6 +96,9 @@ struct StartAwayCard: View {
                 if i > 0 { Rectangle().fill(MB.hair).frame(height: 1).accessibilityHidden(true) }
                 row(line)
             }
+            if summary.more > 0 {
+                Text("\(summary.more) more").mbText(.caption, color: MB.inkSoft)
+            }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,7 +116,10 @@ struct StartAwayCard: View {
     }
 
     @ViewBuilder private func row(_ line: WelcomeBackSummary.Line) -> some View {
-        let content = HStack(spacing: MB.Space.m) {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs))
+            : AnyLayout(HStackLayout(spacing: MB.Space.m))
+        let content = layout {
             MBIconView(line.icon, size: 18, color: MB.brass).accessibilityHidden(true)
             Text(line.text)
                 .mbText(.body, color: MB.ink)
@@ -119,14 +128,14 @@ struct StartAwayCard: View {
             if let amount = line.amount {
                 MBMoney(amount: amount, currency: currency, role: .rowFigure, kind: .change)
             }
-            if line.link != nil {
+            if line.destination != nil {
                 Text("Open").mbText(.bodyStrong, color: MB.brass)
             }
         }
-        .frame(minHeight: MB.Space.touch)
+        .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
         .contentShape(Rectangle())
-        if let link = line.link {
-            Button { onOpen(link) } label: { content }
+        if let destination = line.destination {
+            Button { onOpen(destination) } label: { content }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("start-away-open")
         } else {

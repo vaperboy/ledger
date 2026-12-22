@@ -26,6 +26,14 @@ extension FilmTests {
         openMenu([])
         XCTAssertFalse(app.descendants(matching: .any)["start-away"].exists, "news shown when nothing happened")
         still("start-menu-without-news")
+        app.terminate()
+        openMenu(["-ui-away", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(app.buttons["start-continue"].isHittable, "Continue is out of reach at the largest text size")
+        still("start-menu-largest-text")
+        app.swipeUp()
+        hold(1)
+        XCTAssertTrue(app.buttons["start-continue"].isHittable, "Continue is out of reach after scrolling")
+        still("start-menu-largest-text-scrolled")
         continueToHome()
     }
 

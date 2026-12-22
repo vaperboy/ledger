@@ -39,7 +39,7 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 
 After an app update, What's new opens once over Home (up to 5 pages, before other pop-ups).
 
-Start menu (`A:Features/Start/StartView.swift`, `StartMenu.swift`): shows when the app is opened fresh, on the loading city. Away card (only when something happened), player card, Continue, What's new, Settings, New game. Without a save: Start and Settings. It never shows on return from the background; a link or notification opens its page directly. Pop-ups, events and tours wait until Continue.
+Start menu (`A:Features/Start/StartView.swift`, `StartMenu.swift`): shows when the app is opened fresh, on the loading city. Away card (only when something happened; sources in `ServerAwaySource`, ordering in `E:OnlineLogic/AwayMapping.swift`; waiting first, then money, three lines and "N more"), player card, Continue, What's new, Settings, New game. Without a save: Start and Settings. It never shows on return from the background; a link or notification opens its page directly. Pop-ups, events and tours wait until Continue.
 
 ### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases)
 Launcher sections: Money, Invest, Shops, Competition, Daily, You.

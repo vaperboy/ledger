@@ -17,6 +17,7 @@ struct StartView: View {
     @Environment(OnlineSession.self) private var online
     @Environment(\.mbMotion) private var motion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var type
     @State private var flow: Flow = .home
     @State private var summary: SaveSummary?
     @State private var currency: Currency?
@@ -88,9 +89,9 @@ struct StartView: View {
         go(Terms.accepted ? .founder : .terms)
     }
 
-    private func close(_ event: StartEvent, opening route: NavRoute? = nil) {
+    private func close(_ event: StartEvent, opening destination: AwayDestination? = nil) {
         withAnimation(MBMotion.resolved(.fade, motion)) { launch.note(event) }
-        if let route { store.push(route) }
+        if let destination { store.open(destination) }
     }
 
     private func continueGame() {
@@ -217,6 +218,30 @@ struct StartView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if settled && type.isAccessibilitySize && !failed {
+                mainButton
+                    .padding(.horizontal, MB.Space.l)
+                    .padding(.vertical, MB.Space.s)
+                    .frame(maxWidth: Self.columnWidth)
+                    .frame(maxWidth: .infinity)
+                    .background(MB.groundDeep.opacity(0.92))
+            }
+        }
+    }
+
+    private var failed: Bool { store.loadProblem != nil && !loadedGame }
+
+    @ViewBuilder private var mainButton: some View {
+        if hasSave {
+            Button("Continue") { continueGame() }
+                .buttonStyle(MBGoldButtonStyle())
+                .accessibilityIdentifier("start-continue")
+        } else {
+            Button("Start") { startNew() }
+                .buttonStyle(MBGoldButtonStyle())
+                .accessibilityIdentifier("start-new")
+        }
     }
 
     private func logo(_ size: CGFloat) -> some View {
@@ -245,13 +270,11 @@ struct StartView: View {
                 StartTiles(tiles: [settingsTile])
             } else if hasSave {
                 if loadedGame, let away = store.awayReport, let money = store.engine?.homeCurrency {
-                    StartAwayCard(summary: away, currency: money, onOpen: { (route: NavRoute) in close(.continued, opening: route) })
+                    StartAwayCard(summary: away, currency: money, onOpen: { (destination: AwayDestination) in close(.continued, opening: destination) })
                         .transition(rise)
                 }
                 if let player = player { StartPlayerCard(player: player) }
-                Button("Continue") { continueGame() }
-                    .buttonStyle(MBGoldButtonStyle())
-                    .accessibilityIdentifier("start-continue")
+                if !type.isAccessibilitySize { mainButton }
                 StartTiles(tiles: [
                     StartTile(id: "start-whats-new", title: "What's new", icon: .star, action: { showWhatsNew = true }),
                     settingsTile,
@@ -262,9 +285,7 @@ struct StartView: View {
                     .mbText(.body, color: MB.inkSoft)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, MB.Space.l)
-                Button("Start") { startNew() }
-                    .buttonStyle(MBGoldButtonStyle())
-                    .accessibilityIdentifier("start-new")
+                if !type.isAccessibilitySize { mainButton }
                 StartTiles(tiles: [settingsTile])
             }
         }
