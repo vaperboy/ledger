@@ -69,4 +69,29 @@ final class DayTurnTests: XCTestCase {
             return "\(d.day) \(GameCalendar.monthNames[d.month])"
         }())
     }
+
+    func testAMomentWaitsUntilTheDayReportIsClosed() async throws {
+        let s = await makeStore()
+        s.tutorialFinish(quiet: true)
+        s.nextDay()
+        s.events.post(MBEvent(id: "over-report", level: .moment, family: .reward, title: "Trophy", text: ""))
+        let deadline = Date().addingTimeInterval(10)
+        while s.isDayTurning && Date() < deadline { try? await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertFalse(s.isDayTurning)
+        XCTAssertNotNil(s.dayReport)
+        XCTAssertNil(s.events.stage)
+        s.finishDayReport()
+        XCTAssertNotNil(s.events.stage)
+    }
+
+    func testNextDayDoesNothingWhileAMomentIsUp() async throws {
+        let s = await makeStore()
+        s.events.post(MBEvent(id: "up", level: .moment, family: .reward, title: "Trophy", text: ""))
+        XCTAssertNotNil(s.events.stage)
+        let before: Int = try XCTUnwrap(s.engine).state.day
+        s.nextDay()
+        XCTAssertFalse(s.isDayTurning)
+        XCTAssertFalse(s.isAdvancing)
+        XCTAssertEqual(s.engine?.state.day, before)
+    }
 }
