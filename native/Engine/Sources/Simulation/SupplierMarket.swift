@@ -171,11 +171,12 @@ enum SupplierRestock {
         guard s.companies.indices.contains(i), s.companies[i].status == .open, GoodsFlow.plan(s.companies[i]) != nil else { return }
         let co = s.companies[i]
         endExpired(&s, co)
-        if SupplierBook.contracts(s, companyID: co.id).isEmpty { GameEngine.pickCheapest(&s, data: data, companyID: co.id) }
+        let first = SupplierBook.contracts(s, companyID: co.id).isEmpty
+        if first { GameEngine.pickCheapest(&s, data: data, companyID: co.id) }
         let contracts = SupplierBook.contracts(s, companyID: co.id)
         warnAboutMissingSuppliers(&s, companyIndex: i, contracts: contracts, data: data)
         guard !contracts.isEmpty else { return }
-        s.companies[i].inventory += purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.restockBudget(s, s.companies[i], data: data), openingTargets: nil)
+        s.companies[i].inventory += purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.restockBudget(s, s.companies[i], data: data), openingTargets: nil, atOnce: first)
     }
 
     static func buyOpeningStock(_ s: inout GameState, businessID: Int, data: GameData) -> Double {
@@ -186,10 +187,10 @@ enum SupplierRestock {
         let value = GoodsFlow.openingValue(co, bd, w) * OpeningChecklist.openingStockShare(co)
         var targets: [GoodID: Double] = [:]
         for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
-        return purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.openingBudget(s, data: data), openingTargets: targets)
+        return purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.openingBudget(s, data: data), openingTargets: targets, atOnce: true)
     }
 
-    private static func purchase(_ s: inout GameState, companyIndex i: Int, data: GameData, budget startingBudget: Double, openingTargets: [GoodID: Double]?) -> Double {
+    private static func purchase(_ s: inout GameState, companyIndex i: Int, data: GameData, budget startingBudget: Double, openingTargets: [GoodID: Double]?, atOnce: Bool) -> Double {
         let co = s.companies[i]
         let contracts = SupplierBook.contracts(s, companyID: co.id)
         guard !contracts.isEmpty else { return 0 }
@@ -250,7 +251,7 @@ enum SupplierRestock {
                         let units = min(remaining, imports ? remaining : listing.quantity, Int(budget / max(0.01, price)))
                         if units <= 0 { blockedByBudget = budget <= 0; break }
                         guard case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,
-                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: openingTargets != nil) else { break }
+                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce) else { break }
                         budget -= bought.paid
                         remaining -= bought.units
                         got = got.map { $0.adding(bought) } ?? bought
@@ -267,7 +268,7 @@ enum SupplierRestock {
                 let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
                 let units = min(missing, Int(budget / max(0.01, price)))
                 if units > 0, case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,
-                                                                       buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: openingTargets != nil) {
+                                                                       buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce) {
                     budget -= bought.paid
                     spent += bought.paid
                 }
