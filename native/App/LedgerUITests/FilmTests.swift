@@ -192,10 +192,12 @@ final class FilmTests: XCTestCase {
         expect(next, 20)
         hold(2)
         var pages = 1
+        still("whats-new-1")
         while next.label != "Start playing" && pages < 5 {
             next.tap()
             pages += 1
             hold(1.5)
+            still("whats-new-\(pages)")
         }
         XCTAssertEqual(pages, 5)
         XCTAssertEqual(next.label, "Start playing")
