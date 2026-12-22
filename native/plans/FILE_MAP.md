@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 12 | 0 | 0 | 2 |
 | Home | tab | 45 | 0 | 1 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 39 | 0 | 4 | 5 |
+| Store | tab | 39 | 0 | 4 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
@@ -27,7 +27,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Marketplace | phone app | 24 | 34 | 25 | 1 |
 | AirStay | phone app | 2 | 1 | 1 | 1 |
 | Rankings | phone app | 7 | 0 | 1 | 0 |
-| Inbox | phone app | 10 | 0 | 1 | 2 |
+| Inbox | phone app | 10 | 0 | 1 | 3 |
 | Notebook (desk) | phone app | 1 | 2 | 1 | 0 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
 | Goals | phone app | 8 | 0 | 1 | 1 |
@@ -114,7 +114,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreEvents, StoreFeatured, StoreFront, StoreFx, StoreLook, StoreMotion, StoreParts, StorePurchase, StoreShowcase, StoreSummary
 - Server migrations: 0155_store_catalog
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
-- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, ScreenShotsApps, FilmTests
+- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
 
 ### Bank (phone app)
 - Screens and app logic:
@@ -180,7 +180,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news
-- Tours: FeatureToursFlows, ScreenShotsStage8a
+- Tours: FeatureToursFlows, ScreenShotsStage8a, PopupShotsTests
 
 ### Notebook (desk) (phone app)
 - Screens and app logic:

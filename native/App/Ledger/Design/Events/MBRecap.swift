@@ -110,6 +110,7 @@ struct MBRecapStage: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+        .accessibilityIdentifier("period-report")
         .accessibilityAction(named: "Finish") { finish() }
         .task { await play() }
     }
