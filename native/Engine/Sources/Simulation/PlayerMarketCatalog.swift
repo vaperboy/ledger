@@ -7,7 +7,7 @@ import ComputerPlayers
 import PlayerMarket
 
 struct MarketCatalog {
-    static let townSpendingPerMillion = 2000.0
+    static let townSpendingPerMillion = 40_000.0
     static let fairRentShare = 0.0055
 
     private static let bundledProduction: ProductionCatalogue = {

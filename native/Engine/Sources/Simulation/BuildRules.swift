@@ -10,7 +10,6 @@ struct BuildRules {
     let production: ProductionCatalogue
     let scale: Double
 
-    static let propertyMoneyScale = 20.0
 
     private static let bundledProduction: ProductionCatalogue = {
         guard let catalogue = try? ProductionCatalogue.bundled() else { fatalError("production.json missing or invalid") }
@@ -20,8 +19,8 @@ struct BuildRules {
     init(state: GameState, data: GameData) {
         let home = data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode)
         scale = home.costIndex
-        property = PropertyTuning.bundled.scaled(by: scale * Self.propertyMoneyScale)
-        production = Self.bundledProduction.scaled(by: scale, constructionGoodsBy: Self.propertyMoneyScale)
+        production = Self.bundledProduction.scaled(by: scale)
+        property = PropertyTuning.bundled.scaled(by: scale)
     }
 
     func cityRentLevel(country: String, city: String, data: GameData) -> Double {

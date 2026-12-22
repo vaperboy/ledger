@@ -52,12 +52,23 @@ final class OneStockFormatTests: XCTestCase {
                 .object(["k": .string("building"), "id": 4, "o": .string("p:me"), "d": .object(["bp": .object(["country": .string("SE")])])]),
                 .object(["k": .string("stockLot"), "id": 7, "o": .string("p:me"), "d": .object(["sg": .string("timber"), "quantity": 12.5, "unitCost": 3, "sw": 9, "sh": 4, "value": 37.5])]),
                 .object(["k": .string("stockLot"), "id": 8, "o": .string("p:me"), "d": .object(["sg": .string("bricks"), "quantity": 100, "unitCost": 2, "sw": 3, "sh": 0, "value": 200])]),
+                .object(["k": .string("stockLot"), "id": 10, "o": .string("p:me"), "d": .object(["sg": .string("bread"), "quantity": 200, "unitCost": 0.5, "sw": 1, "sh": 4, "value": 100])]),
                 .object(["k": .string("stockLot"), "id": 9, "o": .string("p:me"), "d": .object(["sg": .string("flour"), "sq": 40, "su": 1.5, "sw": 2, "sh": 0, "value": 60, "cc": .string("NO"), "bid": 3])]),
             ])
         ]
         let lots = try XCTUnwrap(StockLotMigration.apply(raw)["hold"]?.array)
         XCTAssertEqual(lots[1]["d"], .object(["sg": .string("timber"), "sq": 12.5, "su": 3, "sw": 9, "sh": 4, "value": 37.5, "cc": .string("SE")]))
         XCTAssertEqual(lots[2]["d"], .object(["sg": .string("bricks"), "sq": 100, "su": 2, "sw": 3, "sh": 0, "value": 200, "cc": .string("UK")]))
-        XCTAssertEqual(lots[3], raw["hold"]?.array[3])
+        XCTAssertEqual(lots[3]["d"], .object(["sg": .string("bread"), "sq": 10, "su": 10, "sw": 1, "sh": 4, "value": 100, "cc": .string("SE")]))
+        XCTAssertEqual(lots[4]["d"], .object(["sg": .string("flour"), "sq": 2, "su": 30, "sw": 2, "sh": 0, "value": 60, "cc": .string("NO"), "bid": 3]))
+    }
+
+    func testConstructionUsesTheMarketPriceList() throws {
+        let e = try BuildTestSupport.engine()
+        let catalog = MarketCatalog(state: e.state, data: e.data)
+        let tuning = BuildTestSupport.rules(e).property
+        for good in GoodID.buildingMaterials {
+            XCTAssertEqual(tuning.materialPrice(good), try XCTUnwrap(catalog.goodBase(good, countryCode: "UK")), accuracy: 0.001, good.rawValue)
+        }
     }
 }
