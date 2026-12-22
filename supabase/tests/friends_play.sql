@@ -139,7 +139,9 @@ begin
   if pg_temp.gold(a) <> 2 or (select count(*) from public.gold_ledger where user_id = a and kind = 'challenge' and ref = one::text) <> 1 then raise exception 'paid twice'; end if;
   select id into two from public.friend_challenges where winner_id = a and gold = 0;
   perform pg_temp.fails(format('select public.claim_challenge_gold(%L)', two), 'no_reward');
+  insert into private.push_players (user_id, timezone, reminder_hour) values (a, 'Europe/London', 18) on conflict (user_id) do update set timezone = excluded.timezone;
   x := public.export_my_data();
+  if x -> 'pushSettings' -> 0 ->> 'timezone' is distinct from 'Europe/London' or jsonb_typeof(x -> 'pushPlanned') <> 'array' or jsonb_typeof(x -> 'marketReport') <> 'array' then raise exception 'export misses push settings'; end if;
   if jsonb_array_length(x -> 'friendChallenges') <> 3 or x -> 'profile' is null then raise exception 'export misses challenges'; end if;
 end $$;
 

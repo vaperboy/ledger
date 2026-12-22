@@ -197,7 +197,10 @@ declare uid uuid := private.require_user();
 begin
   return private.export_account_rows() || jsonb_build_object(
     'friendInvite', private.acct_rows('select token, updated_at from public.friend_invites where user_id = $1', uid),
-    'friendChallenges', private.acct_rows('select * from public.friend_challenges where challenger_id = $1 or opponent_id = $1', uid));
+    'friendChallenges', private.acct_rows('select * from public.friend_challenges where challenger_id = $1 or opponent_id = $1', uid),
+    'marketReport', private.acct_rows('select r.country_code, r.game_week, l.good, l.bought, l.wanted, l.produced, l.imported from private.market_reports r join private.market_report_lines l on l.user_id = r.user_id where r.user_id = $1', uid),
+    'pushSettings', private.acct_rows('select timezone, reminder_hour, updated_at from private.push_players where user_id = $1', uid),
+    'pushPlanned', private.acct_rows('select category, fire_at from private.push_local where user_id = $1', uid));
 end $$;
 
 insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values
