@@ -24,6 +24,7 @@ struct PhoneAppScreen: View {
 struct PhoneAppContent: View {
     var app: PhoneApp
     var tab: PhoneTab? = nil
+    @Environment(GameStore.self) private var store
 
     var body: some View {
         switch app {
