@@ -115,6 +115,9 @@ extension GameState {
 
     mutating func marketBuy(listingID: Int, buyer: OwnerRef, quantity: Int?, buyerCountryCode: String, world: inout MarketWorld, catalog: MarketCatalog) -> Result<Void, MarketError> {
         guard let listing = world.market.listing(listingID) else { return .failure(.listingNotFound) }
+        if listing.seller == MarketFiller.owner, listing.kind == .goods, let good = listing.good, GoodsMarket.priceClass(of: good) != nil {
+            return buyImport(listing, good: good, buyer: buyer, quantity: quantity ?? listing.quantity, countryCode: buyerCountryCode, world: &world)
+        }
         guard sellerStillHolds(listing) else {
             world.market.listings.removeAll { $0.id == listingID }
             return .failure(.listingExpired)
@@ -150,6 +153,17 @@ extension GameState {
             }
             return .success(())
         }
+    }
+
+    private mutating func buyImport(_ listing: Listing, good: GoodID, buyer: OwnerRef, quantity: Int, countryCode: String, world: inout MarketWorld) -> Result<Void, MarketError> {
+        guard quantity > 0 else { return .failure(.quantityUnavailable) }
+        let total = CentRounding.cents(listing.unitPrice * Double(quantity))
+        guard marketCash(of: buyer, world: world) >= total else { return .failure(.insufficientFunds(needed: total)) }
+        adjustMarketCash(buyer, by: -total, label: Self.marketLabel(.purchase, paying: true), world: &world)
+        world.deliveries.append(Delivery(buyer: buyer, good: good, quantity: quantity, fromCountryCode: countryCode, toCountryCode: countryCode,
+                                         unitCost: listing.unitPrice, arrivesOnDay: marketToday + GoodsMarket.rules.deliveryDays))
+        if buyer == playerOwner { GoodsMarket.imported(&self, good, countryCode, units: Double(quantity)) }
+        return .success(())
     }
 
     private mutating func releaseLeasedPremises(of listing: Listing) {

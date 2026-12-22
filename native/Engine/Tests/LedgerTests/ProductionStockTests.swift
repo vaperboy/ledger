@@ -12,7 +12,7 @@ final class ProductionStockTests: XCTestCase {
     func testTheTownBuysLeftoversAtFortyPercentOfTheBasePrice() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        _ = try e.buyStockFromTown(good: bread, quantity: 1000, building: farm).get()
+        _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
         let price = BuildTestSupport.rules(e).production.good(bread)!.basePrice
         let cash = e.state.cash
         let revenue = try e.sellLeftoversToTown(building: farm, good: bread, quantity: 400).get()
@@ -37,7 +37,7 @@ final class ProductionStockTests: XCTestCase {
     func testSoldLeftoversLeaveTheBooksAtCostAndComeBackAtTheTownPrice() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        _ = try e.buyStockFromTown(good: bread, quantity: 1000, building: farm).get()
+        _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
         let worth = e.netWorth.total
         _ = try e.sellLeftoversToTown(building: farm, good: bread).get()
         XCTAssertEqual(worth - e.netWorth.total, 1000 * BuildTestSupport.rules(e).production.good(bread)!.basePrice * 0.6, accuracy: 2)
@@ -47,7 +47,7 @@ final class ProductionStockTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
         let warehouse = BuildTestSupport.addBuilding(&e, kind: .warehouse)
-        _ = try e.buyStockFromTown(good: grain, quantity: 5000, building: farm).get()
+        _ = try e.placeStock(good: grain, quantity: 5000, building: farm).get()
         BuildTestSupport.week(&e, count: 3)
         let before = try XCTUnwrap(e.state.stockLots(in: farm).first)
         let held = before.quantity
@@ -83,15 +83,15 @@ final class ProductionStockTests: XCTestCase {
     func testBuyingGoodsIsCheckedForRoomCashAndPlace() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 10).failure, .notAStorageBuilding, "only building goods can sit in the yard")
-        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 1e12, building: farm).failure, .notEnoughRoom)
-        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: -3, building: farm).failure, .unknownGood)
+        XCTAssertEqual(e.placeStock(good: grain, quantity: 10).failure, .notAStorageBuilding, "only building goods can sit in the yard")
+        XCTAssertEqual(e.placeStock(good: grain, quantity: 1e12, building: farm).failure, .notEnoughRoom)
+        XCTAssertEqual(e.placeStock(good: grain, quantity: -3, building: farm).failure, .unknownGood)
         let house = BuildTestSupport.addBuilding(&e, kind: .house)
-        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 10, building: house).failure, .notAStorageBuilding)
+        XCTAssertEqual(e.placeStock(good: grain, quantity: 10, building: house).failure, .notAStorageBuilding)
         e.update { s, _, _ in Ledger.set(&s, to: 1) }
-        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 100_000, building: farm).failure, .notEnoughCash)
+        XCTAssertEqual(e.placeStock(good: grain, quantity: 100_000, building: farm).failure, .notEnoughCash)
         let cash = e.state.cash
-        _ = try e.buyStockFromTown(good: .bricks, quantity: 0.0001).get()
+        _ = try e.placeStock(good: .bricks, quantity: 0.0001).get()
         XCTAssertEqual(e.state.cash, cash, accuracy: 1)
     }
 
@@ -102,8 +102,8 @@ final class ProductionStockTests: XCTestCase {
         let fee = try e.installColdStorage(building: cold).get()
         XCTAssertEqual(fee, e.state.building(cold)!.buildCost * 0.2, accuracy: 1)
         XCTAssertTrue(e.state.isCold(cold))
-        _ = try e.buyStockFromTown(good: bread, quantity: 500, building: plain).get()
-        _ = try e.buyStockFromTown(good: bread, quantity: 500, building: cold).get()
+        _ = try e.placeStock(good: bread, quantity: 500, building: plain).get()
+        _ = try e.placeStock(good: bread, quantity: 500, building: cold).get()
         BuildTestSupport.week(&e, count: 2)
         XCTAssertEqual(e.state.stock(of: bread, in: plain), 0, "bread keeps one week without cold")
         XCTAssertEqual(e.state.stock(of: bread, in: cold), 500, accuracy: 0.001)
@@ -127,7 +127,7 @@ final class ProductionStockTests: XCTestCase {
     func testSpoilageWritesDownTheNetWorthOfTheGoodsLost() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        _ = try e.buyStockFromTown(good: bread, quantity: 1000, building: farm).get()
+        _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
         let value = e.state.stockValue()
         e.update { s, _, _ in Ledger.set(&s, to: 0) }
         let worth = e.netWorth.total

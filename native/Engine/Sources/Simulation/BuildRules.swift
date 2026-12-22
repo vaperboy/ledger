@@ -4,11 +4,13 @@ import Businesses
 import Countries
 import Property
 import Production
+import PlayerMarket
 
 struct BuildRules {
     let property: PropertyTuning
     let production: ProductionCatalogue
     let scale: Double
+    let importPrices: [GoodID: Double]
 
 
     private static let bundledProduction: ProductionCatalogue = {
@@ -26,6 +28,11 @@ struct BuildRules {
             tuning.materialPrices[good.id.rawValue] = GoodsMarket.price(state, good.id, countryCode: state.homeCountryCode, listPrice: list)
         }
         property = tuning
+        var imports: [GoodID: Double] = [:]
+        for good in production.constructionGoods {
+            imports[good.id] = CentRounding.cents(GoodsMarket.importPrice(state, good.id, countryCode: state.homeCountryCode, listPrice: good.basePrice * state.economy.inflationIndex))
+        }
+        importPrices = imports
     }
 
     func cityRentLevel(country: String, city: String, data: GameData) -> Double {

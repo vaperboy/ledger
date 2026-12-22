@@ -32,25 +32,6 @@ extension BuildRules {
         return .success(())
     }
 
-    func buyStockFromTown(_ s: inout GameState, good: GoodID, quantity: Double, buildingRef: AssetRef?) -> Result<Double, BuildRefusal> {
-        guard let info = production.good(good), quantity > 0 else { return .failure(.unknownGood) }
-        var warehouse: Warehouse
-        if let buildingRef {
-            guard let building = s.storageBuilding(buildingRef) else { return .failure(.notAStorageBuilding) }
-            warehouse = s.warehouse(of: building, tuning: property)
-        } else {
-            guard info.construction else { return .failure(.notAStorageBuilding) }
-            warehouse = s.yardWarehouse()
-        }
-        let added = warehouse.adding(StockMovement(good: good, quantity: quantity, unitCost: info.basePrice), week: s.week, catalogue: production)
-        guard added.rejected < 0.000001 else { return .failure(.notEnoughRoom) }
-        let cost = quantity * info.basePrice
-        guard s.cash >= cost else { return .failure(.notEnoughCash) }
-        Payments.playerPays(&s, cost, label: "Goods from the town")
-        s.store(added.warehouse)
-        return .success(cost)
-    }
-
     func sellLeftoversToTown(_ s: inout GameState, buildingRef: AssetRef, good: GoodID, quantity: Double?) -> Result<Double, BuildRefusal> {
         guard let building = s.storageBuilding(buildingRef) else { return .failure(.notAStorageBuilding) }
         guard production.good(good) != nil else { return .failure(.unknownGood) }
@@ -113,14 +94,6 @@ public extension GameEngine {
         let rules = BuildRules(state: state, data: data)
         var result: Result<Void, BuildRefusal> = .failure(.lineNotFound)
         update { s, _, _ in result = rules.assignProductionWorker(&s, lineID: line, personID: personID, assigned: assigned) }
-        return result
-    }
-
-    @discardableResult
-    mutating func buyStockFromTown(good: GoodID, quantity: Double, building: AssetRef? = nil) -> Result<Double, BuildRefusal> {
-        let rules = BuildRules(state: state, data: data)
-        var result: Result<Double, BuildRefusal> = .failure(.notAStorageBuilding)
-        update { s, _, _ in result = rules.buyStockFromTown(&s, good: good, quantity: quantity, buildingRef: building) }
         return result
     }
 

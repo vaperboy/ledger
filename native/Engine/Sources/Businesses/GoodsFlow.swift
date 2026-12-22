@@ -8,7 +8,7 @@ public enum GoodsFlow {
     static let peakMemory = 0.9
     static let filledKey = "gf"
 
-    public static let openMarketMarkup = 1.5
+    public static let serviceMarkup = 1.5
     public static let restockHeadroom = 1.7
     public static let reserveWeeks = 1.0
     public static let lowCashShare = 0.25
@@ -69,7 +69,24 @@ public enum GoodsFlow {
         return (known > 0 ? known : openingValue(co, bd, w) / openingWeeks) * restockHeadroom
     }
 
-    public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Double { 1 }
+    public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Double {
+        guard let plan = plan(co), plan.share > 0 else { return 1 }
+        let known = weeklyValue(co)
+        let value = known > 0 ? known : openingValue(co, bd, w) / openingWeeks
+        return 1 - plan.share * (1 - fill(s, co, valueNeeded: value, w))
+    }
+
+    static func shortfallPrice(_ s: GameState, _ co: Company, good: GoodID, unit: Double) -> Double {
+        if GoodsMarket.priceClass(of: good) != nil { return GoodsMarket.importPrice(s, good, countryCode: co.countryCode, listPrice: unit) }
+        return unit * (good == OverheadShape.powerGood ? 1 : serviceMarkup)
+    }
+
+    private static func buyShortfall(_ s: inout GameState, _ co: Company, good: GoodID, unit: Double, units: Double) -> Double {
+        guard units > 0 else { return 0 }
+        let cost = units * shortfallPrice(s, co, good: good, unit: unit)
+        GoodsMarket.imported(&s, good, co.countryCode, units: units)
+        return cost
+    }
 
     public struct Used: Equatable, Sendable {
         public var stock = 0.0
@@ -83,8 +100,9 @@ public enum GoodsFlow {
         let lots = s.marketLots(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id).sorted {
             ($0.detail[MarketStockDetail.week]?.int ?? 0, $0.ref.id) < ($1.detail[MarketStockDetail.week]?.int ?? 0, $1.ref.id)
         }
-        guard let first = lots.first, (first.detail[MarketStockDetail.quantity]?.double ?? 0) >= 1 else { return openMarketMarkup }
-        return min(openMarketMarkup, max(0.5, (first.detail[MarketStockDetail.unitCost]?.double ?? unit) / unit))
+        let ceiling = shortfallPrice(s, co, good: good, unit: unit) / unit
+        guard let first = lots.first, (first.detail[MarketStockDetail.quantity]?.double ?? 0) >= 1 else { return ceiling }
+        return min(ceiling, max(0.5, (first.detail[MarketStockDetail.unitCost]?.double ?? unit) / unit))
     }
 
     public static func consumeLine(_ s: inout GameState, companyIndex i: Int, good: GoodID, valueAtReference value: Double, priceFactor: Double = 1, _ w: World) -> Used {
@@ -94,9 +112,7 @@ public enum GoodsFlow {
         let quantity = value / unit
         let got = s.takeMarketGoods(owner: s.playerOwner, good: good, quantity: quantity, countryCode: co.countryCode, forBusiness: co.id)
         let missing = max(0, quantity - got.quantity)
-        GoodsMarket.wanted(&s, good, co.countryCode, units: missing)
-        let markup = good == OverheadShape.powerGood ? 1 : openMarketMarkup
-        return Used(stock: got.cost, open: missing * unit * priceFactor * markup)
+        return Used(stock: got.cost, open: buyShortfall(&s, co, good: good, unit: unit, units: missing) * priceFactor)
     }
 
     public static func consume(_ s: inout GameState, companyIndex i: Int, valueNeeded value: Double, availability: Double, _ w: World) -> Used {
@@ -109,8 +125,7 @@ public enum GoodsFlow {
             let unit = GoodsUse.unitPrice(need.good, co, w)
             let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode, forBusiness: co.id)
             used.stock += got.cost
-            used.open += max(0, need.quantity - got.quantity) * unit * openMarketMarkup
-            GoodsMarket.wanted(&s, need.good, co.countryCode, units: need.quantity - got.quantity)
+            used.open += buyShortfall(&s, co, good: need.good, unit: unit, units: need.quantity - got.quantity)
             needed += need.quantity * unit
             taken += got.quantity * unit
         }

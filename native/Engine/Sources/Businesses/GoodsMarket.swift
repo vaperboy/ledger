@@ -121,6 +121,27 @@ public enum GoodsMarket {
         add(&s, good, countryCode, Field.inputsToday, units)
     }
 
+    public static func imported(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
+        wanted(&s, good, countryCode, units: units)
+        add(&s, good, countryCode, Field.imported, units)
+    }
+
+    public static func importShare(record: JSONValue, _ good: GoodID, countryCode: String) -> Double {
+        let entry = record[id(good, countryCode)]
+        let imports = entry[Field.imported].double
+        let bought = max(imports, entry[Field.demand].double + entry[Field.today].double)
+        return bought > 0 ? imports / bought : 0
+    }
+
+    public static func importPrice(record: JSONValue, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
+        let markup = rules.importMarkupLow + (rules.importMarkupHigh - rules.importMarkupLow) * importShare(record: record, good, countryCode: countryCode)
+        return price(record: record, good, countryCode: countryCode, listPrice: listPrice) * markup
+    }
+
+    public static func importPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
+        importPrice(record: s.rest[key] ?? .null, good, countryCode: countryCode, listPrice: listPrice)
+    }
+
     public static func listPrice(_ good: GoodID, costIndex: Double, inflation: Double) -> Double {
         GoodsUse.referencePrice(good, costIndex: costIndex, inflation: inflation)
     }

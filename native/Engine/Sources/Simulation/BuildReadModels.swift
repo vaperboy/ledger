@@ -158,7 +158,7 @@ extension BuildRules {
 
     func materialReads(_ project: ConstructionProject) -> [BuildMaterialRead] {
         project.plan.materials.keys.sorted { $0.rawValue < $1.rawValue }.map { good in
-            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: property.materialPrice(good))
+            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: importPrices[good] ?? property.materialPrice(good))
         }
     }
 
