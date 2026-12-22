@@ -64,27 +64,31 @@ enum MarketplaceBridge {
 
     static func listings(_ e: GameEngine, companyID: Int) -> [MarketListing] {
         guard let co = e.state.company(companyID) else { return [] }
-        return shownKinds.flatMap { (kind: ListingKind) -> [MarketListing] in
-            e.marketListings(kind: kind, countryCode: co.countryCode).map { (r: MarketListingRow) -> MarketListing in MarketListing(r) }
+        return listings(e, countryCode: co.countryCode)
+    }
+
+    private static func listings(_ e: GameEngine, countryCode: String) -> [MarketListing] {
+        shownKinds.flatMap { (kind: ListingKind) -> [MarketListing] in
+            e.marketListings(kind: kind, countryCode: countryCode).map { (r: MarketListingRow) -> MarketListing in MarketListing(r) }
         }
     }
 
-    private static func liveCompanyIDs(_ e: GameEngine) -> [Int] {
-        e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.map { (c: Company) -> Int in c.id }
+    private static func liveCountries(_ e: GameEngine) -> Set<String> {
+        Set(e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.map { (c: Company) -> String in c.countryCode })
     }
 
     static func newest(_ e: GameEngine, after newestSeen: Int) -> Set<String> {
         var out: Set<String> = []
-        for id in liveCompanyIDs(e) {
-            for l in listings(e, companyID: id) where l.rowID > newestSeen && !l.isMine { out.insert(l.id) }
+        for code in liveCountries(e) {
+            for l in listings(e, countryCode: code) where l.rowID > newestSeen && !l.isMine { out.insert(l.id) }
         }
         return out
     }
 
     static func newestID(_ e: GameEngine) -> Int {
         var best: Int = 0
-        for id in liveCompanyIDs(e) {
-            for l in listings(e, companyID: id) where l.rowID > best && !l.isMine { best = l.rowID }
+        for code in liveCountries(e) {
+            for l in listings(e, countryCode: code) where l.rowID > best && !l.isMine { best = l.rowID }
         }
         return best
     }
