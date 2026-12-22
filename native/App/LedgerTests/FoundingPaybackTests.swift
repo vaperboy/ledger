@@ -27,6 +27,12 @@ final class FoundingPaybackTests: XCTestCase {
         }
     }
 
+    func testAVeryLongPaybackIsSaidInPlainWords() {
+        XCTAssertEqual(StartText.weeks(1030, 3674), "over 5 years")
+        XCTAssertEqual(StartText.weeks(200, 400), "200 weeks to over 5 years")
+        XCTAssertEqual(StartText.weeks(20, 30), "20 to 30 weeks")
+    }
+
     func testWarmSplitsEveryTradeIntoALaneOnce() {
         let ids: [String] = (0..<11).map { "t\($0)" }
         let lanes: [[String]] = StartEstimator.split(ids, lanes: StartEstimator.lanes)

@@ -62,6 +62,8 @@ public struct StartSimulationJob: @unchecked Sendable {
     var cityID: String
     var size: Double
     var invest: Double
+    var pick: NewCompanyPlan.Pick?
+    var choices: SetupChoices
 
     public func run() -> StartRuns {
         var out: [StartRuns.Run] = []
@@ -71,7 +73,7 @@ public struct StartSimulationJob: @unchecked Sendable {
             var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
             var id = 0
             let seed: Int = state.seed &+ salt &+ 7919 &* (k + 1)
-            let trade = tradeID, city = cityID, sz = size, cash = invest
+            let trade = tradeID, city = cityID, sz = size, cash = invest, place = pick, chosen = choices
             e.update { s, d, ctx in
                 s.companies.removeAll()
                 s.random = DeterministicRandom(seed: seed)
@@ -79,7 +81,7 @@ public struct StartSimulationJob: @unchecked Sendable {
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: city, size: sz, data: d, context: ctx) else { return }
                 id = i
                 s.cash = cash
-                _ = CompanySetup.quickSetup(&s, companyID: i, data: d)
+                _ = CompanyAssembly.assemble(&s, data: d, companyID: i, pick: place, choices: chosen, mode: .firstRun)
             }
             guard id != 0, e.state.company(id) != nil else { continue }
             if k == 0 { closeReturn = e.windUpEstimate(companyID: id) }
@@ -154,6 +156,11 @@ public struct StartEstimate: Equatable, Sendable {
         if level == .lower && !facts.needsSkill { pill = .easier } else if facts.costTier == .small { pill = .lowCost } else { pill = .care }
     }
 
+    public static func suggestions(_ list: [StartEstimate], limit: Int = 3) -> [StartEstimate] {
+        let worthwhile = list.filter { e in !e.someNeverPayBack && e.paybackHigh.map { Double($0) <= PremisesProposals.maxPaybackWeeks } == true }
+        return Array(ranked(worthwhile).prefix(limit))
+    }
+
     public static func ranked(_ list: [StartEstimate]) -> [StartEstimate] {
         list.sorted { a, b in
             if a.risk.rank != b.risk.rank { return a.risk.rank < b.risk.rank }
@@ -197,7 +204,11 @@ public extension GameEngine {
     }
 
     func startJob(_ facts: StartFacts) -> StartSimulationJob {
-        StartSimulationJob(state: state, data: data, events: events, marketing: marketing, tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size, invest: facts.invest)
+        let choices: SetupChoices = suggestedChoices(tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size)
+        let plan: NewCompanyPlan? = newCompanyPlan(tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size, choices: choices, withAlternatives: false)
+        let pick: NewCompanyPlan.Pick? = plan.flatMap { p in p.options.indices.contains(p.standardIndex) ? NewCompanyPlan.Pick(listingIndex: p.options[p.standardIndex].index, buy: false) : nil }
+        return StartSimulationJob(state: state, data: data, events: events, marketing: marketing, tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size,
+                                  invest: max(facts.invest, plan?.recommendedInvestment ?? 0), pick: pick, choices: choices)
     }
 
 }

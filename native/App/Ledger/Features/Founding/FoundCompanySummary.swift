@@ -101,7 +101,7 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
                 lowCost: r.startUpCost.map { tiers.budget(for: $0) == .small } ?? false,
                 premisesKey: ArtLibrary.premisesKey(kind: bd?.premisesKind, squareMetres: bd?.premisesM2, variant: 0)))
         }
-        let suggested: [String] = ranked.count >= 3 ? StartEstimate.ranked(ranked).prefix(3).map { $0.facts.tradeID } : []
+        let suggested: [String] = ranked.count >= 3 ? StartEstimate.suggestions(ranked).map { $0.facts.tradeID } : []
         let plan: NewCompanyPlan? = draft.plan(e)
         let costs: StartUpCostBreakdown? = draft.costs(e)
         let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.amount(costs?.shareCapital ?? 0)) is registered as your investment and stays in your account." : ""
