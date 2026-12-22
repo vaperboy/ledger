@@ -18,6 +18,7 @@ if [ -z "$FILES" ]; then echo "no changed app files"; exit 0; fi
 N=$(echo "$FILES" | wc -l | tr -d ' ')
 # shellcheck disable=SC2086
 if "$SWIFTC" -parse -swift-version 5 $FILES; then
+  python3 native/tools/import-check.py || exit 1
   echo "parse-check: $N files, OK"
 else
   exit $?
