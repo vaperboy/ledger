@@ -259,21 +259,22 @@ public enum Headquarters {
     static func strategyMemo(_ s: inout GameState, data: GameData) {
         guard has(s, "strat") else { return }
         var out: [String] = []
+        var weeklyCosts = 0.0
         for co in s.companies where co.status == .open {
             let u: Double? = co.lastWeek.reportedUtilization
-            let wc = max(1, ManagerModel.weekCost(s, co, data: data))
+            weeklyCosts += max(1, ManagerModel.weekCost(s, co, data: data))
             let h = co.activityHistory.suffix(3)
             let rev = h.reduce(0) { $0 + $1.revenue }, pr = h.reduce(0) { $0 + $1.profit }
             var l: [String] = []
             if rev > 0 && pr / rev < 0.03 { l.append("Margins are thin (\(Figures.percent(pr / rev, decimals: 0))). Review prices and supplier terms.") }
             if let u = u, u > 0.95 { l.append("Demand is above what we can deliver. Add staff, equipment or space.") }
             if let u = u, u < 0.5 { l.append("Less than half of capacity is used. Push marketing before adding cost.") }
-            if s.cash < wc * 8 { l.append("Cash is thin. Hold off on new spending.") }
-            if s.cash > wc * 40 && pr > 0 { l.append("Idle cash. Pay a dividend or expand.") }
             if co.reputation < 45 { l.append("Reputation is weak. Fix service quality before spending on ads.") }
             if co.managerID == nil && s.staff(of: co).count >= 6 { l.append("The team is large enough to justify a manager.") }
             if !l.isEmpty { out.append("\(co.name): " + l.prefix(3).joined(separator: " ")) }
         }
+        if weeklyCosts > 0 && s.cash < weeklyCosts * 8 { out.insert("Your cash is thin. Hold off on new spending.", at: 0) }
+        if weeklyCosts > 0 && s.cash > weeklyCosts * 40 { out.insert("You have idle cash. Expand or invest.", at: 0) }
         s.addMessage(kind: "info", from: staff(s).first { $0["role"].string == "strat" }?["name"].string ?? "Strategy analyst", title: "Quarterly strategy memo",
                      body: out.isEmpty ? "No concerns this quarter. All companies look healthy." : out.joined(separator: "\n"), tone: "n", status: "done", sev: 1)
     }

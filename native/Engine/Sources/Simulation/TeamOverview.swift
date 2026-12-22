@@ -99,7 +99,6 @@ public extension GameEngine {
             }
 
             if !co.value(CompanyKey.payroll)["late"].isNull { add(.payroll, "Wages are late at \(co.name)", "Staff have not been paid in full. Unpaid wages lead to claims and fines.", 3, by: TeamOverview.you) }
-            else if wages > 0 && state.cash < wages && co.status == .open { add(.cash, "\(co.name) has less cash than a month of wages", "Next payday may not be covered. Move money in or cut costs.", 2, by: TeamOverview.you) }
 
             let someoneRunsIt = (co.ownerHours > 0 || OwnerHours.crewRuns(co))
             if co.managerID == nil && !someoneRunsIt && co.status == .open && !state.staff(of: co).isEmpty {

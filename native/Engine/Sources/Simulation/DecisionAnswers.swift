@@ -41,6 +41,7 @@ public enum DecisionLinks {
     static let loanDecisions: Set<String> = ["g_loan", "e_refi"]
 
     public static func link(_ m: Message, option: Int, state s: GameState) -> DecisionLink? {
+        if CashWatch.code(of: m, option: option) == "borrow" { return DecisionLink(title: "Open loans", companyID: 0, section: "", app: "bank") }
         guard m.companyID != 0, s.company(m.companyID) != nil else { return nil }
         let ev: String = m.str("ev")
         let def: String = m.value("data")["id"].string
@@ -86,7 +87,7 @@ public extension GameEngine {
             lines.append(DecisionStory.costLine(spent, homeCurrency))
         }
         if m.actionID == DayMoves.action { lines = [DayMoves.queuedLine(m, option: option)] }
-        if lines.isEmpty, let outcome = ManagerModel.emergencyOutcome(state, message: m, option: option) { lines = [outcome] }
+        if lines.isEmpty, let outcome = ManagerModel.emergencyOutcome(state, message: m, option: option, data: data) { lines = [outcome] }
         let good: Bool = worked != false && !added.contains { (x: Message) -> Bool in x.tone == "bad" && x.list == .news }
         return DecisionAnswer(applied: true, lines: lines, link: link, good: good, cashChange: state.cash - cashBefore)
     }

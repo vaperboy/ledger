@@ -85,7 +85,7 @@ final class MasteryProbe: XCTestCase {
         for d in 1...(364 * years) {
             e.nextDay()
             for m in e.openDecisions where !m.options.isEmpty {
-                let opt = m.actionID.lowercased().contains("sale") || m.title.lowercased().contains("offer for") || m.title.lowercased().contains("wants to buy") ? m.options.count - 1 : policy != "idle" && m.title.contains("campaign is working") ? 1 : policy != "idle" && ((m.actionID == "emg37" && !m.title.contains("Cash is running")) || m.actionID == "prop") ? m.options.count - 1 : 0
+                let opt = m.actionID.lowercased().contains("sale") || m.title.lowercased().contains("offer for") || m.title.lowercased().contains("wants to buy") ? m.options.count - 1 : policy != "idle" && m.title.contains("campaign is working") ? 1 : policy != "idle" && ((m.actionID == "emg37" && !m.title.contains("cash is running")) || m.actionID == "prop") ? m.options.count - 1 : 0
                 if env["LEDGER_DEBUG"] != nil { print("DECISION \(policy) d\(d)", m.title, m.actionID, m.options.map { $0["l"].string }.joined(separator: " / ")) }
                 _ = e.answer(messageID: m.id, option: opt)
             }

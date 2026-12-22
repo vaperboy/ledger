@@ -240,7 +240,7 @@ public enum EnergyModel {
             let cur = currency(s, co, data)
             let cash = s.cash
             s.postEvent(kind: "ask", from: co.name, title: "Discovery: \(name)",
-                         body: "About \(Int(saturating: jsRound(res / 1000))) million barrels. Developing it costs about \(cur.amount(capex)) over three years before any oil flows. You have \(cur.amount(cash)) in the company.",
+                         body: "About \(Int(saturating: jsRound(res / 1000))) million barrels. Developing it costs about \(cur.amount(capex)) over three years before any oil flows. You have \(cur.amount(cash)) in cash.",
                          companyID: id, tone: "good", status: "open",
                          options: [.option("Develop it ourselves", "You pay all of the development and keep all of the oil."),
                                    .option("Bring in a partner for half", "A partner pays half the development and takes half the field."),

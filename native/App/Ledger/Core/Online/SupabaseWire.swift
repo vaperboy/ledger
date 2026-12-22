@@ -157,7 +157,7 @@ enum SupabaseWire {
         case "requests_full": return .rejected("This company has as many requests as it can handle. Try again later.")
         case "too_many_requests": return .rejected("You have too many requests waiting. Wait for answers first.")
         case "no_price": return .rejected("This company no longer sells that.")
-        case "buyer_short": return .rejected("Your company does not have the cash for that order.")
+        case "buyer_short": return .rejected("You do not have the cash for that order.")
         case "own_company": return .rejected("You cannot order from your own company.")
         case "open_contracts": return .rejected("Something is still open with other players. Try again in a moment.")
         case "price_outside_market": return .rejected("That price is far from what the market pays.")
