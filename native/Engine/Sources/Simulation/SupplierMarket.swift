@@ -275,6 +275,8 @@ enum SupplierRestock {
             }
         }
         s.marketWorld = world
+        let ordered = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
+        s.companies[i].set(GoodsFlow.orderedKey, ordered.isEmpty ? .null : .object(Dictionary(uniqueKeysWithValues: ordered.map { ($0.key.rawValue, JSONValue.number(Double($0.value))) })))
         return spent
     }
 

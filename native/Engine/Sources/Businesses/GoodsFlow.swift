@@ -8,6 +8,7 @@ public enum GoodsFlow {
     static let peakValueKey = "gvp"
     static let peakMemory = 0.9
     static let filledKey = "gf"
+    public static let orderedKey = "gin"
 
     public static let serviceMarkup = 1.5
     public static let restockHeadroom = 1.7
@@ -59,12 +60,13 @@ public enum GoodsFlow {
         s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id)
     }
 
-    public static func fill(_ s: GameState, _ co: Company, valueNeeded value: Double, _ w: World) -> Double {
+    public static func fill(_ s: GameState, _ co: Company, valueNeeded value: Double, countingOrders: Bool = false, _ w: World) -> Double {
         guard value > 0, let plan = plan(co) else { return 1 }
         var covered = 0.0
         for need in needs(valueAtReference: value, plan: plan, co, w) {
             let unit = tradePrice(need.good, co, w)
-            covered += min(stockOnHand(s, co, good: need.good), need.quantity) * unit
+            let ordered = countingOrders ? co.value(orderedKey)[need.good.rawValue].double : 0
+            covered += min(stockOnHand(s, co, good: need.good) + ordered, need.quantity) * unit
         }
         return clamp(covered / value, 0, 1)
     }
@@ -78,7 +80,7 @@ public enum GoodsFlow {
         guard let plan = plan(co), plan.share > 0, s.cash > committedCash(s, countries: w.countries, trades: w.catalog) else { return 1 }
         let known = weeklyValue(co)
         let value = known > 0 ? known : openingValue(co, bd, w) / openingWeeks
-        return 1 - plan.share * (1 - fill(s, co, valueNeeded: value, w))
+        return 1 - plan.share * (1 - fill(s, co, valueNeeded: value, countingOrders: true, w))
     }
 
     static func shortfallPrice(_ s: GameState, _ co: Company, good: GoodID, unit: Double) -> Double {
