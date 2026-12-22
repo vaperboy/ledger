@@ -204,7 +204,10 @@ enum SupplierRestock {
                 s.companies[i].set(peakKey, .number(peak))
                 need.target = max(need.target, peak * GoodsFlow.coverWeeks(co))
             }
-            let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id) + Double(incoming[good] ?? 0)
+            let own = list.contains { $0.isOwn }
+            let stored = own ? s.suppliedStockQuantity(good: good, countryCode: co.countryCode, forBusiness: co.id)
+                : s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id)
+            let held = stored + Double(incoming[good] ?? 0)
             var missing = Int((need.target - held).rounded(.up))
             for contract in list {
                 var cap = contract.unitsPerWeek

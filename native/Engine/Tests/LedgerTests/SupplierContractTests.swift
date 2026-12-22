@@ -205,8 +205,8 @@ final class SupplierContractTests: XCTestCase {
 
     private func addProductionStock(_ e: inout GameEngine, good: GoodID, quantity: Double, unitCost: Double) {
         e.update { s, _, _ in
-            let detail: [String: JSONValue] = [StockDetail.good: .string(good.rawValue), StockDetail.quantity: .number(quantity), StockDetail.unitCost: .number(unitCost),
-                                               StockDetail.week: .number(Double(s.week)), StockDetail.warehouse: .number(Double(GameState.yardID)), StockDetail.value: .number(quantity * unitCost)]
+            let detail: [String: JSONValue] = [MarketStockDetail.good: .string(good.rawValue), MarketStockDetail.quantity: .number(quantity), MarketStockDetail.unitCost: .number(unitCost),
+                                               MarketStockDetail.week: .number(Double(s.week)), MarketStockDetail.warehouse: .number(Double(GameState.yardID)), MarketStockDetail.value: .number(quantity * unitCost)]
             _ = s.addHolding(.stockLot, owner: s.playerOwner, detail: detail)
         }
     }

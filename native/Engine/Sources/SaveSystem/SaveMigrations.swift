@@ -149,5 +149,6 @@ public enum SaveMigrations {
             if !queue.isEmpty { s[StateKey.eventQueue] = .array(queue) }
             return s
         },
+        SaveMigration("one-stock-lot-format") { StockLotMigration.apply($0) },
     ]
 }

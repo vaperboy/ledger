@@ -79,7 +79,8 @@ extension BuildRules {
                 from.lots[i].quantity -= moved
                 if from.lots[i].quantity <= 0.000001 { from.lots.remove(at: i) }
             }
-            to.lots.append(StockLot(id: to.nextLotID, good: good, quantity: moved, unitCost: lot.unitCost, owner: lot.owner, receivedWeek: lot.receivedWeek))
+            to.lots.append(StockLot(id: to.nextLotID, good: good, quantity: moved, unitCost: lot.unitCost, owner: lot.owner, receivedWeek: lot.receivedWeek,
+                                    countryCode: target.plot.country, businessID: lot.businessID))
             to.nextLotID += 1
         }
         s.store(from)
