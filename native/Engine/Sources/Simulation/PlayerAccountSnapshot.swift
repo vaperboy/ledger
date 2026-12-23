@@ -11,10 +11,12 @@ public extension GameEngine {
         let loans = state.loans
         let graceLeft = Banking.graceUntil(state).map { min(AccountSnapshot.graceWeekLimit, max(1, $0 - state.week)) } ?? 0
         let worth = Valuation.netWorth(state, trades: data.catalog).total
-        return AccountSnapshot(currency: PlayerInventory.homeCurrency(state, data), cash: Self.bounded(state.cash), netWorth: Self.bounded(worth),
+        let booked = OnlineSettlements.walletBooked(state)
+        let held = PlayerInventory.heldTotal(state) + state.accountHeldInBids
+        return AccountSnapshot(currency: PlayerInventory.homeCurrency(state, data), cash: Self.bounded(state.cash - booked + held), netWorth: Self.bounded(worth),
                                loanTotal: max(0, Self.bounded(loans.reduce(0) { $0 + $1.balance } + state.contractDebt)), loanCount: min(500, loans.count + state.paymentContracts.filter(\.isOpen).count),
                                taxOwed: max(0, Self.bounded(TaxBills.owed(state))), wageShortfall: max(0, Self.bounded(state.bills.wageShortfalls.values.reduce(0, +))),
-                               graceWeek: graceLeft, gameWeek: max(0, state.week), holdings: accountHoldings())
+                               graceWeek: graceLeft, gameWeek: max(0, state.week), holdings: accountHoldings(), walletBooked: booked)
     }
 
     private static func bounded(_ value: Double) -> Double {

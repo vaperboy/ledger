@@ -59,7 +59,6 @@ public extension GameEngine {
 
     var liquidCash: Double { Payments.liquid(state) }
 
-    func settlementRate(_ currency: String) -> Double { OnlineSettlements.rate(currency, state, data) }
 
     @discardableResult
     mutating func releaseSoldCompany(companyID: Int) -> Bool {

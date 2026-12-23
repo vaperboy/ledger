@@ -30,9 +30,10 @@ public struct AccountSnapshot: Codable, Equatable, Sendable {
     public var graceWeek: Int
     public var gameWeek: Int
     public var holdings: [AccountHolding]
+    public var walletBooked: Double
 
     public init(currency: String, cash: Double, netWorth: Double, loanTotal: Double = 0, loanCount: Int = 0, taxOwed: Double = 0,
-                wageShortfall: Double = 0, graceWeek: Int = 0, gameWeek: Int, holdings: [AccountHolding] = []) {
+                wageShortfall: Double = 0, graceWeek: Int = 0, gameWeek: Int, holdings: [AccountHolding] = [], walletBooked: Double = 0) {
         self.currency = currency
         self.cash = cash
         self.netWorth = netWorth
@@ -43,7 +44,10 @@ public struct AccountSnapshot: Codable, Equatable, Sendable {
         self.graceWeek = graceWeek
         self.gameWeek = gameWeek
         self.holdings = holdings
+        self.walletBooked = walletBooked
     }
+
+    public func cashCorrection(serverCash: Double) -> Double { serverCash - cash - walletBooked }
 }
 
 public enum AccountSyncWire {

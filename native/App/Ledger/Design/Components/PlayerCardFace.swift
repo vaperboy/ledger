@@ -84,6 +84,8 @@ struct NamePlateFace: View {
     var worn: [String: String]
     var width: CGFloat
 
+    static let middle = CGRect(x: 0.13, y: 0.2, width: 0.74, height: 0.6)
+
     private var height: CGFloat { width * 0.42 }
     private var reward: SeasonReward? { LookKit.item(worn[SeasonReward.Kind.namePlate.rawValue] ?? "") }
 
@@ -96,7 +98,7 @@ struct NamePlateFace: View {
 
     @ViewBuilder private var plate: some View {
         if let reward, let source = CosmeticArt.source(reward), let reading = ArtTone.reading(source), let image = ArtTone.cropped(source) {
-            picturePlate(image, reading: reading)
+            picturePlate(image, reading: reading, area: PlateInsets.of(source)?.area(in: reading.bounds) ?? Self.middle)
         } else if let reward {
             drawnPlate(top: EmblemCatalog.mix(LookKit.deep(reward), LookKit.tint(reward), 0.22), bottom: LookKit.deep(reward), rim: LookKit.tint(reward))
         } else {
@@ -111,12 +113,13 @@ struct NamePlateFace: View {
         return CGSize(width: w, height: w / ratio)
     }
 
-    private func picturePlate(_ image: UIImage, reading: ArtTone.Reading) -> some View {
+    private func picturePlate(_ image: UIImage, reading: ArtTone.Reading, area: CGRect) -> some View {
         let box: CGSize = size(of: image)
         let ink: LookContrast.PlateInk = LookContrast.plateInk(low: reading.low, high: reading.high)
         return ZStack {
             Image(uiImage: image).resizable().interpolation(.high).frame(width: box.width, height: box.height)
-            words(box.width, ink: ink)
+            words(CGSize(width: box.width * area.width, height: box.height * area.height), ink: ink)
+                .offset(x: box.width * (area.midX - 0.5), y: box.height * (area.midY - 0.5))
         }
     }
 
@@ -129,17 +132,19 @@ struct NamePlateFace: View {
             shape.fill(LinearGradient(colors: [Color(hex: top), Color(hex: bottom)], startPoint: .top, endPoint: .bottom))
                 .overlay(shape.strokeBorder(Color(hex: rim), lineWidth: 2))
                 .frame(width: w, height: w * 0.34)
-            words(w, ink: ink)
+            words(CGSize(width: w * 0.8, height: w * 0.24), ink: ink)
         }
     }
 
-    private func words(_ plate: CGFloat, ink: LookContrast.PlateInk) -> some View {
+    private func words(_ room: CGSize, ink: LookContrast.PlateInk) -> some View {
         let color: Color = Color(hex: ink.dark ? LookContrast.darkInk : LookContrast.white)
         let veil: Color = Color(hex: ink.dark ? LookContrast.white : 0x000000, opacity: ink.scrim)
-        return FittedName(name: name, width: plate * 0.74, base: plate * 0.115, floor: plate * 0.075, color: color)
-            .frame(maxWidth: plate * 0.74)
-            .padding(.horizontal, plate * 0.03)
-            .padding(.vertical, plate * 0.012)
+        let side: CGFloat = room.width * 0.04
+        let base: CGFloat = min(room.height * 0.62, width * 0.115)
+        return FittedName(name: name, width: room.width - side * 2, base: base, floor: min(base, room.height * 0.36), color: color)
+            .frame(maxWidth: room.width - side * 2, maxHeight: room.height)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, side)
             .background(Capsule().fill(veil))
     }
 }

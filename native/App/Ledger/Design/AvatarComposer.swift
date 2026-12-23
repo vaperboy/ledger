@@ -70,8 +70,8 @@ enum AvatarComposer {
 
     private static func fadeMask(height: Int) -> CGImage? {
         let h = CGFloat(height)
-        let start = h * 350 / 563
-        let end = h * 374 / 563
+        let start = h * AvatarArt.faceFade.0
+        let end = h * AvatarArt.faceFade.1
         var rows = [UInt8](repeating: 0, count: height)
         for r in 0..<height {
             let y = CGFloat(r) + 0.5
@@ -93,9 +93,11 @@ enum AvatarComposer {
         let rect = CGRect(x: 0, y: 0, width: w, height: h)
         let tint = plan.tint.cgColor
 
-        func plain(_ url: URL?) {
+        let dropped: CGRect = rect.offsetBy(dx: 0, dy: -CGFloat(h) * AvatarArt.bodyDrop)
+
+        func clothes(_ url: URL?) {
             guard let url, let layer = ArtLoader.decode(url, maxPixel: h) else { return }
-            ctx.draw(layer, in: rect)
+            ctx.draw(layer, in: dropped)
         }
         func hair(_ url: URL?) {
             guard let url, let layer = ArtLoader.decode(url, maxPixel: h), hasInk(layer, url: url),
@@ -103,9 +105,9 @@ enum AvatarComposer {
             ctx.draw(colored, in: rect)
         }
 
-        plain(plan.outfitBack)
+        clothes(plan.outfitBack)
         hair(plan.hairBack)
-        plain(plan.base)
+        clothes(plan.base)
         if let face = ArtLoader.decode(plan.face, maxPixel: h) {
             if plan.faceFades, let mask = fadeMask(height: h) {
                 ctx.saveGState()
@@ -116,7 +118,7 @@ enum AvatarComposer {
                 ctx.draw(face, in: rect)
             }
         }
-        plain(plan.body)
+        clothes(plan.body)
         hair(plan.hairFront)
         return ctx.makeImage()
     }

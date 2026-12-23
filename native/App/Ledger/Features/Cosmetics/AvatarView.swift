@@ -7,7 +7,9 @@ import UIKit
 enum AvatarArt {
     static let aspect: CGFloat = 1.1
 
-    static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 390.0 / 563.0)
+    static let faceFade: (CGFloat, CGFloat) = (366.0 / 563.0, 400.0 / 563.0)
+
+    static let bodyDrop: CGFloat = 26.0 / 563.0
 }
 
 struct HalfBodyAvatar: View {
@@ -60,6 +62,7 @@ private struct AvatarLayer: View {
     var name: String
     var width: CGFloat
     var tint: Color?
+    var drops: Bool = false
 
     var body: some View {
         ArtLoaded(source: ArtAsset.source(name), size: CGSize(width: width, height: width * AvatarArt.aspect)) { phase in
@@ -73,6 +76,7 @@ private struct AvatarLayer: View {
                 Color.clear
             }
         }
+        .offset(y: drops ? width * AvatarArt.aspect * AvatarArt.bodyDrop : 0)
     }
 }
 
@@ -97,14 +101,14 @@ struct LayeredHalfBodyAvatar: View {
         let frontExists: Bool = ArtAsset.exists(frontName)
         ZStack {
             if fitted, let bodyName, ArtAsset.exists(bodyName + ".back") {
-                AvatarLayer(name: bodyName + ".back", width: width, tint: nil)
+                AvatarLayer(name: bodyName + ".back", width: width, tint: nil, drops: true)
             }
             if ArtAsset.exists(backName) {
                 AvatarLayer(name: backName, width: width, tint: tint)
             } else if !frontExists {
                 AvatarHairBack(key: hairKey, w: width).foregroundStyle(tint)
             }
-            if hasBase, let baseName { AvatarLayer(name: baseName, width: width, tint: nil) }
+            if hasBase, let baseName { AvatarLayer(name: baseName, width: width, tint: nil, drops: true) }
             if hasFace, let faceName {
                 if hasBase {
                     AvatarLayer(name: faceName, width: width, tint: nil)
@@ -116,7 +120,7 @@ struct LayeredHalfBodyAvatar: View {
             }
             if let outfit, let bodyName {
                 if fitted {
-                    AvatarLayer(name: bodyName, width: width, tint: nil)
+                    AvatarLayer(name: bodyName, width: width, tint: nil, drops: true)
                 } else {
                     AvatarBodyArt(outfit: outfit, skin: skin, w: width)
                 }
@@ -129,6 +133,7 @@ struct LayeredHalfBodyAvatar: View {
             }
         }
         .frame(width: width, height: width * AvatarArt.aspect)
+        .clipped()
         .accessibilityHidden(true)
     }
 }

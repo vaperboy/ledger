@@ -188,7 +188,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)?.status, .sold)
         XCTAssertFalse(e.isListedInMarketplace(companyID: id))
         XCTAssertNil(e.heldListingKey(forLocal: listing))
-        XCTAssertEqual(e.state.cash - cash0, (40_000 - SaleFee.onSale(of: 40_000)) * e.settlementRate("GBP"), accuracy: 5)
+        XCTAssertEqual(e.state.cash - cash0, (40_000 - SaleFee.onSale(of: 40_000)), accuracy: 5)
         XCTAssertGreaterThan(e.state.tax.gains, gains0)
         let body = try XCTUnwrap(inbox(e, titled: "Sold"))
         XCTAssertTrue(body.contains("Marketplace fee"), body)
@@ -217,7 +217,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertEqual(table.youPct, 80, accuracy: 0.01)
         XCTAssertNil(table.holders.first { $0.name == BusinessHolds.holder }, "nothing stays held")
         XCTAssertEqual(try XCTUnwrap(table.holders.first { $0.name == "Ann" }).pct, 20, accuracy: 0.01)
-        XCTAssertEqual(e.state.cash - cash0, (5_000 - SaleFee.onSale(of: 5_000)) * e.settlementRate("GBP"), accuracy: 5)
+        XCTAssertEqual(e.state.cash - cash0, (5_000 - SaleFee.onSale(of: 5_000)), accuracy: 5)
         XCTAssertEqual(e.state.company(id)?.status, .open)
         XCTAssertNil(e.heldListingKey(forLocal: listing))
         XCTAssertFalse(e.isShareListedInMarketplace(companyID: id))
@@ -235,18 +235,17 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         let cash0 = buyer.state.cash
         XCTAssertTrue(buyer.bookServerBusinessPurchase(result))
         XCTAssertEqual(buyer.state.companies.filter { $0.status.isLive }.count, before + 1)
-        let rate = buyer.settlementRate("GBP")
         func paid(_ word: String) -> Double { -buyer.state.statement.filter { $0.label.contains(word) }.reduce(0) { $0 + $1.amount } }
-        XCTAssertEqual(paid("Transfer tax"), 800 * rate, accuracy: 5)
-        XCTAssertEqual(paid("Purchase of"), 40_000 * rate, accuracy: 5)
-        XCTAssertGreaterThanOrEqual(cash0 - buyer.state.cash, 40_800 * rate - 5)
+        XCTAssertEqual(paid("Transfer tax"), 800, accuracy: 5)
+        XCTAssertEqual(paid("Purchase of"), 40_000, accuracy: 5)
+        XCTAssertGreaterThanOrEqual(cash0 - buyer.state.cash, 40_800 - 5)
         XCTAssertTrue(buyer.bookServerBusinessPurchase(result))
         let later = OnlineSettlement(id: "st-9", amount: 0, currency: "GBP", kind: "company_purchase", label: "Bought",
                                      meta: .object(["offerID": "o-9", "price": 40_000, "transferTax": 800, "name": "Cafe", "seller": "Bo", "snapshot": snapshot]))
         XCTAssertEqual(buyer.bookOnlineSettlements([later]).count, 1)
         XCTAssertEqual(buyer.state.companies.filter { $0.status.isLive }.count, before + 1, "one business for one purchase")
-        XCTAssertEqual(paid("Transfer tax"), 800 * rate, accuracy: 5, "paid once")
-        XCTAssertEqual(paid("Purchase of"), 40_000 * rate, accuracy: 5, "paid once")
+        XCTAssertEqual(paid("Transfer tax"), 800, accuracy: 5, "paid once")
+        XCTAssertEqual(paid("Purchase of"), 40_000, accuracy: 5, "paid once")
         let body = try XCTUnwrap(inbox(buyer, titled: "Bought"))
         XCTAssertTrue(body.contains("Transfer tax"), body)
         XCTAssertTrue(Ledger.gaps(buyer.state).isEmpty, "\(Ledger.gaps(buyer.state))")
@@ -261,7 +260,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertTrue(e.bookServerBusinessPurchase(direct))
         XCTAssertEqual(e.bookOnlineSettlements([bought, bought]).count, 2)
         XCTAssertEqual(PlayerStakes.all(e.state).map { $0.company }, ["Cy's Cafe"])
-        XCTAssertEqual(cash0 - e.state.cash, 5_100 * e.settlementRate("GBP"), accuracy: 5)
+        XCTAssertEqual(cash0 - e.state.cash, 5_100, accuracy: 5)
     }
 
     func testTheSellerPaysCapitalGainsOnTheProfitAndTheBuyerPaysTheTransferTax() throws {
