@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Finance
 import Countries
 import Businesses
 
@@ -119,6 +120,11 @@ public extension GameEngine {
         }
         if !tax.isEmpty {
             lines.append(DayReportLine(id: "tax", label: "Tax set aside", amount: tax.reduce(0) { $0 + $1.homeAmount }, countsInResult: false, businesses: tax))
+        }
+        let added = TaxBills.record(state).added - TaxBills.record(before.state).added
+        if abs(added) >= 0.5 {
+            let entry = DayReportBusinessLine(id: 0, name: "Your tax", currencyCode: home.country.currencyCode, amount: -added, homeAmount: -added, items: [], reason: nil)
+            lines.append(DayReportLine(id: "taxbill", label: "Added to your tax bill", amount: -added, countsInResult: false, businesses: [entry]))
         }
         let moved = cashMoved(since: before.cashByEntity())
         let feed: [Message] = state.feedToday()

@@ -25,8 +25,9 @@ final class IncomeTaxOnProfitTests: XCTestCase {
                     ProfitTax.withholdMonthly(&s, context: ctx)
                 }
                 XCTAssertEqual(ProfitTax.assess(s, context: ctx).tax, expected, accuracy: 1, "\(code) assessment")
-                XCTAssertEqual(cash0 - s.cash, expected, accuracy: 2, "\(code) tax paid out of the account during the year")
-                XCTAssertEqual(s.stats.taxPaid - paid0, expected, accuracy: 2, "\(code) counted as tax paid")
+                XCTAssertEqual(TaxBills.owed(s), expected, accuracy: 2, "\(code) tax added up during the year")
+                XCTAssertEqual(s.cash, cash0, "\(code) nothing is taken by itself")
+                XCTAssertEqual(s.stats.taxPaid, paid0, "\(code) not paid until the player pays")
                 XCTAssertEqual(s.tax.withheld, expected, accuracy: 2, "\(code) withheld")
                 XCTAssertTrue(s.bills.owed("tax", by: 0) == 0)
                 let before = s.cash
@@ -47,7 +48,11 @@ final class IncomeTaxOnProfitTests: XCTestCase {
             for m in 0..<12 {
                 if m < 6 { s.books.add("rev", 2_000_000) } else { s.books.add("oth", 4_000_000) }
                 ProfitTax.withholdMonthly(&s, context: ctx)
-                if m == 5 { XCTAssertLessThan(s.cash, cash0, "tax was paid on the profit so far") }
+                if m == 5 {
+                    XCTAssertGreaterThan(TaxBills.owed(s), 0, "tax is owed on the profit so far")
+                    XCTAssertEqual(TaxBills.pay(&s, amount: TaxBills.owed(s)), .paid(cash0 - s.cash))
+                    XCTAssertLessThan(s.cash, cash0)
+                }
             }
             XCTAssertEqual(ProfitTax.assess(s, context: ctx).tax, 0, accuracy: 0.001)
             PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)

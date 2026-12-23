@@ -13,7 +13,7 @@ public extension GameEngine {
         let worth = Valuation.netWorth(state, trades: data.catalog).total
         return AccountSnapshot(currency: PlayerInventory.homeCurrency(state, data), cash: Self.bounded(state.cash), netWorth: Self.bounded(worth),
                                loanTotal: max(0, Self.bounded(loans.reduce(0) { $0 + $1.balance } + state.contractDebt)), loanCount: min(500, loans.count + state.paymentContracts.filter(\.isOpen).count),
-                               taxOwed: max(0, Self.bounded(state.tax.pending)), wageShortfall: max(0, Self.bounded(state.bills.wageShortfalls.values.reduce(0, +))),
+                               taxOwed: max(0, Self.bounded(TaxBills.owed(state))), wageShortfall: max(0, Self.bounded(state.bills.wageShortfalls.values.reduce(0, +))),
                                graceWeek: graceLeft, gameWeek: max(0, state.week), holdings: accountHoldings())
     }
 

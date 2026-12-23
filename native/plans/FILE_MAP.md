@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 716, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 716, engine 857, tours 77, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 293.
 - Orphans (match no feature and no shared group): 0.
 
@@ -50,7 +50,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Joint ventures | system | 7 | 3 | 2 | 1 |
 | Pitch and ventures (replaces Startups) | system | 6 | 40 | 6 | 1 |
 | Stock exchange, funds, prices | system | 1 | 4 | 5 | 0 |
-| Bank, loans, tax | system | 8 | 17 | 3 | 3 |
+| Bank, loans, tax | system | 8 | 18 | 3 | 3 |
 | Rankings, reviews | system | 0 | 2 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
@@ -379,7 +379,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Bank/`: BankAccountView, BankDebtNotice, BankLoanApply, BankLoanDetail, BankStatementsTab, BankSummary, BankTaxTab, BankTransactions
 - Engine rules:
-  - `E:Finance/`: AccountingLedger, Annuity, Banking, BankingInstalments, BusinessStatementLines, CompanyFigures, ContractPayments, FinanceContext, Ledger, LossCarry, MachineLeases, Payments, PersonalFinance, ProfitTax, ReportCounters
+  - `E:Finance/`: AccountingLedger, Annuity, Banking, BankingInstalments, BusinessStatementLines, CompanyFigures, ContractPayments, FinanceContext, Ledger, LossCarry, MachineLeases, Payments, PersonalFinance, ProfitTax, ReportCounters, TaxBills
   - `E:Simulation/`: BankReads, BankruptcyRestart
 - Server migrations: 0002_money_core, 0068_device_lease, 0133_settle_through_wallet
 - Tours: FeatureToursHomeBank, FeatureToursFlows, FilmTests

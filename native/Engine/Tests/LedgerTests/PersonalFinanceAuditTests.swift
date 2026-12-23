@@ -92,7 +92,8 @@ final class PersonalFinanceAuditTests: XCTestCase {
                 PersonalFinance.yearEnd(&s, context: ctx, netWorth: nw, ownedCompanyValue: 0)
                 let expected = 1_000_000 * c.capitalGainsTax + 400_000 * c.dividendTax + 20_000 * c.savingsInterestTax
                     + max(0, nw - c.wealthThreshold) * c.wealthRate
-                XCTAssertEqual(before - (s.cash), expected, accuracy: 3, "\(code) year-end tax")
+                XCTAssertEqual(s.cash, before, "\(code) nothing is taken by itself")
+                XCTAssertEqual(TaxBills.owed(s), expected, accuracy: 3, "\(code) year-end tax")
                 XCTAssertEqual(s.tax.gains, 0, "\(code) tax year reset")
                 XCTAssertEqual(s.tax.dividends, 0, code)
             }

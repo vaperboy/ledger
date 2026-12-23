@@ -121,6 +121,6 @@ public enum Valuation {
         companies += s.contractWorkInProgress
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
-                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s) + VentureStakes.value(s), heldInBids: s.accountHeldInBids)
+                        luxury: lux, debt: debt, pendingTax: TaxBills.owed(s), exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s) + VentureStakes.value(s), heldInBids: s.accountHeldInBids)
     }
 }

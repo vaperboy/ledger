@@ -128,6 +128,7 @@ public extension GameEngine {
         var refusal: String?
         if amount < minimum { refusal = "The bank does not lend less than \(cur.amount(minimum))." }
         else if kind != "lomb", let until = Banking.loanBanUntil(state) { refusal = "After a bankruptcy the bank lends again from \(GameCalendar.dateString(week: until))." }
+        else if let late = TaxBills.blockedReason(state) { refusal = late }
         else if kind != "lomb", let until = Banking.graceUntil(state) { refusal = "The bank lends again once your grace period ends on \(GameCalendar.dateString(week: until))." }
         else if q.maximum <= 0 { refusal = "The bank would not lend to you at the moment." }
         else if amount > q.maximum { refusal = "The bank would lend at most \(cur.amount(q.maximum)) on today's figures." }

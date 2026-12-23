@@ -17,12 +17,10 @@ public enum PlayerDebt {
 
     static func weekly(_ s: inout GameState, data: GameData, context: FinanceContext) {
         PersonalFinance.withholdNow(&s, context: context)
-        TaxSettlement.collectIfRefused(&s, context: context)
         TaxSettlement.refresh(&s, data: data, context: context)
         CreditorPressure.weekly(&s, data: data)
-        let choosingTaxPayment = s.messages.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }
         if cannotPay(s) || (Banking.graceStarted(s) && s.cash < 0) {
-            if !choosingTaxPayment { handleDebt(&s, data: data, context: context) }
+            handleDebt(&s, data: data, context: context)
         } else {
             if s.cash >= 0 { clearDebtState(&s, context: context) }
             warnWhenInTheRed(&s)

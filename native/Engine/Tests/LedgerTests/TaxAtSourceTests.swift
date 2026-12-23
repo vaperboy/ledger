@@ -18,7 +18,7 @@ final class TaxAtSourceTests: XCTestCase {
         return e
     }
 
-    func testAGainPaysTaxAtTheSale() throws {
+    func testAGainAddsTaxToTheAccountAtTheSale() throws {
         var e = try fresh()
         XCTAssertEqual(e.buyInvestment(.fund, symbol: "idx", amount: 5_000_000), .ok)
         e.update { s, _, _ in let px = Brokerage.price(s, .fund, "idx"); s.rest["fundPx"]?["idx"] = .number(px * 1.5) }
@@ -30,12 +30,11 @@ final class TaxAtSourceTests: XCTestCase {
         let tax = Taxes.capitalGainsTax(s.tax.gains, in: e.context.homeCountry(s))
         XCTAssertGreaterThan(tax, 0)
         XCTAssertEqual(s.tax.paidGains, tax, accuracy: 1)
-        XCTAssertEqual(s.cash - cash0, quote.cashChange - tax, accuracy: 2, "proceeds less the tax on the gain, at the sale")
-        XCTAssertEqual(s.statement.first?.label, "Tax on gains")
-        XCTAssertEqual(s.statement.first?.amount ?? 0, -tax, accuracy: 1)
+        XCTAssertEqual(s.cash - cash0, quote.cashChange, accuracy: 2, "the proceeds arrive whole")
+        XCTAssertEqual(TaxBills.owed(s), tax, accuracy: 1)
     }
 
-    func testWealthTaxIsPaidMonthlyAsATwelfthOfTheYear() throws {
+    func testWealthTaxAddsUpMonthlyAsATwelfthOfTheYear() throws {
         let book = try CountryBook.bundled()
         let code = try XCTUnwrap(book.countries.first { $0.wealthRate > 0 }?.code)
         var e = try fresh(code)
@@ -48,7 +47,7 @@ final class TaxAtSourceTests: XCTestCase {
             XCTAssertGreaterThan(annual, 0)
             MonthEnd.closeMonth(&s, data: data, context: ctx)
             XCTAssertEqual(s.tax.paidWealth, annual * months / 12, accuracy: annual * 0.02, "\(code): the months so far, a twelfth each")
-            XCTAssertTrue(s.statement.contains { $0.label == "Wealth tax" })
+            XCTAssertEqual(TaxBills.owed(s), s.tax.paidWealth, accuracy: 1)
             let paid = s.tax.paidWealth
             PersonalFinance.withholdWealthTax(&s, context: ctx, netWorth: Valuation.netWorth(s, trades: data.catalog).total, ownedCompanyValue: 0)
             XCTAssertEqual(s.tax.paidWealth, paid, accuracy: annual * 0.01)
@@ -69,18 +68,18 @@ final class TaxAtSourceTests: XCTestCase {
             let before = s.cash
             PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
             let expectedChange = dividendTax - (paidOnGains - Taxes.capitalGainsTax(1_500_000, in: c))
-            XCTAssertEqual(before - (s.cash), expectedChange, accuracy: 3, "only the difference moves at the year end")
+            XCTAssertEqual(s.cash, before, "nothing moves by itself")
+            XCTAssertEqual(TaxBills.owed(s), paidOnGains + expectedChange, accuracy: 3, "only the difference is added at the year end")
             let last = PersonalFinance.lastAssessment(s)
             XCTAssertEqual(last?.total ?? 0, expectedChange, accuracy: 3)
             XCTAssertEqual(last?.paidGains ?? 0, paidOnGains, accuracy: 1)
-            XCTAssertEqual((last?.annual ?? 0) - (last?.paidSoFar ?? 0), expectedChange, accuracy: 3, "annual total less paid agrees with the settlement")
-            XCTAssertTrue(s.statement.contains { $0.label == "Annual tax true-up: tax on gains" && $0.amount > 0 }, "the refund is its own line")
+            XCTAssertEqual((last?.annual ?? 0) - (last?.paidSoFar ?? 0), expectedChange, accuracy: 3, "annual total less what was added agrees")
             XCTAssertEqual(s.tax.paidGains, 0, "a new tax year starts clean")
             XCTAssertEqual(s.tax.paidDividend, 0)
         }
     }
 
-    func testIncomeTaxOnProfitIsPaidInTheMonthItArises() throws {
+    func testIncomeTaxOnProfitAddsUpInTheMonthItArises() throws {
         var e = try fresh()
         e.update { s, data, ctx in
             Ledger.move(&s, 100_000_000, why: "Test funds")
@@ -88,8 +87,8 @@ final class TaxAtSourceTests: XCTestCase {
             s.books.add("rev", 3_000_000)
             let cash0 = s.cash
             ProfitTax.withholdMonthly(&s, context: ctx)
-            XCTAssertEqual(cash0 - s.cash, 3_000_000 * rate, accuracy: 2, "the month's tax left the account in the month")
-            XCTAssertTrue(s.statement.contains { $0.label == ProfitTax.label && $0.amount < 0 })
+            XCTAssertEqual(s.cash, cash0)
+            XCTAssertEqual(TaxBills.owed(s), 3_000_000 * rate, accuracy: 2, "the month's tax is owed in the month")
             _ = data
         }
     }

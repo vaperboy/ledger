@@ -15,29 +15,31 @@ final class TaxSettlementTests: XCTestCase {
         return e
     }
 
-    func testBillBeyondTheAccountsAsksBeforeAnythingIsForced() throws {
-        var e = try game()
-        e.update { s, _, ctx in
-            s.tax.gains = ctx.homeCurrency(s).scaledPrice(100_000_000)
-            PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
-            XCTAssertGreaterThan(s.tax.pending, 0)
-            XCTAssertGreaterThanOrEqual(s.cash, -s.overdraftLimit, "the unpaid part is not charged to the account")
-            XCTAssertTrue(s.messages.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction })
+    private func finalNotice(_ e: inout GameEngine) throws -> Int {
+        e.update { s, data, ctx in
+            TaxBills.accrue(&s, ctx.homeCurrency(s).scaledPrice(100_000_000))
+            TaxSettlement.issueBill(&s, context: ctx)
+            for _ in 0..<45 {
+                s.day += 1
+                if s.day > 6 { s.day = 0; s.week += 1 }
+                TaxSettlement.day(&s, data: data, context: ctx)
+            }
         }
-        let id = e.state.messages.first { $0.actionID == PersonalFinance.dueAction }!.id
-        let owed = e.state.tax.pending
+        return try XCTUnwrap(e.state.messages.first { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }).id
+    }
+
+    func testAPaymentPlanClearsTheBill() throws {
+        var e = try game()
+        let id = try finalNotice(&e)
+        let owed = TaxBills.billDue(e.state)
         XCTAssertTrue(e.answer(messageID: id, option: 2), "a payment plan is allowed")
-        XCTAssertEqual(e.state.tax.pending, 0)
+        XCTAssertEqual(TaxBills.owed(e.state), 0)
         XCTAssertEqual(e.state.loans.first { $0.name == "Tax payment plan" }?.balance ?? 0, owed, accuracy: 1)
     }
 
     func testAnswersThatCannotWorkSayWhyBeforeTheyAreTapped() throws {
         var e = try game()
-        e.update { s, _, ctx in
-            s.tax.gains = ctx.homeCurrency(s).scaledPrice(100_000_000)
-            PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
-        }
-        let id = e.state.messages.first { $0.actionID == PersonalFinance.dueAction }!.id
+        let id = try finalNotice(&e)
         let investments = try XCTUnwrap(e.refusal(messageID: id, option: 0))
         XCTAssertTrue(investments.hasPrefix("Your investments are worth"), investments)
         XCTAssertNotNil(e.refusal(messageID: id, option: 1), "no companies to lend against")
@@ -49,14 +51,10 @@ final class TaxSettlementTests: XCTestCase {
 
     func testRefusingTakesTheBalanceFromTheAccount() throws {
         var e = try game()
-        e.update { s, _, ctx in
-            s.tax.gains = ctx.homeCurrency(s).scaledPrice(100_000_000)
-            PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
-        }
-        let id = e.state.messages.first { $0.actionID == PersonalFinance.dueAction }!.id
-        let cash0 = e.state.cash, owed = e.state.tax.pending
+        let id = try finalNotice(&e)
+        let cash0 = e.state.cash, owed = TaxBills.billDue(e.state)
         XCTAssertTrue(e.answer(messageID: id, option: 3))
-        XCTAssertEqual(e.state.tax.pending, 0)
+        XCTAssertEqual(TaxBills.owed(e.state), 0)
         XCTAssertEqual(cash0 - e.state.cash, owed, accuracy: 1)
     }
 
@@ -74,15 +72,5 @@ final class TaxSettlementTests: XCTestCase {
             XCTAssertGreaterThan(s.overdraftLimit, base, "wealth raises the line")
         }
         XCTAssertGreaterThan(e.taxEstimate().total, 0)
-    }
-
-    func testWarningWhenTheBillExceedsLiquidFundsNearYearEnd() throws {
-        var e = try game()
-        e.update { s, data, ctx in
-            while PersonalFinance.weeksToYearEnd(week: s.week) > 6 { s.week += 1 }
-            s.tax.gains = ctx.homeCurrency(s).scaledPrice(10_000_000)
-            TaxSettlement.refresh(&s, data: data, context: ctx)
-            XCTAssertTrue(s.messages.contains { $0.title.contains("tax settlement") }, "an inbox warning")
-        }
     }
 }

@@ -11,8 +11,6 @@ public enum ProfitTax {
         public var tax = 0.0
     }
 
-    public static let label = "Income tax on profit"
-
     public static func rate(in country: Country) -> Double { country.profitTax }
 
     public static func concealed(_ s: GameState) -> Double {
@@ -41,11 +39,10 @@ public enum ProfitTax {
     }
 
     public static func withholdMonthly(_ s: inout GameState, context: FinanceContext) {
-        let pay = jsRound(assess(s, context: context).tax - s.tax.withheld)
-        guard pay > 0 else { return }
-        Payments.playerPays(&s, pay, label: label)
-        s.tax.withheld += pay
-        s.stats.taxPaid += pay
+        let more = jsRound(assess(s, context: context).tax - s.tax.withheld)
+        guard more > 0 else { return }
+        TaxBills.accrue(&s, more)
+        s.tax.withheld += more
     }
 
     public static func rollYear(_ s: inout GameState, context: FinanceContext) {

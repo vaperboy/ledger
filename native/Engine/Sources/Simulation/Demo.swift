@@ -33,6 +33,7 @@ public extension GameEngine {
         for day in 0..<days {
             if day % 7 == 0 { for company in e.state.companies { e.markOwnerAction(company.id) } }
             e.nextDay()
+            e.payTaxBillIfAffordable()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if e.state.isGameOver { break }
         }

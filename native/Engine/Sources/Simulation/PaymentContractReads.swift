@@ -193,7 +193,7 @@ public extension GameEngine {
 
     func contractStatus(_ id: Int) -> ContractStatus? { contractStatuses.first { $0.id == id } }
 
-    var newContractRefusal: ContractRefusal? { state.hasLateContract ? .lateContract : nil }
+    var newContractRefusal: ContractRefusal? { state.hasLateContract ? .lateContract : taxBlock }
 
     func frozenReason(_ asset: AssetRef) -> ContractRefusal? { state.isFrozen(asset) ? .assetFrozen : nil }
 

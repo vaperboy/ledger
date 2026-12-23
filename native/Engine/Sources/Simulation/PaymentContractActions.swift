@@ -27,12 +27,15 @@ struct PremisesContractDraft {
 }
 
 extension GameEngine {
-    func sellerContractOpen(cashPrice: Double) -> Bool { !state.hasLateContract && !graceHeld(PaymentContract.contractPrice(cashPrice: cashPrice)) }
+    func sellerContractOpen(cashPrice: Double) -> Bool { !state.hasLateContract && taxBlock == nil && !graceHeld(PaymentContract.contractPrice(cashPrice: cashPrice)) }
 
     private func graceHeld(_ price: Double) -> Bool { Banking.graceUntil(state) != nil && GraceRules.isBig(price, state: state, context: context) }
 
+    var taxBlock: ContractRefusal? { TaxBills.blockedReason(state).map { .refused($0) } }
+
     func signBlock(_ contract: PaymentContract, extra: Double = 0) -> ContractRefusal? {
         if state.hasLateContract { return .lateContract }
+        if let taxBlock { return taxBlock }
         if graceHeld(contract.contractPrice) { return .graceHold }
         if state.cash < contract.deposit + extra { return .notEnoughCash }
         return nil
@@ -215,6 +218,7 @@ extension GameEngine {
             let due = down + fitOut.reduce(0) { $0 + $1.amount }
             var block: ContractRefusal? = locked
             if block == nil, state.hasLateContract { block = .lateContract }
+            if block == nil { block = taxBlock }
             if block == nil, state.cash < due { block = .notEnoughCash }
             if block == nil, result != .ok || premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: nil, from: state).1 != .ok { block = .premisesUnavailable }
             return .success(ContractQuote(subject: .premises, financing: .bankMortgage, title: d.contract.title, sellerName: d.contract.sellerName, lines: d.contract.lines,
@@ -233,6 +237,7 @@ extension GameEngine {
         case .success(let d):
             let contract: PaymentContract? = financing == .sellerContract ? d.contract : nil
             if let contract, let why = signBlock(contract, extra: d.terms.fitOut) { return .failure(why) }
+            if contract == nil, let taxBlock { return .failure(taxBlock) }
             let (trial, result) = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: contract, from: state)
             switch result {
             case .notEnoughCash: return .failure(.notEnoughCash)
