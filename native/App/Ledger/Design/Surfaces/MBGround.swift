@@ -54,6 +54,7 @@ struct MBGround: View {
     var background: MBSkinItem? = nil
     var hero: SeasonReward? = nil
     var textDepth: CGFloat = 0
+    var crop: Alignment = .center
 
     static let companyTextDepth: CGFloat = 150
 
@@ -140,7 +141,7 @@ struct MBGround: View {
                         .frame(width: w, height: h)
                         .clipped()
                 } else if let art = screenArt {
-                    BackdropPicture(reward: art, tall: true)
+                    BackdropPicture(reward: art, tall: true, crop: crop)
                         .frame(width: w, height: h)
                         .id(art.id)
                     if usesCompanyBackdrop {

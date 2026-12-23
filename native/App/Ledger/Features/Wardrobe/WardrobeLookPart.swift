@@ -87,7 +87,7 @@ struct BackgroundSample: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            MBGround(background: item)
+            MBGround(background: item, crop: CosmeticArt.sampleCrop(itemID: item.id))
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Your companies").mbText(.cardTitle, color: MB.ink)
                 Text("Text placed straight on the picture").mbText(.caption, color: MB.inkSoft)
@@ -97,6 +97,7 @@ struct BackgroundSample: View {
             }
             .padding(MB.Space.l)
         }
+        .environment(\.mbPalette, .game)
         .environment(\.mbScreenBackground, item)
         .environment(\.mbCompanyBackdrop, nil)
         .frame(height: 120)

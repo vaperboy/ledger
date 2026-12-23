@@ -252,6 +252,7 @@ private struct TryOnBackground: View {
                 MBGround(background: screen)
             }
         }
+        .environment(\.mbPalette, .game)
         .ignoresSafeArea()
     }
 }

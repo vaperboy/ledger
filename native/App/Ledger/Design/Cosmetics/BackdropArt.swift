@@ -34,6 +34,7 @@ struct BackdropPicture: View {
     var reward: SeasonReward
     var tall: Bool = false
     var moving: Bool = true
+    var crop: Alignment = .center
 
     @Environment(\.mbAmbient) private var ambient
 
@@ -57,7 +58,7 @@ struct BackdropPicture: View {
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {
-                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height).accessibilityHidden(true)
+                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height, alignment: crop).accessibilityHidden(true)
                 }
                 .frame(width: size.width, height: size.height)
                 .clipped()
