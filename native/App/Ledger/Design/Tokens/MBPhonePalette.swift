@@ -11,18 +11,18 @@ enum MBPhoneGlass {
     static let shadowRadius: CGFloat = 14
     static let shadowDrop: CGFloat = 12
     static let iconWellRadius: CGFloat = 12
-    static let iconWellSize: CGFloat = 36
-    static let shortcutSize: CGFloat = 52
+    static let iconWellSize: CGFloat = 32
+    static let shortcutSize: CGFloat = 46
     static let tileHeight: CGFloat = 112
     static let barHeight: CGFloat = 6
     static let stepDot: CGFloat = 20
     static let stepHeight: CGFloat = 40
     static let trackLine: CGFloat = 2
-    static let largeButtonHeight: CGFloat = 50
+    static let largeButtonHeight: CGFloat = 44
     static let gridPhotoRatio: CGFloat = 1.3
     static let widePhotoRatio: CGFloat = 1.69
-    static let chipHeight: CGFloat = 36
-    static let searchHeight: CGFloat = 48
+    static let chipHeight: CGFloat = 32
+    static let searchHeight: CGFloat = 44
     static let tagSurface = 0.85
 }
 

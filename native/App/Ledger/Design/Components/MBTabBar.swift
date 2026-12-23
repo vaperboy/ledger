@@ -242,7 +242,7 @@ struct MBTabBar: View {
 
     private func label(_ text: String, tint: Color, bold: Bool) -> some View {
         Text(text)
-            .mbText(.micro, color: tint)
+            .mbText(.barLabel, color: tint)
             .fontWeight(bold ? .bold : nil)
             .lineLimit(1)
             .fixedSize()

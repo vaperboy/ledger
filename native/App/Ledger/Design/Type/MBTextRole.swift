@@ -5,32 +5,33 @@ enum MBTextRole: CaseIterable {
     case displayFigure, heroFigure, bigFigure, cardFigure, rowFigure, smallFigure
     case momentTitle, screenTitle, cardTitle, name, body, bodyStrong
     case caption, micro, overline, buttonL, button, buttonS, pill
-    case storyTitle, dashFigure, pageTitle
+    case storyTitle, dashFigure, pageTitle, barLabel
 
     var size: CGFloat {
         switch self {
-        case .displayFigure: return 28
-        case .heroFigure: return 22
-        case .bigFigure: return 20
-        case .cardFigure: return 16
-        case .rowFigure: return 15
+        case .displayFigure: return 24
+        case .heroFigure: return 20
+        case .bigFigure: return 18
+        case .cardFigure: return 15
+        case .rowFigure: return 14
         case .smallFigure: return 12
-        case .momentTitle: return 20
-        case .screenTitle: return 16
-        case .cardTitle: return 15
-        case .name: return 15
-        case .body: return 14
-        case .bodyStrong: return 14
-        case .caption: return 12
-        case .micro: return 12
-        case .overline: return 12
-        case .buttonL: return 15
-        case .button: return 14
+        case .momentTitle: return 18
+        case .screenTitle: return 15
+        case .cardTitle: return 14
+        case .name: return 14
+        case .body: return 13
+        case .bodyStrong: return 13
+        case .caption: return 11
+        case .micro: return 11
+        case .overline: return 11
+        case .buttonL: return 14
+        case .button: return 13
         case .buttonS: return 12
-        case .pill: return 12
-        case .storyTitle: return 28
-        case .dashFigure: return 36
-        case .pageTitle: return 26
+        case .pill: return 11
+        case .storyTitle: return 22
+        case .dashFigure: return 30
+        case .pageTitle: return 22
+        case .barLabel: return 12
         }
     }
 
@@ -40,7 +41,7 @@ enum MBTextRole: CaseIterable {
         case .bigFigure, .cardFigure, .body: return 400
         case .rowFigure, .cardTitle, .caption: return 500
         case .dashFigure, .pageTitle: return 600
-        case .smallFigure, .momentTitle, .screenTitle, .bodyStrong, .micro, .pill: return 600
+        case .smallFigure, .momentTitle, .screenTitle, .bodyStrong, .micro, .pill, .barLabel: return 600
         case .name, .overline, .button, .buttonS: return 700
         case .buttonL, .storyTitle: return 800
         }
@@ -61,7 +62,7 @@ enum MBTextRole: CaseIterable {
         case .body: return 0
         case .bodyStrong: return 0
         case .caption: return 0
-        case .micro: return 0.01
+        case .micro, .barLabel: return 0.01
         case .overline: return 0.12
         case .buttonL: return -0.01
         case .button: return 0
@@ -75,28 +76,29 @@ enum MBTextRole: CaseIterable {
 
     var lineHeight: CGFloat {
         switch self {
-        case .displayFigure: return 32
-        case .heroFigure: return 26
-        case .bigFigure: return 24
-        case .cardFigure: return 20
-        case .rowFigure: return 20
+        case .displayFigure: return 28
+        case .heroFigure: return 24
+        case .bigFigure: return 22
+        case .cardFigure: return 18
+        case .rowFigure: return 18
         case .smallFigure: return 16
-        case .momentTitle: return 26
-        case .screenTitle: return 21
-        case .cardTitle: return 20
-        case .name: return 20
-        case .body: return 20
-        case .bodyStrong: return 20
-        case .caption: return 16
-        case .micro: return 16
-        case .overline: return 16
-        case .buttonL: return 20
-        case .button: return 18
+        case .momentTitle: return 23
+        case .screenTitle: return 20
+        case .cardTitle: return 18
+        case .name: return 18
+        case .body: return 18
+        case .bodyStrong: return 18
+        case .caption: return 15
+        case .micro: return 14
+        case .overline: return 14
+        case .buttonL: return 18
+        case .button: return 17
         case .buttonS: return 16
-        case .pill: return 16
-        case .storyTitle: return 33
-        case .dashFigure: return 44
-        case .pageTitle: return 32
+        case .pill: return 14
+        case .storyTitle: return 27
+        case .dashFigure: return 36
+        case .pageTitle: return 27
+        case .barLabel: return 16
         }
     }
 
@@ -111,7 +113,7 @@ enum MBTextRole: CaseIterable {
         case .rowFigure, .body, .bodyStrong: return .body
         case .smallFigure, .buttonS: return .footnote
         case .caption, .pill: return .caption1
-        case .micro, .overline: return .caption2
+        case .micro, .overline, .barLabel: return .caption2
         }
     }
 

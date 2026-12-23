@@ -8,8 +8,8 @@ enum MBButtonSize {
 
     var height: CGFloat {
         switch self {
-        case .large: return 44
-        case .compact: return 32
+        case .large: return 40
+        case .compact: return 30
         }
     }
 
@@ -22,8 +22,8 @@ enum MBButtonSize {
 
     var sidePadding: CGFloat {
         switch self {
-        case .large: return 24
-        case .compact: return 16
+        case .large: return 18
+        case .compact: return 12
         }
     }
 
@@ -316,8 +316,8 @@ struct MBGoldButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, MB.Space.xl)
-            .padding(.vertical, MB.Space.l)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .modifier(MBGoldFill())
             .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: 0))
     }
@@ -435,9 +435,11 @@ struct MBRoundButton: View {
             ZStack {
                 shape.fill(lit ? accent.color.opacity(MBPhoneGlass.selected) : palette.surface)
                 shape.strokeBorder(lit ? accent.color : palette.edge, lineWidth: MB.Stroke.hair)
-                MBIconView(icon, size: MB.Icon.l, color: lit ? accent.color : palette.look.ink)
+                MBIconView(icon, size: MB.Icon.m, color: lit ? accent.color : palette.look.ink)
             }
+            .frame(width: MBPhoneGlass.iconWellSize, height: MBPhoneGlass.iconWellSize)
             .frame(width: MB.Space.touch, height: MB.Space.touch)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBTouchPressStyle(scale: 0.94))
         .accessibilityLabel(label)

@@ -69,7 +69,7 @@ struct MBSegmented<T: Hashable>: View {
                 }
             }
         }
-        .padding(palette.isPhone ? MB.Space.xs : 3)
+        .padding(MB.Space.xxs)
         .background(RoundedRectangle(cornerRadius: containerRadius, style: .continuous).fill(containerFill))
         .overlay(RoundedRectangle(cornerRadius: containerRadius, style: .continuous).strokeBorder(containerEdge, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .contain)

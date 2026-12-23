@@ -101,7 +101,7 @@ extension MBRow where Leading == EmptyView, Trailing == EmptyView {
 }
 
 enum MBRowMetrics {
-    static let slot: CGFloat = 34
+    static let slot: CGFloat = 30
     static let separatorInset: CGFloat = slot + MB.Space.m
 }
 
