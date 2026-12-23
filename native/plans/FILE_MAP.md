@@ -7,15 +7,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 57 (tabs 5, phone apps 11, systems 41, screens 0).
+- Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
 - Files read: app 686, engine 855, tours 80, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 292.
-- Orphans (match no feature and no shared group): 41.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Build | tab | 8 | 0 | 0 | 2 |
+| Build | tab | 8 | 0 | 1 | 2 |
 | Group | tab | 12 | 0 | 0 | 2 |
 | Home | tab | 45 | 0 | 1 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -24,16 +24,16 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 5 | 4 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
 | Luxury | phone app | 5 | 2 | 0 | 1 |
-| Marketplace | phone app | 24 | 34 | 26 | 1 |
-| AirStay | phone app | 2 | 1 | 1 | 1 |
-| Rankings | phone app | 7 | 0 | 1 | 0 |
+| Marketplace | phone app | 24 | 34 | 27 | 1 |
+| AirStay | phone app | 3 | 1 | 1 | 1 |
+| Rankings | phone app | 7 | 0 | 2 | 0 |
 | Inbox | phone app | 10 | 0 | 1 | 3 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
-| Settings | phone app | 19 | 0 | 4 | 1 |
+| Settings | phone app | 20 | 0 | 4 | 1 |
 | Admin | phone app | 15 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 7 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 70 | 236 | 0 | 11 |
-| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 5 | 0 | 1 |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 5 | 3 | 1 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -58,15 +58,16 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 8 | 1 | 4 | 1 |
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
-| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 20 | 0 |
+| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 24 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
-| Friends, player groups | system | 21 | 12 | 8 | 3 |
+| Friends, player groups | system | 21 | 12 | 9 | 3 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
+| Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 0 | 1 | 0 |
 | Cloud backups, the one saved game | system | 1 | 7 | 5 | 0 |
 | Account, delete account, export | system | 5 | 1 | 10 | 0 |
-| Sign in with Apple at first launch, device check | system | 1 | 0 | 1 | 1 |
+| Sign in with Apple at first launch, device check | system | 1 | 0 | 5 | 1 |
 | Full-screen states: No connection, Update required, Back soon | system | 2 | 0 | 1 | 0 |
 | Crash and hang reports (MetricKit), Admin > Launch | system | 1 | 0 | 1 | 0 |
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 1 | 0 |
@@ -78,6 +79,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Build (tab)
 - Screens and app logic:
   - `A:Features/Build/`: BuildKit, BuildTabView, BuildingScreen, BuildingUseSheets, BuyPlotSheet, PlotScreen, ProjectScreen, UpgradeSheet
+- Server migrations: 0179_shared_land
+- Server SQL tests: shared_land
 - Tours: FeatureToursBuild, FeatureToursContracts
 
 ### Group (tab)
@@ -154,24 +157,25 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
-- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock
-- Server SQL tests: desk_personas, market, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended
+- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace
+- Server SQL tests: business_sales_marketplace, desk_personas, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended
 - Tours: FeatureToursMarket
 
 ### AirStay (phone app)
 - Screens and app logic:
-  - `A:Features/AirStay/`: AirStayApp, MoneyPeopleActions
+  - `A:Features/AirStay/`: AirStayApp, AirStayLettings, MoneyPeopleActions
 - Engine rules:
   - `E:Businesses/`: PlaceMarket
 - Server migrations: 0027_marketplace
-- Server SQL tests: market, player_market_listings
+- Server SQL tests: player_market_listings
 - Tours: FilmTests+AirStay
 
 ### Rankings (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
   - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, RankingRecords, RankingsApp, RankingsBoardSource
-- Server migrations: 0021_leaderboard_news_rules
+- Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records
+- Server SQL tests: net_worth_company_records
 
 ### Inbox (phone app)
 - Screens and app logic:
@@ -195,7 +199,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: FeedbackService, MockFeedback, SupabaseFeedback
   - `A:Features/Account/`: AccountSettingsGroup, TermsView
   - `A:Features/Home/`: ReminderPromptSheet
-  - `A:Features/Settings/`: FeedbackSheet, SettingsView
+  - `A:Features/Settings/`: FeedbackEntry, FeedbackSheet, SettingsView
 - Server migrations: 0025_device_tokens, 0170_feedback, 0171_tester_reward
 - Server functions: send-push/index.ts
 - Server SQL tests: feedback
@@ -245,6 +249,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: SupplierBook, SupplierRules
   - `E:Simulation/`: SupplierActions, SupplierMarket, SupplierProfile
+- Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market
+- Server SQL tests: goods_market, supplier_feature_level
 - Tours: FeatureToursCompany
 - Server names in GAME_MAP found in no migration: none, yet
 
@@ -357,6 +363,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: VentureActions, VentureBackerPayoutWeek, VentureQuoteActions, VentureReads, VentureWorldEffects, VentureWorldTrading, VentureWorldWeek
   - `E:Ventures/`: Pitch, PitchBackerChoice, PitchOutcome, PitchRules, PitchStyle, PitchWorld, Venture, VentureAsset, VentureBackerPayout, VentureBusinessMoves, VentureCapTable, VentureCents, VentureCompanyStake, VentureDecision, VentureDecisions, VentureDividends, VentureEffect, VentureError, VentureFounding, VentureID, VentureLoans, VentureMove, VentureShareActions, VentureShareRules, VentureStatus, VentureTax, VentureValuation, VentureVoting, VentureWindUp, VentureWorld
 - Server migrations: 0004_startups, 0005_joint_ventures, 0028_board_decisions, 0029_venture_policy_dividends, 0046_startups_open, 0126_retire_startups
+- Server SQL tests: pitch_escrow
 - Tours: FeatureToursVentures
 
 ### Stock exchange, funds, prices (system)
@@ -426,8 +433,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Simulation/`: GoldDeals
   - `E:Simulation/Resources/Content/boxes/`: boxes.json, events.json
-- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0155_store_catalog, 0172_store_catalog
-- Server SQL tests: server_wallet, store_admin, store_deals, store_ladder_events, store_limits
+- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0037_gift_codes, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0138_redeem_device_limit, 0140_redeem_gift_only, 0155_store_catalog, 0172_store_catalog, 0173_redeem_gift_device_limit
+- Server SQL tests: gift_codes, redeem_gift_only, server_wallet, store_admin, store_deals, store_ladder_events, store_limits
 
 ### What's new (system)
 - Screens and app logic:
@@ -460,15 +467,22 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
-- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory
+- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play
 - Server functions: invite/index.ts
-- Server SQL tests: chat_presence
+- Server SQL tests: chat_presence, friends_play
 - Tours: AppleGateTour, FeatureToursWorld, FilmTests+Online
 
 ### Deal chat (system)
 - Screens and app logic:
   - `A:Features/Marketplace/`: DealChatHost
 - Server migrations: 0070_chat_presence, 0082_deal_cards
+
+### Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 (system)
+- Screens and app logic:
+  - `A:Core/`: PushPlan
+- Server migrations: 0180_push_categories
+- Server SQL tests: push_categories
+- Server names in GAME_MAP found in no migration: edge, function, in, push, types
 
 ### Cloud backups, the one saved game (system)
 - Screens and app logic:
@@ -491,6 +505,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Account/`: AppleStartGate
 - Server migrations: 0119_secure_accounts
+- Server functions: _shared/app_attest.ts, _shared/app_attest_test.ts, _shared/apple_jws_test.ts, attest/index.ts
 - Tours: AppleGateTour
 
 ### Full-screen states: No connection, Update required, Back soon (system)
@@ -536,7 +551,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:/`: LedgerApp
   - `A:Core/`: GameStore, ScreenSummary
   - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseWire
-- Server and tours: 0084_server_trust.sql, 0086_online_trust.sql
+- Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql
 
 ### Design system
 - App:
@@ -578,22 +593,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**App (3)**
-- `A:Core/`: PushPlan
-- `A:Features/AirStay/`: AirStayLettings
-- `A:Features/Settings/`: FeedbackEntry
-
-**Server migrations (16)**
-- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql, 0175_suppliers_from_start_feature_levels_and_health_words.sql, 0176_player_business_sales_in_marketplace.sql, 0178_goods_market.sql, 0179_shared_land.sql, 0180_push_categories.sql, 0181_friends_play.sql, 0182_remove_notebook_feature_level.sql
-
-**Server functions (4)**
-- `supabase/functions/_shared/`: app_attest.ts, app_attest_test.ts, apple_jws_test.ts
-- `supabase/functions/attest/`: index.ts
-
-**Server SQL tests (18)**
-- `supabase/tests/./`: business_sales_marketplace.sql, friends_play.sql, gift_codes.sql, goods_market.sql, launch_essentials.sql, money_ledger.sql, net_worth_company_records.sql, pitch_escrow.sql, push_categories.sql, redeem_gift_only.sql, rent_clock.sql, secure_accounts.sql, security_hardening.sql, shared_land.sql, supplier_feature_level.sql, trust_server_derived.sql
-- `supabase/tests/fixtures/`: fund.sql, saves.sql
+- None.
 
 ## Duplicates and dead code
 

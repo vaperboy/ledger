@@ -113,6 +113,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
 | Friends, player groups | Profile > Friends (invite link and QR, weekly race, challenges, shared goal), friend profile (Compare, Challenge), Player groups; `A:Features/Account` `A:Features/Admin` `A:Features/Friends` `A:Features/Marketplace/DealChatHost.swift` `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
 | Deal chat | Inside a deal; `DealChatHost` | `E:OnlineLogic` | chat_messages | 1 |
+| Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | Settings > Reminders and alerts; `A:Core/PushPlan.swift`, `PushAlerts.swift`, `Reminders.swift` | - | push types in 0180, edge function `send-push` | 1 |
 | Cloud backups, the one saved game | Settings | `E:SaveSystem` | save_blobs | 1 |
 | Account, delete account, export | Settings | `E:OnlineLogic/AccountSnapshot` | player_accounts, apple_tokens | 1 |
 | Sign in with Apple at first launch, device check | Start, after terms; `A:Features/Account/AppleStartGate.swift` | server only (`private.gate_*`, edge function `attest`) | apple_links, attest_keys, gate_rules | 1 |
