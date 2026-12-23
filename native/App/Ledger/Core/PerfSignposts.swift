@@ -67,6 +67,11 @@ extension Perf {
         launchBegun = CACurrentMediaTime()
     }
 
+    static func launchStep(_ name: String) {
+        guard !startMenuLogged else { return }
+        launchLogger.notice("Launch step \(name, privacy: .public) at \(secondsSinceProcessStart, format: .fixed(precision: 2), privacy: .public) s")
+    }
+
     static func startMenuShown() {
         guard !startMenuLogged else { return }
         startMenuLogged = true

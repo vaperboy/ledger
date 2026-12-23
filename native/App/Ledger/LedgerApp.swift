@@ -17,6 +17,7 @@ struct LedgerApp: App {
         MainThreadWatchdog.startIfAsked()
         #endif
         Perf.launchBegan()
+        Perf.launchStep("app")
         CrashReporter.shared.start()
         RatingRequest.beginSession()
         let ent = Entitlements()

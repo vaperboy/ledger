@@ -193,17 +193,24 @@ jobs:
           echo "CADisableMinimumFrameDurationOnPhone = $(/usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist")"
           echo "MinimumOSVersion = $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
           /usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist" | grep -q true || { echo "120 Hz key missing"; exit 1; }
-          xcrun simctl launch --terminate-running-process "$DEV" "$BID" || echo "LAUNCH CALL FAILED"
-          MENU=""
-          DEADLINE=$((SECONDS + 180))
-          while [ $SECONDS -lt $DEADLINE ]; do
-            MENU=$(xcrun simctl spawn "$DEV" log show --last 6m --style compact --predicate 'subsystem == "Ledger" AND category == "Launch"' 2>/dev/null | grep "Start menu after" | tail -n 1 || true)
-            if [ -n "$MENU" ]; then break; fi
-            sleep 5
+          for TRY in first second; do
+            FROM=$(date "+%Y-%m-%d %H:%M:%S")
+            xcrun simctl launch --terminate-running-process "$DEV" "$BID" || echo "LAUNCH CALL FAILED"
+            MENU=""
+            DEADLINE=$((SECONDS + 180))
+            while [ $SECONDS -lt $DEADLINE ]; do
+              STEPS=$(xcrun simctl spawn "$DEV" log show --start "$FROM" --style compact --predicate 'subsystem == "Ledger" AND category == "Launch"' 2>/dev/null || true)
+              MENU=$(echo "$STEPS" | grep "Start menu after" | tail -n 1 || true)
+              if [ -n "$MENU" ]; then break; fi
+              sleep 5
+            done
+            echo "== $TRY start"
+            echo "$STEPS" | grep -oE "(Launch step|Start menu after).*" || true
+            if [ -z "$MENU" ]; then break; fi
           done
           sleep 3
           xcrun simctl io "$DEV" screenshot "$GITHUB_WORKSPACE/start-menu.png" || true
-          if [ -n "$MENU" ]; then echo "$MENU" | grep -o "Start menu after.*"; else echo "THE START MENU NEVER CAME"; fi
+          if [ -z "$MENU" ]; then echo "THE START MENU NEVER CAME"; fi
           if xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID"; then echo "RUNNING"; else echo "NOT RUNNING"; touch notrunning; fi
           xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Ledger" OR eventMessage CONTAINS "Fatal error" OR eventMessage CONTAINS "com.matasdovyda.ledger"' 2>&1 | tail -80 || true
           find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer notrunning 2>/dev/null | head -3 || true
