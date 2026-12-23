@@ -15,10 +15,10 @@ struct AdminEventsSection: View {
                     AdminCard {
                         VStack(spacing: 0) {
                             AdminRow(title: "Now", value: ev.title(ev.current))
-                            Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                            MBHairline()
                             AdminRow(title: "Next", detail: "From " + Date(timeIntervalSince1970: ev.nextAt).formatted(date: .abbreviated, time: .shortened), value: ev.title(ev.next))
                             if let forced = ev.forced {
-                                Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                                MBHairline()
                                 AdminRow(title: "On your account", detail: "Forced for testing; nobody else sees it", value: ev.title(forced), valueTint: accent.color)
                             }
                         }
@@ -38,7 +38,7 @@ struct AdminEventsSection: View {
                     AdminCard {
                         VStack(spacing: 0) {
                             ForEach(Array(ev.sets.enumerated()), id: \.element.id) { (i: Int, s: AdminEvents.EventSetRow) in
-                                if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                                if i > 0 { MBHairline() }
                                 Button {
                                     MBHaptics.play(.tick)
                                     pending = PendingAction.online(title: "Force " + s.title + "?", effect: "your Store shows the " + s.title + " event until you go back to the rotation. Other players are not affected. It is logged.",
@@ -89,19 +89,19 @@ struct AdminToolsSection: View {
                             .disabled(model.busy || !(1...1_000_000).contains(AdminKit.number(gold) ?? 0))
                             .accessibilityIdentifier("admin-self-add-gold")
                         }
-                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                        MBHairline()
                         tool("Unlock everything", "Every cosmetic, a full wallet and every level gate open.", id: "unlock") {
                             Task {
                                 if await model.selfTool("unlock_all", amount: nil, done: "Everything is unlocked on your account.") { store.applyAdminLevels(true) }
                             }
                         }
-                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                        MBHairline()
                         tool("Reset today", "Today's missions, mission gold, ads, free money, login day and offer purchases start again.", id: "daily") {
                             Task {
                                 if await model.selfTool("reset_daily", amount: nil, done: "Today starts again on your account.") { store.adminResetDailyMissions() }
                             }
                         }
-                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                        MBHairline()
                         HStack(spacing: MB.Space.s) {
                             Text("Level \(level)").mbText(.body, color: MB.ink)
                             Spacer(minLength: MB.Space.s)
@@ -158,7 +158,7 @@ struct AdminLogSection: View {
                 AdminCard {
                     VStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, e: AuditEntry) in
-                            if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                            if i > 0 { MBHairline() }
                             row(e)
                         }
                     }

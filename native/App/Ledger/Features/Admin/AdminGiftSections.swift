@@ -138,7 +138,7 @@ struct AdminGiftsSection: View {
                 AdminCard {
                     VStack(spacing: 0) {
                         ForEach(Array(gifts.enumerated()), id: \.element.id) { (i: Int, g: AdminGift) in
-                            if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                            if i > 0 { MBHairline() }
                             giftRow(g)
                         }
                     }

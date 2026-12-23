@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 687, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 699, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 293.
 - Orphans (match no feature and no shared group): 0.
 
@@ -27,10 +27,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Marketplace | phone app | 24 | 34 | 27 | 1 |
 | AirStay | phone app | 3 | 1 | 1 | 2 |
 | Rankings | phone app | 7 | 0 | 2 | 0 |
-| Inbox | phone app | 10 | 0 | 1 | 4 |
+| Inbox | phone app | 13 | 0 | 1 | 4 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
-| Settings | phone app | 20 | 0 | 4 | 1 |
-| Admin | phone app | 15 | 0 | 4 | 1 |
+| Settings | phone app | 27 | 0 | 4 | 1 |
+| Admin | phone app | 17 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 7 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 70 | 237 | 0 | 11 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 5 | 3 | 1 |
@@ -180,7 +180,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Inbox (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: LiveFeedClient, MockNewsFeedService, NewsFeedService
-  - `A:Features/Inbox/`: InboxDocumentView, InboxMailRow, InboxSummary, InboxView
+  - `A:Features/Inbox/`: InboxDocumentView, InboxKind, InboxKindChips, InboxMailRow, InboxOverviewCard, InboxSummary, InboxView
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news
@@ -199,7 +199,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: FeedbackService, MockFeedback, SupabaseFeedback
   - `A:Features/Account/`: AccountSettingsGroup, TermsView
   - `A:Features/Home/`: ReminderPromptSheet
-  - `A:Features/Settings/`: FeedbackEntry, FeedbackSheet, SettingsView
+  - `A:Features/Settings/`: FeedbackEntry, FeedbackSheet, SettingsAlertSection, SettingsAlerts, SettingsHelp, SettingsLinkRow, SettingsPlanCard, SettingsSoundMotion, SettingsSpending, SettingsView
 - Server migrations: 0025_device_tokens, 0170_feedback, 0171_tester_reward
 - Server functions: send-push/index.ts
 - Server SQL tests: feedback
@@ -209,7 +209,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminStoreSections, AdminWorldSections
+  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminStoreSections, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices
 - Server SQL tests: admin_app, admin_reset, store_admin
 - Tours: FeatureToursFeedback
