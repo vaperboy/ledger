@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 724, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
-- Shared infrastructure files (design system, core, test kits; not a feature): 296.
-- Orphans (match no feature and no shared group): 1.
+- Files read: app 725, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
+- Shared infrastructure files (design system, core, test kits; not a feature): 297.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -23,9 +23,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 5 | 4 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 3 |
-| Luxury | phone app | 5 | 2 | 0 | 1 |
-| Marketplace | phone app | 26 | 34 | 27 | 4 |
-| AirStay | phone app | 3 | 1 | 1 | 2 |
+| Luxury | phone app | 5 | 2 | 0 | 2 |
+| Marketplace | phone app | 26 | 34 | 27 | 3 |
+| AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 13 | 0 | 2 | 0 |
 | Inbox | phone app | 13 | 0 | 1 | 4 |
 | Profile | phone app | 16 | 0 | 0 | 0 |
@@ -146,7 +146,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Luxury/`: LuxuryItemSheet, LuxuryPlates, LuxuryShowroom, LuxuryVault, LuxuryView
 - Engine rules:
   - `E:Businesses/`: Luxury, LuxuryExtras
-- Tours: FilmTests+Luxury
+- Tours: PopupShotsTests, FilmTests+Luxury
 
 ### Marketplace (phone app)
 - Screens and app logic:
@@ -159,11 +159,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
 - Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace
 - Server SQL tests: business_sales_marketplace, desk_personas, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended
-- Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows, PerfMetricsTests
+- Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
 
 ### AirStay (phone app)
 - Screens and app logic:
-  - `A:Features/AirStay/`: AirStayApp, AirStayLettings, MoneyPeopleActions
+  - `A:Features/AirStay/`: AirStayApp, AirStayChrome, AirStayLettings, MoneyPeopleActions
 - Engine rules:
   - `E:Businesses/`: PlaceMarket
 - Server migrations: 0027_marketplace
@@ -199,7 +199,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: FeedbackService, MockFeedback, SupabaseFeedback
   - `A:Features/Account/`: AccountSettingsGroup, TermsView
   - `A:Features/Home/`: ReminderPromptSheet
-  - `A:Features/Settings/`: FeedbackEntry, FeedbackSheet, SettingsAlertSection, SettingsAlerts, SettingsHelp, SettingsLinkRow, SettingsPlanCard, SettingsSoundMotion, SettingsSpending, SettingsView
+  - `A:Features/Settings/`: FeedbackEntry, FeedbackSheet, SettingsAlertSection, SettingsAlerts, SettingsHelp, SettingsPages, SettingsPlanCard, SettingsRows, SettingsSpending, SettingsView
 - Server migrations: 0025_device_tokens, 0170_feedback, 0171_tester_reward
 - Server functions: send-push/index.ts
 - Server SQL tests: feedback
@@ -561,7 +561,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, ProductPicture, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, MBActionCircle, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBManagerFigure, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, MBActionCircle, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBManagerFigure, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBRecap, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -595,9 +595,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**App (1)**
-- `A:Features/AirStay/`: AirStayChrome
+- None.
 
 ## Duplicates and dead code
 

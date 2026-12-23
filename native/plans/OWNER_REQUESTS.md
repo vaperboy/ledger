@@ -565,3 +565,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 23 Dec 2026: the TestFlight code is merged into the next build. All 11 app designs approved; the background pictures become items to buy or unlock.
 - 23 Dec 2026: next build, each phone app now has its own colours, fonts, shapes and status bar through one table (MBAppLook). Not compiled yet; the screens of each app are rebuilt next.
 - 23 Dec 2026: next build, Marketplace and AirStay screens rebuilt in the approved designs (not compiled yet). AirStay has no Kitchens, Storage or Hotels because the game has no such places; its groups are Offices, Shops and Retail.
+- 23 Dec 2026: next build, Luxury, Settings and Admin screens rebuilt in the approved designs (not compiled yet). Not in the game, so left out: text size and colour settings, player count and trades today in Admin. Phone apps share one back button and one set of header tools (MBAppChrome).
