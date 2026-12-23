@@ -49,9 +49,7 @@ struct TalkHeader: View {
     @ViewBuilder
     private var avatar: some View {
         let party: MBTalkParty = model.party
-        if party.isManager {
-            MBPortrait(manager: party.managerMood, size: .m)
-        } else if let face = party.face {
+        if let face = party.face {
             MBPortrait(face: face, name: party.name, mood: party.mood, size: .m, label: party.name, ring: .none)
         } else if let crest = party.crest {
             CompanyCrest(art: crest, size: .s44, label: party.name)

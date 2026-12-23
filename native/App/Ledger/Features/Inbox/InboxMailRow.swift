@@ -18,6 +18,12 @@ extension Message {
         guard !name.isEmpty, let co = engine.state.company(companyID), let mid = co.managerID, let m = engine.state.people[mid], m.name == name else { return nil }
         return m.faceKey
     }
+
+    func senderCrest(_ engine: GameEngine?) -> MBArtKey? {
+        guard let engine, companyID != 0, let company = engine.state.company(companyID)?.name, from.hasPrefix(company) else { return nil }
+        let id: String = engine.companyLogoID(companyID: companyID)
+        return id.isEmpty ? nil : .cell(sheet: "logos", cell: id)
+    }
 }
 
 extension InboxRowSummary {
@@ -50,10 +56,10 @@ struct InboxSenderDisc: View {
     let row: InboxRowSummary
 
     var body: some View {
-        if let manager = row.manager {
-            MBPortrait(manager: manager, lively: false, size: .m, ring: .none)
-        } else if row.face != nil {
+        if row.face != nil {
             MBPortrait(face: row.face, name: row.sender, mood: nil, size: .m, label: row.sender, ring: .none)
+        } else if let crest = row.crest {
+            CompanyCrest(art: crest, size: .s44, label: row.sender)
         } else {
             InboxGlyphDisc(icon: row.glyph)
         }
@@ -238,7 +244,7 @@ struct MessageDetail: View {
                 InboxSenderDisc(row: row)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(row.sender).mbText(.name, color: MB.ink)
-                    Text([row.date, row.age, row.onBehalf.isEmpty ? "" : "from " + row.onBehalf].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
+                    Text([row.date, row.age].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: 0)
                 MBRoundButton(icon: row.isPinned ? .unpin : .pin, label: row.isPinned ? "Unpin" : "Pin", action: onPin)
