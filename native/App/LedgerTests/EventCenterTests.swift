@@ -33,14 +33,14 @@ final class EventCenterTests: XCTestCase {
 
     func testNothingShowsBehindTheStartMenu() {
         let c = MBEventCenter()
-        c.setMenuCovers(true)
+        c.setStartCovers(true)
         c.post(toast("waits"))
         c.post(MBEvent(level: .alarm, family: .moneyIn, title: "Alarm", text: "Now."))
         c.resetAll()
         c.post(toast("after reset"))
         XCTAssertTrue(c.toasts.isEmpty)
         XCTAssertNil(c.stage)
-        c.setMenuCovers(false)
+        c.setStartCovers(false)
         XCTAssertEqual(c.toasts.map(\.text), ["after reset"])
     }
 

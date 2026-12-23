@@ -94,6 +94,7 @@ private struct StartStateSync: ViewModifier {
     @Environment(GameStore.self) private var store
 
     private var noSavedGame: Bool { !store.isLoadingSave && store.engine == nil }
+    private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     func body(content: Content) -> some View {
         content
@@ -103,8 +104,8 @@ private struct StartStateSync: ViewModifier {
             .onChange(of: noSavedGame, initial: true) { _, none in
                 if none { LaunchState.shared.note(.noSavedGame) }
             }
+            .onChange(of: startShown, initial: true) { _, shown in store.events.setStartCovers(shown) }
             .onChange(of: LaunchState.shared.menuOpen, initial: true) { _, open in
-                store.events.setMenuCovers(open)
                 if !open { store.finishWelcomeBack() }
             }
     }

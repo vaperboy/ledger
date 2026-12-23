@@ -571,7 +571,8 @@
     "Core/GameStore.swift",
     "Core/GameStore+*.swift",
     "Core/Online",
-    "Core/ScreenSummary.swift"
+    "Core/ScreenSummary.swift",
+    "Core/Diagnostics"
    ],
    "functions": [],
    "server": [

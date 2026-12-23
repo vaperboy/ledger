@@ -93,6 +93,10 @@ public extension GameEngine {
     mutating func dropAccount(companyID: Int, accountID: Int) -> Bool { var ok = false; update { s, _, _ in ok = KeyAccounts.drop(&s, companyID: companyID, accountID: accountID) }; return ok }
     mutating func setAccountDiscount(companyID: Int, accountID: Int, percent: Int) { update { s, _, _ in KeyAccounts.setDiscount(&s, companyID: companyID, accountID: accountID, percent: percent) } }
 
+    func competitorIDs(_ co: Company) -> [Int] {
+        data.catalog[co.type] == nil ? [] : Competitors.members(state, for: co).map { $0.id }
+    }
+
     func competitorRows(_ co: Company) -> [CompetitorRow] {
         let w = World(state: state, data: data)
         guard let bd = w.trade(co) else { return [] }
@@ -100,8 +104,9 @@ public extension GameEngine {
         let truth = t.map { MarketMap.truth(state, $0, data: data) }
         let know = t.map { MarketMap.knowledge(state, $0) }
         let mine = Pricing.ticket(co, bd, w)
+        let unit = mine / max(0.01, Pricing.priceIndex(co, w))
         return Competitors.members(state, for: co).map { r in
-            let gap = mine > 0 ? Competitors.price(co, r, w) / mine - 1 : 0
+            let gap = mine > 0 ? unit * r.priceFactor / mine - 1 : 0
             let marginValue = Competitors.margin(bd, r, seed: state.seed)
             let feel = marginValue > 0.14 ? "Seems to be doing well" : marginValue > 0.05 ? "Getting by" : marginValue > 0 ? "Looks like thin margins" : "Looks like they are losing money"
             var est: MarketMap.Estimate?

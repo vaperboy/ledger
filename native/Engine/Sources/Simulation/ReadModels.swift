@@ -62,7 +62,9 @@ public extension GameEngine {
         }
     }
 
-    var news: [NewsItem] {
+    var news: [NewsItem] { readMemo.value(stateStamp, "news") { newsFresh() } }
+
+    private func newsFresh() -> [NewsItem] {
         let all: [NewsItem] = state.newsMessages.map { (m: Message) -> NewsItem in
             NewsItem(id: m.id, week: m.week, text: localized(m.title, companyID: m.companyID), tone: m.tone, companyID: m.companyID, body: localized(m.body, companyID: m.companyID))
         }

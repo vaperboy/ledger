@@ -109,6 +109,7 @@ struct ProfileShelfSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profile-shelf")
         .task { await session.load() }
         .task(id: cabinet.items.count) { summary = ShelfSummary.make(session.state.cabinet, claimed: season.pass.owned) }

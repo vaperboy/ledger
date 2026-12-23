@@ -13,6 +13,9 @@ struct LedgerApp: App {
     @State private var online = OnlineSession()
 
     init() {
+        #if DEBUG
+        MainThreadWatchdog.startIfAsked()
+        #endif
         Perf.launchBegan()
         CrashReporter.shared.start()
         RatingRequest.beginSession()
@@ -37,6 +40,7 @@ struct LedgerApp: App {
                 }
                 .task { Analytics.shared.start(sender: OnlineBackend.analyticsSender(online.service)); Analytics.shared.sessionBegan() }
                 .task { await store.loadInitialSave() }
+                .task { MBSound.preload() }
                 .task { purchases.start() }
                 .task { await TourWorld.seed(store) }
                 .task { OnlineWiring.install(events: store.events); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); store.syncPlayerCompanies() }

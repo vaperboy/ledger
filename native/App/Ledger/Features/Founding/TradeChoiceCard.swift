@@ -71,7 +71,7 @@ struct TradeChoiceCard: View, Equatable {
         } else if let p = choice.payback {
             Text("Payback \(p)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 .transition(.opacity)
-        } else {
+        } else if selected {
             Text("Working out payback").mbText(.caption, color: MB.inkFaint)
         }
     }

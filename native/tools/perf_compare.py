@@ -47,6 +47,42 @@ def split(label):
     return parts[0], unit
 
 
+def parse_metrics(path):
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    samples = {}
+
+    def walk(node, test):
+        if isinstance(node, list):
+            for child in node:
+                walk(child, test)
+        elif isinstance(node, dict):
+            found = node.get("testIdentifier")
+            if isinstance(found, str):
+                test = found.rstrip("()").rsplit("/", 1)[-1]
+            values = node.get("measurements")
+            name = node.get("displayName") or node.get("identifier")
+            if name and isinstance(values, list) and values:
+                unit = node.get("unitOfMeasurement") or ""
+                samples.setdefault(test + "|" + name, []).extend(to_ms(float(v), unit) for v in values)
+            for child in node.values():
+                walk(child, test)
+
+    walk(data, "")
+    return {key: sum(values) / len(values) for key, values in samples.items()}
+
+
+def option(argv, name):
+    if name in argv:
+        i = argv.index(name)
+        if i + 1 < len(argv):
+            return argv[i + 1], argv[:i] + argv[i + 2:]
+    return None, argv
+
+
 def target_for(key):
     metric = key.split("|", 1)[1]
     for name, ms in TARGETS_MS.items():
@@ -56,12 +92,18 @@ def target_for(key):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    write = "--write-baseline" in sys.argv
+    metrics, argv = option(sys.argv[1:], "--metrics")
+    args = [a for a in argv if not a.startswith("--")]
+    write = "--write-baseline" in argv
     if len(args) < 2:
-        print("usage: perf_compare.py <log> <baseline.json> [--write-baseline]")
+        print("usage: perf_compare.py <log> <baseline.json> [--metrics results.json] [--write-baseline]")
         return 2
     results = parse(args[0])
+    if metrics:
+        results.update(parse_metrics(metrics))
+    if not results:
+        print("no metrics found in %s%s" % (args[0], " or " + metrics if metrics else ""))
+        return 1
     if write:
         with open(args[1], "w") as f:
             json.dump(results, f, indent=2, sort_keys=True)

@@ -115,7 +115,7 @@ struct LoanDetailSheet: View {
                     }
                 }
                 MBRollingFigure(value: paidOff ? 0 : s.balance, currency: s.currency, role: .heroFigure, kind: .cost)
-                Text("left to pay of " + s.currency.amount(s.principal)).mbText(.caption)
+                Text(s.principal > 0 ? "left to pay of " + s.currency.amount(s.principal) : "left to pay").mbText(.caption)
             }
             .frame(maxWidth: .infinity)
             HStack(spacing: MB.Space.s) {

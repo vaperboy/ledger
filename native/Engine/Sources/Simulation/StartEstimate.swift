@@ -51,6 +51,28 @@ public struct StartRuns: Equatable, Sendable {
     public var closeReturn: Double
 }
 
+enum StartTrialWorld {
+    static let ownerRecords = ["pmk", "reports", "rptBase", "rptCum", "led", "xch", "dayHist", "dloop", "cele", "celeN", "cashwatch", "msn",
+                               "ach28", "ach28d", "ach28i", "pfH", "fundH", "fundHold", "ven", "pit", "tnd56", "taxLast", "taxEst", "taxLoss"]
+
+    static func strip(_ s: inout GameState) {
+        s.companies = []
+        s.people = [:]
+        s.messages = []
+        s.statement = []
+        s.netWorthHistory = []
+        s.cashFlow = [:]
+        s.loans = []
+        s.leases = []
+        s.holdings = Holdings()
+        s.books = PlayerBooks()
+        s.bills = PlayerBills()
+        s.tax = PersonalTaxYear(raw: ["ytd": 0, "paid": 0, "wage": 0, "div": 0, "ytdDiv": 0, "bank": 0])
+        for key in ownerRecords { s.rest[key] = nil }
+        s.computerPlayerScope = .none
+    }
+}
+
 public struct StartSimulationJob: @unchecked Sendable {
     public static let weeks = 26
     public static let seeds = 3
@@ -62,24 +84,27 @@ public struct StartSimulationJob: @unchecked Sendable {
     var cityID: String
     var size: Double
     var invest: Double
+    var pick: NewCompanyPlan.Pick?
+    var choices: SetupChoices
 
     public func run() -> StartRuns {
         var out: [StartRuns.Run] = []
         var closeReturn = 0.0
         let salt: Int = tradeID.utf8.reduce(0) { ($0 &* 31) &+ Int($1) }
+        var bare = state
+        StartTrialWorld.strip(&bare)
         for k in 0..<Self.seeds {
-            var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
+            var e = GameEngine(state: bare, data: data, events: events, marketing: marketing)
             var id = 0
             let seed: Int = state.seed &+ salt &+ 7919 &* (k + 1)
-            let trade = tradeID, city = cityID, sz = size, cash = invest
+            let trade = tradeID, city = cityID, sz = size, cash = invest, place = pick, chosen = choices
             e.update { s, d, ctx in
-                s.companies.removeAll()
                 s.random = DeterministicRandom(seed: seed)
                 Ledger.move(&s, 20_000_000_000, why: "Trial run")
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: city, size: sz, data: d, context: ctx) else { return }
                 id = i
                 s.cash = cash
-                _ = CompanySetup.quickSetup(&s, companyID: i, data: d)
+                _ = CompanyAssembly.assemble(&s, data: d, companyID: i, pick: place, choices: chosen, mode: .firstRun)
             }
             guard id != 0, e.state.company(id) != nil else { continue }
             if k == 0 { closeReturn = e.windUpEstimate(companyID: id) }
@@ -143,15 +168,22 @@ public struct StartEstimate: Equatable, Sendable {
         if rs.isEmpty {
             riskLine = "No trial run could be played for this business."
         } else if ranOut > 0 {
-            riskLine = "In \(ranOut) of \(rs.count) trial runs the business ran out of money."
+            riskLine = "Left alone, it ran out of money in \(ranOut) of \(rs.count) trial runs. It needs you to run it."
         } else if lost > 0 {
-            riskLine = "\(lost) of \(rs.count) trial runs were still losing money after 12 weeks."
+            riskLine = "Left alone, it was still losing money after 12 weeks in \(lost) of \(rs.count) trial runs."
         } else if never > 0 {
-            riskLine = "\(never) of \(rs.count) trial runs did not earn back the start cost."
+            riskLine = "Left alone, it did not earn back the start cost in \(never) of \(rs.count) trial runs."
         } else {
             riskLine = "Trial runs earned money, but your own results depend on price, place and how you run it."
         }
         if level == .lower && !facts.needsSkill { pill = .easier } else if facts.costTier == .small { pill = .lowCost } else { pill = .care }
+    }
+
+    public static let longestSuggestedWeeks = 260
+
+    public static func suggestions(_ list: [StartEstimate], limit: Int = 3) -> [StartEstimate] {
+        let worthwhile = list.filter { e in !e.someNeverPayBack && e.paybackHigh.map { $0 <= longestSuggestedWeeks } == true }
+        return Array(ranked(worthwhile).prefix(limit))
     }
 
     public static func ranked(_ list: [StartEstimate]) -> [StartEstimate] {
@@ -197,7 +229,11 @@ public extension GameEngine {
     }
 
     func startJob(_ facts: StartFacts) -> StartSimulationJob {
-        StartSimulationJob(state: state, data: data, events: events, marketing: marketing, tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size, invest: facts.invest)
+        let choices: SetupChoices = suggestedChoices(tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size)
+        let plan: NewCompanyPlan? = newCompanyPlan(tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size, choices: choices, withAlternatives: false)
+        let pick: NewCompanyPlan.Pick? = plan.flatMap { p in p.options.indices.contains(p.standardIndex) ? NewCompanyPlan.Pick(listingIndex: p.options[p.standardIndex].index, buy: false) : nil }
+        return StartSimulationJob(state: state, data: data, events: events, marketing: marketing, tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size,
+                                  invest: max(facts.invest, plan?.recommendedInvestment ?? 0), pick: pick, choices: choices)
     }
 
 }

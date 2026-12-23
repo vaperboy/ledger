@@ -31,12 +31,18 @@ enum MBButtonSize {
 }
 
 private struct MBButtonLoadingKey: EnvironmentKey { static let defaultValue = false }
+private struct MBButtonWrapsKey: EnvironmentKey { static let defaultValue = false }
 private struct MBBlockedReasonKey: EnvironmentKey { static let defaultValue: String? = nil }
 
 extension EnvironmentValues {
     var mbButtonLoading: Bool {
         get { self[MBButtonLoadingKey.self] }
         set { self[MBButtonLoadingKey.self] = newValue }
+    }
+
+    var mbButtonWraps: Bool {
+        get { self[MBButtonWrapsKey.self] }
+        set { self[MBButtonWrapsKey.self] = newValue }
     }
 
     fileprivate var mbBlockedReason: String? {
@@ -188,6 +194,7 @@ private struct OutlineBody: View {
     var outlined = true
     var breathes = false
     @Environment(\.mbButtonLoading) private var loading
+    @Environment(\.mbButtonWraps) private var wraps
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbArea) private var area
@@ -234,11 +241,14 @@ private struct OutlineBody: View {
         return ZStack {
             configuration.label
                 .mbText(size.role, color: MB.paperOnButton)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: MB.paperOnButton) }
         }
         .padding(.horizontal, size.sidePadding)
+        .padding(.vertical, wraps ? MB.Space.s : 0)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
             MBPaperButtonGlassSurface(shape: Capsule(), color: area.paperButton, pressed: pressed)
@@ -256,11 +266,14 @@ private struct OutlineBody: View {
                 .mbText(size.role, color: color)
                 .fontWeight(onGlass ? .bold : nil)
                 .shadow(color: MB.ground.opacity(onGlass ? 0.45 : 0), radius: 2, y: 1)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
         }
         .padding(.horizontal, size.sidePadding)
+        .padding(.vertical, wraps ? MB.Space.s : 0)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
             Group {

@@ -10,6 +10,7 @@ struct MBRow<Leading: View, Trailing: View>: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
+    @Environment(\.dynamicTypeSize) private var type
 
     init(
         title: String,
@@ -27,42 +28,54 @@ struct MBRow<Leading: View, Trailing: View>: View {
         self.trailing = trailing()
     }
 
-    @Environment(\.dynamicTypeSize) private var type
-
-    private var stacks: Bool { palette.isPhone && type.isAccessibilitySize }
-
     var body: some View {
-        HStack(spacing: MB.Space.m) {
-            leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-            if stacks {
+        arranged
+            .padding(.vertical, MB.Space.m)
+            .frame(minHeight: MB.Space.row)
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? 1 : 0.45)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(chevron ? .isButton : [])
+    }
+
+    @ViewBuilder private var arranged: some View {
+        if type.isAccessibilitySize {
+            HStack(spacing: MB.Space.m) {
+                leadingSlot
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     words
                     trailing
                 }
-                Spacer(minLength: 0)
-            } else {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                chevronMark
+            }
+        } else {
+            HStack(spacing: MB.Space.m) {
+                leadingSlot
                 words
                 Spacer(minLength: MB.Space.s)
                 trailing
+                chevronMark
             }
-            if chevron { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
         }
-        .padding(.vertical, MB.Space.m)
-        .frame(minHeight: MB.Space.row)
-        .contentShape(Rectangle())
-        .opacity(isEnabled ? 1 : 0.45)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(chevron ? .isButton : [])
+    }
+
+    private var leadingSlot: some View {
+        leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
+    }
+
+    @ViewBuilder private var chevronMark: some View {
+        if chevron { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 if isNew { Circle().fill(palette.ink(MB.brassHi, accent)).frame(width: 6, height: 6) }
-                Text(title).mbText(.name, color: MB.ink).lineLimit(stacks ? nil : 2)
+                Text(title).mbText(.name, color: MB.ink).lineLimit(type.isAccessibilitySize ? nil : 2)
             }
             if let subtitle {
-                Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(stacks ? nil : 2)
+                Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(type.isAccessibilitySize ? nil : 2)
             }
         }
     }

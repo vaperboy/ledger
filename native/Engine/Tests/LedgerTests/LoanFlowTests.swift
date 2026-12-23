@@ -24,6 +24,12 @@ final class LoanFlowTests: XCTestCase {
         e.state.statement.filter { $0.label.hasPrefix("Loan payment") }.map { -$0.amount }
     }
 
+    func testStartUpLoanKeepsItsOriginalAmount() throws {
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 21)
+        let rec = try XCTUnwrap(e.loanRecords().first { $0.kind == "start" })
+        XCTAssertGreaterThanOrEqual(rec.principal, rec.balance)
+    }
+
     func testEarlyInstalmentIsNotChargedAgainAtMonthEnd() throws {
         var (e, id, loanID) = try world()
         var control = e

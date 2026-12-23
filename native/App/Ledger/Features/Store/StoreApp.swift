@@ -16,6 +16,7 @@ struct StoreApp: View {
     @Environment(Entitlements.self) private var ent
     @Environment(\.openURL) private var openURL
     @Environment(\.mbTabActive) private var tabActive
+    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
     private let focus = StoreFocus.shared
@@ -159,7 +160,7 @@ struct StoreApp: View {
             MBHScroll(spacing: MB.Space.gutter) {
                 ForEach(summary.stock, id: \.self) { (kind: BoxKind) in
                     stockCard(kind)
-                        .containerRelativeFrame(.horizontal) { (w: CGFloat, _: Axis) -> CGFloat in (w - MB.Space.page - MB.Space.gutter * 2) / 2.5 }
+                        .containerRelativeFrame(.horizontal) { (w: CGFloat, _: Axis) -> CGFloat in (w - MB.Space.page - MB.Space.gutter * 2) / (type.isAccessibilitySize ? 1.25 : 2.5) }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -195,7 +196,8 @@ struct StoreApp: View {
     }
 
     private func grid(_ kinds: [BoxKind], @ViewBuilder card: @escaping (BoxKind) -> some View) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible())], spacing: MB.Space.gutter) {
+        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: type.isAccessibilitySize ? 1 : 2)
+        return LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
             ForEach(kinds, id: \.self) { (kind: BoxKind) in card(kind) }
         }
     }

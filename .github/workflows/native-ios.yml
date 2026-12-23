@@ -37,6 +37,7 @@ jobs:
       - name: "Design guard: no one-off fonts, colours, corners, spacing or retired APIs"
         run: |
           python3 native/tools/ci/test_design_guard.py
+          python3 native/tools/test_perf_compare.py
           python3 native/tools/ci/design-guard.py
       - name: "File map: native/plans/FILE_MAP.md matches the code"
         run: python3 native/tools/ops/file_map.py --check
@@ -285,26 +286,42 @@ jobs:
           UDID=$(echo "$LINE" | cut -f2)
           DEST="platform=iOS Simulator,id=$UDID"
           set -o pipefail
-          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+          echo "PERF_UDID=$UDID" >> "$GITHUB_ENV"
+          xcodebuild build-for-testing -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/perf-build.log" 2>&1 || { grep "error:" "$RUNNER_TEMP/perf-build.log"; exit 65; }
+          for N in 1 2; do
+            xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests/testWarm > "$RUNNER_TEMP/perf-warm.log" 2>&1 && break
+            echo "warm launch $N failed"
+          done
+          xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests -resultBundlePath "$RUNNER_TEMP/perf.xcresult" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+      - name: Read the metrics and the main thread log
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results metrics --path "$RUNNER_TEMP/perf.xcresult" > perf-metrics.json || echo "no metrics in the result bundle"
+          if [ -n "$PERF_UDID" ]; then
+            xcrun simctl spawn "$PERF_UDID" log show --last 100m --style compact --predicate 'subsystem == "Ledger" AND category == "Watchdog"' > watchdog.log || echo "no watchdog log"
+          fi
       - name: Compare with the baseline
         if: always()
-        run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json
+        run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json --metrics perf-metrics.json
       - name: Upload the log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: perf-log
-          path: perf.log
+          path: |
+            perf.log
+            perf-metrics.json
+            watchdog.log
           if-no-files-found: warn
 
-  screen-shots:
+  screen-shots-build:
     needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'screens'
     concurrency:
-      group: screen-shots-${{ github.ref }}
+      group: screen-shots-build-${{ github.ref }}
       cancel-in-progress: true
     runs-on: xcode-27
-    timeout-minutes: 170
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest released Xcode 27
@@ -319,6 +336,55 @@ jobs:
       - name: Generate the Xcode project
         working-directory: native/App
         run: xcodegen generate
+      - name: Build the screenshot tests once for every shard
+        working-directory: native/App
+        run: |
+          LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" large)
+          xcodebuild build-for-testing -project Ledger.xcodeproj -scheme LedgerShots \
+            -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
+            -derivedDataPath "$RUNNER_TEMP/shots" \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; tail -n 40 "$RUNNER_TEMP/build.log"; exit 1; }
+          tar -C "$RUNNER_TEMP/shots/Build" -czf "$RUNNER_TEMP/screen-shots-build.tgz" Products
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-shots-build
+          path: ${{ runner.temp }}/screen-shots-build.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  screen-shots-run:
+    needs: screen-shots-build
+    concurrency:
+      group: screen-shots-run-${{ github.ref }}-${{ matrix.shard }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            tests: >-
+              testA_FirstLaunch testB_HomeAndTabs testG_Store testG2_SeasonAndBox testH_PlayerCustomise testK_GameOver
+          - shard: 2
+            tests: >-
+              testC_Company testD_AppsMoneyAndMarket testI_WorldAndOnline testJ_Empire testL_GalleryAndPaywall testN_IdentityLarge testP_FirstImpression testP2_StartMenuSaved testP3_StartMenuNew testQ_Identity testS9_RewardsAndStore testS11_Online
+          - shard: 3
+            tests: >-
+              testE_AppsShopsAndWorld testF_AppsDailyAndYou testM_PhoneAndBank testM2_PhoneLocked testX_TextAX1 testY_TextAX5 testZ_States testZ1_EmptyDaily testZ2_EmptyMoney
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest released Xcode 27
+        run: |
+          # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
+          xcodebuild -version
+          xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: screen-shots-build
+          path: ${{ runner.temp }}/build
       # The first-run walk accepts the terms, which signs a new player up on the game server.
       # It only runs when this runner cannot reach that server, so no test accounts are created.
       - name: Cut this runner off from the game server
@@ -339,18 +405,24 @@ jobs:
           fi
           if [ "$FIRST" = "1" ]; then echo "game server unreachable from this runner: the first-run screens are on"; else echo "game server still reachable: the first-run screens are left out"; fi
           echo "first=$FIRST" >> "$GITHUB_OUTPUT"
-      - name: Run ScreenShotsTests on one large iPhone
-        working-directory: native/App
+      - name: Run this shard of ScreenShotsTests on one large iPhone
         env:
           TEST_RUNNER_SCREENS_FIRST_RUN: ${{ steps.server.outputs.first }}
+          TESTS: ${{ matrix.tests }}
         run: |
+          mkdir -p "$RUNNER_TEMP/products"
+          tar -C "$RUNNER_TEMP/products" -xzf "$RUNNER_TEMP/build/screen-shots-build.tgz"
+          RUN=$(ls "$RUNNER_TEMP"/products/Products/*.xctestrun | head -n 1)
+          ONLY=""
+          for t in $TESTS; do ONLY="$ONLY -only-testing:LedgerUITests/ScreenShotsTests/$t"; done
           LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" large)
           DEV=$(echo "$LINE" | cut -f1)
           echo "== $DEV"
+          xcrun simctl boot "$(echo "$LINE" | cut -f2)" || true
+          xcrun simctl bootstatus "$(echo "$LINE" | cut -f2)" -b || true
           OUT="$GITHUB_WORKSPACE/screens"
           mkdir -p "$OUT"
-          xcodebuild test -project Ledger.xcodeproj -scheme LedgerShots \
-            -only-testing:LedgerUITests/ScreenShotsTests \
+          xcodebuild test-without-building -xctestrun "$RUN" $ONLY \
             -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
             -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/screens.log" 2>&1 &
@@ -360,10 +432,10 @@ jobs:
             sleep 60
             MIN=$(( ($(date +%s) - START) / 60 ))
             echo "screens: $(grep -cE "^Test Case .* (passed|failed)" "$RUNNER_TEMP/screens.log" || true) tests done after $MIN min"
-            if [ "$MIN" -ge 140 ]; then echo "screens: out of time, stopping the tests so the finished screens are kept"; kill -INT "$XB" || true; break; fi
+            if [ "$MIN" -ge 95 ]; then echo "screens: out of time, stopping the tests so the finished screens are kept"; kill -INT "$XB" || true; break; fi
           done
           wait "$XB" || { echo "tests failed on $DEV"; grep -E "error:|Test Case .* failed" "$RUNNER_TEMP/screens.log" | sort -u | head -40; }
-          test -d "$RUNNER_TEMP/screens.xcresult" || { echo "no result bundle: the screenshot tests did not build or run"; tail -n 40 "$RUNNER_TEMP/screens.log"; exit 1; }
+          test -d "$RUNNER_TEMP/screens.xcresult" || { echo "no result bundle: the screenshot tests did not run"; tail -n 40 "$RUNNER_TEMP/screens.log"; exit 1; }
           if ! xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screens.xcresult" --output-path "$OUT"; then
             echo "export attachments failed; trying legacy get"
             xcrun xcresulttool get --legacy --path "$RUNNER_TEMP/screens.xcresult" --format json > "$OUT/result.json" || true
@@ -383,10 +455,34 @@ jobs:
                   if name and os.path.isfile(src) and not os.path.exists(dst):
                       os.rename(src, dst)
           PY
-          echo "screens: $(ls "$OUT" | grep -ciE '\.(png|jpe?g|heic)$' || true), skipped: $(ls "$OUT" | grep -c '^SKIPPED-' || true)"
-          cat "$OUT"/SKIPPED-*.txt 2>/dev/null | head -n 200 || true
-          for f in "$OUT"/NOTE-*.txt; do [ -f "$f" ] && echo "screens: note $(basename "$f" .txt): $(head -c 3000 "$f")"; done || true
+          rm -f "$OUT/manifest.json"
           ls "$OUT" | grep -qiE '\.(png|jpe?g|heic)$' || { echo "no screenshots were exported"; exit 1; }
+      - name: Upload this shard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-shots-part-${{ matrix.shard }}
+          path: screens/
+          retention-days: 3
+          if-no-files-found: warn
+
+  screen-shots:
+    needs: screen-shots-run
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.which == 'screens' && needs.screen-shots-run.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-shots-part-*
+          path: screens
+          merge-multiple: true
+      - name: Count the screenshots
+        run: |
+          echo "screens: $(ls screens | grep -ciE '\.(png|jpe?g|heic)$' || true), skipped: $(ls screens | grep -c '^SKIPPED-' || true)"
+          cat screens/SKIPPED-*.txt 2>/dev/null | head -n 200 || true
+          for f in screens/NOTE-*.txt; do [ -f "$f" ] && echo "screens: note $(basename "$f" .txt): $(head -c 3000 "$f")"; done || true
+          ls screens | grep -qiE '\.(png|jpe?g|heic)$' || { echo "no screenshots were exported"; exit 1; }
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -400,7 +496,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/small"
           for f in screens/*.png screens/*.jpg screens/*.jpeg; do
             [ -f "$f" ] || continue
-            sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/small/$(basename "${f%.*}").jpg" >/dev/null 2>&1 || true
+            convert "$f" -resize '1100x1100>' -quality 60 "$RUNNER_TEMP/small/$(basename "${f%.*}").jpg" || true
           done
           cp screens/SKIPPED-*.txt screens/NOTE-*.txt "$RUNNER_TEMP/small/" 2>/dev/null || true
           # Full-size PNGs for the App Store listing.
@@ -568,10 +664,14 @@ jobs:
             : > "$FILM/$M.log"
             "$GITHUB_WORKSPACE/native/tools/ci/hang-watch.sh" "$FILM/$M.log" "$FILM/hang/$M" 60 3 &
             WATCH=$!
-            capped 900 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
-              -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-              -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
-              -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || { echo "film $M: test failed or ran over 15 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
+            run_film() {
+              rm -rf "$RUNNER_TEMP/$M.xcresult"
+              capped 900 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+                -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+                -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
+                -resultBundlePath "$RUNNER_TEMP/$M.xcresult" >> "$FILM/$M.log" 2>&1
+            }
+            run_film || { grep -q "Timed out while launching application" "$FILM/$M.log" && echo "film $M: the simulator did not launch the app, trying once more" && run_film; } || { echo "film $M: test failed or ran over 15 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
             kill "$WATCH" 2>/dev/null || true
             wait "$WATCH" 2>/dev/null || true
             stop $RECS

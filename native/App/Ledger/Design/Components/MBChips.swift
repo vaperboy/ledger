@@ -152,6 +152,7 @@ struct MBStatusPill: View {
     let text: String
     var state: State = .ok
     var overPicture = false
+    @Environment(\.dynamicTypeSize) private var type
 
     private var dot: Color {
         switch state {
@@ -190,7 +191,7 @@ struct MBStatusPill: View {
         if state == .mark {
             Text(text).mbText(.overline, color: MB.brass).lineLimit(1)
         } else {
-            Text(text).mbSmallText(12, 700, dot).fixedSize(horizontal: true, vertical: false)
+            Text(text).mbSmallText(12, 700, dot).fixedSize(horizontal: !type.isAccessibilitySize, vertical: true)
         }
     }
 }

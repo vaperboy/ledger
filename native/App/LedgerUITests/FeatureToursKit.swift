@@ -341,7 +341,9 @@ class FeatureTourCase: XCTestCase {
     }
 
     func screenPoint(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        let w: CGRect = win()
+        let at: CGVector = CGVector(dx: x.isFinite ? x : w.midX, dy: y.isFinite ? y : w.midY)
+        return app.coordinate(withNormalizedOffset: .zero).withOffset(at)
     }
 
     @discardableResult

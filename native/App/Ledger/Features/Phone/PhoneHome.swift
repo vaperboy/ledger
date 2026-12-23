@@ -8,6 +8,7 @@ struct PhoneHome: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbTabActive) private var tabActive
     @State private var order: [PhoneApp] = PhoneLayout.saved()
     @State private var entering: Bool = !PhoneHomeEntrance.played
     @State private var unlocking: Set<PhoneApp> = []
@@ -41,7 +42,7 @@ struct PhoneHome: View {
 
     private var home: some View {
         _ = store.adminShown
-        let s: PhoneHomeSummary? = store.summary("phone.home", PhoneHomeSummary.make)
+        let s: PhoneHomeSummary? = store.summary("phone.home", live: tabActive, PhoneHomeSummary.make)
         let badges: [PhoneApp: Int] = store.phoneBadges
         let states: [PhoneApp: GateVisibility] = Dictionary(uniqueKeysWithValues: PhoneApp.launcher.map { (a: PhoneApp) in (a, state(a, s)) })
         let ordered: [PhoneApp] = order.filter { (a: PhoneApp) -> Bool in states[a] != .hidden }
