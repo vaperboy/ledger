@@ -6,6 +6,13 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner:
+  - No new features now; marketing is reworked into a full campaign studio. One screen: the live ad on top, below it one row of tabs (Picture, Headline, Offer, Audience, Where, When). Two versions can be tested against each other.
+  - A campaign works by the match between audience, message, channel and business, plus luck: it can flop or go viral. The odds stay hidden until launch; only a hint (safe or risky) is shown.
+  - Results while it runs and at the end: people reached, new customers, extra sales, profit after cost, one line why. Stop, extend or raise at any time.
+  - Ads get old and can be refreshed. No rival system: rivals are other players (real and fake) who make ads in the same studio, and a good ad nearby draws customers in the same trade.
+  - Health word looks only at the business's own results; low cash is shown once in the account warning.
+  - World and Economy mockup approved, built in the same style as the rest of the game.
 - 22 Dec 2026, decided by Claude under the owner's "code the full plan" (goods market): goods a shop is missing are bought with express delivery at 1.5x the import price, shown as its own cost reason; raw goods are rebalanced so payback sits in one band along each chain; no export buyer is added for small countries, the trade between countries stage covers it.
 - 22 Dec 2026, owner approved the start menu mockup (https://claude.ai/artifact/6mJba6C9XwK7MbZwxxpaZj, `docs/mockups/start-menu.png`): the city loading screen turns into the menu on the same picture (logo moves up; away card only when something happened; player card; Continue; What's new, Settings, New game). Cold start only, never when returning from the background. The blue "Welcome back" screen is removed. Goes into the next TestFlight.
 - 22 Dec 2026, owner approved Insurance, Invest, Luxury, Marketplace and AirStay as drawn (docs/mockups/phone-apps-five.png, https://claude.ai/artifact/3V9Kye33d6haBzPPpEe95Z), and the unpaid-tax steps (day 31, 45, 60; companies never taken).
