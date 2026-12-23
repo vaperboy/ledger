@@ -6,6 +6,15 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner: the city map, homes, showrooms, local and import prices, weather, traffic, reputation, accidents and the late game are version 1.1. The rest of the work for the current release is finished first. All choices are in docs/VERSION_1_1_PLAN.md.
+- 23 Dec 2026, owner, late game round 1 and the city map:
+  - New player protection ends after 60 game days or at level 10, whichever comes first. Large groups pay up to 6% more in running costs (none up to 10 companies, 2% at 20, 6% at 60), phased in over 30 game days for existing saves.
+  - Build becomes one full city map: every free plot and every prebuilt government building is on it, from the busy centre to the countryside. Players rent from the city, buy land, build, rent out land and buildings and place landmarks on that same map.
+  - Landmarks sit in the Build menu. Mockup of the whole page comes before any code.
+  - The city is shared online: other players' businesses, places and buildings are visible, and exploits must not be possible, so the server decides who holds a place, its price and every payment.
+  - There must be enough land and places for every kind of business.
+  - A business is the same thing in Group and on the Build map, and opens from both. Buildings can be decorated and upgraded, also rented ones.
+- 23 Dec 2026, owner approved the late game drawings ("Yes they look amazing"). Before coding, each stage is settled with the owner by questions.
 - 23 Dec 2026, owner chose for the late game: landmarks, city projects, own museum, hosted events, and the fairness rules. Plan in `docs/LATE_GAME_PLAN.md`, drawings at https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Drawings wait for approval; no code before that.
 - 23 Dec 2026: real space agency logos on three outfits replaced by our own badge (ringed planet and star).
 - 23 Dec 2026, owner chose the Liquid navigation bar (https://claude.ai/artifact/GQnAQUZJPKJpkSYMQHZruU): a full bar in the open page's colour, a highlight that stretches after the finger and grows into the round Next day button on Home, pages and colours that follow a finger sliding along the bar. Pages themselves have no sideways swipe, because rows, charts and swipe back need it.
@@ -193,3 +202,5 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Unanswered events wait in Inbox. When they expire, the outcome is per event and realistic for not acting, never just the first option.
   - Manager "asks you" proposals are ordinary normal events.
 - None yet in this series. Earlier decisions: `context/DECISIONS.md`, `native/plans/OWNER_REQUESTS.md`.
+- 23 Dec 2026, owner approved the start a company, franchise, price and marketing mockups and 19 new trades, and decided the city rules listed in docs/VERSION_1_1_PLAN.md, second round. Politics and city votes move to 2.0; until then the owner steers the city from Admin. Gold keeps no limit.
+- 23 Dec 2026, owner on earning: matching sets, home and car collections, architect styles and a supporter club built on Ledger Plus. Ads stay as today. Bought building styles are made for their country, from a set palette; bold ones only in an entertainment district. Realistic pictures: six more tests before the full set.

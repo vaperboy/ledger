@@ -39,9 +39,18 @@ struct MBTabLiveModifier: ViewModifier {
     }
 }
 
+struct MBBarBackingKey: PreferenceKey {
+    static let defaultValue: Color? = nil
+
+    static func reduce(value: inout Color?, nextValue: () -> Color?) {
+        value = nextValue() ?? value
+    }
+}
+
 struct MBClearsTabBarModifier: ViewModifier {
     @Environment(\.mbTabBarTop) private var barTop
     @State private var bottomEdge: CGFloat = 0
+    @State private var backing: Color?
 
     static func overlap(bottomEdge: CGFloat, barTop: CGFloat?) -> CGFloat {
         barTop.map { (top: CGFloat) -> CGFloat in bottomEdge > top ? bottomEdge - top + 8 : 0 } ?? 0
@@ -52,6 +61,16 @@ struct MBClearsTabBarModifier: ViewModifier {
             .safeAreaPadding(.bottom, Self.overlap(bottomEdge: bottomEdge, barTop: barTop))
             .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).maxY } action: { (y: CGFloat) in bottomEdge = y }
             .mask { MBTabFadeMask(barTop: barTop) }
+            .onPreferenceChange(MBBarBackingKey.self) { (color: Color?) in
+                MainActor.assumeIsolated { backing = color }
+            }
+            .background(alignment: .bottom) {
+                if let backing, let barTop {
+                    backing
+                        .frame(height: max(0, bottomEdge - MBTabFade.solidPoint(barTop: barTop)))
+                        .ignoresSafeArea(edges: .bottom)
+                }
+            }
     }
 }
 

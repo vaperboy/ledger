@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 import GameCore
 import Simulation
 
@@ -86,7 +87,7 @@ struct StatsPanel: View {
                 MBBarSlots(values: s.weeks.map { (w: StatsSummary.Week) -> Double? in w.profit },
                            labels: s.weeks.map { (w: StatsSummary.Week) -> String in "\(w.id)" },
                            currentIndex: s.weeks.count - 1,
-                           spoken: "Weekly profit, last \(s.weeks.count) weeks, latest " + cur.amount(s.weeks.last?.profit ?? 0))
+                           spoken: "Weekly profit, last \(Figures.counted(s.weeks.count, "week", "weeks")), latest " + cur.amount(s.weeks.last?.profit ?? 0))
                 if let last = s.weeks.last {
                     HStack {
                         Text("Last week").mbText(.caption, color: MB.inkSoft)

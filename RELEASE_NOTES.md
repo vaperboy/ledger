@@ -8,6 +8,7 @@
 - Characters have a visible neck and really wear their clothes. Hundreds of outfits, logos, plates and trophies are cut cleanly.
 - Fixed: buying or selling a business with another player moved the money twice, and outside Norway the amount was multiplied by the exchange rate.
 - Fixed: rent from tenants found through the market now counts as income, so it is taxed.
+- Fixed: joint ventures and company shares charged the right amount outside Norway, and a lost connection no longer charges a purchase twice.
 
 # Build 72
 - New start menu when you open the game: continue, what's new, settings or a new game. It does not come back when you switch apps.

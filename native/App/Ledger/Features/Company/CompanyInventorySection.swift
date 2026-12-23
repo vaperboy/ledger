@@ -99,7 +99,7 @@ struct CompanyInventorySection: View {
 
     private func askRepair(_ r: InventorySectionSummary.Row) {
         let itemID: String = r.id, cid: Int = companyID, title: String = r.title
-        pending = PendingAction(title: "Repair here", message: "Ready in \(r.repairWeeks) weeks. It should be worth about \(r.repairGainText) more.", button: "Repair", amount: r.repairPrice) {
+        pending = PendingAction(title: "Repair here", message: "Ready in \(Figures.counted(r.repairWeeks, "week", "weeks")). It should be worth about \(r.repairGainText) more.", button: "Repair", amount: r.repairPrice) {
             let res: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.startInventoryRepair(itemID: itemID, shopID: cid) }
             if let why = res?.reason {
                 store.show(why, tone: "warn")

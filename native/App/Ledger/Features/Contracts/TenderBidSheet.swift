@@ -72,13 +72,13 @@ extension MBTalkRouter {
         func money(_ v: Double) -> String { currency?.amount(v) ?? "\(Int(saturating: v))" }
         var messages: [MBChatMessage] = [
             MBChatMessage(id: id + ".0", kind: .theirs, sender: party,
-                          text: "We are inviting bids for \(b.title). Bids close in \(b.weeksToBid) weeks, award \(GameCalendar.dateString(week: b.awardWeek)).")
+                          text: "We are inviting bids for \(b.title). Bids close in \(Figures.counted(b.weeksToBid, "week", "weeks")), award \(GameCalendar.dateString(week: b.awardWeek)).")
         ]
         var details: [MBChatOffer.Detail] = [
             MBChatOffer.Detail(label: "Scored on", value: b.priceWeight >= 1 ? "Price only" : "Price \(Figures.percent(b.priceWeight, decimals: 0)) · quality \(Figures.percent(1 - b.priceWeight, decimals: 0))")
         ]
         if let years = b.years {
-            details.append(MBChatOffer.Detail(label: "Term", value: "\(years) years" + (b.extensions > 0 ? ", up to \(b.extensions) one-year extensions" : "")))
+            details.append(MBChatOffer.Detail(label: "Term", value: "\(Figures.counted(years, "year", "years"))" + (b.extensions > 0 ? ", up to \(b.extensions) one-year extensions" : "")))
             details.append(MBChatOffer.Detail(label: "Buyer pays after", value: (b.isPublicBuyer == true ? 4 : 6).weeksText))
         }
         messages.append(MBChatMessage(id: id + ".1", kind: .offer, offer: MBChatOffer(

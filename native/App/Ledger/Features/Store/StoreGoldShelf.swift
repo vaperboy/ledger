@@ -28,7 +28,7 @@ struct StoreGoldShelf: View {
         .background {
             ZStack(alignment: .topTrailing) {
                 LinearGradient(colors: [MBStoreTone.goldBandTop, MBStoreTone.goldBandBottom], startPoint: .top, endPoint: .bottom)
-                MBStoreRays(color: MBStoreTone.goldRay, size: 460, strength: 0.3).offset(x: 160, y: -160)
+                MBStoreRays(color: MBStoreTone.goldRay, size: 460, strength: 0.3).offset(x: -70, y: 70)
             }
             .clipped()
         }

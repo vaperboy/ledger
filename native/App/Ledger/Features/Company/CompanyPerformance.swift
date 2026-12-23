@@ -58,7 +58,7 @@ struct CompanyPerformance: View {
         return MBBarSlots(values: weeks.map { (w: OperationsFigures.Week) -> Double? in w.demand },
                           labels: weeks.map { (w: OperationsFigures.Week) -> String in "W\(w.week % 100)" },
                           currentIndex: weeks.count - 1,
-                          spoken: "Customers wanting against what it can serve over the last \(weeks.count) weeks")
+                          spoken: "Customers wanting against what it can serve over the last \(Figures.counted(weeks.count, "week", "weeks"))")
             .overlay(alignment: .top) {
                 Canvas { context, size in
                     let column: CGFloat = size.width / CGFloat(weeks.count)

@@ -31,7 +31,7 @@ struct CompanyTeam: View {
                 }
                 Button { showPerks = true } label: {
                     MBRow(title: "Perks", subtitle: "Cars and benefits for every worker", chevron: true, leading: {
-                        MBIconView(.gift, size: MB.Icon.m, color: MB.brass).frame(width: 36, height: 36).mbWell(radius: 18)
+                        MBIconView(.gift, size: MB.Icon.m, color: MB.brass).mbSlotWell(radius: 18)
                     }, trailing: {
                         VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                             Text(summary.perksOn == 0 ? "None" : "\(summary.perksOn) on").mbText(.caption)
@@ -41,14 +41,16 @@ struct CompanyTeam: View {
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("team-perks")
+                .mbCard(lift: .flat)
                 if summary.canLayOff {
                     Button { showLayoff = true } label: {
                         MBRow(title: "Lay off the weakest", subtitle: "Cuts the wage bill; severance is paid now", chevron: true, leading: {
-                            MBIconView(.personMinus, size: MB.Icon.m, color: MB.loss).frame(width: 36, height: 36).mbWell(radius: 18)
+                            MBIconView(.personMinus, size: MB.Icon.m, color: MB.loss).mbSlotWell(radius: 18)
                         })
                     }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("team-layoff")
+                    .mbCard(lift: .flat)
                 }
             }
         }

@@ -863,7 +863,7 @@ struct InventoryItemPage: View {
 
     private func facts(_ e: GameEngine, _ i: InventoryItem) -> [(label: String, value: String)] {
         var f: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(i.cond)), (label: "Paid", value: store.compact(i.paid))]
-        if i.age > 0 { f.append((label: "Age", value: "\(i.age) years")) }
+        if i.age > 0 { f.append((label: "Age", value: "\(Figures.counted(i.age, "year", "years"))")) }
         if i.km > 0 { f.append((label: "Distance", value: "\(i.km.formatted()) km")) }
         return f
     }
@@ -893,10 +893,10 @@ struct InventoryItemPage: View {
     }
 
     private func askRepair(_ i: InventoryItem, _ o: InventoryRepairOffer) {
-        pending = PendingAction(title: "Repair", message: "\(o.shopName) repairs it in \(o.weeks) weeks for \(store.compact(o.price)). It should be worth about \(store.compact(o.valueGain)) more.",
+        pending = PendingAction(title: "Repair", message: "\(o.shopName) repairs it in \(Figures.counted(o.weeks, "week", "weeks")) for \(store.compact(o.price)). It should be worth about \(store.compact(o.valueGain)) more.",
                                 button: "Repair", amount: o.price) {
             let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.startInventoryRepair(itemID: i.id, shopID: o.shopID) }
-            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("Off to \(o.shopName) for \(o.weeks) weeks.", tone: "good") }
+            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("Off to \(o.shopName) for \(Figures.counted(o.weeks, "week", "weeks")).", tone: "good") }
         }
     }
 

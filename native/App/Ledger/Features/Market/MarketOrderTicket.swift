@@ -343,7 +343,7 @@ struct OrderBookLadder: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(who): \(l.shares) shares at " + MBMoneyFormat.parts(l.price * currency.rate, currency: currency, signed: false, short: false).spoken)
+                .accessibilityLabel("\(who): \(Figures.counted(l.shares, "share", "shares")) at " + MBMoneyFormat.parts(l.price * currency.rate, currency: currency, signed: false, short: false).spoken)
             }
         }
         .frame(maxWidth: .infinity)

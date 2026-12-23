@@ -27,9 +27,9 @@ struct DocumentSignSheet: View {
             if let f = summary?.form, let co = store.engine?.state.company(companyID) {
                 SignPopup(title: f.name, to: f.issuer, note: f.note,
                           fee: f.fee > 0 ? store.compact(f.fee, in: co) : "Free",
-                          wait: f.weeks == 0 ? "at once" : "in about \(f.weeks) weeks",
+                          wait: f.weeks == 0 ? "at once" : "in about \(Figures.counted(f.weeks, "week", "weeks"))",
                           button: f.status == "rejected" ? "Sign and apply again" : "Sign and send",
-                          caption: f.weeks == 0 ? "The authority approves it as soon as you send it." : "The authority answers in about \(f.weeks) weeks.",
+                          caption: f.weeks == 0 ? "The authority approves it as soon as you send it." : "The authority answers in about \(Figures.counted(f.weeks, "week", "weeks")).",
                           closesFirst: false, onSend: { send(f, co) }, onClose: onClose)
             }
         }
@@ -123,7 +123,7 @@ struct CompanyLicences: View {
     private func card(_ l: LicenceLine) -> some View {
         let held = l.form.status == "ok"
         let s = status(l.form)
-        let unlock = "Unlocks " + l.unlocks.joined(separator: ", ") + (l.form.weeks == 0 ? " · approved as soon as you send it" : " · answer in about \(l.form.weeks) weeks")
+        let unlock = "Unlocks " + l.unlocks.joined(separator: ", ") + (l.form.weeks == 0 ? " · approved as soon as you send it" : " · answer in about \(Figures.counted(l.form.weeks, "week", "weeks"))")
         return HStack(alignment: .top, spacing: MB.Space.m) {
             MBIconView(.licence, size: MB.Icon.m, color: held ? MB.gain : MB.brass)
                 .frame(width: 36, height: 36)

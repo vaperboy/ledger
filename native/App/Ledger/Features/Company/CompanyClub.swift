@@ -294,7 +294,7 @@ struct CompanyClub: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             if !open {
-                MBLockedCard(title: "Transfer window closed", requirement: "Opens in \(weeks) weeks", progress: min(1, max(0, 1 - Double(weeks) / 26))) {
+                MBLockedCard(title: "Transfer window closed", requirement: "Opens in \(Figures.counted(weeks, "week", "weeks"))", progress: min(1, max(0, 1 - Double(weeks) / 26))) {
                     Color.clear.frame(height: 40)
                 }
             }
