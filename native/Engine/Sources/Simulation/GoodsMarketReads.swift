@@ -27,7 +27,6 @@ public struct GoodsRowRead: Equatable, Sendable, Identifiable {
 public struct GoodsSellerRead: Equatable, Sendable, Identifiable {
     public var listingID: Int?
     public var name: String
-    public var isPlayer: Bool
     public var available: Int?
     public var unitPrice: Double
     public var days: Int
@@ -155,8 +154,7 @@ extension GameState {
         let today = marketToday
         let mirrored = Set(serverGoodsMirror.localIDs.values)
         return marketWorld.market.listings.filter {
-            $0.kind == .goods && $0.countryCode == countryCode && $0.seller != playerOwner && $0.seller != MarketFiller.owner
-                && $0.isLive(on: today) && $0.unitPrice > 0 && $0.quantity > 0 && !mirrored.contains($0.id)
+            $0.kind == .goods && $0.countryCode == countryCode && mirrored.contains($0.id) && $0.isLive(on: today) && $0.unitPrice > 0 && $0.quantity > 0
         }.sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
     }
 }
@@ -193,11 +191,10 @@ public extension GameEngine {
         let listings = state.goodsForSale(countryCode: code)
         guard let row = goodsRow(good, code: code, catalog: catalog, listings: listings), let list = catalog.listPrice(good, countryCode: code) else { return nil }
         var sellers = listings.filter { $0.good == good }.map {
-            GoodsSellerRead(listingID: $0.id, name: state.supplierSellerName($0.seller, catalog: catalog), isPlayer: state.sellerKind($0.seller) == .player,
-                            available: $0.quantity, unitPrice: $0.unitPrice, days: DeliveryPlanner.domesticDays)
+            GoodsSellerRead(listingID: $0.id, name: state.supplierSellerName($0.seller, catalog: catalog), available: $0.quantity, unitPrice: $0.unitPrice, days: DeliveryPlanner.domesticDays)
         }
         if let quote = importQuote(good, quantity: 1, countryCode: code) {
-            sellers.append(GoodsSellerRead(listingID: nil, name: "Government import", isPlayer: false, available: nil, unitPrice: quote.unitPrice, days: quote.days))
+            sellers.append(GoodsSellerRead(listingID: nil, name: "Government import", available: nil, unitPrice: quote.unitPrice, days: quote.days))
         }
         let history = GoodsMarket.priceHistory(state, good, countryCode: code, listPrice: list)
         let recipe = catalog.production.recipes.first { !$0.isExternal && $0.outputs.first?.good == good }

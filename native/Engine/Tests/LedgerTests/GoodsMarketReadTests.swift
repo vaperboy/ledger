@@ -35,6 +35,17 @@ final class GoodsMarketReadTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(e.goodsPage(timber)).history.count, 7)
     }
 
+    func testGoodsOfOtherPlayersAreTheSellers() throws {
+        var e = try BuildTestSupport.engine()
+        e.mirrorServerGoods([ServerGoodsListing(serverID: "a", sellerName: "Sam", mine: false, countryCode: "UK", good: "timber", quantity: 40, unitPrice: 12, daysLeft: 5)])
+        let page = try XCTUnwrap(e.goodsPage(timber))
+        XCTAssertEqual(page.row.forSale, 40)
+        let player = try XCTUnwrap(page.sellers.first { !$0.isImport })
+        XCTAssertEqual(player.name, "Sam")
+        XCTAssertEqual(player.available, 40)
+        XCTAssertEqual(e.marketBuyRoute(listingID: try XCTUnwrap(player.listingID)), .server("a"))
+    }
+
     func testTheMissingMaterialsOfAnOwnBuildAreImportedInOneStep() throws {
         var e = try BuildTestSupport.engine()
         XCTAssertTrue(e.buildNeeds().isEmpty)
