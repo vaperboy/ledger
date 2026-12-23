@@ -54,6 +54,24 @@ final class HiringPaybackTests: XCTestCase {
         return behind ? nil : 0
     }
 
+    func testHiringAWorkerRaisesWhatTheShopCanServe() throws {
+        for trade in ["cafe", "barber", "carclean", "handy"] {
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Sim", seed: 1, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
+            for _ in 0..<14 { _ = e.nextDay() }
+            let company = try XCTUnwrap(e.state.companies.first)
+            let data = e.data
+            let bd = try XCTUnwrap(data.catalog[company.type])
+            let capacity = { (state: GameState) in CapacityModel.compute(state.companies[0], bd, World(state: state, data: data)) }
+            let before = capacity(e.state)
+            let neck = try XCTUnwrap(before.bottleneck)
+            XCTAssertEqual(neck.kind, .staff, trade)
+            let people = e.state.staff(ofBusiness: company.id).count
+            XCTAssertTrue(ShopTending.hireBest(&e, companyID: company.id, role: String(neck.key.dropFirst("role:".count))), trade)
+            XCTAssertEqual(e.state.staff(ofBusiness: company.id).count, people + 1, trade)
+            XCTAssertGreaterThan(capacity(e.state).capacity, before.capacity * 1.1, "\(trade): the new worker serves nobody")
+        }
+    }
+
     func testAFullShopThatHiresBeatsOneThatDoesNot() throws {
         let trades = (ProcessInfo.processInfo.environment["LEDGER_HIRE_TRADES"] ?? "cafe,foodtruck,barber,photo,handy,carclean,webdev,boutique").split(separator: ",").map(String.init)
         let jobs = trades.flatMap { trade in ["UK", "US", "NO"].flatMap { country in (1...(widerSample[trade] ?? 3)).flatMap { seed in [false, true].map { (trade: trade, country: country, seed: seed, hires: $0) } } } }
