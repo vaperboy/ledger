@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 749, engine 859, tours 76, migrations 143, server functions 12, SQL tests 70.
-- Shared infrastructure files (design system, core, test kits; not a feature): 300.
+- Files read: app 751, engine 859, tours 77, migrations 143, server functions 12, SQL tests 70.
+- Shared infrastructure files (design system, core, test kits; not a feature): 302.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -92,7 +92,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: DayCompute, DayMemory, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
   - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPanel, DecisionPopup
-  - `A:Features/Home/`: CoachTourHost, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeTurn, HomeView, NextDayBar, NextDayOrb, TutorialTours, WelcomeBack
+  - `A:Features/Home/`: CoachTourHost, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: AnnualReportBook, BusinessResultsSummary, BusinessResultsView, DayReportScreen, RecapScreen, RecapSummary, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, PhoneStatusBar, RootView
@@ -561,7 +561,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, ProductPicture, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, MBActionCircle, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTicker, MBTradeHero, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, MBActionCircle, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGlossCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBRecap, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -574,7 +574,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardGlass, MBCardSurface, MBChromeFrost, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLandSurfaces, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays, MBTextScrim
   - `A:Design/Talk/`: TalkControls, TalkHeader, TalkModel, TalkReply, TalkScreen, TalkTray
-  - `A:Design/Tokens/`: MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBLandTones, MBMetrics, MBPalettes, MBPeopleTones, MBPhonePalette, MBRarity
+  - `A:Design/Tokens/`: MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBLandTones, MBMetrics, MBPalettes, MBPeopleTones, MBPhonePalette, MBRarity, MBTabPalette
   - `A:Design/Type/`: MBFace, MBFont, MBFontFamily, MBMoneyFormat, MBText, MBTextRole
   - `A:Features/Gallery/`: EventGallery, GalleryCatalog, GalleryControls, GalleryEmpire, GalleryEmpireBoard, GalleryEmpireNetwork, GalleryEmpireSale, GalleryPeople, GalleryPopups, GalleryScreen, GalleryStage10, GalleryStage8c, StatesGallery
 

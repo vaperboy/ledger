@@ -14,6 +14,7 @@ struct PhoneHome: View {
     @State private var unlocking: Set<PhoneApp> = []
     @State private var rim: Set<PhoneApp> = PhoneLayout.rimApps()
     @State private var shake: [PhoneApp: Int] = [:]
+    @State private var welcomed: Bool = false
 
     var body: some View {
         NavigationStack(path: Binding(get: { store.phonePath }, set: { store.setPhonePath($0) })) {
@@ -76,15 +77,19 @@ struct PhoneHome: View {
         .background(MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))))
         .mbPhoneStyle(.phoneHome)
         .id(store.rootToken(.phone))
-        .onAppear {
-            store.endVisits()
-            sweep(openApps)
-            PhoneHomeEntrance.played = true
-        }
-        .onChange(of: openApps) { _, now in sweep(now) }
+        .onAppear { if tabActive { arrive(openApps) } }
+        .onChange(of: tabActive) { _, now in if now && !welcomed && store.phonePath.isEmpty { arrive(openApps) } }
+        .onChange(of: openApps) { _, now in if tabActive { sweep(now) } }
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
         .mbTabLive()
+    }
+
+    private func arrive(_ open: Set<PhoneApp>) {
+        welcomed = true
+        store.endVisits()
+        sweep(open)
+        PhoneHomeEntrance.played = true
     }
 
     private func openApp(_ app: PhoneApp) {
