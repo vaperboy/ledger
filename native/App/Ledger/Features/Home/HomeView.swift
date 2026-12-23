@@ -37,7 +37,10 @@ struct HomeScreen: View {
                 if summary.isReady {
                     HomeActionRow(goals: summary.goalsTile)
                     if let steps = summary.firstSteps {
-                        if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
+                        if let goal = steps.goal {
+                            HomeFirstGoalCard(summary: steps, line: goal)
+                            HomeResultSection()
+                        }
                         if !steps.pastOpening { HomeFirstStepsCard(summary: steps) }
                     }
                     if let debt = summary.debt { HomeDebtCard(summary: debt) }
@@ -50,7 +53,7 @@ struct HomeScreen: View {
                     if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
                     if summary.firstSteps?.goal != nil { HomeProfitCard(summary: summary.profit, range: $range) }
                     HomeOfferCard()
-                    HomeResultSection()
+                    if summary.firstSteps?.goal == nil { HomeResultSection() }
                 }
             }
         }

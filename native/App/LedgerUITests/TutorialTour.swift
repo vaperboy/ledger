@@ -115,6 +115,8 @@ final class TutorialTour: LoopTourCase {
         if bubble().localizedCaseInsensitiveContains("go home") { guard back() else { return } }
         guard guide("next-day", says: "next day"), playTheDay() else { return }
 
+        let sale: XCUIElement = app.buttons["moment-continue"]
+        for _ in 0..<4 where sale.waitForExistence(timeout: 6) { sale.tap() }
         guard guide("result", says: "your day"), covered("result", element("day-result")), press("coach-next") else { return }
         let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil
         record(finished, "done: every step was shown and completed at level 1", finished ? "no bubble left" : "bubble reads '\(bubble())'")
