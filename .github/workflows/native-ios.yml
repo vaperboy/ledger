@@ -7,7 +7,7 @@ on:
         description: 'Manual job: build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
         default: 'popup'
       only:
-        description: 'proof: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf: PerfMetricsTests methods to run (empty runs all)'
+        description: 'proof: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf: PerfMetricsTests methods to run (empty runs all); popup: small or large (empty runs both)'
         default: ''
       units:
         description: 'proof only: LedgerTests classes to run, separated by spaces (empty runs every unit test and the accessibility audit)'
@@ -225,11 +225,13 @@ jobs:
         run: xcodegen generate
       - name: Run PopupShotsTests on each device
         working-directory: native/App
+        env:
+          KINDS: ${{ inputs.only || 'small large' }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/shots"
           DONE=""
           FAILED=""
-          for KIND in small large; do
+          for KIND in $KINDS; do
             LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" $KIND)
             DEV=$(echo "$LINE" | cut -f1)
             UDID=$(echo "$LINE" | cut -f2)
