@@ -133,56 +133,118 @@ struct GameShell: View {
 
 struct PhoneShell: View {
     @Environment(GameStore.self) var store
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var travel = TabTravel()
     @State private var barTop: CGFloat?
 
     var body: some View {
-        MBTabHost { (tab: AppTab) in
+        MBTabHost(travel: travel) { (tab: AppTab) in
             TabContent(tab: tab)
         }
         .environment(\.mbTabBarTop, showsBar ? barTop : nil)
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if showsBar {
-                MBTabBar(left: side(PhoneShell.leftTabs), right: side(PhoneShell.rightTabs), selection: store.tab,
-                         badges: [.phone: store.waitingCount],
-                         locked: Set(store.shownTabs.filter { store.tabLockReason($0) != nil }),
-                         onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) },
-                         selectedTint: barTint) {
-                    if store.tab == .company && store.depth(.company) == 0 {
-                        NextDayOrb()
-                    } else {
-                        HomeOrb(badge: store.events.homeBadge, onHome: { store.selectTab(.company) })
-                    }
-                }
-                .background(alignment: .bottom) {
-                    LinearGradient(stops: [.init(color: MB.ground.opacity(0), location: 0), .init(color: MB.ground.opacity(0.92), location: 0.4), .init(color: MB.ground, location: 1)], startPoint: .top, endPoint: .bottom)
-                        .ignoresSafeArea(edges: .bottom)
-                        .allowsHitTesting(false)
-                }
-                .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).minY } action: { (y: CGFloat) in barTop = y }
-                .transition(.opacity)
+                TabDock(travel: travel)
+                    .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).minY } action: { (y: CGFloat) in barTop = y }
+                    .transition(.opacity)
             }
         }
         .animation(MBMotion.resolved(.fade), value: showsBar)
     }
 
-    static let leftTabs: [String] = [AppTab.build.rawValue, AppTab.group.rawValue]
-    static let rightTabs: [String] = [AppTab.phone.rawValue, AppTab.custom.rawValue]
-
-    private func side(_ ids: [String]) -> [AppTab] {
-        ids.compactMap { (id: String) -> AppTab? in AppTab(rawValue: id) }.filter { (t: AppTab) -> Bool in store.shownTabs.contains(t) }
-    }
-
-    private var barTint: Color {
-        if let id = store.path(for: store.tab).last?.companyID, let e = store.engine, let co = e.state.company(id) {
-            return CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type).accent
-        }
-        guard store.tab == .phone, let look = store.phonePath.compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last else { return MB.brassHi }
-        return look.barTint
-    }
-
     private var showsBar: Bool { !(store.path(for: store.tab).last?.coversTabBar ?? false) }
+}
+
+struct TabDock: View {
+    let travel: TabTravel
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbMotion) private var motion
+    @ObservedObject private var season = SeasonModel.shared
+    @State private var player = HomeTurnPlayer()
+    @State private var model = HomeBarModel()
+
+    private var tabs: [AppTab] {
+        let shown: [AppTab] = store.shownTabs
+        return MBTabOrder.barOrder.filter { (t: AppTab) -> Bool in shown.contains(t) }
+    }
+
+    private var locked: Set<AppTab> { Set(tabs.filter { (t: AppTab) -> Bool in store.tabLockReason(t) != nil }) }
+
+    private var slides: Bool { !motion.reduceMotion && !TestHooks.shared.calm }
+
+    private var palettes: [AppTab: TabShades] {
+        let own: TabPalette = TabPalette(player: PlayerLook.current(store))
+        return Dictionary(uniqueKeysWithValues: MBTabOrder.barOrder.map { (t: AppTab) in (t, TabShades(palette(t, own: own))) })
+    }
+
+    private func palette(_ tab: AppTab, own: TabPalette) -> TabPalette {
+        if let page = travel.overrides[tab] { return page }
+        if let company = companyPalette(tab) { return company }
+        if let look = store.path(for: tab).compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last { return TabPalette(look: look) }
+        switch tab {
+        case .build: return TabPalette(look: .land)
+        case .phone: return TabPalette(look: .phoneHome)
+        case .custom: return .store
+        case .company, .group: return own
+        }
+    }
+
+    private func companyPalette(_ tab: AppTab) -> TabPalette? {
+        guard let id = store.path(for: tab).last?.companyID, let e = store.engine, let co = e.state.company(id) else { return nil }
+        return TabPalette(company: CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type))
+    }
+
+    var body: some View {
+        let shades: [AppTab: TabShades] = palettes
+        let shown: [AppTab] = tabs
+        let shut: Set<AppTab> = locked
+        let barred: Set<AppTab> = shut.subtracting([.group])
+        MBTabBar(travel: travel, tabs: shown, selection: store.tab, badges: [.phone: store.waitingCount], locked: shut,
+                 home: TabHomeState.make(store: store, summary: model.summary, dialProgress: player.dialProgress),
+                 onTap: { (t: AppTab) in tap(t) }, onNextDay: { store.tapNextDay() }, onRelease: { release() })
+            .dayTurnTracking(player: player, model: model)
+            .onAppear {
+                connect()
+                travel.configure(stops: shown, locked: barred)
+                travel.paint(shades)
+            }
+            .onChange(of: shown) { (_: [AppTab], now: [AppTab]) in travel.configure(stops: now, locked: barred) }
+            .onChange(of: barred) { (_: Set<AppTab>, now: Set<AppTab>) in travel.configure(stops: shown, locked: now) }
+            .onChange(of: shades) { (_: [AppTab: TabShades], now: [AppTab: TabShades]) in
+                withAnimation(MBMotion.zoom) { travel.paint(now) }
+            }
+    }
+
+    private func connect() {
+        let game: GameStore = store
+        let bar: TabTravel = travel
+        bar.onArrive = { [weak bar] (t: AppTab) in
+            if game.tab != t { game.selectTab(t) }
+            if game.tab != t { bar?.follow(game.tab, animated: true) }
+        }
+        travel.onPass = { MBHaptics.play(.tick) }
+    }
+
+    private func tap(_ tab: AppTab) {
+        if store.tabLockReason(tab) != nil && tab != .group {
+            store.selectTab(tab)
+            travel.nudge(toward: tab)
+        } else if tab == store.tab && travel.heading == tab {
+            MBHaptics.play(.tick)
+            store.selectTab(tab)
+        } else {
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+            travel.go(to: tab, animated: slides)
+        }
+    }
+
+    private func release() {
+        let before: AppTab = store.tab
+        let refused: AppTab? = travel.endDrag(animated: slides)
+        if travel.heading != before { MBSound.play(.select) }
+        if let refused, refused != .group { store.selectTab(refused) }
+    }
 }
 
 struct SidebarShell: View {

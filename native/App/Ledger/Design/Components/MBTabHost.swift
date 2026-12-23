@@ -65,10 +65,6 @@ enum MBTabOrder {
     static let barOrder: [AppTab] = [.build, .group, .company, .phone, .custom]
 
     static func index(_ tab: AppTab) -> Int { barOrder.firstIndex(of: tab) ?? 0 }
-
-    static func shift(of tab: AppTab, current: AppTab) -> CGFloat { CGFloat(index(tab) - index(current)) }
-
-    static func lane(of tab: AppTab, current: AppTab) -> CGFloat { min(1, max(-1, shift(of: tab, current: current))) }
 }
 
 enum MBTabFade {
@@ -100,61 +96,104 @@ private struct MBTabFadeMask: View {
     }
 }
 
+private struct TabPageMotion: ViewModifier {
+    let tab: AppTab
+    let travel: TabTravel
+    let slides: Bool
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        let offset: Double? = slides ? travel.offset(of: tab) : (active ? 0 : nil)
+        let shown: Bool = offset.map { (d: Double) -> Bool in abs(d) < 0.999 } ?? false
+        let lane: CGFloat = shown ? CGFloat(offset ?? 0) : 0
+        let turn: CGFloat = min(1, abs(lane) * 2.2)
+        content
+            .mask { RoundedRectangle(cornerRadius: MB.Radius.stage * 1.5 * turn, style: .continuous).ignoresSafeArea() }
+            .visualEffect { (view, proxy) in
+                view
+                    .scaleEffect(1 - 0.05 * turn * turn * (3 - 2 * turn))
+                    .offset(x: lane * proxy.size.width)
+            }
+            .opacity(shown ? 1 : 0)
+            .animation(slides ? nil : MBMotion.fade, value: shown)
+    }
+}
+
+private struct TabGround: View {
+    let travel: TabTravel
+
+    var body: some View {
+        travel.blendedShades.ground.color.ignoresSafeArea()
+    }
+}
+
+private struct TabWarmKey: Equatable {
+    var settled: AppTab
+    var mounted: Int
+    var still: Bool
+}
+
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbMotion) private var motion
-    @State private var visited: Set<AppTab> = []
-    @State private var travelling: Set<AppTab> = []
-    @State private var ticket = 0
 
+    let travel: TabTravel
     let content: (AppTab) -> Content
 
-    init(@ViewBuilder content: @escaping (AppTab) -> Content) {
+    init(travel: TabTravel, @ViewBuilder content: @escaping (AppTab) -> Content) {
+        self.travel = travel
         self.content = content
     }
 
     private var slides: Bool { !motion.reduceMotion && !TestHooks.shared.calm }
 
+    private var still: Bool {
+        !travel.moving && !store.isAdvancing && !store.isDayTurning && !store.popupOpen
+            && LaunchState.shared.phase == .done && !LaunchState.shared.menuOpen
+    }
+
     var body: some View {
         ZStack {
-            ForEach(AppTab.allCases.filter { visited.contains($0) || $0 == store.tab }) { (tab: AppTab) in
-                let active = tab == store.tab
-                let shown = active || (slides && travelling.contains(tab))
-                let lane: CGFloat = slides ? MBTabOrder.lane(of: tab, current: store.tab) : 0
-                content(tab)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(shown ? 1 : 0)
-                    .animation(slides ? nil : MBMotion.fade, value: shown)
-                    .visualEffect { (view, proxy) in
-                        view.offset(x: lane * proxy.size.width)
-                    }
-                    .animation(slides ? MBMotion.tabContent : nil, value: store.tab)
-                    .environment(\.mbTabActive, active)
-                    .environment(\.mbTabTopTap, store.topTap(tab))
-                    .environment(\.mbAmbient, active ? MBAmbient.shared : MBAmbient.parked)
-                    .mbTabLive()
-                    .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
-                        if !active { value = [:] }
-                    }
-                    .zIndex(active ? 1 : 0)
+            ForEach(AppTab.allCases.filter { travel.mounted.contains($0) || $0 == store.tab }) { (tab: AppTab) in
+                page(tab)
             }
         }
         .mask { Rectangle().ignoresSafeArea() }
-        .background(MB.ground.ignoresSafeArea())
+        .background { TabGround(travel: travel) }
         .onAppear {
-            visited.insert(store.tab)
+            travel.rest(at: store.tab)
             TabSwitchTimer.end(store.tab)
         }
-        .onChange(of: store.tab) { (old: AppTab, new: AppTab) in
-            visited.insert(new)
-            travelling.insert(old)
-            ticket += 1
-            let mine: Int = ticket
-            Task { @MainActor in
-                await MBMotion.sleep(MBMotion.slideSeconds)
-                if mine == ticket { travelling = [] }
-            }
+        .onChange(of: store.tab) { (_: AppTab, new: AppTab) in
+            let quiet: Bool = store.quietTabSwitch
+            store.quietTabSwitch = false
+            if travel.settled != new || quiet { travel.follow(new, animated: slides && !quiet) }
             DispatchQueue.main.async { TabSwitchTimer.end(new) }
         }
+        .task(id: TabWarmKey(settled: travel.settled, mounted: travel.mounted.count, still: still)) {
+            guard still, !TestHooks.shared.calm else { return }
+            await MBMotion.sleep(1.2)
+            guard !Task.isCancelled, still, let next = travel.neighbourToWarm else { return }
+            travel.mount(next)
+        }
+    }
+
+    private func page(_ tab: AppTab) -> some View {
+        let active: Bool = tab == store.tab
+        let travel: TabTravel = travel
+        return content(tab)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onPreferenceChange(TabPaletteKey.self) { (palette: TabPalette?) in
+                MainActor.assumeIsolated { travel.setOverride(palette, for: tab) }
+            }
+            .environment(\.mbTabActive, active)
+            .environment(\.mbTabTopTap, store.topTap(tab))
+            .environment(\.mbAmbient, active ? MBAmbient.shared : MBAmbient.parked)
+            .mbTabLive()
+            .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
+                if !active { value = [:] }
+            }
+            .modifier(TabPageMotion(tab: tab, travel: travel, slides: slides, active: active))
+            .zIndex(active ? 1 : 0)
     }
 }
