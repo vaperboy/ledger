@@ -81,7 +81,7 @@ public extension GameEngine {
             h.bottleneck = weakestLink(co, bd)
             h.limitedBy = salesLimit(co).name
         }
-        let reading = BusinessHealth.reading(isOpen: co.status == .open, months: hist.count, periods: CashWatch.recentResults(state, company: co))
+        let reading = BusinessHealth.reading(isOpen: co.status == .open, months: hist.count, periods: CashWatch.recentResults(state, company: co), year: CashWatch.yearResults(co))
         h.health = reading.health
         h.healthReason = reading.reason
         return h

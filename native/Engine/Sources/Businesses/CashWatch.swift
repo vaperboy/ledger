@@ -98,6 +98,10 @@ public enum CashWatch {
         return monthlyResults(Array(co.activityHistory.suffix(6)))
     }
 
+    public static func yearResults(_ co: Company) -> [BusinessHealth.Period] {
+        monthlyResults(Array(co.activityHistory.suffix(12)))
+    }
+
     public static func outlook(_ s: GameState, data: GameData) -> Outlook? {
         let weeks = s.rest[storeKey]?["w"].array ?? []
         guard weeks.count >= minimumWeeks else { return nil }

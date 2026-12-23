@@ -124,6 +124,43 @@ final class BusinessHealthTests: XCTestCase {
         XCTAssertEqual(try node(e, id).health, .healthy)
     }
 
+    private func reading(year: [(sales: Double, profit: Double)], recent: [(sales: Double, cost: Double, other: Double)]) throws -> CompanyHealth {
+        var (e, id) = try shop(months: 6, profit: 9_000)
+        trade(&e, [id: recent], cash: 1)
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s.companies[i].activityHistory = year.enumerated().map { ActivityMonth(monthIndex: $0.offset, revenue: $0.element.sales, profit: $0.element.profit) }
+        }
+        return e.companyHealth(try XCTUnwrap(e.state.company(id)))
+    }
+
+    private func lumpyYear(saleProfit: Double) -> [(sales: Double, profit: Double)] {
+        (0..<12).map { $0 == 2 || $0 == 7 ? (sales: 400_000, profit: saleProfit) : (sales: 0, profit: -8_000) }
+    }
+
+    func testABusinessWithFewLargeSalesAndAProfitableYearIsAtWorstTight() throws {
+        let developer = try reading(year: lumpyYear(saleProfit: 150_000), recent: steady(0, 2_000))
+        XCTAssertEqual(developer.health, .tight)
+        XCTAssertEqual(developer.healthReason, "No recent sales, but its year is profitable.")
+    }
+
+    func testASteadyBusinessThatTurnedLossMakingDoesNotHideBehindItsYear() throws {
+        let year = Array(repeating: (sales: 60_000.0, profit: 20_000.0), count: 10)
+            + Array(repeating: (sales: 40_000.0, profit: -10_000.0), count: 2)
+        XCTAssertEqual(try reading(year: year, recent: steady(10_000, 14_000)).health, .struggling)
+        XCTAssertEqual(try reading(year: year, recent: steady(0, 2_000)).health, .struggling)
+    }
+
+    func testFewLargeSalesWithALosingYearStaysStruggling() throws {
+        XCTAssertEqual(try reading(year: lumpyYear(saleProfit: 20_000), recent: steady(0, 2_000)).health, .struggling)
+    }
+
+    func testTheLongViewNeedsSixMonths() throws {
+        let short: [(sales: Double, profit: Double)] = [(500_000, 200_000), (0, -8_000), (0, -8_000), (0, -8_000), (0, -8_000)]
+        XCTAssertEqual(try reading(year: short, recent: steady(0, 2_000)).health, .struggling)
+        XCTAssertEqual(try reading(year: short + [(0, -8_000)], recent: steady(0, 2_000)).health, .tight)
+    }
+
     func testCompetitorsUseTheSameSixWords() {
         XCTAssertEqual(BusinessHealth.competitor(fortune: 2, trouble: Competitors.troubleFortune), .thriving)
         XCTAssertEqual(BusinessHealth.competitor(fortune: 1, trouble: Competitors.troubleFortune), .healthy)
