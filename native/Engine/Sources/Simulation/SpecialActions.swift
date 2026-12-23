@@ -135,7 +135,7 @@ public extension GameEngine {
             let f = EnergyModel.fields(co)
             let dev = f.filter { $0.state == "dev" }, prod = f.filter { $0.state == "prod" }
             if prod.isEmpty && dev.isEmpty { out.append(Insight(id: "nofield", symbol: "drop", text: "No field yet. Buy a stake in a producing field or drill an exploration well.", tone: .warn)) }
-            if let d = dev.first { out.append(Insight(id: "dev", symbol: "hammer", text: "\(d.name) is in development, \(d.weeksToProduction) weeks to first oil.", tone: .neutral)) }
+            if let d = dev.first { out.append(Insight(id: "dev", symbol: "hammer", text: "\(d.name) is in development, \(Figures.counted(d.weeksToProduction, "week", "weeks")) to first oil.", tone: .neutral)) }
             if state.economy.oil < 0.8 { out.append(Insight(id: "oilprice", symbol: "arrow.down.right", text: "The oil price is low (\(Figures.percent(state.economy.oil, decimals: 0)) of normal). Term contracts would cushion it.", tone: .warn)) }
         case "salmon":
             let c = SalmonModel.cohorts(co)

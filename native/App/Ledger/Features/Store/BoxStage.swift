@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 import Businesses
 import Simulation
 
@@ -549,7 +550,7 @@ struct BoxStage: View {
 
     private var haulTitle: some View {
         VStack(spacing: MB.Space.xxs) {
-            Text("\(model.count) boxes opened").storeText(.title).accessibilityAddTraits(.isHeader)
+            Text("\(Figures.counted(model.count, "box", "boxes")) opened").storeText(.title).accessibilityAddTraits(.isHeader)
             Text("Best: " + MBRarity(model.best).title).storeText(.name, MBRarity(model.best).color)
         }
     }

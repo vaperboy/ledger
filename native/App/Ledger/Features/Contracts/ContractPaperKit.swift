@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 
 struct ContractDayBoxes: Equatable, Sendable {
     static let columns = 26
@@ -201,14 +202,14 @@ struct PaperDays: View {
                 }
             }
             HStack(spacing: MB.Space.s) {
-                Text("\(boxes.daysPaid) days paid").mbFace(14, 500, MB.inkSoft)
+                Text("\(Figures.counted(boxes.daysPaid, "day", "days")) paid").mbFace(14, 500, MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                Text("\(boxes.daysLeft) days left").mbFace(14, 500, MB.inkSoft)
+                Text("\(Figures.counted(boxes.daysLeft, "day", "days")) left").mbFace(14, 500, MB.inkSoft)
             }
             if !boxes.caption.isEmpty { Text(boxes.caption).mbFace(13, 500, MB.inkSoft) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(boxes.daysPaid) days paid, \(boxes.daysLeft) days left")
+        .accessibilityLabel("\(Figures.counted(boxes.daysPaid, "day", "days")) paid, \(Figures.counted(boxes.daysLeft, "day", "days")) left")
         .onAppear {
             guard !reduceMotion else { return }
             withAnimation(MBMotion.reveal) { shown = true }
