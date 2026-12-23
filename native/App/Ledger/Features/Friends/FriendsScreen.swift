@@ -45,7 +45,7 @@ struct FriendsScreen: View {
         MBScroll {
             if online.needsApple { AppleGateCard(feature: "friends") } else if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
         }
-        .mbScreen(title: "Friends", subtitle: "Requests, search and your friends", accent: PhoneApp.profile.mbAccent)
+        .mbAppPage(title: "Friends") { PeopleHeader(title: "Friends", subtitle: "Requests, search and your friends") }
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
         .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
         .overlay { flightLayer }
@@ -57,13 +57,13 @@ struct FriendsScreen: View {
     }
 
     @ViewBuilder private var signedIn: some View {
-        searchGroup
+        searchGroup.profileRise(0)
         OnlineScreenBody(phase: phase, skeleton: .fit, skeletonCount: 5, retry: { Task { await reload() } }) { (o: FriendsOverview) in
             VStack(spacing: MB.Space.l) {
                 if !o.incoming.isEmpty { incomingGroup(o.incoming) }
                 if !o.outgoing.isEmpty { outgoingGroup(o.outgoing) }
-                friendsGroup(o.friends)
-                FriendPlayGroups(friends: o.friends)
+                friendsGroup(o.friends).profileRise(1)
+                FriendPlayGroups(friends: o.friends).profileRise(2)
             }
         }
         .mbOnline(updated: updated) { await reload() }

@@ -26,7 +26,7 @@ struct CompareCitiesView: View {
                 MBSkeletonCard(kind: .hero)
             }
         }
-        .mbScreen(title: "Compare", subtitle: friend.displayName, accent: PhoneApp.profile.mbAccent)
+        .mbAppPage(title: "Compare") { PeopleHeader(title: "Compare", subtitle: friend.displayName) }
         .task(id: friend.id) { await load() }
     }
 
@@ -54,12 +54,10 @@ struct CompareCitiesView: View {
     private func line(_ title: String, _ a: Double?, _ b: Double?, missing: String, _ text: (Double) -> String) -> some View {
         let lead: CompareLead = CompareLead.of(a, b)
         return HStack(spacing: MB.Space.s) {
-            Text(a.map { text($0) } ?? missing).mbText(.rowFigure, color: lead == .mine ? MB.brassHi : MB.ink)
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            CompareValue(text: a.map { text($0) } ?? missing, leads: lead == .mine)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(title).mbText(.caption, color: MB.inkSoft)
-            Text(b.map { text($0) } ?? missing).mbText(.rowFigure, color: lead == .theirs ? MB.brassHi : MB.ink)
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            CompareValue(text: b.map { text($0) } ?? missing, leads: lead == .theirs)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.vertical, MB.Space.xs)
@@ -94,5 +92,21 @@ struct CompareCitiesView: View {
         } catch {
             failure = OnlineWords.friendly(error)
         }
+    }
+}
+
+private struct CompareValue: View {
+    let text: String
+    let leads: Bool
+
+    var body: some View {
+        Text(text)
+            .mbText(.rowFigure, color: leads ? ProfileTone.amber.ink : MB.ink)
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, leads ? MB.Space.s : 0)
+            .padding(.vertical, MB.Space.xxs)
+            .background {
+                if leads { Capsule().fill(ProfileTone.amber.fill) }
+            }
     }
 }

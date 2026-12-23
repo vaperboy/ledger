@@ -14,7 +14,6 @@ struct PlayerBanner: View {
     var supporter = false
     var foundersEdition = false
     var hallOfFame = false
-    var levelProgress: Double? = nil
     var onName: (() -> Void)? = nil
     var open = false
 
@@ -82,7 +81,7 @@ struct PlayerBanner: View {
 
     private var words: some View {
         PlayerBannerWords(name: summary.name, line: line, onName: onName, flair: flair, rankPosition: rankPosition,
-                          worth: summary.netWorth, currency: currency, levelProgress: levelProgress,
+                          worth: summary.netWorth, currency: currency,
                           hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts, hasBadges: hasBadges)
     }
 
@@ -128,7 +127,6 @@ private struct PlayerBannerWords: View {
     let rankPosition: Int?
     let worth: Double?
     let currency: Currency?
-    let levelProgress: Double?
     let hallOfFame: Bool
     let supporter: Bool
     let badges: [String]
@@ -152,7 +150,6 @@ private struct PlayerBannerWords: View {
                 PlayerBadgeLine(hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts)
             }
             standing
-            if let levelProgress { bar(levelProgress) }
         }
     }
 
@@ -192,17 +189,5 @@ private struct PlayerBannerWords: View {
             Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).fixedSize()
                 .accessibilityIdentifier("player-rank-position")
         }
-    }
-
-    private func bar(_ progress: Double) -> some View {
-        let shown: CGFloat = CGFloat(min(max(progress.isFinite ? progress : 0, 0), 1))
-        return Capsule().fill(palette.track)
-            .frame(height: MB.Space.s)
-            .overlay(alignment: .leading) {
-                GeometryReader { (geo: GeometryProxy) in
-                    Capsule().fill(palette.ink(MB.brass, accent)).frame(width: geo.size.width * shown)
-                }
-            }
-            .accessibilityHidden(true)
     }
 }
