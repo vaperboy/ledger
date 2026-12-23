@@ -6,6 +6,13 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner, late game round 1 and the city map:
+  - New player protection ends after 60 game days or at level 10, whichever comes first. Large groups pay up to 6% more in running costs (none up to 10 companies, 2% at 20, 6% at 60), phased in over 30 game days for existing saves.
+  - Build becomes one full city map: every free plot and every prebuilt government building is on it, from the busy centre to the countryside. Players rent from the city, buy land, build, rent out land and buildings and place landmarks on that same map.
+  - Landmarks sit in the Build menu. Mockup of the whole page comes before any code.
+  - The city is shared online: other players' businesses, places and buildings are visible, and exploits must not be possible, so the server decides who holds a place, its price and every payment.
+  - There must be enough land and places for every kind of business.
+  - A business is the same thing in Group and on the Build map, and opens from both. Buildings can be decorated and upgraded, also rented ones.
 - 23 Dec 2026, owner approved the late game drawings ("Yes they look amazing"). Before coding, each stage is settled with the owner by questions.
 - 23 Dec 2026, owner chose for the late game: landmarks, city projects, own museum, hosted events, and the fairness rules. Plan in `docs/LATE_GAME_PLAN.md`, drawings at https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Drawings wait for approval; no code before that.
 - 23 Dec 2026: real space agency logos on three outfits replaced by our own badge (ringed planet and star).
