@@ -6,6 +6,12 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner, trade mini games (replaces the idea of an ad studio in every business):
+  - Every kind of company gets its own mini game. The ad studio is the game of marketing companies; every other business orders ads from an agency run by a real or fake player (goal and budget), and the list of 12 marketing switches goes away.
+  - A game is there when a real job comes in, about 1 to 3 a week per business, 30 to 60 seconds; unplayed jobs go to the staff.
+  - Proposed by Claude, about eight shared games: Studio, Kitchen, Shop floor, Workshop, Routes, Case desk, Line, Host. Property and football keep their own systems.
+  - Reward proposed by Claude, waiting for the owner's yes with the mockups: skipping costs nothing; playing makes that job better by up to about 25%; perfect work stays in the game (menu, portfolio); skill unlocks new ingredients, pictures and tools; every job differs.
+  - Studio, Kitchen and Workshop are drawn first, then the owner picks which to build.
 - 23 Dec 2026, owner:
   - No new features now; marketing is reworked into a full campaign studio. One screen: the live ad on top, below it one row of tabs (Picture, Headline, Offer, Audience, Where, When). Two versions can be tested against each other.
   - A campaign works by the match between audience, message, channel and business, plus luck: it can flop or go viral. The odds stay hidden until launch; only a hint (safe or risky) is shown.
