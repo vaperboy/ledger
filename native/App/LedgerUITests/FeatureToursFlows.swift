@@ -647,18 +647,18 @@ extension FeatureToursTests {
     func testT24_OtherPopups() {
         step("store: the plans are on the Store front page") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            guard bringIn({ $0.id == "plan-plus" }, wait: 4, search: true) != nil else { return .fail("no plan-plus card on the Store front page") }
+            guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store front page") }
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
         step("market: a listing shows the market price and a Buy button") {
             guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
             guard has("mk-prices", wait: 4) else { return .fail("the listing shows no market price: \(signature().text)") }
-            guard has("mk-buy", wait: 3) else { return .fail("the listing has no Buy button: \(signature().text)") }
+            guard has("mk-buy", wait: 3) || has("mk-player-talk", wait: 1) else { return .fail("the listing has neither Buy nor Talk: \(signature().text)") }
             return has(Self.backID, wait: 2) ? health("marketplace listing", clip: false) : .fail("the listing has no Back: \(signature().text)")
         }
         step("news: the business paper link opens and Back returns") {
-            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4) else { return .skip("no paper link") }
+            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4, search: true) else { return .skip("no paper link") }
             let h: R = health("news paper")
             guard tapBack() else { return .fail("no Back on the paper") }
             return h

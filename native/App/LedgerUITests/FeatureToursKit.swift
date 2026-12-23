@@ -455,13 +455,13 @@ class FeatureTourCase: XCTestCase {
         pause(0.4)
     }
 
-    func scrollToFind(_ pred: (Hit) -> Bool) -> Hit? {
+    func scrollToFind(limit: Int = 12, _ pred: (Hit) -> Bool) -> Hit? {
         let gutter: CGFloat = win().minX + 12
         var drags = 0
         var travelled: CGFloat = 0
         var previous: [Hit] = hits()
         let top: [String] = placeKeys(previous)
-        while drags < 12 {
+        while drags < limit {
             dragPage(-380, x: gutter)
             drags += 1
             if let h = find(pred) { return h }
@@ -472,7 +472,7 @@ class FeatureTourCase: XCTestCase {
             travelled += moved
         }
         var back = 0
-        while travelled > 16 && back < 12 && !atPlace(top) {
+        while travelled > 16 && back < limit && !atPlace(top) {
             let d: CGFloat = min(380, travelled - 6)
             dragPage(d, x: gutter)
             travelled -= d
