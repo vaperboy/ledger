@@ -40,7 +40,7 @@ public enum Aftermath {
     static func queue(_ s: inout GameState, _ i: Int, _ kind: String, delay: Int, why: String) {
         let co = s.companies[i]
         if AftermathQueue.schedule(&s, companyID: co.id, kind: kind, delay: delay) {
-            s.note("\(co.name): \(why) A follow-up is due in about \(delay) weeks.", tone: "n", companyID: co.id)
+            s.note("\(co.name): \(why) A follow-up is due in about \(Figures.counted(delay, "week", "weeks")).", tone: "n", companyID: co.id)
         }
     }
 

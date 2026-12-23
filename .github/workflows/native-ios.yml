@@ -194,12 +194,29 @@ jobs:
           echo "MinimumOSVersion = $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
           /usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist" | grep -q true || { echo "120 Hz key missing"; exit 1; }
           xcrun simctl launch --terminate-running-process "$DEV" "$BID" || echo "LAUNCH CALL FAILED"
-          sleep 20
+          MENU=""
+          DEADLINE=$((SECONDS + 180))
+          while [ $SECONDS -lt $DEADLINE ]; do
+            MENU=$(xcrun simctl spawn "$DEV" log show --last 6m --style compact --predicate 'subsystem == "Ledger" AND category == "Launch"' 2>/dev/null | grep "Start menu after" | tail -n 1 || true)
+            if [ -n "$MENU" ]; then break; fi
+            sleep 5
+          done
+          sleep 3
+          xcrun simctl io "$DEV" screenshot "$GITHUB_WORKSPACE/start-menu.png" || true
+          if [ -n "$MENU" ]; then echo "$MENU" | grep -o "Start menu after.*"; else echo "THE START MENU NEVER CAME"; fi
           if xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID"; then echo "RUNNING"; else echo "NOT RUNNING"; touch notrunning; fi
           xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Ledger" OR eventMessage CONTAINS "Fatal error" OR eventMessage CONTAINS "com.matasdovyda.ledger"' 2>&1 | tail -80 || true
           find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer notrunning 2>/dev/null | head -3 || true
           for f in $(find ~/Library/Logs/DiagnosticReports -name "Ledger*.ips" 2>/dev/null | head -2); do echo "== $f"; head -c 6000 "$f"; done || true
           test ! -f notrunning
+          test -n "$MENU"
+      - name: Keep the start menu picture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-smoke
+          path: start-menu.png
+          if-no-files-found: warn
 
   popup-shots:
     needs: design-guard

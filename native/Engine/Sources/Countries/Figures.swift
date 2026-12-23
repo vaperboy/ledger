@@ -2,6 +2,10 @@ import Foundation
 import GameCore
 
 public enum Figures {
+    public static func counted(_ number: Int, _ one: String, _ many: String) -> String {
+        "\(number) \(number == 1 ? one : many)"
+    }
+
     public static func percent(_ fraction: Double, decimals: Int? = nil) -> String {
         percentText(fraction, decimals: decimals, sign: "")
     }

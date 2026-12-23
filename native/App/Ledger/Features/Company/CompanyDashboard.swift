@@ -372,7 +372,7 @@ struct CompanyDashboard: View {
         switch chart.kind {
         case .units:
             title = "Sold each day"
-            total = ItemPriceWords.units(sum) + " in \(chart.values.count) days"
+            total = ItemPriceWords.units(sum) + " in \(Figures.counted(chart.values.count, "day", "days"))"
         case .profit:
             title = "Profit each day"
             total = shown(sum, cur)
@@ -454,7 +454,7 @@ struct CompanyDashboard: View {
                             tint: l.hasData && l.fraction >= 0.95 ? MB.caution : accent))
         }
         if let d = s.stockDays {
-            let text: String = d < 1 ? "Under a day" : (d >= 99 ? "99+ days" : NumberStyle.home.number(d, decimals: d < 10 ? 1 : 0) + " days")
+            let text: String = d < 1 ? "Under a day" : (d >= 99 ? "99+ days" : d < 1.05 ? "1 day" : NumberStyle.home.number(d, decimals: d < 10 ? 1 : 0) + " days")
             out.append(Tile(id: "stock", label: "Stock left", value: text, sub: "at this week's pace", tint: d < 2 ? MB.caution : accent))
         }
         if s.staffTotal > 0, s.staffByHour.count == 24 {

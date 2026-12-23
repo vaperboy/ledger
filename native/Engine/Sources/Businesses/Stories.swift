@@ -75,8 +75,8 @@ public enum Stories {
                     m.set("an28", y); fresh = false
                     s.companies[ci].set("sl28", s.week)
                     let party = cur.scaledPrice(4000) + Double(teamSize) * cur.scaledPrice(400)
-                    s.postEvent(kind: "ask", from: co.name, title: "\(n.name): \(y) years at \(co.name)",
-                                 body: "\(n.name) started here \(y) years ago. The team wants to mark it.", companyID: co.id, tone: "good", status: "open",
+                    s.postEvent(kind: "ask", from: co.name, title: "\(n.name): \(Figures.counted(y, "year", "years")) at \(co.name)",
+                                 body: "\(n.name) started here \(Figures.counted(y, "year", "years")) ago. The team wants to mark it.", companyID: co.id, tone: "good", status: "open",
                                  options: [.option("A party for the team", "\(cur.amount(party)). Everyone remembers it."), .option("A bonus of a month's pay", "\(cur.amount(m.monthlyWage))."),
                                            .option("A card and a thank-you", "Free.")],
                                  action: annAction, data: .object(["co": .number(Double(co.id)), "s": .number(Double(id)), "y": .number(Double(y))]), expiresWeek: s.week + 2)
@@ -129,7 +129,7 @@ public enum Stories {
             let y = (s.week - co.int(CompanyKey.managerStartWeek)) / 52
             if [5, 10, 15, 20].contains(y) && co.int("ma28") < y {
                 s.companies[ci].set("ma28", y)
-                s.addMessage(kind: "info", from: co.name, title: "\(mn.name): \(y) years running \(co.name)",
+                s.addMessage(kind: "info", from: co.name, title: "\(mn.name): \(Figures.counted(y, "year", "years")) running \(co.name)",
                              body: (y >= 10 ? "Few managers stay this long. " : "") + "Under \(first(mn.name)), \(co.name) has become what it is.", companyID: co.id, tone: "good")
                 bumpMood(&s, ci, 4)
             }
@@ -150,7 +150,7 @@ public enum Stories {
             let y = d["y"].int
             if idx == 0 { pay(cur.scaledPrice(4000) + Double(s.staff(of: co).count) * cur.scaledPrice(400), "oth", "Anniversary party"); bumpMood(&s, ci, 6); loyal(26); addStory(&s, company: ci, staff: id, "\(y) years: a party with the whole team") }
             else if idx == 1 { pay(st.monthlyWage, "wages", "Anniversary bonus"); bumpMood(&s, ci, 3); loyal(26); addStory(&s, company: ci, staff: id, "\(y) years: a bonus") }
-            else { bumpMood(&s, ci, 1); addStory(&s, company: ci, staff: id, "\(y) years: a card") }
+            else { bumpMood(&s, ci, 1); addStory(&s, company: ci, staff: id, "\(Figures.counted(y, "year", "years")): a card") }
         case proAction:
             let to = d["to"].string
             guard juniorRoles.contains(st.role), data.catalog.tables.roles[to] != nil else { break }

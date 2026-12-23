@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 import GameCore
 import PlayerMarket
 import Simulation
@@ -36,7 +37,7 @@ struct TradeSellPicker: View {
                     MBCardSection("Whole businesses") {
                         MBRowStack {
                             ForEach(summary.businesses) { (b: MarketSellableBusiness) in
-                                pickRow(title: b.name, detail: "\(b.machineCount) machines, \(b.staffCount) staff", icon: .storefront, block: b.block, id: "business-\(b.id)") { choose(.business(b.companyID)) }
+                                pickRow(title: b.name, detail: "\(Figures.counted(b.machineCount, "machine", "machines")), \(b.staffCount) staff", icon: .storefront, block: b.block, id: "business-\(b.id)") { choose(.business(b.companyID)) }
                             }
                         }
                     }

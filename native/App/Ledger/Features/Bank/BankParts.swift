@@ -36,6 +36,7 @@ struct BankPage<Hero: View, Sheet: View>: View {
         .onChange(of: topTap) { _, _ in withAnimation(MBMotion.enter) { position.scrollTo(edge: .top) } }
         .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
         .environment(\.mbScrolling, scrolling)
+        .preference(key: MBBarBackingKey.self, value: active ? MBAppLook.bankSheet.ground : nil)
         .onAppear { if active { raise() } }
         .onChange(of: active) { _, now in
             if now { raise() } else { raised = false }

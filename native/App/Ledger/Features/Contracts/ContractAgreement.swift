@@ -25,7 +25,7 @@ struct ContractPayExtra: Equatable, Sendable {
     func finishes(_ amount: Double) -> String {
         let after: Int = daysAfter(amount)
         if after == 0 { return "Pays the contract off today." }
-        return "Finishes in \(after) days instead of \(daysLeft)."
+        return "Finishes in \(Figures.counted(after, "day", "days")) instead of \(daysLeft)."
     }
 
     static func extra(daily: Double, remaining: Double, daysLeft: Int) -> ContractPayExtra {
@@ -398,7 +398,7 @@ private struct ContractAmountSheet: View {
                 Text(cur?.amount(limits.upper) ?? "").mbText(.caption, color: MB.inkSoft)
             }
             if mode == .daily, amount > 0 {
-                Text("Finishes in \(Int((limits.remaining / amount).rounded(.up))) days.").mbText(.body, color: MB.inkSoft)
+                Text("Finishes in \(Figures.counted(Int((limits.remaining / amount).rounded(.up)), "day", "days")).").mbText(.body, color: MB.inkSoft)
             } else if cash < amount {
                 Text(ContractRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution)
             }

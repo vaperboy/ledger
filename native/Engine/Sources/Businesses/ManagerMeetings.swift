@@ -121,7 +121,7 @@ extension ManagerModel {
             let so = co.value("dlast")["so"].double
             let so12 = so >= 3 ? co.int("so12") + 1 : 0
             s.companies[i].set("so12", so12)
-            if so12 >= 2 { emergency(&s, companyID: co.id, kind: "stock", why: "Sold out \(Int(so)) days last week, about \(co.value("dlast")["lost"].int) sales lost.", data: data) }
+            if so12 >= 2 { emergency(&s, companyID: co.id, kind: "stock", why: "Sold out \(Figures.counted(Int(so), "day", "days")) last week, about \(co.value("dlast")["lost"].int) sales lost.", data: data) }
             let r = Pricing.rating(co)
             let rth = Array((co.value("rth12").array.map { $0.double } + [r]).suffix(5))
             s.companies[i].set("rth12", .array(rth.map { .number($0) }))

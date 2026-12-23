@@ -170,7 +170,7 @@ public struct Government: Codable, Equatable, Sendable {
         let s = GovPriceSupport(id: takeID(), tradeID: tradeID, percent: percent, weeklyBudget: govRound(weeklyBudget), weeks: weeks, startWeek: week, status: .proposed, proposer: account)
         supports.append(s)
         let p = GovPending(id: takeID(), kind: .priceSupport, week: week, proposer: account,
-                           summary: "Support for \(tradeID): \(pct(percent)) of weekly sales, budget \(Int(s.weeklyBudget)) a week for \(weeks) weeks", supportID: s.id)
+                           summary: "Support for \(tradeID): \(pct(percent)) of weekly sales, budget \(Int(s.weeklyBudget)) a week for \(Figures.counted(weeks, "week", "weeks"))", supportID: s.id)
         pending.insert(p, at: 0)
         log(account, "propose_support", p.summary, week: week)
         return p.id

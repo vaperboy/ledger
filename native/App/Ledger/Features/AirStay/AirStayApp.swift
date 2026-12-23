@@ -92,9 +92,9 @@ enum StayWords {
     }
 
     static func lease(noticeGiven: Bool, endsInDays: Int?, missed: Int, nextRentInDays: Int, months: Int) -> String {
-        if noticeGiven, let ends = endsInDays { return "Notice given, ends in \(ends) days." }
+        if noticeGiven, let ends = endsInDays { return "Notice given, ends in \(Figures.counted(ends, "day", "days"))." }
         if missed > 0 { return "\(missed) missed \(missed == 1 ? "payment" : "payments")." }
-        return "Next rent in \(nextRentInDays) days. Term \(TradeWords.months(months))."
+        return "Next rent in \(Figures.counted(nextRentInDays, "day", "days")). Term \(TradeWords.months(months))."
     }
 }
 

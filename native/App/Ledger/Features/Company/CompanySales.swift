@@ -136,7 +136,7 @@ struct CompanySales: View {
     private func shortcutRow(_ title: String, detail: String, icon: MBIcon, trailing: String, id: String, action: @escaping () -> Void) -> some View {
         Button { MBHaptics.play(.tick); action() } label: {
             MBRow(title: title, subtitle: detail.isEmpty ? nil : detail, chevron: true, leading: {
-                MBIconView(icon, size: MB.Icon.m, color: MB.brass).frame(width: 36, height: 36).mbWell(radius: MB.Radius.slot)
+                MBIconView(icon, size: MB.Icon.m, color: MB.brass).mbSlotWell(radius: MB.Radius.slot)
             }, trailing: {
                 if !trailing.isEmpty { Text(trailing).mbText(.caption, color: MB.brass) }
             })

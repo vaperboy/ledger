@@ -22,7 +22,7 @@ public enum OrderRefusal: Equatable, Sendable {
         case .ownShares: return "You cannot buy shares in your own company on the exchange."
         case .outsideBand(let low, let high): return "The price must stay between \(low) and \(high), the band around the value per share."
         case .tooManyOrders: return "You have too many open orders. Cancel one first."
-        case .tooMany(let n): return n > 0 ? "You can offer at most \(n) shares: you keep a majority of your own company." : "You have no shares to offer."
+        case .tooMany(let n): return n > 0 ? "You can offer at most \(Figures.counted(n, "share", "shares")): you keep a majority of your own company." : "You have no shares to offer."
         case .positionLimit: return "That would take your position above the limit for one share."
         case .insider(let why): return why
         case .tooSmall: return "That order is below the smallest the exchange takes."
@@ -293,8 +293,8 @@ public enum PublicExchange {
         let part = jsRound(Double(moved) * price)
         let net = part - min(part, ExchangeRules.fee(part, currency: cur))
         let basis = s.companies[i].injectedCapital * Double(moved) / Double(max(1, CapTable.table(s.companies[i]).total))
-        Payments.ownerReceivesSale(&s, from: s.companies[i], amount: net, gain: net - basis, label: "Sold \(moved) shares of \(inst.name) on the exchange")
-        s.note("Closing auction: sold \(moved) shares of \(inst.name) at \(price).", tone: "good", companyID: inst.companyID)
+        Payments.ownerReceivesSale(&s, from: s.companies[i], amount: net, gain: net - basis, label: "Sold \(Figures.counted(moved, "share", "shares")) of \(inst.name) on the exchange")
+        s.note("Closing auction: sold \(Figures.counted(moved, "share", "shares")) of \(inst.name) at \(price).", tone: "good", companyID: inst.companyID)
         return moved
     }
 
@@ -341,7 +341,7 @@ public enum PublicExchange {
             switch i.kind {
             case "srv": note = i.id == worldBank ? "Pays a dividend each quarter." : "Follows the whole market. No dividend."
             case "com": note = "Raw material priced by world supply and demand. No dividend."
-            case "own": note = "Results in \(ExchangeRules.nextResultsDay(listedDay: i.listedDay, today: now) - now) days."
+            case "own": note = "Results in \(Figures.counted(ExchangeRules.nextResultsDay(listedDay: i.listedDay, today: now) - now, "day", "days"))."
             default: note = "Another player's company."
             }
             return ExchangeRow(id: i.id, name: i.name, kind: i.kind, close: i.close, change: i.change, nav: i.nav, low: b.low, high: b.high, dayLow: d.low, dayHigh: d.high,

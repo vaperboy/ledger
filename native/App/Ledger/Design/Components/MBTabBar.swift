@@ -6,6 +6,9 @@ enum MBTabBarMetrics {
     static let margin: CGFloat = 12
     static let inset: CGFloat = 6
     static let midline: CGFloat = MBOrb.raise + barHeight / 2
+    static let icon: CGFloat = 22
+    static let labelGap: CGFloat = 3
+    static let labelDrop: CGFloat = (icon + labelGap) / 2
 
     static func slot(width: CGFloat) -> CGFloat { max(0, width - 2 * (margin + inset)) / CGFloat(MBTabOrder.barOrder.count) }
 
@@ -157,11 +160,11 @@ struct MBTabBar: View {
         return Button {
             onTap(tab)
         } label: {
-            VStack(spacing: 3) {
-                MBIconView(icon, size: 22, color: tint)
+            VStack(spacing: MBTabBarMetrics.labelGap) {
+                MBIconView(icon, size: MBTabBarMetrics.icon, color: tint)
                     .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
                     .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
-                    .frame(width: 22, height: 22)
+                    .frame(width: MBTabBarMetrics.icon, height: MBTabBarMetrics.icon)
                     .overlay(alignment: .topTrailing) { badge(count) }
                 if !type.isAccessibilitySize {
                     label(tab.title, tint: tint, bold: lit)
@@ -213,7 +216,7 @@ struct MBTabBar: View {
                 if !large {
                     label(AppTab.company.title, tint: tint, bold: lit)
                         .opacity(min(max(1 - raised * 2, 0), 1))
-                        .offset(y: 10 + lift)
+                        .offset(y: MBTabBarMetrics.labelDrop + lift)
                     label(home.short, tint: shades.ink.color, bold: true)
                         .opacity(min(max(raised * 3 - 2, 0), 1))
                         .offset(y: 19 + lift)

@@ -66,7 +66,7 @@ struct TradeListingEditor: View {
                 let ceiling: Int = business.percentCeiling
                 let percent: Int = min(max(Int(sharePercentValue ?? Double(ceiling)), 1), ceiling)
                 guard percent < 100 else {
-                    return TradeEditorSpec(title: business.name, detail: "\(business.buildingCount) buildings, \(business.machineCount) machines, \(business.staffCount) staff", band: business.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true,
+                    return TradeEditorSpec(title: business.name, detail: "\(Figures.counted(business.buildingCount, "building", "buildings")), \(Figures.counted(business.machineCount, "machine", "machines")), \(business.staffCount) staff", band: business.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true,
                                            block: business.block, loanNote: business.loanCount > 0 ? "Loans of \(store.unitPrice(business.loanBalance)) stay with you." : nil,
                                            sharePercent: 100, shareCeiling: business.largestShare >= 1 ? ceiling : 0, businessID: id)
                 }

@@ -61,7 +61,7 @@ struct ManageTilesSummary: ScreenSummary {
     }
 
     private static func stock(_ days: Double) -> ManageTile {
-        let state: String = days < 1 ? "Under a day left" : days >= 99 ? "Over 99 days" : "Enough for \(Int(saturating: days.rounded(.down))) days"
+        let state: String = days < 1 ? "Under a day left" : days >= 99 ? "Over 99 days" : "Enough for " + Figures.counted(Int(saturating: days.rounded(.down)), "day", "days")
         return ManageTile(id: "manage-stock", icon: .cart, title: "Stock", state: state, warning: days < 2, target: .stock)
     }
 

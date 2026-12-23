@@ -1,6 +1,6 @@
 # Late game plan
 
-Owner request of 23 Dec 2026. Drawings: https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Nothing here is coded. All numbers are starting values and are settled by balance runs.
+Owner request of 23 Dec 2026. Drawings: https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Drawings approved 23 Dec 2026. Nothing here is coded. All numbers are starting values and are settled by balance runs.
 
 ## One rule for everything
 A rich player can change the city, but cannot earn an advantage over new players from it. Landmarks and city projects pay the owner no income. The gain goes to everyone nearby.

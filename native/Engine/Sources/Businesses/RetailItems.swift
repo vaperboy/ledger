@@ -233,7 +233,7 @@ public enum RetailItems {
                     lines.append("Shelf life \(d.shelfDays) day\(d.shelfDays == 1 ? "" : "s"), delivery in \(max(1, d.leadDays)) day\(max(1, d.leadDays) == 1 ? "" : "s").")
                     if raw > fresh * 1.05 && fresh > 0 { lines.append("About \(Int(saturating: (raw - fresh).rounded())) units sit past their shelf life: they are thrown away. Order less.") }
                 } else if d.leadDays > 0 {
-                    lines.append("Delivery takes \(d.leadDays) days.")
+                    lines.append("Delivery takes \(Figures.counted(d.leadDays, "day", "days")).")
                 }
             }
             if d.hours > 0 { lines.append("Takes \(d.hours == d.hours.rounded() ? String(Int(d.hours)) : String(d.hours)) hour\(d.hours == 1 ? "" : "s") of work.") }

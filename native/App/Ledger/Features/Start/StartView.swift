@@ -184,7 +184,7 @@ struct StartView: View {
     private var stage: some View {
         ZStack {
             MB.groundDeep.ignoresSafeArea()
-            LoadingBackdrop(playing: playsVideo)
+            LoadingBackdrop(playing: playsVideo, menuReady: settled)
             GeometryReader { (geo: GeometryProxy) in column(geo) }
             if !settled {
                 LaunchFoot(fraction: fraction)
@@ -315,6 +315,7 @@ struct StartView: View {
             cover = 1
             drawn = 1
             settled = true
+            MBSound.preload()
             return
         }
         state.phase = .drawing
@@ -344,12 +345,14 @@ struct StartView: View {
         if state.menuOpen || !loadedGame {
             if !loadedGame { arrived() }
             withAnimation(MBMotion.resolved(motion.reduceMotion ? .fade : .enter, motion)) { settled = true }
+            Perf.startMenuShown()
         } else {
             withAnimation(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)) { cover = 0 }
         }
         await MBMotion.sleep(0.3)
         state.phase = .done
         state.playedThisProcess = true
+        MBSound.preload()
         await MBMotion.sleep(0.3)
         state.arrivalPending = false
     }

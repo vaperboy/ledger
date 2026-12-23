@@ -80,10 +80,10 @@ enum SupplierFunFact: CaseIterable {
             return "Supplies the biggest \(trade.lowercased()) in \(city)."
         case .neverMissedADelivery:
             guard i.hasDelivered, i.missFreeWeeks >= SupplierRules.factMinimumWeeks else { return nil }
-            return "Never missed a delivery in \(i.missFreeWeeks) weeks."
+            return "Never missed a delivery in \(Figures.counted(i.missFreeWeeks, "week", "weeks"))."
         case .cheapestInTheCountry:
             guard i.cheapestWeeks >= SupplierRules.factMinimumWeeks else { return nil }
-            return "Cheapest \(i.goodName.lowercased()) in \(i.countryName) for \(i.cheapestWeeks) weeks."
+            return "Cheapest \(i.goodName.lowercased()) in \(i.countryName) for \(Figures.counted(i.cheapestWeeks, "week", "weeks"))."
         case .oldestInTheCountry:
             guard let oldest = i.rivalFoundedWeeks.min(), i.foundedWeek < oldest else { return nil }
             return "The oldest \(i.goodName.lowercased()) supplier in \(i.countryName)."
@@ -95,7 +95,7 @@ enum SupplierFunFact: CaseIterable {
             return "The highest quality \(i.goodName.lowercased()) supplier in \(i.countryName)."
         case .wellReviewed:
             guard i.reviewCount >= Reviews.minimumShown, i.rating >= SupplierRules.factMinimumRating else { return nil }
-            return "Rated \(String(format: "%.1f", i.rating)) stars from \(i.reviewCount) reviews."
+            return "Rated \(String(format: "%.1f", i.rating)) stars from \(Figures.counted(i.reviewCount, "review", "reviews"))."
         case .cheaperThanGovernment:
             guard let gov = i.governmentPrice, gov > 0, i.price > 0 else { return nil }
             let percent = Int(((1 - i.price / gov) * 100).rounded())
@@ -116,7 +116,7 @@ enum SupplierFunFact: CaseIterable {
             return "Has delivered \(i.unitsDelivered) units of \(i.goodName.lowercased()) so far."
         case .severalClients:
             guard i.clients >= SupplierRules.factMinimumClients else { return nil }
-            return "Supplies \(i.clients) companies."
+            return "Supplies \(Figures.counted(i.clients, "company", "companies"))."
         }
     }
 

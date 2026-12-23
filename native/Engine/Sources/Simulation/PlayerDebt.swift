@@ -1,4 +1,5 @@
 import Foundation
+import Countries
 import GameCore
 import Finance
 import Businesses
@@ -73,7 +74,7 @@ public enum PlayerDebt {
             s.addMessage(from: "Bank", title: finalWarningTitle,
                          body: "Your account is still below its limit. Bring it back up before \(GameCalendar.dateString(week: until)) or the bank starts selling your things.", tone: "bad")
         } else {
-            s.addMessage(from: "Bank", title: graceReminderPrefix + "\(left) weeks",
+            s.addMessage(from: "Bank", title: graceReminderPrefix + "\(Figures.counted(left, "week", "weeks"))",
                          body: "Your account is still below its limit. Bring it back up before \(GameCalendar.dateString(week: until)) or the bank starts selling your things.", tone: "bad")
         }
     }

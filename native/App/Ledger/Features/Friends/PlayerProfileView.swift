@@ -182,7 +182,7 @@ struct PlayerProfileView: View {
                 OnlineCompanyList(companies: Array(list.prefix(3)))
                 if list.count > 3 {
                     NavigationLink { FriendCompaniesView(player: p) } label: {
-                        MBRow(title: "All \(list.count) companies", chevron: true, leading: { EmptyView() }, trailing: { EmptyView() })
+                        MBRow(title: "All \(Figures.counted(list.count, "company", "companies"))", chevron: true, leading: { EmptyView() }, trailing: { EmptyView() })
                     }
                     .buttonStyle(MBRowButtonStyle())
                 }

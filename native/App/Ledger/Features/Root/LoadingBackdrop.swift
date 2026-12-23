@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import UIKit
 
 final class LoadingLoopView: UIView {
     override static var layerClass: AnyClass { AVPlayerLayer.self }
@@ -7,60 +8,73 @@ final class LoadingLoopView: UIView {
     var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
 
-struct LoadingLoop: UIViewRepresentable {
-    let url: URL
-    var playing: Bool
+@MainActor
+final class LoadingFilm {
+    let player: AVQueuePlayer
+    let looper: AVPlayerLooper
 
-    final class Coordinator {
-        var player: AVQueuePlayer?
-        var looper: AVPlayerLooper?
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIView(context: Context) -> LoadingLoopView {
-        let view = LoadingLoopView()
-        view.isUserInteractionEnabled = false
-        view.backgroundColor = .clear
+    private init(asset: AVURLAsset) {
         let player = AVQueuePlayer()
         player.isMuted = true
         player.volume = 0
         player.preventsDisplaySleepDuringVideoPlayback = false
         player.audiovisualBackgroundPlaybackPolicy = .pauses
-        let item = AVPlayerItem(url: url)
-        context.coordinator.looper = AVPlayerLooper(player: player, templateItem: item)
-        context.coordinator.player = player
-        view.playerLayer.player = player
+        self.looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(asset: asset))
+        self.player = player
+    }
+
+    static func prepare(_ url: URL) async -> LoadingFilm? {
+        let asset = AVURLAsset(url: url)
+        guard (try? await asset.load(.isPlayable)) == true else { return nil }
+        _ = try? await asset.load(.tracks, .duration)
+        return Task.isCancelled ? nil : LoadingFilm(asset: asset)
+    }
+}
+
+struct LoadingLoop: UIViewRepresentable {
+    let film: LoadingFilm
+    var playing: Bool
+
+    func makeUIView(context: Context) -> LoadingLoopView {
+        let view = LoadingLoopView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        view.playerLayer.player = film.player
         view.playerLayer.videoGravity = .resizeAspectFill
-        if playing { player.play() }
+        if playing { film.player.play() }
         return view
     }
 
     func updateUIView(_ uiView: LoadingLoopView, context: Context) {
-        guard let player = context.coordinator.player else { return }
-        if playing { player.play() } else { player.pause() }
+        if playing { film.player.play() } else { film.player.pause() }
     }
 
-    static func dismantleUIView(_ uiView: LoadingLoopView, coordinator: Coordinator) {
-        coordinator.player?.pause()
-        coordinator.looper?.disableLooping()
+    static func dismantleUIView(_ uiView: LoadingLoopView, coordinator: ()) {
+        uiView.playerLayer.player?.pause()
         uiView.playerLayer.player = nil
-        coordinator.looper = nil
-        coordinator.player = nil
     }
 }
 
 struct LoadingBackdrop: View {
     var playing: Bool
+    var menuReady: Bool
+
+    @State private var film: LoadingFilm?
 
     private static let loopURL: URL? = Bundle.main.url(forResource: "LoadingLoop", withExtension: "mp4")
+    private static let still: UIImage? = Bundle.main.path(forResource: "LoadingStill", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
+
+    private var wantsFilm: Bool { playing && !menuReady }
 
     var body: some View {
         ZStack {
-            if let url = Self.loopURL {
-                LoadingLoop(url: url, playing: playing)
+            if let still = Self.still {
+                Color.clear.overlay { Image(uiImage: still).resizable().scaledToFill() }.clipped()
             } else {
                 MBGround()
+            }
+            if let film {
+                LoadingLoop(film: film, playing: playing)
             }
             LinearGradient(
                 stops: [
@@ -73,6 +87,16 @@ struct LoadingBackdrop: View {
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+        .task(id: wantsFilm) { await prepareFilm() }
+    }
+
+    private func prepareFilm() async {
+        guard wantsFilm, film == nil, let url = Self.loopURL else { return }
+        await MBMotion.sleep(0.05)
+        guard !Task.isCancelled else { return }
+        let made = await LoadingFilm.prepare(url)
+        guard !Task.isCancelled else { return }
+        film = made
     }
 }
 

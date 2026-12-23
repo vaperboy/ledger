@@ -139,7 +139,7 @@ struct CompanyEnergy: View {
                             let weeks = p.weeksToReady ?? 0
                             VStack(spacing: MB.Space.xs) {
                                 MBRingGauge(value: min(1, max(0, 1 - Double(weeks) / 8)), label: "Being built", tone: .brass, size: .s64, style: .segments(8))
-                                Text("ready in \(weeks) weeks").mbText(.caption, color: MB.inkSoft)
+                                Text("ready in \(Figures.counted(weeks, "week", "weeks"))").mbText(.caption, color: MB.inkSoft)
                             }
                             .transition(.mbCard)
                         }
@@ -189,7 +189,7 @@ struct CompanyEnergy: View {
     }
 
     private func fieldCard(_ f: EnergyModel.FieldInfo, peak: Double) -> some View {
-        let state: String = f.state == "dev" ? "in \(f.weeksToProduction) weeks" : f.state == "prod" ? "producing" : "depleted"
+        let state: String = f.state == "dev" ? "in \(Figures.counted(f.weeksToProduction, "week", "weeks"))" : f.state == "prod" ? "producing" : "depleted"
         let fraction: Double = peak > 0 ? f.weeklyBarrels / peak : 0
         let isNew = knownFields.map { !$0.contains(f.id) } ?? false
         let st: (text: String, state: MBStatusPill.State) = fieldStatus(f)
