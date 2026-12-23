@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 725, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
+- Files read: app 728, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 297.
 - Orphans (match no feature and no shared group): 0.
 
@@ -21,8 +21,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 39 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
-| Insurance (atlas) | phone app | 5 | 4 | 0 | 2 |
-| Invest (market) | phone app | 16 | 0 | 1 | 3 |
+| Insurance (atlas) | phone app | 6 | 4 | 0 | 2 |
+| Invest (market) | phone app | 17 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 26 | 34 | 27 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
@@ -50,7 +50,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Joint ventures | system | 7 | 3 | 2 | 1 |
 | Pitch and ventures (replaces Startups) | system | 6 | 40 | 6 | 1 |
 | Stock exchange, funds, prices | system | 1 | 4 | 5 | 0 |
-| Bank, loans, tax | system | 9 | 18 | 3 | 3 |
+| Bank, loans, tax | system | 10 | 18 | 3 | 3 |
 | Rankings, reviews | system | 0 | 2 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
@@ -127,7 +127,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Insurance (atlas) (phone app)
 - Screens and app logic:
-  - `A:Features/Insurance/`: AtlasApp, AtlasClaims, AtlasCyberCard, AtlasProtection, AtlasSummary
+  - `A:Features/Insurance/`: AtlasApp, AtlasClaims, AtlasCyberCard, AtlasParts, AtlasProtection, AtlasSummary
 - Engine rules:
   - `E:Businesses/`: Claims, Cyber
   - `E:Property/`: PropertyInsurance
@@ -136,7 +136,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Invest (market) (phone app)
 - Screens and app logic:
-  - `A:Features/Market/`: DataAnalystCard, ExchangePrices, InvestFunds, InvestGroupStakes, MarketApp, MarketBandBar, MarketCompanies, MarketCompetitors, MarketData, MarketExchange, MarketExchangeLive, MarketInvest, MarketOrderTicket, MarketOverview, MarketStock, MarketTicker
+  - `A:Features/Market/`: DataAnalystCard, ExchangePrices, InvestFunds, InvestGroupStakes, MarketApp, MarketBandBar, MarketCompanies, MarketCompetitors, MarketData, MarketExchange, MarketExchangeLive, MarketInvest, MarketOrderTicket, MarketOverview, MarketParts, MarketStock, MarketTicker
 - Server migrations: 0047_market_competitors
 - Server SQL tests: market_competitors
 - Tours: FeatureToursFlows, ScreenShotsEmpty, FeatureToursMarket
@@ -377,7 +377,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Bank, loans, tax (system)
 - Screens and app logic:
-  - `A:Features/Bank/`: BankAccountView, BankDebtNotice, BankLoanApply, BankLoanDetail, BankPartPay, BankStatementsTab, BankSummary, BankTaxTab, BankTransactions
+  - `A:Features/Bank/`: BankAccountView, BankDebtNotice, BankLoanApply, BankLoanDetail, BankPartPay, BankParts, BankStatementsTab, BankSummary, BankTaxTab, BankTransactions
 - Engine rules:
   - `E:Finance/`: AccountingLedger, Annuity, Banking, BankingInstalments, BusinessStatementLines, CompanyFigures, ContractPayments, FinanceContext, Ledger, LossCarry, MachineLeases, Payments, PersonalFinance, ProfitTax, ReportCounters, TaxBills
   - `E:Simulation/`: BankReads, BankruptcyRestart
