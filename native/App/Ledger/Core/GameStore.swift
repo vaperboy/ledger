@@ -707,6 +707,13 @@ final class GameStore {
         }
     }
 
+    @discardableResult
+    func change(_ body: (inout GameEngine) -> SettingResult) -> Bool {
+        let result: SettingResult? = act(body)
+        guard case .refused? = result else { return result != nil }
+        return settle(result, "")
+    }
+
     func saved(_ what: String) { show("Saved: \(what)", tone: "n") }
 
     func show(_ text: String, tone: String = "n") {

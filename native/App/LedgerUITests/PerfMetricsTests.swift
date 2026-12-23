@@ -25,6 +25,19 @@ final class PerfMetricsTests: XCTestCase {
         app.launch()
     }
 
+    private func pressCentre(of element: XCUIElement) {
+        settleFrame(of: element)
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    private func settleFrame(of element: XCUIElement) {
+        var last: CGRect = .null
+        for _ in 0..<20 where element.exists && element.frame != last {
+            last = element.frame
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+    }
+
     private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 10) {
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: element)
         guard XCTWaiter.wait(for: [ready], timeout: timeout) != .completed else { return }
@@ -274,8 +287,8 @@ final class PerfMetricsTests: XCTestCase {
         measure(metrics: [signpost("PopupShow")], options: options()) {
             open.tap()
             let cancel = app.buttons["confirm-cancel"]
-            waitUntilHittable(cancel)
-            cancel.tap()
+            XCTAssertTrue(cancel.waitForExistence(timeout: 10), "the pop-up did not open")
+            pressCentre(of: cancel)
             XCTAssertTrue(cancel.waitForNonExistence(timeout: 10), "the pop-up did not close")
             waitUntilHittable(open)
         }

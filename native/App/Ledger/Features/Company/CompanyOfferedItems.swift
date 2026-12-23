@@ -62,7 +62,7 @@ struct OfferedItemsSection: View {
 
     private func binding(_ r: ItemRowSummary) -> Binding<Bool> {
         Binding(get: { r.isOffered }, set: { (on: Bool) in
-            _ = store.act { (e: inout GameEngine) -> SettingResult in e.setItemOffered(companyID: companyID, itemID: r.id, on: on) }
+            store.change { (e: inout GameEngine) -> SettingResult in e.setItemOffered(companyID: companyID, itemID: r.id, on: on) }
         })
     }
 }
