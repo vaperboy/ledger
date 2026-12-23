@@ -162,12 +162,18 @@ def inset_faults():
     return faults
 
 
+def collar_faults():
+    names = {path.name for path in ART.glob("avatar.body.*.webp")}
+    fronts = {name for name in names if not name.endswith(".back.webp")}
+    return [(name, ["no collar behind the neck"]) for name in sorted(fronts) if name.replace(".webp", ".back.webp") not in names]
+
+
 def main():
     files = sorted(str(p) for p in ART.iterdir() if p.suffix in (".webp", ".jpg", ".png"))
     files += sorted(str(p) for p in TROPHIES.iterdir() if p.suffix in (".webp", ".jpg", ".png"))
     with Pool(3) as pool:
         results = pool.map(check, files, chunksize=8)
-    failed = [(name, faults) for name, faults in results if faults] + inset_faults()
+    failed = [(name, faults) for name, faults in results if faults] + inset_faults() + collar_faults()
     for name, faults in failed:
         print(f"{name}: {'; '.join(faults)}")
     print(f"art fit: {len(files)} pictures, {len(failed)} with faults")
