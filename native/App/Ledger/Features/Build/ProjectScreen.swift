@@ -10,14 +10,7 @@ struct SiteExtra: ScreenSummary {
 
     static func make(_ e: GameEngine, projectID: Int) -> SiteExtra {
         var s = SiteExtra()
-        for city in e.propertyMap().cities {
-            for district in city.districts {
-                for item in district.items {
-                    let found: Int? = item.projectID
-                    if found == projectID { s.floors = max(Int(item.floors), 1) }
-                }
-            }
-        }
+        if let item = e.propertyMap().items.first(where: { $0.projectID == projectID }) { s.floors = max(item.floors, 1) }
         let signed: [ContractStatus] = e.contractStatuses
         let ids: [Int] = e.state.paymentContracts.filter { $0.projectID == projectID }.map { $0.id }
         s.builtBy = signed.first { ids.contains($0.id) }?.sellerName ?? ""

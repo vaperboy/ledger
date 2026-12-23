@@ -40,14 +40,8 @@ struct BuildingLets: ScreenSummary {
 
     static func make(_ e: GameEngine, buildingID: Int) -> BuildingLets {
         let ref = AssetRef(kind: .building, id: buildingID)
-        for city in e.propertyMap().cities {
-            for district in city.districts {
-                for item in district.items where item.ref == ref {
-                    return BuildingLets(taken: Int(item.unitsLet), total: Int(item.units))
-                }
-            }
-        }
-        return BuildingLets()
+        let item: PropertyItemRead? = e.propertyMap().items.first { $0.ref == ref }
+        return BuildingLets(taken: item?.unitsLet ?? 0, total: item?.units ?? 0)
     }
 }
 

@@ -54,8 +54,7 @@ struct RentPlotScreen: View {
 
     private func tenant(_ letting: PlotLetRead) -> String {
         if case .offered = letting.state { return "Not found yet" }
-        let name: String? = letting.tenantName
-        return name ?? "Not found yet"
+        return letting.tenantName ?? "Not found yet"
     }
 
     private func ending(_ letting: PlotLetRead) -> Bool {
@@ -160,6 +159,6 @@ struct RentPlotScreen: View {
 
     private func end() {
         let target: AssetRef = ref
-        store.act { (e: inout GameEngine) -> Void in _ = e.endPlotLetting(target) }
+        store.buildAction("The letting is ending.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.endPlotLetting(target) })
     }
 }

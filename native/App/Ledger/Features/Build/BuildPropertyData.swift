@@ -122,7 +122,6 @@ struct PropertyThing: Equatable, Sendable, Identifiable {
 
     static func make(_ item: PropertyItemRead, district: String, frozen: Bool) -> PropertyThing {
         let kind: BuildingKind? = item.kind
-        let projectID: Int? = item.projectID
         let status: PropertyThingStatus
         switch item.status {
         case .emptyPlot: status = .emptyPlot
@@ -133,9 +132,9 @@ struct PropertyThing: Equatable, Sendable, Identifiable {
         case .livedIn: status = .livedIn
         case .empty: status = .empty
         }
-        return PropertyThing(ref: item.ref, projectID: projectID, kind: kind, status: status, district: district, value: Double(item.value),
-                             monthlyRent: Double(item.monthlyRent), unitsLet: Int(item.unitsLet), units: Int(item.units), floors: Int(item.floors),
-                             sizeM2: Double(item.sizeM2), frozen: frozen)
+        return PropertyThing(ref: item.ref, projectID: item.projectID, kind: kind, status: status, district: district, value: item.value,
+                             monthlyRent: item.monthlyRent, unitsLet: item.unitsLet, units: item.units, floors: item.floors,
+                             sizeM2: item.sizeM2, frozen: frozen)
     }
 }
 
@@ -180,15 +179,15 @@ struct BuildRootSummary: ScreenSummary {
         s.cities = map.cities.map { (city: PropertyCityRead) -> PropertyCityView in
             var things: [PropertyThing] = []
             for district in city.districts {
-                for item in district.items {
+                for item in district.items where BuildMapLayout.districtNames.contains(district.name) {
                     things.append(PropertyThing.make(item, district: district.name, frozen: e.frozenReason(item.ref) != nil))
                 }
             }
             return PropertyCityView(id: city.id, name: city.name, things: things)
         }
-        s.totalValue = Double(map.totalValue)
-        s.monthlyRent = Double(map.monthlyRent)
-        s.dailyPayments = Double(map.dailyPayments)
+        s.totalValue = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.value }
+        s.monthlyRent = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.monthlyRent }
+        s.dailyPayments = map.dailyPayments
         s.builders = e.buildOverview().builders.count
         s.homeCityID = e.homeBuildCityID
         s.homeCityName = e.buildCities().first { $0.id == e.homeBuildCityID }?.name ?? ""
