@@ -6,7 +6,7 @@ extension FeatureToursTests {
         guard goTab("Store") else { return false }
         var tries = 0
         while tries < 5 {
-            if find(wait: tries == 0 ? 8 : 1, { (h: Hit) -> Bool in h.id == "store-banner" }) != nil { return true }
+            if find(wait: tries == 0 ? 8 : 1, { (h: Hit) -> Bool in h.id == "store-hero-open" }) != nil { return true }
             dragPage(600)
             tries += 1
         }
@@ -14,9 +14,9 @@ extension FeatureToursTests {
     }
 
     func testT41_StoreFront() {
-        step("store front: the top shows the banner and Daily deals sit below it") {
+        step("store front: the top shows the event box and today's deals sit below it") {
             guard openStoreTop() else { return .fail("the Store front page shows nothing: \(signature().text)") }
-            guard has("store-banner", wait: 3) else { return .fail("no deal banner on top: \(signature().text)") }
+            guard has("store-hero-open", wait: 3) else { return .fail("no box to open on top: \(signature().text)") }
             snap("store-front-top")
             return health("store front top")
         }
@@ -39,7 +39,7 @@ extension FeatureToursTests {
         }
         step("store front: a daily deal asks before it buys and shows its real price") {
             guard openStoreTop() else { return .skip("Store not reachable") }
-            guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal card besides the banner") }
+            guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal card today") }
             guard popupUp(3) else { return .fail("the deal asked nothing") }
             snap("store-deal-confirm")
             guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the confirmation") }
@@ -54,7 +54,7 @@ extension FeatureToursTests {
             return waitPopupGone(4) ? .pass() : .fail("Cancel did not close the confirmation")
         }
         step("store front: buying the deal of the day with gold celebrates and Use now opens the wardrobe") {
-            guard openStoreTop(), tapID("store-banner-buy", wait: 3) else { return .skip("no deal of the day to buy") }
+            guard openStoreTop(), tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal to buy today") }
             guard popupUp(3) else { return .fail("the purchase asked nothing") }
             guard tapID("confirm-go", wait: 3) else { return .fail("no Buy button on the confirmation") }
             _ = waitPopupGone(4)

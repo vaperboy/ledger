@@ -24,10 +24,10 @@ final class FeatureToursTests: FeatureTourCase {
             }
             step("tab \(title): health") { health("tab \(title)", title: false) }
         }
-        step("store: the front page opens on the banner and plans sit further down") {
+        step("store: the front page opens on the box and plans sit further down") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            guard find(wait: 6, { $0.id == "store-banner" || $0.id == "store-deals" || $0.id == "store-season" || $0.id == "store-open-all" }) != nil else { return .fail("the Store front page shows no banner, deals, season picks or boxes: " + signature().text) }
-            return find({ $0.id == "plan-plus" }) == nil ? .pass(has("store-banner") ? "banner on top" : "no deal today") : .fail("the plans show above the fold")
+            guard find(wait: 6, { $0.id == "store-hero-open" || $0.id == "store-deals" || $0.id == "store-season" || $0.id == "store-open-all" }) != nil else { return .fail("the Store front page shows no banner, deals, season picks or boxes: " + signature().text) }
+            return find({ $0.id == "plan-plus" }) == nil ? .pass(has("store-hero-open") ? "box on top" : "no box on top") : .fail("the plans show above the fold")
         }
         _ = goTab("Home")
         step("home: Next day is the round button in the tab bar") {

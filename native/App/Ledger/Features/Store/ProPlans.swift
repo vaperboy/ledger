@@ -9,46 +9,17 @@ struct ProPlansView: View {
     @State private var pick: Plan?
     @Environment(\.openURL) private var openURL
 
-    enum Part { case offers, packs, legal }
-    private let part: Part
-
-    init(part: Part = .offers) { self.part = part }
-
     enum Plan: String, Identifiable { case plus, pro, founder; var id: String { rawValue } }
 
     var body: some View {
-        Group {
-            switch part {
-            case .offers: offers
-            case .packs: packs
-            case .legal: legal
-            }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            StoreShelfTitle(title: "Ledger plans")
+            row(.founder)
+            row(.plus)
+            row(.pro)
         }
         .mbSheet(item: $pick, detent: .full) { (p: Plan) in sheet(p) }
     }
-
-    private var offers: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreSectionHeader(title: "Ledger plans")
-            tile(.founder, wide: true)
-            HStack(spacing: MB.Space.gutter) {
-                tile(.plus, wide: false)
-                tile(.pro, wide: false)
-            }
-        }
-    }
-
-    private var legal: some View {
-        HStack {
-            Button { Task { await purchases.restore() } } label: { Text("Restore purchases") }
-                .buttonStyle(MBQuietButtonStyle(role: .cancel, textOnly: true))
-                .disabled(purchases.isBusy)
-                .accessibilityIdentifier("plans-restore")
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, MB.Space.m)
-    }
-
 
     private func title(_ p: Plan) -> String {
         switch p {
@@ -68,9 +39,9 @@ struct ProPlansView: View {
 
     private func owned(_ p: Plan) -> String? {
         switch p {
-        case .plus: return ent.isPlus ? "ACTIVE" : nil
-        case .pro: return ent.ownsPro ? "OWNED" : nil
-        case .founder: return ent.isFounder ? "OWNED" : nil
+        case .plus: return ent.isPlus ? "Active" : nil
+        case .pro: return ent.ownsPro ? "Owned" : nil
+        case .founder: return ent.isFounder ? "Owned" : nil
         }
     }
 
@@ -80,33 +51,41 @@ struct ProPlansView: View {
         if let owned = owned(p) { return owned }
         switch p {
         case .plus:
-            if purchases.trialEligible, let price = purchases.price(.plan(.plusYearly)) { return "TRY FREE · " + price + "/YR" }
-            if purchases.trialEligible { return "TRY FREE" }
-            return purchases.price(.plan(.plusYearly)).map { (x: String) -> String in x + " / year" } ?? "OPTIONS"
-        case .pro: return purchases.price(.plan(.pro)) ?? "OPTIONS"
-        case .founder: return founderOnSale ? (purchases.price(.plan(.founder)) ?? "OPTIONS") : "ENDED"
+            if purchases.trialEligible, let price = purchases.price(.plan(.plusYearly)) { return "Try free, then " + price + " a year" }
+            if purchases.trialEligible { return "Try free" }
+            return purchases.price(.plan(.plusYearly)).map { (x: String) -> String in x + " a year" } ?? "See options"
+        case .pro: return purchases.price(.plan(.pro)) ?? "See options"
+        case .founder: return founderOnSale ? (purchases.price(.plan(.founder)) ?? "See options") : "Ended"
         }
     }
 
     private func art(_ p: Plan) -> String { "offer." + p.rawValue }
 
-    private func tile(_ p: Plan, wide: Bool) -> some View {
-        StoreCard(size: wide ? .wide : .half, name: title(p), fact: fact(p), scene: .file(art(p)), priceOnOwnLine: true,
-                  price: owned(p) == nil ? StorePricePill(text: bar(p)) : nil, owned: owned(p) != nil,
-                  action: { MBHaptics.play(.tick); pick = p }) {
-            EmptyView()
+    private func row(_ p: Plan) -> some View {
+        Button { MBHaptics.play(.tick); pick = p } label: {
+            HStack(spacing: MB.Space.l) {
+                Color.clear
+                    .frame(width: 72, height: 72)
+                    .overlay { MBArt(.file(art(p)), contentMode: .fill) }
+                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title(p)).storeText(.name)
+                    Text(fact(p)).storeText(.note, MBStoreTone.soft)
+                    Text(bar(p)).storeText(.name, MBStoreTone.gold)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(MB.Space.l)
+            .storeTile()
         }
-        .accessibilityLabel(title(p) + ", " + fact(p))
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title(p) + ", " + fact(p) + ", " + bar(p))
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("plan-" + p.rawValue)
-    }
-
-
-    private func line(_ p: Plan) -> String {
-        switch p {
-        case .plus: return "The Season Pass premium track every season, a small profile flair, and a profile icon, and no ads."
-        case .pro: return "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), an exclusive profile icon that cannot be traded, and no ads."
-        case .founder: return "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once."
-        }
     }
 
     private func perks(_ p: Plan) -> [String] {
@@ -216,29 +195,5 @@ struct ProPlansView: View {
         if purchases.trialEligible, let trial = purchases.trialLength(.plusYearly) { return "\(trial) free, then \(price) a year" }
         let saving: String = purchases.yearlySaving
         return price + " a year" + (saving.isEmpty ? "" : ", " + saving.lowercased() + " against monthly")
-    }
-
-    private var packs: some View {
-        let first: Bool = !session.state.firstPurchaseDone
-        let best: String? = StorePurchase.bestPack?.id
-        let popular: String? = StorePurchase.popularPack?.id
-        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: 2)
-        let sorted: [GoldPack] = GoldStore.packs.sorted { (a: GoldPack, b: GoldPack) -> Bool in a.gold > b.gold }
-        let lead: GoldPack? = sorted.count % 2 == 1 ? sorted.first : nil
-        let rest: [GoldPack] = lead == nil ? sorted : Array(sorted.dropFirst())
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreSectionHeader(title: first ? "Gold \u{00B7} first pack bonus" : "Gold")
-            if let lead {
-                PackTile(pack: lead, first: first, best: lead.id == best, popular: lead.id == popular, wide: true)
-            }
-            LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
-                ForEach(rest) { (pack: GoldPack) in
-                    PackTile(pack: pack, first: first, best: pack.id == best, popular: pack.id == popular)
-                }
-            }
-            if let problem = purchases.catalogError {
-                MBEmptyState.error(title: problem, retry: { Task { await purchases.loadProducts() } })
-            }
-        }
     }
 }
