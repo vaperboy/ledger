@@ -39,7 +39,7 @@ extension GameState {
         }
     }
 
-    private mutating func bookMarketMove(_ move: MoneyMove) {
+    mutating func bookMarketMove(_ move: MoneyMove) {
         let amount = CentRounding.cents(move.amount)
         if move.to == playerOwner {
             books.add("rev", amount)
