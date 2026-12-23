@@ -27,7 +27,7 @@ extension FeatureToursTests {
         step("settings: What's new lists the older updates") {
             guard openPhoneApp("Settings") else { return .fail("Settings did not open: \(lastOpenWhy)") }
             guard tapID("settings-whats-new", wait: 4, search: true) else { return .fail("no What's new row: \(signature().text)") }
-            guard find(wait: 4, { $0.label.hasPrefix("Sell your business") }) != nil else { return .fail("the list did not open: \(signature().text)") }
+            guard find(wait: 4, { $0.label.hasPrefix("Sell a business in Marketplace") }) != nil else { return .fail("the list did not open: \(signature().text)") }
             attachSettledScreen("whats new history")
             closePopup()
             return .pass()
