@@ -22,7 +22,8 @@ create table public.city_mix (
   land boolean not null,
   primary key (area, idx)
 );
-create table public.city_trades (trade text primary key, use text not null);
+create table public.city_trades (trade text primary key, use text not null, name text not null);
+create table public.city_styles (country_code text not null, style_id text not null, name text not null, primary key (country_code, style_id));
 create table public.city_streets (country_code text not null, idx int not null check (idx >= 0), template text not null, primary key (country_code, idx));
 create table public.city_cities (
   country_code text not null references public.player_market_countries (code),
@@ -31,6 +32,22 @@ create table public.city_cities (
   rent_mille int not null check (rent_mille > 0),
   primary key (country_code, city_id)
 );
+create table public.city_opened (
+  country_code text not null,
+  city_id text not null,
+  opened_at timestamptz not null default now(),
+  primary key (country_code, city_id),
+  foreign key (country_code, city_id) references public.city_cities (country_code, city_id)
+);
+create table public.city_area_settings (
+  country_code text not null,
+  city_id text not null,
+  area smallint not null references public.city_area_kinds (area),
+  tax_percent int not null default 100 check (tax_percent between 0 and 500),
+  primary key (country_code, city_id, area),
+  foreign key (country_code, city_id) references public.city_cities (country_code, city_id)
+);
+create index city_area_settings_area on public.city_area_settings (area);
 create table public.city_cells (area smallint not null, block int not null, x int not null, y int not null, primary key (area, block), unique (x, y));
 create table public.city_areas (
   country_code text not null,
@@ -60,6 +77,8 @@ create table public.city_places (
   base_price bigint not null check (base_price > 0),
   base_rent bigint not null check (base_rent > 0),
   starter boolean not null,
+  style text not null,
+  first_taken_at timestamptz,
   unique (country_code, city_id, area, block, lot)
 );
 create table public.city_holds (
@@ -78,6 +97,8 @@ create table public.city_holds (
   missed int not null default 0 check (missed >= 0),
   billed_until timestamptz,
   empty_since timestamptz,
+  style_id text,
+  company_since timestamptz,
   since timestamptz not null default now(),
   check ((asset_kind is null) = (item_id is null)),
   check (tenure = 'own' or ask_price is null),
@@ -86,6 +107,17 @@ create table public.city_holds (
 create index city_holds_owner on public.city_holds (owner_id);
 create unique index city_holds_asset on public.city_holds (owner_id, asset_kind, item_id) where item_id is not null;
 create index city_holds_due on public.city_holds (billed_until) where source <> 'saved';
+create table private.city_fake (place_id text primary key references public.city_holds (place_id) on delete cascade, company_key text not null);
+create table public.city_growth (
+  country_code text not null,
+  city_id text not null,
+  month date not null,
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  company_key text not null,
+  added int not null default 0,
+  primary key (country_code, city_id, month, owner_id, company_key)
+);
+create index city_growth_owner on public.city_growth (owner_id);
 create table public.city_requests (
   owner_id uuid not null references public.profiles (id) on delete cascade,
   key uuid not null,
@@ -110,16 +142,22 @@ alter table public.city_trades enable row level security;
 alter table public.city_streets enable row level security;
 alter table public.city_cities enable row level security;
 alter table public.city_cells enable row level security;
+alter table public.city_opened enable row level security;
+alter table public.city_area_settings enable row level security;
 alter table public.city_areas enable row level security;
 alter table public.city_places enable row level security;
 alter table public.city_holds enable row level security;
 alter table public.city_requests enable row level security;
+alter table public.city_styles enable row level security;
+alter table public.city_growth enable row level security;
+alter table private.city_fake enable row level security;
 alter table public.city_registrations enable row level security;
 
 revoke all on public.city_rules, public.city_lists, public.city_rates, public.city_area_kinds, public.city_mix, public.city_trades, public.city_streets,
-  public.city_cities, public.city_cells, public.city_areas, public.city_places, public.city_holds, public.city_requests, public.city_registrations from anon, authenticated;
+  public.city_cities, public.city_cells, public.city_opened, public.city_area_settings, public.city_areas, public.city_places, public.city_holds, public.city_requests, public.city_registrations, public.city_styles, public.city_growth from anon, authenticated;
+revoke all on private.city_fake from public, anon, authenticated;
 grant select on public.city_rules, public.city_lists, public.city_rates, public.city_area_kinds, public.city_mix, public.city_trades, public.city_streets,
-  public.city_cities, public.city_cells, public.city_areas, public.city_places, public.city_holds, public.city_registrations to authenticated;
+  public.city_cities, public.city_cells, public.city_opened, public.city_area_settings, public.city_areas, public.city_places, public.city_holds, public.city_registrations, public.city_styles to authenticated;
 
 create policy city_rules_read on public.city_rules for select to authenticated using (true);
 create policy city_lists_read on public.city_lists for select to authenticated using (true);
@@ -130,8 +168,11 @@ create policy city_trades_read on public.city_trades for select to authenticated
 create policy city_streets_read on public.city_streets for select to authenticated using (true);
 create policy city_cities_read on public.city_cities for select to authenticated using (true);
 create policy city_cells_read on public.city_cells for select to authenticated using (true);
+create policy city_opened_read on public.city_opened for select to authenticated using (true);
+create policy city_area_settings_read on public.city_area_settings for select to authenticated using (true);
 create policy city_areas_read on public.city_areas for select to authenticated using (true);
 create policy city_places_read on public.city_places for select to authenticated using (true);
+create policy city_styles_read on public.city_styles for select to authenticated using (true);
 create policy city_holds_own on public.city_holds for select to authenticated using (owner_id = (select auth.uid()));
 create policy city_registrations_own on public.city_registrations for select to authenticated using (owner_id = (select auth.uid()));
 

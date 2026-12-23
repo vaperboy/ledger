@@ -108,6 +108,48 @@ final class CityLayoutTests: XCTestCase {
         XCTAssertFalse(engine.cityResaleAllowed(price: place.basePrice / 3, place: place))
     }
 
+    func testEachCountryStartsWithItsLargestCityAndBusyMeansOccupied() throws {
+        for country in try CountryBook.bundled().countries {
+            let start = try XCTUnwrap(country.startCity)
+            XCTAssertEqual(start.population, country.cities.map(\.population).max(), country.code)
+        }
+        XCTAssertFalse(CityHoldingRules.isBusy(taken: 59, open: 100))
+        XCTAssertTrue(CityHoldingRules.isBusy(taken: 60, open: 100))
+        XCTAssertEqual(CityHoldingRules.monthlyLandTax(value: 1_200_000, held: 0, open: 200, areaTaxPercent: 150), 1500)
+    }
+
+    func testBuildingsHaveFloorUnitsWithStableIdsThatAddUp() throws {
+        let places = CityLayout.places(try city("NO", "oslo"))
+        for place in places {
+            let units = place.units()
+            XCTAssertEqual(units.reduce(0) { $0 + $1.floorM2 }, place.floorM2, place.id)
+            XCTAssertEqual(units.count, place.floorM2 > 0 ? place.floors : 0, place.id)
+            XCTAssertEqual(units, place.units())
+        }
+        XCTAssertEqual(Set(places.flatMap { $0.units().map(\.id) }).count, places.reduce(0) { $0 + $1.units().count })
+    }
+
+    func testEveryCountryHasItsOwnStylesAndEveryPlaceWearsAnAllowedOne() throws {
+        let tuning = CityTuning.bundled
+        for country in try CountryBook.bundled().countries {
+            let styles = tuning.styles(country: country.code)
+            XCTAssertTrue((2...3).contains(styles.count), country.code)
+            XCTAssertEqual(Set(styles.map(\.id)).count, styles.count, country.code)
+        }
+        let places = CityLayout.places(try city("NO", "oslo"))
+        XCTAssertTrue(places.allSatisfy { tuning.allows(style: $0.style, country: "NO") })
+        XCTAssertFalse(tuning.allows(style: "victorian", country: "NO"))
+    }
+
+    func testAPlaceHasCustomerRoomAndAValueForLandAndBuilding() throws {
+        let oslo = try city("NO", "oslo")
+        for place in CityLayout.places(oslo) {
+            XCTAssertEqual(place.landValue(in: oslo) + place.buildingValue(in: oslo), place.basePrice, place.id)
+            XCTAssertGreaterThanOrEqual(place.buildingValue(in: oslo), 0, place.id)
+            XCTAssertEqual(place.customerCapacity, place.floorM2 / 3, place.id)
+        }
+    }
+
     func testEngineAndServerLayoutsAgreeOnASampleOfCities() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../supabase/tests/city_layout.sql").standardized
         let sql = try String(contentsOf: root, encoding: .utf8)
@@ -142,6 +184,7 @@ final class CityDeedTests: XCTestCase {
     }
 
     private func assertPlaced(_ e: GameEngine, _ name: String) throws {
+        var registering = e
         let records = e.state.cityRecords()
         var seen: Set<String> = []
         for record in records {
@@ -150,7 +193,7 @@ final class CityDeedTests: XCTestCase {
             let profile = try XCTUnwrap(e.state.cityProfile(of: record, data: e.data))
             XCTAssertNotNil(CityLayout.place(id: id, city: profile), "\(name) \(id)")
         }
-        XCTAssertEqual(e.cityRegistrationItems().count, records.count, name)
+        XCTAssertEqual(registering.cityRegistrationItems().count, records.count, name)
     }
 
     func testEverySaveOfEveryVersionLoadsWithAPlaceForEverythingAndNothingPaidOrLost() throws {
@@ -168,14 +211,18 @@ final class CityDeedTests: XCTestCase {
                 guard let imported = try? LegacyImporter.importText(String(decoding: data, as: UTF8.self)) else { continue }
                 state = imported
             }
-            let e = try engine(loading: state)
+            var e = try engine(loading: state)
+            XCTAssertEqual(e.state.holdings, state.holdings, name)
+            e.settleCity()
             placed += e.state.cityRecords().count
             try assertPlaced(e, name)
             XCTAssertEqual(e.state.cash, state.cash, name)
             XCTAssertEqual(e.state.loans, state.loans, name)
             XCTAssertEqual(e.state.leases, state.leases, name)
             XCTAssertEqual(cityKeysRemoved(e.state), cityKeysRemoved(state), name)
-            XCTAssertEqual(try engine(loading: e.state).state.holdings, e.state.holdings, name)
+            var again = try engine(loading: e.state)
+            again.settleCity()
+            XCTAssertEqual(again.state.holdings, e.state.holdings, name)
         }
         XCTAssertGreaterThanOrEqual(versions, 21)
         XCTAssertGreaterThan(placed, 0)
@@ -190,7 +237,8 @@ final class CityDeedTests: XCTestCase {
         let factory = BuildTestSupport.addBuilding(&e, kind: .factory, district: "Outskirts")
         _ = ScenarioTests.start(&e, "cafe")
         let before = e.state
-        let loaded = try engine(loading: e.state)
+        var loaded = try engine(loading: e.state)
+        loaded.settleCity()
         try assertPlaced(loaded, "built")
         XCTAssertEqual(loaded.state.cash, before.cash)
         XCTAssertEqual(loaded.state.loans, before.loans)
@@ -238,11 +286,39 @@ final class CityDeedTests: XCTestCase {
         XCTAssertEqual(e.cityMap(cityID: city)?.place(shop.id)?.status, .free)
     }
 
+    func testCustomerInputsCarryWhoIsNearNeighboursTransportAndPrices() throws {
+        let e = try BuildTestSupport.engine()
+        let city = BuildTestSupport.cityID(e)
+        let map = try XCTUnwrap(e.cityMap(cityID: city))
+        let shop = try XCTUnwrap(map.places.first { $0.place.area == .oldTown && !$0.place.isLandOnly })
+        let near = try XCTUnwrap(map.places.first { shop.place.isWalkable(to: $0.place) })
+        let seen = try XCTUnwrap(e.cityMap(cityID: city, holders: [CityHolder(placeID: near.id, name: "Ann", mine: false, tenure: .lease, trade: "cafe")]))
+        let inputs = try XCTUnwrap(seen.customerInputs(for: shop.id, transportStops: [CityTransportStop(x: shop.place.x, y: shop.place.y, passengers: 500), CityTransportStop(x: 999, y: 999, passengers: 1)], priceLevels: [near.id: 1.2]))
+        XCTAssertEqual(inputs.neighbours, [CityNeighbour(placeID: near.id, trade: "cafe", mine: false, priceLevel: 1.2)])
+        XCTAssertEqual(inputs.transportStops.map(\.passengers), [500])
+        XCTAssertGreaterThan(inputs.residents + inputs.workers, 0)
+        XCTAssertEqual(inputs.hourlyPassing, shop.place.hourlyProfile())
+    }
+
+    func testARentedPlaceIsPutWhereTheRentIsAboutTheSame() throws {
+        var e = try BuildTestSupport.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        var loaded = try engine(loading: e.state)
+        loaded.settleCity()
+        let record = try XCTUnwrap(loaded.state.premisesRecord(ofBusiness: id))
+        let rent = loaded.state.premises(of: record).monthlyRent
+        XCTAssertGreaterThan(rent, 0)
+        let profile = try XCTUnwrap(loaded.state.cityProfile(of: record, data: loaded.data))
+        let place = try XCTUnwrap(CityLayout.place(id: try XCTUnwrap(loaded.state.cityPlaceID(of: record.ref)), city: profile))
+        XCTAssertLessThan(abs(Double(place.baseRent) - rent) / rent, 0.25, "\(place.baseRent) for \(rent)")
+    }
+
     func testOtherPlayersPlacesShowAsTakenAndServerPlacementsReplaceLocalOnes() throws {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
         let plot = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop).get()
         var loaded = try engine(loading: e.state)
+        loaded.settleCity()
         let local = try XCTUnwrap(loaded.state.cityPlaceID(of: plot))
         let map = try XCTUnwrap(loaded.cityMap(cityID: city))
         let other = try XCTUnwrap(map.free().first)

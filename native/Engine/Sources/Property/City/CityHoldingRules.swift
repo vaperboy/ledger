@@ -1,4 +1,5 @@
 import Foundation
+import Countries
 
 public enum CityHoldingRules {
     public static func share(held: Int, open: Int, tuning: CityTuning = .bundled) -> Double {
@@ -30,11 +31,20 @@ public enum CityHoldingRules {
         min(tuning.rules.emptyPlotCapPercent, 100 + tuning.rules.emptyPlotStepPercent * max(0, emptyMonths))
     }
 
-    public static func monthlyLandTax(value: Int, held: Int, open: Int, emptyMonths: Int = 0, tuning: CityTuning = .bundled) -> Int {
-        value * landTaxPpm(held: held, open: open, tuning: tuning) * emptyPlotPercent(emptyMonths: emptyMonths, tuning: tuning) / 1_200_000_000
+    public static func monthlyLandTax(value: Int, held: Int, open: Int, emptyMonths: Int = 0, areaTaxPercent: Int = 100, tuning: CityTuning = .bundled) -> Int {
+        value * landTaxPpm(held: held, open: open, tuning: tuning) * emptyPlotPercent(emptyMonths: emptyMonths, tuning: tuning) / 1_200_000_000 * areaTaxPercent / 100
+    }
+
+    public static func isBusy(taken: Int, open: Int, tuning: CityTuning = .bundled) -> Bool {
+        open > 0 && taken * 100 >= tuning.rules.cityBusyPercent * open
     }
 
     public static func sellBackPrice(value: Int, tuning: CityTuning = .bundled) -> Int {
         value * tuning.rules.sellBackPercent / 100
     }
+}
+
+public extension Country {
+    var openingOrder: [City] { cities.sorted { ($1.population, $0.id) < ($0.population, $1.id) } }
+    var startCity: City? { openingOrder.first }
 }

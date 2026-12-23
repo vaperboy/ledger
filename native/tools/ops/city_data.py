@@ -30,6 +30,12 @@ RULES = {
     "depositMonths": 3,
     "placesPerCompany": 12,
     "missedPeriodsLimit": 3,
+    "cityBusyPercent": 60,
+    "botFillPercent": 30,
+    "walkDistance": 4,
+    "residentM2": 40,
+    "workerM2": 30,
+    "customerM2": 3,
 }
 
 PERCENT_TIERS = [85, 100, 100, 115, 130]
@@ -83,6 +89,32 @@ EXTRAS = {
                   ("house", 200), ("house", 360)],
 }
 
+STYLES_BY_COUNTRY = {
+    "NO": ["wooden:Wooden town house", "brick:Brick town block", "nordic:Nordic modern"],
+    "SE": ["falured:Red timber house", "stucco:Stucco stone house", "functionalist:Functionalist"],
+    "PL": ["tenement:Painted tenement", "gothic:Brick Gothic", "panel:Modernist slab"],
+    "LT": ["oldbaroque:Old town baroque", "redbrick:Red brick", "timber:Timber house"],
+    "DE": ["halftimber:Half-timbered", "altbau:Grand old apartment block", "bauhaus:Bauhaus"],
+    "UK": ["victorian:Victorian brick terrace", "georgian:Georgian", "tudor:Tudor"],
+    "FR": ["haussmann:Haussmann stone", "provencal:Provencal", "colombage:Timber framed"],
+    "ES": ["andalusian:Andalusian white", "eixample:Eixample block", "mudejar:Mudejar brick"],
+    "NL": ["canal:Canal house", "amsterdamschool:Amsterdam School"],
+    "US": ["brownstone:Brownstone", "mainstreet:Main Street brick", "glasstower:Glass tower"],
+    "CA": ["redbrickca:Red brick row", "chateau:Chateau style", "glassca:Glass tower"],
+    "AU": ["federation:Federation", "laceterrace:Iron lace terrace", "coastal:Coastal modern"],
+    "JP": ["machiya:Machiya townhouse", "zakkyo:Signboard tower", "jpmodern:Japanese modern"],
+    "KR": ["hanok:Hanok", "villa:Red brick villa", "krtower:Glass tower"],
+    "BR": ["colonialbr:Colonial colour", "modernistbr:Brazilian modernist"],
+    "CH": ["chalet:Chalet", "oldtownch:Old town stone", "swissmodern:Swiss modern"],
+    "MX": ["colonialmx:Colonial colour", "hacienda:Hacienda", "mxmodern:Mexican modern"],
+    "AE": ["windtower:Wind tower", "islamicmodern:Modern arabesque", "aetower:Glass tower"],
+    "IT": ["palazzo:Palazzo", "coloured:Painted harbour house", "rationalist:Rationalist"],
+    "DK": ["gabled:Gabled harbour house", "dkbrick:Yellow brick", "dkmodern:Danish modern"],
+    "FI": ["fiwood:Wooden house", "nationalromantic:National Romantic", "fimodern:Finnish modern"],
+    "IE": ["georgianie:Georgian brick", "shopfront:Painted shopfront"],
+    "SG": ["shophouse:Shophouse", "colonialsg:Colonial white", "gardentower:Garden tower"],
+}
+
 HOUSE_PRICE, HOUSE_RENT = 30000, 1400
 LAND_PRICE, LAND_RENT_MILLE, FOREST_PRICE = 350, 35, 40
 
@@ -106,7 +138,7 @@ def trade_needs():
         if use == "home":
             extra = t.get("prem45")
             use, m2 = (extra[0], extra[1]) if extra else ("office", 40)
-        out.append({"trade": t["id"], "use": use, "m2": int(m2), "minSize": t.get("minSize", 1), "maxSize": t.get("maxSize", 1)})
+        out.append({"trade": t["id"], "name": t["n"], "use": use, "m2": int(m2), "minSize": t.get("minSize", 1), "maxSize": t.get("maxSize", 1)})
     return out
 
 
@@ -221,7 +253,8 @@ def build():
     mix = mixes(needs)
     areas = [dict(a, step=coprime_step(len(mix[i])), mix=mix[i]) for i, a in enumerate(AREAS)]
     return {"rules": RULES, "percentTiers": PERCENT_TIERS, "cityTierLimits": CITY_TIER_LIMITS, "cityTierCycles": CITY_TIER_CYCLES,
-            "rates": rates(), "areas": areas, "needs": needs, "streets": streets()}
+            "rates": rates(), "areas": areas, "needs": needs, "streets": streets(),
+            "styles": {code: [dict(zip(("id", "name"), s.split(":", 1))) for s in listed] for code, listed in STYLES_BY_COUNTRY.items()}}
 
 
 def q(text):
@@ -254,9 +287,11 @@ def sql(data):
     out.append(block("city_mix", "area, idx, kind, use, m2, uses, land",
                      [[str(i), str(j), q(e["kind"]), q(e["use"]), str(e["m2"]), text_array(e["uses"]), "true" if e["land"] else "false"]
                       for i, a in enumerate(data["areas"]) for j, e in enumerate(a["mix"])], "area, idx"))
-    out.append(block("city_trades", "trade, use", [[q(n["trade"]), q(n["use"])] for n in data["needs"]], "trade"))
+    out.append(block("city_trades", "trade, use, name", [[q(n["trade"]), q(n["use"]), q(n["name"])] for n in data["needs"]], "trade"))
     out.append(block("city_streets", "country_code, idx, template",
                      [[q(code), str(j), q(t)] for code, names in data["streets"].items() for j, t in enumerate(names)], "country_code, idx"))
+    out.append(block("city_styles", "country_code, style_id, name",
+                     [[q(code), q(s["id"]), q(s["name"])] for code, listed in data["styles"].items() for s in listed], "country_code, style_id"))
     out.append(block("city_cities", "country_code, city_id, population, rent_mille",
                      [[q(c), q(i), str(p), str(r)] for c, i, p, r in cities()], "country_code, city_id"))
     return "\n".join(out)

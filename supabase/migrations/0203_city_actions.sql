@@ -35,7 +35,8 @@ $$;
 
 create function private.city_note(uid uuid, amount bigint, kind text, title text, label text, place text, meta jsonb default '{}'::jsonb) returns void
 language sql security definer set search_path = '' as $$
-  select private.settle(uid, amount, private.wallet_currency(uid), kind, place, label, meta || jsonb_build_object('title', title, 'place', place, 'gameMoney', amount));
+  select private.settle(uid, amount, private.wallet_currency(uid), kind, place, label, meta || jsonb_build_object('title', title, 'place', place, 'gameMoney', amount))
+   where not private.is_computer(uid);
 $$;
 
 create function private.city_can_pay(uid uuid, amount bigint) returns boolean language sql stable security definer set search_path = '' as $$
@@ -58,12 +59,112 @@ begin
   return p_result || jsonb_build_object('duplicate', false);
 end $$;
 
+create function private.city_start(cc text) returns text language sql stable security definer set search_path = '' as $$
+  select city_id from public.city_cities where country_code = cc order by population desc, city_id limit 1;
+$$;
+
+create function private.city_is_open(cc text, p_city text) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.city_opened where country_code = cc) then
+    insert into public.city_opened (country_code, city_id) select cc, private.city_start(cc) where private.city_start(cc) is not null on conflict do nothing;
+  end if;
+  return exists (select 1 from public.city_opened where country_code = cc and city_id = p_city);
+end $$;
+
+create function private.city_require_open(cc text, p_city text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.city_cities where country_code = cc and city_id = p_city) then raise exception 'invalid_city' using errcode = 'P0001'; end if;
+  if not private.city_is_open(cc, p_city) then raise exception 'city_closed' using errcode = 'P0001'; end if;
+end $$;
+
+create function private.city_occupancy(cc text, p_city text) returns int language sql stable security definer set search_path = '' as $$
+  select (100 * (select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id
+                  where p.country_code = cc and p.city_id = p_city and not exists (select 1 from private.city_fake f where f.place_id = h.place_id))
+    / greatest(1, (select sum(coalesce(a.blocks, private.city_initial(c.population, k.area)) * private.city_num('lotsPerBlock')::int)
+         from public.city_cities c cross join public.city_area_kinds k
+         left join public.city_areas a on a.country_code = c.country_code and a.city_id = c.city_id and a.area = k.area
+        where c.country_code = cc and c.city_id = p_city)))::int;
+$$;
+
+create function private.city_open_next(cc text) returns text language plpgsql security definer set search_path = '' as $$
+declare next_city text;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('city-open:' || cc, 0));
+  if exists (select 1 from public.city_opened o where o.country_code = cc and private.city_occupancy(cc, o.city_id) < private.city_num('cityBusyPercent')) then return null; end if;
+  if not exists (select 1 from public.city_opened where country_code = cc) then return null; end if;
+  select c.city_id into next_city from public.city_cities c
+   where c.country_code = cc and not exists (select 1 from public.city_opened o where o.country_code = cc and o.city_id = c.city_id)
+   order by c.population desc, c.city_id limit 1;
+  if next_city is not null then insert into public.city_opened (country_code, city_id) values (cc, next_city) on conflict do nothing; end if;
+  return next_city;
+end $$;
+
+create function private.city_taken_more(cc text, p_city text, p_area int) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.city_grow(cc, p_city, p_area);
+  perform private.city_open_next(cc);
+end $$;
+
+create function private.city_tax_percent(cc text, p_city text, p_area int) returns int language sql stable security definer set search_path = '' as $$
+  select coalesce((select tax_percent from public.city_area_settings where country_code = cc and city_id = p_city and area = p_area), 100);
+$$;
+
+create function private.city_fill_one(cc text, p_city text) returns int language plpgsql security definer set search_path = '' as $$
+declare a int; open_places int; real_count int; fake_count int; target int; bots uuid[]; spot public.city_places; bot uuid; trade_row public.city_trades; company text; gone record; n int := 0;
+begin
+  select array_agg(user_id order by user_id) into bots from private.computer_players c where exists (select 1 from public.profiles p where p.id = c.user_id and p.deleted_at is null);
+  if bots is null then return 0; end if;
+  for a in select area from public.city_area_kinds order by area loop
+    perform private.city_open(cc, p_city, a);
+    open_places := private.city_open_places(cc, p_city, a);
+    select count(*) filter (where f.place_id is null), count(f.place_id) into real_count, fake_count
+      from public.city_holds h join public.city_places p on p.id = h.place_id left join private.city_fake f on f.place_id = h.place_id
+     where p.country_code = cc and p.city_id = p_city and p.area = a;
+    target := greatest(0, open_places * private.city_num('botFillPercent')::int / 100 - real_count);
+    if fake_count > target then
+      for gone in select h.place_id, h.owner_id, f.company_key from private.city_fake f join public.city_holds h on h.place_id = f.place_id join public.city_places p on p.id = h.place_id
+                   where p.country_code = cc and p.city_id = p_city and p.area = a order by private.city_hash(h.place_id), h.place_id limit fake_count - target loop
+        delete from public.city_holds where place_id = gone.place_id;
+        delete from public.companies_public where owner_id = gone.owner_id and company_key = gone.company_key;
+      end loop;
+    elsif fake_count < target then
+      for spot in select p.* from public.city_places p where p.country_code = cc and p.city_id = p_city and p.area = a and not p.starter
+                     and exists (select 1 from public.city_trades t where t.use = any (p.uses))
+                     and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by private.city_hash(p.id), p.id limit target - fake_count loop
+        bot := bots[1 + private.city_hash(spot.id) % cardinality(bots)];
+        select t.* into trade_row from public.city_trades t where t.use = any (spot.uses) order by private.city_hash(spot.id || t.trade), t.trade limit 1;
+        company := 'city.' || private.city_hash(spot.id);
+        insert into public.companies_public (owner_id, company_key, name, trade, city, country)
+          values (bot, company, left(split_part(private.display_name(bot), ' ', 1) || ' ' || trade_row.name, 40), trade_row.trade, p_city, cc)
+          on conflict (owner_id, company_key) do nothing;
+        perform private.city_take_lease(bot, spot, company);
+        insert into private.city_fake (place_id, company_key) values (spot.id, company);
+        n := n + 1;
+      end loop;
+    end if;
+  end loop;
+  return n;
+end $$;
+
+create function private.city_fill() returns int language plpgsql security definer set search_path = '' as $$
+declare c record; n int := 0;
+begin
+  insert into public.city_opened (country_code, city_id) select distinct country_code, private.city_start(country_code) from public.city_cities x
+    where not exists (select 1 from public.city_opened o where o.country_code = x.country_code) on conflict do nothing;
+  for c in select country_code, city_id from public.city_opened order by 1, 2 loop
+    n := n + private.city_fill_one(c.country_code, c.city_id);
+    perform private.city_open_next(c.country_code);
+  end loop;
+  return n;
+end $$;
+
 create function private.city_lock_place(p_place text) returns public.city_places language plpgsql security definer set search_path = '' as $$
 declare p public.city_places; parts text[];
 begin
   parts := string_to_array(coalesce(p_place, ''), '.');
   if cardinality(parts) <> 6 or parts[4] !~ '^[0-5]$' then raise exception 'invalid_place' using errcode = 'P0001'; end if;
   if not exists (select 1 from public.city_cities where country_code = parts[1] and city_id = parts[2]) then raise exception 'invalid_place' using errcode = 'P0001'; end if;
+  perform private.city_require_open(parts[1], parts[2]);
   perform private.city_open(parts[1], parts[2], parts[4]::int);
   select * into p from public.city_places where id = p_place;
   if not found then raise exception 'invalid_place' using errcode = 'P0001'; end if;
@@ -115,7 +216,8 @@ begin
     else
       months := case when p.kind = 'emptyPlot' and h.company_key is null and h.asset_kind is distinct from 'building' and h.empty_since is not null
         then floor(extract(epoch from (h.billed_until - h.empty_since)) / extract(epoch from private.city_period()))::int else 0 end;
-      due := private.city_land_tax(p.base_price, private.city_held(h.owner_id, p.country_code, p.city_id, p.area), private.city_open_places(p.country_code, p.city_id, p.area), months);
+      due := private.city_land_tax(p.base_price, private.city_held(h.owner_id, p.country_code, p.city_id, p.area), private.city_open_places(p.country_code, p.city_id, p.area), months)
+        * private.city_tax_percent(p.country_code, p.city_id, p.area) / 100;
     end if;
     owed := h.arrears + due;
     if owed > 0 and private.city_can_pay(h.owner_id, owed) then
@@ -157,6 +259,7 @@ create function private.city_jobs() returns void language plpgsql security defin
 begin
   perform private.city_expire();
   perform private.city_bill();
+  perform private.city_fill();
 end $$;
 
 create function private.city_company_ok(uid uuid, p_company text, p public.city_places) returns void language plpgsql security definer set search_path = '' as $$
@@ -174,7 +277,7 @@ end $$;
 create function public.city_browse(p_country text, p_city text, p_area int default null) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); a int; areas jsonb := '[]'::jsonb; r public.city_areas; open_places int; held int; taken int;
 begin
-  if not exists (select 1 from public.city_cities where country_code = p_country and city_id = p_city) then raise exception 'invalid_city' using errcode = 'P0001'; end if;
+  perform private.city_require_open(p_country, p_city);
   if p_area is not null and p_area not between 0 and 5 then raise exception 'invalid_area' using errcode = 'P0001'; end if;
   perform private.city_expire(p_country, p_city);
   for a in select area from public.city_area_kinds where p_area is null or area = p_area order by area loop
@@ -183,25 +286,23 @@ begin
     held := private.city_held(uid, p_country, p_city, a);
     select count(*)::int into taken from public.city_holds h join public.city_places p on p.id = h.place_id where p.country_code = p_country and p.city_id = p_city and p.area = a;
     areas := areas || jsonb_build_object('area', a, 'openBlocks', r.blocks, 'places', open_places, 'free', open_places - taken, 'mine', held,
-      'priceMultiplier', private.city_multiplier(held + 1, open_places), 'landTaxPpm', private.city_tax_ppm(held, open_places));
+      'priceMultiplier', private.city_multiplier(held + 1, open_places), 'landTaxPpm', private.city_tax_ppm(held, open_places),
+      'taxPercent', private.city_tax_percent(p_country, p_city, a));
   end loop;
   return jsonb_build_object('country', p_country, 'city', p_city, 'layoutVersion', private.city_num('layoutVersion'), 'areas', areas,
     'holders', (select coalesce(jsonb_agg(jsonb_build_object('placeID', h.place_id, 'name', private.display_name(h.owner_id), 'mine', h.owner_id = uid, 'tenure', h.tenure,
-        'companyKey', case when h.owner_id = uid then h.company_key end, 'askPrice', h.ask_price) order by h.place_id), '[]'::jsonb)
+        'companyKey', case when h.owner_id = uid then h.company_key end, 'askPrice', h.ask_price,
+        'trade', (select c.trade from public.companies_public c where c.owner_id = h.owner_id and c.company_key = h.company_key),
+        'company', (select c.name from public.companies_public c where c.owner_id = h.owner_id and c.company_key = h.company_key),
+        'style', h.style_id) order by h.place_id), '[]'::jsonb)
       from public.city_holds h join public.city_places p on p.id = h.place_id
      where p.country_code = p_country and p.city_id = p_city and (p_area is null or p.area = p_area)
        and (h.owner_id = uid or not private.is_blocked_between(uid, h.owner_id))));
 end $$;
 
-create function public.city_lease(p_key uuid, p_place text, p_company_key text default null) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); p public.city_places; h public.city_holds; open_places int; held int; rent bigint; dep bigint; done jsonb;
-  args jsonb := jsonb_build_object('place', p_place, 'company', p_company_key);
+create function private.city_take_lease(uid uuid, p public.city_places, p_company_key text) returns public.city_holds language plpgsql security definer set search_path = '' as $$
+declare h public.city_holds; open_places int; held int; rent bigint; dep bigint;
 begin
-  perform private.require_free(uid, 'trade');
-  perform private.city_user_lock(uid);
-  done := private.city_replay(uid, p_key, 'lease', args);
-  if done is not null then return done; end if;
-  p := private.city_lock_place(p_place);
   if exists (select 1 from public.city_holds where place_id = p.id) then raise exception 'place_taken' using errcode = 'P0001'; end if;
   if p_company_key is not null then perform private.city_company_ok(uid, p_company_key, p); end if;
   open_places := private.city_open_places(p.country_code, p.city_id, p.area);
@@ -214,8 +315,20 @@ begin
     returning * into h;
   perform private.city_note(uid, -dep, 'city_deposit', 'Deposit paid to the city', 'Deposit for ' || p.address || '.', p.id, jsonb_build_object('tone', 'n', 'companyKey', p_company_key));
   perform private.city_note(uid, -rent, 'city_rent', 'Rent paid to the city', 'Rent for ' || p.address || '.', p.id, jsonb_build_object('tone', 'n', 'companyKey', p_company_key));
-  perform private.city_grow(p.country_code, p.city_id, p.area);
-  return private.city_remember(uid, p_key, 'lease', args, private.city_hold_json(h) || jsonb_build_object('charged', dep + rent));
+  return h;
+end $$;
+
+create function public.city_lease(p_key uuid, p_place text, p_company_key text default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); p public.city_places; h public.city_holds; done jsonb; args jsonb := jsonb_build_object('place', p_place, 'company', p_company_key);
+begin
+  perform private.require_free(uid, 'trade');
+  perform private.city_user_lock(uid);
+  done := private.city_replay(uid, p_key, 'lease', args);
+  if done is not null then return done; end if;
+  p := private.city_lock_place(p_place);
+  h := private.city_take_lease(uid, p, p_company_key);
+  perform private.city_taken_more(p.country_code, p.city_id, p.area);
+  return private.city_remember(uid, p_key, 'lease', args, private.city_hold_json(h) || jsonb_build_object('charged', h.deposit + h.monthly_rent));
 end $$;
 
 create function public.city_buy(p_key uuid, p_place text, p_at_most bigint default null) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -250,7 +363,7 @@ begin
   if seller is null then
     insert into public.city_holds (place_id, owner_id, tenure, source, paid, billed_until, empty_since)
       values (p.id, uid, 'own', 'city', price, now() + private.city_period(), now()) returning * into h;
-    perform private.city_grow(p.country_code, p.city_id, p.area);
+    perform private.city_taken_more(p.country_code, p.city_id, p.area);
   else
     if h.item_id is not null then
       delete from public.player_holdings where owner_id = seller and kind = h.asset_kind and item_id = h.item_id;
@@ -354,6 +467,8 @@ begin
     end if;
   end loop;
   for cc, town, a in select distinct x ->> 'country', x ->> 'city', (x ->> 'area')::int from jsonb_array_elements(p_items) x order by 1, 2, 3 loop
+    perform private.city_is_open(cc, town);
+    insert into public.city_opened (country_code, city_id) values (cc, town) on conflict do nothing;
     perform private.city_open(cc, town, a);
   end loop;
   for e in select value from jsonb_array_elements(p_items) with ordinality o (value, i) order by i loop
@@ -369,7 +484,8 @@ begin
       select q.* into p from public.city_places q
        where q.country_code = cc and q.city_id = town and q.area = a and not exists (select 1 from public.city_holds h where h.place_id = q.id)
          and (wanted.id is null or q.kind = wanted.kind)
-       order by (q.id = wanted.id) desc nulls last, abs(coalesce(nullif(q.floor_m2, 0), q.land_m2) - coalesce(nullif(wanted.floor_m2, 0), wanted.land_m2, 0)), q.block, q.lot
+       order by (q.id = wanted.id) desc nulls last, abs(q.base_rent - coalesce(wanted.base_rent, q.base_rent)),
+         abs(coalesce(nullif(q.floor_m2, 0), q.land_m2) - coalesce(nullif(wanted.floor_m2, 0), wanted.land_m2, 0)), q.block, q.lot
        limit 1;
       exit when found;
       select * into r from public.city_areas where country_code = cc and city_id = town and area = a;
@@ -404,6 +520,110 @@ begin
     'holds', (select coalesce(jsonb_agg(private.city_hold_json(h) order by h.since, h.place_id), '[]'::jsonb) from public.city_holds h where h.owner_id = uid));
 end $$;
 
+create function public.city_list(p_country text) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_player();
+  if not exists (select 1 from public.city_cities where country_code = p_country) then raise exception 'invalid_country' using errcode = 'P0001'; end if;
+  perform private.city_is_open(p_country, private.city_start(p_country));
+  return jsonb_build_object('country', p_country, 'cities', (select jsonb_agg(jsonb_build_object('city', c.city_id, 'open', o.city_id is not null,
+      'occupancy', case when o.city_id is not null then private.city_occupancy(p_country, c.city_id) end) order by c.population desc, c.city_id)
+    from public.city_cities c left join public.city_opened o on o.country_code = c.country_code and o.city_id = c.city_id where c.country_code = p_country));
+end $$;
+
+create function public.city_place(p_place text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); p public.city_places; h public.city_holds; c public.city_cities; a public.city_area_kinds; land bigint; firm public.companies_public; shown boolean;
+begin
+  if not exists (select 1 from public.city_places where id = p_place) then perform private.city_lock_place(p_place); end if;
+  select * into p from public.city_places where id = p_place;
+  perform private.city_require_open(p.country_code, p.city_id);
+  select * into c from public.city_cities where country_code = p.country_code and city_id = p.city_id;
+  select * into a from public.city_area_kinds where area = p.area;
+  land := case when p.floor_m2 = 0 then p.base_price
+    else least(p.base_price, p.land_m2 * (select price from public.city_rates where use = 'land') * a.price_percent * greatest(c.rent_mille, 300) / 100000) end;
+  select * into h from public.city_holds where place_id = p.id;
+  shown := h.place_id is not null and (h.owner_id = uid or not private.is_blocked_between(uid, h.owner_id));
+  if shown then select * into firm from public.companies_public where owner_id = h.owner_id and company_key = h.company_key; end if;
+  return jsonb_build_object('placeID', p.id, 'address', p.address, 'landM2', p.land_m2, 'floorM2', p.floor_m2, 'floors', p.floors, 'kind', p.kind,
+    'customerCapacity', p.floor_m2 / private.city_num('customerM2')::int, 'landValue', land, 'buildingValue', p.base_price - land, 'style', coalesce(h.style_id, p.style),
+    'taken', h.place_id is not null, 'owner', case when shown then private.display_name(h.owner_id) end, 'company', firm.name, 'trade', firm.trade, 'askPrice', h.ask_price);
+end $$;
+
+create function public.city_records(p_country text, p_city text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  if not exists (select 1 from public.city_cities where country_code = p_country and city_id = p_city) then raise exception 'invalid_city' using errcode = 'P0001'; end if;
+  return jsonb_build_object(
+    'longestRunning', (select coalesce(jsonb_agg(x.row order by x.trade), '[]'::jsonb) from (
+      select distinct on (c.trade) c.trade, jsonb_build_object('trade', c.trade, 'company', c.name, 'owner', private.display_name(h.owner_id), 'placeID', p.id, 'since', extract(epoch from h.company_since)) as row
+        from public.city_holds h join public.city_places p on p.id = h.place_id join public.companies_public c on c.owner_id = h.owner_id and c.company_key = h.company_key
+       where p.country_code = p_country and p.city_id = p_city and h.company_since is not null and not private.is_blocked_between(uid, h.owner_id)
+       order by c.trade, h.company_since, p.id) x),
+    'fastestGrowth', (select jsonb_build_object('company', c.name, 'trade', c.trade, 'owner', private.display_name(g.owner_id), 'added', g.added)
+        from public.city_growth g join public.companies_public c on c.owner_id = g.owner_id and c.company_key = g.company_key
+       where g.country_code = p_country and g.city_id = p_city and g.month = date_trunc('month', now())::date and not private.is_blocked_between(uid, g.owner_id)
+       order by g.added desc, c.name limit 1),
+    'oldestBuilding', (select jsonb_build_object('placeID', p.id, 'address', p.address, 'since', extract(epoch from p.first_taken_at))
+        from public.city_places p where p.country_code = p_country and p.city_id = p_city and p.floor_m2 > 0 and p.first_taken_at is not null order by p.first_taken_at, p.id limit 1),
+    'busiestStreet', (select jsonb_build_object('street', s.street, 'passing', s.passing, 'businesses', s.businesses) from (
+        select btrim(regexp_replace(p.address, '[0-9]+(-chome)?,?', '')) as street, sum(p.footfall) as passing, count(*) as businesses
+          from public.city_holds h join public.city_places p on p.id = h.place_id
+         where p.country_code = p_country and p.city_id = p_city and h.company_key is not null group by 1) s order by s.passing desc, s.street limit 1));
+end $$;
+
+create function public.city_style(p_place text, p_style text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); h public.city_holds; p public.city_places;
+begin
+  perform private.city_user_lock(uid);
+  select * into h from public.city_holds where place_id = p_place and owner_id = uid for update;
+  if not found then raise exception 'not_held' using errcode = 'P0001'; end if;
+  select * into p from public.city_places where id = p_place;
+  if p_style is not null and not exists (select 1 from public.city_styles where country_code = p.country_code and style_id = p_style) then raise exception 'invalid_style' using errcode = 'P0001'; end if;
+  update public.city_holds set style_id = p_style where place_id = p_place;
+  return jsonb_build_object('placeID', p_place, 'style', coalesce(p_style, p.style));
+end $$;
+
+create function private.city_hold_history() returns trigger language plpgsql security definer set search_path = '' as $$
+declare p public.city_places;
+begin
+  if tg_op = 'INSERT' then
+    update public.city_places set first_taken_at = now() where id = new.place_id and first_taken_at is null;
+  end if;
+  if new.company_key is null then
+    new.company_since := null;
+  elsif tg_op = 'INSERT' or new.company_key is distinct from old.company_key or new.owner_id is distinct from old.owner_id then
+    new.company_since := now();
+    select * into p from public.city_places where id = new.place_id;
+    insert into public.city_growth (country_code, city_id, month, owner_id, company_key, added) values (p.country_code, p.city_id, date_trunc('month', now())::date, new.owner_id, new.company_key, 1)
+      on conflict (country_code, city_id, month, owner_id, company_key) do update set added = public.city_growth.added + 1;
+  end if;
+  return new;
+end $$;
+create trigger city_holds_history before insert or update of company_key, owner_id on public.city_holds for each row execute function private.city_hold_history();
+
+create function public.city_units(p_place text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare p public.city_places; each_floor bigint;
+begin
+  perform private.require_player();
+  select * into p from public.city_places where id = p_place;
+  if not found then raise exception 'invalid_place' using errcode = 'P0001'; end if;
+  if p.floor_m2 = 0 or p.floors = 0 then return '[]'::jsonb; end if;
+  each_floor := p.floor_m2 / p.floors;
+  return (select jsonb_agg(jsonb_build_object('id', p.id || '.f' || f || '.0', 'placeID', p.id, 'floor', f,
+      'floorM2', case when f = 0 then p.floor_m2 - each_floor * (p.floors - 1) else each_floor end, 'uses', p.uses) order by f)
+    from generate_series(0, p.floors - 1) f);
+end $$;
+
+create function public.city_admin_tax(p_country text, p_city text, p_area int, p_percent int) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_admin();
+  if not exists (select 1 from public.city_cities where country_code = p_country and city_id = p_city) then raise exception 'invalid_city' using errcode = 'P0001'; end if;
+  if p_area is null or p_area not between 0 and 5 then raise exception 'invalid_area' using errcode = 'P0001'; end if;
+  if p_percent is null or p_percent not between 0 and 500 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  insert into public.city_area_settings (country_code, city_id, area, tax_percent) values (p_country, p_city, p_area, p_percent)
+    on conflict (country_code, city_id, area) do update set tax_percent = excluded.tax_percent;
+  return jsonb_build_object('country', p_country, 'city', p_city, 'area', p_area, 'taxPercent', p_percent);
+end $$;
+
 create function private.city_move(from_uid uuid, to_uid uuid, k text, old_id bigint, new_id bigint) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if k not in ('plot', 'building') then return; end if;
@@ -428,7 +648,7 @@ end $$;
 insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values
   ('city_browse', 60, 5000, false, false), ('city_mine', 30, 2000, false, false), ('city_lease', 20, 300, true, true), ('city_buy', 10, 100, true, true),
   ('city_ask', 30, 600, true, true), ('city_give_up', 20, 300, true, true), ('city_use', 60, 2000, false, false), ('city_link', 60, 2000, false, false),
-  ('city_register', 5, 20, false, false)
+  ('city_register', 5, 20, false, false), ('city_place', 120, 20000, false, false), ('city_records', 30, 2000, false, false), ('city_style', 30, 600, false, false), ('city_list', 60, 2000, false, false), ('city_units', 60, 5000, false, false), ('city_admin_tax', 30, 300, true, true)
 on conflict (rpc) do nothing;
 
 do $$
@@ -465,8 +685,10 @@ revoke all on function private.city_user_lock(uuid), private.city_period(), priv
   private.city_note(uuid, bigint, text, text, text, text, jsonb), private.city_can_pay(uuid, bigint), private.city_replay(uuid, uuid, text, jsonb),
   private.city_remember(uuid, uuid, text, jsonb, jsonb), private.city_lock_place(text), private.city_hold_json(public.city_holds),
   private.city_end_lease(public.city_holds, text), private.city_expire(text, text, uuid), private.city_bill_one(text), private.city_bill(uuid), private.city_jobs(),
-  private.city_company_ok(uuid, text, public.city_places), private.city_move(uuid, uuid, text, bigint, bigint) from public, anon, authenticated;
+  private.city_company_ok(uuid, text, public.city_places), private.city_start(text), private.city_is_open(text, text), private.city_require_open(text, text),
+  private.city_occupancy(text, text), private.city_open_next(text), private.city_taken_more(text, text, int), private.city_tax_percent(text, text, int),
+  private.city_fill_one(text, text), private.city_fill(), private.city_take_lease(uuid, public.city_places, text), private.city_hold_history(), private.city_move(uuid, uuid, text, bigint, bigint) from public, anon, authenticated;
 revoke execute on function public.city_browse(text, text, int), public.city_lease(uuid, text, text), public.city_buy(uuid, text, bigint), public.city_ask(text, bigint),
-  public.city_give_up(uuid, text), public.city_use(text, text), public.city_link(text, text, bigint), public.city_register(jsonb), public.city_mine() from public, anon, authenticated;
+  public.city_give_up(uuid, text), public.city_use(text, text), public.city_link(text, text, bigint), public.city_register(jsonb), public.city_mine(), public.city_list(text), public.city_units(text), public.city_admin_tax(text, text, int, int), public.city_place(text), public.city_records(text, text), public.city_style(text, text) from public, anon, authenticated;
 grant execute on function public.city_browse(text, text, int), public.city_lease(uuid, text, text), public.city_buy(uuid, text, bigint), public.city_ask(text, bigint),
-  public.city_give_up(uuid, text), public.city_use(text, text), public.city_link(text, text, bigint), public.city_register(jsonb), public.city_mine() to authenticated;
+  public.city_give_up(uuid, text), public.city_use(text, text), public.city_link(text, text, bigint), public.city_register(jsonb), public.city_mine(), public.city_list(text), public.city_units(text), public.city_admin_tax(text, text, int, int), public.city_place(text), public.city_records(text, text), public.city_style(text, text) to authenticated;

@@ -31,6 +31,14 @@ public struct CityProfile: Equatable, Hashable, Sendable {
     }
 }
 
+public struct CityUnit: Codable, Equatable, Sendable, Identifiable {
+    public var id: String
+    public var placeID: String
+    public var floor: Int
+    public var floorM2: Int
+    public var uses: [String]
+}
+
 public struct CityPlace: Codable, Equatable, Sendable, Identifiable {
     public var id: String
     public var area: CityArea
@@ -48,8 +56,35 @@ public struct CityPlace: Codable, Equatable, Sendable, Identifiable {
     public var basePrice: Int
     public var baseRent: Int
     public var starter: Bool
+    public var style: String
 
     public var usableM2: Int { floorM2 > 0 ? floorM2 : landM2 }
+
+    public var customerCapacity: Int { floorM2 / CityTuning.bundled.rules.customerM2 }
+
+    public func landValue(in city: CityProfile, tuning: CityTuning = .bundled) -> Int {
+        if isLandOnly { return basePrice }
+        let rate = tuning.rates["land"]?.price ?? 0
+        return min(basePrice, landM2 * rate * tuning.area(area).pricePercent * max(city.rentMille, 300) / 100_000)
+    }
+
+    public func buildingValue(in city: CityProfile, tuning: CityTuning = .bundled) -> Int { basePrice - landValue(in: city, tuning: tuning) }
+
+    public func units() -> [CityUnit] {
+        guard floorM2 > 0, floors > 0 else { return [] }
+        let each = floorM2 / floors
+        return (0..<floors).map { floor in
+            CityUnit(id: "\(id).f\(floor).0", placeID: id, floor: floor, floorM2: floor == 0 ? floorM2 - each * (floors - 1) : each, uses: uses)
+        }
+    }
+
+    public func residents(tuning: CityTuning = .bundled) -> Int { kind == .house ? floorM2 / tuning.rules.residentM2 : 0 }
+
+    public func workers(tuning: CityTuning = .bundled) -> Int { kind == .house ? 0 : floorM2 / tuning.rules.workerM2 }
+
+    public func isWalkable(to other: CityPlace, tuning: CityTuning = .bundled) -> Bool {
+        other.id != id && abs(other.x - x) + abs(other.y - y) <= tuning.rules.walkDistance
+    }
     public var isLandOnly: Bool { floorM2 == 0 }
 
     public func passing(hour: Int, tuning: CityTuning = .bundled) -> Int {

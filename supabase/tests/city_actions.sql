@@ -44,6 +44,11 @@ begin
 
   perform pg_temp.as_user(ann);
   perform pg_temp.fails('select public.city_browse(''NO'', ''atlantis'')', 'invalid_city');
+  perform pg_temp.fails('select public.city_browse(''NO'', ''bergen'')', 'city_closed');
+  perform pg_temp.fails('select pg_temp.lease(''NO.bergen.1.2.0.0'')', 'city_closed');
+  r := public.city_list('NO');
+  if r -> 'cities' -> 0 ->> 'city' <> 'oslo' or (select count(*) from jsonb_array_elements(r -> 'cities') c where (c ->> 'open')::boolean) <> 1 then raise exception 'start city wrong %', r; end if;
+  perform pg_temp.fails('select public.city_admin_tax(''NO'', ''oslo'', 1, 200)', 'not_admin');
   r := public.city_browse('NO', 'oslo');
   if jsonb_array_length(r -> 'areas') <> 6 or jsonb_array_length(r -> 'holders') <> 0 then raise exception 'browse wrong %', r; end if;
   perform pg_temp.fails('select pg_temp.lease(''NO.oslo.1.0.999.0'')', 'invalid_place');
@@ -210,6 +215,68 @@ begin
   late := pg_temp.mk('Late Joiner', '-1 days');
   perform pg_temp.as_user(late);
   perform pg_temp.fails('select public.city_register(''[]'')', 'city_register_closed');
+end $$;
+
+do $$
+declare boss uuid := pg_temp.mk('Boss'); tax bigint; place text; bal numeric; bots int; real_before int; r jsonb; i int; spot record; open_places int;
+begin
+  insert into public.admins (user_id) values (boss) on conflict do nothing;
+  perform pg_temp.as_user(boss);
+  r := public.city_browse('NO', 'oslo', 2);
+  place := pg_temp.free(2);
+  perform public.city_buy(gen_random_uuid(), place);
+  perform pg_temp.fails(format('select public.city_style(%L, ''victorian'')', place), 'invalid_style');
+  if public.city_style(place, 'brick') ->> 'style' <> 'brick' or public.city_place(place) ->> 'style' <> 'brick' then raise exception 'style not set'; end if;
+  perform pg_temp.as_user(pg_temp.mk('Passer By'));
+  perform pg_temp.fails(format('select public.city_style(%L, ''brick'')', place), 'not_held');
+  if public.city_place(place) ->> 'owner' <> 'Boss' then raise exception 'owner name missing'; end if;
+  perform pg_temp.as_user(boss);
+  perform public.city_admin_tax('NO', 'oslo', 2, 300);
+  if (public.city_browse('NO', 'oslo', 2) -> 'areas' -> 0 ->> 'taxPercent')::int <> 300 then raise exception 'tax not set'; end if;
+  select private.city_land_tax(p.base_price, private.city_held(boss, 'NO', 'oslo', 2), private.city_open_places('NO', 'oslo', 2), 0) * 3 into tax from public.city_places p where p.id = place;
+  update public.city_holds set billed_until = now() - interval '1 second', company_key = null, empty_since = now() where place_id = place;
+  bal := private.money_balance(boss);
+  perform public.city_mine();
+  if private.money_balance(boss) <> bal - tax then raise exception 'area tax charged % instead of %', bal - private.money_balance(boss), tax; end if;
+
+  if jsonb_array_length(public.city_units(place)) <> (select floors from public.city_places where id = place and floor_m2 > 0) then raise exception 'units wrong'; end if;
+  if (select sum((u ->> 'floorM2')::bigint) from jsonb_array_elements(public.city_units(place)) u) <> (select floor_m2 from public.city_places where id = place) then raise exception 'unit area wrong'; end if;
+
+  if not exists (select 1 from private.computer_players) then
+    insert into private.computer_players (user_id, cp_key, country_code, slot, boldness, cash)
+      select pg_temp.mk('Computer ' || c), 'cp-' || c || '-1', c, 0, 0.5, 0 from (values ('NO'), ('SE'), ('PL')) v (c);
+  end if;
+  select count(*) into real_before from public.city_holds where source <> 'bot';
+  perform private.city_fill_one('NO', 'oslo');
+  select count(*) into bots from private.city_fake;
+  if bots = 0 or (select count(*) from public.city_holds h where not exists (select 1 from private.city_fake f where f.place_id = h.place_id)) <> real_before then raise exception 'bots did not fill the gaps'; end if;
+  if private.city_fill_one('NO', 'oslo') <> 0 then raise exception 'bots fill twice'; end if;
+  if exists (select 1 from private.city_fake f join public.city_places p on p.id = f.place_id where p.starter) then raise exception 'bots took a starter place'; end if;
+  if exists (select 1 from public.settlements s join private.computer_players c on c.user_id = s.recipient_id) then raise exception 'computer players got notes'; end if;
+  select p.id into place from private.city_fake f join public.city_places p on p.id = f.place_id order by p.floor_m2 desc limit 1;
+  r := public.city_place(place);
+  if r ->> 'owner' is null or r ->> 'company' is null or r ->> 'trade' is null or (r ->> 'landValue')::bigint + (r ->> 'buildingValue')::bigint <> (select base_price from public.city_places where id = place)
+     or (r ->> 'customerCapacity')::int <> (r ->> 'floorM2')::int / 3 then raise exception 'place read wrong %', r; end if;
+  if r ?| array['cash', 'profit', 'revenue', 'monthlyRent', 'deposit', 'arrears', 'paid'] or r::text ~* 'bot|computer_play|fake' and r ->> 'owner' !~ '^Computer' then raise exception 'private figures or a mark leaked %', r; end if;
+  if exists (select 1 from jsonb_array_elements(public.city_browse('NO', 'oslo') -> 'holders') h where h ? 'source') then raise exception 'browse leaks the source'; end if;
+  r := public.city_records('NO', 'oslo');
+  if jsonb_array_length(r -> 'longestRunning') < 3 or r -> 'fastestGrowth' ->> 'company' is null or r -> 'oldestBuilding' ->> 'address' is null or r -> 'busiestStreet' ->> 'street' is null then
+    raise exception 'records wrong %', r;
+  end if;
+  if private.city_occupancy('NO', 'oslo') >= 60 or private.city_open_next('NO') is not null then raise exception 'bots made the city busy'; end if;
+
+  delete from public.city_holds where place_id in (select place_id from private.city_fake);
+  for i in 0 .. 5 loop
+    perform private.city_open('NO', 'oslo', i);
+  end loop;
+  for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not exists (select 1 from public.city_holds h where h.place_id = p.id)
+                order by private.city_hash(p.id) loop
+    exit when private.city_occupancy('NO', 'oslo') >= 60;
+    insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (spot.id, boss, 'own', 'city', now() + interval '4 days', now());
+  end loop;
+  if private.city_open_next('NO') <> 'bergen' then raise exception 'the next city did not open'; end if;
+  perform public.city_browse('NO', 'bergen', 0);
+  if private.city_open_next('NO') is not null then raise exception 'a third city opened early'; end if;
 end $$;
 
 set local role authenticated;

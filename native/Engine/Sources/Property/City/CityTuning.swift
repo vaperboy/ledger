@@ -17,6 +17,12 @@ public struct CityTuning: Codable, Equatable, Sendable {
         public var depositMonths: Int
         public var placesPerCompany: Int
         public var missedPeriodsLimit: Int
+        public var cityBusyPercent: Int
+        public var botFillPercent: Int
+        public var walkDistance: Int
+        public var residentM2: Int
+        public var workerM2: Int
+        public var customerM2: Int
     }
 
     public struct Rate: Codable, Equatable, Sendable {
@@ -46,10 +52,16 @@ public struct CityTuning: Codable, Equatable, Sendable {
 
     public struct Need: Codable, Equatable, Sendable {
         public var trade: String
+        public var name: String
         public var use: String
         public var m2: Int
         public var minSize: Double
         public var maxSize: Double
+    }
+
+    public struct Style: Codable, Equatable, Sendable, Identifiable {
+        public var id: String
+        public var name: String
     }
 
     public var rules: Rules
@@ -60,6 +72,11 @@ public struct CityTuning: Codable, Equatable, Sendable {
     public var areas: [Area]
     public var needs: [Need]
     public var streets: [String: [String]]
+    public var styles: [String: [Style]]
+
+    public func styles(country: String) -> [Style] { styles[country] ?? [] }
+
+    public func allows(style: String, country: String) -> Bool { styles(country: country).contains { $0.id == style } }
 
     public func area(_ area: CityArea) -> Area { areas[area.rawValue] }
 

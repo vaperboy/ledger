@@ -58,6 +58,13 @@ struct CityWish {
     var area: CityArea
     var kinds: [CityPlaceKind]
     var squareMetres: Double
+    var monthlyRent = 0.0
+
+    func distance(to place: CityPlace) -> Double {
+        let size = squareMetres > 0 ? abs(Double(place.usableM2) - squareMetres) / squareMetres : 0
+        let rent = monthlyRent > 0 ? abs(Double(place.baseRent) - monthlyRent) / monthlyRent : 0
+        return rent * 4 + size
+    }
 }
 
 extension GameState {
@@ -136,7 +143,7 @@ extension GameState {
                 area = .countryside
             default: kinds = [.shopBuilding]
             }
-            return CityWish(profile: profile, area: area, kinds: kinds, squareMetres: squareMetres)
+            return CityWish(profile: profile, area: area, kinds: kinds, squareMetres: squareMetres, monthlyRent: self.premises(of: record).monthlyRent)
         }
         let commercial = detail["kind"]?.string == "com"
         return CityWish(profile: profile, area: commercial ? .oldTown : .suburbs, kinds: [commercial ? .office : .house], squareMetres: 0)
@@ -170,16 +177,25 @@ extension GameState {
     }
 
     static func freePlace(_ wish: CityWish, taken: Set<String>, layouts: inout [String: [CityPlace]]) -> CityPlace? {
-        let profile = wish.profile, area = wish.area
+        guard wish.monthlyRent > 0 else { return freePlace(wish, in: wish.area, taken: taken, layouts: &layouts) }
+        var best: (score: Double, place: CityPlace)?
+        for area in CityArea.allCases where area == wish.area || CityTuning.bundled.area(area).mix.contains(where: { wish.kinds.contains($0.kind) }) {
+            guard let place = freePlace(wish, in: area, taken: taken, layouts: &layouts) else { continue }
+            let score = wish.distance(to: place) + (area == wish.area ? 0 : 0.1)
+            if score < (best?.score ?? .infinity) { best = (score, place) }
+        }
+        return best?.place
+    }
+
+    static func freePlace(_ wish: CityWish, in area: CityArea, taken: Set<String>, layouts: inout [String: [CityPlace]]) -> CityPlace? {
+        let profile = wish.profile
         let key = "\(profile.countryCode).\(profile.cityID).\(area.rawValue)"
         let offersKind = CityTuning.bundled.area(area).mix.contains { wish.kinds.contains($0.kind) }
-        var blocks = CityLayout.initialBlocks(profile, area)
-        var places = layouts[key] ?? CityLayout.places(profile, area, blocks: 0..<blocks)
-        blocks = max(blocks, (places.last?.block ?? 0) + 1)
+        var places = layouts[key] ?? CityLayout.places(profile, area, blocks: 0..<CityLayout.initialBlocks(profile, area))
+        var blocks = max(CityLayout.initialBlocks(profile, area), (places.last?.block ?? 0) + 1)
         while true {
             let free = places.filter { !taken.contains($0.id) && (!offersKind || wish.kinds.contains($0.kind)) }
-            func distance(_ place: CityPlace) -> Double { wish.squareMetres > 0 ? abs(Double(place.usableM2) - wish.squareMetres) : 0 }
-            if let best = free.min(by: { (distance($0), $0.block, $0.lot) < (distance($1), $1.block, $1.lot) }) {
+            if let best = free.min(by: { (wish.distance(to: $0), $0.block, $0.lot) < (wish.distance(to: $1), $1.block, $1.lot) }) {
                 layouts[key] = places
                 return best
             }
@@ -192,8 +208,13 @@ extension GameState {
 }
 
 public extension GameEngine {
-    func cityRegistrationItems() -> [CityRegistrationItem] {
-        state.cityRecords().compactMap { record in
+    mutating func settleCity() {
+        update { s, d, _ in s.settleCityPlaces(data: d) }
+    }
+
+    mutating func cityRegistrationItems() -> [CityRegistrationItem] {
+        settleCity()
+        return state.cityRecords().compactMap { record in
             guard let id = record.detail[BuildingDetail.cityPlace]?.string, let profile = state.cityProfile(of: record, data: data),
                   let place = CityLayout.place(id: id, city: profile) else { return nil }
             return CityRegistrationItem(kind: record.ref.kind.rawValue, itemID: record.ref.id, countryCode: profile.countryCode, cityID: profile.cityID,
@@ -214,6 +235,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func adoptCityDeed(_ deed: CityDeed) -> AssetRef? {
+        settleCity()
         if let held = state.cityRecord(placeID: deed.placeID) { return held.ref }
         guard let profile = cityProfile(cityID: deed.cityID, countryCode: deed.countryCode), let place = CityLayout.place(id: deed.placeID, city: profile) else { return nil }
         var result: AssetRef?
@@ -223,6 +245,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func releaseCityDeed(placeID: String) -> Bool {
+        settleCity()
         guard let record = state.cityRecord(placeID: placeID), !state.isUnderContract(record.ref) else { return false }
         update { s, _, _ in
             if record.usedBy != nil { s.releaseLocation(record.ref) }

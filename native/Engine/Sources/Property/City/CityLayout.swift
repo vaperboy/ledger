@@ -131,14 +131,17 @@ public enum CityLayout {
         let cell = cells[area.rawValue][block]
         let starter = floorM2 > 0 && floorM2 <= 150 && [CityArea.oldTown, .riverside, .suburbs].contains(area) && draw(4) % 100 < 30
 
+        let looks = tuning.styles(country: city.countryCode).map(\.id).sorted()
+        let style = looks.isEmpty ? "plain" : looks[draw(5) % looks.count]
+
         return CityPlace(id: identifier(city, area, block: block, lot: lot, tuning: tuning), area: area, block: block, lot: lot,
                          x: cell.x * 2 + lot % 2, y: cell.y * 2 + lot / 2, address: street.replacingOccurrences(of: "{n}", with: String(door)),
                          landM2: landM2, floorM2: floorM2, floors: floors, kind: entry.kind, uses: entry.uses, footfall: footfall,
-                         basePrice: price, baseRent: rent, starter: starter)
+                         basePrice: price, baseRent: rent, starter: starter, style: style)
     }
 
     public static func line(_ place: CityPlace) -> String {
-        "\(place.id)|\(place.x)|\(place.y)|\(place.address)|\(place.landM2)|\(place.floorM2)|\(place.floors)|\(place.kind.rawValue)|\(place.uses.joined(separator: ","))|\(place.footfall)|\(place.basePrice)|\(place.baseRent)|\(place.starter ? 1 : 0)\n"
+        "\(place.id)|\(place.x)|\(place.y)|\(place.address)|\(place.landM2)|\(place.floorM2)|\(place.floors)|\(place.kind.rawValue)|\(place.uses.joined(separator: ","))|\(place.footfall)|\(place.basePrice)|\(place.baseRent)|\(place.starter ? 1 : 0)|\(place.style)\n"
     }
 
     public static func digest(_ places: [CityPlace]) -> Int {

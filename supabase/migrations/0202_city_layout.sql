@@ -53,7 +53,7 @@ $$;
 create function private.city_make(cc text, p_city text, p_area int, p_from int, p_to int) returns void language plpgsql security definer set search_path = '' as $$
 declare c public.city_cities; a public.city_area_kinds; e public.city_mix; cell public.city_cells; seed bigint; base bigint; n bigint; mix_size int; offs bigint;
   lots int := private.city_num('lotsPerBlock')::int; percents int[]; streets text[]; name_count int; blk int; lt int; size bigint; fl int; fm bigint; lm bigint;
-  foot bigint; price bigint; rent bigint; rate public.city_rates; land_rate public.city_rates; street text; door int; is_starter boolean;
+  looks text[]; foot bigint; price bigint; rent bigint; rate public.city_rates; land_rate public.city_rates; street text; door int; is_starter boolean;
 begin
   select * into c from public.city_cities where country_code = cc and city_id = p_city;
   if not found then raise exception 'invalid_city' using errcode = 'P0001'; end if;
@@ -62,6 +62,7 @@ begin
   select numbers into percents from public.city_lists where key = 'percentTiers';
   select array_agg(template order by idx) into streets from public.city_streets where country_code = cc;
   if streets is null then streets := array['Main Street {n}']; end if;
+  select array_agg(style_id order by style_id collate "C") into looks from public.city_styles where country_code = cc;
   name_count := cardinality(streets);
   mix_size := private.city_mix_size(p_area);
   seed := private.city_hash(cc || ':' || p_city || ':' || private.city_num('layoutVersion')::int::text);
@@ -96,9 +97,9 @@ begin
       street := streets[1 + (blk + p_area * name_count / 6) % name_count];
       door := blk / name_count * 24 + p_area * 4 + lt + 1;
       is_starter := fm > 0 and fm <= 150 and p_area in (1, 2, 4) and private.city_stir(base, 4) % 100 < 30;
-      insert into public.city_places (id, country_code, city_id, area, block, lot, x, y, address, land_m2, floor_m2, floors, kind, uses, footfall, base_price, base_rent, starter)
+      insert into public.city_places (id, country_code, city_id, area, block, lot, x, y, address, land_m2, floor_m2, floors, kind, uses, footfall, base_price, base_rent, starter, style)
       values (cc || '.' || p_city || '.' || private.city_num('layoutVersion')::int::text || '.' || p_area || '.' || blk || '.' || lt, cc, p_city, p_area, blk, lt,
-              cell.x * 2 + lt % 2, cell.y * 2 + lt / 2, replace(street, '{n}', door::text), lm, fm, fl, e.kind, e.uses, foot, price, rent, is_starter)
+              cell.x * 2 + lt % 2, cell.y * 2 + lt / 2, replace(street, '{n}', door::text), lm, fm, fl, e.kind, e.uses, foot, price, rent, is_starter, coalesce(looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int], 'plain'))
       on conflict (id) do nothing;
     end loop;
   end loop;
