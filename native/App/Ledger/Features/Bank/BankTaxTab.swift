@@ -33,28 +33,35 @@ enum TaxPaySheet: String, Identifiable {
 
 struct BankTaxTab: View {
     @Environment(GameStore.self) var store
+    var active: Bool
     @State private var paying: TaxPaySheet?
 
     var body: some View {
-        if let s = store.summary("bank.tax", { (e: GameEngine) -> BankTaxSummary in BankTaxSummary.make(e) }) {
-            VStack(spacing: MB.Space.l) {
-                owed(s)
-                if let late = s.account.blockedReason { lateNotice(late, s) }
-                billCard(s)
-                payButtons(s)
-                paidCard(s)
-                figuresCard(s)
-                if !s.lines.isEmpty { linesCard(s) }
-                Text("One income tax covers all your profit and your salary, at your home country's rate. A loss is carried over and lowers the tax on later profit.")
-                    .mbText(.caption, color: MB.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .mbSheet(item: $paying, title: { _ in "Pay tax" }, detent: .fit) { (_: TaxPaySheet) in
+        let s: BankTaxSummary? = store.summary("bank.tax", { (e: GameEngine) -> BankTaxSummary in BankTaxSummary.make(e) })
+        BankPage(active: active) {
+            if let s { owed(s) }
+        } sheet: {
+            if let s { sheet(s) }
+        }
+        .mbSheet(item: $paying, title: { _ in "Pay tax" }, detent: .fit) { (_: TaxPaySheet) in
+            if let s {
                 BankPartPay(choices: choices(s), total: s.account.owed, accountBalance: s.accountBalance, currency: s.currency, verb: "Pay",
                             fieldIdentifier: "bank-tax-amount", onPay: pay)
             }
         }
+    }
+
+    @ViewBuilder private func sheet(_ s: BankTaxSummary) -> some View {
+        if let late = s.account.blockedReason { lateNotice(late, s) }
+        billCard(s)
+        payButtons(s)
+        paidCard(s)
+        figuresCard(s)
+        if !s.lines.isEmpty { linesCard(s) }
+        Text("One income tax covers all your profit and your salary, at your home country's rate. A loss is carried over and lowers the tax on later profit.")
+            .mbText(.caption, color: MB.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func choices(_ s: BankTaxSummary) -> [BankPartChoice] {
@@ -93,12 +100,9 @@ struct BankTaxTab: View {
         let a: TaxAccount = s.account
         let hasBill: Bool = a.bill > 0
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .top, spacing: MB.Space.s) {
-                MBHeadline(label: hasBill ? "Tax bill to pay" : "Tax so far") {
-                    MBMoney(amount: hasBill ? a.bill : a.accrued, currency: s.currency, role: .dashFigure, kind: .cost, countsUp: true)
-                }
-                if let pill = pill(a) { MBStatusPill(text: pill.text, state: pill.state) }
-            }
+            Text(hasBill ? "Tax bill to pay" : "Tax so far").mbText(.body, color: MB.inkSoft)
+            BankBigFigure(amount: hasBill ? a.bill : a.accrued, currency: s.currency)
+            if let pill = pill(a) { MBStatusPill(text: pill.text, state: pill.state) }
             Text(caption(a)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -119,7 +123,7 @@ struct BankTaxTab: View {
     @ViewBuilder private func billCard(_ s: BankTaxSummary) -> some View {
         let a: TaxAccount = s.account
         if a.bill > 0 {
-            MBCardSection("On the bill") {
+            BankSection("On the bill") {
                 MBRowStack {
                     line("Tax", a.billed, s)
                     if a.penalty > 0 { line("Late penalty", a.penalty, s) }
@@ -158,7 +162,7 @@ struct BankTaxTab: View {
 
     private func paidCard(_ s: BankTaxSummary) -> some View {
         let total: Double = s.account.paidThisYear + s.account.owed
-        return MBCardSection(title: "Paid this year", trailing: {
+        return BankSection(title: "Paid this year", trailing: {
             Text("\(s.currency.compact(s.account.paidThisYear)) of \(s.currency.compact(total))").mbText(.caption, color: MB.inkSoft)
         }) {
             MBProgressBar(fraction: total > 0 ? max(0, min(1, s.account.paidThisYear / total)) : 0)
@@ -175,13 +179,12 @@ struct BankTaxTab: View {
             MBFigureItem(label: "Tax on profit", value: s.rateText),
             MBFigureItem(label: "Losses carried over", value: cur.compact(s.lossCarriedOver), note: s.lossUsed > 0 ? cur.compact(s.lossUsed) + " used this year" : ""),
         ])
-        .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bank-tax-figures")
     }
 
     private func linesCard(_ s: BankTaxSummary) -> some View {
-        MBCardSection("What makes it up") {
+        BankSection("What makes it up") {
             MBRowStack {
                 ForEach(s.lines) { (l: TaxLine) in
                     MBRow(title: l.title, subtitle: l.rule, leading: { MBIconWell(icon: .document) },

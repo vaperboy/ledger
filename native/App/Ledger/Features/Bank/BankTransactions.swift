@@ -70,25 +70,12 @@ struct BankTransactionDetailScreen: View {
 
     var body: some View {
         let s = store.summary("bank.tx.\(transactionID)") { BankTransactionDetailSummary.make($0, transactionID: transactionID) }
-        MBScroll {
+        BankPage(active: true) {
+            if let s, s.found { header(s) }
+        } sheet: {
             if let s {
                 if s.found {
-                    header(s)
-                    VStack(spacing: 0) {
-                        MBRow(title: "What", subtitle: s.label)
-                        MBHairline()
-                        MBRow(title: "Who", subtitle: s.who)
-                        MBHairline()
-                        MBRow(title: "Why", subtitle: s.why)
-                        MBHairline()
-                        MBRow(title: "Date", subtitle: s.dateText)
-                        MBHairline()
-                        MBRow(title: "Balance after") { MBMoney(amount: s.balanceAfter, currency: s.currency, role: .rowFigure, kind: .amount) }
-                    }
-                    .padding(.horizontal, MB.Space.l)
-                    .frame(maxWidth: .infinity)
-                    .mbCard(lift: .flat)
-                    .accessibilityIdentifier("bank-tx-fields")
+                    fields(s)
                 } else {
                     MBEmptyState.nothingFound(title: "This movement is no longer on your statement.", action: nil)
                 }
@@ -97,15 +84,25 @@ struct BankTransactionDetailScreen: View {
         .mbScreen(title: "Movement", showsBack: true)
     }
 
-    private func header(_ s: BankTransactionDetailSummary) -> some View {
-        HStack(spacing: MB.Space.m) {
-            MBIconWell(icon: s.icon)
-            Text(s.label).mbText(.name).lineLimit(2)
-            Spacer(minLength: MB.Space.s)
-            MBMoney(amount: s.amount, currency: s.currency, role: .cardFigure, kind: .change, countsUp: true)
+    private func fields(_ s: BankTransactionDetailSummary) -> some View {
+        VStack(spacing: 0) {
+            MBRow(title: "What", subtitle: s.label)
+            MBHairline()
+            MBRow(title: "Who", subtitle: s.who)
+            MBHairline()
+            MBRow(title: "Why", subtitle: s.why)
+            MBHairline()
+            MBRow(title: "Date", subtitle: s.dateText)
+            MBHairline()
+            MBRow(title: "Balance after") { MBMoney(amount: s.balanceAfter, currency: s.currency, role: .rowFigure, kind: .amount) }
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("bank-tx-fields")
+    }
+
+    @ViewBuilder private func header(_ s: BankTransactionDetailSummary) -> some View {
+        MBIconWell(icon: s.icon)
+        Text(s.label).mbText(.name).fixedSize(horizontal: false, vertical: true)
+        MBMoney(amount: s.amount, currency: s.currency, role: .dashFigure, kind: .change, countsUp: true)
     }
 }

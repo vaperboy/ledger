@@ -82,7 +82,8 @@ struct BankLoanApplyFlow: View {
                 TalkScreen(talk: talk, terms: firstTerms, sendTitle: "Continue",
                            branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
                                               select: { (_: TalkModel, term: String, choice: String) -> MBTalkStep? in choose(term, choice) },
-                                              send: { (_: TalkModel) -> MBTalkStep? in proceed() }))
+                                              send: { (_: TalkModel) -> MBTalkStep? in proceed() }),
+                           sheet: .bankSheet)
             } else {
                 Color.clear
             }
