@@ -85,8 +85,8 @@ final class ImportTests: XCTestCase {
     func testAShortfallWithoutOrdersPaysExpressDeliveryAsItsOwnLine() throws {
         let spot = try shortfall(covered: false)
         XCTAssertGreaterThan(spot.importCost, 0)
-        XCTAssertEqual(spot.express, spot.importCost * (GoodsMarket.rules.expressMarkup - 1), accuracy: 3)
-        XCTAssertEqual(spot.paid, spot.importCost * GoodsMarket.rules.expressMarkup, accuracy: 3)
+        XCTAssertEqual(spot.express, spot.importCost * 0.5, accuracy: 3)
+        XCTAssertEqual(spot.paid, spot.importCost * 1.5, accuracy: 3)
     }
 
     func testAShopWithWorkingOrdersNeverPaysExpressDelivery() throws {
