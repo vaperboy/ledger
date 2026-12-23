@@ -185,14 +185,14 @@ struct ProPlansView: View {
     }
 
     private func optionRow<Action: View>(_ title: String, _ note: String, @ViewBuilder button: () -> Action) -> some View {
-        HStack(alignment: .center, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(title).mbText(.name)
                 if !note.isEmpty { Text(note).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true) }
             }
-            Spacer(minLength: MB.Space.s)
             button()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var plusManage: some View {

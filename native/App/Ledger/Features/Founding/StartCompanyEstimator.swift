@@ -68,8 +68,12 @@ import Simulation
 }
 
 enum StartText {
+    static let longestWeeks = 260
+
     static func weeks(_ low: Int?, _ high: Int?) -> String {
         guard let low, let high else { return "not reached in the trial runs" }
+        if low > longestWeeks { return "over 5 years" }
+        if high > longestWeeks { return "\(low) weeks to over 5 years" }
         return low == high ? "about \(high) weeks" : "\(low) to \(high) weeks"
     }
 

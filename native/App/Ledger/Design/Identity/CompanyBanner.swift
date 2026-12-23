@@ -8,6 +8,7 @@ struct CompanyBanner: View, Equatable {
     var dimmed = false
     var nameIdentifier: String? = nil
     var standingIdentifier: String? = nil
+    @Environment(\.dynamicTypeSize) private var type
 
     static func == (a: CompanyBanner, b: CompanyBanner) -> Bool {
         a.identity == b.identity && a.backdrop?.id == b.backdrop?.id && a.dimmed == b.dimmed
@@ -30,17 +31,22 @@ struct CompanyBanner: View, Equatable {
                         .offset(y: crestDrop)
                 }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                if type.isAccessibilitySize {
                     name
-                    Spacer(minLength: MB.Space.xs)
                     if identity.standing.isKnown { standing }
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        name
+                        Spacer(minLength: MB.Space.xs)
+                        if identity.standing.isKnown { standing }
+                    }
                 }
                 Text(identity.bannerLine).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 thisWeek
             }
-            .padding(.leading, MB.Space.l + crestFootprint + MB.Space.m)
+            .padding(.leading, type.isAccessibilitySize ? MB.Space.l : MB.Space.l + crestFootprint + MB.Space.m)
             .padding(.trailing, MB.Space.l)
-            .padding(.top, MB.Space.s)
+            .padding(.top, type.isAccessibilitySize ? crestDrop + MB.Space.s : MB.Space.s)
             .padding(.bottom, MB.Space.m)
             .frame(minHeight: crestDrop + MB.Space.xxl, alignment: .top)
         }
@@ -101,25 +107,46 @@ struct CompanyRow<Figure: View>: View {
     var detail: String? = nil
     var breathes = false
     @ViewBuilder var figure: () -> Figure
+    @Environment(\.dynamicTypeSize) private var type
 
-    var body: some View {
-        HStack(spacing: MB.Space.m) {
-            CompanyCrest(art: identity.crest, mark: identity.mark, size: .s44, label: identity.name)
-                .mbBreathe(enabled: breathes)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                HStack(spacing: MB.Space.xs) {
-                    Text(identity.name).mbText(.name, color: MB.ink).lineLimit(2)
-                    if identity.standing.isKnown {
-                        Circle().fill(identity.standing.color).frame(width: 8, height: 8).accessibilityLabel(identity.standing.word)
-                    }
-                }
-                if let detail {
-                    Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+    private var crest: some View {
+        CompanyCrest(art: identity.crest, mark: identity.mark, size: .s44, label: identity.name)
+            .mbBreathe(enabled: breathes)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack(spacing: MB.Space.xs) {
+                Text(identity.name).mbText(.name, color: MB.ink).lineLimit(2)
+                if identity.standing.isKnown {
+                    Circle().fill(identity.standing.color).frame(width: 8, height: 8).accessibilityLabel(identity.standing.word)
                 }
             }
-            Spacer(minLength: MB.Space.xs)
-            figure()
+            if let detail {
+                Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            }
         }
+    }
+
+    @ViewBuilder private var arranged: some View {
+        if type.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                crest
+                words
+                figure()
+            }
+        } else {
+            HStack(spacing: MB.Space.m) {
+                crest
+                words
+                Spacer(minLength: MB.Space.xs)
+                figure()
+            }
+        }
+    }
+
+    var body: some View {
+        arranged
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
         .contentShape(Rectangle())

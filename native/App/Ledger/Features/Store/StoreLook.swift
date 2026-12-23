@@ -24,11 +24,15 @@ struct StoreSectionHeader: View {
     var info: (() -> Void)? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(spacing: MB.Space.s) {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+            : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        layout {
             Text(title).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
+            if !type.isAccessibilitySize { Spacer(minLength: 0) }
             if let actionTitle, let action {
                 Button(action: action) { Text(actionTitle) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
@@ -45,7 +49,7 @@ struct StoreSectionHeader: View {
                     .accessibilityIdentifier("box-info")
             }
         }
-        .frame(height: 44)
+        .frame(minHeight: 44)
     }
 }
 
@@ -67,12 +71,14 @@ struct StorePricePill: View {
                 MBIconView(.coin, size: 14, color: MB.brassInk)
                 Text(n.formatted()).mbText(.buttonS, color: MB.brassInk).monospacedDigit()
             case .text(let t):
-                Text(t).mbText(.buttonS, color: MB.brassInk).monospacedDigit().minimumScaleFactor(0.8)
+                Text(t).mbText(.buttonS, color: MB.brassInk).monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .lineLimit(1)
         .padding(.horizontal, MB.Space.m)
-        .frame(height: 30)
+        .padding(.vertical, MB.Space.xxs)
+        .frame(minHeight: 30)
         .background(Capsule().fill(MB.litBrass))
         .overlay(alignment: .top) { Capsule().fill(MB.glint.opacity(0.7)).frame(height: 1).padding(.horizontal, MB.Space.s) }
         .accessibilityHidden(true)

@@ -124,6 +124,7 @@ public enum RentalModel {
             l.name = "Property mortgage"
             l.set("pb", companyID)
             l.balance = loan
+            l.originalAmount = loan
             l.margin = max(0.012, Banking.creditMargin(s.credit) * 0.45) + 0.003
             l.termMonths = 240
             l.startWeek = s.week

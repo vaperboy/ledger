@@ -223,6 +223,7 @@ final class GameStore {
     }
 
     private static func buildShowcase() -> GameEngine? {
+        if has("-showcase-new") { return try? GameEngine.newGame(countryCode: "UK", playerName: "Alex", seed: 7, story: .fresh, tradeID: "cafe") }
         if !has("-showcase-fresh"), let cache = showcaseCache, cache.hasSave(slot: showcaseKey), let state = try? cache.load(slot: showcaseKey),
            let (data, events, marketing) = try? GameEngine.loadResources() {
             var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
