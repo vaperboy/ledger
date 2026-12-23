@@ -26,7 +26,6 @@ struct MBAppBack: View {
 }
 
 struct MBAppTools: View {
-    @Environment(\.mbHeaderHelp) private var help
     @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbHidesBack) private var hidesBack
     @Environment(\.mbPalette) private var palette
@@ -44,8 +43,7 @@ struct MBAppTools: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if let help { MBHeaderHelpButton(help: help) }
-            FeedbackHeaderButton(place: place, model: $feedback)
+            MBHeaderTools(place: place, feedback: $feedback)
             if let phoneHome, !hidesBack {
                 MBRoundButton(icon: .home, label: "Phone home screen", size: 32) { phoneHome() }
                     .accessibilityIdentifier("phone-home-button")

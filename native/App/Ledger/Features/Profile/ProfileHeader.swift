@@ -5,7 +5,7 @@ struct ProfileHeader: View {
     var card: PlayerCardData?
 
     var body: some View {
-        VStack(spacing: MB.Space.s) {
+        VStack(spacing: MB.Space.xxs) {
             HStack(spacing: MB.Space.s) {
                 MBAppBack()
                 MBGoldPill(id: "profile")
@@ -13,11 +13,10 @@ struct ProfileHeader: View {
                 if let card { PlayerCardShareButton(data: card, label: "Share your card") }
                 MBAppTools(place: "Profile")
             }
-            tabs
+            .mbHeaderRow()
+            tabs.padding(.horizontal, MB.Space.page)
         }
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, MB.Space.snug)
-        .padding(.bottom, MB.Space.s)
+        .padding(.bottom, MB.Space.xs)
     }
 
     private var tabs: some View {

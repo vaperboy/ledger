@@ -11,8 +11,9 @@ struct InboxTextButton: View {
             action()
         } label: {
             Text(title)
-                .mbText(.buttonL, color: MB.brass)
-                .fixedSize()
+                .mbText(.button, color: MB.brass)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                 .opacity(isEnabled ? 1 : 0.55)
                 .contentShape(Rectangle())
@@ -81,30 +82,18 @@ struct InboxTitleBar<Actions: View>: View {
     @ViewBuilder var actions: () -> Actions
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack(color: MB.brass)
-                    Spacer(minLength: MB.Space.s)
-                    actions()
-                    MBAppTools(place: title)
-                }
-                VStack(alignment: .trailing, spacing: 0) {
-                    HStack(spacing: MB.Space.s) {
-                        MBAppBack(color: MB.brass)
-                        Spacer(minLength: MB.Space.s)
-                        MBAppTools(place: title)
-                    }
-                    HStack(spacing: MB.Space.page) { actions() }
-                }
-            }
+        HStack(spacing: MB.Space.xs) {
+            MBAppBack(color: MB.brass)
             Text(title)
-                .mbText(.storyTitle)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbText(.screenTitle)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: MB.Space.xs)
+            actions()
+            MBAppTools(place: title)
         }
-        .padding(.horizontal, MB.Space.stageSide)
+        .mbHeaderRow(inset: MB.Space.l)
     }
 }
 
@@ -120,7 +109,7 @@ struct InboxHeader: View {
     @Environment(PhoneTabSelection.self) private var selection
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             InboxTitleBar(title: PhoneApp.inbox.title) {
                 InboxTextButton(title: searching ? "Done" : "Search", action: onSearch)
                     .accessibilityIdentifier("inbox-search-toggle")
@@ -135,7 +124,6 @@ struct InboxHeader: View {
                 InboxChip(title: PhoneTab.news.title, identifier: "phone-tab-" + PhoneTab.news.title) { selection.tab = .news }
             }
         }
-        .padding(.top, MB.Space.snug)
         .padding(.bottom, MB.Space.s)
     }
 

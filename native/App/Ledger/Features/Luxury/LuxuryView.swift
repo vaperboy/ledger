@@ -97,30 +97,21 @@ struct LuxuryHeader<Switch: View>: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Text(title)
-                    .font(MBFont.custom(size: 24, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
-                    .tracking(MB.Space.snug)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .foregroundStyle(palette.look.ink)
-                    .padding(.horizontal, MB.Space.touch * 2)
-                    .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
-                    .accessibilityAddTraits(.isHeader)
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    Spacer(minLength: 0)
-                    switcher()
-                }
-            }
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                MBAppTools(place: "Luxury")
-            }
+        HStack(spacing: MB.Space.xs) {
+            MBAppBack()
+            Text(title)
+                .font(MBFont.custom(size: 20, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
+                .tracking(MB.Space.xs)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(palette.look.ink)
+                .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            switcher()
+            MBAppTools(place: "Luxury")
         }
-        .padding(.horizontal, MB.Space.l)
-        .frame(maxWidth: .infinity)
+        .mbHeaderRow(inset: MB.Space.s)
         .background {
             palette.look.ground
                 .opacity(solid ? 1 : 0)

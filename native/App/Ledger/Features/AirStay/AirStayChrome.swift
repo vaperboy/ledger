@@ -67,23 +67,20 @@ struct AirStayHeader: View {
     var subtitle: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                Spacer(minLength: MB.Space.s)
-                MBAppTools(place: title)
-            }
+        HStack(spacing: MB.Space.s) {
+            MBAppBack()
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .stayType(26, 800)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .stayType(17, 800)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
-                if !subtitle.isEmpty { Text(subtitle).stayType(13, 400, MB.inkSoft) }
+                if !subtitle.isEmpty { Text(subtitle).stayType(12, 400, MB.inkSoft).lineLimit(1) }
             }
+            Spacer(minLength: MB.Space.s)
+            MBAppTools(place: title)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.xs)
+        .mbHeaderRow()
     }
 }
 
@@ -99,12 +96,11 @@ struct AirStaySearchPill: View {
     }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: MB.Space.s) {
-            MBAppTools(place: "AirStay")
+        HStack(spacing: MB.Space.xs) {
             pill
+            MBAppTools(place: "AirStay")
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.xs)
+        .mbHeaderRow(inset: MB.Space.l)
     }
 
     private var pill: some View {
@@ -113,7 +109,8 @@ struct AirStaySearchPill: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Where should you open?")
                     .stayType(15, 700)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 field
             }
