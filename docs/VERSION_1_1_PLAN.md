@@ -93,3 +93,17 @@ Each stage: engine and server tests, Mac compile, real screenshots compared with
 **Gold.** No limit: money bought with gold can be used for everything, as today.
 
 **Moments.** Opening parties and friendly rivalry. Market days and street groups are left out for now.
+
+## Added 23 Dec, late evening
+
+**Look follows the player.** Starting a company, franchises, prices and marketing take the background, colours and panel the player chose for Home, like Group does. Phone apps keep their own looks.
+
+**Buildings in the style of their country.** Two or three typical styles per country. Bought styles must fit the street, so the city never looks loud.
+
+**Tapping anyone's place or plot** shows how many customers fit, the size, and roughly what the building and land are worth.
+
+**City records.** Facts from real play, for example the longest running café in Stavanger or the fastest growing company this month.
+
+**Fake players** appear in every place other players do: map, streets, rankings, records, reviews, offers and leases, with the same pages. The terms and the App Store text keep saying that the game may include computer-controlled players. They never win anything bought with real money from a real player.
+
+**Found in the real screenshots of build 73** (being fixed on `fix74`): the Store is wider than the screen, a first launch on a cold test Mac waited over four minutes on the loading screen, company pages scroll under their buttons, one logo is blank, number gaps in Bank, and some pages still have the old look.
