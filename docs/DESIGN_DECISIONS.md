@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner approved the late game drawings ("Yes they look amazing"). Before coding, each stage is settled with the owner by questions.
 - 23 Dec 2026, owner chose for the late game: landmarks, city projects, own museum, hosted events, and the fairness rules. Plan in `docs/LATE_GAME_PLAN.md`, drawings at https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Drawings wait for approval; no code before that.
 - 23 Dec 2026: real space agency logos on three outfits replaced by our own badge (ringed planet and star).
 - 23 Dec 2026, owner chose the Liquid navigation bar (https://claude.ai/artifact/GQnAQUZJPKJpkSYMQHZruU): a full bar in the open page's colour, a highlight that stretches after the finger and grows into the round Next day button on Home, pages and colours that follow a finger sliding along the bar. Pages themselves have no sideways swipe, because rows, charts and swipe back need it.
