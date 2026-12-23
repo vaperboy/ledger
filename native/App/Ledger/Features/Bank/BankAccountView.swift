@@ -28,10 +28,7 @@ struct BankAccountScreen: View {
         }
         .accessibilityIdentifier("bank-app")
         .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
-            MBSegmented(selection: $tab, items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue },
-                        style: .tabs, label: "Bank", identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.s)
+            BankTabs(selection: $tab)
         }, trailing: { EmptyView() })
         .navigationDestination(isPresented: $givingOpen) {
             GivingView()
@@ -57,70 +54,83 @@ struct BankAccountScreen: View {
 
     private func content(_ s: BankHomeSummary) -> some View {
         MBPager(items: BankTab.allCases, selection: $tab) { (t: BankTab) in
-            MBScroll {
-                tabContent(t, s)
-            }
+            tabContent(t, s)
         }
     }
 
     @ViewBuilder private func tabContent(_ page: BankTab, _ s: BankHomeSummary) -> some View {
+        let active: Bool = page == tab
         switch page {
         case .account:
-            account(s)
+            account(s, active: active)
         case .loans:
-            BankLoansTab(applying: $applying)
+            BankLoansTab(active: active, applying: $applying)
         case .tax:
-            BankTaxTab()
+            BankTaxTab(active: active)
         case .statements:
-            VStack(spacing: MB.Space.l) {
-                BankStatementsTab()
-                givingRow
+            BankStatementsTab(active: active, openGiving: { givingOpen = true })
+        }
+    }
+
+    private func account(_ s: BankHomeSummary, active: Bool) -> some View {
+        BankPage(active: active) {
+            balance(s)
+        } sheet: {
+            if let debt = s.debt { BankDebtNotice(summary: debt) }
+            if s.taxBill > 0 { taxBill(s) } else if let title = s.nextBillTitle { nextBill(title, s) }
+            MBShortcutRow(items: shortcuts)
+            BankRecentList(seeAll: { tab = .statements })
+            BankSection("This week") {
+                MBFigureGrid(items: week(s))
+            }
+            BankSection("What you hold") {
+                MBFigureGrid(items: holdings(s))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("bank-figures")
             }
         }
     }
 
-    private func account(_ s: BankHomeSummary) -> some View {
-        VStack(spacing: MB.Space.l) {
-            if let debt = s.debt { BankDebtNotice(summary: debt) }
-            balance(s)
-            MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: [],
-                        emptyText: "Your chart starts tomorrow", title: "Balance chart", pointTexts: s.chartPointTexts, selection: $picked)
-                .accessibilityIdentifier("bank-chart")
-            MBShortcutRow(items: shortcuts)
-            MBFigureGrid(items: week(s))
-                .mbCard()
-            MBFigureGrid(items: holdings(s))
-                .mbCard()
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("bank-figures")
-            if s.taxBill > 0 { taxBill(s) } else if let title = s.nextBillTitle { nextBill(title, s) }
-            BankRecentList(seeAll: { tab = .statements })
-        }
-    }
-
-    private func balance(_ s: BankHomeSummary) -> some View {
+    @ViewBuilder private func balance(_ s: BankHomeSummary) -> some View {
         let shown: Double = BankDisplay.shared.heldBalance ?? s.balance
         let day: Int? = picked.flatMap { (i: Int) -> Int? in s.chart.indices.contains(i) && s.chartDates.indices.contains(i) ? i : nil }
-        return HStack(alignment: .top, spacing: MB.Space.s) {
-            MBHeadline(label: day.map { s.chartDates[$0] } ?? (shown < 0 ? "Overdrawn" : "Balance"),
-                       change: s.balanceChange.map { (d: Double) -> MBHeadlineChange in
-                           .moved(d, { (v: Double) -> String in s.currency.compact(v) }, after: "this month", still: "No change this month")
-                       }) {
-                ZStack(alignment: .leading) {
-                    MBMoney(amount: shown, currency: s.currency, role: .dashFigure, countsUp: true)
-                        .mbSuccessPulse(shown)
-                        .opacity(day == nil ? 1 : 0)
-                    if let day { MBMoney(amount: s.chart[day], currency: s.currency, role: .dashFigure) }
-                }
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(day.map { s.chartDates[$0] } ?? (shown < 0 ? "Overdrawn" : "Your balance")).mbText(.body, color: MB.inkSoft)
+            ZStack(alignment: .leading) {
+                BankBigFigure(amount: shown, currency: s.currency)
+                    .mbSuccessPulse(shown)
+                    .opacity(day == nil ? 1 : 0)
+                if let day { BankBigFigure(amount: s.chart[day], currency: s.currency) }
             }
-            .accessibilityIdentifier("bank-balance")
-            if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
+            if let change = s.balanceChange {
+                Text(changeText(change, s.currency)).mbText(.body, color: MB.change(abs(change) < 0.5 ? 0 : change))
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("bank-balance")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.s) { standing(s) }
+            VStack(alignment: .leading, spacing: MB.Space.s) { standing(s) }
+        }
+        MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: [],
+                    emptyText: "Your chart starts tomorrow", title: "Balance chart", pointTexts: s.chartPointTexts, selection: $picked)
+            .accessibilityIdentifier("bank-chart")
+    }
+
+    @ViewBuilder private func standing(_ s: BankHomeSummary) -> some View {
+        Text("Credit " + s.creditWord.lowercased()).mbText(.caption, color: MB.inkSoft)
+        if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
+    }
+
+    private func changeText(_ change: Double, _ currency: Currency) -> String {
+        if abs(change) < 0.5 { return "No change this month" }
+        return (change > 0 ? "+" : "\u{2212}") + currency.compact(abs(change)) + " this month"
     }
 
     private var shortcuts: [MBShortcut] {
         [MBShortcut(id: "bank-borrow", title: "Borrow", icon: .plus, action: { applying = LoanApplyRequest(prefill: nil) }),
-         MBShortcut(id: "bank-pay-early", title: "Pay early", icon: .hourglass, action: { tab = .loans }),
+         MBShortcut(id: "bank-pay-early", title: "Repay", icon: .hourglass, action: { tab = .loans }),
          MBShortcut(id: "bank-open-statements", title: "Statements", icon: .stats, action: { tab = .statements }),
          MBShortcut(id: "bank-investments", title: "Invest", icon: .chartUp, action: { store.openMarket(tab: .invest) })]
     }
@@ -145,28 +155,33 @@ struct BankAccountScreen: View {
 
     private func taxBill(_ s: BankHomeSummary) -> some View {
         Button { tab = .tax } label: {
-            MBRow(title: "Tax bill to pay", subtitle: s.taxBillText, chevron: true, leading: { MBIconWell(icon: .document, color: s.taxBillLate ? MB.loss : MB.brass) },
-                  trailing: { MBMoney(amount: s.taxBill, currency: s.currency, role: .rowFigure, kind: .cost) })
+            HStack(spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Tax bill " + s.currency.amount(s.taxBill)).mbText(.name)
+                    Text(s.taxBillText).mbText(.caption, color: s.taxBillLate ? MB.loss : MB.inkSoft)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Pay")
+                    .mbText(.buttonL, color: MB.brassInk)
+                    .padding(.horizontal, MB.Space.stageSide)
+                    .frame(minHeight: MB.Space.touch)
+                    .background(Capsule().fill(MBInk(MB.brass)))
+            }
+            .contentShape(Rectangle())
+            .mbCard(lift: .flat)
         }
         .buttonStyle(MBPressStyle())
-        .mbCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("bank-tax-row")
+        .mbPhoneStyle(.bankNotice)
     }
 
     private func nextBill(_ title: String, _ s: BankHomeSummary) -> some View {
-        MBRow(title: title, subtitle: s.nextBillDate, leading: { MBIconWell(icon: .calendar) },
-              trailing: { MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost, countsUp: true) })
-            .mbCard()
-            .accessibilityIdentifier("bank-next-bill")
-    }
-
-    private var givingRow: some View {
-        Button { givingOpen = true } label: {
-            MBRow(title: "Giving back", subtitle: "Gifts to causes you choose", chevron: true, leading: { MBIconWell(icon: .gift) })
+        MBRow(title: title, subtitle: s.nextBillDate) {
+            MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost, countsUp: true)
         }
-        .buttonStyle(MBPressStyle())
-        .mbCard()
-        .accessibilityIdentifier("bank-giving")
+        .accessibilityIdentifier("bank-next-bill")
     }
 
     private func clearLoanDot() {
