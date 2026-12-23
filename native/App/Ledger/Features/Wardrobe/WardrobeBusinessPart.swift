@@ -12,7 +12,9 @@ struct BusinessLook: Equatable {
 }
 
 enum BusinessTab: String, CaseIterable, Hashable {
-    case name = "Name", colour = "Colour", icon = "Icon", banner = "Banner"
+    case colour = "Colour", icon = "Icon", banner = "Banner", name = "Name"
+
+    var title: String { self == .icon ? "Logo" : rawValue }
 }
 
 struct WardrobeBusinessPart: View {
@@ -57,26 +59,46 @@ struct WardrobeBusinessPart: View {
     @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
         let now: BusinessLook = current(e, co)
         let shown: BusinessLook = trial ?? now
-        WardrobePane {
+        let picked: WardrobeItem = chosen(e, co, shown) ?? (shown == now ? placeholder : newLook)
+        LookEditor(item: tab == .name ? nil : picked, changed: shown != now, onUse: { commit(e, co, now, shown) }) {
             VStack(spacing: MB.Space.m) {
                 chips(e, co)
-                preview(e, co, shown)
-                if tab != .name { actionRow(e, co, now, shown) }
-                if !note.isEmpty { Text(note).mbText(.caption, color: MB.brass).frame(maxWidth: .infinity, alignment: .leading) }
+                CompanyLookPreview(engine: e, company: co, look: shown)
+                share(CompanyLookPreview.face(e, co, shown))
+                if !note.isEmpty { Text(note).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true) }
             }
-        } rest: {
+        } tabs: {
             VStack(spacing: MB.Space.m) {
-            if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
-            MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.rawValue }, style: .tabs, label: "Business look",
-                        identifier: { (t: BusinessTab) -> String in "company-look-" + t.rawValue.lowercased() })
+                if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
+                MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.title }, style: .tabs, label: "Business look",
+                            identifier: { (t: BusinessTab) -> String in "company-look-" + t.rawValue.lowercased() })
+            }
+        } choices: {
             switch tab {
             case .name: nameSection(e, co)
-            case .colour: WardrobeGrid(items: colourItems(shown), pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
-            case .icon: iconSection(e, co, now, shown)
-            case .banner: WardrobeGrid(items: bannerItems(e, shown), pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
-            }
+            case .colour: row(colourItems(shown), now, shown)
+            case .icon: row(iconItems(e, co, shown) + WardrobeOrder.sorted(logoItems(e, shown)), now, shown)
+            case .banner: row(bannerItems(e, shown), now, shown)
             }
         }
+    }
+
+    private func row(_ items: [WardrobeItem], _ now: BusinessLook, _ shown: BusinessLook) -> some View {
+        LookChoiceRow(items: items, pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
+            .id(tab)
+    }
+
+    private func chosen(_ e: GameEngine, _ co: Company, _ shown: BusinessLook) -> WardrobeItem? {
+        let all: [WardrobeItem] = colourItems(shown) + iconItems(e, co, shown) + logoItems(e, shown) + bannerItems(e, shown)
+        return all.first { (i: WardrobeItem) -> Bool in i.id == pickedID }
+    }
+
+    private func share(_ face: CompanyFace) -> some View {
+        ShareLink(item: CompanyCardShare(face: face), preview: SharePreview("Company card")) {
+            Text("Share")
+        }
+        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+        .accessibilityIdentifier("company-card-share")
     }
 
     @ViewBuilder private func chips(_ e: GameEngine, _ co: Company) -> some View {
@@ -100,45 +122,12 @@ struct WardrobeBusinessPart: View {
         }
     }
 
-    private func preview(_ e: GameEngine, _ co: Company, _ look: BusinessLook) -> some View {
-        let banner: SeasonReward? = LookKit.item(look.banner)
-        let mark: EmblemSpec? = look.logo.isEmpty ? BusinessEmblem.spec(tradeID: co.type, hue: look.hue, mark: look.mark) : nil
-        let art: MBArtKey = TradeArt.crest(logoID: look.logo, tradeID: co.type)
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-        return VStack(spacing: MB.Space.s) {
-            CompanyCrest(art: art, mark: mark, size: .s78, label: co.name)
-            Text(co.name).mbText(.screenTitle, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
-            Text(e.tradeName(co) + " \u{00B7} " + e.cityName(co)).mbText(.caption, color: MB.ink).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, minHeight: 190)
-        .padding(MB.Space.l)
-        .background {
-            ZStack {
-                shape.fill(MBInk(MB.well))
-                if let banner { BackdropFill(reward: banner, scrim: 0.12) }
-                LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.1), location: 0), .init(color: MB.shadowInk.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
-            }
-        }
-        .clipShape(shape)
-        .overlay(alignment: .topTrailing) {
-            ShareLink(item: CompanyCardShare(name: co.name, logoID: look.logo, backdrop: banner, tradeID: co.type), preview: SharePreview("Company card")) {
-                Text("Share")
-            }
-            .buttonStyle(MBQuietButtonStyle(textOnly: true))
-            .padding(MB.Space.s)
-            .accessibilityIdentifier("company-card-share")
-        }
-        .accessibilityIdentifier("wardrobe-business-preview")
-    }
-
-    private func actionRow(_ e: GameEngine, _ co: Company, _ now: BusinessLook, _ shown: BusinessLook) -> some View {
-        let item: WardrobeItem? = (colourItems(shown) + iconItems(e, co, shown) + logoItems(e, shown) + bannerItems(e, shown)).first { (i: WardrobeItem) -> Bool in i.id == pickedID }
-        return WardrobeActionRow(item: item ?? placeholder, changed: shown != now, canTakeOff: false,
-                                 onUse: { commit(e, co, now, shown) }, onBuy: {}, onTakeOff: {})
+    private var newLook: WardrobeItem {
+        WardrobeItem(id: "new", title: "Your new look", owned: true, worn: false, how: "", source: .other, rarity: nil, art: .swatch(0))
     }
 
     private var placeholder: WardrobeItem {
-        WardrobeItem(id: "none", title: "Try a look", owned: false, worn: false, how: "Tap one below to see it here, then Use it.", source: .other, rarity: nil, art: .swatch(0))
+        WardrobeItem(id: "none", title: "Try a look", owned: false, worn: false, how: "Tap one below to see it here.", source: .other, rarity: nil, art: .swatch(0))
     }
 
     private func nameSection(_ e: GameEngine, _ co: Company) -> some View {
@@ -176,14 +165,6 @@ struct WardrobeBusinessPart: View {
     private func logoItems(_ e: GameEngine, _ shown: BusinessLook) -> [WardrobeItem] {
         e.logoChoices(perks: planPerks).map { (c: LogoChoice) -> WardrobeItem in
             WardrobeItem(id: "logo." + c.id, title: c.logo.name, owned: c.unlocked, worn: shown.logo == c.id, how: c.how, source: .other, rarity: nil, art: .logo(c.id))
-        }
-    }
-
-    private func iconSection(_ e: GameEngine, _ co: Company, _ now: BusinessLook, _ shown: BusinessLook) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            WardrobeGrid(items: iconItems(e, co, shown), pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
-            Text("Logos").mbText(.cardTitle, color: MB.ink)
-            WardrobeGrid(items: logoItems(e, shown), pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
         }
     }
 
@@ -236,6 +217,78 @@ struct WardrobeBusinessPart: View {
     }
 }
 
+struct CompanyLookPreview: View {
+    var engine: GameEngine
+    var company: Company
+    var look: BusinessLook
+
+    static func face(_ engine: GameEngine, _ company: Company, _ look: BusinessLook) -> CompanyFace {
+        let review: ReviewSummary = engine.reviewSummary(company, limit: 1)
+        return CompanyFace(name: company.name, detail: engine.tradeName(company) + " \u{00B7} " + engine.cityName(company), tradeID: company.type,
+                           logoID: look.logo, hue: look.hue, mark: look.mark, backdropID: look.banner,
+                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "")
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.s) {
+            CompanyCardFace(face: Self.face(engine, company, look), width: 300)
+                .accessibilityIdentifier("wardrobe-business-preview")
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                page
+                block
+            }
+            .frame(width: 300)
+        }
+    }
+
+    private var page: some View {
+        let colours: CompanyLook = CompanyLook.of(hue: look.hue, tradeID: company.type)
+        let banner: SeasonReward? = LookKit.item(look.banner)
+        return VStack(spacing: MB.Space.snug) {
+            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: 34)
+            Text(company.name).mbText(.caption, color: .white).lineLimit(1).mbPictureText()
+            Capsule().fill(colours.accent).frame(width: 70, height: 16)
+        }
+        .padding(MB.Space.s)
+        .frame(maxWidth: .infinity, minHeight: 104)
+        .background {
+            ZStack {
+                LinearGradient(colors: [colours.top, colours.bottom], startPoint: .top, endPoint: .bottom)
+                if let banner { BackdropFill(reward: banner, scrim: 0.3) }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        .overlay(alignment: .bottom) { caption("Company page") }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview of the company page")
+    }
+
+    private var block: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: 34)
+            Text(company.name).mbText(.caption, color: TradeTint.ink).lineLimit(1)
+            Spacer(minLength: 16)
+        }
+        .padding(MB.Space.s)
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+        .background(TradeTint.of(company.type, hue: look.hue))
+        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        .overlay(alignment: .bottom) { caption("Block in Group") }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview of the block in Group")
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text)
+            .mbText(.micro, color: .white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, MB.Space.snug)
+            .background(Capsule().fill(LookTone.scrimColour.color.opacity(0.7)))
+            .padding(.bottom, MB.Space.xs)
+    }
+}
+
 struct BusinessLookIntro: View {
     var onDone: () -> Void
 
@@ -265,26 +318,12 @@ enum BannerChoices {
     }
 }
 
-struct CompanyCardShare: Transferable, @unchecked Sendable {
-    var name: String
-    var logoID: String
-    var backdrop: SeasonReward?
-    var tradeID: String
-
-    @MainActor func render() -> Data {
-        let page = CompanyCardView(name: name, def: nil, logoID: logoID, backdrop: backdrop, tradeID: tradeID, still: true)
-            .frame(width: 360)
-            .padding(MB.Space.l)
-            .background(MBInk(MB.ground))
-            .environment(\.colorScheme, .dark)
-        let renderer = ImageRenderer(content: page)
-        renderer.scale = 3
-        return renderer.uiImage?.pngData() ?? Data()
-    }
+struct CompanyCardShare: Transferable {
+    var face: CompanyFace
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .png) { (item: CompanyCardShare) -> Data in
-            await item.render()
+            await CompanyCardFace.png(item.face)
         }
     }
 }

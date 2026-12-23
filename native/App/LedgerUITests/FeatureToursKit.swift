@@ -818,7 +818,8 @@ class FeatureTourCase: XCTestCase {
     @discardableResult
     func goGroup(_ home: String) -> Bool {
         guard goTab("Group") else { return false }
-        return tapID("group-home-tab-\(home)", wait: 3)
+        if home == "Overview" { return find(wait: 3, { $0.id == "group-add" }) != nil }
+        return tapID("group-home-tab-\(home)", wait: 3, search: true)
     }
 
     func gridUp(_ t: TimeInterval = 0) -> Bool { find(wait: t) { $0.id.hasPrefix("phone-app-") && $0.type == .button } != nil }
