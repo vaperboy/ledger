@@ -239,6 +239,10 @@ jobs:
             DONE="$DONE $UDID"
             SAFE=$(echo "$DEV" | tr -c 'A-Za-z0-9' '_')
             echo "== $DEV"
+            perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
+              -only-testing:LedgerUITests/PopupShotsTests/testPopupsInfo \
+              -destination "platform=iOS Simulator,id=$UDID" \
+              CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/warm-$SAFE.log" 2>&1 || echo "warm failed or ran over 25 minutes on $DEV"
             xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
               -only-testing:LedgerUITests/PopupShotsTests \
               -destination "platform=iOS Simulator,id=$UDID" \
