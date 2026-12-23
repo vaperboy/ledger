@@ -14,7 +14,7 @@ public struct GoldCosmetic: Equatable, Sendable, Identifiable {
 
     public var price: Int? {
         guard let p = listPrice else { return nil }
-        if let own = GoldPrices.item(id) { return own }
+        if let own = ServerPriceBook.shared.value("items", id) { return own }
         return source == .store ? (GoldCosmetics.storePrice(rarity) ?? p) : p
     }
 }
