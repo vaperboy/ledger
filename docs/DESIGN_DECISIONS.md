@@ -6,6 +6,14 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner, before the night:
+  - Perfect the three open points of the code audit: business money kept in two places, the 106 engine functions only tests use, and test repairs that hide a cause.
+  - Business money is merged after the goods market, as its own step, tested on old saves from every version.
+  - Mini games are sold as their own one-time purchase. What playing gives was not answered and stays open. Nothing is built before a design is approved.
+  - Rankings, Inbox, Profile, Settings, Goals and Admin: the owner answered with the full design brief (docs/PHONE_APPS_BRIEF.md), so they are built from it in the approved Bank look, module by module, with real screenshots after. Earlier exclusions still hold: no Notebook, light mode, languages, favourites, own goals, send money or team boards; Goals stays on Home.
+  - TestFlight: small flaws are listed and fixed in the next build. Crashes, lost saves, wrong money and unusable screens always stop an upload.
+  - The build after this one may also be uploaded when it passes the same check.
+  - After the goods market the world economy and World page follow without waiting.
 - 23 Dec 2026, owner, mini games after seeing the first mockup (https://claude.ai/artifact/6JhNTT849vyEAHDFegEbTP):
   - Likes the idea, not sure about the form; the quality must be far higher: not a checklist, not a baby game. None of the three is approved to build yet.
   - Wants it as a premium feature people pay for. How it is sold is still open.
