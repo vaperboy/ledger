@@ -420,7 +420,8 @@ extension FeatureToursTests {
     }
 
     private func openBuyableMachine() -> Bool {
-        guard openPhoneApp("Marketplace"), tapID("mk-chip-Machines", wait: 5) else { return false }
+        guard openPhoneApp("Marketplace"), tapID("mk-filter", wait: 5), tapID("mk-chip-Machines", wait: 3) else { return false }
+        closePopup()
         var tried: [String] = []
         for _ in 0..<6 {
             let untried: (Hit) -> Bool = { $0.id.hasPrefix("mk-listing-e") && $0.type == .button && !tried.contains($0.id) }

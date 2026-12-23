@@ -18,4 +18,26 @@ extension FilmTests {
         if buy.waitForExistence(timeout: 4) { buy.tapConfirming(app) }
         hold(7)
     }
+
+    func testF8bG_HeaderStaysPutOnEveryTab() {
+        launch(["-ui-signed-in", "-ui-open", "app:marketplace"])
+        let tabs = ["Browse", "Auctions", "Deals", "My listings"]
+        let title = app.staticTexts["Marketplace"].firstMatch
+        let first = app.buttons["phone-tab-Browse"]
+        expect(first)
+        var tabFrames: [CGRect] = []
+        var titleFrames: [CGRect] = []
+        for name in tabs {
+            let tab = app.buttons["phone-tab-" + name]
+            expect(tab)
+            tab.tap()
+            hold(1.5)
+            tabFrames.append(first.frame)
+            titleFrames.append(title.frame)
+        }
+        for (i, name) in tabs.enumerated() {
+            XCTAssertEqual(tabFrames[i].minY, tabFrames[0].minY, accuracy: 0.5, "the submenu moved on " + name)
+            XCTAssertEqual(titleFrames[i].minY, titleFrames[0].minY, accuracy: 0.5, "the header moved on " + name)
+        }
+    }
 }

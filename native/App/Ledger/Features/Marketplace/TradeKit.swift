@@ -83,10 +83,9 @@ enum TradePicture {
         case .equipmentOrVehicle:
             let parts: [String] = (row.good?.rawValue ?? "").split(separator: ".", maxSplits: 2).map(String.init)
             let family: String = parts.count == 3 ? parts[2] : (parts.count == 2 ? parts[1] : row.title)
-            return MarketPhoto.engineEquipment(family: family, isVehicle: row.assets.first?.kind == .vehicle, seed: String(row.id))
+            return MarketPhoto.engineEquipment(family: family, trade: parts.count == 3 ? parts[1] : "", isVehicle: row.assets.first?.kind == .vehicle, seed: String(row.id))
         case .buildingForSale, .buildingForRent, .plot, .plotForRent:
-            let variant: Int = 1 + Int(ArtLibrary.stableHash(String(row.id)) % 12)
-            return ArtLibrary.premisesSource(ArtLibrary.premisesKey(kind: premisesKind(row), squareMetres: nil, variant: variant))
+            return premises(title: row.title, seed: String(row.id))
         case .goods:
             return MarketPhoto.source(listing: MarketListing(row))
         case .wholeBusiness, .businessShare:
@@ -102,8 +101,13 @@ enum TradePicture {
         }
     }
 
-    private static func premisesKind(_ row: MarketListingRow) -> String {
-        let t: String = row.title.lowercased()
+    static func premises(title: String, seed: String) -> ArtSource? {
+        let variant: Int = 1 + Int(ArtLibrary.stableHash(seed) % 12)
+        return ArtLibrary.premisesSource(ArtLibrary.premisesKey(kind: premisesKind(title), squareMetres: nil, variant: variant))
+    }
+
+    static func premisesKind(_ title: String) -> String {
+        let t: String = title.lowercased()
         let table: [(words: [String], kind: String)] = [
             (["house", "home", "flat", "apartment", "mansion"], "home"), (["hotel", "casino"], "hotel"),
             (["restaurant", "caf", "kitchen", "bakery"], "kitchen"), (["shop", "store", "retail"], "shop"),
