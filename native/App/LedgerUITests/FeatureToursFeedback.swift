@@ -4,6 +4,7 @@ extension FeatureToursTests {
 
     private func openFeedbackForm() -> Bool {
         guard openPhoneApp("Settings") else { return false }
+        guard tapID("settings-help", wait: 4, search: true) else { return false }
         guard tapID("settings-feedback", wait: 4, search: true) else { return false }
         return has("feedback-send", wait: 4)
     }
@@ -39,6 +40,7 @@ extension FeatureToursTests {
     func testT45_Feedback() {
         step("settings: Send feedback sits in the Support area next to Support") {
             guard openPhoneApp("Settings") else { return .fail("Settings did not open: \(lastOpenWhy)") }
+            guard tapID("settings-help", wait: 4, search: true) else { return .fail("no Help and support row: \(signature().text)") }
             guard bringIn({ $0.id == "settings-feedback" }, wait: 4, search: true) != nil else { return .fail("no Send feedback card on Settings: \(signature().text)") }
             guard has("settings-support", wait: 2) else { return .fail("no Support card next to it") }
             return .pass()

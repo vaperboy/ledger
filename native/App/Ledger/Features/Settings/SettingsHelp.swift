@@ -3,42 +3,62 @@ import Simulation
 
 struct SettingsHelp: View {
     let showsTutorial: Bool
-    let showsFeedback: Bool
-    let replayTutorial: () -> Void
-    let sendFeedback: () -> Void
-    let showWhatsNew: () -> Void
-    let showAcknowledgements: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
     @Environment(\.openURL) private var openURL
+    @State private var pending: PendingAction?
+    @State private var feedback: FeedbackModel?
+    @State private var showAcknowledgements = false
+    @State private var acknowledgements = ""
+    private let feedbackAccess = FeedbackAccess.shared
 
     var body: some View {
-        VStack(spacing: MB.Space.gutter) {
-            MBCardSection("Help and feedback") {
-                MBRowStack {
-                    if showsTutorial {
-                        SettingsLinkRow(icon: .info, title: "Replay the tutorial",
-                                        detail: "\(Tutorial.stepCount) short steps on your own company.",
-                                        identifier: "settings-replay-tutorial", action: replayTutorial)
-                    }
-                    SettingsLinkRow(icon: .question, title: "Support", detail: "Questions, problems and account help.",
-                                    identifier: "settings-support", action: { openURL(LedgerLinks.support) })
-                    if showsFeedback {
-                        SettingsLinkRow(icon: .feedback, title: "Send feedback", detail: "Report a bug or share an idea.",
-                                        identifier: "settings-feedback", action: sendFeedback)
-                    }
-                }
+        SettingsGroup {
+            if showsTutorial {
+                SettingsLinkRow(icon: .info, tint: MBSettingsTint.motion, title: "Replay the tutorial",
+                                detail: "\(Tutorial.stepCount) short steps on your own company.",
+                                identifier: "settings-replay-tutorial", action: { askReplay() })
             }
-            MBCardSection("About") {
-                MBRowStack {
-                    SettingsLinkRow(icon: .newspaper, title: "What's new", detail: "What changed in each update.",
-                                    identifier: "settings-whats-new", action: showWhatsNew)
-                    SettingsLinkRow(icon: .document, title: "Terms", detail: "The rules for playing.",
-                                    identifier: "settings-terms", action: { openURL(LedgerLinks.terms) })
-                    SettingsLinkRow(icon: .lock, title: "Privacy", detail: "What is stored and why.",
-                                    identifier: "settings-privacy", action: { openURL(LedgerLinks.privacy) })
-                    SettingsLinkRow(icon: .info, title: "Acknowledgements", detail: "Fonts under the SIL Open Font License 1.1.",
-                                    identifier: "settings-acknowledgements", action: showAcknowledgements)
-                }
+            SettingsLinkRow(icon: .question, tint: MBSettingsTint.help, title: "Support", detail: "Questions, problems and account help.",
+                            identifier: "settings-support", action: { openURL(LedgerLinks.support) })
+            if feedbackAccess.canSend {
+                SettingsLinkRow(icon: .feedback, tint: MBSettingsTint.privacy, title: "Send feedback", detail: "Report a bug or share an idea.",
+                                identifier: "settings-feedback", action: { openFeedback() })
             }
+            SettingsLinkRow(icon: .document, tint: MBSettingsTint.spending, title: "Acknowledgements", detail: "Fonts under the SIL Open Font License 1.1.",
+                            identifier: "settings-acknowledgements", action: { showAcknowledgements = true })
+        }
+        .mbConfirm($pending)
+        .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .full) { (m: FeedbackModel) in
+            FeedbackSheet(model: m, onSent: { store.tell("", "Feedback sent. Thank you.", tone: "good") })
+        }
+        .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {
+            ScrollView { Text(acknowledgements).mbText(.body, color: MB.ink).padding(MB.Space.l) }
+        }
+        .task(id: online.isSignedIn) {
+            if online.isSignedIn { await feedbackAccess.refresh(using: online.service) } else { feedbackAccess.reset() }
+        }
+        .task {
+            acknowledgements = Self.fontLicences()
+        }
+    }
+
+    private static func fontLicences() -> String {
+        let all: [URL] = Bundle.main.urls(forResourcesWithExtension: "txt", subdirectory: nil) ?? []
+        let licences: [URL] = all.filter { (u: URL) -> Bool in u.lastPathComponent.hasPrefix("OFL-") }
+            .sorted { (a: URL, b: URL) -> Bool in a.lastPathComponent < b.lastPathComponent }
+        return licences.compactMap { (u: URL) -> String? in try? String(contentsOf: u, encoding: .utf8) }.joined(separator: "\n\n")
+    }
+
+    private func openFeedback() {
+        feedback = FeedbackModel(service: online.service, device: FeedbackDevice.current(), screenshot: FeedbackScreenMemory.shared.take())
+    }
+
+    private func askReplay() {
+        pending = PendingAction(title: "Replay the tutorial?", message: "The steps start again from the first one. Nothing in your game changes.",
+                                button: "Replay") {
+            store.tutorialReplay()
+            store.show("The tutorial starts again.", tone: "good")
         }
     }
 }
