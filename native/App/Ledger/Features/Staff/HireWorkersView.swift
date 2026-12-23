@@ -179,7 +179,7 @@ struct HireWorkersView: View {
                         .frame(width: 36, height: 36)
                         .mbWell(radius: 18)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for a \(run.roleName)").mbText(.name)
+                        Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for \(run.roleName)").mbText(.name)
                         Text(run.isAgency ? "Better suggestions are still coming" : "\(run.daysLeft.countText("day")) left \u{00B7} replies arrive here and in your inbox")
                             .mbText(.caption, color: MB.inkSoft)
                     }
