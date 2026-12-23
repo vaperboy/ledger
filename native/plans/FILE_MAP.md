@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 718, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
-- Shared infrastructure files (design system, core, test kits; not a feature): 294.
+- Files read: app 719, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
+- Shared infrastructure files (design system, core, test kits; not a feature): 295.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -575,7 +575,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardGlass, MBCardSurface, MBChromeFrost, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays, MBTextScrim
   - `A:Design/Talk/`: TalkControls, TalkHeader, TalkModel, TalkReply, TalkScreen, TalkTray
   - `A:Design/Tokens/`: MBAccent, MBArea, MBColor, MBDayPhase, MBGloss, MBMetrics, MBPalettes, MBPhonePalette, MBRarity
-  - `A:Design/Type/`: MBFont, MBMoneyFormat, MBText, MBTextRole
+  - `A:Design/Type/`: MBFont, MBFontFamily, MBMoneyFormat, MBText, MBTextRole
   - `A:Features/Gallery/`: EventGallery, GalleryCatalog, GalleryControls, GalleryEmpire, GalleryEmpireBoard, GalleryEmpireNetwork, GalleryEmpireSale, GalleryPeople, GalleryPopups, GalleryScreen, GalleryStage10, GalleryStage8c, StatesGallery
 
 ### Game core, countries and shared rules

@@ -122,6 +122,13 @@ enum MBTextRole: CaseIterable {
         }
     }
 
+    var isTitle: Bool {
+        switch self {
+        case .momentTitle, .screenTitle, .cardTitle, .storyTitle, .pageTitle: return true
+        default: return false
+        }
+    }
+
     var defaultColor: Color {
         switch self {
         case .displayFigure, .heroFigure, .dashFigure: return MB.inkBright

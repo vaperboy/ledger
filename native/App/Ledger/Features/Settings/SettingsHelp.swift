@@ -35,7 +35,7 @@ struct SettingsHelp: View {
                                     identifier: "settings-terms", action: { openURL(LedgerLinks.terms) })
                     SettingsLinkRow(icon: .lock, title: "Privacy", detail: "What is stored and why.",
                                     identifier: "settings-privacy", action: { openURL(LedgerLinks.privacy) })
-                    SettingsLinkRow(icon: .info, title: "Acknowledgements", detail: "Plus Jakarta Sans, SIL Open Font License 1.1.",
+                    SettingsLinkRow(icon: .info, title: "Acknowledgements", detail: "Fonts under the SIL Open Font License 1.1.",
                                     identifier: "settings-acknowledgements", action: showAcknowledgements)
                 }
             }
