@@ -586,3 +586,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 23 Dec 2026, owner: design a new Home (background stays the player's choice), a new Group page and a new Store page in the same quality as the land and building screens. Mockups first.
 - 23 Dec 2026, owner: the Home day card (screenshot "Mira", the assistant is Mia in code) is deleted from the code, with its tutorial step and the drawn assistant. Messages now show their real sender. On branch `homecleanup`, not compiled, not in a build.
 - 23 Dec 2026, owner: page history lasts for one game day. Tabs and phone apps reopen where they were; Next day forgets it. The Home button no longer resets Home's open page when coming from another tab. On branch `homecleanup`, not compiled, not in a build. Tests: PageMemoryTests (not run yet).
+- 23 Dec 2026: mockups for Home, Group and Store sent (https://claude.ai/artifact/UGQaiZ2K6dyToL2TJtNPoH, 12 screens), waiting for the owner.
