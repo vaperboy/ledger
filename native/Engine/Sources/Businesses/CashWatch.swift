@@ -70,16 +70,42 @@ public enum CashWatch {
         return sorted.count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
     }
 
+    static func capped(_ oneOffs: [Double]) -> [Double] {
+        let limit = median(oneOffs) * oneOffFactor
+        return oneOffs.map { min($0, limit) }
+    }
+
+    static func weeklyResults(_ rows: [JSONValue]) -> [BusinessHealth.Period] {
+        zip(rows, capped(rows.map { $0["o"].double })).map { row, other in
+            BusinessHealth.Period(sales: row["i"].double, result: row["i"].double - row["c"].double - other)
+        }
+    }
+
+    static func monthlyResults(_ months: [ActivityMonth]) -> [BusinessHealth.Period] {
+        let others = months.map { $0.categories["oth"] ?? 0 }
+        return zip(months, zip(others, capped(others))).map { month, other in
+            BusinessHealth.Period(sales: month.revenue, result: month.profit + other.0 - other.1)
+        }
+    }
+
+    static func rows(_ weeks: [JSONValue], _ companyID: Int) -> [JSONValue] {
+        weeks.map { $0["b"][String(companyID)] }.filter { !$0.isNull }
+    }
+
+    public static func recentResults(_ s: GameState, company co: Company) -> [BusinessHealth.Period] {
+        let weekly = rows(s.rest[storeKey]?["w"].array ?? [], co.id)
+        if weekly.count >= minimumWeeks || co.activityHistory.isEmpty { return weeklyResults(weekly) }
+        return monthlyResults(Array(co.activityHistory.suffix(6)))
+    }
+
     public static func outlook(_ s: GameState, data: GameData) -> Outlook? {
         let weeks = s.rest[storeKey]?["w"].array ?? []
         guard weeks.count >= minimumWeeks else { return nil }
         var results: [Int: Double] = [:]
         for co in s.companies where co.status != .sold && co.status != .bust {
-            let rows = weeks.map { $0["b"][String(co.id)] }.filter { !$0.isNull }
-            guard rows.count >= minimumWeeks else { continue }
-            let ordinary = median(rows.map { $0["o"].double })
-            let net = rows.reduce(0) { $0 + $1["i"].double - $1["c"].double - min($1["o"].double, ordinary * oneOffFactor) }
-            results[co.id] = net / Double(rows.count)
+            let own = weeklyResults(rows(weeks, co.id))
+            guard own.count >= minimumWeeks else { continue }
+            results[co.id] = own.reduce(0) { $0 + $1.result } / Double(own.count)
         }
         let other = weeks.reduce(0) { $0 + $1["p"].double } / Double(weeks.count)
         let context = FinanceContext(countries: data.countries, trades: data.catalog)

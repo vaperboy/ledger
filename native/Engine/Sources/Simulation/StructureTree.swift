@@ -70,7 +70,7 @@ public extension GameEngine {
             if decisions, let key = boardKey(companyID: c.id) { waiting = boardOpenDecisions(key: key) }
             var action = StructureNode.Action.open
             if waiting > 0 { action = .decide(waiting) }
-            else if hl == .struggling { action = .fix(capacityToFix(c) ?? ((c.activityHistory.last?.profit ?? 0) < 0 ? "It is losing money." : "Its costs need a look.")) }
+            else if hl == .struggling { action = .fix(capacityToFix(c) ?? h.healthReason) }
             else if c.status == .open, run == nil { action = .appointManager }
             return StructureNode(id: id, kind: kind, parentID: parent, companyID: c.id, name: c.name, roleLabel: role,
                                  ownerYouPercent: owner.youPercent,

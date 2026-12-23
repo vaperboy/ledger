@@ -4,21 +4,14 @@ import GameCore
 
 @MainActor
 final class IdentityTests: XCTestCase {
-    func testLossMakingBusinessIsNeverGood() {
-        for health in BusinessHealth.allCases {
-            let standing = CompanyStanding(health: health, weekProfit: -1)
-            XCTAssertNotEqual(standing.tone, .good, health.title)
-        }
-    }
-
     func testProfitableBusinessKeepsEngineReading() {
-        let standing = CompanyStanding(health: .thriving, weekProfit: 10)
+        let standing = CompanyStanding(health: .thriving)
         XCTAssertEqual(standing.word, BusinessHealth.thriving.title)
         XCTAssertEqual(standing.tone, .good)
     }
 
     func testStrugglingStaysStruggling() {
-        let standing = CompanyStanding(health: .struggling, weekProfit: -5)
+        let standing = CompanyStanding(health: .struggling)
         XCTAssertEqual(standing.word, BusinessHealth.struggling.title)
         XCTAssertEqual(standing.tone, .bad)
     }
