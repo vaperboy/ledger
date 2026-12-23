@@ -73,10 +73,16 @@ struct StayCard: Equatable, Identifiable, Sendable {
     var isSale: Bool
     var currency: Currency
     var photo: ArtSource?
+    var fits: String?
 }
 
 enum StayWords {
     static func priceUnit(sale: Bool) -> String { sale ? "to buy" : "a month" }
+
+    static func searchHint(cities: [String]) -> String {
+        guard let first = cities.first else { return "City, street or type of place" }
+        return cities.count == 1 ? first + ", any size, any rent" : first + " and \(cities.count - 1) more"
+    }
 
     static func places(rented: Int, owned: Int, home: Int) -> String {
         var parts: [String] = [rented == 1 ? "1 place rented" : "\(rented) places rented"]
@@ -111,6 +117,7 @@ struct AirStayExploreSummary: ScreenSummary {
     var resultsLine: String
     var emptyText: String
     var focusName: String?
+    var cities: [String] = []
 
     static func make(_ e: GameEngine, category: PlaceMarket.Category?, query: String, focus: Int) -> AirStayExploreSummary {
         let all: [PlaceMarket.Offer] = e.placeOffers()
@@ -128,7 +135,7 @@ struct AirStayExploreSummary: ScreenSummary {
             let hay: String = (o.title + " " + o.listing.name + " " + o.cityName + " " + o.buildingType + " " + o.listing.landlord).lowercased()
             return hay.contains(q)
         }
-        let cards: [StayCard] = shown.map { (o: PlaceMarket.Offer) -> StayCard in card(e, o) }
+        let cards: [StayCard] = shown.map { (o: PlaceMarket.Offer) -> StayCard in card(e, o, focus: focus) }
         let cities: [String] = Array(Set(shown.map { (o: PlaceMarket.Offer) -> String in o.cityName })).sorted()
         var parts: [String] = [shown.count == 1 ? "1 place" : "\(shown.count) places"]
         if !cities.isEmpty { parts.append(cities.prefix(3).joined(separator: ", ") + (cities.count > 3 ? " and more" : "")) }
@@ -139,17 +146,20 @@ struct AirStayExploreSummary: ScreenSummary {
             : "Nothing matches. Try another group or search."
         let forSale: [StayCard] = cards.filter { (c: StayCard) -> Bool in c.isSale }
         return AirStayExploreSummary(offers: rents + forSale, categories: present, chosen: chosen, resultsLine: parts.joined(separator: " \u{00B7} "),
-                                     emptyText: empty, focusName: focus == 0 ? nil : e.state.company(focus)?.name)
+                                     emptyText: empty, focusName: focus == 0 ? nil : e.state.company(focus)?.name,
+                                     cities: Array(Set(visible.map { (o: PlaceMarket.Offer) -> String in o.cityName })).sorted())
     }
 
-    private static func card(_ e: GameEngine, _ o: PlaceMarket.Offer) -> StayCard {
+    private static func card(_ e: GameEngine, _ o: PlaceMarket.Offer, focus: Int) -> StayCard {
+        let able: [PlaceMarket.Candidate] = e.placeCandidates(for: o).filter { (c: PlaceMarket.Candidate) -> Bool in o.isSale ? c.canBuy : c.canRent }
+        let fits: PlaceMarket.Candidate? = able.first { (c: PlaceMarket.Candidate) -> Bool in c.companyID == focus } ?? able.first
         let cur: Currency = e.state.company(o.originCompanyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? e.homeCurrency
         let rent: Double = e.premisesTerms(companyID: o.originCompanyID, listing: o.listing)?.monthlyRent ?? 0
         var parts: [String] = ["\(o.buildingType) in \(o.cityName)", "\(Int(o.listing.squareMetres)) m\u{00B2}"]
         if let n = e.officeCapacity(forListing: o.listing, companyID: o.originCompanyID) { parts.append(n == 1 ? "1 desk" : "\(n) desks") }
         parts.append(StayStreet(location: o.listing.location).word.lowercased() + " street")
         return StayCard(id: o.id, title: o.title, line: parts.joined(separator: ", "), amount: o.isSale ? o.price : rent, isSale: o.isSale,
-                        currency: cur, photo: StayPhotos.source(o))
+                        currency: cur, photo: StayPhotos.source(o), fits: fits.map { (c: PlaceMarket.Candidate) -> String in "Fits " + c.name })
     }
 }
 
@@ -306,7 +316,6 @@ struct AirStayMoveSummary: ScreenSummary {
 }
 
 struct AirStayApp: View {
-    @Environment(\.mbPalette) private var palette
     @Environment(GameStore.self) var store
 
     private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented", lettings = "Let out" }
@@ -328,7 +337,7 @@ struct AirStayApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent)
+            .airStayScreen(title: "AirStay", headed: false)
             .navigationDestination(item: $opened) { (id: String) in listingScreen(id) }
             .mbConfirm($pending)
             .mbSheet(item: $moving, title: { _ in "Move this rent" }, detent: .fit) { (m: StayPick) in moveSheet(m.id) }
@@ -383,30 +392,29 @@ struct AirStayApp: View {
     }
 
     private var feed: some View {
-        VStack(spacing: 0) {
-            tabs
-            MBPager(items: StayTab.allCases, selection: $tab) { (t: StayTab) in
-                switch t {
-                case .explore: explorePage
-                case .rented: rentedPage
-                case .lettings: AirStayLettingsPage()
-                }
+        MBPager(items: StayTab.allCases, selection: $tab) { (t: StayTab) in
+            switch t {
+            case .explore: explorePage
+            case .rented: headed("Rented") { rentedPage }
+            case .lettings: headed("Let out") { AirStayLettingsPage() }
             }
+        }
+        .contentMargins(.bottom, MB.Space.stageFoot + MB.Space.xxl, for: .scrollContent)
+        .overlay(alignment: .bottom) { tabs }
+    }
+
+    private func headed<Content: View>(_ title: String, @ViewBuilder _ page: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            AirStayHeader(title: title)
+            page()
         }
     }
 
     private var tabs: some View {
-        MBSegmented(selection: $tab, items: StayTab.allCases, title: { (t: StayTab) -> String in t.rawValue }, style: .tabs, label: "AirStay sections")
-            .overlay {
-                HStack(spacing: 0) {
-                    Color.clear
-                    Color.clear.mbReceiptTarget("stay-tab-rented")
-                    Color.clear
-                }
-                .allowsHitTesting(false)
-            }
+        AirStayTabCapsule(selection: $tab, items: StayTab.allCases, title: { (t: StayTab) -> String in t.rawValue },
+                          receipt: { (t: StayTab) -> String? in t == .rented ? "stay-tab-rented" : nil })
             .padding(.horizontal, MB.Space.page)
-            .padding(.top, MB.Space.s)
+            .padding(.bottom, MB.Space.s)
     }
 
     private func chipTitle(_ c: PlaceMarket.Category) -> String {
@@ -417,73 +425,67 @@ struct AirStayApp: View {
         }
     }
 
+    private func chipIcon(_ c: PlaceMarket.Category) -> MBIcon {
+        switch c {
+        case .offices: return .laptop
+        case .shops: return .storefront
+        case .retail: return .store
+        }
+    }
+
     @ViewBuilder private var explorePage: some View {
         let cat: PlaceMarket.Category? = category
         let q: String = query
         let focus: Int = focusCompany
         let s = store.summary("stay.explore.\(cat?.rawValue ?? "all").\(focus).\(q)") { AirStayExploreSummary.make($0, category: cat, query: q, focus: focus) }
-        if let s {
-            MBScroll {
-                MBSearchField(text: $query, placeholder: "City, street or type of place", identifier: "stay-search")
-                if s.categories.count > 1 || s.focusName != nil { chipRow(s) }
-                if s.offers.isEmpty {
-                    MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty ? nil : "Clear search",
-                                 action: query.isEmpty ? nil : { query = "" })
-                } else {
-                    Text(s.resultsLine).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-                    LazyVStack(spacing: MB.Space.l) {
-                        ForEach(s.offers) { (c: StayCard) in stayCard(c) }
-                    }
+        VStack(spacing: 0) {
+            AirStaySearchPill(query: $query, hint: StayWords.searchHint(cities: s?.cities ?? []))
+            if let s {
+                if s.categories.count > 1 {
+                    AirStayCategoryTabs(items: categoryTabs(s))
+                        .padding(.horizontal, MB.Space.page)
                 }
+                exploreList(s)
+            } else {
+                skeleton
             }
-            .accessibilityIdentifier("stay-explore")
-        } else {
-            skeleton
         }
     }
 
-    private func chipRow(_ s: AirStayExploreSummary) -> some View {
-        MBHScroll {
+    private func categoryTabs(_ s: AirStayExploreSummary) -> [AirStayCategory] {
+        let all = AirStayCategory(id: "all", title: "All", icon: .globe, selected: s.chosen == nil, pick: { category = nil })
+        return [all] + s.categories.map { (c: PlaceMarket.Category) -> AirStayCategory in
+            AirStayCategory(id: c.rawValue, title: chipTitle(c), icon: chipIcon(c), selected: s.chosen == c, pick: { category = c })
+        }
+    }
+
+    private func exploreList(_ s: AirStayExploreSummary) -> some View {
+        MBScroll {
             if let name = s.focusName {
                 MBChip(title: "Places for " + name, icon: .close, isSelected: true) { focusCompany = 0 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if s.categories.count > 1 {
-                MBChip(title: "All", isSelected: s.chosen == nil) {
-                    MBHaptics.play(.select)
-                    category = nil
-                }
-                .accessibilityIdentifier("stay-chip-all")
-                ForEach(s.categories, id: \.self) { (c: PlaceMarket.Category) in
-                    MBChip(title: chipTitle(c), isSelected: s.chosen == c) {
-                        MBHaptics.play(.select)
-                        category = c
-                    }
-                    .accessibilityIdentifier("stay-chip-\(c.rawValue)")
+            if s.offers.isEmpty {
+                MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty ? nil : "Clear search",
+                             action: query.isEmpty ? nil : { query = "" })
+            } else {
+                Text(s.resultsLine).stayType(13, 400, MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+                LazyVStack(spacing: MB.Space.xl) {
+                    ForEach(s.offers) { (c: StayCard) in stayCard(c) }
                 }
             }
         }
+        .accessibilityIdentifier("stay-explore")
     }
 
     private func stayCard(_ c: StayCard) -> some View {
         Button { open(c.id) } label: {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Color.clear
-                    .aspectRatio(MBPhoneGlass.widePhotoRatio, contentMode: .fit)
-                    .overlay { GeometryReader { geo in BrandPhoto(source: c.photo, size: geo.size, icon: .building, iconSize: 40) } }
-                    .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
+                AirStayPhoto(source: c.photo, badge: c.fits)
                     .padding(.bottom, MB.Space.s)
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                        Text(c.title).mbText(.name).lineLimit(1)
-                        Spacer(minLength: MB.Space.s)
-                        price(c)
-                    }
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(c.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
-                        price(c)
-                    }
-                }
-                Text(c.line).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(c.title).stayType(17, 700).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(c.line).stayType(14, 400, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                price(c)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -495,8 +497,8 @@ struct AirStayApp: View {
 
     private func price(_ c: StayCard) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-            MBMoney(amount: c.amount, currency: c.currency, role: .rowFigure, kind: .amount)
-            Text(StayWords.priceUnit(sale: c.isSale)).mbText(.caption, color: MB.inkSoft)
+            MBMoney(amount: c.amount, currency: c.currency, role: .cardFigure, kind: .amount)
+            Text(StayWords.priceUnit(sale: c.isSale)).stayType(15, 400)
         }
     }
 
@@ -508,8 +510,8 @@ struct AirStayApp: View {
 
     private func listingScreen(_ id: String) -> some View {
         listingPage(id)
-            .mbScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
-                      subtitle: "AirStay", accent: PhoneApp.airStay.mbAccent)
+            .airStayScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
+                           subtitle: "AirStay")
             .mbPhoneStyle(PhoneApp.airStay.look)
     }
 
@@ -530,7 +532,7 @@ struct AirStayApp: View {
 
     private func listingBody(_ s: AirStayListingSummary) -> some View {
         MBScroll {
-            BrandHero(source: s.photo, fallbackIcon: .building)
+            AirStayPhoto(source: s.photo)
             listingLines(s)
             Color.clear.frame(height: MB.Space.xl)
         }
@@ -547,11 +549,11 @@ struct AirStayApp: View {
     private func listingLines(_ s: AirStayListingSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(s.title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
-                Text(s.subtitle).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(s.title).stayType(22, 800).fixedSize(horizontal: false, vertical: true)
+                Text(s.subtitle).stayType(14, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             .mbStagger(0)
-            MBFigureGrid(items: s.figures.map { (f: StayFigure) -> MBFigureItem in MBFigureItem(label: f.label, value: f.value, tint: f.id == "price" ? MB.brass : MB.ink) })
+            MBFigureGrid(items: s.figures.map { (f: StayFigure) -> MBFigureItem in MBFigureItem(label: f.label, value: f.value, tint: MB.ink) })
                 .mbCard()
                 .mbStagger(2)
             VStack(spacing: MB.Space.xs) {
@@ -677,11 +679,7 @@ struct AirStayApp: View {
 
     private func featuredCard(_ r: StayRented) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Color.clear
-                .aspectRatio(MBPhoneGlass.widePhotoRatio, contentMode: .fit)
-                .overlay { GeometryReader { geo in BrandPhoto(source: r.photo, size: geo.size, icon: .building, iconSize: 40) } }
-                .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
-                .accessibilityHidden(true)
+            AirStayPhoto(source: r.photo, ratio: MBPhoneGlass.widePhotoRatio)
             HStack(alignment: .center, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(r.place).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
@@ -702,7 +700,10 @@ struct AirStayApp: View {
 
     private func rentedRow(_ r: StayRented) -> some View {
         HStack(spacing: MB.Space.m) {
-            MBIconWell(icon: r.atHome ? .home : .building)
+            ArtImage(source: r.photo, size: CGSize(width: 56, height: 56), shape: .rounded(0.22)) {
+                MBIconWell(icon: r.atHome ? .home : .building)
+            }
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(r.place).mbText(.name).fixedSize(horizontal: false, vertical: true)
                 Text(r.line + " \u{00B7} " + r.statusText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

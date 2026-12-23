@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 import Businesses
 import PlayerMarket
 
@@ -73,20 +74,31 @@ struct MarketCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Color.clear
-                .aspectRatio(MBPhoneGlass.gridPhotoRatio, contentMode: .fit)
-                .overlay { GeometryReader { geo in BrandPhoto(source: item.photo, size: geo.size, icon: MarketCard.icon(item.category), iconSize: 40) } }
+                .aspectRatio(167.0 / 122.0, contentMode: .fit)
+                .overlay { GeometryReader { (geo: GeometryProxy) in BrandPhoto(source: item.photo, size: geo.size, icon: MarketCard.icon(item.category), iconSize: 40) } }
                 .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
-                .overlay(alignment: .topLeading) {
-                    if let tag = item.tag { MBPhotoTag(text: tag).padding(MB.Space.s) }
-                }
+                .overlay(alignment: .topLeading) { badge.padding(MB.Space.s) }
                 .padding(.bottom, MB.Space.snug)
-            Text(store.unitPrice(item.amount)).mbText(.cardFigure, color: MB.ink)
-            Text(item.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            Text(item.subline).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(item.title).marketType(15, 600).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(store.unitPrice(item.amount)).marketType(16, 700, item.off > 0 ? MB.loss : MB.ink).mbOneLine(shrinkTo: 0.7)
+            Text(item.subline).marketType(13, 400, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var badge: some View {
+        if item.off > 0 {
+            Text("\u{2212}" + Figures.percentPoints(Double(item.off), decimals: 0))
+                .marketType(12, 700, MB.glint)
+                .padding(.horizontal, MB.Space.s)
+                .padding(.vertical, MB.Space.xxs)
+                .background(Capsule().fill(palette.look.loss))
+                .accessibilityLabel(item.tag ?? "")
+        } else if let tag = item.tag {
+            MBPhotoTag(text: tag)
+        }
     }
 
     static func icon(_ category: MarketCategory) -> MBIcon {

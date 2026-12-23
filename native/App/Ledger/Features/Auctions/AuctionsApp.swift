@@ -311,41 +311,52 @@ struct AuctionHero: View {
 }
 
 struct AuctionLiveCard: View {
+    @Environment(\.mbPalette) private var palette
     var card: AuctionCardInfo
     var currency: Currency?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            AuctionHero(item: card.item, height: 200)
-                .overlay(alignment: .topLeading) {
-                    MBStatusPill(text: "Live", state: .live, overPicture: true).padding(MB.Space.s)
-                }
-                .overlay(alignment: .topTrailing) {
-                    if let s = card.stance { MBStatusPill(text: s.text, state: s.state, overPicture: true).padding(MB.Space.s) }
-                }
-            HStack(spacing: MB.Space.s) {
-                Text(card.title).mbText(.name).lineLimit(1)
-                if let r = card.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
-                Spacer(minLength: 0)
-            }
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Current bid").mbText(.caption, color: MB.inkSoft)
-                    AuctionFigure(value: card.price, currency: currency, role: .cardFigure)
-                }
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text(card.bids == 1 ? "1 bid" : "\(card.bids) bids").mbText(.caption, color: MB.inkSoft)
-                    HStack(spacing: MB.Space.xs) {
-                        MBIconView(.clock, size: 16, color: MB.inkSoft)
-                        AuctionClock(endsAt: card.endsAt, role: .rowFigure)
-                    }
-                }
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            picture.padding(.bottom, MB.Space.snug)
+            Text(card.title).marketType(15, 600).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            if let r = card.rarity { Text(r.title).marketType(13, 600, MBRarity(r).color) }
+            AuctionFigure(value: card.price, currency: currency, role: .cardFigure)
+            Text(card.bids == 1 ? "Current bid \u{00B7} 1 bid" : "Current bid \u{00B7} \(card.bids) bids").marketType(13, 400, MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MB.Space.xs) {
+                MBIconView(.clock, size: 16, color: MB.inkSoft)
+                AuctionClock(endsAt: card.endsAt, role: .rowFigure)
             }
         }
-        .mbCard()
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var picture: some View {
+        Color.clear
+            .aspectRatio(167.0 / 122.0, contentMode: .fit)
+            .overlay {
+                GeometryReader { (geo: GeometryProxy) in
+                    ZStack {
+                        Rectangle().fill(palette.well)
+                        if let def = CardCatalog.def(forItem: card.item.id) {
+                            CardThumb(def: def, width: geo.size.width * 0.8)
+                        } else {
+                            AuctionArt(item: card.item, size: geo.size.height * 0.8)
+                        }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                }
+                .accessibilityHidden(true)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
+            .overlay(alignment: .topLeading) {
+                MBStatusPill(text: "Live", state: .live, overPicture: true).padding(MB.Space.s)
+            }
+            .overlay(alignment: .bottomLeading) {
+                if let s = card.stance { MBStatusPill(text: s.text, state: s.state, overPicture: true).padding(MB.Space.s) }
+            }
     }
 }
 
@@ -355,6 +366,7 @@ struct LiveAuctionsList: View {
     @Binding var opened: OpenAuction?
     @Environment(GameStore.self) private var store
     private let session = StoreSession.shared
+    @Environment(\.dynamicTypeSize) private var type
     @State private var rungs: [String: Int] = [:]
     @State private var pulsing: Set<String> = []
 
@@ -402,11 +414,13 @@ struct LiveAuctionsList: View {
                     .padding(.top, MB.Space.xxl)
                     .accessibilityIdentifier("empty-auctions")
             } else {
-                LazyVStack(spacing: MB.Space.l) {
-                    ForEach(list) { (c: AuctionCardInfo) in
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .top), count: type.isAccessibilitySize ? 1 : 2),
+                          alignment: .leading, spacing: MB.Space.stageSide) {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { (index: Int, c: AuctionCardInfo) in
                         Button { MBHaptics.play(.tick); opened = OpenAuction(id: c.id) } label: { AuctionLiveCard(card: c, currency: store.engine?.homeCurrency) }
                             .buttonStyle(MBPressStyle())
                             .mbLivePulse(pulsing.contains(c.id))
+                            .marketShelf(index)
                             .accessibilityIdentifier("auction-" + c.id)
                     }
                 }

@@ -134,7 +134,7 @@ struct MarketListingPage: View {
     }
 
     private func hero(overlayText: String?) -> some View {
-        BrandHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
+        MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
             .overlay(alignment: .bottomTrailing) {
                 if let overlayText { MBPhotoTag(text: overlayText).padding(MB.Space.m) }
             }
@@ -145,18 +145,9 @@ struct MarketListingPage: View {
 
     private func headline(_ title: String, price: String, line: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
-                    Text(title).mbText(.screenTitle).lineLimit(1)
-                    Spacer(minLength: MB.Space.s)
-                    Text(price).mbText(.screenTitle, color: MB.brass)
-                }
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
-                    Text(price).mbText(.screenTitle, color: MB.brass)
-                }
-            }
-            Text(line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Text(title).marketSerif(28).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(price).marketType(22, 700, item.off > 0 ? MB.loss : MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(line).marketType(13, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
