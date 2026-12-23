@@ -109,13 +109,10 @@ struct MBGround: View {
                     MB.phoneGround
                     glow(accent.color.opacity(0.14), width: w * 1.7, height: w * 1.34, x: w / 2, y: MB.Space.xxl)
                 } else if case .picture(let art) = placeGround {
+                    MB.phoneGround
                     MBArt(art)
-                        .frame(width: w, height: h * 0.62)
+                        .frame(width: w, height: h)
                         .clipped()
-                        .overlay {
-                            LinearGradient(stops: [.init(color: MB.ground.opacity(0.5), location: 0), .init(color: MB.ground.opacity(0.58), location: 0.5),
-                                                   .init(color: MB.ground, location: 1)], startPoint: .top, endPoint: .bottom)
-                        }
                 } else if let art = screenArt {
                     BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
@@ -127,8 +124,8 @@ struct MBGround: View {
                         MB.ground.opacity(MBBackgroundDim.strength(for: screenItem.id))
                     }
                 }
-                if placeGround != .phone { glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30) }
-                if let bottom = phase.bottomGlow {
+                if placeGround == nil { glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30) }
+                if placeGround == nil, let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
                 if screenArt == nil && placeGround == nil {

@@ -78,6 +78,28 @@ extension NavRoute {
     }
 }
 
+extension NavRoute {
+    var phoneApp: PhoneApp? {
+        switch self {
+        case .app(let app): return app
+        case .appTab(let tab): return tab.app
+        case .market: return .market
+        case .loanTalk, .bankTransaction, .contract: return .bank
+        case .customise, .trophies: return .profile
+        default: return nil
+        }
+    }
+
+    var placeGround: MBPlaceGround? {
+        if let phoneApp { return phoneApp.ground }
+        return homeTab == .phone ? .phone : nil
+    }
+}
+
+extension PhoneApp {
+    var ground: MBPlaceGround { self == .desk ? .phone : .picture(.file("ground." + rawValue)) }
+}
+
 extension AppTab {
     var area: MBArea {
         switch self {

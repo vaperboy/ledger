@@ -112,7 +112,7 @@ struct PhoneHome: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .mbClearsTabBar()
-        .background(MBGround().environment(\.mbPlaceGround, .phone))
+        .background(MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))))
         .id(store.rootToken(.phone))
         .onAppear {
             store.endVisits()

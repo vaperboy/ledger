@@ -34,6 +34,15 @@ final class RouteHitTests: XCTestCase {
         XCTAssertTrue(text.contains(".mbPopupHost()"))
     }
 
+    func testEveryPhoneAppHasItsOwnFixedBackgroundPicture() throws {
+        let art = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Resources/Content/art")
+        for name in PhoneApp.launcher.map({ "ground." + $0.rawValue }) + ["ground.home", "ground.goals", "ground.store"] {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: art.appendingPathComponent(name + ".webp").path), name)
+        }
+        for app in PhoneApp.launcher { XCTAssertEqual(NavRoute.app(app).placeGround, .picture(.file("ground." + app.rawValue))) }
+        XCTAssertNil(NavRoute.company(1).placeGround)
+    }
+
     func testNoScreenPresentsARouteOutsideTheStack() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
         let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
