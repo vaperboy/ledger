@@ -57,8 +57,8 @@ begin
   perform public.delete_my_account();
 
   if exists (select 1 from auth.users where id = a) then raise exception 'the account is still there'; end if;
-  if (select amount from public.settlements where recipient_id = b and kind = 'venture_dissolved') <> 2000 then raise exception 'partner not paid the value of the shares'; end if;
-  if (select amount from public.settlements where recipient_id = b and kind = 'exchange_buyout') <> 500 then raise exception 'shareholder not paid what the shares cost'; end if;
+  if (select amount from public.settlements where recipient_id = b and kind = 'venture_dissolved') <> round(2000 * private.market_fx('USD'), 2) then raise exception 'partner not paid the value of the shares'; end if;
+  if (select amount from public.settlements where recipient_id = b and kind = 'exchange_buyout') <> round(500 * private.market_fx('USD'), 2) then raise exception 'shareholder not paid what the shares cost'; end if;
   if not exists (select 1 from public.settlements where recipient_id = b and kind = 'market_refund') then raise exception 'waiting buyer not refunded'; end if;
   if not exists (select 1 from public.settlements where recipient_id = b and kind = 'market_notice' and label like '%buyer left%') then raise exception 'seller not told'; end if;
   if (select shares from public.venture_partners where venture_id = v2 and member_id = c) <> 10000 then raise exception 'stake did not go back to the owner'; end if;

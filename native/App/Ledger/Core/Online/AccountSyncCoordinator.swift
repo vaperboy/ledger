@@ -10,7 +10,7 @@ final class AccountSyncCoordinator {
     private(set) var state = AccountSyncState()
     @ObservationIgnored private var accountID: String?
     @ObservationIgnored private var flushing = false
-    @ObservationIgnored var cashCorrection: (@MainActor (Double, Double) -> Void)?
+    @ObservationIgnored var cashCorrection: (@MainActor (Double, Double, Int?) -> Void)?
     @ObservationIgnored private let clock: @MainActor () -> Double
     @ObservationIgnored private let canWrite: @MainActor () -> Bool
 
@@ -44,24 +44,28 @@ final class AccountSyncCoordinator {
         flushing = true
         defer { flushing = false }
         while canWrite(), let snapshot = state.due(now: clock()) {
-            let outcome = await send(snapshot, service: service)
+            let (outcome, moved) = await send(snapshot, service: service)
             state.settle(outcome, sent: snapshot, now: clock(), random: Double.random(in: 0.5...1))
+            if moved { state.discardPending() }
             if outcome == .unreachable || outcome == .signedOut { break }
         }
     }
 
-    private func send(_ snapshot: AccountSnapshot, service: any AccountSyncService) async -> AccountSyncOutcome {
+    private func send(_ snapshot: AccountSnapshot, service: any AccountSyncService) async -> (AccountSyncOutcome, Bool) {
         do {
             let receipt = try await service.syncPlayerAccount(snapshot)
-            if receipt.stale { return .stale }
-            if let cash = receipt.cash, receipt.accepted { cashCorrection?(snapshot.cashCorrection(serverCash: cash), snapshot.walletBooked) }
-            return receipt.accepted ? .accepted : .rejected
+            if receipt.stale { return (.stale, false) }
+            guard receipt.accepted else { return (.rejected, false) }
+            guard let cash = receipt.cash else { return (.accepted, false) }
+            let difference = snapshot.cashCorrection(serverCash: cash)
+            cashCorrection?(difference, snapshot.walletBooked, receipt.sync)
+            return (.accepted, difference != 0 || snapshot.walletBooked != 0)
         } catch OnlineError.rejected(_) {
-            return .rejected
+            return (.rejected, false)
         } catch OnlineError.notSignedIn {
-            return .signedOut
+            return (.signedOut, false)
         } catch {
-            return .unreachable
+            return (.unreachable, false)
         }
     }
 }
