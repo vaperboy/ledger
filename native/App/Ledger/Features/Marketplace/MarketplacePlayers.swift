@@ -593,12 +593,12 @@ struct MarketDealsView: View {
             }
             LazyVStack(alignment: .leading, spacing: MB.Space.gutter) {
                 if !model.state.incoming.isEmpty {
-                    Text("Wants to buy from you").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                    MarketSectionTitle(title: "Wants to buy from you")
                     ForEach(model.state.incoming) { (d: MarketDeal) in dealCard(d) }
                         .animation(MBMotion.enter, value: model.state.incoming.map(\.id))
                 }
                 if !model.state.outgoing.isEmpty {
-                    Text("Your requests").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                    MarketSectionTitle(title: "Your requests")
                     ForEach(model.state.outgoing) { (d: MarketDeal) in dealCard(d) }
                         .animation(MBMotion.enter, value: model.state.outgoing.map(\.id))
                 }
@@ -732,7 +732,7 @@ struct MarketSellView: View {
             let pieces: [Luxury.Piece] = Luxury.pieces(e.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && e.luxurySaleProblem(pieceID: p.id) == nil }
             let nothing: Bool = (summary?.machines.isEmpty ?? true) && (summary?.properties.isEmpty ?? true) && (summary?.businesses.isEmpty ?? true) && items.isEmpty && pieces.isEmpty
             MBScroll {
-                MBHeadline(label: "You can sell") { Text(sellCount(summary, items, pieces) == 0 ? "Nothing yet" : "\(sellCount(summary, items, pieces))").mbText(.dashFigure) }
+                MarketHeadline(label: "You can sell", figure: sellWords(sellCount(summary, items, pieces)))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("mk-sell")
                 if nothing {
@@ -748,6 +748,10 @@ struct MarketSellView: View {
             .mbLive(topics: [.market], screen: .marketOrExchange) { await model.refresh(online) }
             .mbConfirm($pending)
         }
+    }
+
+    private func sellWords(_ n: Int) -> String {
+        n == 0 ? "Nothing yet" : (n == 1 ? "1 thing" : "\(n) things")
     }
 
     private func sellCount(_ s: TradeSellSummary?, _ items: [InventoryItem], _ pieces: [Luxury.Piece]) -> Int {
@@ -770,7 +774,7 @@ struct MarketSellView: View {
             onOpenItem(i.id)
         } label: {
             MBRow(title: i.title, subtitle: statusText(i), chevron: true, leading: {
-                ArtImage(source: photo, size: CGSize(width: 44, height: 44), shape: .rounded(10)) {
+                ArtImage(source: photo, size: CGSize(width: 56, height: 44), shape: .rounded(0.22)) {
                     MBIconView(.cart, size: 18, color: MB.inkFaint)
                 }
             }, trailing: {
@@ -829,13 +833,13 @@ struct InventoryItemPage: View {
     var body: some View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
             MBScroll {
-                BrandHero(source: MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id), fallbackIcon: .cart)
+                MarketHero(source: MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id), fallbackIcon: .cart)
                     .overlay(alignment: .bottomTrailing) {
                         if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
                     }
                 VStack(alignment: .leading, spacing: MB.Space.l) {
+                    Text(i.title).marketSerif(28).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     MBMoney(amount: i.value, currency: e.homeCurrency, role: .heroFigure, kind: .amount, countsUp: true)
-                    Text(i.title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
                     VStack(spacing: MB.Space.xs) {
                         ForEach(Array(facts(e, i).enumerated()), id: \.offset) { (_: Int, f: (label: String, value: String)) in
                             MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
