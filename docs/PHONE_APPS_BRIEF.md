@@ -1,3 +1,5 @@
+> 23 Dec 2026: replaced by a separate look for each app, as if made by its own developers. The approved designs are in https://claude.ai/artifact/GW41pcuAYcQN8t8ezLerCf and the values are in `native/App/Ledger/Design/Tokens/MBAppLook.swift`. What each app must do, below, still applies; the shared colours and glass style do not.
+
 # Phone apps redesign: owner's brief (22 Dec 2026)
 
 Feeling: modern private banking meets luxury lifestyle management. One ecosystem; each app keeps its own colour identity.

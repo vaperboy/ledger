@@ -563,3 +563,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 23 Dec 2026, seen in the pictures of b2614aba1: the Basic and Premium box cards in the Store were empty squares. A picture that was already in memory when its card appeared was never kept by the card, so it vanished for good once the memory was freed. Fixed for every picture and portrait, with a test that frees the memory while a picture shows.
 - 23 Dec 2026: TabKeepsPlaceTests still expected the main bar to hide inside pages; the bar stays by the owner's decision. The file is removed and tour T01 checks the bar inside a company and inside Bank.
 - 23 Dec 2026: the TestFlight code is merged into the next build. All 11 app designs approved; the background pictures become items to buy or unlock.
+- 23 Dec 2026: next build, each phone app now has its own colours, fonts, shapes and status bar through one table (MBAppLook). Not compiled yet; the screens of each app are rebuilt next.
