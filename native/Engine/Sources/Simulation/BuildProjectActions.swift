@@ -8,6 +8,7 @@ extension BuildRules {
         guard let plot = s.plot(plotRef) else { return .failure(.plotNotOwned) }
         guard !s.isFrozen(plotRef) else { return .failure(.assetFrozen) }
         guard s.buildProject(onPlot: plot) == nil else { return .failure(.plotBusy) }
+        guard !s.isPlotLetOrOffered(plotRef, world: s.marketWorld) else { return .failure(.plotLet) }
         guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
         guard property.spec(for: kind).allows(floors: floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
         let intended = s.intendedKind(ofPlot: plotRef) ?? kind

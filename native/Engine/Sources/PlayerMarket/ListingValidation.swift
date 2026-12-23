@@ -15,8 +15,9 @@ enum ListingValidation {
         case .buildingForSale, .buildingForRent:
             if request.assets.count != 1 || request.assets[0].kind != .building || request.quantity != 1 { return .wrongAssets }
             if request.kind == .buildingForRent && (request.leaseTermMonths ?? 0) <= 0 { return .missingLeaseTerm }
-        case .plot:
+        case .plot, .plotForRent:
             if request.assets.count != 1 || request.assets[0].kind != .plot || request.quantity != 1 { return .wrongAssets }
+            if request.kind == .plotForRent && (request.leaseTermMonths ?? 0) <= 0 { return .missingLeaseTerm }
         case .wholeBusiness:
             guard let bundle = request.bundle else { return .missingBundle }
             if bundle.movingAssets.isEmpty || request.quantity != 1 { return .wrongAssets }

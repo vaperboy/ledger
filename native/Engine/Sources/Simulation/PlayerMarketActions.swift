@@ -70,6 +70,10 @@ public extension GameEngine {
         list { s in ListingRequest(seller: s.playerOwner, kind: .plot, countryCode: s.marketCountry(of: plot), assets: [plot], unitPrice: price) }
     }
 
+    internal mutating func listPlotForRent(plot: AssetRef, monthlyRent: Double) -> MarketActionResult {
+        list { s in ListingRequest(seller: s.playerOwner, kind: .plotForRent, countryCode: s.marketCountry(of: plot), assets: [plot], unitPrice: monthlyRent, leaseTermMonths: PlotLetting.termMonths) }
+    }
+
     @discardableResult
     mutating func listBusinessForSale(companyID: Int, price: Double) -> MarketActionResult {
         guard let company = state.company(companyID), company.status.isLive else { return .refused("That business is gone.") }
@@ -157,9 +161,11 @@ public extension GameEngine {
             var world = s.marketWorld
             s.ensureComputerPlayers(world: &world, catalog: catalog)
             let request = makeRequest(s)
-            if request.assets.contains(where: { s.isFrozen($0) }) {
+            if request.kind == .plot, request.assets.contains(where: { s.isPlotLetOrOffered($0, world: world) }) {
+                result = .refused(BuildRefusal.plotLet.message)
+            } else if request.assets.contains(where: { s.isFrozen($0) }) {
                 result = .refused(ContractRefusal.assetFrozen.message)
-            } else if request.kind != .buildingForRent, request.assets.contains(where: { s.isUnderContract($0) }) {
+            } else if !request.kind.isRent, request.assets.contains(where: { s.isUnderContract($0) }) {
                 result = .refused(ContractRefusal.unpaidContract.message)
             } else {
                 switch s.marketList(request, world: &world, catalog: catalog, soldCompanyID: soldCompanyID) {

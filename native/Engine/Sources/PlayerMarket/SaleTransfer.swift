@@ -12,7 +12,7 @@ enum SaleTransfer {
         case .buildingForSale:
             let moved = relandlord(state: state, buildings: listing.assets, from: listing.seller, to: buyer)
             return (moved.state, [assets(listing.assets, from: listing.seller, to: buyer)] + moved.effects)
-        case .buildingForRent:
+        case .buildingForRent, .plotForRent:
             return startLease(state: state, listing: listing, tenant: buyer, today: today)
         case .wholeBusiness:
             return business(state: state, listing: listing, buyer: buyer)

@@ -6,7 +6,13 @@ public enum LeaseActions {
         guard let side = lease.side(of: party) else { return .failure(.notALeaseParty) }
         guard lease.endsOnDay == nil else { return .failure(.noticeAlreadyGiven) }
         lease.noticeGivenBy = side
-        lease.endsOnDay = max(today + MarketCalendar.noticeDays, lease.termEndDay)
+        if lease.building.kind == .plot {
+            let end = today + MarketCalendar.plotNoticeDays
+            lease.endsOnDay = end
+            lease.nextRentDueDay = min(lease.nextRentDueDay, end)
+        } else {
+            lease.endsOnDay = max(today + MarketCalendar.noticeDays, lease.termEndDay)
+        }
         let other = side == .landlord ? lease.tenant : lease.landlord
         let notice = MarketNotice(recipient: other, kind: .leaseNoticeGiven, listingID: nil, leaseID: lease.id)
         return .success(MarketOutcome(state: state.replacing(lease), effects: [.leaseChanged(lease), .notice(notice)]))

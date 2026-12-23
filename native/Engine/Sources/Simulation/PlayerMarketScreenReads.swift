@@ -77,7 +77,7 @@ public extension GameEngine {
         var refusal: String?
         if case .refused(let text) = attempt { refusal = text }
         return MarketBuyQuote(listingID: listingID, quantity: chosen, goodsPrice: price, shipping: shipping, total: CentRounding.cents(price + shipping),
-                              deliveryDays: delivery?.days ?? 0, isRent: listing.kind == .buildingForRent, refusal: refusal)
+                              deliveryDays: delivery?.days ?? 0, isRent: listing.kind.isRent, refusal: refusal)
     }
 
     var marketFeeRate: Double { SaleFee.rate }
