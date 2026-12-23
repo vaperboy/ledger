@@ -20,7 +20,6 @@ enum TestEvent: String, CaseIterable {
     case decision = "decision"
     case month = "month"
     case year = "year"
-    case dayResult = "dayResult"
     case bankLoanApproved = "bank.loanApproved"
     case founding = "founding"
     case foundingFirst = "founding.first"
@@ -32,7 +31,7 @@ enum TestEvent: String, CaseIterable {
 
     var changesGame: Bool {
         switch self {
-        case .day, .week, .levelUp, .alert, .reward, .decision, .month, .year, .dayResult, .tutorialDone: return true
+        case .day, .week, .levelUp, .alert, .reward, .decision, .month, .year, .tutorialDone: return true
         default: return false
         }
     }
@@ -86,11 +85,6 @@ enum TestHookRunner {
         case .linkSlow: OnlineLink.force(.slow)
         case .linkOffline: OnlineLink.force(.offline)
         case .linkReconnecting: OnlineLink.force(.reconnecting)
-        case .dayResult:
-            if (store.engine?.state.day ?? 0) >= 6 {
-                store.act { (e: inout GameEngine) -> Void in _ = e.nextDay(); if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) } }
-            }
-            store.nextDay()
         case .founding:
             return beginSampleFounding(store: store, first: false)
         case .foundingFirst:

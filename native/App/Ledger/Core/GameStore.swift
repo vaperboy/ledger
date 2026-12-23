@@ -104,7 +104,6 @@ final class GameStore {
     @ObservationIgnored var dayClock: DayClock?
     private(set) var revision: Int = 0
     let dayTurn = MBDayTurn()
-    let dayResult = DayResultPlayer()
     @ObservationIgnored var ambient: MBAmbient?
     @ObservationIgnored var motion: MBMotionContext?
     @ObservationIgnored var turnPayload: DayTurnPayload?
@@ -557,7 +556,9 @@ final class GameStore {
     func applyDay(_ r: DayResult) {
         let span = Perf.begin(.dayApply)
         defer { Perf.end(.dayApply, span) }
+        let wasTutorial: Bool = tutorialActive
         engine = r.engine
+        if wasTutorial { noteTutorialDone() }
         SeasonModel.shared.observe(r.engine.state)
         StoreSession.shared.receiveLevel(r.engine.playerLevel.level)
         drainJournal(.day, netWorthBefore: r.nwBefore ?? 0)

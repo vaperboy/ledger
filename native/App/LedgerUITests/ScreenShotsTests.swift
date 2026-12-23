@@ -503,14 +503,10 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("first-day-report", settle: 2.5) {
             guard tapID("next-day") else { return "no next-day button" }
-            return ok(popupUp(20) || has("day-today", wait: 20), "neither a report nor the day's result after the first day")
-        }
-        act { clearPopups(8) }
-        screen("tutorial-result", settle: 1.5) {
-            guard goTab("Home") else { return "no Home tab" }
-            return ok(has("day-today", wait: 6) && has("coach-next", wait: 6), "the day's result and its Got it did not show")
+            return ok(popupUp(20), "no report after the first day")
         }
         act {
+            clearPopups(8)
             keepCoach = false
             _ = tapID("coach-next", wait: 1)
             clearPopups()

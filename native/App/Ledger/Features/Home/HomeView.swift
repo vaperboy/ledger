@@ -39,7 +39,6 @@ struct HomeScreen: View {
                     if let steps = summary.firstSteps {
                         if let goal = steps.goal {
                             HomeFirstGoalCard(summary: steps, line: goal)
-                            HomeResultSection()
                         }
                         if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
                     }
@@ -53,7 +52,6 @@ struct HomeScreen: View {
                     if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
                     if let steps = summary.firstSteps, steps.goal != nil, !steps.asksForFirstBusiness { HomeProfitCard(summary: summary.profit, range: $range) }
                     HomeOfferCard()
-                    if summary.firstSteps?.goal == nil { HomeResultSection() }
                 }
             }
         }
@@ -97,7 +95,6 @@ struct HomeScreen: View {
 
     private func refresh() {
         guard !store.isDayTurning, let e = store.engine else { return }
-        store.dayResult.settle(on: e)
         NextDayFilmPool.warm(DayCover.make(e).season)
         let local: HomeLocal = HomeLocal.current(e)
         let cards: [MBEvent] = store.events.cards
