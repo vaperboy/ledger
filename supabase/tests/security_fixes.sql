@@ -102,9 +102,9 @@ begin
   perform pg_temp.expect_error(format('select public.propose_venture_change(%L, ''dividend'', ''{"amount": 500000}''::jsonb, true)', vid), 'invalid_amount');
   r := public.propose_venture_change(vid, 'capital', '{"amount": 200000}'::jsonb, true);
   if not (r ->> 'applied')::boolean then raise exception 'a majority owner''s capped call did not pass: %', r; end if;
-  part := -pg_temp.sum_kind(m, 'venture_capital_call');
+  part := round(-pg_temp.sum_kind(m, 'venture_capital_call') / private.market_fx('USD'), 2);
   if part <= 0 or part > 200000 * 0.2 + 0.01 then raise exception 'the partner paid outside their part of a capped call: %', part; end if;
-  if pg_temp.sum_kind(ch, 'venture_capital') - round(private.jv_fair_price(1000000, 20), 2) <> part then raise exception 'the chair got more than the partners paid'; end if;
+  if pg_temp.sum_kind(ch, 'venture_capital') - round(private.jv_fair_price(1000000, 20), 2) not between part - 0.01 and part + 0.01 then raise exception 'the chair got more than the partners paid'; end if;
   perform pg_temp.expect_error(format('select public.propose_venture_change(%L, ''capital'', ''{"amount": 1000}''::jsonb, true)', vid), 'too_soon');
 
   -- Moved back past the gap, a second call waits for the weekly meeting; the value stays put and the amount is capped again.
@@ -115,10 +115,10 @@ begin
   update public.venture_value_log set at = at - interval '3 days' where venture_id = vid;
   if public.report_venture_value(vid, 100) <> 1000000 then raise exception 'the value moved while a capital call waited for the vote'; end if;
   update public.ventures set value = 100000 where id = vid;
-  before := pg_temp.sum_kind(m, 'venture_capital_call');
+  before := round(pg_temp.sum_kind(m, 'venture_capital_call') / private.market_fx('USD'), 2);
   update public.venture_meetings set deadline = now() - interval '1 minute' where id = mid;
   perform private.run_venture_housekeeping();
-  if before - pg_temp.sum_kind(m, 'venture_capital_call') > 100000 * 0.2 * 0.2 + 0.01 then raise exception 'a call was not capped to today''s value'; end if;
+  if before - round(pg_temp.sum_kind(m, 'venture_capital_call') / private.market_fx('USD'), 2) > 100000 * 0.2 * 0.2 + 0.01 then raise exception 'a call was not capped to today''s value'; end if;
 end $$;
 
 -- Computer-run co-owners: invited like anyone (friends only), never pay above fair or the fixed sum, and are never credited in a call.

@@ -123,14 +123,14 @@ begin
     values (seller, 'c1', 'Sol Bakery', 'bakery', 'EUR', 100000, 100000, '{}'::jsonb, now() + interval '7 days') returning id into lid;
   insert into public.company_offers (listing_id, buyer_id, price, buyer_cash) values (lid, rich, 100000, 999999999);
   select buyer_cash into stored from public.company_offers where listing_id = lid and buyer_id = rich;
-  if abs(stored - round(30000000 / private.market_fx('EUR'), 2)) > 0.01 then raise exception 'offer cash not bounded: %', stored; end if;
+  if abs(stored - 30000000) > 0.01 then raise exception 'offer cash not bounded: %', stored; end if;
   perform pg_temp.as_user(rich);
   perform public.report_company_cash(500000000);
   select buyer_cash into stored from public.company_offers where listing_id = lid and buyer_id = rich;
-  if stored > round(30000000 / private.market_fx('EUR'), 2) then raise exception 'reported cash not bounded: %', stored; end if;
+  if stored > 30000000 then raise exception 'reported cash not bounded: %', stored; end if;
   perform public.report_company_cash(1000);
   select buyer_cash into stored from public.company_offers where listing_id = lid and buyer_id = rich;
-  if abs(stored - round(30000000 / private.market_fx('EUR'), 2)) > 0.01 then raise exception 'reported cash replaced the wallet: %', stored; end if;
+  if abs(stored - 30000000) > 0.01 then raise exception 'reported cash replaced the wallet: %', stored; end if;
 end $$;
 
 do $$

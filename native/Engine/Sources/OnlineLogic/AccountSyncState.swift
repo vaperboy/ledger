@@ -85,6 +85,10 @@ public struct AccountSyncState: Codable, Equatable, Sendable {
         }
     }
 
+    public mutating func discardPending() {
+        pending = nil
+    }
+
     public mutating func reset() {
         self = AccountSyncState()
     }

@@ -16,7 +16,8 @@ public extension GameEngine {
         return AccountSnapshot(currency: PlayerInventory.homeCurrency(state, data), cash: Self.bounded(state.cash - booked + held), netWorth: Self.bounded(worth),
                                loanTotal: max(0, Self.bounded(loans.reduce(0) { $0 + $1.balance } + state.contractDebt)), loanCount: min(500, loans.count + state.paymentContracts.filter(\.isOpen).count),
                                taxOwed: max(0, Self.bounded(TaxBills.owed(state))), wageShortfall: max(0, Self.bounded(state.bills.wageShortfalls.values.reduce(0, +))),
-                               graceWeek: graceLeft, gameWeek: max(0, state.week), holdings: accountHoldings(), walletBooked: booked)
+                               graceWeek: graceLeft, gameWeek: max(0, state.week), holdings: accountHoldings(), walletBooked: booked,
+                               ack: OnlineSettlements.acknowledgedSync(state))
     }
 
     private static func bounded(_ value: Double) -> Double {

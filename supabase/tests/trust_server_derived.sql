@@ -94,7 +94,10 @@ begin
   perform pg_temp.fund(c, 5000000);
   before_a := private.money_balance(a);
   perform public.reply_to_venture_offer(inv, true, 'NOK');
-  if private.money_balance(a) - before_a <> round(private.jv_fair_price(1000000, 30), 2) then raise exception 'chair must be credited what the partner paid'; end if;
+  if private.money_balance(a) <> before_a then raise exception 'capital goes to the company, not to the chair wallet'; end if;
+  if (select amount from public.settlements where recipient_id = a and kind = 'venture_capital' and ref = vid::text) <> round(private.jv_fair_price(1000000, 30), 2) then
+    raise exception 'the chair game must be told what the partner paid';
+  end if;
   perform pg_temp.as_user(a);
   update public.ventures set dividend_policy = 'low' where id = vid;
   perform pg_temp.set_wallet(a, 0);
