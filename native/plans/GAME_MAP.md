@@ -99,6 +99,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |
 | Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
 | Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Claims`, `E:Businesses/Cyber`, `E:Simulation/CoverRenewal` | - | 6 |
+| Private offers | A player's profile (Make an offer); answers in Inbox > Private offers; `A:Features/Friends/PrivateOffers*` | `E:Simulation/PlayerCompanyDeals` | private_offers | 1 |
 | Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 12 |
 | Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |

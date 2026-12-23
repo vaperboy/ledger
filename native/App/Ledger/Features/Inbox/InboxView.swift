@@ -29,6 +29,8 @@ struct InboxView: View {
     @State private var showOptions = false
     @State private var groupKey: String?
     @State private var searching = false
+    @State private var showOffers = false
+    @Environment(OnlineSession.self) private var online
     @AppStorage("inboxPinned") private var pinnedText = ""
 
     static let page = 40
@@ -130,6 +132,8 @@ struct InboxView: View {
             .mbSheet(isPresented: sheetShown, title: sheetTitle, detent: detailDetent) { sheetContent }
             .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(summary) }
             .mbConfirm($pending)
+            .mbSheet(isPresented: $showOffers, title: "Private offers", detent: .full) { PrivateOffersList().environment(store).environment(online) }
+            .task { await PrivateOffersModel.shared.refresh(online, store: store) }
             .peoplePage(title: PhoneApp.inbox.title) { header }
     }
 
@@ -154,6 +158,7 @@ struct InboxView: View {
     private var inbox: some View {
         ScrollViewReader { (proxy: ScrollViewProxy) in
             MBScroll {
+                offersRow
                 if let s = summary { list(s) }
             }
             .onChange(of: scrollTarget) { _, id in
@@ -161,6 +166,21 @@ struct InboxView: View {
                 scrollTarget = nil
                 withAnimation(MBMotion.enter) { proxy.scrollTo(id, anchor: .top) }
             }
+        }
+    }
+
+    @ViewBuilder private var offersRow: some View {
+        let count: Int = PrivateOffersModel.shared.offers.count
+        if count > 0 {
+            let waiting: Int = PrivateOffersModel.shared.waiting
+            Button { showOffers = true } label: {
+                MBRow(title: "Private offers", subtitle: waiting > 0 ? "\(waiting) waiting for you" : (count == 1 ? "1 offer" : "\(count) offers"), chevron: true,
+                      leading: { EmptyView() }, trailing: { EmptyView() })
+                    .frame(minHeight: MB.Space.touch)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .mbCard()
+            .accessibilityIdentifier("inbox-offers")
         }
     }
 
