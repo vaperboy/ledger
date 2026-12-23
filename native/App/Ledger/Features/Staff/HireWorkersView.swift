@@ -109,7 +109,9 @@ struct HireWorkersView: View {
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID),
            let s = store.summary("hire.\(companyID)", { (g: GameEngine) -> HireScreenSummary in HireScreenSummary.make(g, companyID: companyID) }), s.available {
-            screen(s, e.currency(for: co))
+            let palette: CompanyPalette = CompanyPalette.of(hue: e.companyStyle(companyID: companyID).theme, tradeID: co.type)
+            screen(s, e.currency(for: co), palette.appLook.ground)
+                .mbPhoneStyle(palette.appLook)
                 .onAppear { store.tutorialSaw(.hiring) }
         } else {
             MBEmptyState.nothingFound(title: "This company is not available.").mbScreen(title: "Hire")
@@ -134,7 +136,7 @@ struct HireWorkersView: View {
         }
     }
 
-    private func screen(_ s: HireScreenSummary, _ cur: Currency) -> some View {
+    private func screen(_ s: HireScreenSummary, _ cur: Currency, _ ground: Color) -> some View {
         let pick = chosen(s)
         let filtered: [ApplicantCardSummary] = typing ? s.applicants : s.applicants.filter { (a: ApplicantCardSummary) -> Bool in pick.map { $0.id == a.role } ?? true }
         let shown: [ApplicantCardSummary] = ordered(filtered)
@@ -148,9 +150,8 @@ struct HireWorkersView: View {
             if !shown.isEmpty { applicants(shown, cur) }
             roleBlock(s)
             methodBlock()
-            Color.clear.frame(height: MB.Space.stageFoot)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, ground) }
         .mbScreen(title: "Hire", subtitle: s.companyName)
         .mbConfirm($pending)
         .navigationDestination(item: $talk) { (w: WorkerRef) in
@@ -167,17 +168,17 @@ struct HireWorkersView: View {
 
     private func statusCard(_ s: HireScreenSummary, _ count: Int, _ role: String?) -> some View {
         let why: String? = role.flatMap { r in s.roles.first(where: { (o: HireScreenSummary.Role) -> Bool in o.id == r })?.block } ?? s.blockAny
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Applicants").mbText(.cardTitle)
                 Spacer()
-                Text("\(count)").mbText(.bigFigure).contentTransition(.numericText(value: Double(count)))
+                Text("\(count)").mbText(.cardFigure).contentTransition(.numericText(value: Double(count)))
             }
             ForEach(s.runs) { (run: HireScreenSummary.Run) in
                 HStack(spacing: MB.Space.m) {
                     MBIconView(run.isAgency ? .personPlus : .inbox, size: MB.Icon.m, color: MB.brass)
                         .frame(width: 36, height: 36)
-                        .mbWell(radius: 18)
+                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MB.well))
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for \(run.roleName)").mbText(.name)
                         Text(run.isAgency ? "Better suggestions are still coming" : "\(run.daysLeft.countText("day")) left \u{00B7} replies arrive here and in your inbox")
@@ -265,7 +266,7 @@ struct HireWorkersView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func actionBar(_ s: HireScreenSummary, _ cur: Currency, _ pick: (id: String, name: String)?) -> some View {
+    private func actionBar(_ s: HireScreenSummary, _ cur: Currency, _ pick: (id: String, name: String)?, _ ground: Color) -> some View {
         let role: String = pick?.id ?? ""
         let fee: Double = typing
             ? (typedFee ?? 0)
@@ -273,20 +274,20 @@ struct HireWorkersView: View {
         var why: String? = nil
         if pick == nil { why = "Pick a role first." } else if method == .ad && !s.formOK { why = "This company cannot advertise now." }
         let title: String = (method == .ad ? "Post the ad" : "Engage the agency") + (role.isEmpty ? "" : " \u{00B7} " + cur.compact(fee))
-        return VStack(spacing: MB.Space.s) {
+        return VStack(spacing: MB.Space.xs) {
             if let why { Text(why).mbText(.caption, color: MB.inkSoft) }
             Button(title) {
                 guard let pick, why == nil else { return }
                 if method == .ad { askAd(pick, fee, cur, s.formWho) } else { askAgency(pick, fee, cur) }
             }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .disabled(why != nil)
             .accessibilityIdentifier(method == .ad ? "hire-post-ad" : "hire-engage-agency")
         }
-        .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
+        .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)
         .background(alignment: .bottom) {
-            MB.ground.ignoresSafeArea(edges: .bottom)
+            ground.ignoresSafeArea(edges: .bottom)
         }
         .overlay(alignment: .top) { MBHairline() }
     }

@@ -27,7 +27,7 @@ struct TeamInitials: View {
 
     var body: some View {
         if name == nil {
-            MBIconView(.plus, size: MB.Icon.m, color: MB.inkSoft).frame(width: size, height: size).mbWell(radius: MB.Radius.control)
+            MBIconView(.plus, size: MB.Icon.m, color: MB.inkSoft).frame(width: size, height: size).background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
         } else {
             let mark = Text(letters).font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: type)).foregroundStyle(MB.brass)
             Canvas { context, canvas in
