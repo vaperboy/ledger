@@ -203,3 +203,4 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Manager "asks you" proposals are ordinary normal events.
 - None yet in this series. Earlier decisions: `context/DECISIONS.md`, `native/plans/OWNER_REQUESTS.md`.
 - 23 Dec 2026, owner approved the start a company, franchise, price and marketing mockups and 19 new trades, and decided the city rules listed in docs/VERSION_1_1_PLAN.md, second round. Politics and city votes move to 2.0; until then the owner steers the city from Admin. Gold keeps no limit.
+- 23 Dec 2026, owner on earning: matching sets, home and car collections, architect styles and a supporter club built on Ledger Plus. Ads stay as today. Bought building styles are made for their country, from a set palette; bold ones only in an entertainment district. Realistic pictures: six more tests before the full set.
