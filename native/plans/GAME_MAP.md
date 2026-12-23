@@ -53,7 +53,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Marketplace | Shops | Player to player. Sections: Browse, Auctions, Deals, Sell, My listings. Browse is one search bar plus category chips (Machines, Vehicles, Places, Businesses, Luxury) over every listing, your own tagged Your listing; the government shop is one In stock card with a quantity picker. Level 13 (Auctions level 7). |
 | AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
-| Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
+| Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). |
 | Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
 | Settings | You | Spending confirmations, reminders and alerts, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |

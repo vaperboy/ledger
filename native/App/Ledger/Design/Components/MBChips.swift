@@ -283,10 +283,12 @@ extension View {
 
 struct MBNewDot: View {
     @State private var settled = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         Circle()
-            .fill(MB.brassHi)
+            .fill(palette.ink(MB.brassHi, accent))
             .frame(width: 6, height: 6)
             .scaleEffect(settled ? 1.0 : 1.4)
             .onAppear { withAnimation(MBMotion.enter) { settled = true } }

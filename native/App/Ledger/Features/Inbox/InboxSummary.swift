@@ -70,6 +70,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var isDue: Bool
     var fullTitle: String
     var caption: String
+    var date: String
     var when: String
     var answers: [InboxAnswer]
     var groupKey: String?
@@ -141,7 +142,9 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         else if !open && !outcome.isEmpty { caption = outcome }
         else if showsCompany { caption = companyName }
         else { caption = "" }
-        let when: String = open && !expiryText.isEmpty ? expiryText : ageText
+        let sent: Int = m.week * 7 + (m.arrivedDay ?? 0)
+        let dateText: String = sent == day ? "Today" : sent == day - 1 ? "Yesterday" : GameCalendar.dateString(week: sent / 7, dayOffset: sent % 7)
+        let when: String = open && !expiryText.isEmpty ? expiryText : dateText
         let groupLabel: String? = open && decision ? groupLabels[m.actionID] : nil
         let tone: MBEvent.Tone
         switch m.tone {
@@ -156,7 +159,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
             weeksLeft: left, handledBy: handler, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
             onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
-            isDue: isDue, fullTitle: name, caption: caption, when: when, answers: answers,
+            isDue: isDue, fullTitle: name, caption: caption, date: dateText, when: when, answers: answers,
             groupKey: groupLabel, groupLabel: groupLabel)
     }
 }
@@ -214,13 +217,14 @@ struct InboxSummary: Equatable, Sendable {
     var payroll: [String]
     var hidden: Int
     var companies: [InboxCompany]
+    var kinds: [InboxKind]
     var isEmpty: Bool
 
     @MainActor
-    static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>) -> InboxSummary {
+    static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>, kind: InboxKind? = nil) -> InboxSummary {
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
         let needs: Set<Int> = Set(e.needsYou.map { $0.id })
-        let list: [Message] = e.state.inboxMessages.filter { (m: Message) -> Bool in
+        let matching: [Message] = e.state.inboxMessages.filter { (m: Message) -> Bool in
             if !filter.includes(m) { return false }
             if m.status == "open", m.isOwnerAddressed, !m.options.isEmpty, !needs.contains(m.id) { return false }
             if let c = companyFilter, m.companyID != c { return false }
@@ -228,8 +232,11 @@ struct InboxSummary: Equatable, Sendable {
             let co: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
             return [m.title, m.body, m.from, co].contains { (s: String) -> Bool in e.displayText(s, companyID: m.companyID).lowercased().contains(q) }
         }
+        let tagged: [(message: Message, kind: InboxKind)] = matching.map { (m: Message) -> (message: Message, kind: InboxKind) in (m, InboxKind.of(m)) }
+        let present: Set<InboxKind> = Set(tagged.map { $0.kind })
+        let list: [Message] = tagged.filter { kind == nil || $0.kind == kind }.map { $0.message }
         let allAlerts: [PayrollAlert] = e.payrollAlerts()
-        let alerts: [PayrollAlert] = q.isEmpty && filter != .handled ? allAlerts.filter { companyFilter == nil || $0.companyID == companyFilter } : []
+        let alerts: [PayrollAlert] = q.isEmpty && filter != .handled && (kind == nil || kind == .money) ? allAlerts.filter { companyFilter == nil || $0.companyID == companyFilter } : []
         let payroll: [String] = alerts.map { (a: PayrollAlert) -> String in
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
             return "Payroll \(cur.amount(a.amount)) is late. \(a.reason) It is paid on the 15th once you have the cash."
@@ -267,6 +274,6 @@ struct InboxSummary: Equatable, Sendable {
             InboxCompany(id: id, name: id == 0 ? "Group and personal" : (e.state.company(id)?.name ?? "A former company"))
         }
         return InboxSummary(waiting: waiting, unread: unread, pinned: pinnedRows, sections: sections, payroll: payroll,
-                            hidden: hidden, companies: companies, isEmpty: list.isEmpty && alerts.isEmpty)
+                            hidden: hidden, companies: companies, kinds: InboxKind.allCases.filter { present.contains($0) }, isEmpty: list.isEmpty && alerts.isEmpty)
     }
 }
