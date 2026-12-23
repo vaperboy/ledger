@@ -53,7 +53,7 @@ public struct StartRuns: Equatable, Sendable {
 
 enum StartTrialWorld {
     static let ownerRecords = ["pmk", "reports", "rptBase", "rptCum", "led", "xch", "dayHist", "dloop", "cele", "celeN", "cashwatch", "msn",
-                               "ach28", "ach28d", "ach28i", "pfH", "fundH", "fundHold", "ven", "pit", "tnd56", "taxLast", "taxEst", "taxLoss"]
+                               "ach28", "ach28d", "ach28i", "pfH", "fundH", "fundHold", "ven", "pit", "tnd56", "taxLast", "taxEst", "taxLoss", "taxBill"]
 
     static func strip(_ s: inout GameState) {
         s.companies = []
