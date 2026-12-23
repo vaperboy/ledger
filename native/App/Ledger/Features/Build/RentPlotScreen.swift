@@ -32,7 +32,7 @@ struct RentPlotScreen: View {
 
     private func current(_ plot: BuildPlotRead, _ letting: PlotLetRead) -> some View {
         VStack(spacing: MB.Space.l) {
-            PlotSurvey(tenant: letting.use.tenant, headline: BuildText.size(plot.sizeM2), caption: letting.use.buildTitle)
+            PlotSurvey(tenant: letting.use.tenant, ground: plot.ground, headline: BuildText.size(plot.sizeM2), caption: letting.use.buildTitle)
                 .padding(.horizontal, -MB.Space.page)
                 .overlay(alignment: .topLeading) { BuildFloatingBack() }
             Text("Rent out this plot").mbFace(26, 800, MB.ink, .title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
@@ -76,7 +76,7 @@ struct RentPlotScreen: View {
         let fair: Double = max(chosen?.fairRent ?? 0, 1)
         let price: Double = rent ?? fair.rounded()
         return VStack(spacing: MB.Space.l) {
-            PlotSurvey(tenant: chosen?.use.tenant ?? .bare, headline: BuildText.size(plot.sizeM2), caption: chosen?.use.buildTitle ?? plot.district)
+            PlotSurvey(tenant: chosen?.use.tenant ?? .bare, ground: plot.ground, headline: BuildText.size(plot.sizeM2), caption: chosen?.use.buildTitle ?? plot.district)
                 .padding(.horizontal, -MB.Space.page)
                 .overlay(alignment: .topLeading) { BuildFloatingBack() }
             Text("Rent out this plot").mbFace(26, 800, MB.ink, .title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)

@@ -33,6 +33,7 @@ public struct BuildPlotRead: Equatable, Sendable, Identifiable {
     public var cityName: String
     public var district: String
     public var sizeM2: Double
+    public var ground: GroundSize
     public var paid: Double
     public var value: Double
     public var intendedKind: BuildingKind
@@ -63,7 +64,12 @@ public struct BuildProjectRead: Equatable, Sendable, Identifiable {
     public var managerFee: Double
     public var targetBuildingID: Int?
     public var plotID: Int
+    public var floors: Int
+    public var priceFixed: Bool
+    public var marketPriceChange: Double?
+    public var stages: [BuildStageRead]
 
+    public var currentStage: BuildStageRead? { stages.first { $0.status == .now } }
     public var missingMaterialsCost: Double { materials.reduce(0) { $0 + Double($1.missing) * $1.unitPrice } }
 }
 
@@ -104,6 +110,7 @@ public struct BuildBuildingRead: Equatable, Sendable, Identifiable {
     public var cityName: String
     public var district: String
     public var sizeM2: Double
+    public var size: BuildingSize
     public var usage: BuildingUsage
     public var units: Int
     public var unitName: String
@@ -162,6 +169,19 @@ extension BuildRules {
         }
     }
 
+    func stageFloors(_ project: ConstructionProject, state s: GameState) -> Int {
+        switch project.scope {
+        case .newBuilding(let floors): return floors
+        case .addFloors(let count): return count
+        case .addRooms, .raiseLuxury: return 0
+        }
+    }
+
+    func stageReads(_ project: ConstructionProject, floors: Int, week: Int) -> [BuildStageRead] {
+        BuildStages.read(permitWeeksLeft: project.permitWeeksLeft, hasPermit: project.plan.permit != nil, progress: project.progress,
+                         weeks: project.plan.weeks, floors: floors, week: week, tuning: property)
+    }
+
     func projectRead(_ record: BuildProjectRecord, state s: GameState, data: GameData) -> BuildProjectRead {
         let project = record.project
         let crew = project.mode == .projectManager ? project.plan.crewNeeded : min(record.crewIDs.count, project.plan.crewNeeded)
@@ -178,7 +198,9 @@ extension BuildRules {
             state: project.state, wait: wait, progress: project.progress, weeksLeft: remaining + project.permitWeeksLeft, permitWeeksLeft: project.permitWeeksLeft,
             mode: project.mode, crewAssigned: crew, crewNeeded: project.plan.crewNeeded, crewIDs: record.crewIDs, materials: materialReads(project),
             delayedWeeks: project.delayedWeeks, buildCost: project.plan.buildCost, managerFee: project.projectManagerFee,
-            targetBuildingID: project.targetBuildingID, plotID: project.plot.id
+            targetBuildingID: project.targetBuildingID, plotID: project.plot.id, floors: stageFloors(project, state: s), priceFixed: project.isContracted,
+            marketPriceChange: project.mode == .selfManaged ? record.quotedPriceIndex.map { s.economy.inflationIndex / max($0, 0.01) - 1 } : nil,
+            stages: stageReads(project, floors: stageFloors(project, state: s), week: s.week)
         )
     }
 
@@ -229,6 +251,7 @@ extension BuildRules {
         return BuildBuildingRead(
             ref: building.assetRef, kind: building.kind, floors: building.floors, luxury: building.luxury, condition: building.condition, value: value,
             cityName: cityName(country: building.plot.country, city: building.plot.city, data: data), district: building.plot.district, sizeM2: building.plot.sizeM2,
+            size: BuildingSize.make(building.plot, kind: building.kind, floors: building.floors, tuning: property),
             usage: usage(of: building, state: s), units: units, unitName: building.capacityUnit(tuning: property).rawValue,
             rentPerUnit: rent, fairRentPerUnit: spec.rentable ? TownTenants.fairRentPerUnit(building, districtIndex: index, cityRentLevel: level, tuning: property) : 0,
             occupancy: occupancy, monthlyRent: rent * Double(units) * occupancy, insured: building.insured,
@@ -247,7 +270,7 @@ extension BuildRules {
         let records = s.buildProjects.sorted { $0.id < $1.id }
         let plots = s.plotsOwned().map { plot in
             BuildPlotRead(
-                ref: plot.assetRef, cityName: cityName(country: plot.country, city: plot.city, data: data), district: plot.district, sizeM2: plot.sizeM2, paid: plot.price,
+                ref: plot.assetRef, cityName: cityName(country: plot.country, city: plot.city, data: data), district: plot.district, sizeM2: plot.sizeM2, ground: GroundSize.plot(plot), paid: plot.price,
                 value: s.holdings.record(plot.assetRef)?.detail[PlotDetail.value]?.double ?? plot.price,
                 intendedKind: s.intendedKind(ofPlot: plot.assetRef) ?? .house,
                 projectID: s.buildProject(onPlot: plot)?.id

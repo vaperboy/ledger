@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, decided by Claude from the owner's balance report, open to change (numbers in `buildings.json`): upkeep about 1% of the build price a year (mansion about 5%); town rent level is 0.95 + 0.25 x the city rent level; office, house and flat rents a little higher; mansion materials 30% more. Old town tenancies keep the better of the old and new level until the player changes the rent.
 - 23 Dec 2026, owner chose the Liquid navigation bar (https://claude.ai/artifact/GQnAQUZJPKJpkSYMQHZruU): a full bar in the open page's colour, a highlight that stretches after the finger and grows into the round Next day button on Home, pages and colours that follow a finger sliding along the bar. Pages themselves have no sideways swipe, because rows, charts and swipe back need it.
 - 23 Dec 2026, owner approved round two of the mockups (https://claude.ai/artifact/UGQaiZ2K6dyToL2TJtNPoH), all five parts:
   - Home: the whole bank card with its picture; the player chooses background, card and the order of the page. Money warnings cannot be hidden.

@@ -75,8 +75,23 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
         public var minimumRentShare: Double
     }
 
+    public struct RentLevelRules: Codable, Equatable, Sendable {
+        public var base: Double
+        public var slope: Double
+    }
+
+    public struct StageRules: Codable, Equatable, Sendable {
+        public var groundWorksEnd: Double
+        public var frameEnd: Double
+        public var windowsAndRoofEnd: Double
+        public var insideWorkEnd: Double
+    }
+
     public var materialPrices: [String: Double]
     public var crewWeeklyWage: Double
+    public var floorHeightM: Double
+    public var townRentLevel: RentLevelRules
+    public var stages: StageRules
     public var luxuryCostMultiplier: [Double]
     public var luxuryWeeksMultiplier: [Double]
     public var luxuryRentMultiplier: [Double]
@@ -93,6 +108,8 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
     public var kinds: [String: BuildingSpec]
 
     public func spec(for kind: BuildingKind) -> BuildingSpec { kinds[kind.rawValue]! }
+
+    public func townRentLevel(cityRent: Double) -> Double { townRentLevel.base + townRentLevel.slope * cityRent }
 
     public func materialPrice(_ good: GoodID) -> Double { materialPrices[good.rawValue] ?? 0 }
 
