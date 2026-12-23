@@ -431,6 +431,14 @@ jobs:
           xcrun simctl bootstatus "$(echo "$LINE" | cut -f2)" -b || true
           OUT="$GITHUB_WORKSPACE/screens"
           mkdir -p "$OUT"
+          case "$TESTS" in
+            *testA_FirstLaunch*) ;;
+            *) perl -e 'alarm shift; exec @ARGV' 900 xcodebuild test-without-building -xctestrun "$RUN" \
+                 -only-testing:LedgerUITests/FilmTests/testF00_Warm \
+                 -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
+                 CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/warm.log" 2>&1 || echo "warm failed or ran over 15 minutes" ;;
+          esac
+          FAILED=""
           xcodebuild test-without-building -xctestrun "$RUN" $ONLY \
             -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
             -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
@@ -443,7 +451,7 @@ jobs:
             echo "screens: $(grep -cE "^Test Case .* (passed|failed)" "$RUNNER_TEMP/screens.log" || true) tests done after $MIN min"
             if [ "$MIN" -ge 95 ]; then echo "screens: out of time, stopping the tests so the finished screens are kept"; kill -INT "$XB" || true; break; fi
           done
-          wait "$XB" || { echo "tests failed on $DEV"; grep -E "error:|Test Case .* failed" "$RUNNER_TEMP/screens.log" | sort -u | head -40; }
+          wait "$XB" || { FAILED=1; echo "tests failed on $DEV"; grep -E "error:|Test Case .* failed" "$RUNNER_TEMP/screens.log" | sort -u | head -40; }
           test -d "$RUNNER_TEMP/screens.xcresult" || { echo "no result bundle: the screenshot tests did not run"; tail -n 40 "$RUNNER_TEMP/screens.log"; exit 1; }
           if ! xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screens.xcresult" --output-path "$OUT"; then
             echo "export attachments failed; trying legacy get"
@@ -466,6 +474,7 @@ jobs:
           PY
           rm -f "$OUT/manifest.json"
           ls "$OUT" | grep -qiE '\.(png|jpe?g|heic)$' || { echo "no screenshots were exported"; exit 1; }
+          [ -z "$FAILED" ] || { echo "a screenshot test failed or ran out of time"; exit 1; }
       - name: Upload this shard
         if: always()
         uses: actions/upload-artifact@v4
