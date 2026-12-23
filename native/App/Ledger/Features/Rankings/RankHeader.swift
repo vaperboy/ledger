@@ -38,12 +38,16 @@ struct RankHeader: View {
         .accessibilityLabel("Rankings sections")
     }
 
+    private var shownScopes: [LeaderboardScope] {
+        LeaderboardScope.allCases.filter { (s: LeaderboardScope) -> Bool in s != .friends || selection.boardFriends }
+    }
+
     private var tabs: some View {
         HStack(spacing: MB.Space.page) {
             if selection.tab == .reviews {
                 tab("Board", isOn: false, identifier: "phone-tab-Board") { selection.tab = .board }
             } else {
-                ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
+                ForEach(shownScopes, id: \.self) { (s: LeaderboardScope) in
                     tab(s.title, isOn: selection.boardScope == s, identifier: "board-scope-\(s.rawValue)") { selection.boardScope = s }
                 }
             }

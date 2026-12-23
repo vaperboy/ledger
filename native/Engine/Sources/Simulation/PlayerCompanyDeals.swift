@@ -9,11 +9,30 @@ import PlayerMarket
 enum PlayerCompanyDeals {
     static func book(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, context fc: FinanceContext) -> Bool {
         switch item.kind {
-        case "company_sale", "company_stake_sale": return sold(&s, item, data: data, context: fc)
-        case "company_purchase": return bought(&s, item, data: data, context: fc)
-        case "company_stake_purchase": return boughtStake(&s, item, data: data, context: fc)
+        case "company_sale", "company_stake_sale":
+            let handled: Bool = sold(&s, item, data: data, context: fc)
+            if handled { leaveOnlineAccount(&s, item, data: data) }
+            return handled
+        case "company_purchase": return paidOnline(&s, item, data: data) { bought(&$0, item, data: data, context: fc) }
+        case "company_stake_purchase": return paidOnline(&s, item, data: data) { boughtStake(&$0, item, data: data, context: fc) }
         default: return false
         }
+    }
+
+    private static func leaveOnlineAccount(_ s: inout GameState, _ item: OnlineSettlement, data: GameData) {
+        guard item.meta["paidToAccount"].bool == true else { return }
+        let received: Double = max(0, item.meta["received"].double * fx(item, s, data))
+        if received > 0 { Ledger.move(&s, -received, why: "Kept in your online account") }
+    }
+
+    private static func paidOnline(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, _ booking: (inout GameState) -> Bool) -> Bool {
+        guard item.meta["paidFromAccount"].bool == true else { return booking(&s) }
+        let total: Double = max(0, (item.meta["price"].double + item.meta["transferTax"].double) * fx(item, s, data))
+        let before: Double = s.cash
+        Ledger.move(&s, total, why: "Paid from your online account")
+        let handled: Bool = booking(&s)
+        if total > 0, s.cash > before + total / 2 { Ledger.move(&s, -total, why: "Paid from your online account") }
+        return handled
     }
 
     private static func fx(_ item: OnlineSettlement, _ s: GameState, _ data: GameData) -> Double { OnlineSettlements.rate(item.currency, s, data) }
