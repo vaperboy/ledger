@@ -90,7 +90,7 @@ struct StoreSummary: ScreenSummary {
         guard let b = session.featuredBundle else { return OfferSummary() }
         let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
         let closed: Bool = limit?.soldOut ?? false
-        return OfferSummary(kind: .bundle, title: "\(b.count) \(b.kind.title) boxes", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off", art: b.offerArt, bundle: b,
+        return OfferSummary(kind: .bundle, title: "\(b.count) \(b.kind.title)es", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off", art: b.offerArt, bundle: b,
                             back: closed ? limit?.back : nil, ends: closed ? nil : limit?.resets)
     }
 
@@ -102,7 +102,7 @@ struct StoreSummary: ScreenSummary {
         return rest.enumerated().map { (i: Int, b: BoxBundle) -> BundleSummary in
             let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
             let closed: Bool = limit?.soldOut ?? false
-            return BundleSummary(bundle: b, title: "\(b.count) \(b.kind.title) boxes", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off",
+            return BundleSummary(bundle: b, title: "\(b.count) \(b.kind.title)es", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off",
                                  counter: limit.map { (l: ServerStoreInfo.OfferLimit) -> String in "\(max(0, l.left)) of \(l.cap) left" } ?? "",
                                  back: closed ? limit?.back : nil, wide: hasLead && i == 0)
         }

@@ -95,11 +95,13 @@ struct MBGlossCard: View {
 
     @ViewBuilder private var changePill: some View {
         if let change = summary.change {
-            let up: Bool = change >= 0
-            let color: Color = MB.change(change)
+            let flat: Bool = summary.changeShare.map { (share: Double) -> Bool in abs(share) < 0.0005 } ?? (change == 0)
+            let color: Color = flat ? MB.inkBright : MB.change(change)
             HStack(spacing: 5) {
-                MBSymbolView(up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill", size: 9)
-                    .foregroundStyle(color)
+                if !flat {
+                    MBSymbolView(change > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill", size: 9)
+                        .foregroundStyle(color)
+                }
                 Text(changeText(change)).mbText(.pill, color: color).lineLimit(1)
                 Text(summary.changeCaption).mbText(.pill, color: MB.inkBright).lineLimit(1)
             }
