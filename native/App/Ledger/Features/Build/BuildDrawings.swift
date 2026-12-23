@@ -126,12 +126,12 @@ struct IsoThing: View {
     }
 }
 
-enum PlotTenant: Equatable { case none, parking, storage, grazing }
+enum PlotTenant: Equatable { case bare, parking, storage, grazing }
 
 struct PlotSurvey: View {
     static let ratio: CGFloat = 390.0 / 270.0
 
-    var tenant: PlotTenant = .none
+    var tenant: PlotTenant = .bare
     var headline: String = ""
     var caption: String = ""
 
@@ -191,7 +191,7 @@ struct PlotSurvey: View {
 
     private static func contents(_ tenant: PlotTenant, in context: GraphicsContext) {
         switch tenant {
-        case .none: break
+        case .bare: break
         case .parking:
             for column in 0..<5 {
                 var bay = Path()
