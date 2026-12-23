@@ -49,7 +49,7 @@ public struct MarketReferenceBand: Equatable, Sendable {
 
 public extension GameEngine {
     func marketListings(kind: ListingKind, countryCode: String? = nil) -> [MarketListingRow] {
-        guard kind != .buildingForRent else { return [] }
+        guard !kind.isRent else { return [] }
         let rows: [MarketListingRow] = readMemo.value(stateStamp, "marketListings|\(kind)|\(countryCode ?? "-")") { localListingRows(kind: kind, countryCode: countryCode) }
         return MarketListingGrouping.group(rows + remoteBusinessRows(kind: kind, countryCode: countryCode))
     }
@@ -71,7 +71,7 @@ public extension GameEngine {
         let today = state.marketToday
         let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
         return world.market.listings
-            .filter { $0.seller == state.playerOwner && $0.kind != .buildingForRent && $0.isLive(on: today) }
+            .filter { $0.seller == state.playerOwner && !$0.kind.isRent && $0.isLive(on: today) }
             .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
             .sorted { $0.id < $1.id }
     }
@@ -82,7 +82,7 @@ public extension GameEngine {
         let today = state.marketToday
         let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
         return world.market.listings
-            .filter { $0.seller == state.playerOwner && $0.kind == .buildingForRent && $0.isLive(on: today) }
+            .filter { $0.seller == state.playerOwner && $0.kind.isRent && $0.isLive(on: today) }
             .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
             .sorted { $0.id < $1.id }
     }
@@ -152,7 +152,7 @@ extension GameState {
         switch listing.kind {
         case .goods: return listing.good.flatMap { catalog.production.good($0)?.name } ?? "Goods"
         case .equipmentOrVehicle: return listing.good.map { catalog.modelName($0.rawValue) } ?? "Machine"
-        case .buildingForSale, .buildingForRent, .plot:
+        case .buildingForSale, .buildingForRent, .plot, .plotForRent:
             return listing.assets.first.flatMap { holdings.record($0) }.map(marketPropertyTitle) ?? "Property"
         case .wholeBusiness:
             return world.businessListings[listing.id].flatMap { company($0)?.name } ?? "A business"
@@ -177,7 +177,7 @@ extension ListingKind {
     var governmentRole: ComputerLandlords.GovernmentRole {
         switch self {
         case .goods, .equipmentOrVehicle: return .imports
-        case .buildingForSale, .buildingForRent, .plot, .wholeBusiness, .businessShare: return .land
+        case .buildingForSale, .buildingForRent, .plot, .plotForRent, .wholeBusiness, .businessShare: return .land
         }
     }
 }
