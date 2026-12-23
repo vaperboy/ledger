@@ -13,7 +13,10 @@ extension GameState {
             market = outcome.state
             leases = market.leases
             for effect in outcome.effects {
-                if case .money(let move) = effect { applyMarketMove(move, world: &world) }
+                if case .money(let move) = effect {
+                    applyMarketMove(move, world: &world)
+                    bookMarketMove(move)
+                }
                 if case .notice(let notice) = effect { world.addNotices([notice]) }
             }
         }

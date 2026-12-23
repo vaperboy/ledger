@@ -49,7 +49,7 @@ enum PlaceGuests {
 
     static func weekly(_ s: inout GameState, data: GameData) {
         let me = s.playerOwner
-        let hasListing = s.marketWorld.market.listings.contains { $0.kind == .buildingForRent && $0.seller == me }
+        let hasListing = s.marketWorld.market.listings.contains { $0.kind.isRent && $0.seller == me }
         let hasLease = s.leases.contains { $0.landlord == me && $0.tenant != me }
         guard hasListing || hasLease else { return }
         let catalog = MarketCatalog(state: s, data: data)
@@ -63,12 +63,10 @@ enum PlaceGuests {
 
     static func rentOut(_ s: inout GameState, world: inout MarketWorld, catalog: MarketCatalog) {
         let today = s.marketToday
-        let open = world.market.listings.filter { $0.kind == .buildingForRent && $0.seller == s.playerOwner && $0.isLive(on: today) && today - $0.listedOnDay >= quietDays }
+        let open = world.market.listings.filter { $0.kind.isRent && $0.seller == s.playerOwner && $0.isLive(on: today) && today - $0.listedOnDay >= quietDays }
         for listing in open.sorted(by: { $0.id < $1.id }) {
             guard BusinessBids.roll(listingID: listing.id, week: s.week) < weeklyChance, let building = listing.assets.first else { continue }
-            let value = s.marketAssetValue(building)
-            guard value > 0 else { continue }
-            let fair = CentRounding.cents(value * MarketCatalog.fairRentShare)
+            guard let fair = s.marketBasePrice(of: listing, catalog: catalog), fair > 0 else { continue }
             guard takes(rent: listing.unitPrice, fairRent: fair, draw: BusinessBids.roll(listingID: listing.id &+ 11, week: s.week)) else { continue }
             let guest = guest(listingID: listing.id)
             guard case .player(let guestID) = guest else { continue }

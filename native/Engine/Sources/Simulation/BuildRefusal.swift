@@ -33,6 +33,13 @@ public enum BuildRefusal: Error, Equatable, Sendable {
     case workerNotFound
     case alreadyCold
     case assetFrozen
+    case plotLet
+    case plotListedForSale
+    case wrongPlotUse
+    case rentOutsideBand
+    case plotNotLet
+    case lettingAlreadyEnding
+    case plotSecuresLoan
 
     public var message: String {
         switch self {
@@ -68,6 +75,13 @@ public enum BuildRefusal: Error, Equatable, Sendable {
         case .workerNotFound: return "That worker does not work for the business."
         case .alreadyCold: return "The building already has cold storage."
         case .assetFrozen: return "A payment on this is late. It is frozen until you pay what is overdue."
+        case .plotLet: return "The plot is let. End the letting first."
+        case .plotListedForSale: return "The plot is listed for sale. Withdraw the listing first."
+        case .wrongPlotUse: return "That use does not suit this land."
+        case .rentOutsideBand: return "The rent must stay between half and double the fair rent."
+        case .plotNotLet: return "The plot is not let."
+        case .lettingAlreadyEnding: return "The letting is already ending."
+        case .plotSecuresLoan: return "A loan is secured on this plot. Repay it first."
         }
     }
 }
