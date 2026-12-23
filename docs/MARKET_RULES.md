@@ -22,6 +22,8 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - Always available, any quantity, price = market price x 1.25, rising to x 1.5 as imports' share of recent purchases goes from 0 to 100%.
 - Arrive after 5 game days. Local goods arrive at once or next day as today.
 - An import counts as demand. It never counts as supply.
+- A business's standing order to the state pays the top import price (market x 1.5): it buys everything abroad. The 1.25 to 1.5 scale applies to the player's own import orders. Without this a shop's opening stock was bought at 1.25 and used at 1.5, so a shop left alone grew faster than before the market.
+- The profit and loss read shows express delivery as its own cost.
 - A shortfall bought on the spot arrives the same day and costs 1.5 x the import price; the extra is its own cost line, "Express delivery". A business whose orders cover the good (stock and goods on the way reach the order target) pays the import price, never the extra.
 - A shop loses sales only when it has spare cash and too little in stock or on order. Goods on the way count as available.
 - A shop's use of goods is measured at the 1.5 x import price, so its margin holds when it imports everything.
@@ -44,3 +46,4 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 
 ## Open points
 - Small countries buy little. Norway takes about 11 timber a week and one sawmill line makes 15; it takes 4 steel and one furnace line makes 8; 244 furniture against 280 from one workshop line; 1 car against 2. There is no export outlet and no floor buyer: the approved trade between countries stage solves this.
+- The server rule table needs `expressMarkup` 1.5 next to the import markups; the migrations do not carry it yet.

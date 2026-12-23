@@ -51,7 +51,14 @@ extension GameState {
             if let held = cheapest[listing.seller], (held.unitPrice, held.id) <= (listing.unitPrice, listing.id) { continue }
             cheapest[listing.seller] = listing
         }
-        return cheapest.values.sorted { (sellerKind($0.seller) == .government ? 1 : 0, $0.unitPrice, $0.id) < (sellerKind($1.seller) == .government ? 1 : 0, $1.unitPrice, $1.id) }
+        return cheapest.values.map(supplierStandingOrder).sorted { (sellerKind($0.seller) == .government ? 1 : 0, $0.unitPrice, $0.id) < (sellerKind($1.seller) == .government ? 1 : 0, $1.unitPrice, $1.id) }
+    }
+
+    func supplierStandingOrder(_ listing: Listing) -> Listing {
+        guard listing.seller == MarketFiller.owner, let good = listing.good, GoodsMarket.priceClass(of: good) != nil else { return listing }
+        var standing = listing
+        standing.unitPrice = CentRounding.cents(GoodsMarket.standingOrderPrice(self, good, countryCode: listing.countryCode, importPrice: listing.unitPrice))
+        return standing
     }
 
     func supplierListing(sellerID: String, good: GoodID, countryCode: String, world: MarketWorld) -> Listing? {
@@ -63,7 +70,7 @@ extension GameState {
         guard owner != playerOwner, !serverGoodsMirror.localIDs.keys.contains(sellerID), let base = catalog.goodBase(good, countryCode: countryCode) else { return nil }
         if owner == MarketFiller.owner, GoodsMarket.priceClass(of: good) != nil {
             refreshImportOffers(world: &world, catalog: catalog, onlyCountry: countryCode)
-            return importListing(of: good, countryCode: countryCode, world: world)
+            return importListing(of: good, countryCode: countryCode, world: world).map(supplierStandingOrder)
         }
         let units = owner == MarketFiller.owner ? quantity : min(quantity, marketStock(of: owner, good: good, countryCode: countryCode))
         guard units > 0 else { return nil }
@@ -265,7 +272,7 @@ enum SupplierRestock {
                 missing -= got.units
             }
             if missing > 0, list.contains(where: { !$0.isOwn && $0.sellerID.map(s.supplierIsFiller) != true }),
-               GoodsMarket.priceClass(of: good) != nil, let listing = s.importListing(of: good, countryCode: co.countryCode, world: world) {
+               GoodsMarket.priceClass(of: good) != nil, let listing = s.importListing(of: good, countryCode: co.countryCode, world: world).map(s.supplierStandingOrder) {
                 let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
                 let units = min(missing, Int(budget / max(0.01, price)))
                 if units > 0, case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,

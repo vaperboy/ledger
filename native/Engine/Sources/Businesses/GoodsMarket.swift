@@ -135,8 +135,15 @@ public enum GoodsMarket {
     }
 
     public static func importPrice(record: JSONValue, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
-        let markup = rules.importMarkupLow + (rules.importMarkupHigh - rules.importMarkupLow) * importShare(record: record, good, countryCode: countryCode)
-        return price(record: record, good, countryCode: countryCode, listPrice: listPrice) * markup
+        return price(record: record, good, countryCode: countryCode, listPrice: listPrice) * importMarkup(record: record, good, countryCode: countryCode)
+    }
+
+    public static func importMarkup(record: JSONValue, _ good: GoodID, countryCode: String) -> Double {
+        rules.importMarkupLow + (rules.importMarkupHigh - rules.importMarkupLow) * importShare(record: record, good, countryCode: countryCode)
+    }
+
+    public static func standingOrderPrice(_ s: GameState, _ good: GoodID, countryCode: String, importPrice: Double) -> Double {
+        importPrice / importMarkup(record: s.rest[key] ?? .null, good, countryCode: countryCode) * rules.importMarkupHigh
     }
 
     public static func importPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {

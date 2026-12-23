@@ -68,6 +68,7 @@ final class ImportTests: XCTestCase {
         let id = ScenarioTests.start(&e, "cafe")
         let goods = GoodsFlow.lineGoods(try XCTUnwrap(e.state.company(id))) + (GoodsFlow.plan(try XCTUnwrap(e.state.company(id)))?.weights.map(\.good) ?? [])
         var out = (paid: 0.0, express: 0.0, importCost: 0.0)
+        var line = 0.0
         e.update { s, data, _ in
             guard let i = s.companyIndex(id) else { return }
             s.cash = 1_000_000
@@ -78,7 +79,9 @@ final class ImportTests: XCTestCase {
             let before = s.cash
             let used = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: 10_000, availability: 1, World(state: s, data: data))
             out = (before - s.cash + used.open, AccountingLedger.rows(s, businessID: id).filter { $0.label == GoodsFlow.expressLabel }.reduce(0) { $0 - $1.amount }, used.open)
+            line = ReportPnL(booksDelta: s.company(id)?.activity.total ?? [:]).costLines.first { $0.id == "express" }?.amount ?? -1
         }
+        XCTAssertEqual(line, out.express, accuracy: 1, "the profit and loss read shows express delivery as its own cost")
         return out
     }
 
@@ -109,5 +112,21 @@ final class ImportTests: XCTestCase {
             let express = AccountingLedger.rows(e.state, businessID: id).filter { $0.label == GoodsFlow.expressLabel }
             XCTAssertEqual(express.reduce(0) { $0 - $1.amount }, 0, "\(trade): \(express.map { "w\($0.week) \($0.amount)" })")
         }
+    }
+
+    func testAStandingOrderPaysTheTopImportPriceSoAShopsGoodsNeverGetCheaperThanListed() throws {
+        var e = try ScenarioTests.engine("UK", seed: 3)
+        let id = ScenarioTests.start(&e, "cafe")
+        for _ in 0..<21 { _ = e.nextDay() }
+        let co = try XCTUnwrap(e.state.company(id))
+        let goods = GoodsFlow.plan(co)?.weights.map(\.good) ?? []
+        var checked = 0
+        for good in goods {
+            guard let quote = e.goodsMarketQuote(good, countryCode: co.countryCode),
+                  let offer = e.state.supplierOfferListings(good: good, countryCode: co.countryCode, world: e.state.marketWorld).first(where: { $0.seller == MarketFiller.owner }) else { continue }
+            XCTAssertEqual(offer.unitPrice, quote.price * 1.5, accuracy: quote.price * 0.01, good.rawValue)
+            checked += 1
+        }
+        XCTAssertGreaterThan(checked, 0)
     }
 }

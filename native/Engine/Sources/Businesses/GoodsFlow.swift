@@ -11,6 +11,7 @@ public enum GoodsFlow {
     public static let orderedKey = "gin"
     public static let coveredKey = "gcv"
     public static let expressLabel = "Express delivery"
+    public static func expressBook(_ category: String) -> String { "x" + category }
 
     public static let serviceMarkup = 1.5
     public static let restockHeadroom = 1.7
@@ -101,7 +102,11 @@ public enum GoodsFlow {
         let price = shortfallPrice(s, co, good: good, unit: unit)
         GoodsMarket.imported(&s, good, co.countryCode, units: units)
         if let expressCategory {
-            Payments.companyPays(&s, companyID: co.id, amount: units * expressSurcharge(co, good: good, price: price), category: expressCategory, label: expressLabel)
+            let surcharge = jsRound(units * expressSurcharge(co, good: good, price: price))
+            if surcharge > 0 {
+                Payments.companyPays(&s, companyID: co.id, amount: surcharge, category: expressCategory, label: expressLabel)
+                Payments.book(&s, companyID: co.id, category: expressBook(expressCategory), amount: surcharge)
+            }
         }
         return units * price
     }
