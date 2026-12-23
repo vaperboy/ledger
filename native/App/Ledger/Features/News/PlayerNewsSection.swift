@@ -57,11 +57,9 @@ struct PlayerNewsSection: View {
         } else {
             LazyVStack(spacing: 0) {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { (i: Int, line: PlayerNewsLine) in
-                    if i > 0 { MBHairline() }
-                    row(line)
+                    row(line).inboxArrive(i)
                 }
             }
-            .mbCard(lift: .flat)
         }
     }
 
@@ -78,8 +76,7 @@ struct PlayerNewsSection: View {
         ScrollView(.horizontal) {
             HStack(spacing: MB.Space.s) {
                 ForEach(PlayerNewsFilter.allCases, id: \.self) { (f: PlayerNewsFilter) in
-                    MBChip(title: f.title, isSelected: filter == f) { filter = f }
-                        .accessibilityIdentifier("news-filter-\(f.rawValue)")
+                    InboxChip(title: f.title, isOn: filter == f, identifier: "news-filter-\(f.rawValue)") { filter = f }
                 }
             }
         }
@@ -96,22 +93,8 @@ struct PlayerNewsSection: View {
     }
 
     private func rowBody(_ line: PlayerNewsLine) -> some View {
-        HStack(spacing: MB.Space.m) {
-            MBIconView(.newspaper, size: 18, color: MBAccent.news.color)
-                .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(line.text).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                Text(line.kicker + " \u{00B7} " + line.country + " \u{00B7} " + line.age).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: MB.Space.s)
-            if line.isFriend { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
-        }
-        .padding(.vertical, MB.Space.m)
-        .padding(.horizontal, MB.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        InboxLineRow(icon: .newspaper, title: line.text, caption: line.kicker + " \u{00B7} " + line.country + " \u{00B7} " + line.age,
+                     chevron: line.isFriend)
     }
 
     private func kicker(_ k: PlayerEventKind) -> String {
@@ -146,6 +129,7 @@ struct PlayerNewsSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard(lift: .flat)
+            .environment(\.mbPalette, MBPalette.inside(.inboxAsk))
         }
     }
 
@@ -171,30 +155,13 @@ struct PlayerNewsSection: View {
         let items: [FriendActivityItem] = Array(online.friendActivity.activity.prefix(8))
         if !items.isEmpty {
             LazyVStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { (i: Int, a: FriendActivityItem) in
-                    if i > 0 { MBHairline() }
+                ForEach(items) { (a: FriendActivityItem) in
                     NavigationLink { PlayerProfileView(playerID: a.playerID, knownName: a.playerName) } label: {
-                        HStack(spacing: MB.Space.m) {
-                            MBIconView(.person, size: 18, color: MBAccent.news.color)
-                                .frame(width: 36, height: 36)
-                                .mbWell(radius: 18)
-                            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                                Text(a.sentence).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                                Text("Friends").mbText(.caption, color: MB.inkSoft)
-                            }
-                            Spacer(minLength: MB.Space.s)
-                            MBIconView(.chevron, size: 14, color: MB.inkFaint)
-                        }
-                        .padding(.vertical, MB.Space.m)
-                        .padding(.horizontal, MB.Space.m)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        .accessibilityElement(children: .combine)
+                        InboxLineRow(icon: .person, title: a.sentence, caption: "Friends", chevron: true)
                     }
                     .buttonStyle(MBRowButtonStyle())
                 }
             }
-            .mbCard(lift: .flat)
         }
     }
 

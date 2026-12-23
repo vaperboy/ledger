@@ -30,6 +30,73 @@ extension InboxRowSummary {
     }
 }
 
+enum InboxMetrics {
+    static let disc: CGFloat = 52
+    static let gap: CGFloat = 13
+}
+
+struct InboxGlyphDisc: View {
+    let icon: MBIcon
+
+    var body: some View {
+        MBIconView(icon, size: MB.Icon.l + MB.Space.xs, color: MB.glint)
+            .frame(width: InboxMetrics.disc, height: InboxMetrics.disc)
+            .background(Circle().fill(icon.senderFill))
+            .accessibilityHidden(true)
+    }
+}
+
+struct InboxSenderDisc: View {
+    let row: InboxRowSummary
+
+    var body: some View {
+        if let manager = row.manager {
+            MBPortrait(manager: manager, lively: false, size: .m, ring: .none)
+        } else if row.face != nil {
+            MBPortrait(face: row.face, name: row.sender, mood: nil, size: .m, label: row.sender, ring: .none)
+        } else {
+            InboxGlyphDisc(icon: row.glyph)
+        }
+    }
+}
+
+private struct InboxSeparator: View {
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair)
+    }
+}
+
+struct InboxLineRow: View {
+    let icon: MBIcon
+    let title: String
+    let caption: String
+    var isNew = false
+    var chevron = false
+
+    var body: some View {
+        VStack(spacing: MB.Space.m) {
+            HStack(alignment: .top, spacing: InboxMetrics.gap) {
+                InboxGlyphDisc(icon: icon)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbText(.name).fixedSize(horizontal: false, vertical: true)
+                    Text(caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                if isNew { MBNewDot() }
+                if chevron { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft) }
+            }
+            InboxSeparator().padding(.leading, InboxMetrics.disc + InboxMetrics.gap)
+        }
+        .padding(.top, MB.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct InboxMailRow: View {
     @Environment(\.dynamicTypeSize) private var type
     let row: InboxRowSummary
@@ -38,16 +105,25 @@ struct InboxMailRow: View {
 
     private var urgent: Bool { (row.weeksLeft ?? 2) <= 1 }
 
+    private var whenColor: Color {
+        if row.isOpen && !row.expiryText.isEmpty { return urgent ? MB.loss : MB.caution }
+        return row.isUnread ? MB.brass : MB.inkSoft
+    }
+
+    private var sender: String { row.sender.isEmpty ? row.title : row.sender }
+
+    private var indent: CGFloat { type.isAccessibilitySize ? 0 : InboxMetrics.disc + InboxMetrics.gap }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Button { MBHaptics.play(.tick); onOpen() } label: { content }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("inbox-row")
             if !row.answers.isEmpty {
-                actions.padding(.leading, MBRowMetrics.separatorInset)
+                actions.padding(.leading, indent)
             }
+            InboxSeparator().padding(.leading, indent)
         }
-        .padding(.horizontal, MB.Space.m)
     }
 
     private var actions: some View {
@@ -57,58 +133,62 @@ struct InboxMailRow: View {
     }
 
     private func answerButton(_ a: InboxAnswer) -> some View {
-        Button(a.title) { onAnswer(a) }
-            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-            .accessibilityIdentifier("inbox-inline-option")
+        InboxChip(title: a.title, identifier: "inbox-inline-option") { onAnswer(a) }
     }
 
     private var content: some View {
-        HStack(alignment: .center, spacing: MB.Space.m) {
-            leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-            if type.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    words
-                    trailing(.leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                words
-                Spacer(minLength: MB.Space.s)
-                trailing(.trailing)
-            }
+        HStack(alignment: .top, spacing: InboxMetrics.gap) {
+            InboxSenderDisc(row: row)
+                .frame(width: InboxMetrics.disc, height: InboxMetrics.disc)
+            words
         }
-        .padding(.vertical, MB.Space.m)
+        .padding(.top, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private var leading: some View {
-        if let manager = row.manager {
-            MBPortrait(manager: manager, lively: false, size: .s, ring: .none)
-        } else if row.face != nil {
-            MBPortrait(face: row.face, name: row.sender, mood: nil, size: .s, label: row.sender, ring: .none)
+    @ViewBuilder private var head: some View {
+        if type.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                senderText
+                whenText
+            }
         } else {
-            MBIconWell(icon: row.glyph, color: row.iconTint)
-        }
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if !row.caption.isEmpty {
-                Text(row.caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                senderText
+                Spacer(minLength: MB.Space.s)
+                whenText.layoutPriority(1)
             }
         }
     }
 
-    private func trailing(_ alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: MB.Space.xs) {
-            Text(row.when).mbText(.caption, color: row.isOpen && !row.expiryText.isEmpty ? (urgent ? MB.loss : MB.caution) : MB.inkSoft).fixedSize()
-            if row.isUnread { MBNewDot() }
-            if row.isPinned { MBIconView(.pin, size: 12, color: MB.inkFaint) }
+    private var senderText: some View {
+        Text(sender).mbText(row.isUnread ? .name : .bodyStrong).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var whenText: some View {
+        Text(row.when).mbText(.caption, color: whenColor).fixedSize()
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            head
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    if !row.sender.isEmpty {
+                        Text(row.title).mbText(.body, color: row.isUnread ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !row.caption.isEmpty {
+                        Text(row.caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                if row.isPinned { MBIconView(.pin, size: MB.Icon.s, color: MB.inkSoft) }
+                if row.isUnread { MBNewDot() }
+            }
         }
-        .layoutPriority(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -117,21 +197,23 @@ struct InboxGroupRow: View {
     let onOpen: () -> Void
 
     var body: some View {
-        Button { MBHaptics.play(.tick); onOpen() } label: {
-            HStack(alignment: .center, spacing: MB.Space.m) {
-                MBIconWell(icon: group.rows.first?.glyph ?? .newspaper)
-                Text(group.label + ", \(group.rows.count)").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+        VStack(spacing: MB.Space.s) {
+            Button { MBHaptics.play(.tick); onOpen() } label: {
+                HStack(alignment: .center, spacing: InboxMetrics.gap) {
+                    InboxGlyphDisc(icon: group.rows.first?.glyph ?? .newspaper)
+                    Text(group.label + ", \(group.rows.count)").mbText(.name).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: MB.Space.s)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+                }
+                .padding(.top, MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
             }
-            .padding(.vertical, MB.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("inbox-group")
+            InboxSeparator().padding(.leading, InboxMetrics.disc + InboxMetrics.gap)
         }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("inbox-group")
-        .padding(.horizontal, MB.Space.m)
     }
 }
 
@@ -153,13 +235,7 @@ struct MessageDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(spacing: MB.Space.m) {
-                if let manager = row.manager {
-                    MBPortrait(manager: manager, size: .m)
-                } else if row.face != nil {
-                    MBPortrait(face: row.face, name: row.sender, mood: nil, size: .m, label: row.sender, ring: .none)
-                } else {
-                    MBIconWell(icon: row.glyph, color: row.iconTint)
-                }
+                InboxSenderDisc(row: row)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(row.sender).mbText(.name, color: MB.ink)
                     Text([row.date, row.age, row.onBehalf.isEmpty ? "" : "from " + row.onBehalf].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
