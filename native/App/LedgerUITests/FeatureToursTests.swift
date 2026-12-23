@@ -197,7 +197,7 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     func testT04_Group() {
-        step("group tab: opens on Overview") { goTab("Group") ? (isSelected("group-home-tab-Overview") ? .pass(signature().text) : .fail("Overview not selected: " + tabState())) : .fail("no Group tab") }
+        step("group tab: opens on Overview") { goTab("Group") ? (has("group-add", wait: 3) ? .pass(signature().text) : .fail("no Group overview: " + tabState())) : .fail("no Group tab") }
         step("group tab: health") { health("Group", title: false) }
         for home in ["Overview", "People"] {
             step("group tab: \(home) opens and is clean") {

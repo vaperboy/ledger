@@ -292,16 +292,15 @@ struct OwnerReviewHost: View {
 
 @MainActor @Observable
 final class BoardMeetingFlow {
-    private static let chair = MBTalkParty(name: "The board", role: "Board room", icon: .boardTable)
-
     var table: MBBoardTableSummary
-    private let points: [ManagerModel.BoardDecision]
-    private let guests: [ManagerModel.Attendee]
+    private(set) var index = 0
+    private(set) var ruling: ManagerModel.MeetingRuling?
+    private(set) var skipped = false
+    private(set) var carried = 0
+    private(set) var voted = 0
+    let points: [ManagerModel.BoardDecision]
+    let guests: [ManagerModel.Attendee]
     private let vote: (String, String, Bool) -> ManagerModel.MeetingRuling?
-    private var index = 0
-    private var rulings: [ManagerModel.MeetingRuling] = []
-    private var resolving = false
-    private var count = 0
 
     init(points: [ManagerModel.BoardDecision], guests: [ManagerModel.Attendee], vote: @escaping (String, String, Bool) -> ManagerModel.MeetingRuling?) {
         self.points = points
@@ -320,70 +319,30 @@ final class BoardMeetingFlow {
         MBBoardSeat(id: id, name: name, title: title, percent: percent, face: nil, isYou: isYou, isChair: false, isOpen: false, vote: .none, mood: nil)
     }
 
-    private func message(_ kind: MBChatMessage.Kind, _ text: String = "") -> MBChatMessage {
-        count += 1
-        return MBChatMessage(id: "board.m\(count)", kind: kind, sender: kind == .theirs ? BoardMeetingFlow.chair : nil, text: text)
-    }
+    var current: ManagerModel.BoardDecision? { index < points.count ? points[index] : nil }
 
-    private func questionMessages() -> [MBChatMessage] {
-        let d: ManagerModel.BoardDecision = points[index]
-        var out: [MBChatMessage] = [message(.theirs, d.title + ": " + d.effect)]
-        if !d.reason.isEmpty { out.append(message(.theirs, d.advisor + ": " + d.reason)) }
-        return out
-    }
+    var isAnswered: Bool { ruling != nil || skipped }
 
-    private func next(_ lead: [MBChatMessage]) -> MBTalkStep {
-        if index < points.count {
-            let options: [MBChatOption] = [
-                MBChatOption(id: "yes", title: "Vote yes", role: .positive),
-                MBChatOption(id: "no", title: "Vote no", role: .refusal)
-            ]
-            return MBTalkStep(messages: lead + questionMessages(), options: options, status: .needsAnswer)
+    func answer(yes: Bool) {
+        guard !isAnswered, let d = current else { return }
+        guard let r = vote(d.key, d.id, yes) else {
+            skipped = true
+            return
         }
-        var out: [MBChatMessage] = lead
-        if rulings.isEmpty {
-            out.append(message(.system, "Nothing was left on the table."))
-        } else {
-            let carried: Int = rulings.filter { $0.kind == .carried }.count
-            var details: [MBChatOffer.Detail] = rulings.prefix(3).enumerated().map { (n: Int, r: ManagerModel.MeetingRuling) -> MBChatOffer.Detail in
-                MBChatOffer.Detail(label: "Question \(n + 1)", value: r.kind == .carried ? "Carried" : "Not carried")
-            }
-            if rulings.count > 3 { details.append(MBChatOffer.Detail(label: "More", value: "and \(rulings.count - 3) more")) }
-            var m = message(.offer)
-            m.offer = MBChatOffer(kindLine: "The minutes", amount: Double(carried), unit: "carried", details: details)
-            out.append(m)
-        }
-        return MBTalkStep(messages: out, options: [MBChatOption(id: "close", title: "Close", role: .neutral)], status: .needsAnswer)
-    }
-
-    func opening() -> MBTalk {
-        var messages: [MBChatMessage] = [message(.system, "Board meeting, \(points.count) \(points.count == 1 ? "question" : "questions")")]
-        let present: [ManagerModel.Attendee] = guests.filter { $0.present }.sorted { $0.arrives < $1.arrives }
-        for a in present { messages.append(message(.system, "\(a.name) has joined")) }
-        if present.isEmpty { messages.append(message(.system, "You hold every share. Your vote decides.")) }
-        let step: MBTalkStep = next(messages)
-        return MBTalk(id: "board.meeting", kind: .board, party: BoardMeetingFlow.chair, title: "Board meeting", status: step.status,
-                      messages: step.messages, options: step.options)
-    }
-
-    func answer(_ option: MBChatOption) -> MBTalkStep? {
-        guard !resolving, index < points.count else { return nil }
-        resolving = true
-        defer { resolving = false }
-        let d: ManagerModel.BoardDecision = points[index]
-        guard let r = vote(d.key, d.id, option.id == "yes") else {
-            index += 1
-            return next([message(.system, "This question is no longer on the table.")])
-        }
-        index += 1
-        rulings.append(r)
-        let present: [ManagerModel.Attendee] = r.attendees.filter { $0.present }
-        let ordered: [ManagerModel.Attendee] = present.filter { $0.isYou } + present.filter { !$0.isYou }.sorted { $0.percent > $1.percent }
-        let seats: [MBChatVote.Seat] = ordered.map { (a: ManagerModel.Attendee) -> MBChatVote.Seat in MBChatVote.Seat(face: nil, name: a.isYou ? "You" : a.name, yes: a.yes) }
-        var ballot = message(.vote)
-        ballot.vote = MBChatVote(seats: seats, yesShare: r.yesPercent / 100, needed: 0.5, result: r.kind == .carried ? .carried : .rejected)
+        ruling = r
+        voted += 1
+        if r.kind == .carried { carried += 1 }
         settle(r)
-        return next([ballot, message(.system, r.line)])
+    }
+
+    func advance() {
+        guard isAnswered else { return }
+        index += 1
+        ruling = nil
+        skipped = false
+        var seats: [MBBoardSeat] = table.seats
+        for n in seats.indices { seats[n].vote = .none }
+        table = MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil, spoken: table.spoken)
     }
 
     private func settle(_ r: ManagerModel.MeetingRuling) {
@@ -404,22 +363,22 @@ struct BoardMeetingScreen: View {
     @Environment(\.dismiss) private var dismiss
     var keys: [String]
     @State private var flow: BoardMeetingFlow?
-    @State private var talk: MBTalk?
     @State private var failed = false
     @State private var started = false
-    @State private var tableOpen = false
     @Namespace private var ns
 
     var body: some View {
         Group {
-            if let talk, let flow {
-                TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in
-                    if o.id == "close" { dismiss(); return nil }
-                    return flow.answer(o)
-                }))
-                .environment(\.mbShowTable, { tableOpen = true })
-                .mbSheet(isPresented: $tableOpen, title: "The table", detent: .full) {
-                    MBBoardTable(summary: flow.table, namespace: ns)
+            if let flow {
+                LookPage(title: "Board meeting", detail: flow.current == nil ? "" : "\(flow.index + 1) of \(flow.points.count)") {
+                    VStack(spacing: MB.Space.l) {
+                        MBBoardTable(summary: flow.table, namespace: ns)
+                        if let d = flow.current {
+                            proposal(d, flow)
+                        } else {
+                            minutes(flow)
+                        }
+                    }
                 }
             } else if failed {
                 MBEmptyState.error(title: "The meeting could not start.", retry: { started = false; failed = false; open() })
@@ -431,6 +390,67 @@ struct BoardMeetingScreen: View {
         .task { open() }
     }
 
+    private func proposal(_ d: ManagerModel.BoardDecision, _ flow: BoardMeetingFlow) -> some View {
+        let company: Company? = store.engine?.state.company(d.companyID)
+        let cost: String = d.cost > 0 ? (company.flatMap { (c: Company) -> String? in store.engine?.currency(for: c).amount(d.cost) } ?? "") : ""
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(d.title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(d.effect).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if !d.reason.isEmpty {
+                Text(d.advisor + ": " + d.reason).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            if !cost.isEmpty {
+                HStack {
+                    Text("Cost now").mbText(.body, color: MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    Text(cost).mbText(.rowFigure, color: MB.ink)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if flow.isAnswered {
+                Text(flow.ruling?.line ?? "This question is no longer on the table.")
+                    .mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Button(flow.index + 1 < flow.points.count ? "Next question" : "Finish") {
+                    MBHaptics.play(.tick)
+                    withAnimation(MBMotion.enter) { flow.advance() }
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("board-next")
+            } else {
+                HStack(spacing: MB.Space.s) {
+                    Button("Vote no") { cast(false, flow) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("board-vote-no")
+                    Button("Vote yes") { cast(true, flow) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("board-vote-yes")
+                }
+            }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func minutes(_ flow: BoardMeetingFlow) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(flow.voted == 0 ? "Nothing was left on the table." : "\(flow.carried) of \(flow.voted) carried")
+                .mbText(.pageTitle, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Close") { dismiss() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("board-close")
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func cast(_ yes: Bool, _ flow: BoardMeetingFlow) {
+        MBHaptics.play(.select)
+        withAnimation(MBMotion.enter) { flow.answer(yes: yes) }
+    }
+
     private func open() {
         guard !started else { return }
         started = true
@@ -439,10 +459,8 @@ struct BoardMeetingScreen: View {
         guard began != nil, let e = store.engine else { failed = true; return }
         let points: [ManagerModel.BoardDecision] = e.boardMeetingAgenda(keys: k)
         let guests: [ManagerModel.Attendee] = e.boardMeetingGuests(points)
-        let f = BoardMeetingFlow(points: points, guests: guests, vote: { (key: String, id: String, yes: Bool) -> ManagerModel.MeetingRuling? in
+        flow = BoardMeetingFlow(points: points, guests: guests, vote: { (key: String, id: String, yes: Bool) -> ManagerModel.MeetingRuling? in
             store.act { (e: inout GameEngine) -> ManagerModel.MeetingRuling? in e.voteOnBoardPoint(key: key, id: id, yes: yes) } ?? nil
         })
-        flow = f
-        talk = f.opening()
     }
 }

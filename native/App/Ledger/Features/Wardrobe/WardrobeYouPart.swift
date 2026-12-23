@@ -17,6 +17,7 @@ struct WardrobeYouPart: View {
     @State private var changeKey = 0
     @State private var trial: [String: String] = [:]
     @State private var trialLook: AvatarLook?
+    @State private var renaming = false
 
     private let backdropKey: String = SeasonReward.Kind.backdrop.rawValue
     private let flairKey: String = SeasonReward.Kind.richListFlair.rawValue
@@ -36,34 +37,25 @@ struct WardrobeYouPart: View {
     }
 
     var body: some View {
-        WardrobePane {
-            VStack(spacing: MB.Space.m) {
-            WardrobeStage(look: shownLook, backdrop: stageBackdrop, card: stageCard, flair: stageFlair, trying: trying, changeKey: changeKey, backdropOnly: tab == .backdrop && stageBackdrop != nil)
-                .overlay(alignment: .bottomTrailing) {
-                    if trying {
-                        Button("Stop trying") { MBHaptics.play(.tick); stopTrying() }
-                            .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                            .padding(MB.Space.m)
-                            .accessibilityIdentifier("customise-stop-trying")
-                    }
-                }
-            WardrobeActionRow(item: picked, changed: lookChanged, canTakeOff: canTakeOff(picked), onUse: { use() }, onBuy: { buy() }, onTakeOff: { takeOff() })
-            }
-        } rest: {
-            VStack(spacing: MB.Space.m) {
+        LookEditor(item: tab == .name ? nil : picked, changed: lookChanged, canTakeOff: canTakeOff(picked), onUse: { use() }, onBuy: { buy() }, onTakeOff: { takeOff() }) {
+            preview
+        } tabs: {
             MBSegmented(selection: $tab, items: WardrobeTab.allCases, title: { (t: WardrobeTab) -> String in t.rawValue }, style: .tabs, label: "Wardrobe items",
                         identifier: { (t: WardrobeTab) -> String in "wardrobe-tab-" + t.rawValue })
-            swatchRow
-            if items.isEmpty {
-                MBEmptyState.nothingYet(title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
+        } choices: {
+            if tab == .name {
+                nameSection
             } else {
-                WardrobeGrid(items: items, pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i) })
-                    .id(tab)
-                    .transition(.identity)
+                swatchRow
+                if items.isEmpty {
+                    MBEmptyState.nothingYet(title: tab == .flair ? "Emblems come from the rich list and the Season Pass." : "Nothing to try on here yet.")
+                } else {
+                    LookChoiceRow(items: items, pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i) })
+                        .id(tab)
+                }
             }
-            }
-            .transaction(value: tab) { (t: inout Transaction) in t.animation = nil }
         }
+        .usernameChange(isPresented: $renaming)
         .task {
             await session.load()
             if let e = store.engine { avatars.note(rank: e.playerRank.index, badges: e.goalOutfits, level: e.playerLevel.level) }
@@ -75,21 +67,31 @@ struct WardrobeYouPart: View {
         .onChange(of: tab) { _, _ in place() }
     }
 
-    private var stageBackdrop: SeasonReward? {
-        if let t = trial[backdropKey] { return t.isEmpty ? nil : LookKit.item(t) }
-        if trial[cardKey] != nil { return nil }
-        return season.pass.equipped[backdropKey].flatMap { (id: String) -> SeasonReward? in LookKit.item(id) }
+    private var preview: some View {
+        VStack(spacing: MB.Space.s) {
+            if let e = store.engine {
+                PlayerCardFace(data: PlayerCardData.mine(e, store: store, trial: trial, trialLook: trialLook), width: 220)
+                    .id(changeKey)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("wardrobe-you-stage")
+            }
+            if trying {
+                Button("Stop trying") { MBHaptics.play(.tick); stopTrying() }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .accessibilityIdentifier("customise-stop-trying")
+            }
+        }
+        .animation(MBMotion.fade, value: changeKey)
     }
 
-    private var stageCard: CardDef? {
-        if let t = trial[cardKey] { return CardCatalog.def(t) }
-        if let t = trial[backdropKey], !t.isEmpty { return nil }
-        return season.pass.equipped[cardKey].flatMap { (id: String) -> CardDef? in CardCatalog.def(forItem: id) }
-    }
-
-    private var stageFlair: SeasonReward? {
-        if let t = trial[flairKey] { return t.isEmpty ? nil : LookKit.item(t) }
-        return season.pass.equipped[flairKey].flatMap { (id: String) -> SeasonReward? in LookKit.item(id) }
+    private var nameSection: some View {
+        VStack(spacing: MB.Space.s) {
+            Text(local.shown(store.engine?.state.player.name ?? "")).mbText(.pageTitle, color: MB.ink).multilineTextAlignment(.center)
+            Button { MBHaptics.play(.tick); renaming = true } label: { Text("Change username").frame(maxWidth: .infinity) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("wardrobe-username")
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var swatchRow: some View {

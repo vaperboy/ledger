@@ -206,7 +206,7 @@ final class PerfMetricsTests: XCTestCase {
         XCTAssertTrue(people.waitForExistence(timeout: 10))
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
             people.tap()
-            app.buttons["group-home-tab-Overview"].tap()
+            app.buttons["back-button"].tap()
         }
     }
 
@@ -228,7 +228,7 @@ final class PerfMetricsTests: XCTestCase {
     }
 
     func testGroupSectionSwitchThreeBusinesses() {
-        measureTaps(tab: "Group", ["group-home-tab-People", "group-home-tab-Overview"])
+        measureTaps(tab: "Group", ["group-home-tab-People", "back-button"])
     }
 
     func testPhoneAppsOpenThreeBusinesses() {

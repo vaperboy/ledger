@@ -34,8 +34,6 @@ struct GroupEntityOwnership: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
-    @State private var pending: PendingAction?
-
     private var live: [Company] {
         entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
     }
@@ -64,7 +62,7 @@ struct GroupEntityOwnership: View {
             if s.asks.isEmpty && s.franchisorIDs.isEmpty && (engine.hostingVenues.isEmpty || engine.hostingGuests.isEmpty) {
                 MBEmptyState.nothingYet(title: "No offers right now", action: nil)
             }
-            if !s.asks.isEmpty { bids(s.asks) }
+            if !s.asks.isEmpty { GroupBids(engine: engine, asks: s.asks) }
             if !s.franchisorIDs.isEmpty { applicants(s.franchisorIDs) }
             HostingSection(engine: engine)
         }
@@ -76,7 +74,33 @@ struct GroupEntityOwnership: View {
         ownerActions.contains(m.actionID) || (m.actionID == StrategicDecisions.action && ownerDecisions.contains(m.value("data")["id"].string))
     }
 
-    private func bids(_ asks: [GroupDealsSummary.Ask]) -> some View {
+    private func applicants(_ ids: [Int]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Franchising").mbText(.cardTitle)
+            ForEach(ids, id: \.self) { (id: Int) in FranchisingEntry(companyID: id) }
+        }
+    }
+}
+
+struct GroupEntityOffers: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+    var entity: GroupEntity
+
+    var body: some View {
+        let ids: [Int] = entity.members
+        let sum: GroupDealsSummary? = store.summary("groupDeals.\(entity.id)") { (e: GameEngine) -> GroupDealsSummary in GroupDealsSummary.make(e, memberIDs: ids) }
+        if let sum, !sum.asks.isEmpty { GroupBids(engine: engine, asks: sum.asks) }
+    }
+}
+
+struct GroupBids: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+    var asks: [GroupDealsSummary.Ask]
+    @State private var pending: PendingAction?
+
+    var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Bids and demands").mbText(.cardTitle)
             ForEach(asks) { (a: GroupDealsSummary.Ask) in
@@ -119,12 +143,5 @@ struct GroupEntityOwnership: View {
         if need.needsQuestion {
             pending = PendingAction(title: label, message: engine.displayText(m.title, companyID: m.companyID), button: label, destructive: need.irreversible, run: run)
         } else { run() }
-    }
-
-    private func applicants(_ ids: [Int]) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Franchising").mbText(.cardTitle)
-            ForEach(ids, id: \.self) { (id: Int) in FranchisingEntry(companyID: id) }
-        }
     }
 }

@@ -291,17 +291,32 @@ private struct TryOnPage: View {
 
     private var level: Int { store.engine?.playerLevel.level ?? 1 }
 
+    private var homeBackground: String {
+        reward.kind == .screenBackground ? reward.id : PlayerLook.equippedBackgroundID()
+    }
+
+    private var homeCard: String {
+        MBSkinCatalog.skin(reward.kind == .bankCard ? reward.id : season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id
+    }
+
     @ViewBuilder private var home: some View {
-        HomeTopBar(header: HomeHeaderSummary(name: name, level: level, levelProgress: store.engine?.playerLevel.progress ?? 0, dateText: "", avatar: nil),
-                   unread: 0, showsGold: true, greeting: HomeTopBar.greeting(at: Date()))
+        HomeTopBar(header: HomeHeaderSummary(name: name, level: level, levelProgress: store.engine?.playerLevel.progress ?? 0, dateText: "Today", avatar: nil),
+                   unread: 0, showsGold: true)
+            .background(LookBackdrop(backgroundID: homeBackground))
             .padding(.horizontal, -MB.Space.page)
             .allowsHitTesting(false)
-        MBBankCard(summary: GameStore.skinPreviewCard(engine: store.engine), style: .net,
-                   skin: MBSkinCatalog.skin(reward.kind == .bankCard ? reward.id : season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]))
+        BankCardFace(cardID: homeCard, balance: balancePreview, digits: digitsPreview, width: 320)
             .allowsHitTesting(false)
         ghostCard(height: 132)
         ghostCard(height: 96)
     }
+
+    private var balancePreview: String {
+        let card: MBBankCardSummary = GameStore.skinPreviewCard(engine: store.engine)
+        return card.currency.amount(store.engine.map { (e: GameEngine) -> Double in e.state.accountBalance } ?? 0)
+    }
+
+    private var digitsPreview: String { store.engine.map { (e: GameEngine) -> String in HomeSummary.cardDigits(e) } ?? "0000" }
 
     @ViewBuilder private var profile: some View {
         MBFounderCard(summary: summary, stage: .live, backdrop: backdrop.map { FounderBackdrop.picture($0) } ?? FounderBackdrop(worn: season.pass.equipped),

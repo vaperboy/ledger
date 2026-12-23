@@ -2,11 +2,12 @@ import SwiftUI
 import GameCore
 
 enum GroupAddDestination: String, Identifiable, Hashable {
-    case newCompany, franchise
+    case newCompany, market, franchise
     var id: String { rawValue }
-    var route: NavRoute {
+    var route: NavRoute? {
         switch self {
         case .newCompany: return .newCompany
+        case .market: return nil
         case .franchise: return .franchises
         }
     }
@@ -14,33 +15,38 @@ enum GroupAddDestination: String, Identifiable, Hashable {
 
 struct GroupAddMenu: View {
     var onPick: (GroupAddDestination) -> Void
-    var only: [GroupAddDestination] = [.newCompany, .franchise]
+    var only: [GroupAddDestination] = [.newCompany, .market, .franchise]
 
     var body: some View {
-        VStack(spacing: MB.Space.s) {
-            if only.contains(.newCompany) { tile(.newCompany, icon: .plus, title: "New company", line: "Any trade, any city", id: "group-add-company") }
-            if only.contains(.franchise) { tile(.franchise, icon: .handshake, title: "Take a franchise", line: "Open offers from brands and other players", id: "group-add-franchise") }
+        VStack(spacing: MB.Space.m) {
+            if only.contains(.newCompany) { tile(.newCompany, art: "bakery", base: 0xC9674A, title: "Start a new company", line: "Any trade, any city", id: "group-add-company") }
+            if only.contains(.market) { tile(.market, art: "gym", base: 0xC08A3E, title: "Buy a company", line: "See what players are selling", id: "group-add-buy") }
+            if only.contains(.franchise) { tile(.franchise, art: "courier", base: 0x4F8F6A, title: "Take a franchise", line: "A known brand, for a share of your sales", id: "group-add-franchise") }
         }
     }
 
-    private func tile(_ d: GroupAddDestination, icon: MBIcon, title: String, line: String, id: String) -> some View {
+    private func tile(_ d: GroupAddDestination, art: String, base: UInt32, title: String, line: String, id: String) -> some View {
         Button { MBHaptics.play(.tick); onPick(d) } label: {
             HStack(spacing: MB.Space.m) {
-                MBIconView(icon, size: 20, color: MB.brass)
-                    .frame(width: 44, height: 44)
-                    .mbWell(radius: 22)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbText(.name, color: MB.ink)
-                    Text(line).mbText(.caption, color: MB.inkSoft)
+                    Text(title).mbText(.pageTitle, color: TradeTint.ink)
+                    Text(line).mbText(.body, color: TradeTint.soft)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
+                MBArt(EmpireArt.trade(art), contentMode: .fit)
+                    .frame(width: 92, height: 92)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, MB.Space.l)
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .mbCard()
+            .padding(.vertical, MB.Space.m)
+            .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
+            .background(TradeTint.pale(base).color)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
             .contentShape(Rectangle())
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBScalePressStyle(scale: 0.98))
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id)
     }
 }

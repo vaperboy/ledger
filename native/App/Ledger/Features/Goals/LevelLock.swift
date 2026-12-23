@@ -96,7 +96,7 @@ struct LockedTabScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("group-locked-start-note")
-                    GroupAddMenu(onPick: { (d: GroupAddDestination) in store.push(d.route) }, only: [.newCompany])
+                    GroupAddMenu(onPick: { (d: GroupAddDestination) in if let route = d.route { store.push(route) } }, only: [.newCompany])
                 }
             }
             .mbScreen(title: LevelGates.title(.group), subtitle: "Not open yet", showsBack: false)

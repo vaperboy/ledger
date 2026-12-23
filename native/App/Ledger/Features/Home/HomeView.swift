@@ -12,52 +12,39 @@ struct HomeScreen: View {
     @ObservedObject private var streak = StreakModel.shared
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
-    @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
+    @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
     @State private var showAll = false
     @State private var scrolled = false
-    @State private var headerDepth: CGFloat = 0
+    @State private var pageWidth: CGFloat = 390
     @DayKept("home.range") private var range: HomeProfitRange = .month
-    @State private var greeting: String = HomeTopBar.greeting(at: Date())
 
-    private var cardSkin: MBBankCardSkin { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]) }
+    private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
+    private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
+    private var cardWidth: CGFloat { max(200, min(pageWidth, 560) - MB.Space.page * 2) }
 
     var body: some View {
+        let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
-            HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store), greeting: greeting)
-                .equatable()
-                .mbPictureText()
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { headerDepth = $0 }
+            HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store))
                 .background(alignment: .top) {
-                    MB.chromeTop.opacity(scrolled ? 1 : 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                    LookTone.scrimColour.color.opacity(scrolled ? 0.92 : 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
                         .animation(MBMotion.fade, value: scrolled)
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                HomeBalanceCard(summary: summary.card, skin: cardSkin).equatable().background(MBNoTopBounce().frame(width: 0, height: 0))
+                HomeNetWorth(summary: summary.card)
+                    .background(MBNoTopBounce().frame(width: 0, height: 0))
+                bankCard
                 if summary.isReady {
-                    HomeActionRow(goals: summary.goalsTile)
-                    if let steps = summary.firstSteps {
-                        if let goal = steps.goal {
-                            HomeFirstGoalCard(summary: steps, line: goal)
-                        }
-                        if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
-                    }
-                    if let debt = summary.debt { HomeDebtCard(summary: debt) }
-                    if summary.firstSteps?.goal == nil { HomeProfitCard(summary: summary.profit, range: $range) }
-                    if !summary.companies.isEmpty || summary.firstSteps?.asksForFirstBusiness != true {
-                        HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                                             canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
-                            .equatable()
-                    }
-                    if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
-                    if let steps = summary.firstSteps, steps.goal != nil, !steps.asksForFirstBusiness { HomeProfitCard(summary: summary.profit, range: $range) }
-                    HomeOfferCard()
+                    LookPanel(look: look) { panel(look) }
+                        .padding(.horizontal, -MB.Space.page)
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .mbClearsTabBar()
-        .background(EquippedBackground(textDepth: headerDepth))
+        .background(LookBackdrop(backgroundID: backgroundID))
         .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
@@ -79,7 +66,6 @@ struct HomeScreen: View {
             if let reward { store.tell("Daily streak", reward.text, tone: "good") }
         }
         .onAppear {
-            greeting = HomeTopBar.greeting(at: Date())
             store.ambient = ambient
             store.motion = motion
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
@@ -87,6 +73,51 @@ struct HomeScreen: View {
         .onChange(of: ent.isPlus) { _, plus in
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: plus, founder: ent.isFounder)
         }
+    }
+
+    private var bankCard: some View {
+        let card: MBGlossCardSummary = summary.card
+        return Button {
+            MBHaptics.play(.tick)
+            store.openApp(.bank)
+        } label: {
+            BankCardFace(cardID: cardID, balance: card.currency.amount(card.cash), digits: card.digits, width: cardWidth)
+        }
+        .buttonStyle(MBScalePressStyle(scale: 0.985))
+        .accessibilityHint("Opens the bank")
+        .accessibilityIdentifier("home-card")
+    }
+
+    private func panel(_ look: PlayerLook) -> some View {
+        VStack(spacing: MB.Space.m) {
+            if let debt = summary.debt { HomeDebtCard(summary: debt) }
+            if let steps = summary.firstSteps {
+                if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
+                if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
+            }
+            ForEach(HomeLayoutStore.shared.layout.shown) { (part: HomePart) in section(part, look) }
+            if summary.companies.isEmpty && HomeLayoutStore.shared.layout.hidden.contains(.businesses) && summary.firstSteps?.asksForFirstBusiness != true { businesses(look) }
+            if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+        }
+    }
+
+    @ViewBuilder private func section(_ part: HomePart, _ look: PlayerLook) -> some View {
+        switch part {
+        case .shortcuts:
+            HomeShortcuts(goals: summary.goalsTile, look: look)
+        case .profit:
+            if summary.firstSteps?.asksForFirstBusiness != true { HomeProfitCard(summary: summary.profit, look: look, range: $range) }
+        case .businesses:
+            if !summary.companies.isEmpty || summary.firstSteps?.asksForFirstBusiness != true { businesses(look) }
+        case .offer:
+            HomeOfferCard()
+        }
+    }
+
+    private func businesses(_ look: PlayerLook) -> some View {
+        HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
+                             canStart: summary.canStartCompany, look: look, flashes: flashes, showAll: { showAll = true })
+            .equatable()
     }
 
     private var ready: Bool {
@@ -119,7 +150,7 @@ struct HomeScreen: View {
             let change: Double = company.weekProfit - old.companies[k].weekProfit
             withAnimation(MBMotion.roll.delay(delay)) { summary.companies[k] = company }
             if abs(change) > 0.5 {
-                let flash: HomeCompanyRow.Flash = change > 0 ? .gain : .loss
+                let flash: HomeCompanyTile.Flash = change > 0 ? .gain : .loss
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(delay))
                     flashes[company.id] = flash
