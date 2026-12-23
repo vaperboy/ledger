@@ -207,8 +207,8 @@ struct NewsView: View {
             if let lead = s.lead {
                 newsGroup(title: "Top story", items: [leadItem(lead)])
                 if !s.week.isEmpty { newsGroup(title: "This week", items: s.week.map { readItem($0) }) }
-                if !s.earlier.isEmpty { newsGroup(title: "Earlier", items: s.earlier.map { readItem($0) }) }
                 paperLink(s)
+                if !s.earlier.isEmpty { newsGroup(title: "Earlier", items: s.earlier.map { readItem($0) }) }
                 footer(s)
             } else {
                 MBEmptyState(drawing: .emptyNews, title: "No news yet. Headlines appear as the weeks go by.", action: nil)
