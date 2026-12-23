@@ -22,15 +22,32 @@ final class RouteHitTests: XCTestCase {
     }
 
     func testCompanyTopBarButtonsAllHaveDifferentIcons() throws {
-        let wardrobe = try source("Features/Wardrobe/WardrobeBusinessPart.swift")
-        let start = try XCTUnwrap(wardrobe.range(of: "struct WardrobeBusinessLink"))
-        let end = try XCTUnwrap(wardrobe.range(of: "enum BannerChoices"))
-        let tools = try [String(wardrobe[start.lowerBound..<end.lowerBound]),
-                         source("Features/Company/CompanyDetailView.swift"),
+        let tools = try [source("Features/Company/CompanyDetailView.swift"),
                          source("Features/Settings/FeedbackEntry.swift")].joined()
         let icons = tools.components(separatedBy: "MBRoundButton(icon: .").dropFirst().map { String($0.prefix { $0.isLetter }) }
-        XCTAssertEqual(icons.count, 4)
+        XCTAssertEqual(icons.count, 3)
         XCTAssertEqual(Set(icons).count, icons.count, "\(icons)")
+    }
+
+    func testTheBoxScreenDrawsItsOwnSheets() throws {
+        let text = try source("Features/Store/BoxStage.swift")
+        XCTAssertTrue(text.contains(".mbPopupHost()"))
+    }
+
+    func testEveryPhoneAppHasItsOwnFixedBackgroundPicture() throws {
+        let art = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Resources/Content/art")
+        for name in PhoneApp.launcher.map({ "ground." + $0.rawValue }) + ["ground.home", "ground.goals", "ground.store"] {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: art.appendingPathComponent(name + ".webp").path), name)
+        }
+        for app in PhoneApp.launcher { XCTAssertEqual(NavRoute.app(app).placeGround, .picture(.file("ground." + app.rawValue))) }
+        XCTAssertNil(NavRoute.company(1).placeGround)
+    }
+
+    func testAPageOpenedInsideAnAppKeepsThatAppsBackground() throws {
+        XCTAssertEqual([NavRoute.app(.inbox)].placeGround, .picture(.file("ground.inbox")))
+        XCTAssertEqual([NavRoute.app(.profile), .company(1)].placeGround, .picture(.file("ground.profile")))
+        XCTAssertEqual([NavRoute]().placeGround, .phone)
+        XCTAssertTrue(try source("Features/Phone/PhoneHome.swift").contains("store.phonePath.placeGround"))
     }
 
     func testNoScreenPresentsARouteOutsideTheStack() throws {

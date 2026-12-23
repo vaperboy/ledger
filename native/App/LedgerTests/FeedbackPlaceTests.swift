@@ -84,6 +84,13 @@ final class FirstStepsHomeTests: XCTestCase {
         XCTAssertEqual(HomeFirstStepsSummary(lines: lines, week: 0).goal?.step, .hire)
     }
 
+    func testAFoldedCardSaysARewardIsWaitingInsteadOfAskingForADoneStep() {
+        let ready = HomeFirstStepsSummary(lines: [line(.openBusiness, done: true, claimed: false), line(.hire, done: false, claimed: false)])
+        XCTAssertEqual(ready.foldedText, "Reward ready: Open your first business")
+        let waiting = HomeFirstStepsSummary(lines: [line(.openBusiness, done: true, claimed: true), line(.hire, done: false, claimed: false)])
+        XCTAssertEqual(waiting.foldedText, "Hire your first worker")
+    }
+
     func testEveryStepHasAWordsTitle() {
         for step in FirstSteps.Step.allCases { XCTAssertFalse(step.title.isEmpty) }
     }

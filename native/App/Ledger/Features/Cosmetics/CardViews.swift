@@ -107,6 +107,28 @@ struct CardThumb: View {
     }
 }
 
+struct CompanyCardPortrait: View {
+    var name: String
+    var def: CardDef?
+    var backdrop: SeasonReward? = nil
+
+    var body: some View {
+        ZStack {
+            if let def { CardFace(def: def, radius: 0) } else { MB.well }
+            if let backdrop { BackdropFill(reward: backdrop, scrim: 0.12) }
+            MBTextScrim(edge: .bottom, fade: MB.Space.xxl)
+            VStack(spacing: MB.Space.s) {
+                MBSymbolView(def?.logo ?? "briefcase.fill", size: 26, weight: .semibold).foregroundStyle(MB.glint.opacity(0.92))
+                    .frame(width: 60, height: 60).background(Circle().fill(MB.glint.opacity(0.16)))
+                Text(name).mbText(.name, color: MB.glint).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
+                    .mbDrop(0.5, radius: 4, y: 1)
+            }
+            .padding(MB.Space.s)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct CompanyCardView: View {
     var name: String
     var def: CardDef?

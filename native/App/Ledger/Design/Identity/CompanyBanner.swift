@@ -8,6 +8,7 @@ struct CompanyBanner: View, Equatable {
     var dimmed = false
     var nameIdentifier: String? = nil
     var standingIdentifier: String? = nil
+    var onCustomise: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var type
 
     static func == (a: CompanyBanner, b: CompanyBanner) -> Bool {
@@ -24,6 +25,16 @@ struct CompanyBanner: View, Equatable {
         VStack(alignment: .leading, spacing: 0) {
             band
                 .frame(height: bandHeight)
+                .overlay(alignment: .trailing) {
+                    if let onCustomise {
+                        Button("Customise") { MBHaptics.play(.tick); onCustomise() }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                            .fixedSize()
+                            .padding(.trailing, MB.Space.m)
+                            .accessibilityHint("Name, colour, icon and banner of this business")
+                            .accessibilityIdentifier("company-customise")
+                    }
+                }
                 .overlay(alignment: .bottomLeading) {
                     CompanyCrest(art: identity.crest, mark: identity.mark, size: crestSize, label: identity.name)
                         .opacity(dimmed ? 0.7 : 1)

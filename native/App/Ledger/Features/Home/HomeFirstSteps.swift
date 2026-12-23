@@ -17,6 +17,10 @@ struct HomeFirstStepsSummary: Equatable, Sendable {
     }
     var goal: FirstSteps.Line? { week < Self.earlyWeeks ? currentLine : nil }
     var asksForFirstBusiness: Bool { goal?.step == .openBusiness }
+    var foldedText: String? {
+        guard let next = nextLine else { return nil }
+        return next.ready ? "Reward ready: " + next.title : next.title
+    }
     var fraction: Double { lines.isEmpty ? 0 : Double(doneCount) / Double(lines.count) }
     var progressText: String { "\(doneCount) of \(lines.count) steps" }
     var pillText: String { "\(doneCount) of \(lines.count)" }
@@ -65,7 +69,7 @@ struct HomeFirstStepsCard: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             header
             if collapsed {
-                if let next = summary.nextLine { Text(next.title).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+                if let next = summary.foldedText { Text(next).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(summary.lines.enumerated()), id: \.element.id) { (i: Int, line: FirstSteps.Line) in
