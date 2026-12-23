@@ -97,7 +97,7 @@ enum MBRewardEvents {
         e.text = c.detail
         e.painting = nil
         let n = leadingNumber(c.title) ?? 0
-        let unlocks = FeatureUnlocks.unlocks(atLevel: n).map { $0.title }
+        let unlocks = FeatureUnlocks.unlocks(atLevel: n).map { $0.title } + LevelRewards.skins(at: n).map { LevelRewards.skinName($0) }
         var m = MBMomentContent()
         m.tag = MBEventKit.tag("Level", ctx)
         m.headline = c.title

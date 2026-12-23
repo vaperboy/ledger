@@ -447,7 +447,7 @@ enum RewardUse {
         let pass: SeasonPass = SeasonModel.shared.pass
         switch item {
         case .reward(let r, _):
-            let mine: Bool = pass.owned.contains(r.id) || AvatarOwnership().owns(r.id)
+            let mine: Bool = SeasonModel.shared.owns(r.id) || AvatarOwnership().owns(r.id)
             switch r.kind {
             case .outfit, .face, .hair, .skin:
                 guard mine else { return .later("Yours to wear once you have it.") }

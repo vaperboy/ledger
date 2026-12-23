@@ -100,7 +100,9 @@ struct LevelLadderView: View {
         let reward: LevelRewards.Reward? = LevelRewards.reward(at: level)
         let outfit: GoldCosmetic? = reward?.outfit.flatMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
         let rank: PlayerRanks.Rank? = PlayerRanks.reached(atLevel: level)
-        let notable: Bool = !unlocks.isEmpty || outfit != nil || rank != nil
+        let skins: [GoldCosmetic] = LevelRewards.skins(at: level)
+        let cards: [CardDef] = LevelRewards.cards(at: level)
+        let notable: Bool = !unlocks.isEmpty || outfit != nil || rank != nil || !skins.isEmpty || !cards.isEmpty
         return HStack(alignment: .top, spacing: MB.Space.m) {
             Text("\(level)").mbText(.rowFigure, color: reached ? MB.ink : MB.inkSoft)
                 .frame(width: 34, alignment: .leading)
@@ -118,6 +120,8 @@ struct LevelLadderView: View {
                     }
                 }
                 if let outfit { RewardChip(item: Unlockable(outfit), text: outfit.item.title + " outfit", size: 34) }
+                ForEach(skins) { (c: GoldCosmetic) in RewardChip(item: Unlockable(c), text: LevelRewards.skinName(c), size: 34) }
+                ForEach(cards) { (d: CardDef) in RewardChip(item: .card(d), text: d.name + " card", size: 34) }
                 if let reward {
                     RewardChip(item: .gold(reward.gold), text: "+\(reward.gold) gold", size: 26, dimmed: reached)
                 } else if level == 1 {

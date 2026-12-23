@@ -64,11 +64,32 @@ final class LevelRewardsTests: XCTestCase {
             XCTAssertTrue(LevelRewards.isLevelOutfit(c.id) || skins.contains(c.id), "\(c.id) must be handed out by a level reward")
         }
         XCTAssertFalse(LevelRewards.outfitIDs.isEmpty)
-        XCTAssertEqual(skins, ["card.charcoal", "card.navy", "card.silver", "screen.brickloft", "screen.tradingfloor"])
+        XCTAssertEqual(skins, ["card.charcoal", "card.navy", "card.silver", "screen.brickloft", "screen.tradingfloor",
+                               "screen.steelwarehouse", "screen.bluerotunda", "screen.sunsetterrace", "screen.columnhall"])
         for id in LevelRewards.outfitIDs.union(skins) {
             XCTAssertTrue(TradeRules.isAccountBound(id), id)
             XCTAssertFalse(TradeRules.isSellable(ArtifactItem(defID: id, serial: 1)), id)
         }
+    }
+
+    func testEachLevelNamesTheCardsAndBackgroundsItUnlocks() {
+        XCTAssertEqual(LevelRewards.skins(at: 14).map { LevelRewards.skinName($0) }, ["Steel warehouse screen background"])
+        XCTAssertEqual(LevelRewards.skins(at: 10).map(\.id), ["card.navy"])
+        XCTAssertTrue(LevelRewards.skins(at: 13).isEmpty)
+        XCTAssertEqual(LevelRewards.cards(at: 4).map(\.id), ["card.c.navy"])
+        XCTAssertEqual((1...PlayerLevel.maxLevel).flatMap { LevelRewards.skins(at: $0).map(\.id) }.sorted(), LevelRewards.skins(upTo: PlayerLevel.maxLevel).sorted())
+    }
+
+    func testALevelRewardIsOwnedAndWornOnceTheLevelIsReached() {
+        var pass = SeasonPass(today: 0)
+        XCTAssertFalse(pass.owns("screen.steelwarehouse", level: 13))
+        XCTAssertEqual(pass.equip("screen.steelwarehouse", level: 13), .notOwned)
+        XCTAssertTrue(pass.owns("screen.steelwarehouse", level: 14))
+        XCTAssertEqual(pass.equip("screen.steelwarehouse", level: 14), .equipped)
+        XCTAssertEqual(pass.equipped[SeasonReward.Kind.screenBackground.rawValue], "screen.steelwarehouse")
+        XCTAssertEqual(pass.equip("card.navy", level: 10), .equipped)
+        XCTAssertTrue(pass.owned.isEmpty)
+        XCTAssertFalse(pass.owns("screen.shopstreet", level: PlayerLevel.maxLevel))
     }
 
     func testNoLevelHandsOutAProfileIcon() throws {

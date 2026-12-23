@@ -672,6 +672,7 @@ final class StoreSession {
     }
 
     func receiveLevel(_ level: Int) {
+        AvatarModel.shared.note(rank: 0, badges: [], level: level)
         if remote != nil {
             guard level > levelAsked else { return }
             levelAsked = level
