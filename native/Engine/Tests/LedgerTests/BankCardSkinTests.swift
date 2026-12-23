@@ -66,4 +66,12 @@ final class BankCardSkinTests: XCTestCase {
         XCTAssertEqual(yacht?.tier, 49)
         XCTAssertEqual(yacht?.premium, true)
     }
+
+    func testStoreSkinsShowThePriceTheServerCharges() {
+        let sold: [GoldCosmetic] = GoldCosmetics.everything.filter { $0.source == .store && ($0.item.kind == .bankCard || $0.item.kind == .screenBackground) }
+        XCTAssertFalse(sold.isEmpty)
+        for c in sold {
+            XCTAssertEqual(StoreRotation.price(c), GoldCosmetics.storePrice(c.rarity), c.id)
+        }
+    }
 }
