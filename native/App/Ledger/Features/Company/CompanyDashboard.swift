@@ -317,7 +317,7 @@ struct CompanyDashboard: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("This month").mbText(.body, color: MB.inkSoft)
             Text(s.month.map { (v: Double) -> String in shown(v, cur) } ?? "\u{2013}")
-                .mbText(.displayFigure, color: s.month.map { (v: Double) -> Color in tone(v) } ?? MB.inkSoft)
+                .mbText(.dashFigure, color: s.month.map { (v: Double) -> Color in tone(v) } ?? MB.inkSoft)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
         }

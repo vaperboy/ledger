@@ -64,7 +64,7 @@ struct CompanyTitle: View {
             LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: 92)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(face.name)
-                    .mbText(.momentTitle, color: MB.ink)
+                    .mbText(.pageTitle, color: MB.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)

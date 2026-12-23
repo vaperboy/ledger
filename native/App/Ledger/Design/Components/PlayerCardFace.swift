@@ -18,7 +18,7 @@ struct PlayerBackdrop: View {
 
     @ViewBuilder private var picture: some View {
         switch FounderBackdrop(worn: worn) {
-        case .picture(let reward):
+        case .picture(let reward)?:
             if still {
                 ZStack {
                     BackdropFallback(reward: reward)
@@ -27,7 +27,7 @@ struct PlayerBackdrop: View {
             } else {
                 BackdropPicture(reward: reward, crop: crop)
             }
-        case .card(let def):
+        case .card(let def)?:
             CardFace(def: def, radius: 0, live: !still)
         case nil:
             EmptyView()
