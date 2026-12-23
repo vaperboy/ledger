@@ -13,10 +13,11 @@ private struct RankReplay {
 struct RankingsBoards: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbMotion) private var motion
+    @Environment(PhoneTabSelection.self) private var selection
 
     @State private var kind: LeaderboardKind = .netWorth
-    @State private var scope: LeaderboardScope = .global
     @State private var others: [LeaderboardSubmission] = []
     @State private var loaded = false
     @State private var realCount: Int?
@@ -24,18 +25,21 @@ struct RankingsBoards: View {
     @State private var replay: RankReplay?
     @State private var showBefore = false
     @State private var heroShown: Int?
+    @State private var climbed: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
 
+    private var scope: LeaderboardScope { selection.boardScope }
+
     var body: some View {
         if let e = store.engine {
             content(e)
                 .task(id: e.state.week) { await load(e) }
                 .onChange(of: kind) { _, _ in Task { await refresh(e) } }
-                .onChange(of: scope) { _, _ in
+                .onChange(of: selection.boardScope) { _, _ in
                     loaded = false
                     Task { await load(e) }
                 }
@@ -46,42 +50,77 @@ struct RankingsBoards: View {
     }
 
     private var selectors: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBSegmented(selection: $kind, items: Array(LeaderboardKind.allCases), title: { (k: LeaderboardKind) -> String in Self.title(k) },
-                        style: .tabs, label: "Ranked by", identifier: { (k: LeaderboardKind) -> String in "board-kind-\(k.rawValue)" })
-            WrapRow(spacing: MB.Space.s) {
-                ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
-                    MBChip(title: s.title, isSelected: scope == s) { scope = s }
-                        .accessibilityIdentifier("board-scope-\(s.rawValue)")
-                }
-            }
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+            : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
+            ForEach(Array(LeaderboardKind.allCases), id: \.self) { (k: LeaderboardKind) in kindButton(k) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.top, MB.Space.page)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Ranked by")
+    }
+
+    private func kindButton(_ k: LeaderboardKind) -> some View {
+        let on: Bool = kind == k
+        return Button {
+            guard !on else { return }
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+            kind = k
+        } label: {
+            Text(Self.title(k))
+                .mbText(.momentTitle, color: on ? MB.brassInk : MB.ink)
+                .padding(.horizontal, MB.Space.l)
+                .frame(minHeight: MB.Space.touch)
+                .background {
+                    if on { Rectangle().fill(MBInk(MB.ink)) }
+                }
+                .overlay { Rectangle().strokeBorder(MBInk(MB.ink), lineWidth: MB.Stroke.rim) }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("board-kind-\(k.rawValue)")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private static func title(_ k: LeaderboardKind) -> String { k == .netWorth ? "Net worth" : "Trading result" }
 
     private func content(_ e: GameEngine) -> some View {
         MBScroll {
-            hero
-            if loaded, let next = board?.next { RankNextCard(next: next) }
-            selectors
-            if loaded, realCount == 0, online.offline {
-                MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
+            VStack(spacing: 0) {
+                hero
+                RankRule()
+                selectors
+                if loaded, realCount == 0, online.offline {
+                    MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
+                }
+                if loaded, let b = board {
+                    board(b)
+                } else if !loaded {
+                    MBSkeletonCard(kind: .half)
+                        .padding(.horizontal, MB.Space.stageSide)
+                        .padding(.top, MB.Space.page)
+                }
             }
-            if loaded, let b = board {
-                RankBoardList(lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
-                              tradingResult: kind == .tradingResult, onOpen: { (o: RankOpened) in opened = o })
-                Text(kind == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
-                                       : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
-                    .mbText(.caption, color: MB.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                RankingRecords()
-            } else if !loaded {
-                MBSkeletonCard(kind: .half)
-            }
+            .padding(.horizontal, -MB.Space.page)
         }
+    }
+
+    @ViewBuilder private func board(_ b: RankBoardSummary) -> some View {
+        RankBoardList(lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
+                      tradingResult: kind == .tradingResult, onOpen: { (o: RankOpened) in opened = o })
+            .id("\(kind.rawValue).\(scope.rawValue)")
+        Text(kind == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
+                               : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
+            .mbText(.caption, color: MB.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MB.Space.stageSide)
+            .padding(.top, MB.Space.m)
+        RankingRecords()
     }
 
     private var scopeLine: String {
@@ -94,10 +133,11 @@ struct RankingsBoards: View {
 
     @ViewBuilder private var hero: some View {
         if loaded, let b = board {
-            RankHeroView(label: kind == .netWorth ? "Your place by net worth" : "Your place by trading result",
-                         rank: heroShown, count: b.count, you: b.you, scopeLine: scopeLine, tradingResult: kind == .tradingResult)
+            RankHeroView(rank: heroShown, count: b.count, climbed: climbed, you: b.you, next: b.next,
+                         caption: scopeLine, tradingResult: kind == .tradingResult)
         } else {
             MBSkeletonCard(kind: .hero)
+                .padding(.horizontal, MB.Space.stageSide)
         }
     }
 
@@ -151,7 +191,9 @@ struct RankingsBoards: View {
         let me: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
         let b: RankBoardSummary = summarise(e, me)
         board = b
+        climbed = nil
         if let r = climb(b, week: e.state.week) {
+            climbed = b.you.map { (you: RankRowLine) -> Int in r.oldRank - you.rank }
             replay = r
             heroShown = r.oldRank
             showBefore = true

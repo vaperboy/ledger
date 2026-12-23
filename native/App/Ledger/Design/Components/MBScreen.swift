@@ -58,7 +58,7 @@ extension EnvironmentValues {
     }
 }
 
-private struct MBHeaderHelpButton: View {
+struct MBHeaderHelpButton: View {
     let help: MBHeaderHelp
     @State private var open = false
     @State private var seen: Bool
