@@ -1,0 +1,110 @@
+import SwiftUI
+import Simulation
+
+struct CompanyFace: Equatable {
+    var name: String
+    var detail: String
+    var tradeID: String
+    var logoID: String
+    var hue: String
+    var mark: String
+    var backdropID: String
+    var rating: String
+}
+
+struct CompanyBackdrop: View {
+    var backdropID: String
+    var tradeID: String
+    var still: Bool = false
+
+    private static let premises: [String: String] = [
+        "retail": "shop", "venue": "kitchen", "svc": "office", "prod": "industrial", "logi": "warehouse",
+        "rent": "home", "fin": "office", "project": "yard", "energy": "industrial", "club": "gym",
+    ]
+
+    static func fallbackStem(tradeID: String) -> String {
+        let family: String = EmblemCatalog.trades[tradeID]?.2 ?? ""
+        return "premises." + (premises[family] ?? "office") + "-medium.1"
+    }
+
+    var body: some View {
+        if let reward = LookKit.item(backdropID) {
+            if still {
+                ZStack {
+                    BackdropFallback(reward: reward)
+                    PictureFill(source: CosmeticArt.source(reward), still: true)
+                }
+            } else {
+                BackdropStill(reward: reward, scrim: 0)
+            }
+        } else {
+            PictureFill(source: ArtAsset.source(Self.fallbackStem(tradeID: tradeID)), still: still)
+        }
+    }
+}
+
+struct CompanyCardFace: View {
+    var face: CompanyFace
+    var width: CGFloat
+    var still: Bool = false
+
+    private var height: CGFloat { width / 1.6 }
+    private var edge: CGFloat { width * 0.057 }
+    private var ink: Color { Color(hex: LookContrast.white) }
+
+    var body: some View {
+        let palette: CompanyPalette = CompanyPalette.of(hue: face.hue, tradeID: face.tradeID)
+        ZStack(alignment: .topLeading) {
+            Color(hex: palette.bottom)
+            CompanyBackdrop(backdropID: face.backdropID, tradeID: face.tradeID, still: still)
+            tint(palette)
+            shade
+            LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: width * 0.25, still: still)
+                .padding(edge)
+            words
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: width * 0.068, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([face.name, face.detail, face.rating].filter { !$0.isEmpty }.joined(separator: ", "))
+    }
+
+    private func tint(_ p: CompanyPalette) -> some View {
+        LinearGradient(stops: [.init(color: Color(hex: p.bottom), location: 0.14), .init(color: Color(hex: p.top, opacity: 0.69), location: 0.52),
+                               .init(color: Color(hex: p.top, opacity: 0), location: 0.9)], startPoint: .leading, endPoint: .trailing)
+    }
+
+    private var shade: some View {
+        LinearGradient(stops: [.init(color: .clear, location: 0.38), .init(color: Color(hex: LookContrast.ground, opacity: 0.66), location: 0.62),
+                               .init(color: Color(hex: LookContrast.ground, opacity: 0.86), location: 1)], startPoint: .top, endPoint: .bottom)
+    }
+
+    private var ratingSize: CGFloat { width * 0.043 }
+
+    private var words: some View {
+        let ratingWidth: CGFloat = face.rating.isEmpty ? 0 : MBFont.width(face.rating, size: ratingSize, weight: 600) + edge
+        let room: CGFloat = width - edge * 2 - ratingWidth
+        return HStack(alignment: .bottom, spacing: edge) {
+            VStack(alignment: .leading, spacing: 0) {
+                FittedName(name: face.name, width: room, base: width * 0.074, floor: width * 0.052, color: ink, alignment: .leading)
+                Text(face.detail).font(MBFont.fixed(size: width * 0.046, weight: 500)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !face.rating.isEmpty {
+                Text(face.rating).font(MBFont.fixed(size: ratingSize, weight: 600)).foregroundStyle(ink).fixedSize()
+            }
+        }
+        .padding(edge)
+        .frame(width: width, height: height, alignment: .bottom)
+    }
+
+    @MainActor static func png(_ face: CompanyFace) -> Data {
+        let page = CompanyCardFace(face: face, width: 360, still: true)
+            .padding(12)
+            .background(Color(hex: LookContrast.ground))
+            .environment(\.colorScheme, .dark)
+        let renderer = ImageRenderer(content: page)
+        renderer.scale = 3
+        return renderer.uiImage?.pngData() ?? Data()
+    }
+}

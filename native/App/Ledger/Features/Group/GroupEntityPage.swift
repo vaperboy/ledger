@@ -72,6 +72,7 @@ struct GroupEntityPage: View {
         case .overview:
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 hero(sum)
+                GroupEntityShares(engine: e, entity: entity, waiting: sum.waiting, vote: { withAnimation(MBMotion.enter) { section = .board } })
                 GroupEntityOverview(summary: sum, entity: entity)
                 BusinessLocationsSection(companyID: entity.companyID)
                 GroupEntityActions(entity: entity, grow: $grow)
@@ -87,6 +88,51 @@ struct GroupEntityPage: View {
                 }
             }
         }
+    }
+}
+
+struct GroupEntityShares: View {
+    var engine: GameEngine
+    var entity: GroupEntity
+    var waiting: Int
+    var vote: () -> Void
+
+    private var parts: [OwnerPart] {
+        guard let co = engine.state.company(entity.companyID) else { return [] }
+        var out: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: co.ownership)]
+        for h in engine.owners(companyID: co.id).sorted(by: { $0.pct > $1.pct }) {
+            out.append(OwnerPart(id: h.name, name: h.name, percent: h.pct))
+        }
+        return out
+    }
+
+    var body: some View {
+        let owners: [OwnerPart] = parts
+        let mine: Double = owners.first?.percent ?? 100
+        let currency: Currency = engine.homeCurrency
+        let accent: Color = LookTone.of(PlayerLook.equippedBackgroundID()).isDark ? PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).accent : MB.brass
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Company value").mbText(.caption, color: MB.inkSoft)
+                Text(currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
+                Text("Your part: " + currency.amount(entity.value * mine / 100)).mbText(.body, color: MB.inkSoft)
+            }
+            .accessibilityElement(children: .combine)
+            OwnerSquares(parts: owners, accent: accent)
+            if waiting > 0 {
+                Button {
+                    MBHaptics.play(.tick)
+                    vote()
+                } label: {
+                    Text("\(waiting) \(waiting == 1 ? "vote waits" : "votes wait") for you").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("group-vote")
+            }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 }
 

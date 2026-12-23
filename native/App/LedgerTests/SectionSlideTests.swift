@@ -11,21 +11,6 @@ final class SectionSlideTests: XCTestCase {
         XCTAssertEqual(MBTabOrder.barOrder, [.build, .group, .company, .phone, .custom])
     }
 
-    func testStoreComesFromTheRightAndBuildFromTheLeftOfHome() {
-        XCTAssertEqual(MBTabOrder.lane(of: .custom, current: .company), 1)
-        XCTAssertEqual(MBTabOrder.lane(of: .phone, current: .company), 1)
-        XCTAssertEqual(MBTabOrder.lane(of: .build, current: .company), -1)
-        XCTAssertEqual(MBTabOrder.lane(of: .group, current: .company), -1)
-        XCTAssertEqual(MBTabOrder.lane(of: .company, current: .company), 0)
-    }
-
-    func testTheOldScreenLeavesTheOtherWay() {
-        XCTAssertEqual(MBTabOrder.lane(of: .company, current: .custom), -1)
-        XCTAssertEqual(MBTabOrder.lane(of: .company, current: .build), 1)
-        XCTAssertEqual(MBTabOrder.lane(of: .build, current: .custom), -1)
-        XCTAssertEqual(MBTabOrder.lane(of: .custom, current: .build), 1)
-    }
-
     func testPageProgressIsSharedPerSelectionTypeAndIgnoresNoise() {
         let one = MBPageProgress.channel(Int.self)
         XCTAssertTrue(one === MBPageProgress.channel(Int.self))
@@ -81,11 +66,5 @@ final class SectionSlideTests: XCTestCase {
             if text.contains("TabView(selection") && text.contains("indexDisplayMode: .never") { offenders.append(url.lastPathComponent) }
         }
         XCTAssertEqual(offenders, [])
-    }
-
-    func testTabOrderSlidesTowardTheTabsPosition() {
-        XCTAssertLessThan(MBTabOrder.shift(of: .build, current: .company), 0)
-        XCTAssertGreaterThan(MBTabOrder.shift(of: .custom, current: .company), 0)
-        XCTAssertEqual(MBTabOrder.shift(of: .company, current: .company), 0)
     }
 }

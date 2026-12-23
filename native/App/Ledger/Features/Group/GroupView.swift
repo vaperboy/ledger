@@ -7,42 +7,87 @@ struct GroupView: View {
     @Environment(GameStore.self) var store
     @State private var showAddMenu = false
     @State private var pendingAdd: GroupAddDestination?
-    @State private var tab: GroupHomeTab = .overview
+    @State private var page: GroupPage?
 
     var body: some View {
         NavigationStack(path: Binding(get: { store.path(for: .group) }, set: { store.setPath($0, for: .group) })) {
-            ScrollViewReader { (proxy: ScrollViewProxy) in
-                VStack(spacing: 0) {
-                    if let e = store.engine {
-                        GroupHome(engine: e, tab: $tab, onAdd: { showAddMenu = true },
-                                  onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s)) })
-                            .id(store.rootToken(.group))
-                    }
+            Group {
+                if let e = store.engine {
+                    GroupHome(engine: e, onAdd: { showAddMenu = true },
+                              onPick: { (g: GroupEntity, s: GroupSection) in store.push(.entity(g.id, s)) },
+                              onPage: { (p: GroupPage) in page = p })
+                        .id(store.rootToken(.group))
+                } else {
+                    MBGround().ignoresSafeArea()
                 }
-                .mbScreen(title: "Group", showsBack: false, trailing: {
-                    MBRoundButton(icon: .plus, label: "Add to group", size: 32) { MBHaptics.play(.tick); showAddMenu = true }
-                        .accessibilityIdentifier("group-add")
-                })
-                .mbTabLive()
-                .companyRouteDestinations()
-                .mbSheet(isPresented: $showAddMenu, title: "Add to group", detent: .fit, onDismiss: {
-                    if let d = pendingAdd { store.push(d.route, here: true); pendingAdd = nil }
-                }) {
-                    GroupAddMenu(onPick: { (d: GroupAddDestination) in
-                        pendingAdd = d
-                        showAddMenu = false
-                    })
-                }
-                .onChange(of: store.rootToken(.group)) { _, _ in
-                    showAddMenu = false
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $page) { (p: GroupPage) in destination(p) }
+            .mbTabLive()
+            .companyRouteDestinations()
+            .mbSheet(isPresented: $showAddMenu, title: "Grow the group", detent: .fit, onDismiss: {
+                if let d = pendingAdd {
+                    if let route = d.route { store.push(route, here: true) } else { store.openApp(.marketplace) }
                     pendingAdd = nil
-                    tab = .overview
-                    withAnimation(MBMotion.enter) { proxy.scrollTo("group-top", anchor: .top) }
                 }
+            }) {
+                GroupAddMenu(onPick: { (d: GroupAddDestination) in
+                    pendingAdd = d
+                    showAddMenu = false
+                })
+            }
+            .onChange(of: store.rootToken(.group)) { _, _ in
+                showAddMenu = false
+                pendingAdd = nil
+                page = nil
             }
         }
     }
 
+    @ViewBuilder private func destination(_ p: GroupPage) -> some View {
+        if let e = store.engine {
+            switch p {
+            case .people:
+                GroupPeoplePage(engine: e)
+            case .work:
+                LookPage(title: "Work") { GroupProjectsTab(engine: e) }
+            case .brand:
+                GroupBrandPage(engine: e)
+            case .structure:
+                LookPage(title: "Who owns what") {
+                    GroupStructureTab(engine: e, onAdd: { showAddMenu = true },
+                                      onPick: { (g: GroupEntity, s: GroupSection) in page = nil; store.push(.entity(g.id, s)) })
+                }
+            case .more(let ids):
+                GroupRestPage(engine: e, ids: ids, onPick: { (g: GroupEntity) in page = nil; store.push(.entity(g.id, .overview)) })
+            }
+        }
+    }
+}
+
+struct GroupRestPage: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+    var ids: [Int]
+    var onPick: (GroupEntity) -> Void
+
+    var body: some View {
+        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
+        let shown: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in ids.contains(g.companyID) }
+        LookPage(title: "\(shown.count) more businesses") {
+            VStack(spacing: 0) {
+                ForEach(shown) { (g: GroupEntity) in
+                    Button { MBHaptics.play(.tick); onPick(g) } label: {
+                        MBRow(title: g.name, subtitle: g.kind, chevron: true,
+                              leading: { MBArt(EmpireArt.company(g.companyID, in: engine), contentMode: .fit) },
+                              trailing: { Text(engine.homeCurrency.compact(g.value)).mbText(.rowFigure, color: MB.ink) })
+                    }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("group-entity-\(g.id)")
+                }
+            }
+        }
+    }
 }
 
 struct GroupEntityScreen: View {

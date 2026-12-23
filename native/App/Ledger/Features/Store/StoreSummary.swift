@@ -6,17 +6,12 @@ struct OfferSummary: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case pass
         case passOpen
-        case bundle
         case none
     }
 
     var kind: Kind = .none
     var title = ""
     var fact = ""
-    var art = ""
-    var bundle: BoxBundle? = nil
-    var back: String? = nil
-    var ends: Date? = nil
     var progress = 0.0
     var ready = 0
 }
@@ -27,7 +22,6 @@ struct BundleSummary: Equatable, Sendable, Identifiable {
     var fact: String
     var counter: String
     var back: String?
-    var wide: Bool
     var id: String { bundle.id }
 }
 
@@ -48,7 +42,6 @@ struct StoreSummary: ScreenSummary {
     var stock: [BoxKind] = []
     var boxes: [BoxKind] = []
     var eventBoxes: [EventBox] = []
-    var eventEnds: Date? = nil
     var bundles: [BundleSummary] = []
     var money: [MoneySummary] = []
     var cardPacks: [BoxKind] = []
@@ -65,7 +58,6 @@ struct StoreSummary: ScreenSummary {
         out.boxes = BoxKind.standard.filter { $0.isPaid }
         out.cardPacks = BoxKind.cardPacks
         out.eventBoxes = session.eventBoxes
-        out.eventEnds = session.eventBoxes.isEmpty ? nil : session.eventsEnd
         out.offer = offer(session: session, season: season, premium: premium)
         out.bundles = bundles(session: session)
         out.money = money(session: session, ads: ads)
@@ -77,34 +69,24 @@ struct StoreSummary: ScreenSummary {
         let pass: SeasonPass = season.pass
         let left: Int = pass.daysLeft(today: season.today)
         let title: String = "Season \(pass.seasonNumber) Pass"
-        if left > 0 {
-            let ends: Date? = Calendar.current.date(byAdding: .day, value: max(1, left), to: Calendar.current.startOfDay(for: Date()))
-            if premium {
-                let ready: Int = pass.claimableCount(isPlus: true)
-                let progress: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
-                let days: String = left == 1 ? "1 day left" : "\(left) days left"
-                return OfferSummary(kind: .passOpen, title: title, fact: "Tier \(pass.tier) of \(SeasonPass.tierCount) \u{00B7} " + days, art: "offer.battlepass", ends: ends, progress: progress, ready: ready)
-            }
-            return OfferSummary(kind: .pass, title: title, fact: "One season. Nothing renews.", art: "offer.battlepass", ends: ends)
+        guard left > 0 else { return OfferSummary() }
+        if premium {
+            let ready: Int = pass.claimableCount(isPlus: true)
+            let progress: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
+            let days: String = left == 1 ? "1 day left" : "\(left) days left"
+            return OfferSummary(kind: .passOpen, title: title, fact: "Step \(pass.tier) of \(SeasonPass.tierCount). " + days, progress: progress, ready: ready)
         }
-        guard let b = session.featuredBundle else { return OfferSummary() }
-        let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
-        let closed: Bool = limit?.soldOut ?? false
-        return OfferSummary(kind: .bundle, title: "\(b.count) \(b.kind.title)es", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off", art: b.offerArt, bundle: b,
-                            back: closed ? limit?.back : nil, ends: closed ? nil : limit?.resets)
+        return OfferSummary(kind: .pass, title: title, fact: left == 1 ? "1 day left in this season" : "\(left) days left in this season")
     }
 
     @MainActor
     private static func bundles(session: StoreSession) -> [BundleSummary] {
-        let featured: String? = session.featuredBundle?.id
-        let rest: [BoxBundle] = GoldStore.boxBundles.filter { $0.id != featured }.sorted { $0.price > $1.price }
-        let hasLead: Bool = rest.count % 2 == 1
-        return rest.enumerated().map { (i: Int, b: BoxBundle) -> BundleSummary in
+        GoldStore.boxBundles.sorted { $0.price > $1.price }.map { (b: BoxBundle) -> BundleSummary in
             let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
             let closed: Bool = limit?.soldOut ?? false
-            return BundleSummary(bundle: b, title: "\(b.count) \(b.kind.title)es", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) off",
+            return BundleSummary(bundle: b, title: "\(b.count) \(b.kind.title)es", fact: "\(Figures.percentPoints(Double(b.savingPercent), decimals: 0)) less",
                                  counter: limit.map { (l: ServerStoreInfo.OfferLimit) -> String in "\(max(0, l.left)) of \(l.cap) left" } ?? "",
-                                 back: closed ? limit?.back : nil, wide: hasLead && i == 0)
+                                 back: closed ? limit?.back : nil)
         }
     }
 

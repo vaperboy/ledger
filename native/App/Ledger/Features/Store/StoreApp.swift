@@ -23,11 +23,11 @@ struct StoreApp: View {
     @Environment(Entitlements.self) private var ent
     @Environment(\.openURL) private var openURL
     @Environment(\.mbTabActive) private var tabActive
-    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
     private let focus = StoreFocus.shared
     @State private var summary = StoreSummary()
+    @State private var tier: BoxKind = .eventElite
     @State private var showInfo = false
     @State private var showFreeGold = false
     @State private var pending: PendingAction?
@@ -36,6 +36,7 @@ struct StoreApp: View {
     @State private var stageRequest: BoxStageRequest?
     @State private var celebration: StoreCelebrationData?
     @State private var tryOn: TryOnRequest?
+    @State private var feedback: FeedbackModel?
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -50,197 +51,174 @@ struct StoreApp: View {
     }
 
     var body: some View {
-        MBScroll(lazy: false) {
-            ScrollViewReader { (proxy: ScrollViewProxy) in
-                VStack(spacing: MB.Space.gutter) {
-                    banner
-                    if !summary.stock.isEmpty { stockRow }
-                    EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, next: nextEventTitle, open: { (kind: BoxKind) in store.push(.box(kind)) }).id(StoreRow.events)
-                    StoreOffersSection(offer: passOffer, ask: ask, openPass: { store.openGoals(tab: .season) }).id(StoreRow.pass)
-                    StoreSeasonSection(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
-                    StoreDealsSection(deals: restDeals, ends: session.dealsEnd, ask: ask).id(StoreRow.deals)
-                    bundles.id(StoreRow.bundles)
-                    gold.id(StoreRow.gold)
-                    boxes.id(StoreRow.boxes)
-                    pass
+        page
+            .background(MBStoreTone.navy.ignoresSafeArea())
+            .safeAreaInset(edge: .top, spacing: 0) { header }
+            .mbClearsTabBar()
+            .toolbar(.hidden, for: .navigationBar)
+            .mbFeedbackHost($feedback)
+            .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
+            .onChange(of: tabActive, initial: true) { _, now in if now { Analytics.shared.track(.storeView, ["screen": .text("store")]) } }
+            .task(id: summaryKey) { refresh() }
+            .mbConfirm($pending)
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
+                ShortOfGoldCard(needed: shortNeed, onPacks: {
+                    shortOfGold = false
+                    StorePurchase.afterPopup { focus.target = "store-gold" }
+                })
+            }
+            .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {
+                LootBoxInfoSheet(kind: infoKind, others: infoOthers)
+            }
+            .boxStage($stageRequest)
+            .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
+            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
+            .overlay { celebrationLayer }
+            .animation(MBMotion.fade, value: celebration)
+            .storeGround()
+    }
+
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.s) { headerTitle; Spacer(minLength: MB.Space.s); headerTools }
+            VStack(alignment: .leading, spacing: MB.Space.xs) { headerTitle; headerTools }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.snug)
+        .background(MBStoreTone.navy.ignoresSafeArea(edges: .top))
+    }
+
+    private var headerTitle: some View {
+        Text("Store").storeText(.section).lineLimit(1).accessibilityAddTraits(.isHeader)
+    }
+
+    private var headerTools: some View {
+        HStack(spacing: MB.Space.s) {
+            FeedbackHeaderButton(place: "Store", model: $feedback)
+            AdGoldBubble()
+            MBGoldPill(id: "store", showsPlus: false)
+        }
+    }
+
+    private var page: some View {
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            ScrollView {
+                VStack(spacing: 0) {
+                    front
+                    StoreLookShelf(tryOn: preview).id(StoreRow.looks)
+                    shelves
+                    goldShelves
+                    lastShelves
                 }
                 .id(StoreRow.top)
-                .onChange(of: focus.target) { _, _ in takeFocus(proxy) }
-                .onChange(of: tabActive) { _, now in
-                    if now { takeFocus(proxy) } else { proxy.scrollTo(StoreRow.top, anchor: .top) }
-                }
-                .onAppear { takeFocus(proxy) }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
-        }
-        .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
-        .onChange(of: tabActive, initial: true) { _, now in if now { Analytics.shared.track(.storeView, ["screen": .text("store")]) } }
-        .task(id: summaryKey) { refresh() }
-        .mbScreen(title: "Store", accent: MBAccent.store, showsBack: false) {
-            HStack(spacing: MB.Space.s) {
-                AdGoldBubble()
-                MBGoldPill(id: "store", showsPlus: false)
+            .scrollIndicators(.hidden)
+            .onChange(of: focus.target) { _, _ in takeFocus(proxy) }
+            .onChange(of: tabActive) { _, now in
+                if now { takeFocus(proxy) } else { proxy.scrollTo(StoreRow.top, anchor: .top) }
             }
-        }
-        .mbConfirm($pending)
-        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
-            ShortOfGoldCard(needed: shortNeed, onPacks: {
-                shortOfGold = false
-                StorePurchase.afterPopup { focus.target = "store-gold" }
-            })
-        }
-        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {
-            LootBoxInfoSheet(kind: .cabinet, others: [.grand, .elite] + BoxKind.cardPacks)
-        }
-        .boxStage($stageRequest)
-        .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
-        .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
-        .overlay {
-            if let celebration {
-                StoreCelebration(data: celebration, useNow: { self.celebration = nil; store.push(.customise) }, close: { self.celebration = nil })
-                    .transition(.opacity)
-            }
-        }
-        .animation(MBMotion.fade, value: celebration)
-        .storeGround()
-    }
-
-    private var bannerDeal: StoreDeal? { session.deals.max { $0.percent < $1.percent } }
-
-    private var restDeals: [StoreDeal] { session.deals.filter { $0.id != bannerDeal?.id } }
-
-    @ViewBuilder private var banner: some View {
-        if let deal = bannerDeal { StoreBanner(deal: deal, ends: session.dealsEnd, buy: { ask(.deal(deal)) }) }
-    }
-
-    @ViewBuilder private var bundles: some View {
-        let starter: StarterPack? = summary.paidBoxesAllowed ? session.starter : nil
-        if starter != nil || !session.itemSets.isEmpty || !summary.bundles.isEmpty || summary.offer.kind == .bundle {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreSectionHeader(title: "Bundles")
-                StoreSetsSection(starter: starter, sets: session.itemSets, ask: ask)
-                if summary.offer.kind == .bundle { StoreOffersSection(offer: summary.offer, ask: ask, openPass: { store.openGoals(tab: .season) }) }
-                StoreBundlesSection(bundles: summary.bundles, ask: ask, showsHeader: false)
-            }
+            .onAppear { takeFocus(proxy) }
         }
     }
 
-    @ViewBuilder private var gold: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreGoldCounter()
-            ProPlansView(part: .packs)
-            StoreMoneySection(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree)
-            row("Free gold", icon: .coin, identifier: "store-free-gold") { showFreeGold = true }
-            Text(StoreText.goldRule).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+    private var front: some View {
+        VStack(spacing: MB.Space.l) {
+            StoreHero(boxes: summary.eventBoxes, next: nextEventTitle, paidAllowed: paidBoxesAllowed, selected: tier,
+                      select: { (kind: BoxKind) in tier = kind }, open: openBox, see: see,
+                      prize: { (c: GoldCosmetic) in preview(c.item) }, info: { showInfo = true })
+            if !summary.stock.isEmpty {
+                StoreReadyBoxes(stock: summary.stock, openAll: openAll, see: see)
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.bottom, MB.Space.l)
+            }
+        }
+        .id(StoreRow.events)
+    }
+
+    private var shelves: some View {
+        VStack(spacing: MB.Space.xl) {
+            StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, ask: ask).id(StoreRow.deals)
+            StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
+            StoreBundleShelf(starter: summary.paidBoxesAllowed ? session.starter : nil, sets: session.itemSets, bundles: summary.bundles, ask: ask)
+                .id(StoreRow.bundles)
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.xl)
+    }
+
+    private var goldShelves: some View {
+        VStack(spacing: 0) {
+            StoreGoldShelf().id(StoreRow.gold)
+            StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .season) }).id(StoreRow.pass)
         }
     }
 
-    private var boxes: some View {
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreSectionHeader(title: "Boxes", info: { showInfo = true })
-                if !summary.paidBoxesAllowed {
-                    Text("Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.").mbText(.caption, color: MB.inkSoft)
-                }
-                grid(summary.boxes) { (kind: BoxKind) in boxCard(kind) }
-            }
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreSectionHeader(title: "Card packs")
-                grid(summary.cardPacks) { (kind: BoxKind) in boxCard(kind) }
-            }
-        }
-    }
-
-    private var pass: some View {
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            ProPlansView(part: .offers)
-            SkinShelfSection(preview: { (r: SeasonReward) in tryOn = TryOnRequest(r) })
+    private var lastShelves: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
+            ProPlansView().id(StoreRow.plans)
+            StoreBoxesShelf(title: "Boxes", kinds: summary.boxes,
+                            note: summary.paidBoxesAllowed ? "" : "Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.",
+                            see: see)
+                .id(StoreRow.boxes)
+            StoreBoxesShelf(title: "Card packs", kinds: summary.cardPacks, see: see)
+            StoreMoneyShelf(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree, freeGold: { showFreeGold = true })
             footer
         }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.xl)
+    }
+
+    @ViewBuilder private var celebrationLayer: some View {
+        if let celebration {
+            StoreCelebration(data: celebration, useNow: { self.celebration = nil; store.push(.customise) }, close: { self.celebration = nil })
+                .transition(.opacity)
+        }
+    }
+
+    private var footer: some View {
+        VStack(spacing: MB.Space.s) {
+            Button("Restore purchases") { Task { await purchases.restore() } }
+                .buttonStyle(MBStoreQuietButtonStyle(wide: true))
+                .disabled(purchases.isBusy)
+                .accessibilityIdentifier("plans-restore")
+            HStack(spacing: MB.Space.s) {
+                Button("Terms") { openURL(LedgerLinks.terms) }.buttonStyle(MBStoreQuietButtonStyle(wide: true))
+                Button("Privacy") { openURL(LedgerLinks.privacy) }.buttonStyle(MBStoreQuietButtonStyle(wide: true))
+            }
+        }
+    }
+
+    private var infoKind: BoxKind { summary.eventBoxes.isEmpty ? .cabinet : .eventBasic }
+
+    private var infoOthers: [BoxKind] {
+        let events: [BoxKind] = summary.eventBoxes.isEmpty ? [] : [.eventPremium, .eventElite, .cabinet]
+        return events + [.grand, .elite] + BoxKind.cardPacks
     }
 
     private var nextEventTitle: String? { EventBoxes.set(rotation: EventBoxes.currentRotation() + 1)?.title }
 
-    private var passOffer: OfferSummary { summary.offer.kind == .bundle ? OfferSummary() : summary.offer }
-
-    private var stockRow: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreSectionHeader(title: "Your boxes", actionTitle: openAllTitle, action: openAll)
-            MBHScroll(spacing: MB.Space.gutter) {
-                ForEach(summary.stock, id: \.self) { (kind: BoxKind) in
-                    stockCard(kind)
-                        .containerRelativeFrame(.horizontal) { (w: CGFloat, _: Axis) -> CGFloat in (w - MB.Space.page - MB.Space.gutter * 2) / (type.isAccessibilitySize ? 1.25 : 2.5) }
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
+    private func preview(_ reward: SeasonReward) {
+        tryOn = TryOnRequest(reward)
     }
 
-    private func row(_ title: String, icon: MBIcon, identifier: String, action: @escaping () -> Void) -> some View {
-        VStack(spacing: 0) {
-            MBRowStack { rowButton(title, icon: icon, identifier: identifier, action: action) }
-        }
-        .frame(maxWidth: .infinity)
-        .mbCard()
+    private func see(_ kind: BoxKind) {
+        store.push(.box(kind))
     }
 
-    private func rowButton(_ title: String, icon: MBIcon, identifier: String, action: @escaping () -> Void) -> some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            MBRow(title: title, chevron: true) { MBIconView(icon, size: MB.Icon.m, color: MB.brass) }
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier(identifier)
+    private func openBox(_ kind: BoxKind) {
+        let plan: BoxPlan = BoxPlan(kind: kind, count: 1, stock: session.state.count(kind), gold: session.available)
+        BoxTap.run(plan, pending: $pending, short: { (need: Int) in shortNeed = need; shortOfGold = true },
+                   present: { (request: BoxStageRequest) in BoxTap.present(request, into: $stageRequest) })
     }
-
-    private var stockTotal: Int { summary.stock.reduce(0) { (sum: Int, kind: BoxKind) -> Int in sum + session.state.count(kind) } }
-
-    private var openAllTitle: String { "Open all · \(stockTotal)" }
 
     private func openAll() {
-        let queue = BoxQueue(stock: session.state.boxes, allowed: { (kind: BoxKind) -> Bool in !kind.isPaid || paidBoxesAllowed })
+        let allowed: Bool = paidBoxesAllowed
+        let queue = BoxQueue(stock: session.state.boxes, allowed: { (kind: BoxKind) -> Bool in !kind.isPaid || allowed })
         guard !queue.isEmpty else { return }
-        var t = Transaction()
-        t.disablesAnimations = true
-        withTransaction(t) { stageRequest = .all(queue) }
-    }
-
-    private func grid(_ kinds: [BoxKind], @ViewBuilder card: @escaping (BoxKind) -> some View) -> some View {
-        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: type.isAccessibilitySize ? 1 : 2)
-        return LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
-            ForEach(kinds, id: \.self) { (kind: BoxKind) in card(kind) }
-        }
-    }
-
-    private func boxCard(_ kind: BoxKind) -> some View {
-        StoreCard(name: kind.title, rarity: kind.storeRarity, price: StorePricePill(gold: kind.price), action: { store.push(.box(kind)) }) {
-            BoxPicture(kind: kind, size: 64)
-        }
-        .accessibilityIdentifier("store-box-" + kind.rawValue)
-    }
-
-    private func stockCard(_ kind: BoxKind) -> some View {
-        StoreCard(name: kind.title, tag: "Ready to open", rarity: kind.storeRarity, price: StorePricePill(text: "Open"), action: { store.push(.box(kind)) }) {
-            BoxPicture(kind: kind, size: 64)
-        }
-        .overlay(alignment: .topTrailing) {
-            MBBadge(count: session.state.count(kind)).padding(MB.Space.s).allowsHitTesting(false)
-        }
-        .accessibilityIdentifier("store-stock-" + kind.rawValue)
-    }
-
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.l) {
-                Button { Task { await purchases.restore() } } label: { Text("Restore purchases") }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .disabled(purchases.isBusy)
-                    .accessibilityIdentifier("plans-restore")
-                Button { openURL(LedgerLinks.terms) } label: { Text("Terms") }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                Button { openURL(LedgerLinks.privacy) } label: { Text("Privacy") }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        BoxTap.present(.all(queue), into: $stageRequest)
     }
 
     private func refresh() {
@@ -265,11 +243,7 @@ struct StoreApp: View {
         StorePurchase.ask(good, pending: $pending, priceShown: true, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (ok: Bool) in
             guard ok else { return }
             if case .boxBundle(let b) = good {
-                StorePurchase.afterPopup {
-                    var t = Transaction()
-                    t.disablesAnimations = true
-                    withTransaction(t) { stageRequest = .open(b.kind, count: 1) }
-                }
+                StorePurchase.afterPopup { BoxTap.present(.open(b.kind, count: 1), into: $stageRequest) }
             } else if let data = StoreCelebrationData.make(good) {
                 StorePurchase.afterPopup { celebration = data }
             }

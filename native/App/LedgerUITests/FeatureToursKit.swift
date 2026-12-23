@@ -613,7 +613,15 @@ class FeatureTourCase: XCTestCase {
         return touch(now)
     }
 
-    @discardableResult func tapID(_ id: String, wait: TimeInterval = 3, search: Bool = false) -> Bool { tapWhere(wait: wait, search: search) { $0.id == id } }
+    @discardableResult func tapID(_ id: String, wait: TimeInterval = 3, search: Bool = false) -> Bool {
+        openManageFor(id)
+        return tapWhere(wait: wait, search: search) { $0.id == id }
+    }
+
+    func openManageFor(_ id: String) {
+        guard id == "company-tab-team" || id == "company-tab-sales", find(wait: 0.5, { (h: Hit) -> Bool in h.id == id }) == nil else { return }
+        _ = tapWhere(wait: 3) { $0.id == "company-tab-manage" }
+    }
     @discardableResult func tapText(_ text: String, wait: TimeInterval = 3) -> Bool {
         tapWhere(wait: wait) { ($0.type == .button || $0.type == .cell) && $0.label.localizedCaseInsensitiveContains(text) }
     }
@@ -818,7 +826,8 @@ class FeatureTourCase: XCTestCase {
     @discardableResult
     func goGroup(_ home: String) -> Bool {
         guard goTab("Group") else { return false }
-        return tapID("group-home-tab-\(home)", wait: 3)
+        if home == "Overview" { return find(wait: 3, { $0.id == "group-add" }) != nil }
+        return tapID("group-home-tab-\(home)", wait: 3, search: true)
     }
 
     func gridUp(_ t: TimeInterval = 0) -> Bool { find(wait: t) { $0.id.hasPrefix("phone-app-") && $0.type == .button } != nil }

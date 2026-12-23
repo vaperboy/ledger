@@ -111,7 +111,7 @@ enum CoachTours {
             return [
                 CoachMark(stop: .itemPrice, text: "Set your price, then save."),
                 CoachMark(stop: .firstItemRow, text: "Tap your product to price it."),
-                CoachMark(stop: .companyTabs, text: "Tap Sales to find your product."),
+                CoachMark(stop: .companyTabs, text: "Tap Manage, then your prices, to find your product."),
                 CoachMark(stop: .homeCompany, text: "Open your company to set a price."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
                 CoachMark(stop: .back, text: "Go back, then open your company."),
@@ -119,7 +119,7 @@ enum CoachTours {
         case .hire:
             return [
                 CoachMark(stop: .teamHire, text: "Tap Hire to see who wants to work for you."),
-                CoachMark(stop: .companyTabs, text: "Tap Team to hire staff."),
+                CoachMark(stop: .companyTabs, text: "Tap Manage, then Team to hire staff."),
                 CoachMark(stop: .homeCompany, text: "Open your company to hire staff."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
                 CoachMark(stop: .back, text: "Go back, then open your company."),

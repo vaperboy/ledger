@@ -97,10 +97,11 @@ final class TutorialTour: LoopTourCase {
         shot("tutorial-price")
         element("item-price-done").tap()
 
-        guard guide("hire-tab", says: "tap team"), covered("hire-tab", element("company-tab-team")), press("company-tab-team") else { return }
+        guard guide("hire-tab", says: "then team"), covered("hire-tab", element("company-tab-manage")), press("company-tab-manage") else { return }
+        guard press("company-tab-team") else { return }
         guard guide("hire", says: "tap hire"), covered("hire", element("team-hire-workers")), press("team-hire-workers") else { return }
         noTip("hire-screen", mentioning: "manage")
-        guard back() else { return }
+        guard back(), press("company-tab-dashboard") else { return }
 
         guard guide("equipment-tab", says: "tap manage"), covered("equipment-tab", element("company-tab-manage")), press("company-tab-manage") else { return }
         guard guide("equipment", says: "tap equipment"), covered("equipment", element("manage-equipment")), press("manage-equipment") else { return }

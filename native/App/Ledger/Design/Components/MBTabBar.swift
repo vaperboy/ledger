@@ -3,128 +3,171 @@ import SwiftUI
 enum MBTabBarMetrics {
     static let barHeight: CGFloat = 56
     static let height: CGFloat = barHeight + MBOrb.raise + 8
-}
+    static let margin: CGFloat = 12
+    static let inset: CGFloat = 6
+    static let midline: CGFloat = MBOrb.raise + barHeight / 2
 
-private struct TabBadgeAnchorKey: PreferenceKey {
-    static let defaultValue: [AppTab: TabBadgeAnchor] = [:]
+    static func slot(width: CGFloat) -> CGFloat { max(0, width - 2 * (margin + inset)) / CGFloat(MBTabOrder.barOrder.count) }
 
-    static func reduce(value: inout [AppTab: TabBadgeAnchor], nextValue: () -> [AppTab: TabBadgeAnchor]) {
-        value.merge(nextValue()) { (_: TabBadgeAnchor, new: TabBadgeAnchor) -> TabBadgeAnchor in new }
+    static func center(of tab: AppTab, width: CGFloat) -> CGFloat {
+        margin + inset + slot(width: width) * (CGFloat(MBTabOrder.index(tab)) + 0.5)
     }
 }
 
-private struct TabBadgeAnchor {
-    var bounds: Anchor<CGRect>
-    var count: Int
+struct TabHomeState: Equatable {
+    var atHome: Bool = false
+    var rootHome: Bool = true
+    var running: Bool = false
+    var over: Bool = false
+    var held: Bool = false
+    var title: String = "Next day"
+    var short: String = "Next day"
+    var detail: String = ""
+    var day: Int = 1
+    var dial: Double = 0
+    var badge: Int = 0
 }
 
-struct MBTabBar<Center: View>: View {
-    let left: [AppTab]
-    let right: [AppTab]
+struct TabBarShape: View {
+    let width: CGFloat
+    let drop: CGFloat
+    let home: CGFloat
+    let raised: Double
+    let stretch: Double
+    let shades: TabShades
+
+    var body: some View {
+        let near: Double = min(max(Double(abs(drop - home) / max(MBTabBarMetrics.slot(width: width), 1)) - 1, 0), 1)
+        let disc: Double = 50 + 4 * raised
+        let wide: Double = 58 * (1 - raised) + disc * raised + stretch * 30 * (1 - near)
+        let tall: Double = (44 * (1 - raised) + disc * raised) * (1 - stretch * 0.16)
+        let y: Double = Double(MBTabBarMetrics.midline) - Double(MBOrb.raise) * raised
+        ZStack {
+            plate
+            Circle().fill(shades.accent.color.opacity(0.14 * (1 - raised)))
+                .frame(width: 44, height: 44)
+                .position(x: home, y: MBTabBarMetrics.midline)
+            Ellipse()
+                .fill(EllipticalGradient(colors: [shades.accent.color.opacity(0.55), shades.accent.color.opacity(0)]))
+                .frame(width: wide + 30, height: tall + 30)
+                .position(x: drop, y: y + 4)
+            Capsule()
+                .fill(LinearGradient(colors: [shades.accent.mix(.white, 0.2).color, shades.accent.mix(.black, 0.04).color], startPoint: .top, endPoint: .bottom))
+                .frame(width: wide, height: tall)
+                .position(x: drop, y: y)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var plate: some View {
+        let light: Bool = shades.isLight
+        let wide: CGFloat = max(0, width - 2 * MBTabBarMetrics.margin)
+        return ZStack {
+            Capsule().fill(Color.black)
+                .shadow(color: Color.black.opacity(light ? 0.16 : 0.42), radius: 10, y: 8)
+            Capsule()
+                .fill(LinearGradient(colors: [shades.bar.mix(.white, light ? 0 : 0.08).color, shades.bar.color], startPoint: .top, endPoint: .bottom))
+            Capsule().strokeBorder((light ? Color.black : Color.white).opacity(light ? 0.08 : 0.14), lineWidth: MB.Stroke.hair)
+        }
+        .frame(width: wide, height: MBTabBarMetrics.barHeight)
+        .position(x: width / 2, y: MBTabBarMetrics.midline)
+    }
+}
+
+struct MBTabBar: View {
+    let travel: TabTravel
+    let tabs: [AppTab]
     let selection: AppTab
     let badges: [AppTab: Int]
     let locked: Set<AppTab>
-    let onSelect: (AppTab) -> Void
-    let onReselect: (AppTab) -> Void
-    let selectedTint: Color
-    let center: Center
+    let home: TabHomeState
+    let onTap: (AppTab) -> Void
+    let onNextDay: () -> Void
+    let onRelease: () -> Void
 
-    @Namespace private var glide
+    @GestureState private var touching = false
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
 
-    init(left: [AppTab], right: [AppTab], selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
-         onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void, selectedTint: Color = MB.brassHi, @ViewBuilder center: () -> Center) {
-        self.left = left
-        self.right = right
-        self.selection = selection
-        self.badges = badges
-        self.locked = locked
-        self.onSelect = onSelect
-        self.onReselect = onReselect
-        self.selectedTint = selectedTint
-        self.center = center()
-    }
-
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
-        HStack(spacing: 0) {
-            side(left)
-            Color.clear.frame(width: MBOrb.size + 12)
-            side(right)
+        GeometryReader { (proxy: GeometryProxy) in
+            content(width: proxy.size.width)
         }
-        .padding(.horizontal, 6)
-        .frame(height: MBTabBarMetrics.barHeight)
-        .mbChromeGlass(shape, fallback: MB.tabBarFill)
-        .overlay(alignment: .top) {
-            center.offset(y: -MBOrb.raise)
-        }
-        .overlayPreferenceValue(TabBadgeAnchorKey.self) { (anchors: [AppTab: TabBadgeAnchor]) in
-            GeometryReader { (proxy: GeometryProxy) in
-                ForEach(anchors.keys.sorted { (a: AppTab, b: AppTab) -> Bool in a.rawValue < b.rawValue }) { (tab: AppTab) in
-                    if let anchor = anchors[tab] {
-                        let icon: CGRect = proxy[anchor.bounds]
-                        cornerBadge(anchor.count)
-                            .offset(x: icon.maxX - 6, y: icon.minY - 15)
-                    }
-                }
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
+        .frame(height: MBTabBarMetrics.height)
         .coachAnchor(.tabBar)
-        .padding(.top, MBOrb.raise)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
     }
 
-    private func side(_ tabs: [AppTab]) -> some View {
-        HStack(spacing: 0) {
-            ForEach(tabs) { (tab: AppTab) in item(tab) }
-            if tabs.count < 2 {
-                ForEach(tabs.count..<2, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
+    private func content(width: CGFloat) -> some View {
+        let shades: TabShades = travel.blendedShades
+        let position: Double = travel.position
+        let centers: [Double] = tabs.map { (t: AppTab) -> Double in Double(MBTabBarMetrics.center(of: t, width: width)) }
+        let homeAt: Int = tabs.firstIndex(of: .company) ?? 0
+        let near: Double = min(max(1 - abs(position - Double(homeAt)), 0), 1)
+        let raised: Double = home.rootHome ? near * near * (3 - 2 * near) : 0
+        let stretch: Double = motion.reduceMotion ? 0 : min(1, abs(travel.velocity) * 0.087)
+        return ZStack {
+            TabBarShape(width: width, drop: CGFloat(TabTrack.x(position: position, centers: centers)),
+                        home: MBTabBarMetrics.center(of: .company, width: width), raised: raised, stretch: stretch, shades: shades)
+            ForEach(Array(tabs.enumerated()), id: \.element) { (i: Int, tab: AppTab) in
+                let lit: Bool = abs(position - Double(i)) < 0.5
+                if tab == .company {
+                    homeItem(width: width, raised: raised, lit: lit, shades: shades)
+                } else {
+                    item(tab, width: width, lit: lit, shades: shades)
+                }
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(width: width, height: MBTabBarMetrics.height)
+        .background { fade(shades) }
+        .coordinateSpace(.named("tabbar"))
+        .highPriorityGesture(pull(centers: centers))
+        .onChange(of: touching) { (_: Bool, now: Bool) in
+            if !now && travel.dragging { onRelease() }
+        }
+        .animation(MBMotion.pill, value: home.rootHome)
     }
 
-    @ViewBuilder private func item(_ tab: AppTab) -> some View {
-        let on = tab == selection
-        let isLocked = locked.contains(tab)
-        let count = isLocked ? 0 : (badges[tab] ?? 0)
-        let tint: Color = isLocked ? MB.inkSoft : (on ? selectedTint : MB.ink)
-        Button {
-            tap(tab, selected: on, isLocked: isLocked)
+    private func fade(_ shades: TabShades) -> some View {
+        let ground: Color = shades.ground.color
+        return LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(0.85), location: 0.62), .init(color: ground, location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+    }
+
+    private func pull(centers: [Double]) -> some Gesture {
+        DragGesture(minimumDistance: 7, coordinateSpace: .named("tabbar"))
+            .updating($touching) { (_: DragGesture.Value, state: inout Bool, _: inout Transaction) in state = true }
+            .onChanged { (value: DragGesture.Value) in
+                let finger: Double = TabTrack.position(x: Double(value.location.x), centers: centers)
+                if !travel.dragging { travel.beginDrag(finger: finger) }
+                travel.drag(finger: finger, time: value.time.timeIntervalSinceReferenceDate)
+            }
+            .onEnded { (_: DragGesture.Value) in onRelease() }
+    }
+
+    private func item(_ tab: AppTab, width: CGFloat, lit: Bool, shades: TabShades) -> some View {
+        let isLocked: Bool = locked.contains(tab)
+        let count: Int = isLocked ? 0 : (badges[tab] ?? 0)
+        let tint: Color = lit ? shades.accentInk.color : shades.ink.color
+        let icon: MBIcon = isLocked ? .lock : tab.mbIcon
+        return Button {
+            onTap(tab)
         } label: {
             VStack(spacing: 3) {
-                MBIconView(isLocked ? .lock : tab.mbIcon, size: 22, color: tint)
+                MBIconView(icon, size: 22, color: tint)
                     .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
                     .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
                     .frame(width: 22, height: 22)
-                    .anchorPreference(key: TabBadgeAnchorKey.self, value: .bounds) { (bounds: Anchor<CGRect>) -> [AppTab: TabBadgeAnchor] in
-                        count > 0 ? [tab: TabBadgeAnchor(bounds: bounds, count: count)] : [:]
-                    }
+                    .overlay(alignment: .topTrailing) { badge(count) }
                 if !type.isAccessibilitySize {
-                    Text(tab.title)
-                        .mbText(.micro, color: tint)
-                        .fontWeight(on ? .bold : nil)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    label(tab.title, tint: tint, bold: lit)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                if on && !isLocked {
-                    let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
-                    shape.fill(MB.selectedTop).overlay(shape.strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair))
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 2)
-                        .matchedGeometryEffect(id: "tab-glide", in: glide)
-                }
-            }
+            .frame(width: MBTabBarMetrics.slot(width: width), height: MBTabBarMetrics.barHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
@@ -133,34 +176,83 @@ struct MBTabBar<Center: View>: View {
         }
         .coachAnchor(tab == .custom ? CoachStop.customTab : CoachStop.tabItem(tab.rawValue))
         .accessibilityShowsLargeContentViewer {
-            MBIconView(isLocked ? .lock : tab.mbIcon, size: 22, color: tint)
+            MBIconView(icon, size: 22, color: MB.ink)
             Text(tab.title)
         }
         .accessibilityLabel(tab.title)
         .accessibilityValue(count > 0 ? "\(count) new" : "")
         .accessibilityHint(isLocked ? "Locked." : "")
         .accessibilityIdentifier("tab-\(tab.title)")
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(tab == selection ? [.isButton, .isSelected] : .isButton)
+        .position(x: MBTabBarMetrics.center(of: tab, width: width), y: MBTabBarMetrics.midline)
     }
 
-    @ViewBuilder private func cornerBadge(_ count: Int) -> some View {
-        if type.isAccessibilitySize {
-            Circle().fill(MB.badge).frame(width: 10, height: 10).offset(y: 5)
-        } else {
-            MBBadge(count: count)
+    private func homeItem(width: CGFloat, raised: Double, lit: Bool, shades: TabShades) -> some View {
+        let tint: Color = lit ? shades.accentInk.color : shades.ink.color
+        let large: Bool = type.isAccessibilitySize
+        let resting: CGFloat = large ? 0 : -7
+        let lift: CGFloat = 10 * raised
+        let symbol: MBIcon = home.running ? .hourglass : (home.held ? .warning : .play)
+        let count: Int = home.atHome ? 0 : home.badge
+        let name: String = home.atHome ? home.title : AppTab.company.title
+        return Button {
+            if home.atHome { onNextDay() } else { onTap(.company) }
+        } label: {
+            ZStack {
+                ZStack {
+                    if home.running {
+                        MBOrbSpinner(colour: shades.accentInk.color).opacity(raised)
+                    }
+                    MBOrb(raised: raised, icon: symbol, homeInk: tint, ink: shades.accentInk.color)
+                        .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
+                        .overlay(alignment: .topTrailing) { badge(count) }
+                    MBOrbDial(value: home.dial, colour: shades.accent.color)
+                        .opacity(min(max(raised * 2 - 1, 0), 1))
+                }
+                .offset(y: resting * (1 - raised) - lift)
+                if !large {
+                    label(AppTab.company.title, tint: tint, bold: lit)
+                        .opacity(min(max(1 - raised * 2, 0), 1))
+                        .offset(y: 10 + lift)
+                    label(home.short, tint: shades.ink.color, bold: true)
+                        .opacity(min(max(raised * 3 - 2, 0), 1))
+                        .offset(y: 19 + lift)
+                }
+            }
+            .frame(width: max(MBTabBarMetrics.slot(width: width), 64), height: 72)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(MBScalePressStyle(scale: 0.93))
+        .disabled(home.atHome && (home.running || home.over))
+        .opacity(home.atHome && home.over ? 0.4 : 1)
+        .coachAnchor(home.atHome ? CoachStop.nextDay : CoachStop.tabItem(AppTab.company.rawValue))
+        .accessibilityShowsLargeContentViewer {
+            MBIconView(home.atHome ? symbol : .home, size: 22, color: MB.ink)
+            Text(name)
+        }
+        .accessibilityLabel(name)
+        .accessibilityValue(home.atHome ? home.detail : (count > 0 ? "\(count) new" : ""))
+        .accessibilityIdentifier(home.atHome ? "next-day" : "tab-\(AppTab.company.title)")
+        .accessibilityAddTraits(!home.atHome && selection == .company ? [.isButton, .isSelected] : .isButton)
+        .position(x: MBTabBarMetrics.center(of: .company, width: width), y: MBTabBarMetrics.midline - lift)
     }
 
-    private func tap(_ tab: AppTab, selected: Bool, isLocked: Bool) {
-        if isLocked {
-            onSelect(tab)
-        } else if selected {
-            MBHaptics.play(.tick)
-            onReselect(tab)
-        } else {
-            MBHaptics.play(.select)
-            MBSound.play(.select)
-            withAnimation(MBMotion.pill) { onSelect(tab) }
+    private func label(_ text: String, tint: Color, bold: Bool) -> some View {
+        Text(text)
+            .mbText(.micro, color: tint)
+            .fontWeight(bold ? .bold : nil)
+            .lineLimit(1)
+            .fixedSize()
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    @ViewBuilder private func badge(_ count: Int) -> some View {
+        if count > 0 {
+            if type.isAccessibilitySize {
+                Circle().fill(MB.badge).frame(width: 10, height: 10).offset(x: 5, y: -4)
+            } else {
+                MBBadge(count: count).fixedSize().offset(x: 14, y: -11)
+            }
         }
     }
 }

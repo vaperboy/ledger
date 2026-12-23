@@ -67,47 +67,25 @@ struct ProfileLevelButton: View {
     }
 }
 
-struct ProfileBento: View {
+struct ProfileLinks: View {
     let summary: ProfileSummary
     let friends: [PlayerProfile]?
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
-    @Environment(\.dynamicTypeSize) private var type
 
-    private func figure(_ title: String) -> String {
-        summary.card.figures.first { (f: PlayerCardFigure) -> Bool in f.title == title }?.value ?? ""
+    private static let faces = 4
+
+    private var friendsTitle: String {
+        guard let list = friends, !list.isEmpty else { return "Friends" }
+        return list.count == 1 ? "1 friend" : "\(list.count) friends"
     }
 
     var body: some View {
-        VStack(spacing: MB.Space.gutter) {
-            first
-            second
-        }
-    }
-
-    private var first: some View {
-        let layout: AnyLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: MB.Space.gutter))
-            : AnyLayout(HStackLayout(spacing: MB.Space.gutter))
-        return layout {
+        MBRowStack {
             trophies
-            VStack(spacing: MB.Space.gutter) {
-                worth
-                friendsTile
-            }
+            friendsRow
         }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var second: some View {
-        let layout: AnyLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: MB.Space.gutter))
-            : AnyLayout(HStackLayout(spacing: MB.Space.gutter))
-        return layout {
-            ProfileTile(tone: .plum, value: figure("Companies"), label: "Companies").accessibilityElement(children: .combine)
-            ProfileTile(tone: .plum, value: figure("Weeks played"), label: "Weeks played").accessibilityElement(children: .combine)
-        }
-        .fixedSize(horizontal: false, vertical: true)
+        .mbCard()
     }
 
     private var trophies: some View {
@@ -115,44 +93,24 @@ struct ProfileBento: View {
             MBHaptics.play(.tick)
             store.push(.trophies)
         } label: {
-            ProfileTile(tone: .amber, value: "\(summary.trophyCount) trophies", label: "of \(summary.trophyTotal)", icon: .trophy, large: true)
+            MBRow(title: "\(summary.trophyCount) trophies", subtitle: "of \(summary.trophyTotal)", chevron: true,
+                  leading: { MBIconWell(icon: .trophy) }, trailing: { EmptyView() })
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel("\(summary.trophyCount) trophies of \(summary.trophyTotal)")
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-trophies-tile")
     }
 
-    private var worth: some View {
-        ProfileTile(tone: .plum, value: figure("Net worth"), label: "Net worth")
-            .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private var friendsTile: some View {
+    @ViewBuilder private var friendsRow: some View {
         if online.isSignedIn {
-            NavigationLink { FriendsScreen() } label: { ProfileFriendsFace(friends: friends) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityLabel("Friends, \(friends?.count ?? 0)")
-                .accessibilityIdentifier("profile-add-friend")
+            NavigationLink { FriendsScreen() } label: {
+                MBRow(title: friendsTitle, subtitle: friends?.isEmpty == true ? "Add your first friend" : "Requests, search and gifts", chevron: true,
+                      leading: { MBIconWell(icon: .team) }, trailing: { strip })
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("profile-add-friend")
         } else {
-            ProfileTile(tone: .pink, value: "Friends", label: "Shown once you are online")
-                .accessibilityElement(children: .combine)
+            MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconWell(icon: .team) }, trailing: { EmptyView() })
         }
-    }
-}
-
-private struct ProfileFriendsFace: View {
-    let friends: [PlayerProfile]?
-
-    private static let faces = 4
-
-    private var value: String {
-        guard let list = friends, !list.isEmpty else { return "Friends" }
-        return list.count == 1 ? "1 friend" : "\(list.count) friends"
-    }
-
-    var body: some View {
-        ProfileTile(tone: .pink, value: value, label: friends?.isEmpty == true ? "Add your first friend" : "Requests, search and gifts")
-            .overlay(alignment: .topTrailing) { strip }
     }
 
     @ViewBuilder private var strip: some View {
@@ -162,7 +120,6 @@ private struct ProfileFriendsFace: View {
                     PlayerFace(identity: PlayerIdentity(profile: p), size: MB.Space.xl)
                 }
             }
-            .padding(MB.Space.s)
             .accessibilityHidden(true)
         }
     }

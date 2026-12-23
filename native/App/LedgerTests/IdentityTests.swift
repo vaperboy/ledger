@@ -34,9 +34,9 @@ final class IdentityTests: XCTestCase {
         XCTAssertEqual(computer.worthText, "10k")
     }
 
-    func testBannerIdentityLine() {
-        XCTAssertEqual(PlayerBanner.identityLine(level: 4, country: "Norway"), "Lv 4 \u{00B7} Shopkeeper \u{00B7} Norway")
-        XCTAssertEqual(PlayerBanner.identityLine(level: nil, country: "Norway"), "Norway")
+    func testProfileIdentityLine() {
+        XCTAssertEqual(ProfileWords.line(level: 4, title: "Shopkeeper", country: "Norway"), "Level 4, Shopkeeper, Norway")
+        XCTAssertEqual(ProfileWords.line(level: nil, title: "", country: "Norway"), "Norway")
     }
 
     func testCompanyBannerLine() {

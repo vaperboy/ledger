@@ -10,6 +10,25 @@ extension GameStore {
     func openProfile() { openApp(.profile) }
 }
 
+struct MBGlossCardSummary: Equatable, Sendable {
+    var label: String
+    var amount: Double
+    var currency: Currency
+    var change: Double?
+    var changeShare: Double?
+    var changeCaption: String
+    var cash: Double
+    var digits: String
+    var spoken: String
+
+    static func == (a: MBGlossCardSummary, b: MBGlossCardSummary) -> Bool {
+        a.label == b.label && a.amount == b.amount && a.cash == b.cash
+            && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
+            && a.change == b.change && a.changeShare == b.changeShare && a.changeCaption == b.changeCaption
+            && a.digits == b.digits && a.spoken == b.spoken
+    }
+}
+
 struct HomeHeaderSummary: Equatable, Sendable {
     var name: String
     var level: Int

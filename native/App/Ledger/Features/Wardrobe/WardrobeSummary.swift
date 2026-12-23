@@ -26,10 +26,11 @@ struct WardrobeItem: Equatable, Identifiable, Sendable {
     var rarity: MBRarity?
     var art: WardrobeArt
     var price: Int? = nil
+    var theme: String = ""
 }
 
 enum WardrobeTab: String, CaseIterable {
-    case outfit = "Outfit", hair = "Hair", face = "Face", backdrop = "Backdrop", flair = "Flair"
+    case outfit = "Outfit", hair = "Hair", face = "Face", backdrop = "Backdrop", name = "Name", flair = "Emblem"
 }
 
 @MainActor
@@ -95,6 +96,7 @@ struct WardrobeSummary: ScreenSummary {
         case .face: return faces
         case .backdrop: return backdrops + cards
         case .flair: return flairs
+        case .name: return []
         }
     }
 
@@ -129,9 +131,11 @@ struct WardrobeSummary: ScreenSummary {
         }
 
         func sorted(_ list: [WardrobeItem]) -> [WardrobeItem] {
-            let mine: [WardrobeItem] = list.filter { (i: WardrobeItem) -> Bool in i.owned }.sorted { (a: WardrobeItem, b: WardrobeItem) -> Bool in a.title < b.title }
-            let other: [WardrobeItem] = list.filter { (i: WardrobeItem) -> Bool in !i.owned }.sorted { (a: WardrobeItem, b: WardrobeItem) -> Bool in a.title < b.title }
-            return mine + other
+            WardrobeOrder.sorted(list.map { (i: WardrobeItem) -> WardrobeItem in
+                var out: WardrobeItem = i
+                out.theme = EventBoxes.home(of: i.id)?.title ?? ""
+                return out
+            })
         }
 
         let outfits: [WardrobeItem] = AvatarParts.outfits.filter { (o: OutfitDef) -> Bool in shown.contains(o.itemID) }.map { (o: OutfitDef) -> WardrobeItem in

@@ -19,11 +19,6 @@ final class MBSkinCatalogTests: XCTestCase {
         XCTAssertEqual(MBSkinCatalog.background("unknown").id, "screen.default")
     }
 
-    func testThePlacePicturesShowTheirTopInASample() {
-        XCTAssertEqual(CosmeticArt.sampleCrop(itemID: "screen.marblelobby"), .top)
-        XCTAssertEqual(CosmeticArt.sampleCrop(itemID: "screen.library"), .center)
-    }
-
     func testEveryArtKeyResolves() {
         for item in MBSkinCatalog.cards + MBSkinCatalog.backgrounds {
             guard case .file(let name)? = item.art else { continue }

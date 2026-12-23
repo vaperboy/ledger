@@ -51,11 +51,11 @@ struct BoxPrizeBar: View {
                 keptLine(use).transition(Self.swap)
             } else {
                 HStack(spacing: MB.Space.s) {
-                    Button { equip(use, choice) } label: { Text(choice == .equip ? "Equip" : "Use on a company").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                    Button { equip(use, choice) } label: { Text(equipTitle(use, choice)).lineLimit(2).minimumScaleFactor(0.8) }
+                        .buttonStyle(MBStoreGoldButtonStyle(wide: true))
                         .accessibilityIdentifier("box-equip")
-                    Button { MBHaptics.play(.tick); kept = true } label: { Text("Keep").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    Button("Keep it") { MBHaptics.play(.tick); kept = true }
+                        .buttonStyle(MBStoreQuietButtonStyle(wide: true))
                         .accessibilityIdentifier("box-keep")
                 }
                 .transition(Self.swap)
@@ -66,6 +66,12 @@ struct BoxPrizeBar: View {
         .animation(MBMotion.enter, value: kept)
         .animation(MBMotion.enter, value: choosing)
         .mbConfirm($pending)
+    }
+
+    private func equipTitle(_ use: RewardUse, _ choice: BoxPrizeChoice) -> String {
+        guard choice == .equip else { return "Use on a company" }
+        if case .character = use { return "Wear it now" }
+        return "Use it now"
     }
 
     private func worn(_ use: RewardUse) -> Bool {

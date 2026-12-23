@@ -125,13 +125,6 @@ enum StorePurchase {
     }
 
     static var bestPack: GoldPack? { GoldStore.packs.max { $0.gold < $1.gold } }
-
-    static var popularPack: GoldPack? {
-        let packs: [GoldPack] = GoldStore.packs
-        return packs.count > 2 ? packs[packs.count / 2] : nil
-    }
-
-    static var bestBundle: BoxBundle? { GoldStore.boxBundles.max { $0.savingPercent < $1.savingPercent } }
 }
 
 extension BoxKind {

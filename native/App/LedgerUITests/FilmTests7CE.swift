@@ -45,6 +45,9 @@ final class FilmTests7CE: XCTestCase {
     func testF7CE03_TreeExpand() {
         launch(["-showcase-empire", "-ui-slow", "4", "-ui-open", "group"])
         hold(1.5)
+        let structure = app.buttons["group-structure"]
+        for _ in 0..<6 where !structure.isHittable { app.swipeUp() }
+        structure.tap()
         let chevron = first("group-expand-")
         XCTAssertTrue(chevron.waitForExistence(timeout: 10))
         chevron.tap()

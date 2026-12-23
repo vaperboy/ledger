@@ -187,10 +187,10 @@ final class PerfMetricsTests: XCTestCase {
         waitForHome()
         clearMoments()
         firstCompany().tap()
-        let team = app.buttons["company-tab-team"]
-        XCTAssertTrue(team.waitForExistence(timeout: 10))
+        let manage = app.buttons["company-tab-manage"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 10))
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
-            for id in ["company-tab-team", "company-tab-manage", "company-tab-results", "company-tab-dashboard"] {
+            for id in ["company-tab-manage", "company-tab-team", "company-tab-results", "company-tab-dashboard"] {
                 let tab = app.buttons[id]
                 if tab.exists { tab.tap() }
             }
@@ -206,7 +206,7 @@ final class PerfMetricsTests: XCTestCase {
         XCTAssertTrue(people.waitForExistence(timeout: 10))
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
             people.tap()
-            app.buttons["group-home-tab-Overview"].tap()
+            app.buttons["back-button"].tap()
         }
     }
 
@@ -224,11 +224,11 @@ final class PerfMetricsTests: XCTestCase {
     }
 
     func testCompanySectionSwitchThreeBusinesses() {
-        measureTaps(tab: nil, ["company-tab-team", "company-tab-manage", "company-tab-sales", "company-tab-results", "company-tab-dashboard"])
+        measureTaps(tab: nil, ["company-tab-manage", "company-tab-team", "company-tab-manage", "company-tab-sales", "company-tab-results", "company-tab-dashboard"])
     }
 
     func testGroupSectionSwitchThreeBusinesses() {
-        measureTaps(tab: "Group", ["group-home-tab-People", "group-home-tab-Overview"])
+        measureTaps(tab: "Group", ["group-home-tab-People", "back-button"])
     }
 
     func testPhoneAppsOpenThreeBusinesses() {

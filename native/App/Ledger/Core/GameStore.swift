@@ -171,6 +171,7 @@ final class GameStore {
     var gameOverPreview = false
     var tab: AppTab = AppTab.launch
     private(set) var previousTab: AppTab?
+    @ObservationIgnored var quietTabSwitch = false
     func returnToPreviousTab() {
         guard let p = previousTab, p != tab else { return }
         selectTab(p, resetRoot: false)
@@ -944,6 +945,7 @@ final class GameStore {
                 rootTokens[tab] = rootToken(tab) + 1
                 clearStack(.phone)
                 rootTokens[.phone] = rootToken(.phone) + 1
+                quietTabSwitch = true
                 switchTab(.phone)
             }
         } else {
