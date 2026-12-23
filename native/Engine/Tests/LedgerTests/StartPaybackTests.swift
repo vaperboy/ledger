@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import Finance
 import Countries
 @testable import Businesses
 @testable import Simulation
@@ -40,6 +41,23 @@ final class StartPaybackTests: XCTestCase {
         let never = estimate([facts.payNow / 20, -1])
         XCTAssertEqual(StartEstimate.suggestions([slow, never, quick]), [quick])
         XCTAssertEqual(StartEstimate.suggestions([slow, never]), [])
+        let years = estimate([facts.payNow / 250])
+        XCTAssertEqual(StartEstimate.suggestions([years, estimate([facts.payNow / 270])]), [years])
+    }
+
+    func testThePlayersOwnCostsDoNotChangeATradeEstimate() throws {
+        var plain = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .loan)
+        plain.update { s, _, _ in s.openingCash += 50_000_000; Ledger.move(&s, 50_000_000) }
+        var burdened = plain
+        burdened.update { s, _, _ in
+            var loan = Loan(raw: [:])
+            loan.id = 900_001; loan.kind = "personal"; loan.name = "Home loan"
+            loan.balance = 40_000_000; loan.originalAmount = 40_000_000
+            loan.termMonths = 120; loan.startWeek = s.week; loan.monthlyPayment = 600_000
+            s.loans.append(loan)
+        }
+        func runs(_ e: GameEngine) throws -> StartRuns { e.startJob(try XCTUnwrap(e.startFacts(tradeID: "handy"))).run() }
+        XCTAssertEqual(try runs(burdened), try runs(plain))
     }
 
     func testEveryTradeTheCardsOfferHasAnEstimateRunning() throws {

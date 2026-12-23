@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, decided by Claude (Start a business): payback figures come from trial runs of a business nobody tends, and the text says so ("left alone"); suggestions show trades that pay back within 260 weeks even then. Balance unchanged: an untended shop is not meant to earn.
 - 22 Dec 2026, owner: Bank design approved (docs/mockups/phone-apps-bank.png). Build the shared style and Bank now; next, one mockup each for the five apps after it (Insurance, Invest, Luxury, Marketplace, AirStay) before the owner decides the rest.
 - 22 Dec 2026, owner: tax is paid by hand inside Bank, with reminders and 30 days to pay, and realistic outcomes when it isn't paid. Details chosen by Claude:
   - Nothing is taken from the account by itself any more. Tax adds up in Bank and can be paid early, in part or in full, any time.
