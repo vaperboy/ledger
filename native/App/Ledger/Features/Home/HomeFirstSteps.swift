@@ -16,6 +16,7 @@ struct HomeFirstStepsSummary: Equatable, Sendable {
         lines.first { (l: FirstSteps.Line) -> Bool in l.ready } ?? currentLine
     }
     var goal: FirstSteps.Line? { week < Self.earlyWeeks ? currentLine : nil }
+    var asksForFirstBusiness: Bool { goal?.step == .openBusiness }
     var fraction: Double { lines.isEmpty ? 0 : Double(doneCount) / Double(lines.count) }
     var progressText: String { "\(doneCount) of \(lines.count) steps" }
     var pillText: String { "\(doneCount) of \(lines.count)" }
@@ -41,7 +42,8 @@ struct HomeFirstGoalCard: View {
             Button(line.step.action) { store.runFirstStep(line.step) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(line.step.link == nil && (store.isDayTurning || store.isAdvancing))
-                .accessibilityIdentifier("home-first-goal-action")
+                .coachAnchor(.startBusiness, enabled: line.step == .openBusiness)
+                .accessibilityIdentifier(line.step == .openBusiness ? "home-start-business" : "home-first-goal-action")
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)

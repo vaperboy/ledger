@@ -42,9 +42,11 @@ struct HomeScreen: View {
                     }
                     if let debt = summary.debt { HomeDebtCard(summary: debt) }
                     if summary.firstSteps?.goal == nil { HomeProfitCard(summary: summary.profit, range: $range) }
-                    HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                                         canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
-                        .equatable()
+                    if !summary.companies.isEmpty || summary.firstSteps?.asksForFirstBusiness != true {
+                        HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
+                                             canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
+                            .equatable()
+                    }
                     if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
                     if summary.firstSteps?.goal != nil { HomeProfitCard(summary: summary.profit, range: $range) }
                     HomeOfferCard()
