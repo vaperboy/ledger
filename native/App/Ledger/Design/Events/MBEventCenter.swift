@@ -43,6 +43,7 @@ final class MBEventCenter {
     @ObservationIgnored private var recentIDs: [String: Date] = [:]
     @ObservationIgnored private var recent: [String: Date] = [:]
     @ObservationIgnored private var collapsedCount = 0
+    @ObservationIgnored private var settling: Task<Void, Never>?
 
     private static let collapsedPrefix = "more."
 
@@ -115,6 +116,7 @@ final class MBEventCenter {
     }
 
     func hold() {
+        settling?.cancel()
         isHolding = true
         toasts.removeAll()
     }
@@ -155,6 +157,14 @@ final class MBEventCenter {
 
     func endTask(_ id: String) {
         openTasks.remove(id)
+        settling?.cancel()
+        settling = Task { @MainActor [weak self] in
+            guard !Task.isCancelled else { return }
+            self?.settleTasks()
+        }
+    }
+
+    private func settleTasks() {
         if openTasks.isEmpty { endHold() } else { pump() }
     }
 
@@ -179,6 +189,7 @@ final class MBEventCenter {
     }
 
     func beginGameOver() {
+        settling?.cancel()
         toasts = []
         waiting = []
         heldToasts = []
@@ -193,6 +204,7 @@ final class MBEventCenter {
     }
 
     func resetAll() {
+        settling?.cancel()
         toasts = []
         cards = []
         waiting = []

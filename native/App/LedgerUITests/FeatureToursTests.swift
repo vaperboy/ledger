@@ -309,7 +309,11 @@ final class FeatureToursTests: FeatureTourCase {
             let refused: String? = hits().first(where: { $0.id == "trade-why-not" })?.label
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
-            if let refused { return .fail("listing was refused: \(refused)") }
+            if let refused {
+                guard refused.hasPrefix("No connection") else { return .fail("listing was refused: \(refused)") }
+                guard find(wait: 1, { $0.id == "sell-open-marketplace" }) == nil else { return .fail("refused offline, yet the page says it is for sale") }
+                return .pass("offline the listing is refused with the reason and the company stays")
+            }
             guard bringIn({ (h: Hit) -> Bool in h.id == "sell-open-marketplace" }, wait: 5, search: true) != nil else { return .fail("after listing the page does not say it is for sale: \(signature().text)") }
             return health("ownership listed", title: false)
         }
