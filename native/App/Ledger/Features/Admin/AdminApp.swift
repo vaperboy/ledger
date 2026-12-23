@@ -8,6 +8,7 @@ struct AdminApp: View {
     }
 
     @Environment(\.mbMotion) private var motion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var model = AdminModel()
@@ -16,23 +17,16 @@ struct AdminApp: View {
     @State private var section: Section = .overview
     @State private var pending: PendingAction?
 
-    private let accent: MBAccent = PhoneApp.admin.look.accentPair
-
     var body: some View {
-        Group {
-            if StoreSession.shared.isAdmin, section == .world {
-                WorldPanel()
-            } else {
-                adminScroll
+        HStack(alignment: .top, spacing: MB.Space.l) {
+            AdminRail(sections: rail, current: section, badges: badges, open: { (s: Section) -> Void in open(s) })
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                header
+                page
             }
         }
-        .mbScreen(title: PhoneApp.admin.title, accent: accent, pinned: {
-            if StoreSession.shared.isAdmin {
-                picker
-                    .padding(.horizontal, MB.Space.page)
-                    .padding(.bottom, MB.Space.s)
-            }
-        }, trailing: { EmptyView() })
+        .padding(.leading, MB.Space.s)
+        .mbAppPage()
         .mbConfirm($pending)
         .task {
             if feedbackModel == nil { feedbackModel = AdminFeedbackModel(service: online.service) }
@@ -41,6 +35,7 @@ struct AdminApp: View {
         .task { if StoreSession.shared.isAdmin { await model.load() } }
         .task { take(store.appRequest) }
         .onChange(of: store.appRequest) { _, r in take(r) }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("admin-app")
     }
 
@@ -50,7 +45,7 @@ struct AdminApp: View {
 
     private var adminScroll: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 if TestHooks.shared.feedbackPreview {
                     if let feedbackModel { AdminFeedbackSection(model: feedbackModel, pending: $pending) }
                 } else if !StoreSession.shared.isAdmin {
@@ -78,7 +73,7 @@ struct AdminApp: View {
                 }
             }
             .environment(\.mbButtonLoading, model.busy)
-            .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xxl)
+            .padding(.trailing, MB.Space.page).padding(.top, MB.Space.xs).padding(.bottom, MB.Space.xxl)
             .frame(maxWidth: 640).frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden).noSidewaysDrag()
@@ -86,17 +81,59 @@ struct AdminApp: View {
         .refreshable { await model.load() }
     }
 
-    private var picker: some View {
-        MBSegmented(
-            selection: Binding(
-                get: { section },
-                set: { (s: Section) in open(s) }),
-            items: Section.allCases.filter { (s: Section) -> Bool in s != .feedback || feedbackAccess.canRead },
-            title: { (s: Section) -> String in s.rawValue },
-            style: .tabs,
-            label: "Section",
-            identifier: { (s: Section) -> String in "admin-section-" + s.id },
-            badges: model.confirmations.isEmpty ? [:] : [.queue: model.confirmations.count])
+    private var rail: [[Section]] {
+        guard StoreSession.shared.isAdmin else { return [] }
+        let groups: [[Section]] = AdminGroup.allCases.map { (g: AdminGroup) -> [Section] in
+            g.sections.filter { (s: Section) -> Bool in s != .feedback || feedbackAccess.canRead }
+        }
+        return [[Section.overview]] + groups
+    }
+
+    private var badges: [Section: Int] {
+        model.confirmations.isEmpty ? [:] : [.queue: model.confirmations.count]
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.s) {
+                Text(StoreSession.shared.isAdmin ? section.rawValue : PhoneApp.admin.title)
+                    .mbText(.screenTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                MBAppTools(place: PhoneApp.admin.title)
+            }
+            .frame(minHeight: MB.Space.touch)
+            if StoreSession.shared.isAdmin {
+                if let maintenance = model.launch?.maintenance { serverState(maintenance) }
+                Text(section.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.trailing, MB.Space.page)
+    }
+
+    private func serverState(_ maintenance: Bool) -> some View {
+        HStack(spacing: MB.Space.snug) {
+            Circle().fill(MBInk(maintenance ? MB.caution : MB.gain)).frame(width: MB.Space.s, height: MB.Space.s)
+            Text(AdminOverviewSummary.make(launch: model.launch, waiting: 0, computers: nil, crashes: [], gifts: [], events: nil).status)
+                .mbText(.caption, color: MB.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var page: some View {
+        ZStack(alignment: .top) {
+            Group {
+                if StoreSession.shared.isAdmin, section == .world {
+                    WorldPanel()
+                } else {
+                    adminScroll
+                }
+            }
+            .id(section)
+            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.asymmetric(insertion: .opacity.combined(with: .offset(y: MB.Space.xl)), removal: .opacity))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private func open(_ s: Section) {
@@ -107,7 +144,7 @@ struct AdminApp: View {
 
     @ViewBuilder private var content: some View {
         switch section {
-        case .overview: AdminOverviewSection(model: model, showsFeedback: feedbackAccess.canRead, open: { (s: Section) -> Void in open(s) })
+        case .overview: AdminOverviewSection(model: model, open: { (s: Section) -> Void in open(s) })
         case .launch: AdminLaunchSection(model: model, pending: $pending)
         case .prices: AdminPricesSection(model: model, pending: $pending)
         case .limits: AdminLimitsSection(model: model, pending: $pending)
@@ -138,6 +175,79 @@ enum AdminKit {
         parts += items.map { (i: String) -> String in itemName(i) }
         parts += boxes.keys.sorted().map { (k: String) -> String in "\(boxes[k] ?? 0) \u{00D7} " + boxName(k) }
         return parts.isEmpty ? "Nothing" : parts.joined(separator: ", ")
+    }
+}
+
+struct AdminRail: View {
+    let sections: [[AdminApp.Section]]
+    let current: AdminApp.Section
+    let badges: [AdminApp.Section: Int]
+    let open: (AdminApp.Section) -> Void
+
+    private static let width: CGFloat = 56
+
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.mbAccent) private var accent
+    @Namespace private var space
+
+    var body: some View {
+        VStack(spacing: MB.Space.s) {
+            MBAppBack()
+            ScrollView {
+                VStack(spacing: MB.Space.xs) {
+                    ForEach(Array(sections.enumerated()), id: \.offset) { (i: Int, group: [AdminApp.Section]) in
+                        if i > 0 { MBHairline().padding(.horizontal, MB.Space.l) }
+                        ForEach(group) { (s: AdminApp.Section) in item(s) }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
+        }
+        .frame(width: Self.width)
+    }
+
+    private func item(_ s: AdminApp.Section) -> some View {
+        let on: Bool = s == current
+        let count: Int = badges[s] ?? 0
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
+        return Button {
+            guard !on else { return }
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+            open(s)
+        } label: {
+            MBIconView(s.icon, size: MB.Icon.l, color: on ? MB.brassInk : MB.inkSoft)
+                .frame(width: Self.width, height: Self.width)
+                .background {
+                    if on {
+                        if reduceMotion {
+                            shape.fill(accent.color)
+                        } else {
+                            shape.fill(accent.color).matchedGeometryEffect(id: "rail", in: space)
+                        }
+                    }
+                }
+                .overlay(alignment: .topTrailing) { if count > 0 { MBBadge(count: count) } }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBScalePressStyle())
+        .accessibilityLabel(s.rawValue)
+        .accessibilityValue(count > 0 ? "\(count) new" : "")
+        .accessibilityIdentifier("admin-section-" + s.id)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+struct AdminSplit<Content: View>: View {
+    var alignment: VerticalAlignment = .center
+    @ViewBuilder var content: () -> Content
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+                                                         : AnyLayout(HStackLayout(alignment: alignment, spacing: MB.Space.s))
+        layout { content() }
     }
 }
 
@@ -260,7 +370,7 @@ struct FreePlayerSwitch: View {
 
     var body: some View {
         AdminCard {
-            HStack(spacing: MB.Space.m) {
+            AdminSplit {
                 AdminRow(title: "View as free player", detail: session.viewAsFree ? "Pro, unlocks and admin gold are hidden. Nothing is lost." : "Hide Pro, unlocks and admin gold to see what a free player sees.")
                 MBSwitch(isOn: Binding(get: { session.viewAsFree }, set: { (on: Bool) in session.setViewAsFree(on) }), label: "View as free player")
                     .accessibilityIdentifier("admin-view-free")

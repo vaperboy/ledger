@@ -23,7 +23,7 @@ struct AdminComputersSection: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             AdminHeading(title: "Computer players", note: "Two per country keep the player market stocked. Changes apply to every player and are logged.")
             AdminCard {
-                HStack(spacing: MB.Space.s) {
+                AdminSplit {
                     AdminRow(title: allPaused ? "All paused" : "\(computers.count - computers.paused) running", detail: "\(computers.count) computer players, \(computers.paused) paused")
                     Button(allPaused ? "Resume all" : "Pause all") {
                         MBHaptics.play(.tick)
@@ -67,20 +67,22 @@ private struct AdminComputerRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            AdminSplit(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(player.name).mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                     Text(player.key + " \u{00B7} \(player.listings) listings \u{00B7} \(player.runs) runs").mbText(.caption, color: MB.inkSoft)
                 }
-                Spacer(minLength: MB.Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Text(NumberStyle.home.number(player.cash)).mbText(.rowFigure, color: MB.ink)
             }
-            HStack(spacing: MB.Space.s) {
+            AdminSplit {
                 MBStatusPill(text: player.paused ? "Paused" : "Running", state: player.paused ? .tight : .ok)
                 if let last = player.lastRun {
                     Text("Last run " + Date(timeIntervalSince1970: last).formatted(.relative(presentation: .named))).mbText(.caption, color: MB.inkFaint)
                 }
-                Spacer(minLength: MB.Space.s)
+            }
+            HStack(spacing: MB.Space.s) {
+                Spacer(minLength: 0)
                 Button(listings == nil ? "Listings" : "Hide") {
                     MBHaptics.play(.tick)
                     if listings == nil { Task { listings = await model.computerListings(player) } } else { listings = nil }
