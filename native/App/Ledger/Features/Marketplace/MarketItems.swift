@@ -147,7 +147,6 @@ enum MarketBrowse {
 
     static func visible(_ items: [MarketItem], category: MarketCategory?, query: String, recentOnly: Bool, onlineOnly: Bool, sort: MarketSort) -> [MarketItem] {
         var kept: [MarketItem] = MarketSearch.filter(items, query: query, category: category?.rawValue) { (i: MarketItem) -> MarketSearchEntry in i.search }
-        kept = kept.filter { (i: MarketItem) -> Bool in i.category != .materials || i.mine }
         if recentOnly { kept = kept.filter { (i: MarketItem) -> Bool in i.daysListed <= 3 } }
         if onlineOnly { kept = kept.filter { (i: MarketItem) -> Bool in i.online != false } }
         return kept.sorted { (a: MarketItem, b: MarketItem) -> Bool in
