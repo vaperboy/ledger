@@ -170,7 +170,6 @@ struct TeamWall: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
         .onAppear { visible = true; apply(summary, delay: 0.42) }
         .onDisappear { visible = false }

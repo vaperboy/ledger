@@ -142,7 +142,6 @@ struct CompanySetupScreen: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .overlay(alignment: .topTrailing) {
@@ -172,7 +171,6 @@ struct CompanySetupScreen: View {
         } trailing: {
             actionChip(it)
         }
-        .padding(MB.Space.l)
         .mbCard(lift: .flat)
     }
 

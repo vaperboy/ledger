@@ -102,7 +102,6 @@ struct CompanyOwnershipSection: View {
                 MBRow(title: "Board seats") { Text("\(s.boardSeats)").mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
             }
         }
-        .padding(MB.Space.l)
         .mbCard()
     }
 

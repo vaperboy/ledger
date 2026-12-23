@@ -199,7 +199,6 @@ struct HireWorkersView: View {
                 Text(free == 1 ? "1 free place" : "\(free) free places").mbText(.caption, color: MB.inkSoft)
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .animation(MBMotion.enter, value: s.runs)

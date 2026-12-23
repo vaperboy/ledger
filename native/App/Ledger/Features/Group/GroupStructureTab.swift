@@ -236,7 +236,6 @@ struct GroupStructureTab: View {
             Text(sum.line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("structure-summary")
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

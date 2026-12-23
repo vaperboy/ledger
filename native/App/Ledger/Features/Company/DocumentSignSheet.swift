@@ -106,7 +106,6 @@ struct CompanyLicences: View {
                             style: .segments(max(1, total)))
             }
         }
-        .padding(MB.Space.l)
         .mbCard()
     }
 

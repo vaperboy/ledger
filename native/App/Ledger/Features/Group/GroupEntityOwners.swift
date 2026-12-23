@@ -102,7 +102,6 @@ private struct OwnersCard: View {
             .buttonStyle(.plain)
             Text(line.lastText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
         }
-        .padding(MB.Space.l)
         .mbCard()
     }
 }

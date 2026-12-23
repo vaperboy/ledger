@@ -247,7 +247,6 @@ struct ManagerSheet: View {
                 .accessibilityIdentifier("manager-budget-used")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard(lift: .flat)
     }
 
@@ -300,7 +299,6 @@ struct ManagerSheet: View {
                 }
                 progressRow(title: "Budget used", value: cur.amount(desk.spent), goal: "of " + cur.amount(desk.weeklyBudget), fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), good: desk.budgetOnTrack)
             }
-            .padding(MB.Space.l)
             .mbCard(lift: .flat)
             if !desk.managerLine.isEmpty {
                 Text("\u{201C}\(desk.managerLine)\u{201D}").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -395,7 +393,6 @@ struct ManagerSheet: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.l)
                 .mbCard(lift: .flat)
             }
         }

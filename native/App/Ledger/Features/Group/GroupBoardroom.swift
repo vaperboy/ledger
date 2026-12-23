@@ -427,7 +427,6 @@ struct BoardMeetingScreen: View {
                 }
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -441,7 +440,6 @@ struct BoardMeetingScreen: View {
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("board-close")
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

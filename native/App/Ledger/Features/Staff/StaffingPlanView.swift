@@ -63,7 +63,6 @@ struct StaffingPlanView: View {
             } else {
                 ForEach(s.rows, id: \.id) { (r: StaffingPlan.Row) in
                     row(r, s)
-                        .padding(MB.Space.l)
                         .mbCard(lift: .flat)
                         .accessibilityIdentifier("staffing-row-" + r.id)
                 }

@@ -51,7 +51,6 @@ struct CompanyComplaints: View {
                         .transition(.opacity)
                 }
             }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
         }

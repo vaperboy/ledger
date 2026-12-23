@@ -18,10 +18,7 @@ struct CompanyTeam: View {
         VStack(spacing: MB.Space.gutter) {
             if let summary, let currency {
                 if summary.headcount == 0 && summary.manager == nil {
-                    MBEmptyState(drawing: .emptyTeam, title: "No staff yet. Hire people to cover the work.", actionTitle: "Hire", action: { hiring = true }, actionID: "team-hire-workers")
-                        .mbCard()
-                        .coachAnchor(.teamHire)
-                        .accessibilityIdentifier("empty-team")
+                    TeamEmpty(onHire: { hiring = true })
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hiring = true })
                 }
@@ -69,6 +66,24 @@ struct CompanyTeam: View {
     }
 }
 
+private struct TeamEmpty: View {
+    var onHire: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("No staff yet. Hire people to cover the work.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Button("Hire", action: onHire)
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("team-hire-workers")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .coachAnchor(.teamHire)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("empty-team")
+    }
+}
+
 private struct TeamHeadline: View {
     var summary: TeamWallSummary
     var currency: Currency
@@ -104,7 +119,6 @@ private struct TeamHeadline: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
     }
 }

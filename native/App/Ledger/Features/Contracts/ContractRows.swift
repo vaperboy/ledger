@@ -89,7 +89,6 @@ struct ContractRowsCard: View {
                     }
                 }
             }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
         }
