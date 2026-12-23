@@ -322,8 +322,11 @@ extension FeatureToursTests {
             touch(sw)
             pause(1)
             let after: String = find(wait: 2, { $0.id == sw.id })?.value ?? before
-            if let again = find(wait: 2, { $0.id == sw.id }) { touch(again); pause(1) }
-            if before == after { return .fail("the switch did not change: \(before)") }
+            if before != after, let again = find(wait: 2, { $0.id == sw.id }) { touch(again); pause(1) }
+            if before == after {
+                guard before == "On", onScreenText("Keep at least one item on sale") else { return .fail("the switch did not change: \(before)") }
+                return .pass("the last product stays on, with the reason")
+            }
             return health("sales switch")
         }
         step("sales: item popup opens with the price slider in view") {

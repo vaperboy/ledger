@@ -76,13 +76,38 @@ final class EventCenterTests: XCTestCase {
         XCTAssertEqual(c.stage?.id, "a")
     }
 
-    func testAlarmWaitsForTask() {
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
+
+    func testAlarmWaitsForTask() async throws {
         let c = MBEventCenter()
         c.beginTask("sheet")
         c.post(ev(.forcedSale, .alarm, "a"))
         XCTAssertNil(c.stage)
         c.endTask("sheet")
+        try await settle()
         XCTAssertEqual(c.stage?.id, "a")
+    }
+
+    func testClosingATaskNeverStagesInsideTheSameRedraw() async throws {
+        let c = MBEventCenter()
+        c.beginTask("talk")
+        c.post(ev(.companySold, .moment, "m"))
+        c.endTask("talk")
+        XCTAssertNil(c.stage)
+        try await settle()
+        XCTAssertEqual(c.stage?.id, "m")
+    }
+
+    func testADayTurnRightAfterATaskKeepsItsHold() async throws {
+        let c = MBEventCenter()
+        c.beginTask("talk")
+        c.post(ev(.companySold, .moment, "m"))
+        c.endTask("talk")
+        c.hold()
+        try await settle()
+        XCTAssertNil(c.stage)
+        c.endHold()
+        XCTAssertEqual(c.stage?.id, "m")
     }
 
     func testGameOverAlarmIgnoresTask() {

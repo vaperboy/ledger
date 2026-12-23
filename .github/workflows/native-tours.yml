@@ -31,7 +31,7 @@ jobs:
           if [ -z "$ONLY" ] && [ -f native/App/LedgerUITests/tour-only.txt ]; then ONLY=$(tr '\n' ' ' < native/App/LedgerUITests/tour-only.txt | sed -E 's/ +$//'); fi
           python3 native/tools/ci/level3_gate.py --event "$EVENT" --ref "$REF" --job tours --only "$ONLY"
           if [ -n "$ONLY" ]; then
-            ONLY="$ONLY" python3 -c 'import json,os; print("matrix="+json.dumps([{"shard":"a","tests":os.environ["ONLY"]}]))' >> "$GITHUB_OUTPUT"
+            ONLY="$ONLY" python3 -c 'import json,os; print("matrix="+json.dumps([{"shard":"only","tests":os.environ["ONLY"]}]))' >> "$GITHUB_OUTPUT"
           else
             echo "matrix=$FULL" >> "$GITHUB_OUTPUT"
           fi

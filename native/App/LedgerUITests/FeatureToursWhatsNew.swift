@@ -15,12 +15,12 @@ extension FeatureToursTests {
             attachSettledScreen("whats new first page")
             var pages = 1
             while pages < 5 && find(wait: 1, { $0.id == "whats-new-next" && $0.label == "Start playing" }) == nil {
-                guard tapID("whats-new-next") else { return .fail("no Next on page \(pages)") }
+                guard let next = find(wait: 3, { $0.id == "whats-new-next" }), tapCenter(next) else { return .fail("no Next on page \(pages)") }
                 pages += 1
                 pause(1)
                 attachSettledScreen("whats new page \(pages)")
             }
-            guard pages == 5, tapID("whats-new-next") else { return .fail("stopped on page \(pages)") }
+            guard pages == 5, let last = find(wait: 3, { $0.id == "whats-new-next" }), tapCenter(last) else { return .fail("stopped on page \(pages)") }
             pause(1)
             return has("whats-new-next") ? .fail("Start playing did not close it") : .pass("\(pages) pages")
         }
