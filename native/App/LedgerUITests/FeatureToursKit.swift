@@ -218,6 +218,7 @@ class FeatureTourCase: XCTestCase {
         if name.contains("testT32_") { return ["-ui-tour-grace"] }
         if name.contains("testL07_") { return ["-ui-tour-poor"] }
         if name.contains("testL08_") { return ["-ui-tour-cafe-manager"] }
+        if name.contains("testT49_") { return ["-ui-probe"] }
         if name.contains("testT41_") { return ["-showcase-gold"] }
         if name.contains("testT33_PlayerMarket") { return ["-ui-tour-spare-machine"] }
         if name.contains("testT21c_OneDecisionCard") { return ["-ui-tour-decisions", "-ui-tour-day-events"] }
@@ -644,6 +645,8 @@ class FeatureTourCase: XCTestCase {
         } while Date() < end
         return app.keyboards.count == 0
     }
+
+    func probe() -> String { hits().first(where: { $0.id == "event-probe" })?.label ?? "no event probe on screen" }
 
     func popupUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { Self.popupIDs.contains($0.id) } != nil }
 

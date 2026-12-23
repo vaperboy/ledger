@@ -58,6 +58,9 @@ struct RootView: View {
         .overlay(alignment: .bottom) { MBToastHost() }
         .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
+        #if DEBUG
+        .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
+        #endif
         .environment(\.mbPopupHost, popups)
         .environment(\.outcomeStore, store)
         .environment(store.events)
