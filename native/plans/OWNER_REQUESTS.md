@@ -577,3 +577,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
   - BUG found: backgrounds and bank cards unlocked by level could not be equipped, and nothing told the player about them. Fixed with tests; the level lists and the level-up card now name them.
   - BUG found: the wardrobe drew no picture in a background's small sample. Fixed in code, to be checked in a real screenshot.
 
+- 23 Dec 2026, release check for build 72 done: launch, all tours, pop-ups, speed, every screen and the code tests. One code test expected a picture behind Notebook, which has a plain ground until it is removed in the next build; the test was corrected. The film recorder still writes no video.
