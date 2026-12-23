@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 728, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
-- Shared infrastructure files (design system, core, test kits; not a feature): 297.
+- Files read: app 736, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
+- Shared infrastructure files (design system, core, test kits; not a feature): 298.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -26,9 +26,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 26 | 34 | 27 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
-| Rankings | phone app | 13 | 0 | 2 | 0 |
-| Inbox | phone app | 13 | 0 | 1 | 4 |
-| Profile | phone app | 16 | 0 | 0 | 0 |
+| Rankings | phone app | 14 | 0 | 2 | 0 |
+| Inbox | phone app | 17 | 0 | 1 | 3 |
+| Profile | phone app | 17 | 0 | 0 | 0 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 17 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 7 | 9 |
@@ -62,7 +62,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
-| Friends, player groups | system | 21 | 12 | 9 | 3 |
+| Friends, player groups | system | 22 | 12 | 9 | 3 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 0 | 1 | 0 |
 | Cloud backups, the one saved game | system | 1 | 7 | 5 | 0 |
@@ -173,24 +173,24 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Rankings (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
-  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, RankBoardList, RankHeroView, RankNextCard, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
+  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, RankBoardList, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
 - Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records
 - Server SQL tests: net_worth_company_records
 
 ### Inbox (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: LiveFeedClient, MockNewsFeedService, NewsFeedService
-  - `A:Features/Inbox/`: InboxDocumentView, InboxKind, InboxKindChips, InboxMailRow, InboxOverviewCard, InboxSummary, InboxView
+  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxKindChips, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news
-- Tours: FeatureToursFlows, ScreenShotsStage8a, PopupShotsTests, ScreenShotsEmpty
+- Tours: FeatureToursFlows, ScreenShotsStage8a, ScreenShotsEmpty
 
 ### Profile (phone app)
 - Screens and app logic:
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
-  - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, ProfileAccountCard, ProfileBadge, ProfileLocal, ProfileOverviewCard, ProfileSettingsCard, ProfileSocialCard, ProfileSummary, ProfileView, RenameCard, UsernameChange
+  - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange
 
 ### Settings (phone app)
 - Screens and app logic:
@@ -464,7 +464,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/Online/`: AssociationService, FriendPlayModel, FriendPlayService, MockAssociationService, OnlineSession+FriendPlay, SupabaseAssociations, SupabaseFriendPlay
   - `A:Features/Account/`: AppleGate, DeviceLeaseSheet, LinkRewardBanner, SignInButtons
-  - `A:Features/Friends/`: CompareCitiesView, FriendInviteSheet, FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PlayerLookArt, PlayerProfileView
+  - `A:Features/Friends/`: CompareCitiesView, FriendInviteSheet, FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PeopleHeader, PlayerLookArt, PlayerProfileView
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
@@ -574,7 +574,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardGlass, MBCardSurface, MBChromeFrost, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays, MBTextScrim
   - `A:Design/Talk/`: TalkControls, TalkHeader, TalkModel, TalkReply, TalkScreen, TalkTray
-  - `A:Design/Tokens/`: MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBMetrics, MBPalettes, MBPhonePalette, MBRarity
+  - `A:Design/Tokens/`: MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBMetrics, MBPalettes, MBPeopleTones, MBPhonePalette, MBRarity
   - `A:Design/Type/`: MBFont, MBFontFamily, MBMoneyFormat, MBText, MBTextRole
   - `A:Features/Gallery/`: EventGallery, GalleryCatalog, GalleryControls, GalleryEmpire, GalleryEmpireBoard, GalleryEmpireNetwork, GalleryEmpireSale, GalleryPeople, GalleryPopups, GalleryScreen, GalleryStage10, GalleryStage8c, StatesGallery
 
