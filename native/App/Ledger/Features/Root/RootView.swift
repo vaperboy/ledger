@@ -152,7 +152,7 @@ struct PhoneShell: View {
                     if store.tab == .company && store.depth(.company) == 0 {
                         NextDayOrb()
                     } else {
-                        HomeOrb(badge: store.events.homeBadge, onHome: { store.selectTab(.company, resetRoot: true) })
+                        HomeOrb(badge: store.events.homeBadge, onHome: { store.selectTab(.company) })
                     }
                 }
                 .background(alignment: .bottom) {

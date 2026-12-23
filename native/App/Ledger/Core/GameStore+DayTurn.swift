@@ -174,6 +174,7 @@ extension GameStore {
     }
 
     func finishDayTurn() {
+        forgetPageHistory()
         dayCover = nil
         dayTurn.set(.idle)
         isAdvancing = false

@@ -14,7 +14,7 @@ struct AdminApp: View {
     @State private var model = AdminModel()
     @State private var feedbackModel: AdminFeedbackModel?
     private let feedbackAccess = FeedbackAccess.shared
-    @State private var section: Section = .overview
+    @DayKept("admin") private var section: Section = .overview
     @State private var pending: PendingAction?
 
     var body: some View {

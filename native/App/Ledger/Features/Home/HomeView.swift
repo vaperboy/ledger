@@ -16,7 +16,7 @@ struct HomeScreen: View {
     @State private var showAll = false
     @State private var scrolled = false
     @State private var headerDepth: CGFloat = 0
-    @State private var range: HomeProfitRange = .month
+    @DayKept("home.range") private var range: HomeProfitRange = .month
     @State private var greeting: String = HomeTopBar.greeting(at: Date())
 
     private var cardSkin: MBBankCardSkin { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]) }

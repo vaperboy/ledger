@@ -12,7 +12,7 @@ struct AtlasApp: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
-    @State private var tab: AtlasTab = .cover
+    @DayKept("insurance") private var tab: AtlasTab = .cover
     @State private var quoting: AtlasPolicy?
     @State private var covering: AtlasPolicy?
     @State private var choosing: Advisers.Kind?

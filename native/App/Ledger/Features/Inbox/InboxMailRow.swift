@@ -56,11 +56,7 @@ struct InboxSenderDisc: View {
     let row: InboxRowSummary
 
     var body: some View {
-        if row.face != nil {
-            MBPortrait(face: row.face, name: row.sender, mood: nil, size: .m, label: row.sender, ring: .none)
-        } else if let crest = row.crest {
-            CompanyCrest(art: crest, size: .s44, label: row.sender)
-        } else {
+        SenderMark(face: row.face, crest: row.crest, name: row.sender) {
             InboxGlyphDisc(icon: row.glyph)
         }
     }

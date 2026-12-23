@@ -8,6 +8,18 @@ import GameCore
 
     init(_ tab: PhoneTab) { self.tab = tab }
 
+    convenience init(app: PhoneApp, tab: PhoneTab?, memory: [String: String]) {
+        let key: String = "phone." + app.rawValue
+        self.init(tab ?? memory[key + ".tab"].flatMap { PhoneTab(rawValue: $0) } ?? app.tabs[0])
+        marketMode = memory[key + ".mode"].flatMap { MarketMode(rawValue: $0) } ?? marketMode
+        boardScope = memory[key + ".scope"].flatMap { LeaderboardScope(rawValue: $0) } ?? boardScope
+    }
+
+    func memory(_ app: PhoneApp) -> [String: String] {
+        let key: String = "phone." + app.rawValue
+        return [key + ".tab": tab.rawValue, key + ".mode": marketMode.rawValue, key + ".scope": boardScope.rawValue]
+    }
+
     func open(_ section: MarketSection) {
         if let mode = section.mode {
             marketMode = mode
@@ -23,9 +35,9 @@ struct PhoneTabHost: View {
     @Environment(GameStore.self) var store
     @State private var selection: PhoneTabSelection
 
-    init(app: PhoneApp, tab: PhoneTab?) {
+    init(app: PhoneApp, tab: PhoneTab?, memory: [String: String]) {
         self.app = app
-        _selection = State(initialValue: PhoneTabSelection(tab ?? app.tabs[0]))
+        _selection = State(initialValue: PhoneTabSelection(app: app, tab: tab, memory: memory))
     }
 
     var body: some View {
@@ -35,6 +47,7 @@ struct PhoneTabHost: View {
             .animation(MBMotion.fade, value: pageKey)
             .environment(selection)
             .onAppear { take() }
+            .onChange(of: selection.memory(app), initial: true) { _, now in store.dayMemory.merge(now) { _, new in new } }
             .onChange(of: store.appRequest) { _, _ in take() }
     }
 

@@ -16,6 +16,7 @@ struct GroupView: View {
                     if let e = store.engine {
                         GroupHome(engine: e, tab: $tab, onAdd: { showAddMenu = true },
                                   onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s)) })
+                            .id(store.rootToken(.group))
                     }
                 }
                 .mbScreen(title: "Group", showsBack: false, trailing: {

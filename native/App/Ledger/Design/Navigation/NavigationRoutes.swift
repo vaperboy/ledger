@@ -76,6 +76,15 @@ enum NavRoute: Hashable {
         }
     }
 
+    var phoneApp: PhoneApp? {
+        switch self {
+        case .app(let app): return app
+        case .appTab(let tab): return tab.app
+        case .market: return .market
+        default: return nil
+        }
+    }
+
     var companyID: Int? {
         switch self {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .abroad(let id),

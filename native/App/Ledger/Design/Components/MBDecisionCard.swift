@@ -110,13 +110,8 @@ struct MBDecisionCard: View {
         .accessibilityIdentifier("home-decision-option-\(o.id)")
     }
 
-    @ViewBuilder
     private var senderMark: some View {
-        if let face = summary.face {
-            MBPortrait(face: face, name: summary.sender, mood: nil, size: .m, label: summary.sender, ring: .none)
-        } else if let crest = summary.crest {
-            CompanyCrest(art: crest, size: .s44, label: summary.sender)
-        } else {
+        SenderMark(face: summary.face, crest: summary.crest, name: summary.sender) {
             leadView(summary.look.lead ?? .glyph(MBEventFamily.decision.glyph))
         }
     }

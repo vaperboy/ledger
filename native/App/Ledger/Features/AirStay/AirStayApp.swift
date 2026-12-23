@@ -322,7 +322,7 @@ struct AirStayApp: View {
     private struct StayPick: Identifiable, Equatable { let id: Int }
 
     @State private var opened: String?
-    @State private var tab: StayTab = .explore
+    @DayKept("airStay") private var tab: StayTab = .explore
     @State private var category: PlaceMarket.Category?
     @State private var query = ""
     @State private var focusCompany = 0

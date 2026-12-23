@@ -141,7 +141,7 @@ struct NewsPaperSummary: ScreenSummary {
 struct NewsView: View {
     @Environment(GameStore.self) var store
     @State private var showPaper = false
-    @State private var section: NewsSection = .world
+    @DayKept("news") private var section: NewsSection = .world
     @State private var story: NewsReadItem?
 
     enum NewsSection: String, CaseIterable, Identifiable {
