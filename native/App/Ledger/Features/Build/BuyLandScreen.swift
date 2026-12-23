@@ -1,0 +1,215 @@
+import SwiftUI
+import GameCore
+import Countries
+import Property
+import Simulation
+
+struct LandOffer: Equatable, Sendable, Identifiable {
+    var district: String
+    var valueIndex: Double
+    var sizeM2: Double
+    var price: Double
+    var id: String { district }
+}
+
+struct BuyLandSummary: ScreenSummary {
+    var city: String = ""
+    var cityName: String = ""
+    var cities: [BuildCityChoice] = []
+    var offers: [LandOffer] = []
+    var countryName: String = ""
+    var landShare: Double = 0
+    var refusal: String?
+    var floorsLow: Int = 0
+    var floorsHigh: Int = 0
+
+    static func make(_ e: GameEngine, city asked: String, kind: BuildingKind, district: String) -> BuyLandSummary {
+        var s = BuyLandSummary()
+        let cities: [BuildCityRead] = e.buildCities()
+        s.city = asked.isEmpty ? e.homeBuildCityID : asked
+        s.cityName = cities.first { $0.id == s.city }?.name ?? ""
+        s.cities = cities.map { (c: BuildCityRead) -> BuildCityChoice in BuildCityChoice(id: c.id, name: c.name, detail: "") }
+        s.offers = e.plotOffers(cityID: s.city, kind: kind).map { (o: PlotOfferRead) -> LandOffer in
+            LandOffer(district: o.district, valueIndex: o.valueIndex, sizeM2: o.sizeM2, price: o.price)
+        }
+        let land: LandRead = e.landRead()
+        s.countryName = land.countryName
+        s.landShare = land.share
+        switch e.quotePlotContract(cityID: s.city, district: district, intendedKind: kind) {
+        case .success:
+            s.refusal = nil
+        case .failure(let why):
+            let cash: BuildRefusal? = e.buyPlotRefusal(cityID: s.city, district: district, kind: kind)
+            s.refusal = cash == .noLandLeft ? "No land of this size is on sale in \(land.countryName)" : cash?.message ?? why.message
+        }
+        if let trial = PlotTrial.make(e, city: s.city, district: district, kind: kind),
+           let found = PlotTrial.choices(trial.engine, plot: trial.ref).first(where: { $0.kind == kind }) {
+            s.floorsLow = found.floorsLow
+            s.floorsHigh = found.floorsHigh
+        }
+        return s
+    }
+
+    func offer(_ district: String) -> LandOffer? { offers.first { $0.district == district } }
+
+    static func tint(_ offers: [LandOffer], district: String) -> Color {
+        let order: [String] = offers.sorted { (a: LandOffer, b: LandOffer) -> Bool in a.valueIndex < b.valueIndex }.map { $0.district }
+        let rank: Int = order.firstIndex(of: district) ?? 0
+        let ramp: [Color] = MBLandTone.ramp
+        return ramp[min(rank, ramp.count - 1)]
+    }
+}
+
+struct BuyLandScreen: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
+    @State private var cityID = ""
+    @State private var kind: BuildingKind
+    @State private var district = "Outskirts"
+    @State private var choosingCity = false
+
+    init(kind: BuildingKind? = nil) { _kind = State(initialValue: kind ?? .house) }
+
+    var body: some View {
+        let city: String = cityID
+        let chosen: BuildingKind = kind
+        let area: String = district
+        let summary: BuyLandSummary = store.summary("build.land.\(city).\(chosen.rawValue).\(area)") { (e: GameEngine) -> BuyLandSummary in
+            BuyLandSummary.make(e, city: city, kind: chosen, district: area)
+        } ?? BuyLandSummary()
+        ScrollView {
+            VStack(spacing: 0) {
+                map(summary)
+                    .overlay(alignment: .top) { header(summary) }
+                panel(summary).padding(.top, -MB.Space.stageSide)
+            }
+        }
+        .scrollIndicators(.hidden)
+        .ignoresSafeArea(edges: .top)
+        .buildPage()
+        .mbSheet(isPresented: $choosingCity, title: "Choose a city", detent: .full) {
+            BuildCityPicker(cities: summary.cities, chosen: summary.city) { (id: String) in cityID = id }
+        }
+    }
+
+    private func header(_ summary: BuyLandSummary) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            MBAppBack()
+            Text("Land in \(summary.cityName)").mbFace(17, 800, MB.ink, .title).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: MB.Space.s)
+            Button("Change city") { choosingCity = true }
+                .mbFace(15, 700, MB.brass)
+                .frame(minHeight: MB.Space.touch)
+                .accessibilityIdentifier("land-city")
+        }
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.xs)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.surface))
+        .mbMapShadow()
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.xxl + MB.Space.stageSide)
+    }
+
+    private var kinds: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.s) {
+                ForEach(BuildingKind.allCases, id: \.self) { (k: BuildingKind) in
+                    BuildChip(title: k.title, selected: k == kind, identifier: "land-kind-\(k.rawValue)") { kind = k }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func map(_ summary: BuyLandSummary) -> some View {
+        let fills: [String: Color] = Dictionary(uniqueKeysWithValues: summary.offers.map { (o: LandOffer) -> (String, Color) in
+            (o.district, BuyLandSummary.tint(summary.offers, district: o.district))
+        })
+        return BuildCityMap(city: summary.city, tint: BuildMapTint(fills: fills, selected: district))
+            .frame(maxWidth: .infinity)
+            .aspectRatio(BuildMapLayout.size, contentMode: .fit)
+            .overlay {
+                GeometryReader { (geo: GeometryProxy) in
+                    districtButtons(summary, scale: geo.size.width / BuildMapLayout.size.width)
+                }
+            }
+    }
+
+    private func districtButtons(_ summary: BuyLandSummary, scale: CGFloat) -> some View {
+        ZStack {
+            ForEach(BuildMapLayout.districts(city: summary.city), id: \.name) { (d: BuildMapDistrict) in
+                if let offer = summary.offer(d.name) {
+                    let middle: CGPoint = BuildMapLayout.centre(d.points)
+                    Button {
+                        MBHaptics.play(.select)
+                        district = d.name
+                    } label: {
+                        BuildMapLabel(title: d.name, detail: store.compact(offer.price))
+                            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(MBPressStyle())
+                    .position(x: middle.x * scale, y: middle.y * scale)
+                    .accessibilityAddTraits(d.name == district ? .isSelected : [])
+                    .accessibilityIdentifier("plot-district-\(d.name)")
+                }
+            }
+        }
+    }
+
+    private func panel(_ summary: BuyLandSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("What should fit on it?").mbFace(15, 700)
+            kinds
+            if let offer = summary.offer(district) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        offerTitle(summary)
+                        Spacer(minLength: MB.Space.s)
+                        offerPrice(offer)
+                    }
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        offerTitle(summary)
+                        offerPrice(offer)
+                    }
+                }
+                BuildNote(text: "\(store.buildMoney(offer.price / max(offer.sizeM2, 1))) per m\u{00B2} of land")
+            }
+            landLeft(summary)
+            if let why = summary.refusal { BuildNote(text: why, color: MB.caution) }
+            Button("See this plot") {
+                MBHaptics.play(.tick)
+                store.push(.landPlot(summary.city, district, kind))
+            }
+            .buttonStyle(BuildButtonStyle())
+            .disabled(summary.offer(district) == nil || summary.refusal != nil)
+            .accessibilityIdentifier("plot-continue")
+        }
+        .padding(MB.Space.stageSide)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous).fill(palette.look.raised).mbSheetShadow())
+    }
+
+    private func offerTitle(_ summary: BuyLandSummary) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(district).mbFace(22, 800, MB.ink, .title)
+            if let offer = summary.offer(district) {
+                let room: String = summary.floorsHigh > 0 ? ", room for \(BuildText.floorRange(summary.floorsLow, summary.floorsHigh))" : ""
+                Text(BuildText.size(offer.sizeM2) + room).mbFace(14, 500, MB.inkSoft)
+            }
+        }
+        .lineLimit(2)
+    }
+
+    private func offerPrice(_ offer: LandOffer) -> some View {
+        Text(store.compact(offer.price)).mbFace(28, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+    }
+
+    private func landLeft(_ summary: BuyLandSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Land on sale in \(summary.countryName): \(Figures.percent(summary.landShare, decimals: 0)) left").mbFace(14, 500, MB.inkSoft)
+                .accessibilityIdentifier("land-left")
+            MBProgressBar(fraction: summary.landShare, tint: MB.brass, height: 6)
+        }
+    }
+}

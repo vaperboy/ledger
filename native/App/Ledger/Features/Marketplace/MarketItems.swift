@@ -85,7 +85,7 @@ enum MarketBrowse {
     static func category(_ row: MarketListingRow) -> MarketCategory {
         switch row.kind {
         case .equipmentOrVehicle: return row.assets.first?.kind == .vehicle ? .vehicles : .machines
-        case .buildingForSale, .buildingForRent, .plot, .goods: return .places
+        case .buildingForSale, .buildingForRent, .plot, .plotForRent, .goods: return .places
         case .wholeBusiness, .businessShare: return .businesses
         }
     }
@@ -94,7 +94,7 @@ enum MarketBrowse {
         switch row.kind {
         case .equipmentOrVehicle: return row.assets.first?.kind == .vehicle ? "vehicle" : "equipment"
         case .buildingForSale, .buildingForRent: return "building"
-        case .plot: return "plot"
+        case .plot, .plotForRent: return "plot"
         case .wholeBusiness: return "business"
         case .businessShare: return "share"
         case .goods: return "goods"
@@ -106,7 +106,7 @@ enum MarketBrowse {
         switch row.kind {
         case .equipmentOrVehicle: return row.quantity > 1 ? "\(row.quantity) available" : TradeWords.age(row.ageYears)
         case .buildingForSale, .buildingForRent: return "Building"
-        case .plot: return "Plot"
+        case .plot, .plotForRent: return "Plot"
         case .wholeBusiness: return "Whole business"
         case .businessShare: return TradeWords.share(row.sharePercent ?? 0) + " share"
         case .goods: return TradeWords.quantity(row.quantity, unit: row.unitName)

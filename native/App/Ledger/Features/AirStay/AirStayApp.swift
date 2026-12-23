@@ -352,6 +352,11 @@ struct AirStayApp: View {
     }
 
     private func take() {
+        if let offer = store.takeAirStayListingRequest() {
+            tab = .explore
+            open(offer)
+            return
+        }
         guard let id = store.takeAirStayRequest() else { return }
         focusCompany = id
         opened = nil

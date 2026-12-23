@@ -70,6 +70,7 @@ enum TradeWords {
         case .buildingForSale: return "Building for sale"
         case .buildingForRent: return "Building for rent"
         case .plot: return "Plot"
+        case .plotForRent: return "Land to rent"
         case .wholeBusiness: return "Business"
         case .businessShare: return "Share of a business"
         }
@@ -83,7 +84,7 @@ enum TradePicture {
             let parts: [String] = (row.good?.rawValue ?? "").split(separator: ".", maxSplits: 2).map(String.init)
             let family: String = parts.count == 3 ? parts[2] : (parts.count == 2 ? parts[1] : row.title)
             return MarketPhoto.engineEquipment(family: family, isVehicle: row.assets.first?.kind == .vehicle, seed: String(row.id))
-        case .buildingForSale, .buildingForRent, .plot:
+        case .buildingForSale, .buildingForRent, .plot, .plotForRent:
             let variant: Int = 1 + Int(ArtLibrary.stableHash(String(row.id)) % 12)
             return ArtLibrary.premisesSource(ArtLibrary.premisesKey(kind: premisesKind(row), squareMetres: nil, variant: variant))
         case .goods:

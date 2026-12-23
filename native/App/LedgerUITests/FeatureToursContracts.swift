@@ -13,16 +13,16 @@ extension FeatureToursTests {
     }
 
     func testT46_ContractSign() {
-        step("contract: the plot goes from the sheet to the contract details") {
-            guard goTab("Build"), tapID("build-buy-plot", wait: 6), popupUp(3) else { return .fail("the plot sheet did not open") }
-            guard bringIn({ (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }, wait: 3, search: true) != nil else { return .fail("no districts") }
+        step("contract: the plot goes from the land map to the contract") {
+            guard goTab("Build"), tapID("build-buy-plot", wait: 6) else { return .fail("Buy land did not open") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }, wait: 6, search: true) != nil else { return .fail("no districts") }
             _ = tapID("plot-district-Outskirts", search: true)
-            guard tapID("plot-continue", wait: 3) else { closePopup(); return .fail("no Continue on the plot sheet") }
+            guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true) else { return .fail("no way to the contract") }
             guard find(wait: 8, { (h: Hit) -> Bool in h.id == "contract-continue" }) != nil, has("contract-costs", wait: 3) else { return .fail("no contract details: " + signature().text) }
             return health("contract details")
         }
         step("contract: the sign button waits for a drawn signature") {
-            guard tapID("contract-continue", wait: 3) else { return .fail("no Continue to signing") }
+            guard tapID("contract-continue", wait: 3, search: true) else { return .fail("no Go to signing") }
             guard let sign = find(wait: 6, { (h: Hit) -> Bool in h.id == "contract-sign" }) else { return .fail("no signing sheet: " + signature().text) }
             if sign.enabled { return .fail("the sign button is on before anything is drawn") }
             guard drawSignature() else { return .fail("no signature box") }
@@ -33,12 +33,12 @@ extension FeatureToursTests {
             swipeBackFromEdge()
             pause(1)
             guard find(wait: 4, { (h: Hit) -> Bool in h.id == "contract-continue" }) != nil, has("contract-costs", wait: 3) else { return .fail("the swipe left the flow: " + signature().text) }
-            guard tapID("contract-continue", wait: 3), find(wait: 6, { (h: Hit) -> Bool in h.id == "contract-sign" }) != nil else { return .fail("no signing sheet after the swipe") }
+            guard tapID("contract-continue", wait: 3, search: true), find(wait: 6, { (h: Hit) -> Bool in h.id == "contract-sign" }) != nil else { return .fail("no signing sheet after the swipe") }
             guard drawSignature() else { return .fail("no signature box") }
             return health("signing sheet again")
         }
         step("contract: signing opens the payment agreement with the signature") {
-            guard tapID("contract-sign", wait: 3) else { return .fail("could not sign") }
+            guard tapID("contract-sign", wait: 3, search: true) else { return .fail("could not sign") }
             guard find(wait: 12, { (h: Hit) -> Bool in h.id == "contract-status" }) != nil else { return .fail("the agreement did not open: " + signature().text) }
             guard bringIn({ (h: Hit) -> Bool in h.id == "contract-signature" }, wait: 4, search: true) != nil else { return .fail("the signature is not shown") }
             return health("payment agreement")

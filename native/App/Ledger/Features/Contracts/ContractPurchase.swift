@@ -49,8 +49,7 @@ enum ContractPayChoice: String, Hashable, Sendable {
     case contract, cash, mortgage
     var financing: ContractFinancing { self == .mortgage ? .bankMortgage : .sellerContract }
 }
-enum BuildRunner: String, Hashable, Sendable { case contractor, myself }
-enum ContractAction: Equatable, Sendable { case sign, buyNow, start }
+enum ContractAction: Equatable, Sendable { case sign, buyNow }
 
 struct ContractRowLine: Equatable, Sendable, Identifiable {
     var label: String
@@ -73,10 +72,21 @@ struct ContractOption: Equatable, Sendable, Identifiable {
     var rows: [ContractRowLine] = []
 }
 
+struct ContractClause: Equatable, Sendable, Identifiable {
+    var lead: String
+    var text: String
+    var id: String { lead + text }
+}
+
 struct ContractPaper: Equatable, Sendable {
     var heading = ""
-    var intro = ""
+    var about = ""
+    var seller = ""
+    var buyer = ""
+    var lines: [ContractRowLine] = []
     var rows: [ContractRowLine] = []
+    var clauses: [ContractClause] = []
+    var signRows: [ContractRowLine] = []
     var button = ""
 }
 
@@ -147,34 +157,25 @@ enum ContractWords {
 }
 
 struct ContractDealSummary: ScreenSummary {
+    var desk = ""
     var title = ""
-    var subtitle = ""
     var failure: String? = nil
-    var priceCaption = ""
-    var price = ""
-    var size = ""
     var lines: [ContractRowLine] = []
-    var runners: [ContractOption] = []
-    var runner: BuildRunner = .contractor
-    var buildFigures: [ContractRowLine] = []
-    var buildNote = ""
-    var payTitle = ""
     var pays: [ContractOption] = []
     var pay: ContractPayChoice = .contract
-    var payRows: [ContractRowLine] = []
-    var payNote = ""
     var action: ContractAction = .sign
-    var actionTitle = "Continue to signing"
+    var actionTitle = "Go to signing"
     var blocked: String? = nil
+    var note = ""
     var paper = ContractPaper()
 
     var canContinue: Bool { failure == nil && blocked == nil }
 
-    static func make(_ e: GameEngine, purchase: ContractPurchase, pay: ContractPayChoice, runner: BuildRunner) -> ContractDealSummary {
+    static func make(_ e: GameEngine, purchase: ContractPurchase, pay: ContractPayChoice) -> ContractDealSummary {
         switch purchase {
-        case .plot(let city, let district, let kind): return plot(e, city: city, district: district, kind: kind, pay: pay, runner: runner)
-        case .construction(let plot, let kind, let floors, let luxury): return construction(e, plot: plot, kind: kind, floors: floors, luxury: luxury, runner: runner)
-        case .upgrade(let building, let work, let luxury): return upgrade(e, building: building, work: work, luxury: luxury, runner: runner)
+        case .plot(let city, let district, let kind): return plot(e, city: city, district: district, kind: kind, pay: pay)
+        case .construction(let plot, let kind, let floors, let luxury): return construction(e, plot: plot, kind: kind, floors: floors, luxury: luxury)
+        case .upgrade(let building, let work, let luxury): return upgrade(e, building: building, work: work, luxury: luxury)
         case .premises(let company, let listing, let city): return premises(e, company: company, listing: listing, city: city, pay: pay)
         case .franchise(let brand, let city, _, let listing, let buy): return franchise(e, brand: brand, city: city, listing: buy ? listing : nil, pay: pay)
         case .expansion(let company, let country): return expansion(e, company: company, country: country)
@@ -185,40 +186,11 @@ struct ContractDealSummary: ScreenSummary {
 
     private static func failed(_ title: String, _ why: String) -> ContractDealSummary {
         var s = ContractDealSummary()
+        s.desk = title
         s.title = title
         s.failure = why
         s.blocked = why
         return s
-    }
-
-    private static func sellerRows(_ q: ContractQuote, _ cur: Currency) -> [ContractRowLine] {
-        var rows: [ContractRowLine] = [
-            ContractRowLine("Deposit today (\(share(q)))", cur.amount(q.deposit)),
-            ContractRowLine("Then every day", "\(cur.amount(q.minimumDaily)) for \(q.termDays) days"),
-            ContractRowLine("Paying over time costs", "\(cur.amount(q.markup)) more", warns: true),
-        ]
-        for line in q.paidNow { rows.append(ContractRowLine("\(line.label) today", cur.amount(line.amount))) }
-        return rows
-    }
-
-    private static func share(_ q: ContractQuote) -> String {
-        Figures.percent(q.contractPrice > 0 ? q.deposit / q.contractPrice : 0, decimals: 0)
-    }
-
-    private static func signRows(_ q: ContractQuote, _ cur: Currency) -> [ContractRowLine] {
-        var rows: [ContractRowLine] = [
-            ContractRowLine("Contract price", cur.amount(q.contractPrice)),
-            ContractRowLine("Deposit today", cur.amount(q.deposit)),
-        ]
-        for line in q.paidNow { rows.append(ContractRowLine("\(line.label) today", cur.amount(line.amount))) }
-        if q.financing == .bankMortgage {
-            rows.append(ContractRowLine("Each month", cur.amount(monthly(q))))
-            rows.append(ContractRowLine("For", ContractWords.term(days: q.termDays)))
-        } else {
-            rows.append(ContractRowLine("Each day", cur.amount(q.minimumDaily)))
-            rows.append(ContractRowLine("Days", "\(q.termDays)"))
-        }
-        return rows
     }
 
     static func monthly(_ q: ContractQuote) -> Double {
@@ -226,9 +198,68 @@ struct ContractDealSummary: ScreenSummary {
         return (q.contractPrice - q.deposit) / months
     }
 
-    private static func paper(_ heading: String, _ q: ContractQuote, object: String, _ cur: Currency) -> ContractPaper {
-        ContractPaper(heading: heading, intro: "Between \(q.sellerName) and your company, for \(object).",
-                      rows: signRows(q, cur), button: "Sign and pay \(cur.amount(q.dueAtSigning))")
+    private static func share(_ part: Double, of whole: Double) -> String {
+        Figures.percent(whole > 0 ? part / whole : 0, decimals: 0)
+    }
+
+    private static func todayRows(_ q: ContractQuote, _ cur: Currency, prefix: String = "") -> [ContractRowLine] {
+        q.paidNow.map { (line: ContractCostLine) -> ContractRowLine in ContractRowLine("\(prefix)\(line.label) today", cur.amount(line.amount)) }
+    }
+
+    private static func readRows(_ q: ContractQuote, _ cur: Currency) -> [ContractRowLine] {
+        var rows: [ContractRowLine]
+        if q.financing == .bankMortgage {
+            rows = [
+                ContractRowLine("Price if paid at once", cur.amount(q.cashPrice)),
+                ContractRowLine("Bank interest, about", cur.amount(max(q.contractPrice - q.cashPrice, 0)), warns: true),
+                ContractRowLine("Total, about", cur.amount(q.contractPrice)),
+            ]
+        } else {
+            rows = [
+                ContractRowLine("Price if paid at once", cur.amount(q.cashPrice)),
+                ContractRowLine("Paying over time adds \(share(q.markup, of: q.cashPrice))", cur.amount(q.markup), warns: true),
+                ContractRowLine("Contract price", cur.amount(q.contractPrice)),
+            ]
+        }
+        return rows + todayRows(q, cur)
+    }
+
+    private static func signRows(_ e: GameEngine, _ q: ContractQuote, due: Double) -> [ContractRowLine] {
+        let cur: Currency = e.homeCurrency
+        let mortgage: Bool = q.financing == .bankMortgage
+        return [
+            ContractRowLine("You pay today", cur.amount(due)),
+            ContractRowLine(mortgage ? "Then each month" : "Then each day", cur.amount(mortgage ? monthly(q) : q.minimumDaily)),
+            ContractRowLine("For", ContractWords.term(days: q.termDays)),
+            ContractRowLine("Money left after today", cur.amount(Payments.liquid(e.state) - due)),
+        ]
+    }
+
+    private static func clauses(_ q: ContractQuote, _ cur: Currency, noun: String, use: ContractClause) -> [ContractClause] {
+        let first = ContractClause(lead: "Today", text: "you pay \(share(q.deposit, of: q.contractPrice)), which is \(cur.amount(q.deposit)).")
+        if q.financing == .bankMortgage {
+            return [first, ContractClause(lead: "Then", text: "about \(cur.amount(monthly(q))) a month to the bank for \(ContractWords.term(days: q.termDays))."), use]
+        }
+        return [
+            first,
+            ContractClause(lead: "Then", text: "\(cur.amount(q.minimumDaily)) a day for \(ContractWords.term(days: q.termDays)). You may pay faster."),
+            use,
+            ContractClause(lead: "If you pay late,", text: "\(Figures.percent(PaymentContractTuning.lateFeeShare, decimals: 0)) a week is added. The \(noun) is frozen until you catch up: you can't build on, rent out or sell it."),
+        ]
+    }
+
+    private static func paper(_ e: GameEngine, _ q: ContractQuote, heading: String, about: String, noun: String, use: ContractClause) -> ContractPaper {
+        let cur: Currency = e.homeCurrency
+        var p = ContractPaper()
+        p.heading = heading
+        p.about = about
+        p.seller = q.sellerName
+        p.buyer = e.state.player.name
+        p.rows = readRows(q, cur)
+        p.clauses = clauses(q, cur, noun: noun, use: use)
+        p.signRows = signRows(e, q, due: q.dueAtSigning)
+        p.button = "Sign and pay \(cur.amount(q.dueAtSigning))"
+        return p
     }
 
     private static func costLines(_ q: ContractQuote, _ cur: Currency) -> [ContractRowLine] {
@@ -239,43 +270,35 @@ struct ContractDealSummary: ScreenSummary {
         e.buildCities().first { $0.id == id }?.name ?? e.data.countries.city(id, preferring: e.state.homeCountryCode)?.city.name ?? id
     }
 
-    private static func plot(_ e: GameEngine, city: String, district: String, kind: BuildingKind, pay: ContractPayChoice, runner: BuildRunner) -> ContractDealSummary {
+    private static func plot(_ e: GameEngine, city: String, district: String, kind: BuildingKind, pay: ContractPayChoice) -> ContractDealSummary {
         let cur: Currency = e.homeCurrency
-        let title: String = "Build a \(kind.title.lowercased())"
-        let place: String = "\(district) district, \(cityName(e, city))"
+        let desk: String = "Buying land"
         let quote: ContractQuote
         switch e.quotePlotContract(cityID: city, district: district, intendedKind: kind) {
-        case .failure(let why): return failed(title, why.message)
+        case .failure(let why): return failed(desk, why.message)
         case .success(let q): quote = q
         }
         let offer: PlotOfferRead? = e.plotOffers(cityID: city, kind: kind).first { $0.district == district }
+        let size: String = offer.map { ContractWords.size($0.sizeM2) } ?? ""
         var s = ContractDealSummary()
-        s.title = title
-        s.subtitle = place
-        s.priceCaption = "Land, cash price"
-        s.price = cur.amount(quote.cashPrice)
-        s.size = offer.map { ContractWords.size($0.sizeM2) } ?? ""
+        s.desk = desk
+        s.title = "Build a \(kind.title.lowercased())"
         s.lines = costLines(quote, cur)
-        preview(&s, e, city: city, district: district, kind: kind, runner: runner)
         let cashWhy: BuildRefusal? = e.buyPlotRefusal(cityID: city, district: district, kind: kind)
-        s.payTitle = "How you pay for the land"
         s.pays = [
-            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Contract",
-                           subtitle: "\(cur.amount(quote.contractPrice)) over \(quote.termDays) days", blocked: quote.signBlock?.message),
-            ContractOption(id: ContractPayChoice.cash.rawValue, title: "Cash",
-                           subtitle: "\(cur.amount(quote.cashPrice)) today", blocked: cashWhy?.message),
+            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Over \(ContractWords.term(days: quote.termDays))", subtitle: "", blocked: quote.signBlock?.message),
+            ContractOption(id: ContractPayChoice.cash.rawValue, title: "All at once", subtitle: "", blocked: cashWhy?.message),
         ]
         var chosen: ContractPayChoice = pay == .cash ? .cash : .contract
         if chosen == .contract && quote.signBlock != nil && cashWhy == nil { chosen = .cash }
         s.pay = chosen
-        s.paper = paper("Sale of land", quote, object: "a \(s.size) plot in \(place)", cur)
+        s.paper = paper(e, quote, heading: "Contract of sale", about: "Plot in \(district), \(size)", noun: "plot",
+                        use: ContractClause(lead: "You may build", text: "from the day you sign."))
         if chosen == .contract {
-            s.payRows = sellerRows(quote, cur)
-            s.payNote = "You can build from day one. Miss payments and the plot is frozen until you catch up."
             s.blocked = quote.signBlock?.message
         } else {
-            s.payRows = [ContractRowLine("Due today", cur.amount(quote.cashPrice))]
-            s.payNote = "The plot is yours outright."
+            s.paper.rows = [ContractRowLine("Price", cur.amount(quote.cashPrice))]
+            s.paper.clauses = [ContractClause(lead: "Today", text: "you pay \(cur.amount(quote.cashPrice)) and the plot is yours.")]
             s.action = .buyNow
             s.actionTitle = "Buy for \(cur.amount(quote.cashPrice))"
             s.blocked = cashWhy?.message
@@ -283,109 +306,36 @@ struct ContractDealSummary: ScreenSummary {
         return s
     }
 
-    private static func preview(_ s: inout ContractDealSummary, _ e: GameEngine, city: String, district: String, kind: BuildingKind, runner: BuildRunner) {
-        var trial: GameEngine = e
-        trial.update { state, _, _ in Payments.playerReceives(&state, 1e12, label: "Preview") }
-        guard case .success(let ref) = trial.buyPlot(cityID: city, district: district, intendedKind: kind) else { return }
-        let floors: Int = trial.buildKinds(forPlot: ref).first { $0.kind == kind }?.floorsMin ?? 1
-        guard case .success(let contract) = trial.quoteConstructionContract(plot: ref, kind: kind, floors: floors),
-              let own = trial.buildQuote(plot: ref, kind: kind, floors: floors, luxury: 1, mode: .selfManaged) else { return }
-        s.runner = runner
-        s.runners = runnerOptions(contractor: nil, myself: nil)
-        s.buildFigures = figures(contract, own: own, runner: runner, e.homeCurrency)
-        s.buildNote = runner == .contractor
-            ? "Materials, crew and permits are included. The build has its own contract, signed when you start it."
-            : "You buy the materials and hire \(own.crewNeeded) builders, paid as the work goes on. You choose when you start the build."
-    }
-
-    private static func runnerOptions(contractor: String?, myself: String?) -> [ContractOption] {
-        [ContractOption(id: BuildRunner.contractor.rawValue, title: "Contractor", subtitle: "One fixed price", blocked: contractor),
-         ContractOption(id: BuildRunner.myself.rawValue, title: "I run it", subtitle: "Cheaper, more work", blocked: myself)]
-    }
-
-    private static func figures(_ contract: ContractQuote?, own: BuildQuote?, runner: BuildRunner, _ cur: Currency) -> [ContractRowLine] {
-        var out: [ContractRowLine] = []
-        if runner == .contractor, let contract {
-            out.append(ContractRowLine("Build cost", cur.amount(contract.cashPrice)))
-            out.append(ContractRowLine("Build time", ContractWords.weeks(days: contract.buildDays ?? 0)))
-        } else if let own {
-            out.append(ContractRowLine("Build cost", cur.amount(own.materialCost + own.crewCost + own.permitFee)))
-            out.append(ContractRowLine("Build time", ContractWords.weeks(days: (own.permitWeeks + own.weeks) * 7)))
-        }
-        if let capacity = contract?.capacity, let unit = contract?.capacityUnit {
-            out.append(ContractRowLine("Room for", "\(capacity) \(ContractWords.unit(unit, count: capacity))"))
-        }
-        return out
-    }
-
-    private static func construction(_ e: GameEngine, plot: Int, kind: BuildingKind, floors: Int, luxury: Int, runner: BuildRunner) -> ContractDealSummary {
-        let ref = AssetRef(kind: .plot, id: plot)
-        let title: String = "Build a \(kind.title.lowercased())"
+    private static func construction(_ e: GameEngine, plot: Int, kind: BuildingKind, floors: Int, luxury: Int) -> ContractDealSummary {
         let land: BuildPlotRead? = e.buildPlot(plot)
-        let place: String = land.map { "\($0.district) district, \($0.cityName)" } ?? ""
-        let contract = e.quoteConstructionContract(plot: ref, kind: kind, floors: floors, luxury: luxury)
-        let own: BuildQuote? = e.buildQuote(plot: ref, kind: kind, floors: floors, luxury: luxury, mode: .selfManaged)
-        let ownWhy: BuildRefusal? = e.startBuildRefusal(plot: ref, kind: kind, floors: floors, luxury: luxury, mode: .selfManaged)
-        return works(e, title: title, place: place, object: "building a \(kind.title.lowercased()) in \(place)",
-                     contract: contract, own: own, ownWhy: ownWhy, runner: runner)
+        let about: String = "\(kind.title) in \(land?.district ?? ""), \(BuildText.floors(floors))"
+        return works(e, desk: "Building work", title: "Build a \(kind.title.lowercased())", about: about, noun: "site",
+                     contract: e.quoteConstructionContract(plot: AssetRef(kind: .plot, id: plot), kind: kind, floors: floors, luxury: luxury))
     }
 
-    private static func upgrade(_ e: GameEngine, building: Int, work: UpgradeWork, luxury: Int?, runner: BuildRunner) -> ContractDealSummary {
-        let ref = AssetRef(kind: .building, id: building)
+    private static func upgrade(_ e: GameEngine, building: Int, work: UpgradeWork, luxury: Int?) -> ContractDealSummary {
         let held: BuildBuildingRead? = e.buildBuilding(building)
         let noun: String = held?.kind.title.lowercased() ?? "building"
-        let place: String = held.map { "\($0.district) district, \($0.cityName)" } ?? ""
-        let contract = e.quoteUpgradeContract(building: ref, scope: work.scope, luxury: luxury)
-        let own: BuildQuote? = e.upgradeQuote(building: ref, scope: work.scope, luxury: luxury, mode: .selfManaged)
-        let ownWhy: BuildRefusal? = e.upgradeRefusal(building: ref, scope: work.scope, luxury: luxury, mode: .selfManaged)
-        return works(e, title: "Upgrade the \(noun)", place: place, object: "the upgrade of your \(noun) in \(place)",
-                     contract: contract, own: own, ownWhy: ownWhy, runner: runner)
+        let about: String = "\(held?.kind.title ?? "Building") in \(held?.district ?? "")"
+        return works(e, desk: "Extending", title: "Upgrade the \(noun)", about: about, noun: "building",
+                     contract: e.quoteUpgradeContract(building: AssetRef(kind: .building, id: building), scope: work.scope, luxury: luxury))
     }
 
-    private static func works(_ e: GameEngine, title: String, place: String, object: String, contract: Result<ContractQuote, ContractRefusal>,
-                              own: BuildQuote?, ownWhy: BuildRefusal?, runner: BuildRunner) -> ContractDealSummary {
-        let cur: Currency = e.homeCurrency
-        var quote: ContractQuote? = nil
-        var contractWhy: String? = nil
+    private static func works(_ e: GameEngine, desk: String, title: String, about: String, noun: String,
+                              contract: Result<ContractQuote, ContractRefusal>) -> ContractDealSummary {
+        let quote: ContractQuote
         switch contract {
-        case .success(let q): quote = q; contractWhy = q.signBlock?.message
-        case .failure(let why): contractWhy = why.message
+        case .failure(let why): return failed(desk, why.message)
+        case .success(let q): quote = q
         }
-        if quote == nil && own == nil { return failed(title, contractWhy ?? ownWhy?.message ?? "This cannot be built here.") }
-        var chosen: BuildRunner = runner
-        if chosen == .contractor && contractWhy != nil && ownWhy == nil && own != nil { chosen = .myself }
         var s = ContractDealSummary()
+        s.desk = desk
         s.title = title
-        s.subtitle = place
-        s.runner = chosen
-        s.runners = runnerOptions(contractor: contractWhy, myself: own == nil ? "This cannot be run by you." : ownWhy?.message)
-        s.buildFigures = figures(quote, own: own, runner: chosen, cur)
-        if chosen == .contractor, let q = quote {
-            s.priceCaption = "Construction, cash price"
-            s.price = cur.amount(q.cashPrice)
-            s.lines = costLines(q, cur)
-            s.buildNote = "Materials, crew and permits are included."
-            s.payTitle = "How you pay"
-            s.payRows = sellerRows(q, cur)
-            s.payNote = "Work starts when you sign. Miss payments and it is frozen until you catch up."
-            s.paper = paper("Building work", q, object: object, cur)
-            s.blocked = contractWhy
-        } else if let own {
-            let total: Double = own.materialCost + own.crewCost + own.permitFee
-            s.priceCaption = "Construction if you run it"
-            s.price = cur.amount(total)
-            s.lines = [ContractRowLine("Materials", cur.amount(own.materialCost)), ContractRowLine("Building crew", cur.amount(own.crewCost))]
-            if own.permitFee > 0 { s.lines.append(ContractRowLine("Building permit", cur.amount(own.permitFee))) }
-            s.buildNote = "You buy the materials and hire \(own.crewNeeded) builders. Missing materials or builders slow the work down."
-            s.payTitle = "How you pay"
-            s.payRows = [ContractRowLine("Due today", cur.amount(own.upfront))]
-            s.payNote = "Materials and crew are paid as the work goes on."
-            s.action = .start
-            s.actionTitle = "Start \u{00B7} \(cur.amount(own.upfront))"
-            s.blocked = ownWhy?.message
-        } else {
-            return failed(title, contractWhy ?? "This cannot be built here.")
-        }
+        s.lines = costLines(quote, e.homeCurrency)
+        s.paper = paper(e, quote, heading: "Building contract", about: about, noun: noun,
+                        use: ContractClause(lead: "Work starts", text: "the day you sign. Materials, crew and permits are included."))
+        s.paper.lines = s.lines
+        s.blocked = quote.signBlock?.message
         return s
     }
 
@@ -393,6 +343,8 @@ struct ContractDealSummary: ScreenSummary {
         let all: [CompanySetup.Listing] = city.map { e.locationListings(companyID: company, cityID: $0) } ?? e.premisesListings(companyID: company)
         return all.first { $0.index == listing }
     }
+
+    private static var moveIn: ContractClause { ContractClause(lead: "The place is yours", text: "to use from the day you sign.") }
 
     private static func premises(_ e: GameEngine, company: Int, listing index: Int, city: String?, pay: ContractPayChoice) -> ContractDealSummary {
         let title: String = "Buy the premises"
@@ -410,13 +362,12 @@ struct ContractDealSummary: ScreenSummary {
         var s = choice(e, title: title, place: place, cityID: order.cityID, pay: pay) { (financing: ContractFinancing) -> Result<ContractQuote, ContractRefusal> in
             e.quoteFoundingPremises(order, financing: financing)
         }
-        s.payNote = "Signing founds the company and buys the place in one step. Go back and nothing is founded."
+        s.note = "Signing founds the company and buys the place in one step. Go back and nothing is founded."
         return s
     }
 
     private static func choice(_ e: GameEngine, title: String, place: CompanySetup.Listing, cityID: String, pay: ContractPayChoice,
                                quote: (ContractFinancing) -> Result<ContractQuote, ContractRefusal>) -> ContractDealSummary {
-        let cur: Currency = e.homeCurrency
         let seller: Result<ContractQuote, ContractRefusal> = quote(.sellerContract)
         let bank: Result<ContractQuote, ContractRefusal> = quote(.bankMortgage)
         guard case .success(let first) = seller, case .success(let second) = bank else {
@@ -425,66 +376,41 @@ struct ContractDealSummary: ScreenSummary {
         }
         let name: String = place.title.isEmpty ? place.name : place.title
         var s = ContractDealSummary()
+        s.desk = "Buying premises"
         s.title = title
-        s.subtitle = "\(name), \(cityName(e, cityID))"
-        s.priceCaption = "Cash price"
-        s.price = cur.amount(first.cashPrice)
-        s.payTitle = "Choose how to pay"
-        var sellerCard: [ContractRowLine] = [
-            ContractRowLine("Deposit today", cur.amount(first.deposit)),
-            ContractRowLine("Then", "\(cur.amount(first.minimumDaily)) a day"),
-            ContractRowLine("For", ContractWords.term(days: first.termDays)),
-            ContractRowLine("Total", cur.amount(first.contractPrice)),
-        ]
-        var bankCard: [ContractRowLine] = [
-            ContractRowLine("Deposit today", cur.amount(second.deposit)),
-            ContractRowLine("Then", "\(cur.amount(monthly(second))) a month"),
-            ContractRowLine("For", ContractWords.term(days: second.termDays)),
-            ContractRowLine("Total", "about \(cur.amount(second.contractPrice))"),
-        ]
-        for line in first.paidNow {
-            sellerCard.append(ContractRowLine("\(line.label) today", cur.amount(line.amount)))
-            bankCard.append(ContractRowLine("\(line.label) today", cur.amount(line.amount)))
-        }
         s.pays = [
-            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Seller contract", subtitle: "Short and simple",
-                           blocked: first.signBlock?.message, rows: sellerCard),
-            ContractOption(id: ContractPayChoice.mortgage.rawValue, title: "Bank mortgage", subtitle: "Low payments, more interest",
-                           blocked: second.signBlock?.message, rows: bankCard),
+            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Seller contract", subtitle: "", blocked: first.signBlock?.message),
+            ContractOption(id: ContractPayChoice.mortgage.rawValue, title: "Bank mortgage", subtitle: "", blocked: second.signBlock?.message),
         ]
         var chosen: ContractPayChoice = pay == .mortgage ? .mortgage : .contract
         if chosen == .contract && first.signBlock != nil && second.signBlock == nil { chosen = .mortgage }
         s.pay = chosen
-        s.payNote = "The mortgage needs the bank to approve you. Both are signed by hand and followed on the same payment screen."
+        s.note = "The mortgage needs the bank to approve you."
         let picked: ContractQuote = chosen == .mortgage ? second : first
         s.blocked = picked.signBlock?.message
-        s.paper = paper(chosen == .mortgage ? "Mortgage agreement" : "Sale of premises", picked, object: "\(name), \(ContractWords.size(place.squareMetres))", cur)
+        s.paper = paper(e, picked, heading: chosen == .mortgage ? "Mortgage agreement" : "Contract of sale",
+                        about: "\(name), \(cityName(e, cityID)), \(ContractWords.size(place.squareMetres))", noun: "premises", use: moveIn)
         return s
     }
 
-    private static func simple(_ e: GameEngine, _ q: ContractQuote, title: String, subtitle: String, heading: String, object: String, note: String) -> ContractDealSummary {
-        let cur: Currency = e.homeCurrency
+    private static func simple(_ e: GameEngine, _ q: ContractQuote, desk: String, title: String, heading: String, noun: String, use: ContractClause) -> ContractDealSummary {
         var s = ContractDealSummary()
+        s.desk = desk
         s.title = title
-        s.subtitle = subtitle
-        s.priceCaption = "Cash price"
-        s.price = cur.amount(q.cashPrice)
-        s.lines = costLines(q, cur)
-        s.payTitle = "How you pay"
-        s.payRows = sellerRows(q, cur)
-        s.payNote = note
+        s.lines = costLines(q, e.homeCurrency)
         s.blocked = q.signBlock?.message
-        s.paper = paper(heading, q, object: object, cur)
+        s.paper = paper(e, q, heading: heading, about: q.title, noun: noun, use: use)
+        s.paper.lines = s.lines
         return s
     }
 
     private static func franchise(_ e: GameEngine, brand: String, city: String, listing: Int?, pay: ContractPayChoice) -> ContractDealSummary {
-        let title: String = "Open a franchise"
+        let desk: String = "Franchise"
         switch e.quoteFranchiseContract(brandID: brand, cityID: city) {
-        case .failure(let why): return failed(title, why.message)
+        case .failure(let why): return failed(desk, why.message)
         case .success(let q):
-            let s = simple(e, q, title: title, subtitle: q.title, heading: "Franchise agreement", object: "a \(q.title)",
-                           note: "The business opens when you sign. Miss payments and it is frozen until you catch up.")
+            let s = simple(e, q, desk: desk, title: "Open a franchise", heading: "Franchise agreement", noun: "business",
+                           use: ContractClause(lead: "The business opens", text: "the day you sign."))
             guard let listing else { return s }
             return buying(s, e, brand: brand, city: city, listing: listing, fee: q, pay: pay)
         }
@@ -496,16 +422,15 @@ struct ContractDealSummary: ScreenSummary {
         let seller = e.quoteFranchisePremises(brandID: brand, cityID: city, listingIndex: listing, financing: .sellerContract)
         let bank = e.quoteFranchisePremises(brandID: brand, cityID: city, listingIndex: listing, financing: .bankMortgage)
         guard case .success(let first) = seller, case .success(let second) = bank else {
-            return failed(base.title, ContractRefusal.premisesUnavailable.message)
+            return failed(base.desk, ContractRefusal.premisesUnavailable.message)
         }
         var chosen: ContractPayChoice = pay == .mortgage ? .mortgage : .contract
         if chosen == .contract && first.signBlock != nil && second.signBlock == nil { chosen = .mortgage }
         let picked: ContractQuote = chosen == .mortgage ? second : first
         var s = base
-        s.payTitle = "How you pay for the premises"
         s.pays = [
-            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Seller contract", subtitle: "\(cur.amount(first.deposit)) today", blocked: first.signBlock?.message),
-            ContractOption(id: ContractPayChoice.mortgage.rawValue, title: "Bank mortgage", subtitle: "\(cur.amount(second.deposit)) today", blocked: second.signBlock?.message),
+            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Seller contract", subtitle: "", blocked: first.signBlock?.message),
+            ContractOption(id: ContractPayChoice.mortgage.rawValue, title: "Bank mortgage", subtitle: "", blocked: second.signBlock?.message),
         ]
         s.pay = chosen
         var premisesRows: [ContractRowLine] = [
@@ -513,32 +438,32 @@ struct ContractDealSummary: ScreenSummary {
             ContractRowLine("Premises deposit today", cur.amount(picked.deposit)),
             ContractRowLine("Premises then", chosen == .mortgage ? "\(cur.amount(monthly(picked))) a month" : "\(cur.amount(picked.minimumDaily)) a day"),
         ]
-        for line in picked.paidNow { premisesRows.append(ContractRowLine("\(line.label) today", cur.amount(line.amount))) }
-        s.payRows += premisesRows
-        s.payNote = "One signature opens the business and buys the place. Go back and nothing happens."
-        s.blocked = picked.signBlock?.message
+        premisesRows += todayRows(picked, cur, prefix: "Premises ")
+        s.note = "One signature opens the business and buys the place. Go back and nothing happens."
+        s.blocked = picked.signBlock?.message ?? fee.signBlock?.message
+        let due: Double = fee.dueAtSigning + picked.dueAtSigning
         s.paper.rows += premisesRows
-        s.paper.button = "Sign and pay \(cur.amount(fee.dueAtSigning + picked.dueAtSigning))"
+        s.paper.signRows = signRows(e, fee, due: due)
+        s.paper.button = "Sign and pay \(cur.amount(due))"
         return s
     }
 
     private static func listed(_ e: GameEngine, company: Int, offer: String) -> ContractDealSummary {
-        let title: String = "Buy the premises"
+        let desk: String = "Buying premises"
         switch e.quoteListingContract(companyID: company, offerID: offer) {
-        case .failure(let why): return failed(title, why.message)
+        case .failure(let why): return failed(desk, why.message)
         case .success(let q):
-            return simple(e, q, title: title, subtitle: q.title, heading: "Sale of premises", object: q.title,
-                          note: "The place is yours to use when you sign. Miss payments and it is frozen until you catch up.")
+            return simple(e, q, desk: desk, title: "Buy the premises", heading: "Contract of sale", noun: "premises", use: moveIn)
         }
     }
 
     private static func expansion(_ e: GameEngine, company: Int, country: String) -> ContractDealSummary {
-        let title: String = "Expand abroad"
+        let desk: String = "Going abroad"
         switch e.quoteExpansionContract(companyID: company, countryCode: country) {
-        case .failure(let why): return failed(title, why.message)
+        case .failure(let why): return failed(desk, why.message)
         case .success(let q):
-            return simple(e, q, title: title, subtitle: q.title, heading: "Market entry", object: q.title,
-                          note: "Registration starts when you sign. Share capital still comes from your own money.")
+            return simple(e, q, desk: desk, title: "Expand abroad", heading: "Market entry", noun: "business",
+                          use: ContractClause(lead: "Registration starts", text: "the day you sign. Share capital still comes from your own money."))
         }
     }
 }

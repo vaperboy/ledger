@@ -1,7 +1,7 @@
 import CoreGraphics
 
 enum MBFontFamily: String, CaseIterable, Sendable {
-    case game, system, schibsted, figtree, plexSans, plexMono, bodoni, jost, sourceSerif, barlow, bricolage, jetBrains
+    case game, system, schibsted, figtree, plexSans, plexMono, bodoni, jost, sourceSerif, barlow, bricolage, jetBrains, overpass, barlowText
 
     func postScriptName(weight: CGFloat) -> String? {
         switch self {
@@ -17,12 +17,20 @@ enum MBFontFamily: String, CaseIterable, Sendable {
         case .barlow: return weight >= 750 ? "BarlowCondensed-ExtraBold" : "BarlowCondensed-Bold"
         case .bricolage: return "BricolageGrotesque-96ptExtraBold"
         case .jetBrains: return "JetBrainsMono-Regular"
+        case .overpass: return "Overpass-Regular"
+        case .barlowText: return MBFontFamily.barlowFace(weight)
         }
+    }
+
+    private static func barlowFace(_ weight: CGFloat) -> String {
+        if weight >= 650 { return "Barlow-Bold" }
+        if weight >= 550 { return "Barlow-SemiBold" }
+        return weight >= 450 ? "Barlow-Medium" : "Barlow-Regular"
     }
 
     var isVariable: Bool {
         switch self {
-        case .system, .plexMono, .barlow: return false
+        case .system, .plexMono, .barlow, .barlowText: return false
         default: return true
         }
     }
