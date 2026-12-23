@@ -202,3 +202,4 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Unanswered events wait in Inbox. When they expire, the outcome is per event and realistic for not acting, never just the first option.
   - Manager "asks you" proposals are ordinary normal events.
 - None yet in this series. Earlier decisions: `context/DECISIONS.md`, `native/plans/OWNER_REQUESTS.md`.
+- 23 Dec 2026, owner approved the start a company, franchise, price and marketing mockups and 19 new trades, and decided the city rules listed in docs/VERSION_1_1_PLAN.md, second round. Politics and city votes move to 2.0; until then the owner steers the city from Admin. Gold keeps no limit.

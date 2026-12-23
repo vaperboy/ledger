@@ -67,3 +67,29 @@ Each stage: engine and server tests, Mac compile, real screenshots compared with
 - **Download size:** a limited set of building pictures with colour variants, measured before each stage is merged.
 - **Moving old saves:** nobody may lose a plot, a lease or money.
 - **Too much at once for new players:** areas and systems open step by step.
+
+## Decided 23 Dec, second round
+
+**Approved screens** (docs/mockups/company-setup.html): start a company, take a franchise, set prices, marketing with an agency.
+
+**Start choices.** The four rotating trades are only for a new player's first company. Every later company opens with the full list.
+
+**New trades.** Health and care: pharmacy, optician, vet, nursery, care home. Street shops: florist, butcher and fishmonger, bookshop, jeweller, bicycle shop, phone repair. Evenings and culture: pub, ice cream parlour, cinema, theatre. Behind the scenes: recycling, moving company, solar installer, printer. Each needs products, staff, equipment, premises, pictures, events and balance.
+
+**Cities.** One per country at the start, its largest. The next opens when the first gets busy. Fake players fill the gaps.
+
+**Customers.** Who lives and works near, neighbours and transport, price against places within walking distance, time of day.
+
+**Own buildings.** Mix floors, let to other players through AirStay, knock down and rebuild with notice to tenants, divide or join places.
+
+**Staff.** Travel to work, one shared job market per city, homes for staff as part of the pay.
+
+**Deliveries.** Automatic and seen on the map. Distance decides cost and time. One choice per supplier: cheap, normal or fast.
+
+**City development.** The owner of the game decides, from Admin. City projects by player vote wait for politics in 2.0.
+
+**Old companies.** Nobody but the owner plays yet, so companies are placed automatically at about their present rent. Saves must still load and keep their money.
+
+**Gold.** No limit: money bought with gold can be used for everything, as today.
+
+**Moments.** Opening parties and friendly rivalry. Market days and street groups are left out for now.
