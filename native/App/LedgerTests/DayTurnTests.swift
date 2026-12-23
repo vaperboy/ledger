@@ -63,6 +63,7 @@ final class DayTurnTests: XCTestCase {
         if end != seen.last { seen.append(end) }
         XCTAssertEqual(seen, [start, start + 1])
         XCTAssertEqual(NextDayBarSummary.make(e, hold: nil).day, min(7, e.state.day + 1))
+        s.dayResult.settle(on: e)
         XCTAssertEqual(s.dayResult.day, e.state.day == 0 ? 7 : e.state.day)
         XCTAssertEqual(s.dayResult.dateText, { () -> String in
             let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day - 1)
