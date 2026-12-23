@@ -246,17 +246,21 @@ public extension GameEngine {
     @discardableResult
     mutating func releaseCityDeed(placeID: String) -> Bool {
         settleCity()
-        guard let record = state.cityRecord(placeID: placeID), !state.isUnderContract(record.ref) else { return false }
-        update { s, _, _ in
-            if record.usedBy != nil { s.releaseLocation(record.ref) }
-            for i in s.loans.indices where s.loans[i].security == record.ref { s.loans[i].security = nil }
-            _ = try? s.holdings.remove(record.ref)
-        }
-        return true
+        var released = false
+        update { s, _, _ in released = s.releaseCityHolding(placeID: placeID) }
+        return released
     }
 }
 
 extension GameState {
+    mutating func releaseCityHolding(placeID: String) -> Bool {
+        guard let record = cityRecord(placeID: placeID), !isUnderContract(record.ref) else { return false }
+        if record.usedBy != nil { releaseLocation(record.ref) }
+        for i in loans.indices where loans[i].security == record.ref { loans[i].security = nil }
+        _ = try? holdings.remove(record.ref)
+        return true
+    }
+
     mutating func addCityHolding(_ deed: CityDeed, place: CityPlace, data: GameData) -> AssetRef? {
         let district = place.area.district()
         ensureDistricts(country: deed.countryCode, city: deed.cityID)

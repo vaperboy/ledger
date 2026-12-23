@@ -313,6 +313,19 @@ final class CityDeedTests: XCTestCase {
         XCTAssertLessThan(abs(Double(place.baseRent) - rent) / rent, 0.25, "\(place.baseRent) for \(rent)")
     }
 
+    func testAPlaceTheServerTakesBackLeavesTheGameAndItsMoneyIsBooked() throws {
+        var e = try BuildTestSupport.engine()
+        let city = BuildTestSupport.cityID(e)
+        let map = try XCTUnwrap(e.cityMap(cityID: city))
+        let plot = try XCTUnwrap(map.free().first { $0.place.kind == .emptyPlot })
+        let ref = try XCTUnwrap(e.adoptCityDeed(CityDeed(placeID: plot.id, countryCode: map.countryCode, cityID: city, tenure: .own, price: plot.price)))
+        let cash = e.state.cash
+        let note = OnlineSettlement(id: "city-1", amount: 1000, currency: "NOK", kind: "city_sale", label: "Sold.", meta: .object(["release": .string(plot.id), "title": .string("Place sold")]))
+        e.update { s, _, _ in _ = CitySettlements.book(&s, note, amount: 1000) }
+        XCTAssertNil(e.state.holdings.record(ref))
+        XCTAssertEqual(e.state.cash, cash + 1000)
+    }
+
     func testOtherPlayersPlacesShowAsTakenAndServerPlacementsReplaceLocalOnes() throws {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)

@@ -8,6 +8,8 @@ enum CitySettlements {
         if amount.isFinite, amount != 0 {
             Ledger.move(&s, amount, why: item.label.isEmpty ? "City" : item.label)
         }
+        let release = item.meta["release"].string
+        if !release.isEmpty { _ = s.releaseCityHolding(placeID: release) }
         let title = item.meta["title"].string
         if !title.isEmpty {
             _ = s.addMessage(from: "City", title: title, body: item.label,
