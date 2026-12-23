@@ -44,6 +44,7 @@ final class FinanceItemsTests: XCTestCase {
     static func week(_ r: inout Run, withItems: Bool) {
         for _ in 0..<7 {
             r.e.nextDay()
+            r.e.payTaxBillIfAffordable()
             for m in r.e.openDecisions where m.actionID.hasPrefix("pay29") { r.e.answer(messageID: m.id, option: 0) }
         }
         let id = r.id
