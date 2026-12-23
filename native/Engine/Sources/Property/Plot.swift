@@ -1,5 +1,11 @@
 import GameCore
 
+public enum PlotUse: String, Codable, CaseIterable, Sendable {
+    case parking, storageYard, grazing
+
+    public var needsFarmLand: Bool { self == .grazing }
+}
+
 public struct Plot: Codable, Equatable, Sendable, Identifiable {
     public var id: Int
     public var country: String

@@ -6,6 +6,14 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner approved round two of the mockups (https://claude.ai/artifact/UGQaiZ2K6dyToL2TJtNPoH), all five parts:
+  - Home: the whole bank card with its picture; the player chooses background, card and the order of the page. Money warnings cannot be hidden.
+  - Group: the same background, colours and panel as the player's Home.
+  - Profile: page with the player's backdrop, name plate, emblem, badges and company logos; the card others see; live editing.
+  - Company: its own background, logo and colour on all its pages; Today, Manage and Results; live editing of card, page and Group block.
+  - Store: the player wears the prize, light rays, reveal when a box opens; chances next to the price; cards and backgrounds shown as they look on Home.
+  - Bank cards stay the 9 of today. Player card and company card pictures are not bank cards, so the picker and the Store show only real bank cards.
+  - Every customisation picture is cut cleanly and organised by where it is used, and must fit every other choice in any combination.
 - 23 Dec 2026, owner approved all 14 land, building and contract mockups (https://claude.ai/artifact/FRbNXPsyLEr2i9pmpqTNt5):
   - Build opens on a map of the city with everything owned standing in its district, and the same as a list.
   - Buying land is a green survey map, building is a blue blueprint, and every big purchase uses one paper contract with a drawn signature, a stamp and a box per day paid.

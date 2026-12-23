@@ -5,6 +5,7 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
     public struct PlotRules: Codable, Equatable, Sendable {
         public var basePricePerM2: Double
         public var cityPriceFloor: Double
+        public var yearlyRentShare: [String: Double]
     }
 
     public struct ProjectManagerRules: Codable, Equatable, Sendable {

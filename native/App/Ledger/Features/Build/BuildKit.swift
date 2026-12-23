@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -104,27 +105,6 @@ extension GameStore {
     }
 }
 
-struct BuildHoldFooter: View {
-    var title: String
-    var doneTitle: String
-    var whyNot: String?
-    var action: () -> Void
-
-    var body: some View {
-        VStack(spacing: MB.Space.s) {
-            if let whyNot {
-                Text(whyNot)
-                    .mbText(.caption, color: MB.caution)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("build-why-not")
-            }
-            MBConfirmButton(title: title, doneTitle: doneTitle, action: action).direct()
-                .disabled(whyNot != nil)
-        }
-    }
-}
-
 struct BuildSection<Content: View>: View {
     var title: String
     @ViewBuilder var content: () -> Content
@@ -156,67 +136,6 @@ struct BuildFigureLine: View {
     }
 }
 
-struct BuildPropertyRow: View {
-    var icon: MBIcon
-    var title: String
-    var subtitle: String
-    var figure: String
-    var note: String
-    var progress: Double?
-    var warning: Bool
-    var identifier: String
-    var route: NavRoute
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            store.push(route)
-        } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(spacing: MB.Space.m) {
-                    MBIconView(icon, size: MB.Icon.l, color: warning ? MB.caution : MB.brass)
-                        .frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(title).mbText(.name, color: MB.ink).lineLimit(2)
-                        Text(subtitle).mbText(.caption, color: warning ? MB.caution : MB.inkSoft).lineLimit(2)
-                    }
-                    Spacer(minLength: MB.Space.xs)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(figure).mbText(.rowFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.6)
-                        if !note.isEmpty { Text(note).mbText(.micro, color: MB.inkSoft).lineLimit(1) }
-                    }
-                }
-                if let progress { MBProgressBar(fraction: progress, tint: warning ? MB.caution : MB.brass) }
-            }
-            .padding(.horizontal, MB.Space.m)
-            .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
-    }
-}
-
-struct BuildPanel<Content: View>: View {
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(spacing: 0) { content() }
-            .padding(.vertical, MB.Space.xs)
-            .frame(maxWidth: .infinity)
-            .mbGlassPanel(radius: MB.Radius.card)
-    }
-}
-
-struct BuildRowDivider: View {
-    var body: some View {
-        MBHairline().padding(.leading, MBRowMetrics.separatorInset + MB.Space.m)
-    }
-}
-
 extension BuildBuildingRead {
     var unitLabel: String {
         switch unitName {
@@ -242,4 +161,303 @@ extension BuildBuildingRead {
 
 extension Double {
     var buildQuantity: String { formatted(.number.precision(.fractionLength(0...1))) }
+}
+
+extension BuildBuildingRead {
+    var conditionText: String { Figures.percentPoints(Double(Int(saturating: condition.rounded())), decimals: 0) }
+    var finishText: String { BuildText.finish(luxury) }
+}
+
+enum BuildText {
+    static let longestFullAmount = 12
+
+    static func money(_ value: Double, _ currency: Currency) -> String {
+        let full: String = currency.amount(value)
+        return full.count > longestFullAmount ? currency.compact(value) : full
+    }
+
+    static func finish(_ luxury: Int) -> String {
+        luxury <= 1 ? "Basic" : (luxury == 2 ? "Comfort" : "Luxury")
+    }
+
+    static func size(_ squareMetres: Double) -> String { "\(Int(saturating: squareMetres.rounded())) m\u{00B2}" }
+
+    static func weeks(_ count: Int) -> String { count == 1 ? "1 week" : "\(count) weeks" }
+
+    static func months(days: Int) -> Int { max(1, Int((Double(days) / 30.4).rounded())) }
+
+    static func monthsText(_ count: Int) -> String { count == 1 ? "1 month" : "\(count) months" }
+
+    static func floors(_ count: Int) -> String { count == 1 ? "1 floor" : "\(count) floors" }
+
+    static func floorRange(_ low: Int, _ high: Int) -> String { high > low ? "\(low) to \(high) floors" : floors(low) }
+
+    static func unitTitle(_ unit: String?) -> String {
+        switch unit {
+        case "homes": return "Homes"
+        case "rooms": return "Rooms"
+        case "racks": return "Racks"
+        case "parkingSpaces": return "Spaces"
+        default: return "Floor space"
+        }
+    }
+
+    static func room(_ count: Int, unit: String?) -> String {
+        unit == nil || unit == "squareMetres" ? "\(count) m\u{00B2}" : "\(count)"
+    }
+
+    static func day(_ contractDay: Int) -> String { GameCalendar.dateString(week: contractDay / 7, dayOffset: contractDay % 7) }
+}
+
+extension GameStore {
+    func buildMoney(_ value: Double) -> String {
+        engine.map { (e: GameEngine) -> String in BuildText.money(value, e.homeCurrency) } ?? String(Int(saturating: value))
+    }
+}
+
+struct BuildPageModifier: ViewModifier {
+    var print: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background { if print { MBPrintGround() } }
+            .mbAppPage()
+    }
+}
+
+extension View {
+    func buildPage(print: Bool = false) -> some View { modifier(BuildPageModifier(print: print)) }
+}
+
+struct BuildHeader: View {
+    var title: String
+    var trailing: String = ""
+    var place: String = "Build"
+
+    var body: some View {
+        HStack(spacing: MB.Space.xs) {
+            MBAppBack()
+            Text(title)
+                .mbFace(24, 800, MB.ink, .title)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: MB.Space.s)
+            if !trailing.isEmpty { Text(trailing).mbFace(15, 500, MB.inkSoft).lineLimit(1) }
+            MBAppTools(place: place)
+        }
+        .padding(.horizontal, MB.Space.s)
+        .padding(.vertical, MB.Space.xs)
+    }
+}
+
+enum BuildButtonKind { case main, outline }
+
+struct BuildButtonStyle: ButtonStyle {
+    var kind: BuildButtonKind = .main
+
+    func makeBody(configuration: Configuration) -> some View {
+        BuildButtonFace(configuration: configuration, kind: kind)
+    }
+}
+
+private struct BuildButtonFace: View {
+    let configuration: ButtonStyleConfiguration
+    let kind: BuildButtonKind
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
+        configuration.label
+            .mbFace(17, 700, kind == .main ? MB.brassInk : MB.brass)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, MB.Space.l)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(shape.fill(kind == .main ? palette.look.accent : Color.clear))
+            .overlay(shape.strokeBorder(palette.look.accent, lineWidth: kind == .main ? 0 : MB.Stroke.rim))
+            .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+            .contentShape(shape)
+    }
+}
+
+struct BuildNote: View {
+    var text: String
+    var color: Color = MB.inkSoft
+
+    var body: some View {
+        Text(text)
+            .mbFace(15, 500, color)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct BuildLine: View {
+    var label: String
+    var value: String
+    var tint: Color = MB.ink
+    var ruled = true
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text(label).mbFace(15, 500, MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text(value).mbFace(15, 700, tint).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
+            }
+            .frame(minHeight: MB.Space.touch)
+            if ruled { Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct BuildChip: View {
+    var title: String
+    var selected: Bool
+    var identifier: String
+    var action: () -> Void
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.segment, style: .continuous)
+        let inverted: Bool = !palette.look.isLight
+        let fill: Color = selected ? (inverted ? palette.look.ink : palette.look.accent) : (inverted ? Color.clear : palette.surface)
+        Button {
+            MBHaptics.play(.select)
+            action()
+        } label: {
+            Text(title)
+                .mbFace(15, 700, selected ? (inverted ? palette.look.ground : palette.look.onAccent) : MB.ink)
+                .lineLimit(1)
+                .padding(.horizontal, MB.Space.page)
+                .frame(minHeight: MB.Space.touch)
+                .background(shape.fill(fill))
+                .overlay(shape.strokeBorder(selected ? Color.clear : palette.edge, lineWidth: MB.Stroke.hair))
+                .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct BuildSquareButton: View {
+    var icon: MBIcon
+    var label: String
+    var identifier: String
+    var action: () -> Void
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
+        Button {
+            MBHaptics.play(.select)
+            action()
+        } label: {
+            MBIconView(icon, size: MB.Icon.l, color: MB.ink)
+                .frame(width: 48, height: 48)
+                .background(shape.fill(palette.look.isLight ? palette.surface : Color.clear))
+                .overlay(shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
+                .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct BuildReveal: ViewModifier {
+    var edge: Edge = .bottom
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .mask {
+                Rectangle()
+                    .scaleEffect(x: edge == .leading && !(shown || reduceMotion) ? 0 : 1,
+                                 y: edge == .bottom && !(shown || reduceMotion) ? 0 : 1,
+                                 anchor: edge == .leading ? .leading : .bottom)
+            }
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(MBMotion.enter) { shown = true }
+            }
+    }
+}
+
+struct BuildRise: ViewModifier {
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: shown || reduceMotion ? 0 : MB.Space.l)
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(MBMotion.enter) { shown = true }
+            }
+    }
+}
+
+struct BuildFloatingBack: View {
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        MBAppBack()
+            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.surface))
+            .mbMapShadow()
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, MB.Space.s)
+    }
+}
+
+struct BuildWayRow: View {
+    var icon: MBIcon
+    var title: String
+    var detail: String
+    var value: String
+    var main = false
+    var identifier: String
+    var action: () -> Void
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        let ink: Color = main ? MB.brassInk : MB.ink
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            HStack(spacing: MB.Space.page) {
+                MBIconView(icon, size: MB.Icon.l, color: ink)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbFace(17, 700, ink)
+                    Text(detail).mbFace(14, 500, ink).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                Text(value).mbFace(15, 700, ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.m)
+            .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
+            .background(shape.fill(main ? palette.look.accent : palette.surface))
+            .opacity(enabled ? 1 : 0.5)
+            .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
+    }
 }

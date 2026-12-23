@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Simulation
 import Businesses
+import Property
 
 enum NavRoute: Hashable {
     case company(Int)
@@ -37,6 +38,14 @@ enum NavRoute: Hashable {
     case building(Int)
     case contractDeal(ContractPurchase)
     case contract(Int)
+    case findLand(BuildingKind?)
+    case landPlot(String, String, BuildingKind)
+    case rentPlot(Int)
+    case designBuilding(Int)
+    case extendBuilding(Int)
+    case whoBuilds(ContractPurchase)
+    case rentBuilding(Int)
+    case rentPlaces
 
     var key: String {
         switch self {
@@ -65,6 +74,14 @@ enum NavRoute: Hashable {
         case .building(let id): return "build.building.\(id)"
         case .contractDeal: return "contract.deal"
         case .contract(let id): return "contract.\(id)"
+        case .findLand: return "build.findLand"
+        case .landPlot(let city, let district, _): return "build.landPlot.\(city).\(district)"
+        case .rentPlot(let id): return "build.rentPlot.\(id)"
+        case .designBuilding(let id): return "build.design.\(id)"
+        case .extendBuilding(let id): return "build.extend.\(id)"
+        case .whoBuilds: return "build.whoBuilds"
+        case .rentBuilding(let id): return "build.rentBuilding.\(id)"
+        case .rentPlaces: return "build.rentPlaces"
         case .abroad(let id): return "abroad.\(id)"
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"

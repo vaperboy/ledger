@@ -31,7 +31,12 @@
   ],
   "plot": {
     "basePricePerM2": 350,
-    "cityPriceFloor": 0.3
+    "cityPriceFloor": 0.3,
+    "yearlyRentShare": {
+      "parking": 0.04,
+      "storageYard": 0.035,
+      "grazing": 0.02
+    }
   },
   "projectManager": {
     "feeShare": 0.18

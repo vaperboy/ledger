@@ -79,10 +79,10 @@ public enum ListingActions {
             let heldBySeller = bundle.leaseIDs.allSatisfy { state.lease($0)?.tenant == listing.seller }
             return heldBySeller ? nil : .leaseNotHeldBySeller
         }
-        guard listing.kind == .buildingForSale || listing.kind == .buildingForRent, let building = listing.assets.first,
+        guard listing.kind == .buildingForSale || listing.kind == .plot || listing.kind.isRent, let building = listing.assets.first,
               let lease = state.activeLease(on: building) else { return nil }
         if lease.tenant == listing.seller { return .tenantCannotList }
-        return listing.kind == .buildingForRent ? .alreadyLeased : nil
+        return listing.kind.isRent ? .alreadyLeased : nil
     }
 }
 

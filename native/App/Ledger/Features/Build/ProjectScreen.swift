@@ -4,6 +4,20 @@ import GameCore
 import Property
 import Simulation
 
+struct SiteExtra: ScreenSummary {
+    var floors: Int = 1
+    var builtBy: String = ""
+
+    static func make(_ e: GameEngine, projectID: Int) -> SiteExtra {
+        var s = SiteExtra()
+        if let item = e.propertyMap().items.first(where: { $0.projectID == projectID }) { s.floors = max(item.floors, 1) }
+        let signed: [ContractStatus] = e.contractStatuses
+        let ids: [Int] = e.state.paymentContracts.filter { $0.projectID == projectID }.map { $0.id }
+        s.builtBy = signed.first { ids.contains($0.id) }?.sellerName ?? ""
+        return s
+    }
+}
+
 struct ProjectScreen: View {
     let projectID: Int
     @Environment(GameStore.self) private var store
@@ -12,64 +26,72 @@ struct ProjectScreen: View {
     var body: some View {
         let project: BuildProjectRead? = store.engine?.buildProject(projectID)
         let overview: BuildOverview? = store.engine?.buildOverview()
-        MBScroll {
-            if let project {
-                content(project, overview)
-            } else {
-                finished
+        VStack(spacing: 0) {
+            BuildHeader(title: project.map { $0.isUpgrade ? "\($0.kind.title) upgrade" : "\($0.kind.title) in \($0.district)" } ?? "Build")
+            MBScroll {
+                if let project {
+                    content(project, overview)
+                } else {
+                    finished
+                }
             }
         }
-        .mbScreen(title: project.map { $0.isUpgrade ? "\($0.kind.title) upgrade" : "New \($0.kind.title.lowercased())" } ?? "Build", subtitle: project.map { "\($0.district), \($0.cityName)" } ?? "")
+        .buildPage(print: true)
         .mbSheet(isPresented: $showingCrew, title: "Builder crew", detent: .full) { BuilderCrewSheet() }
     }
 
     private var finished: some View {
         VStack(spacing: MB.Space.l) {
-            MBEmptyState.nothingYet(title: "This build is finished. Find the building in your list.")
+            BuildNote(text: "This build is finished. Find the building on your map.")
             Button("Back to Build") { store.selectTab(.build, resetRoot: true) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("project-done-back")
         }
     }
 
-    private func content(_ project: BuildProjectRead, _ overview: BuildOverview?) -> some View {
-        VStack(spacing: MB.Space.l) {
-            progressCard(project)
-            ContractRowsCard(source: .project(projectID))
-            if project.mode == .selfManaged {
-                materialsCard(project)
-                crewCard(project, overview?.builders ?? [])
-            } else {
-                managerCard(project)
-            }
-            BuildSection(title: "Cost") {
-                BuildFigureLine(label: "Build cost", value: store.compact(project.buildCost))
-                if project.mode == .projectManager { BuildFigureLine(label: "Contractor's fee", value: store.compact(project.managerFee)) }
-                BuildFigureLine(label: "Delayed so far", value: project.delayedWeeks == 1 ? "1 week" : "\(project.delayedWeeks) weeks", tint: project.delayedWeeks > 0 ? MB.caution : MB.ink)
-            }
+    @ViewBuilder private func content(_ project: BuildProjectRead, _ overview: BuildOverview?) -> some View {
+        let wanted: Int = projectID
+        let extra: SiteExtra = store.summary("build.site.\(wanted)") { (e: GameEngine) -> SiteExtra in SiteExtra.make(e, projectID: wanted) } ?? SiteExtra()
+        TowerDrawing(floors: extra.floors, look: .site(progress: project.progress))
+            .overlay(alignment: .bottomTrailing) { percent(project) }
+        headline(project)
+        SiteSteps(state: SiteSteps.step(permitWeeksLeft: project.permitWeeksLeft, progress: project.progress), permitWeeksLeft: project.permitWeeksLeft)
+        ContractRowsCard(source: .project(projectID))
+        if project.mode == .selfManaged {
+            materialsCard(project)
+            crewCard(project, overview?.builders ?? [])
         }
+        costs(project, builtBy: extra.builtBy)
     }
 
-    private func progressCard(_ project: BuildProjectRead) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(Figures.percent(project.progress, decimals: 0))").mbText(.heroFigure, color: MB.inkBright)
-                Spacer()
-                Text(project.weeksText).mbText(.rowFigure)
-            }
-            MBProgressBar(fraction: project.progress, tint: project.wait == .none ? MB.brass : MB.caution, height: 8)
-            Text(project.statusText).mbText(.body, color: project.wait == .none ? MB.inkSoft : MB.caution)
+    private func percent(_ project: BuildProjectRead) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(Figures.percent(project.progress, decimals: 0)).mbFace(44, 700, MB.ink, .figure)
+            Text(project.weeksText).mbFace(14, 500, MB.inkSoft)
+        }
+        .lineLimit(1)
+        .padding(.bottom, MB.Space.s)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func headline(_ project: BuildProjectRead) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(project.statusText).mbFace(15, 600, project.wait == .none ? MB.inkSoft : MB.caution)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("project-status")
-            if project.wait == .materials { Text("Work stops where the delivered materials run out. Buy the missing ones below.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            if project.wait == .crew { Text("With fewer builders than the job needs, the work goes slower. Assign builders below.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            if project.wait == .materials { BuildNote(text: "Work stops where the delivered materials run out. Buy the missing ones below.") }
+            if project.wait == .crew { BuildNote(text: "With fewer builders than the job needs, the work goes slower. Assign builders below.") }
         }
-        .padding(MB.Space.l)
-        .mbGlassPanel(radius: MB.Radius.card)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func managerCard(_ project: BuildProjectRead) -> some View {
-        BuildSection(title: "Contractor") {
-            Text("The contractor buys every material and brings a crew of \(project.crewNeeded). You only wait.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    private func costs(_ project: BuildProjectRead, builtBy: String) -> some View {
+        VStack(spacing: 0) {
+            BuildLine(label: "Built by", value: project.mode == .selfManaged ? "You" : (builtBy.isEmpty ? "A contractor" : builtBy))
+            BuildLine(label: "Build cost", value: store.buildMoney(project.buildCost))
+            if project.managerFee > 0 { BuildLine(label: "Contractor fee", value: store.buildMoney(project.managerFee)) }
+            BuildLine(label: "Delayed so far", value: BuildText.weeks(project.delayedWeeks), tint: project.delayedWeeks > 0 ? MB.caution : MB.ink, ruled: false)
         }
     }
 
@@ -182,5 +204,49 @@ struct BuilderCrewSheet: View {
             MBHaptics.play(.personLeave)
             store.show("Builder dismissed.", tone: "n")
         }
+    }
+}
+
+struct SiteSteps: View {
+    static let names: [String] = ["Permit", "Building", "Handover"]
+
+    var state: Int
+    var permitWeeksLeft: Int
+    @Environment(\.mbPalette) private var palette
+
+    static func step(permitWeeksLeft: Int, progress: Double) -> Int {
+        if permitWeeksLeft > 0 { return 0 }
+        return progress >= 1 ? 2 : 1
+    }
+
+    private func note(_ index: Int) -> String {
+        if index < state { return "Done" }
+        if index > state { return index == Self.names.count - 1 ? "Last" : "Next" }
+        return state == 0 ? BuildText.weeks(permitWeeksLeft) : "Now"
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.xs) {
+            ForEach(Array(Self.names.enumerated()), id: \.offset) { (index: Int, name: String) in
+                HStack(spacing: MB.Space.m) {
+                    mark(index)
+                    Text(name).mbFace(15, index == state ? 700 : 500)
+                    Spacer(minLength: MB.Space.s)
+                    Text(note(index)).mbFace(14, index == state ? 700 : 500, index == state ? MB.brass : MB.inkSoft)
+                }
+                .frame(minHeight: MB.Space.xxl)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func mark(_ index: Int) -> some View {
+        ZStack {
+            Circle().fill(index < state ? MBPrintTone.line : Color.clear)
+            Circle().strokeBorder(index == state ? palette.look.accent : MBPrintTone.lineSoft, lineWidth: MB.Stroke.rim)
+            if index < state { MBIconView(.check, size: MB.Icon.s, color: MBPrintTone.cardInk) }
+            if index == state { Circle().fill(palette.look.accent).frame(width: MB.Space.s, height: MB.Space.s) }
+        }
+        .frame(width: MB.Space.xl, height: MB.Space.xl)
     }
 }
