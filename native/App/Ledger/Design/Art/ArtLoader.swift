@@ -144,6 +144,8 @@ final class ArtLoader: @unchecked Sendable {
         return max(32, (raw + 31) / 32 * 32)
     }
 
+    static func now(_ source: ArtSource, pixels: Int) -> UIImage? { load(source, pixels: pixels, scale: 1) }
+
     static func decode(_ url: URL, maxPixel: Int) -> CGImage? {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
         let options: [CFString: Any] = [

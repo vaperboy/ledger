@@ -173,14 +173,14 @@ struct MBAppLook: Equatable, Sendable {
         fonts: MBLookFonts(.system))
 
     static let profile = MBAppLook(
-        id: "profile", isLight: true,
-        ground: Color(hex: 0xCDBDF2), surface: Color(hex: 0xE4DAF9), raised: Color(hex: 0xCDBDF2), well: Color(hex: 0xD8CBF5),
-        hair: Color(hex: 0xB7A3E6), edge: Color(hex: 0xA48DD9), track: Color(hex: 0xB7A3E6),
-        ink: Color(hex: 0x241542), inkSoft: Color(hex: 0x46336E), accent: Color(hex: 0x241542), onAccent: Color(hex: 0xFFFFFF),
-        gain: Color(hex: 0x0E4F32), loss: Color(hex: 0x8A1712), warn: Color(hex: 0x5C3500), barTint: Color(hex: 0xD3C2FA),
-        selected: Color(hex: 0xF2ECFF),
-        radii: MBLookRadii(card: 26, control: 22, button: 22, segment: 18, photo: 26), shadow: 0, bordered: false,
-        fonts: MBLookFonts(title: .bricolage, body: .system, figure: .bricolage))
+        id: "profile", isLight: false,
+        ground: Color(hex: 0x0B0F18), surface: Color(hex: 0x161C2A), raised: Color(hex: 0x111622), well: Color(hex: 0x1F2638),
+        hair: Color(hex: 0x2A3246), edge: Color(hex: 0x3B455E), track: Color(hex: 0x2A3246),
+        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xC2C8D6), accent: Color(hex: 0xF2C14E), onAccent: Color(hex: 0x1B1304),
+        gain: Color(hex: 0xA8EBC2), loss: Color(hex: 0xFFB3A8), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0xF2C14E),
+        selected: Color(hex: 0x2A3246),
+        radii: MBLookRadii(card: 20, control: 22, button: 26, segment: 14, photo: 20), shadow: 0, bordered: false,
+        fonts: MBLookFonts(title: .game, body: .game, figure: .game))
 
     static let settings = MBAppLook(
         id: "settings", isLight: true,
@@ -261,18 +261,8 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }()
 
-    static let profileDeep = MBAppLook(
-        id: "profileDeep", isLight: false,
-        ground: Color(hex: 0x241542), surface: Color(hex: 0x33225A), raised: Color(hex: 0x2B1B4E), well: Color(hex: 0x46336E),
-        hair: Color(hex: 0x4C3A78), edge: Color(hex: 0x63509A), track: Color(hex: 0x46336E),
-        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xD8CBF7), accent: Color(hex: 0xFFC46B), onAccent: Color(hex: 0x3A2200),
-        gain: Color(hex: 0x8FE0B4), loss: Color(hex: 0xFFB8AE), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0xD3C2FA),
-        selected: Color(hex: 0x46336E),
-        radii: MBLookRadii(card: 26, control: 22, button: 22, segment: 18, photo: 26), shadow: 0, bordered: false,
-        fonts: MBLookFonts(title: .bricolage, body: .system, figure: .bricolage))
-
     var panel: MBAppLook {
-        if id == MBAppLook.profile.id { return .profileDeep }
+        if id == MBAppLook.profile.id { return .profile }
         var look: MBAppLook = self
         look.id = id + "Panel"
         look.isLight = false
@@ -296,7 +286,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .profileDeep, .settings, .admin, .land, .blueprint, .contractPaper]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper]
 }
 
 extension PhoneApp {

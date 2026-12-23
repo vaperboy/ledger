@@ -28,27 +28,23 @@ struct PlayerProfileView: View {
         _profile = State(initialValue: preset)
     }
 
+    private var shownProfile: PlayerProfile? { profile ?? fallback }
+    private var title: String { shownProfile?.displayName ?? "Player" }
+
     var body: some View {
+        let data: PlayerCardData? = shownProfile.map { (p: PlayerProfile) -> PlayerCardData in PlayerCardData(profile: p) }
         MBScroll {
-            if let p = profile ?? fallback {
-                card(p)
-                if profile == nil {
-                    loadStatus
-                } else if p.relation == .blocked {
-                    Text("You blocked this player. They cannot send you requests.").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                } else {
-                    detailGroups(p)
-                }
-                actions(p)
+            if let p = shownProfile, let data {
+                front(p, data: data).padding(.horizontal, -MB.Space.page)
             } else if failure != nil {
                 loadStatus
             } else {
                 MBSkeletonCard(kind: .hero)
             }
         }
-        .peoplePage(title: profile?.displayName ?? fallback?.displayName ?? "Player") {
-            PeopleHeader(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "")
-        }
+        .peoplePage(title: title, header: { PlayerProfileHeader(title: title, data: data) },
+                    ground: { ProfileGround(worn: data?.worn ?? [:], showsBackdrop: true) })
+        .mbPhoneStyle(.profile)
         .task(id: playerID) {
             await FriendPlayModel.shared.refreshChallenges(service: online.service)
             await load()
@@ -107,24 +103,25 @@ struct PlayerProfileView: View {
         }
     }
 
-    private func card(_ p: PlayerProfile) -> some View {
-        let data: PlayerCardData = PlayerCardData(profile: p)
-        return PlayerBanner(summary: MBFounderCard.Summary(profile: p), backdrop: FounderBackdrop(worn: data.worn),
-                            flair: LookKit.item(data.worn[SeasonReward.Kind.richListFlair.rawValue] ?? ""),
-                            badges: data.exclusiveBadges, badgeTexts: data.badgeTexts, supporter: data.supporter, hallOfFame: data.hallOfFame)
+    private func front(_ p: PlayerProfile, data: PlayerCardData) -> some View {
+        let hidden: Bool = data.privateNote != nil
+        let country: String = (try? CountryBook.bundled())?.countries.first { (c: Country) -> Bool in c.code == p.countryCode }?.name ?? ""
+        let line: String = ProfileWords.line(level: hidden ? nil : p.level, title: data.title, country: country)
+        return ProfileFront(data: data, line: line, buttons: { actions(p) }, rest: { rest(p, data: data) })
     }
 
-    @ViewBuilder private func detailGroups(_ p: PlayerProfile) -> some View {
-        let data: PlayerCardData = PlayerCardData(profile: p)
-        if !data.figures.isEmpty {
-            MBRowStack {
-                ForEach(data.figures) { (f: PlayerCardFigure) in
-                    MBRow(title: f.title, leading: { EmptyView() }, trailing: { Text(f.value).mbText(.rowFigure, color: MB.ink).monospacedDigit() })
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .mbCard()
+    @ViewBuilder private func rest(_ p: PlayerProfile, data: PlayerCardData) -> some View {
+        if profile == nil {
+            loadStatus
+        } else if p.relation == .blocked {
+            Text("You blocked this player. They cannot send you requests.").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+        } else {
+            detailGroups(p, data: data)
         }
+        moderation(p)
+    }
+
+    @ViewBuilder private func detailGroups(_ p: PlayerProfile, data: PlayerCardData) -> some View {
         ProfileCollectionRow(itemIDs: data.collection)
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         if let list = p.companies, !list.isEmpty {
@@ -186,6 +183,13 @@ struct PlayerProfileView: View {
             case .you:
                 EmptyView()
             }
+        }
+        .environment(\.mbButtonLoading, busy)
+        .disabled(busy)
+    }
+
+    private func moderation(_ p: PlayerProfile) -> some View {
+        VStack(spacing: MB.Space.s) {
             if p.relation != .you {
                 MBRowStack {
                     if p.relation != .blocked {
@@ -343,19 +347,19 @@ struct FriendCompaniesView: View {
     }
 }
 
-extension MBFounderCard.Summary {
-    @MainActor init(profile p: PlayerProfile) {
-        let hidden: Bool = p.relation != .you && p.privacy == .onlyMe
-        let country: Country? = (try? CountryBook.bundled())?.countries.first { (c: Country) -> Bool in c.code == p.countryCode }
-        self.init(name: p.displayName,
-                  look: ProfileLookCode.decode(p.avatarLook)?.avatar ?? AvatarLook.generated(for: p.displayName),
-                  flag: country?.flag ?? "",
-                  country: country?.name ?? "",
-                  tradeLine: hidden ? "" : p.subline(),
-                  founderSince: GameCalendar.dateString(week: 0),
-                  netWorth: nil,
-                  currencyCode: nil,
-                  level: hidden ? nil : p.level,
-                  trophies: [])
+private struct PlayerProfileHeader: View {
+    var title: String
+    var data: PlayerCardData?
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            MBAppBack()
+            Spacer(minLength: MB.Space.s)
+            if let data { PlayerCardShareButton(data: data, label: "Share this card") }
+            MBAppTools(place: title)
+        }
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.top, MB.Space.snug)
+        .padding(.bottom, MB.Space.s)
     }
 }
