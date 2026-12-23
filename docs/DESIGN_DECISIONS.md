@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner: the city map, homes, showrooms, local and import prices, weather, traffic, reputation, accidents and the late game are version 1.1. The rest of the work for the current release is finished first. All choices are in docs/VERSION_1_1_PLAN.md.
 - 23 Dec 2026, owner, late game round 1 and the city map:
   - New player protection ends after 60 game days or at level 10, whichever comes first. Large groups pay up to 6% more in running costs (none up to 10 companies, 2% at 20, 6% at 60), phased in over 30 game days for existing saves.
   - Build becomes one full city map: every free plot and every prebuilt government building is on it, from the busy centre to the countryside. Players rent from the city, buy land, build, rent out land and buildings and place landmarks on that same map.
