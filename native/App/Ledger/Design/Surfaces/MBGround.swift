@@ -19,6 +19,15 @@ private struct MBScreenBackgroundKey: EnvironmentKey {
     static let defaultValue: MBSkinItem? = nil
 }
 
+enum MBPlaceGround: Equatable {
+    case picture(MBArtKey)
+    case phone
+}
+
+private struct MBPlaceGroundKey: EnvironmentKey {
+    static let defaultValue: MBPlaceGround? = nil
+}
+
 private struct MBCompanyBackdropKey: EnvironmentKey {
     static let defaultValue: SeasonReward? = nil
 }
@@ -27,6 +36,11 @@ extension EnvironmentValues {
     var mbScreenBackground: MBSkinItem? {
         get { self[MBScreenBackgroundKey.self] }
         set { self[MBScreenBackgroundKey.self] = newValue }
+    }
+
+    var mbPlaceGround: MBPlaceGround? {
+        get { self[MBPlaceGroundKey.self] }
+        set { self[MBPlaceGroundKey.self] = newValue }
     }
 
     var mbCompanyBackdrop: SeasonReward? {
@@ -46,6 +60,7 @@ struct MBGround: View {
     @Environment(\.mbScreenBackground) private var equippedBackground
     @Environment(\.mbCompanyBackdrop) private var companyBackdrop
     @Environment(\.mbPalette) private var palette
+    @Environment(\.mbPlaceGround) private var equippedPlace
     @Environment(\.mbAccent) private var accent
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
@@ -63,6 +78,8 @@ struct MBGround: View {
         }
     }
 
+
+    private var placeGround: MBPlaceGround? { background == nil ? equippedPlace : nil }
 
     private var usesCompanyBackdrop: Bool { background == nil && companyBackdrop != nil }
 
@@ -84,7 +101,7 @@ struct MBGround: View {
     }
 
     var body: some View {
-        if palette.isPhone {
+        if palette.isPhone && placeGround == nil {
             phoneGround
         } else {
             gameGround
@@ -110,7 +127,15 @@ struct MBGround: View {
             let h = geo.size.height
             ZStack(alignment: .top) {
                 MB.ground
-                if let art = screenArt {
+                if placeGround == .phone {
+                    MB.phoneGround
+                    glow(accent.color.opacity(0.14), width: w * 1.7, height: w * 1.34, x: w / 2, y: MB.Space.xxl)
+                } else if case .picture(let art) = placeGround {
+                    MB.phoneGround
+                    MBArt(art)
+                        .frame(width: w, height: h)
+                        .clipped()
+                } else if let art = screenArt {
                     BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
                         .id(art.id)
@@ -121,15 +146,15 @@ struct MBGround: View {
                         MB.ground.opacity(MBBackgroundDim.strength(for: screenItem.id))
                     }
                 }
-                glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30)
-                if let bottom = phase.bottomGlow {
+                if placeGround == nil { glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30) }
+                if placeGround == nil, let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
-                if screenArt == nil {
+                if screenArt == nil && placeGround == nil {
                     Canvas { context, size in Self.drawSpecks(context, size) }
                         .frame(width: w, height: h)
                 }
-                if let hero {
+                if let hero, placeGround == nil {
                     BackdropHero(reward: hero, width: w, height: h)
                 }
                 if scrimDepth > 0 && (screenArt != nil || hero != nil) {

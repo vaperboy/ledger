@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 718, engine 857, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 718, engine 857, tours 76, migrations 141, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 294.
 - Orphans (match no feature and no shared group): 0.
 
@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 12 | 0 | 0 | 2 |
 | Home | tab | 45 | 0 | 1 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 39 | 0 | 4 | 7 |
+| Store | tab | 39 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 5 | 4 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 3 |
@@ -114,9 +114,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Auctions/`: AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
   - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreEvents, StoreFeatured, StoreFront, StoreFx, StoreLook, StoreMotion, StoreParts, StorePurchase, StoreShowcase, StoreSummary
-- Server migrations: 0155_store_catalog
+- Server migrations: 0155_store_catalog, 0183_auctions_real_players
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
-- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
+- Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
 
 ### Bank (phone app)
 - Screens and app logic:
@@ -587,7 +587,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:GameCore/State/`: ActivityFigures, BusinessPremises, Company, GameState+EquipmentHoldings, GameState+Holdings, GameState+Locations, GameState+MachineRecords, GameState+Premises, GameState+PremisesWrites, GameState+StaffContracts, GameState, LegacyHoldings, NetWorth, PeriodTotals, PlayerBills+Standing, PlayerBills, PlayerBooks, Receivable, Records, Rewards, SaveKeys, Staff
 
 ### Screenshot, perf and tour suites
-- Server and tours: AccessibilityAuditTests.swift, DeviceCheckTour.swift, Feature*.swift, FeatureToursBuild.swift, FeatureToursCoach.swift, FeatureToursFlows.swift, FeatureToursKit.swift, FeatureToursTests.swift, FeatureToursUx.swift, FeatureToursWorld.swift, FilmTests*.swift, LazyPagesTests.swift, LoopTourKit.swift, PerfMetricsTests.swift, PopupShotsTests.swift, ProjectsFilmTests.swift, ScreenShots*.swift, TabKeepsPlaceTests.swift, TourCase.swift
+- Server and tours: AccessibilityAuditTests.swift, DeviceCheckTour.swift, Feature*.swift, FeatureToursBuild.swift, FeatureToursCoach.swift, FeatureToursFlows.swift, FeatureToursKit.swift, FeatureToursTests.swift, FeatureToursUx.swift, FeatureToursWorld.swift, FilmTests*.swift, LazyPagesTests.swift, LoopTourKit.swift, PerfMetricsTests.swift, PopupShotsTests.swift, ProjectsFilmTests.swift, ScreenShots*.swift, TourCase.swift
 
 ### Test hooks
 - App:

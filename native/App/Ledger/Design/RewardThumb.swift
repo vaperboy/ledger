@@ -336,7 +336,9 @@ struct RewardStage: View {
     var body: some View {
         let card: CardDef? = item.asCard
         Group {
-            if let companyBackdrop {
+            if size.width < 200, wornLook == nil, companyBackdrop != nil || card?.kind == .company {
+                CompanyCardPortrait(name: LookKit.company(store).isEmpty ? "Your company" : LookKit.company(store), def: card, backdrop: companyBackdrop)
+            } else if let companyBackdrop {
                 CompanyCardView(name: LookKit.company(store).isEmpty ? "Your company" : LookKit.company(store), def: nil, backdrop: companyBackdrop)
                     .frame(width: min(size.width, 300))
             } else if wornLook != nil || backdrop != nil || card?.kind == .profile {

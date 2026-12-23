@@ -193,15 +193,18 @@ struct ArtLoaded<Content: View>: View {
     var size: CGSize
     @ViewBuilder var content: (ArtPhase) -> Content
     @Environment(\.displayScale) private var scale
-    @State private var loaded: UIImage?
+    @State private var loaded: (key: String, image: UIImage)?
     @State private var failed = false
 
     private var pixels: Int { ArtLoader.bucket(points: size, scale: scale) }
 
+    private var key: String { "\(String(describing: source))|\(pixels)" }
+
     private var phase: ArtPhase {
         guard let source, !failed else { return .missing }
-        if let loaded { return .image(Self.decorative(loaded)) }
+        if let loaded, loaded.key == key { return .image(Self.decorative(loaded.image)) }
         if let hit = ArtLoader.shared.cached(source, pixels: pixels) { return .image(Self.decorative(hit)) }
+        if let loaded { return .image(Self.decorative(loaded.image)) }
         return .loading
     }
 
@@ -212,12 +215,17 @@ struct ArtLoaded<Content: View>: View {
 
     var body: some View {
         content(phase)
-            .task(id: "\(String(describing: source))|\(pixels)") {
+            .task(id: key) {
                 guard let source else { return }
-                if ArtLoader.shared.cached(source, pixels: pixels) != nil && loaded == nil && !failed { return }
+                let wanted: String = key
+                if let hit = ArtLoader.shared.cached(source, pixels: pixels) {
+                    loaded = (wanted, hit)
+                    failed = false
+                    return
+                }
                 let img = await ArtLoader.shared.image(source, pixels: pixels, scale: scale)
                 withAnimation(MBMotion.fade) {
-                    loaded = img
+                    loaded = img.map { (wanted, $0) }
                     failed = img == nil
                 }
             }

@@ -512,7 +512,8 @@
     "_shared/apple_jws.ts"
    ],
    "migrations": [
-    "0155_store_catalog.sql"
+    "0155_store_catalog.sql",
+    "0183_auctions_real_players.sql"
    ],
    "tours": [
     "FeatureToursStore.swift"
@@ -624,7 +625,6 @@
     "ScreenShots*.swift",
     "PerfMetricsTests.swift",
     "LazyPagesTests.swift",
-    "TabKeepsPlaceTests.swift",
     "DeviceCheckTour.swift",
     "FeatureToursCoach.swift",
     "TourCase.swift",

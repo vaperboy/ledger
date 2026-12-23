@@ -38,7 +38,10 @@ struct HalfBodyAvatar: View {
         .accessibilityHidden(true)
         .task(id: key) {
             guard let plan else { return }
-            if ArtLoader.shared.cached(key: key) != nil { return }
+            if let hit = ArtLoader.shared.cached(key: key) {
+                composed = (key, hit)
+                return
+            }
             let displayScale: CGFloat = scale
             let image: UIImage? = await ArtLoader.shared.render(key: key) {
                 AvatarComposer.body(plan, pixelWidth: pixels).map { UIImage(cgImage: $0, scale: displayScale, orientation: .up) }
@@ -158,7 +161,10 @@ struct AvatarHead: View {
         }
         .task(id: key) {
             guard let plan else { return }
-            if ArtLoader.shared.cached(key: key) != nil { return }
+            if let hit = ArtLoader.shared.cached(key: key) {
+                composed = (key, hit)
+                return
+            }
             let displayScale: CGFloat = scale
             let pointSize: CGFloat = size
             let image: UIImage? = await ArtLoader.shared.render(key: key) {

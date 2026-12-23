@@ -20,6 +20,7 @@ struct PhoneHome: View {
             home
                 .companyRouteDestinations()
         }
+        .environment(\.mbPlaceGround, store.phonePath.placeGround)
     }
 
     private func state(_ app: PhoneApp, _ s: PhoneHomeSummary?) -> GateVisibility {
@@ -71,7 +72,7 @@ struct PhoneHome: View {
         .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .mbClearsTabBar()
-        .background(MBGround())
+        .background(MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))))
         .mbPhoneStyle(.phoneHome)
         .id(store.rootToken(.phone))
         .onAppear {

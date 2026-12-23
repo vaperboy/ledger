@@ -221,52 +221,28 @@ begin
   perform pg_temp.expect_error('select public.cancel_auction(''' || a9 || ''', ''' || pg_temp.rq() || ''')', 'not_live');
 end $$;
 
--- World collectors: a thin market fills with look-alike pieces, and their bids stay at or below market value.
 do $$
-declare s uuid := pg_temp.id('s'); real_a uuid; i int; w record; worst numeric;
+declare b uuid; plain uuid; taken uuid; real_a uuid;
 begin
-  perform setseed(0.48);
-  perform pg_temp.as_user(s);
-  perform private.cabinet_add(s, 'lantern', 11, 'found', 'box');
-  real_a := (public.list_auction('lantern', 11, 3000, null, null, 1, pg_temp.rq()) ->> 'auctionID')::uuid;
-  update public.auctions set ends_at = now() + interval '4 minutes' where id = real_a;
-  for i in 1..60 loop
-    update private.auction_ticks set at = now() - interval '1 hour' where key = 'fill';
-    perform private.auction_fill();
-  end loop;
-  if (select count(*) from public.bots where collector) < 12 then raise exception 'collectors missing'; end if;
-  if (select count(*) from public.auctions a join public.profiles p on p.id = a.seller_id and p.is_bot where a.status = 'live') < 6 then raise exception 'market not filled'; end if;
-  if exists (select 1 from public.auctions a join public.profiles p on p.id = a.seller_id and p.is_bot
-              where a.start_price < private.auction_value(a.def_id) * 0.88 or a.start_price > private.auction_value(a.def_id) * 1.2
-                 or a.buy_now > private.auction_max(a.def_id) or a.reserve > private.auction_value(a.def_id) * 2) then
-    raise exception 'world listing priced outside the market';
-  end if;
-  if not exists (select 1 from public.auction_bids b join public.profiles p on p.id = b.bidder_id and p.is_bot) then raise exception 'collectors never bid'; end if;
-  select max(b.amount::numeric / private.auction_value(a.def_id)) into worst
-    from public.auction_bids b join public.profiles p on p.id = b.bidder_id and p.is_bot join public.auctions a on a.id = b.auction_id;
-  if worst > 1 then raise exception 'a collector bid above market value: %', worst; end if;
-  if exists (select 1 from public.auction_bids b join public.profiles p on p.id = b.bidder_id and p.is_bot join public.auctions a on a.id = b.auction_id
-              where a.seller_id = b.bidder_id) then
-    raise exception 'a collector bid on its own listing';
-  end if;
-  -- A real buyer can win a world piece; nothing is paid to the world seller.
+  b := private.auction_collector_new((select sp.country from private.supply_places() sp limit 1));
+  insert into public.auctions (def_id, serial, seller_id, start_price, starts_at, ends_at, duration_hours, currency, cabinet, origin, source)
+    values ('lantern', 21, b, 3000, now(), now() + interval '1 hour', 1, 'NOK', true, 'found', 'world') returning id into plain;
+  insert into public.auctions (def_id, serial, seller_id, start_price, starts_at, ends_at, duration_hours, currency, cabinet, origin, source)
+    values ('lantern', 22, b, 3000, now(), now() + interval '1 hour', 1, 'NOK', true, 'found', 'world') returning id into taken;
+  perform pg_temp.as_user(pg_temp.id('s'));
+  perform private.cabinet_add(pg_temp.id('s'), 'lantern', 23, 'found', 'box');
+  real_a := (public.list_auction('lantern', 23, 3000, null, null, 1, pg_temp.rq()) ->> 'auctionID')::uuid;
   perform pg_temp.as_user(pg_temp.id('b1'));
-  select a.* into w from public.auctions a join public.profiles p on p.id = a.seller_id and p.is_bot
-   where a.status = 'live' and a.buy_now is null and a.reserve is null order by a.start_price limit 1;
-  if w.id is not null then
-    perform public.place_bid(w.id, private.auction_minimum((select x from public.auctions x where x.id = w.id)), 10000000, pg_temp.rq());
-    update public.auctions set ends_at = now() - interval '1 second' where id = w.id;
-    -- Hold the collectors back so the real bid stays on top.
-    update private.auction_ticks set at = now() + interval '1 day' where key = 'fill';
-    perform private.settle_due_auctions();
-    if not pg_temp.has('b1', w.def_id, w.serial) then raise exception 'real buyer did not get the world piece'; end if;
-    if exists (select 1 from public.settlements where recipient_id = w.seller_id) then raise exception 'a collector was paid'; end if;
+  perform public.place_bid(taken, 3000, 10000000, pg_temp.rq());
+  perform private.settle_due_auctions();
+  if (select status::text from public.auctions where id = plain) <> 'cancelled' then raise exception 'a made-up listing is still on sale'; end if;
+  if (select status::text from public.auctions where id = taken) <> 'live' then raise exception 'a real bid was thrown away'; end if;
+  if (select status::text from public.auctions where id = real_a) <> 'live' then raise exception 'a real listing was ended'; end if;
+  if exists (select 1 from public.auctions a join public.profiles p on p.id = a.seller_id and p.is_bot where a.status = 'live' and a.id <> taken) then
+    raise exception 'the auction house made listings up';
   end if;
-  -- With the fake players removed, their listings without bids end and nothing new is listed.
-  insert into public.world_flags (key, value) values ('fakes_removed', 'true'::jsonb) on conflict (key) do update set value = 'true'::jsonb;
-  perform private.auction_fill();
-  if exists (select 1 from public.auctions a join public.profiles p on p.id = a.seller_id and p.is_bot
-              where a.status = 'live' and (private.auction_lead(a.id)).id is null) then
-    raise exception 'world listings still on sale after fakes were removed';
-  end if;
+  if exists (select 1 from public.auction_bids x join public.profiles p on p.id = x.bidder_id and p.is_bot) then raise exception 'a made-up player bid'; end if;
+  update public.auctions set ends_at = now() - interval '1 second' where id = taken;
+  perform private.settle_due_auctions();
+  if not pg_temp.has('b1', 'lantern', 22) then raise exception 'the real bidder did not get the piece'; end if;
 end $$;
