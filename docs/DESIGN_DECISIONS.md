@@ -6,6 +6,9 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner approved the first pages of all 11 phone apps, each as if made by its own developers ("they are all amazing"): https://claude.ai/artifact/GW41pcuAYcQN8t8ezLerCf. Bank navy and white, Insurance light blue, Invest black trading screen, Luxury fashion magazine, Marketplace in the old TechPro look, AirStay white and coral, Rankings yellow sports table, Inbox white messages, Profile lilac, Settings like the iPhone's own, Admin control room. This replaces the one shared dark look in docs/PHONE_APPS_BRIEF.md. The main bar stays on every screen. Only real features and real numbers are shown.
+- 23 Dec 2026, owner: the 14 OpenArt background pictures become backgrounds players can buy or unlock. They no longer sit behind the phone apps.
+- 23 Dec 2026, owner: the next build and the goods market are backed up on the GitHub branch claude/next-build, which is deleted once both are merged.
 - 23 Dec 2026, decided by Claude, open to change: a player card the player bought still shows on their own Profile header; only full-screen bought backgrounds stay out of phone apps.
 - 23 Dec 2026, decided by Claude from the owner's brief, open to change: sound and haptics switches are shown in Settings as well as in Wardrobe > Settings (one shared component, one stored value). Admin opens on a new Overview instead of Prices. Inbox gets filters by kind.
 - 23 Dec 2026, owner, before the night:
