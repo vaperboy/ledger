@@ -4,9 +4,12 @@
 - One cash warning for your whole account, with the weeks left and what costs you most.
 - A new game starts with one clear goal at a time.
 - What's new pages after every update, new event paintings and new sounds.
+- Every phone app and the Store has its own background. Your own background shows on Home and everywhere else.
+- The company card sits on the Dashboard with a Customise button. Locked tabs now show with a lock.
+- Auctions only show listings from real players.
 - Celebrations wait until the day report is closed.
 - Start a business opens faster and shows fairer payback figures.
-- Fixed: empty Fund manager and Host a deal pages, loans showing "left to pay of £0", cut-off prices in the Store, broken words at large text sizes.
+- Fixed: Sell and Auction on box prizes, empty Fund manager and Host a deal pages, loans showing "left to pay of £0", cut-off prices in the Store, broken words at large text sizes.
 
 # Build 71
 - Everything is a little smaller, so more fits on each screen.
