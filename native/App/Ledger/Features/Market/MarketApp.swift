@@ -9,7 +9,7 @@ struct MarketApp: View {
 
     @Environment(GameStore.self) var store
     @Environment(MBEventCenter.self) private var events
-    @DayKept("invest") private var tab: MarketUI.Tab = .overview
+    @DayKept("invest.tab") private var tab: MarketUI.Tab = .invest
     @State private var route: MarketRoute?
     @State private var ticker = MarketTickerSummary(items: [])
     @State private var headlines: [MBEvent] = []
@@ -90,8 +90,11 @@ struct MarketApp: View {
     private func take() {
         if let t = store.takeMarketTabRequest() { tab = t; return }
         guard let id = store.takeMarketRequest() else { return }
+        guard id != 0, store.engine?.state.company(id) != nil else {
+            tab = .invest
+            return
+        }
         tab = .overview
-        guard id != 0, store.engine?.state.company(id) != nil else { return }
         Task { @MainActor in route = .company(id) }
     }
 }

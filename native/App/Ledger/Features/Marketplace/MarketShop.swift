@@ -48,7 +48,7 @@ struct MarketShopBlock: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             Button("Shop", action: shop)
-                .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                .buttonStyle(MBPrimaryButtonStyle(size: .compact))
                 .fixedSize()
                 .accessibilityLabel("Shop what you need")
                 .accessibilityIdentifier("mk-shop")
