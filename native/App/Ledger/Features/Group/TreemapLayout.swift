@@ -16,6 +16,7 @@ enum TreemapLayout {
         guard !items.isEmpty, size.width > 0, size.height > 0 else { return [] }
         let sorted: [(id: Int, value: Double)] = items.map { (id: $0.id, value: max(1, $0.value)) }.sorted { $0.value > $1.value }
         let count: Int = sorted.count
+        if let out = few(sorted, in: size, minSide: minSide, gap: gap) { return out }
         var shown: Int = count
         while shown >= 0 {
             if shown == count || count - shown >= 2 {
@@ -29,6 +30,32 @@ enum TreemapLayout {
             shown -= 1
         }
         return [TreemapTile(ids: sorted.map { $0.id }, value: sorted.reduce(0) { $0 + $1.value }, frame: CGRect(origin: .zero, size: size))]
+    }
+
+    static func split(_ length: CGFloat, _ first: Double, _ second: Double, minSide: CGFloat, gap: CGFloat) -> (first: CGFloat, second: CGFloat) {
+        let room: CGFloat = length - gap
+        let share: CGFloat = room * CGFloat(second / (first + second))
+        let small: CGFloat = min(max(share, minSide), room - minSide)
+        return (first: room - small, second: small)
+    }
+
+    private static func few(_ sorted: [(id: Int, value: Double)], in size: CGSize, minSide: CGFloat, gap: CGFloat) -> [TreemapTile]? {
+        let least: CGFloat = minSide * 2 + gap
+        guard size.width >= least, size.height >= minSide, sorted.count == 2 || (sorted.count == 3 && size.height >= least) else { return nil }
+        let rest: Double = sorted.dropFirst().reduce(0) { $0 + $1.value }
+        let columns = split(size.width, sorted[0].value, rest, minSide: minSide, gap: gap)
+        var out: [TreemapTile] = [TreemapTile(ids: [sorted[0].id], value: sorted[0].value,
+                                              frame: CGRect(x: 0, y: 0, width: columns.first, height: size.height))]
+        let x: CGFloat = columns.first + gap
+        if sorted.count == 2 {
+            out.append(TreemapTile(ids: [sorted[1].id], value: sorted[1].value, frame: CGRect(x: x, y: 0, width: columns.second, height: size.height)))
+        } else {
+            let rows = split(size.height, sorted[1].value, sorted[2].value, minSide: minSide, gap: gap)
+            out.append(TreemapTile(ids: [sorted[1].id], value: sorted[1].value, frame: CGRect(x: x, y: 0, width: columns.second, height: rows.first)))
+            out.append(TreemapTile(ids: [sorted[2].id], value: sorted[2].value,
+                                   frame: CGRect(x: x, y: rows.first + gap, width: columns.second, height: rows.second)))
+        }
+        return out
     }
 
     private static func fit(_ groups: [(ids: [Int], value: Double)], in size: CGSize, minSide: CGFloat, gap: CGFloat, anyFloor: Bool) -> [TreemapTile]? {

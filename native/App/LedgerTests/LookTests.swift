@@ -139,6 +139,10 @@ final class GroupBlockTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(min(t.frame.width, t.frame.height), 127.5)
                 XCTAssertLessThan(max(t.frame.width, t.frame.height) / min(t.frame.width, t.frame.height), 2.1)
             }
+            let three = TreemapLayout.tiles([(id: 1, value: 900_000), (id: 2, value: 3_000), (id: 3, value: 10)],
+                                            in: CGSize(width: width, height: GroupTreemap.height(count: 3)), minSide: GroupTreemap.minSide(count: 3))
+            XCTAssertEqual(three.map { $0.ids }, [[1], [2], [3]])
+            XCTAssertTrue(three.allSatisfy { min($0.frame.width, $0.frame.height) >= 95.5 })
         }
     }
 
