@@ -115,3 +115,39 @@ final class HomeOrderTests: XCTestCase {
         XCTAssertEqual(layout.order.first, .profit)
     }
 }
+
+final class GroupBlockTests: XCTestCase {
+    private let measure: (String, CGFloat) -> CGFloat = { (s: String, size: CGFloat) -> CGFloat in CGFloat(s.count) * size * 0.6 }
+
+    func testANameIsNeverSplitInsideAWord() {
+        for width in stride(from: CGFloat(80), through: 320, by: 8) {
+            let fit = BlockName.fit("Albionstone Partners", width: width, base: 15, floor: 11, maxLines: 2, measure: measure)
+            for word in fit.text.split(separator: " ") {
+                XCTAssertTrue(["Albionstone", "Partners"].contains(String(word)))
+                XCTAssertLessThanOrEqual(measure(String(word), fit.size), width + 0.5, "\(word) at \(width)")
+            }
+            XCTAssertGreaterThanOrEqual(fit.size, 11)
+        }
+    }
+
+    @MainActor func testVeryDifferentValuesStillGiveUsableBlocks() {
+        for width in [CGFloat(288), 343, 358, 370, 408] {
+            let size = CGSize(width: width, height: GroupTreemap.height(count: 2))
+            let tiles = TreemapLayout.tiles([(id: 1, value: 149_200), (id: 2, value: 34_800)], in: size, minSide: GroupTreemap.minSide(count: 2))
+            XCTAssertEqual(tiles.count, 2)
+            for t in tiles {
+                XCTAssertGreaterThanOrEqual(min(t.frame.width, t.frame.height), 127.5)
+                XCTAssertLessThan(max(t.frame.width, t.frame.height) / min(t.frame.width, t.frame.height), 2.1)
+            }
+        }
+    }
+
+    func testEveryCompanyBlockHasItsOwnColour() {
+        let same = TradeTint.pale(0xC08A3E)
+        let out = BlockTint.assign(Array(repeating: same, count: 6))
+        for (n, a) in out.enumerated() {
+            for b in out.dropFirst(n + 1) { XCTAssertGreaterThanOrEqual(BlockTint.distance(a, b), BlockTint.apart) }
+            XCTAssertGreaterThanOrEqual(LookRGB(0x1B1A22).contrast(a), 4.5)
+        }
+    }
+}

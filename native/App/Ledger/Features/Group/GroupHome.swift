@@ -5,7 +5,7 @@ import Simulation
 import Countries
 
 enum GroupPage: Hashable, Identifiable {
-    case people, work, brand, structure
+    case people, work, brand, structure, results
     case more([Int])
 
     var id: Self { self }
@@ -82,12 +82,12 @@ struct GroupHome: View {
         } ?? ""
         return HStack(alignment: .bottom, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Your group").mbText(.body, color: .white).accessibilityAddTraits(.isHeader)
+                Text("Your group").mbText(.caption, color: .white).accessibilityAddTraits(.isHeader)
                 Text(currency.amount(engine.netWorth.companies))
                     .mbText(.dashFigure, color: .white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                if !changeText.isEmpty { Text(changeText).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true) }
+                if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
             }
             .mbPictureText()
             .accessibilityElement(children: .combine)
@@ -98,7 +98,7 @@ struct GroupHome: View {
                 onAdd()
             } label: {
                 MBIconView(.plus, size: MB.Icon.l, color: PlayerLook.current(store).accentInk)
-                    .frame(width: 52, height: 52)
+                    .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(Circle().fill(PlayerLook.current(store).accent))
                     .contentShape(Circle())
             }
@@ -107,14 +107,14 @@ struct GroupHome: View {
             .accessibilityIdentifier("group-add")
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.s)
-        .padding(.bottom, MB.Space.l)
+        .padding(.top, MB.Space.xs)
+        .padding(.bottom, MB.Space.s)
     }
 
     private func panel(_ list: [GroupEntity], _ sum: GroupHomeSummary?, _ look: PlayerLook) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             if !list.isEmpty {
-                GroupTreemap(blocks: blocks(list), height: 296,
+                GroupTreemap(blocks: blocks(list),
                              open: { (b: GroupBlock) in if let g = list.first(where: { $0.id == b.entityID }) { onPick(g, .overview) } },
                              openRest: { (ids: [Int]) in onPage(.more(ids)) })
                     .coachAnchor(.groupCard)
@@ -129,7 +129,6 @@ struct GroupHome: View {
             if let sum {
                 decisions(sum, look)
                 rows(sum, look)
-                results(sum, look)
             }
             PartnerSharesSection(part: .decisions)
         }
@@ -137,9 +136,16 @@ struct GroupHome: View {
 
     private func blocks(_ list: [GroupEntity]) -> [GroupBlock] {
         let currency: Currency = engine.homeCurrency
+        let byAge: [GroupEntity] = list.sorted { (a: GroupEntity, b: GroupEntity) -> Bool in a.companyID < b.companyID }
+        let wanted: [LookRGB] = byAge.map { (g: GroupEntity) -> LookRGB in
+            TradeTint.tone(engine.state.company(g.companyID)?.type ?? "", hue: engine.companyStyle(companyID: g.companyID).theme)
+        }
+        let tints: [LookRGB] = BlockTint.assign(wanted)
+        var tintByID: [Int: LookRGB] = [:]
+        for (n, g) in byAge.enumerated() { tintByID[g.companyID] = tints[n] }
         return list.map { (g: GroupEntity) -> GroupBlock in
             GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: engine.state.company(g.companyID)?.type ?? "",
-                       hue: engine.companyStyle(companyID: g.companyID).theme,
+                       tint: tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
                        value: g.value, valueText: currency.compact(g.value), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
     }
@@ -163,7 +169,7 @@ struct GroupHome: View {
                         .rotationEffect(.degrees(spread ? 90 : 0))
                 }
                 .padding(.horizontal, MB.Space.l)
-                .frame(maxWidth: .infinity, minHeight: 52)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
                 .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.accent))
                 .contentShape(Rectangle())
             }
@@ -179,34 +185,52 @@ struct GroupHome: View {
     }
 
     private func rows(_ sum: GroupHomeSummary, _ look: PlayerLook) -> some View {
-        VStack(spacing: 0) {
-            GroupLinkRow(title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
-            if GroupProjectsTab.applies(engine) {
-                GroupLinkRow(title: "Work", detail: sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going", look: look,
-                             identifier: "group-home-tab-Work") { onPage(.work) }
-            }
-            GroupLinkRow(title: "Brand and franchise", detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
+        let currency: Currency = engine.homeCurrency
+        return VStack(spacing: 0) {
+            GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
+            GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
+                         identifier: "group-home-tab-Work") { onPage(.work) }
+            GroupLinkRow(icon: .storefront, title: "Brand and franchise",
+                         detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
                          look: look, identifier: "group-brand") { onPage(.brand) }
             if sum.companies > 1 {
-                GroupLinkRow(title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
+                GroupLinkRow(icon: .group, title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
             }
+            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true) + " a month", look: look,
+                         identifier: "group-results") { onPage(.results) }
+        }
+    }
+}
+
+struct GroupResultsPage: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+
+    var body: some View {
+        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
+        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list) }
+        LookPage(title: "Results") {
+            if let sum { figures(sum) }
         }
     }
 
-    private func results(_ sum: GroupHomeSummary, _ look: PlayerLook) -> some View {
+    private func figures(_ sum: GroupHomeSummary) -> some View {
         let currency: Currency = engine.homeCurrency
         let low: Double = sum.trend.min() ?? 0
         let high: Double = sum.trend.max() ?? 0
+        var rows: [MBFigureItem] = [
+            MBFigureItem(label: "Estimated profit this month", value: currency.change(sum.profit, compact: true), tint: MB.change(sum.profit)),
+            MBFigureItem(label: "Companies", value: "\(sum.companies)"),
+        ]
+        if sum.trend.count >= 2 {
+            rows.append(MBFigureItem(label: "Lowest in \(sum.trend.count) days", value: currency.compact(low)))
+            rows.append(MBFigureItem(label: "Highest in \(sum.trend.count) days", value: currency.compact(high)))
+        }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBFigureList(rows: [
-                MBFigureItem(label: "Estimated profit this month", value: currency.change(sum.profit, compact: true), tint: MB.change(sum.profit)),
-                MBFigureItem(label: "Companies", value: "\(sum.companies)"),
-            ], more: sum.trend.count >= 2 ? [MBFigureItem(label: "Lowest in \(sum.trend.count) days", value: currency.compact(low)),
-                                            MBFigureItem(label: "Highest in \(sum.trend.count) days", value: currency.compact(high))] : [],
-                         identifier: "group-figures")
+            MBFigureList(rows: rows, identifier: "group-figures")
             if low < high {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("Group value, last \(sum.trend.count) days").mbText(.cardTitle, color: look.ink)
+                    Text("Group value, last \(sum.trend.count) days").mbText(.cardTitle, color: MB.ink)
                     MBSparkline(points: sum.trend, tone: (sum.trend.last ?? 0) >= (sum.trend.first ?? 0) ? .gain : .loss,
                                 spoken: "Low \(currency.compact(low)), high \(currency.compact(high))")
                         .frame(height: 44)
@@ -218,6 +242,7 @@ struct GroupHome: View {
 }
 
 struct GroupLinkRow: View {
+    var icon: MBIcon? = nil
     let title: String
     let detail: String
     let look: PlayerLook
@@ -230,12 +255,13 @@ struct GroupLinkRow: View {
             action()
         } label: {
             HStack(spacing: MB.Space.s) {
+                if let icon { MBIconView(icon, size: MB.Icon.m, color: look.ink).frame(width: 24) }
                 Text(title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
                 Spacer(minLength: MB.Space.s)
                 Text(detail).mbText(.body, color: look.soft).multilineTextAlignment(.trailing)
                 MBIconView(.chevron, size: 14, color: look.soft)
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

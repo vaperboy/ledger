@@ -40,9 +40,14 @@ struct JointVenturePartnersCard: View {
                 MBRoundButton(icon: .info, label: "How partners work", size: 32) { rulesOpen = true }
             }
             if solo {
-                MBEmptyState(drawing: .emptyPartners, title: "You own it alone. Invite a friend to take a share.", actionTitle: "Invite a friend", action: { inviteOpen = true })
-                    .mbCard()
-                    .accessibilityIdentifier("empty-partners")
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("You own it alone. Invite a friend to take a share.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("jv-invite-first")
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("empty-partners")
             } else {
                 OwnershipBar(segments: stakes.map { (s: JointVenture.Stake) -> OwnershipBar.Segment in
                     OwnershipBar.Segment(id: s.id, label: s.isYou ? "You" : jvFirstName(s.name), percent: s.pct, isYou: s.isYou)

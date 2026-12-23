@@ -47,8 +47,9 @@ struct GroupEntityPage: View {
         let sum: EntityOverviewSummary? = store.summary("entityOverview." + entity.id) { (e: GameEngine) -> EntityOverviewSummary in
             EntityOverviewSummary.make(e, entity: entity)
         }
-        LookPage(title: entity.name, detail: entity.kind) {
-            VStack(alignment: .leading, spacing: MB.Space.gutter) {
+        LookPage(title: entity.name) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text(entity.kind).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if let e = store.engine, let sum {
                     MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
                                 label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
@@ -134,16 +135,24 @@ struct GroupEntityShares: View {
 struct GroupEntityOverview: View {
     var summary: EntityOverviewSummary
 
-    private var infoRows: [MBFigureItem] {
-        [MBFigureItem(label: "Estimated profit this month", value: summary.currency.change(summary.profit, compact: true), tint: MB.change(summary.profit)),
-         MBFigureItem(label: "Sales this month", value: summary.currency.compact(summary.revenue)),
-         MBFigureItem(label: "Staff", value: "\(summary.staff)"),
-         MBFigureItem(label: "Open", value: summary.openText, tint: summary.isOpen ? MB.gain : MB.inkSoft),
-         MBFigureItem(label: "Franchised out", value: "\(summary.franchised)")]
+    private var figures: [MBFigureItem] {
+        [MBFigureItem(label: "This month", value: summary.currency.change(summary.profit, compact: true), tint: MB.change(summary.profit)),
+         MBFigureItem(label: "Sales", value: summary.currency.compact(summary.revenue)),
+         MBFigureItem(label: "Staff", value: "\(summary.staff)")]
+    }
+
+    private var state: String {
+        summary.franchised > 0 ? "\(summary.openText) \u{00B7} \(summary.franchised) franchised out" : summary.openText
     }
 
     var body: some View {
-        MBFigureList(rows: infoRows, identifier: "entity-info")
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBFigureGrid(items: figures)
+            Text(state).mbText(.caption, color: summary.isOpen ? MB.gain : MB.inkSoft)
+        }
+        .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("entity-info")
     }
 }
 

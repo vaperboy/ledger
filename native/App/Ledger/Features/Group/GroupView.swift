@@ -49,6 +49,8 @@ struct GroupView: View {
             switch p {
             case .people:
                 GroupPeoplePage()
+            case .results:
+                GroupResultsPage(engine: e)
             case .work:
                 LookPage(title: "Work") { GroupProjectsTab(engine: e) }
             case .brand:

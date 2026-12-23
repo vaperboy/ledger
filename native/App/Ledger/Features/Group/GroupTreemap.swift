@@ -5,7 +5,7 @@ struct GroupBlock: Equatable, Identifiable {
     var entityID: String
     var name: String
     var tradeID: String
-    var hue: String
+    var tint: LookRGB
     var value: Double
     var valueText: String
     var profit: Double
@@ -14,11 +14,17 @@ struct GroupBlock: Equatable, Identifiable {
 
 struct GroupTreemap: View {
     let blocks: [GroupBlock]
-    let height: CGFloat
     let open: (GroupBlock) -> Void
     let openRest: ([Int]) -> Void
     @Environment(\.dynamicTypeSize) private var type
     @State private var width: CGFloat = 0
+    @ScaledMetric(relativeTo: .subheadline) private var nameSize: CGFloat = 15
+
+    static func height(count: Int) -> CGFloat { count < 2 ? 140 : (count == 2 ? 176 : 248) }
+
+    static func minSide(count: Int) -> CGFloat { count <= 2 ? 128 : 96 }
+
+    private var height: CGFloat { Self.height(count: blocks.count) }
 
     var body: some View {
         Group {
@@ -28,7 +34,7 @@ struct GroupTreemap: View {
                 }
             } else {
                 let tiles: [TreemapTile] = TreemapLayout.tiles(blocks.map { (b: GroupBlock) in (id: b.id, value: b.value) },
-                                                               in: CGSize(width: width, height: height))
+                                                               in: CGSize(width: width, height: height), minSide: Self.minSide(count: blocks.count))
                 ZStack(alignment: .topLeading) {
                     ForEach(tiles, id: \.ids) { (t: TreemapTile) in
                         place(t)
@@ -52,40 +58,77 @@ struct GroupTreemap: View {
     }
 
     private func tile(_ b: GroupBlock, size: CGSize?) -> some View {
-        let tall: Bool = size.map { $0.height >= 112 } ?? true
-        let big: Bool = size.map { $0.height >= 150 && $0.width >= 130 } ?? false
-        return Button {
+        Button {
             MBHaptics.play(.tick)
             open(b)
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(b.name)
-                    .mbText(.name, color: TradeTint.ink)
-                    .lineLimit(size == nil ? nil : (tall ? 2 : 1))
-                    .minimumScaleFactor(0.75)
-                Text(b.valueText).mbText(.cardFigure, color: TradeTint.ink).lineLimit(1).minimumScaleFactor(0.6)
-                Text(b.profitText)
-                    .mbText(.caption, color: b.profit < -0.5 ? TradeTint.loss : TradeTint.gain)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if big {
-                    Spacer(minLength: MB.Space.xs)
-                    MBArt(EmpireArt.trade(b.tradeID), contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: 90, alignment: .leading)
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(MB.Space.s)
-            .frame(maxWidth: .infinity, maxHeight: size == nil ? nil : .infinity, alignment: .topLeading)
-            .background(TradeTint.of(b.tradeID, hue: b.hue))
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-            .contentShape(Rectangle())
+            face(b, size: size)
+                .padding(MB.Space.s)
+                .frame(maxWidth: .infinity, maxHeight: size == nil ? nil : .infinity, alignment: .topLeading)
+                .background(b.tint.color)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+                .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle(scale: 0.97))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("\(b.name), worth \(b.valueText), \(b.profitText) this month")
         .accessibilityIdentifier("group-entity-\(b.entityID)")
+    }
+
+    private func face(_ b: GroupBlock, size: CGSize?) -> some View {
+        let tall: Bool = size.map { $0.height >= 132 } ?? false
+        return VStack(alignment: .leading, spacing: 0) {
+            name(b, size: size)
+            Text(b.valueText).mbText(.smallFigure, color: TradeTint.ink).lineLimit(1).minimumScaleFactor(0.7)
+            if tall {
+                Color.clear
+                    .overlay(alignment: .center) { picture(b) }
+                    .padding(.vertical, MB.Space.xs)
+                profit(b)
+            } else if size != nil {
+                Spacer(minLength: 0)
+                HStack(alignment: .bottom, spacing: MB.Space.xs) {
+                    profit(b)
+                    Spacer(minLength: 0)
+                    picture(b).frame(width: 36, height: 28)
+                }
+            } else {
+                HStack(alignment: .bottom, spacing: MB.Space.s) {
+                    profit(b)
+                    Spacer(minLength: 0)
+                    picture(b).frame(width: 56, height: 44)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func name(_ b: GroupBlock, size: CGSize?) -> some View {
+        if let size {
+            let room: CGFloat = max(1, size.width - MB.Space.s * 2)
+            let fit: BlockName = BlockName.fit(b.name, width: room, base: nameSize, floor: 11, maxLines: size.height >= 110 ? 2 : 1) { (s: String, p: CGFloat) -> CGFloat in
+                MBFont.width(s, size: p, weight: 700)
+            }
+            Text(fit.text)
+                .font(MBFont.fixed(size: fit.size, weight: 700))
+                .foregroundStyle(TradeTint.ink)
+                .lineLimit(fit.lines)
+                .minimumScaleFactor(0.9)
+        } else {
+            Text(b.name).mbText(.name, color: TradeTint.ink).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func picture(_ b: GroupBlock) -> some View {
+        MBArt(EmpireArt.trade(b.tradeID), contentMode: .fit)
+            .accessibilityHidden(true)
+    }
+
+    private func profit(_ b: GroupBlock) -> some View {
+        Text(b.profitText)
+            .mbText(.smallFigure, color: b.profit < -0.5 ? TradeTint.loss : TradeTint.gain)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 
     private func rest(_ t: TreemapTile) -> some View {

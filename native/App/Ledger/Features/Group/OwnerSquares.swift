@@ -49,7 +49,7 @@ struct OwnerSquares: View {
                     }
                 }
             }
-            .frame(maxWidth: 220)
+            .frame(maxWidth: 164)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 ForEach(Array(parts.enumerated()), id: \.element.id) { (n: Int, p: OwnerPart) in
