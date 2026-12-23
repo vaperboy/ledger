@@ -36,29 +36,34 @@ struct OwnerSquares: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            let squares: [Color] = cells
+        let squares: [Color] = cells
+        HStack(alignment: .top, spacing: MB.Space.m) {
             VStack(spacing: MB.Space.xxs) {
                 ForEach(0..<10, id: \.self) { (row: Int) in
                     HStack(spacing: MB.Space.xxs) {
                         ForEach(0..<10, id: \.self) { (column: Int) in
                             RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
                                 .fill(squares[row * 10 + column])
-                                .aspectRatio(1.4, contentMode: .fit)
+                                .aspectRatio(1, contentMode: .fit)
                         }
                     }
                 }
             }
+            .frame(maxWidth: 220)
             .accessibilityHidden(true)
-            ForEach(Array(parts.enumerated()), id: \.element.id) { (n: Int, p: OwnerPart) in
-                HStack(spacing: MB.Space.s) {
-                    RoundedRectangle(cornerRadius: MB.Radius.tick).fill(colour(n)).frame(width: 12, height: 12)
-                    Text(p.name).mbText(.body, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Figures.percentPoints(p.percent, decimals: 0)).mbText(.rowFigure, color: MB.ink)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                ForEach(Array(parts.enumerated()), id: \.element.id) { (n: Int, p: OwnerPart) in
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        RoundedRectangle(cornerRadius: MB.Radius.tick).fill(colour(n)).frame(width: 12, height: 12)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(Figures.percentPoints(p.percent, decimals: 0)).mbText(.rowFigure, color: MB.ink)
+                            Text(p.name).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
             }
+            .frame(minWidth: 80, maxWidth: .infinity, alignment: .leading)
         }
     }
 }
