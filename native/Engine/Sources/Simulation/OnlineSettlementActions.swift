@@ -18,6 +18,9 @@ public extension GameEngine {
                     st.addMessage(from: "Offers", title: item.meta["title"].string, body: item.label, tone: item.meta["tone"].string)
                     return true
                 }
+                if item.kind.hasPrefix("city_") {
+                    return CitySettlements.book(&st, item, amount: amount)
+                }
                 if item.kind.hasPrefix("company_") {
                     return PlayerCompanyDeals.book(&st, item, data: d, context: fc)
                 }

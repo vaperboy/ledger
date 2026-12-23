@@ -119,10 +119,15 @@
   },
   "Build": {
    "migrations": [
-    "0179_shared_land.sql"
+    "0179_shared_land.sql",
+    "0200_city_tables.sql",
+    "0201_city_data.sql",
+    "0202_city_layout.sql",
+    "0203_city_actions.sql",
+    "0204_city_replaces_land_claims.sql"
    ],
    "sqltests": [
-    "shared_land.sql"
+    "city_*.sql"
    ]
   },
   "Cloud backups, the one saved game": {
