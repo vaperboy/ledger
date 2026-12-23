@@ -58,13 +58,12 @@ struct MarketStockPage: View {
     private func hero(_ s: StockPageSummary, _ row: ExchangeRow, _ cur: Currency) -> some View {
         let day: Double = row.close - row.close / (1 + row.change)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBHeadline(label: "Last close",
-                       change: MBHeadlineChange(text: MarketFormat.percent(row.change, decimals: 2) + " on the day", trend: day)) {
+            MarketValueRow(label: "Last close", change: MarketFormat.percent(row.change, decimals: 2) + " on the day", trend: day, detail: nil, detailTrend: 0) {
                 MarketPriceFigure(value: row.close, currency: cur, role: .dashFigure)
             }
-            MBSparkline(points: Array(s.history.suffix(30)), tone: row.change >= 0 ? .gain : .loss)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
+            if s.history.count >= 2 {
+                MarketCandles(points: Array(s.history.suffix(30)), title: "Price chart")
+            }
             MarketBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: row.close,
                           lowText: MBMoneyFormat.price(row.low, cur).text, highText: MBMoneyFormat.price(row.high, cur).text,
                           rangeText: MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text,
@@ -101,7 +100,7 @@ struct MarketStockPage: View {
 
     @ViewBuilder private func orders(_ s: StockPageSummary, _ row: ExchangeRow, _ cur: Currency) -> some View {
         if !s.orders.isEmpty {
-            MBCardSection("Open orders in this share") {
+            MarketSection("Open orders in this share") {
                 MBRowStack(inset: 0) {
                     ForEach(s.orders, id: \.id) { (order: ExchangeOpenOrder) in
                         ExchangeOrderCard(order: order, name: row.name, cur: cur, day: s.day) {

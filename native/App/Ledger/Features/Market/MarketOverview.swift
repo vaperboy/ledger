@@ -96,7 +96,7 @@ struct MarketOverviewPage: View {
     }
 
     private func companies(_ s: MarketOverviewSummary) -> some View {
-        MBCardSection("Your companies") {
+        MarketSection("Your companies") {
             MBRowStack {
                 ForEach(s.lines) { (line: MarketUI.CompanyLine) in
                     Button { open(.company(line.id)) } label: { companyRow(line, type: s.companyTypes[line.id] ?? "") }
@@ -129,7 +129,7 @@ struct MarketOverviewPage: View {
 
     @ViewBuilder private func movers(_ list: [MarketUI.Mover], _ cur: Currency) -> some View {
         if !list.isEmpty {
-            MBCardSection("Movers this week") {
+            MarketSection("Movers this week") {
                 MBRowStack {
                     ForEach(list) { (m: MarketUI.Mover) in moverRow(m, cur) }
                 }

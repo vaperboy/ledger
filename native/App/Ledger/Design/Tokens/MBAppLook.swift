@@ -172,7 +172,55 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 10, control: 8, button: 6, segment: 6, photo: 10), shadow: 0, bordered: false,
         fonts: MBLookFonts(.jetBrains))
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .atlas, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .profile, .settings, .admin]
+    static let bankSheet = MBAppLook(
+        id: "bankSheet", isLight: true,
+        ground: Color(hex: 0xFFFFFF), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xFFFFFF), well: Color(hex: 0xF1F4F9),
+        hair: Color(hex: 0xE6EAF1), edge: Color(hex: 0xD5DCE8), track: Color(hex: 0xE6EAF1),
+        ink: Color(hex: 0x0E1B33), inkSoft: Color(hex: 0x525D72), accent: Color(hex: 0x0E1B33), onAccent: Color(hex: 0xFFFFFF),
+        gain: Color(hex: 0x146440), loss: Color(hex: 0xB3261E), warn: Color(hex: 0x7A4A00), barTint: Color(hex: 0x9CC2FF),
+        selected: Color(hex: 0xFFFFFF),
+        radii: MBLookRadii(card: 26, control: 16, button: 22, segment: 14, photo: 16), shadow: 0, bordered: false,
+        fonts: MBLookFonts(.schibsted))
+
+    static let bankNotice: MBAppLook = {
+        var look: MBAppLook = .bankSheet
+        look.id = "bankNotice"
+        look.ground = Color(hex: 0xFFF3D6)
+        look.surface = Color(hex: 0xFFF3D6)
+        look.raised = Color(hex: 0xFFF3D6)
+        look.well = Color(hex: 0xFBE9BC)
+        look.hair = Color(hex: 0xEBD9A6)
+        look.edge = Color(hex: 0xD9C384)
+        look.inkSoft = Color(hex: 0x6B5316)
+        look.warn = Color(hex: 0x6B5316)
+        look.loss = Color(hex: 0xA52319)
+        look.radii.card = 16
+        return look
+    }()
+
+    static let atlasCover: MBAppLook = {
+        var look: MBAppLook = .atlas
+        look.id = "atlasCover"
+        look.isLight = false
+        look.ground = Color(hex: 0x1E57CF)
+        look.surface = Color(hex: 0x1E57CF)
+        look.raised = Color(hex: 0x1E57CF)
+        look.well = Color(hex: 0x1A4DB8)
+        look.hair = Color(hex: 0x5C89E8)
+        look.edge = Color(hex: 0x8FB0F2)
+        look.track = Color(hex: 0x5C89E8)
+        look.ink = Color(hex: 0xFFFFFF)
+        look.inkSoft = Color(hex: 0xE3ECFD)
+        look.accent = Color(hex: 0xFFFFFF)
+        look.onAccent = Color(hex: 0x1E57CF)
+        look.gain = Color(hex: 0xD9FBE8)
+        look.loss = Color(hex: 0xFFE3DF)
+        look.warn = Color(hex: 0xFFEDC2)
+        look.selected = Color(hex: 0x1A4DB8)
+        return look
+    }()
+
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .profile, .settings, .admin]
 }
 
 extension PhoneApp {

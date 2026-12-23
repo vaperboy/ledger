@@ -159,7 +159,6 @@ struct LoanDetailSheet: View {
             term("Paid out into", "Your account", subtitle: s.arrangementFee > 0.5 ? "Arrangement fee " + s.currency.compact(s.arrangementFee) : nil)
         }
         .frame(maxWidth: .infinity)
-        .mbCard(lift: .flat)
     }
 
     private func scheduleBlock(_ s: LoanDetailSummary) -> some View {

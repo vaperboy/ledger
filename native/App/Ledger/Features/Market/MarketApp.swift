@@ -20,10 +20,7 @@ struct MarketApp: View {
         content
             .mbScreen(title: "Invest", accent: PhoneApp.market.mbAccent, pinned: {
                 VStack(spacing: MB.Space.s) {
-                    MBSegmented(selection: $tab, items: MarketUI.Tab.allCases, title: { (t: MarketUI.Tab) -> String in t.rawValue },
-                                style: .tabs, label: "Market sections",
-                                identifier: { (t: MarketUI.Tab) -> String in "market-tab-" + t.rawValue })
-                        .padding(.horizontal, MB.Space.page)
+                    MarketTabs(selection: $tab)
                     MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
                 }
             }, trailing: { EmptyView() })

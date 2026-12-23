@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Countries
+import Finance
 import Simulation
 
 struct BankHomeSummary: ScreenSummary {
@@ -27,6 +28,7 @@ struct BankHomeSummary: ScreenSummary {
     var taxBill: Double = 0
     var taxBillText: String = ""
     var taxBillLate = false
+    var creditWord: String = ""
 
     static func == (a: BankHomeSummary, b: BankHomeSummary) -> Bool {
         a.isOpen == b.isOpen
@@ -36,7 +38,7 @@ struct BankHomeSummary: ScreenSummary {
             && a.chart == b.chart && a.chartLabels == b.chartLabels && a.chartDates == b.chartDates && a.chartPointTexts == b.chartPointTexts
             && a.dueWithin30Days == b.dueWithin30Days && a.covered == b.covered && a.investments == b.investments
             && a.fundBalance == b.fundBalance && a.moneyIn == b.moneyIn && a.moneyOut == b.moneyOut
-            && a.taxBill == b.taxBill && a.taxBillText == b.taxBillText && a.taxBillLate == b.taxBillLate
+            && a.creditWord == b.creditWord && a.taxBill == b.taxBill && a.taxBillText == b.taxBillText && a.taxBillLate == b.taxBillLate
             && a.debt == b.debt && a.nextBillTitle == b.nextBillTitle && a.nextBillAmount == b.nextBillAmount && a.nextBillDate == b.nextBillDate
     }
 
@@ -76,6 +78,7 @@ struct BankHomeSummary: ScreenSummary {
         chartPointTexts = zip(chartDates, chart).map { (p: (String, Double)) -> String in "\(p.0), \(currency.amount(p.1))" }
         let bill = e.financeOverview().upcoming.first { (o: Obligation) -> Bool in o.amount > 0 }
         let tax = e.taxAccount
+        creditWord = Banking.creditWord(e.state.credit)
         taxBill = tax.bill
         taxBillText = tax.dueText
         taxBillLate = tax.isLate
