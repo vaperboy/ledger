@@ -7,7 +7,7 @@ import UIKit
 enum AvatarArt {
     static let aspect: CGFloat = 1.1
 
-    static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 390.0 / 563.0)
+    static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 374.0 / 563.0)
 }
 
 struct HalfBodyAvatar: View {

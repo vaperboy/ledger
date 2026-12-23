@@ -70,8 +70,8 @@ enum AvatarComposer {
 
     private static func fadeMask(height: Int) -> CGImage? {
         let h = CGFloat(height)
-        let start = h * 350 / 563
-        let end = h * 374 / 563
+        let start = h * AvatarArt.faceFade.0
+        let end = h * AvatarArt.faceFade.1
         var rows = [UInt8](repeating: 0, count: height)
         for r in 0..<height {
             let y = CGFloat(r) + 0.5
