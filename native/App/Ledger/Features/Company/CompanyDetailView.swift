@@ -107,19 +107,9 @@ struct CompanyDetailView: View {
                 .scrollDismissesKeyboard(.interactively)
             }
         }
-        .transformEnvironment(\.mbTrail) { (trail: inout [String]) in trail.append(summary.title) }
-        .mbScreen(title: "", showsBack: true, titleVisible: false, pinned: {
-            CompanyBanner(identity: ownedIdentity(summary.header.identity, e), backdrop: LookKit.item(e.companyBackdrop(companyID: companyID)), dimmed: summary.header.lightsOff,
-                          nameIdentifier: "area-" + MBArea.company.rawValue, standingIdentifier: "company-status")
-                .equatable()
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.xs)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-        }) {
+        .mbScreen(title: summary.title) {
             HStack(spacing: MB.Space.s) {
                 if e.state.companies.count > 1 { switcherButton(e) }
-                WardrobeBusinessLink(companyID: companyID)
                 settingsButton
             }
         }
@@ -202,6 +192,9 @@ struct CompanyDetailView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             switch tab {
             case .dashboard:
+                CompanyBanner(identity: ownedIdentity(summary.header.identity, e), backdrop: LookKit.item(e.companyBackdrop(companyID: companyID)), dimmed: summary.header.lightsOff,
+                              standingIdentifier: "company-status", onCustomise: { store.push(.wardrobeBusiness(companyID)) })
+                    .equatable()
                 ContractRowsCard(source: .business(co.id))
                 CompanyDashboard(engine: e, company: co,
                                  openPage: { (p: CompanyLanding) in openPage(p, co, e) },

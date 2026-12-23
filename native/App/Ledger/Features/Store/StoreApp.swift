@@ -8,6 +8,13 @@ final class StoreFocus {
     var target: String?
 }
 
+extension View {
+    func storeGround() -> some View {
+        environment(\.mbPlaceGround, .file("moment.yearend"))
+            .environment(\.mbScreenBackground, MBSkinCatalog.defaultBackground)
+    }
+}
+
 struct StoreApp: View {
     @Environment(OnlineSession.self) private var online
     @Environment(PurchaseManager.self) private var purchases
@@ -94,6 +101,7 @@ struct StoreApp: View {
             }
         }
         .animation(MBMotion.fade, value: celebration)
+        .storeGround()
     }
 
     private var bannerDeal: StoreDeal? { session.deals.max { $0.percent < $1.percent } }

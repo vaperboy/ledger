@@ -41,7 +41,7 @@ struct HomeScreen: View {
                             HomeFirstGoalCard(summary: steps, line: goal)
                             HomeResultSection()
                         }
-                        if !steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+                        if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
                     }
                     if let debt = summary.debt { HomeDebtCard(summary: debt) }
                     if summary.firstSteps?.goal == nil { HomeProfitCard(summary: summary.profit, range: $range) }
@@ -51,7 +51,7 @@ struct HomeScreen: View {
                             .equatable()
                     }
                     if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
-                    if summary.firstSteps?.goal != nil { HomeProfitCard(summary: summary.profit, range: $range) }
+                    if let steps = summary.firstSteps, steps.goal != nil, !steps.asksForFirstBusiness { HomeProfitCard(summary: summary.profit, range: $range) }
                     HomeOfferCard()
                     if summary.firstSteps?.goal == nil { HomeResultSection() }
                 }

@@ -28,6 +28,7 @@ struct WardrobeBusinessPart: View {
     @State private var pickedID: String?
     @State private var renaming = false
     @State private var note = ""
+    @AppStorage("ledger.businessLookExplained") private var explained = false
 
     private var activeID: Int {
         companyID ?? initialCompanyID ?? store.engine?.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive })?.id ?? -1
@@ -65,6 +66,7 @@ struct WardrobeBusinessPart: View {
             }
         } rest: {
             VStack(spacing: MB.Space.m) {
+            if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
             MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.rawValue }, style: .tabs, label: "Business look",
                         identifier: { (t: BusinessTab) -> String in "company-look-" + t.rawValue.lowercased() })
             switch tab {
@@ -234,14 +236,23 @@ struct WardrobeBusinessPart: View {
     }
 }
 
-struct WardrobeBusinessLink: View {
-    var companyID: Int
-    @Environment(GameStore.self) private var store
+struct BusinessLookIntro: View {
+    var onDone: () -> Void
 
     var body: some View {
-        MBRoundButton(icon: .edit, label: "Wardrobe") { MBHaptics.play(.tick); store.push(.wardrobeBusiness(companyID)) }
-            .accessibilityHint("Name, colour and icon of this business")
-            .accessibilityIdentifier("company-customise")
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("This is how other players see you").mbText(.cardTitle, color: MB.ink)
+            Text("Your name, colour, icon and banner show wherever players come across this business. Changing the look is free and does not affect sales. Only a new name costs money and customers.")
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Button("Got it", action: onDone)
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .accessibilityIdentifier("business-look-intro-done")
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbGlassPanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("business-look-intro")
     }
 }
 

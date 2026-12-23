@@ -19,6 +19,10 @@ private struct MBScreenBackgroundKey: EnvironmentKey {
     static let defaultValue: MBSkinItem? = nil
 }
 
+private struct MBPlaceGroundKey: EnvironmentKey {
+    static let defaultValue: MBArtKey? = nil
+}
+
 private struct MBCompanyBackdropKey: EnvironmentKey {
     static let defaultValue: SeasonReward? = nil
 }
@@ -27,6 +31,11 @@ extension EnvironmentValues {
     var mbScreenBackground: MBSkinItem? {
         get { self[MBScreenBackgroundKey.self] }
         set { self[MBScreenBackgroundKey.self] = newValue }
+    }
+
+    var mbPlaceGround: MBArtKey? {
+        get { self[MBPlaceGroundKey.self] }
+        set { self[MBPlaceGroundKey.self] = newValue }
     }
 
     var mbCompanyBackdrop: SeasonReward? {
@@ -45,6 +54,7 @@ struct MBGround: View {
 
     @Environment(\.mbScreenBackground) private var equippedBackground
     @Environment(\.mbCompanyBackdrop) private var companyBackdrop
+    @Environment(\.mbPlaceGround) private var placeGround
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
         var rng = SeededRandom(seed: 7)
@@ -87,7 +97,15 @@ struct MBGround: View {
             let h = geo.size.height
             ZStack(alignment: .top) {
                 MB.ground
-                if let art = screenArt {
+                if let placeGround {
+                    MBArt(placeGround)
+                        .frame(width: w, height: h * 0.62)
+                        .clipped()
+                        .overlay {
+                            LinearGradient(stops: [.init(color: MB.ground.opacity(0.5), location: 0), .init(color: MB.ground.opacity(0.58), location: 0.5),
+                                                   .init(color: MB.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                        }
+                } else if let art = screenArt {
                     BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
                         .id(art.id)
@@ -102,11 +120,11 @@ struct MBGround: View {
                 if let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
-                if screenArt == nil {
+                if screenArt == nil && placeGround == nil {
                     Canvas { context, size in Self.drawSpecks(context, size) }
                         .frame(width: w, height: h)
                 }
-                if let hero {
+                if let hero, placeGround == nil {
                     BackdropHero(reward: hero, width: w, height: h)
                 }
                 if scrimDepth > 0 && (screenArt != nil || hero != nil) {

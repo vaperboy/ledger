@@ -87,6 +87,27 @@ extension FeatureToursTests {
             }
             return .fail("eight boxes gave no item prize to keep")
         }
+        step("store: Auction opens its sheet over the box and Sell pays or says why") {
+            for kind in ["grand", "elite", "grand", "elite", "grand", "elite", "grand", "elite"] {
+                guard goTab("Store"), tapID("store-stock-" + kind, wait: 4, search: true), tapEnabled("box-open", wait: 4) else { continue }
+                guard find(wait: 14, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the \(kind) box did not land its prize") }
+                guard has("piece-sell", wait: 2) else { _ = tapID("box-done", wait: 3); continue }
+                snap("box-piece-\(kind)")
+                if has("piece-auction", wait: 1) {
+                    guard tapID("piece-auction", wait: 2), find(wait: 4, { (h: Hit) -> Bool in h.id == "list-start" }) != nil else { return .fail("Auction opened no sheet") }
+                    snap("box-auction-sheet")
+                    guard tapID("popup-close", wait: 2) else { return .fail("the auction sheet has no Close") }
+                    pause(0.6)
+                }
+                guard tapID("piece-sell", wait: 2) else { return .fail("Sell cannot be tapped") }
+                pause(2)
+                snap("box-piece-sold")
+                if has("piece-refusal", wait: 0.5) { return .fail("Sell was refused in the test store") }
+                guard !has("piece-sell", wait: 0.5) else { return .fail("Sell did nothing") }
+                return tapID("box-done", wait: 3) ? .pass("sold a piece from the \(kind) box") : .fail("Done did not close the box stage")
+            }
+            return .fail("eight boxes gave no piece to sell")
+        }
         step("store: Open all opens at a tap, reveals and ends on the summary") {
             guard goTab("Store"), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
             guard find(wait: 10, { (h: Hit) -> Bool in h.id == "box-skip" || h.id == "box-done" }) != nil else { return .fail("the box stage did not start opening after the tap: \(signature().text)") }

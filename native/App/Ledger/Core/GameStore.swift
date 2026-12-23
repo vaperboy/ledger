@@ -748,7 +748,7 @@ final class GameStore {
 
     func tabVisibility(_ t: AppTab) -> GateVisibility {
         guard let e = engine, let f = t.feature, !(t == .phone && AdminAccess.isAdmin) else { return .open }
-        return FeatureUnlocks.visibility(f, e.state)
+        return FeatureUnlocks.launcherVisibility(f, e.state)
     }
 
     var shownTabs: [AppTab] { AppTab.allCases.filter { (t: AppTab) -> Bool in tabVisibility(t) != .hidden } }

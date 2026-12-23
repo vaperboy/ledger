@@ -469,6 +469,7 @@ struct BoxStage: View {
                 }
             }
         })
+        .mbPopupHost()
     }
 
     private func leave(_ then: @escaping () -> Void) {

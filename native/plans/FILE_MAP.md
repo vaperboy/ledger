@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 13, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 685, engine 856, tours 77, migrations 139, server functions 12, SQL tests 69.
+- Files read: app 685, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 291.
-- Orphans (match no feature and no shared group): 42.
+- Orphans (match no feature and no shared group): 43.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -115,7 +115,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreEvents, StoreFeatured, StoreFront, StoreFx, StoreLook, StoreMotion, StoreParts, StorePurchase, StoreShowcase, StoreSummary
 - Server migrations: 0155_store_catalog
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
-- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
+- Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
 
 ### Bank (phone app)
 - Screens and app logic:
@@ -598,8 +598,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - `A:Features/AirStay/`: AirStayLettings
 - `A:Features/Settings/`: FeedbackEntry
 
-**Server migrations (15)**
-- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql, 0175_suppliers_from_start_feature_levels_and_health_words.sql, 0176_player_business_sales_in_marketplace.sql, 0178_goods_market.sql, 0179_shared_land.sql, 0180_push_categories.sql, 0181_friends_play.sql
+**Server migrations (16)**
+- `S:./`: 0037_gift_codes.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0138_redeem_device_limit.sql, 0140_redeem_gift_only.sql, 0142_net_worth_company_records.sql, 0160_supplier_feature_level.sql, 0173_redeem_gift_device_limit.sql, 0174_ledger_updates_known.sql, 0175_suppliers_from_start_feature_levels_and_health_words.sql, 0176_player_business_sales_in_marketplace.sql, 0178_goods_market.sql, 0179_shared_land.sql, 0180_push_categories.sql, 0181_friends_play.sql, 0183_auctions_real_players.sql
 
 **Server functions (4)**
 - `supabase/functions/_shared/`: app_attest.ts, app_attest_test.ts, apple_jws_test.ts

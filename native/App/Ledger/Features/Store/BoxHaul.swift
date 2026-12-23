@@ -11,6 +11,7 @@ enum PieceFate: Equatable {
 final class PieceDesk {
     private(set) var fates: [String: PieceFate] = [:]
     private(set) var busy = false
+    private(set) var refusal: String?
     @ObservationIgnored private let session = StoreSession.shared
 
     func open(_ items: [ArtifactItem]) -> [ArtifactItem] {
@@ -19,12 +20,15 @@ final class PieceDesk {
 
     func sell(_ items: [ArtifactItem]) async {
         let todo: [ArtifactItem] = open(items)
-        guard !busy, !todo.isEmpty else { return }
+        guard !busy else { return }
+        guard !todo.isEmpty else { refusal = "This piece is no longer in your collection."; return }
         busy = true
+        refusal = nil
         let prices: [String: Int] = Dictionary(uniqueKeysWithValues: todo.map { ($0.id, session.quickPrice($0)) })
         if await session.quickSell(todo) != nil {
             for item in todo where !session.state.cabinet.contains(item.id) { fates[item.id] = .sold(prices[item.id] ?? 0) }
         }
+        if todo.contains(where: { (i: ArtifactItem) -> Bool in fates[i.id] == nil }) { refusal = session.problem ?? "Not sold. Try again." }
         busy = false
     }
 
@@ -59,9 +63,15 @@ struct PieceActions: View {
         } else if item.isBound {
             LockNote(text: "Bound to your account: it cannot be sold or traded.")
         } else if session.canSellForCash && StoreGate.access(countryCode: nil) != .hidden {
-            HStack(spacing: MB.Space.s) {
-                sell
-                auction
+            VStack(spacing: MB.Space.xs) {
+                HStack(spacing: MB.Space.s) {
+                    sell
+                    auction
+                }
+                if let why = desk.refusal {
+                    Text(why).mbText(.caption, color: MB.loss).multilineTextAlignment(.center)
+                        .accessibilityIdentifier("piece-refusal")
+                }
             }
             .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (piece: ArtifactItem) in
                 ListingCard(item: piece) { (listed: Bool) in
