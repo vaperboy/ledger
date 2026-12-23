@@ -140,9 +140,9 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         var e = try engine()
         let flour = GoodID(rawValue: "flour")
         e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: flour, quantity: 50, unitCost: 8, countryCode: "NO") }
-        let localID = try XCTUnwrap(e.listGoodsForSale(good: flour, quantity: 20, unitPrice: 1, countryCode: "NO").listingID)
+        let localID = try XCTUnwrap(e.listGoodsForSale(good: flour, quantity: 20, unitPrice: 11, countryCode: "NO").listingID)
         e.attachServerListing(localID: localID, serverID: "mine-1")
-        e.mirrorServerGoods([listing("mine-1", seller: "T", mine: true, quantity: 20, price: 1)])
+        e.mirrorServerGoods([listing("mine-1", seller: "T", mine: true, quantity: 20, price: 11)])
         XCTAssertNil(e.localListingID(forServer: "mine-1"))
         XCTAssertFalse(e.myMarketListings().contains { $0.kind == .goods })
         XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: flour, countryCode: "NO"), 50, accuracy: 0.001)

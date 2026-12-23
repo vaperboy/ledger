@@ -166,10 +166,6 @@ final class BuildRealDataTests: XCTestCase {
         _ = try e.setTownRent(building: ref, rentPerUnit: 600).get()
         guard case .rentedToTown(let updated) = try XCTUnwrap(e.state.building(ref)).use else { return XCTFail() }
         XCTAssertEqual(updated.marketTerms, TownTenancy.currentTerms)
-
-        let record = try JSONDecoder().decode(BuildProjectRecord.self, from: JSONEncoder().encode(
-            BuildProjectRecord(project: ConstructionProject(id: 1, owner: e.state.playerOwner, plot: old.plot, kind: .house, scope: .newBuilding(floors: 1), luxury: 1, mode: .selfManaged), crewIDs: [])))
-        XCTAssertNil(record.quotedPriceIndex)
     }
 
     func testALetPlotShowsNextToTheOtherLettings() throws {

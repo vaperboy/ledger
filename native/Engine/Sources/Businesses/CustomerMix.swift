@@ -33,7 +33,7 @@ public enum CustomerMix {
         }
     }
 
-    public static let townPriceShare = TownWholesale.priceShare
+    public static let townPriceShare = 0.4
 
     public static func sellsLeftoversToTheTown(_ bd: Trade) -> Bool { bd.family == "prod" && kind(bd) == .businesses }
 

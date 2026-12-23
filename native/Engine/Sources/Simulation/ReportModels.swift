@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 
 public enum ReportKind: String, Codable, CaseIterable, Sendable {
     case week, month, year
@@ -23,6 +24,7 @@ public struct ReportPnL: Codable, Equatable, Sendable {
     public var fines = 0.0
     public var losses = 0.0
     public var tax = 0.0
+    public var expressDelivery: Double?
 
     public init() {}
 
@@ -30,9 +32,12 @@ public struct ReportPnL: Codable, Equatable, Sendable {
         revenue = d["rev"] ?? 0; costOfSales = d["cogs"] ?? 0; wages = d["wages"] ?? 0; rent = d["rent"] ?? 0
         marketing = d["mkt"] ?? 0; insurance = d["ins"] ?? 0; other = (d["oth"] ?? 0) + (d["acc"] ?? 0)
         depreciation = d["dep"] ?? 0; interest = d["int"] ?? 0; fines = d["fine"] ?? 0; losses = d["loss"] ?? 0; tax = d["tax"] ?? 0
+        let expressSales = d[GoodsFlow.expressBook("cogs")] ?? 0, expressRunning = d[GoodsFlow.expressBook("oth")] ?? 0
+        costOfSales -= expressSales; other -= expressRunning
+        if expressSales + expressRunning != 0 { expressDelivery = expressSales + expressRunning }
     }
 
-    public var costs: Double { costOfSales + wages + rent + marketing + insurance + other + depreciation + interest + fines + losses }
+    public var costs: Double { costOfSales + (expressDelivery ?? 0) + wages + rent + marketing + insurance + other + depreciation + interest + fines + losses }
     public var profitBeforeTax: Double { revenue - costs }
     public var netProfit: Double { profitBeforeTax - tax }
     public var isEmpty: Bool { revenue == 0 && costs == 0 && tax == 0 }
@@ -43,6 +48,7 @@ public struct ReportPnL: Codable, Equatable, Sendable {
         r.rent = a.rent + b.rent; r.marketing = a.marketing + b.marketing; r.insurance = a.insurance + b.insurance
         r.other = a.other + b.other; r.depreciation = a.depreciation + b.depreciation; r.interest = a.interest + b.interest
         r.fines = a.fines + b.fines; r.losses = a.losses + b.losses; r.tax = a.tax + b.tax
+        if a.expressDelivery != nil || b.expressDelivery != nil { r.expressDelivery = (a.expressDelivery ?? 0) + (b.expressDelivery ?? 0) }
         return r
     }
 
@@ -53,7 +59,7 @@ public struct ReportPnL: Codable, Equatable, Sendable {
     }
 
     public var costLines: [Line] {
-        [Line(id: "cogs", label: "Cost of sales", amount: costOfSales), Line(id: "wages", label: "Wages", amount: wages),
+        [Line(id: "cogs", label: "Cost of sales", amount: costOfSales), Line(id: "express", label: GoodsFlow.expressLabel, amount: expressDelivery ?? 0), Line(id: "wages", label: "Wages", amount: wages),
          Line(id: "rent", label: "Rent and premises", amount: rent), Line(id: "mkt", label: "Marketing", amount: marketing),
          Line(id: "ins", label: "Insurance", amount: insurance), Line(id: "oth", label: "Running costs and fees", amount: other),
          Line(id: "dep", label: "Depreciation", amount: depreciation), Line(id: "int", label: "Interest", amount: interest),

@@ -38,7 +38,7 @@ extension BuildRules {
         let (started, effects) = ConstructionRules.start(project)
         guard effects.isEmpty || s.cash >= BuildEffects.upfrontCost(effects) else { return .failure(.notEnoughCash) }
         BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(started))
-        s.save(BuildProjectRecord(project: started, crewIDs: [], quotedPriceIndex: s.economy.inflationIndex))
+        s.save(BuildProjectRecord(project: started, crewIDs: []))
         return .success(started.id)
     }
 

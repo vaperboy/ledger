@@ -115,7 +115,7 @@ public extension GameEngine {
             }
             mirror.shadowSellers = shadowSellers
             s.serverGoodsMirror = mirror
-            s.takeDownOwnGoodsListings(world: &world)
+            s.takeDownMirroredGoodsListings(world: &world)
             mirror = s.serverGoodsMirror
             s.marketWorld = world
             s.serverGoodsMirror = mirror

@@ -55,7 +55,7 @@ final class BuildingWeeklyTests: XCTestCase {
         XCTAssertEqual(e.netWorth.total - afterHouse, e.state.buildingValue(plot) - plotPrice, accuracy: 1)
         let afterPlot = e.netWorth.total
         let cashAtStock = e.state.cash
-        _ = e.buyStockFromTown(good: .steel, quantity: 10)
+        _ = e.placeStock(good: .steel, quantity: 10)
         XCTAssertEqual(e.state.stockValue(), cashAtStock - e.state.cash, accuracy: 1)
         XCTAssertEqual(e.netWorth.total, afterPlot, accuracy: 1, "buying stock at cost changes the mix, not the total")
     }

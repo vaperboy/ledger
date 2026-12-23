@@ -120,33 +120,40 @@ final class AutoHireTests: XCTestCase {
         XCTAssertEqual(filled, gaps, "every gap is filled; not: \(unfilled)")
     }
 
-    func testHiringVolumesInAWholeGame() throws {
-        var hires = 0
-        var games: [String] = []
-        for trade in ["restaurant", "grocery"] {
-            for seed in 1...5 {
-                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
-                var id = 0
-                e.update { s, data, ctx in
-                    Ledger.move(&s, 80_000_000, why: "Test funds")
-                    if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
-                    let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
-                    Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 3)
-                    _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
-                    if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0); s.companies[i].set("chose", 1); ManagerModel.setAuthority(&s, companyID: id, authority: .withinBudget) }
-                }
-                var seen = Set(e.state.staff(ofBusiness: id).map { $0.id })
-                let startStaff: Int = seen.count
-                var own: Int = 0
-                for _ in 0..<(104 * 7) {
-                    e.nextDay()
-                    for m in e.state.staff(ofBusiness: id) where !seen.contains(m.id) { seen.insert(m.id); hires += 1; own += 1 }
-                }
-                games.append("\(trade) \(seed): \(startStaff) staff, \(own) hires, \(e.state.staff(ofBusiness: id).count ?? 0) at the end, \(e.state.company(id)?.status.rawValue ?? "-")")
-                XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-            }
+    private func wholeGame(trade: String, seed: Int) throws -> (hires: Int, line: String) {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, 80_000_000, why: "Test funds")
+            if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
+            let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
+            Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 3)
+            _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
+            if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0); s.companies[i].set("chose", 1); ManagerModel.setAuthority(&s, companyID: id, authority: .withinBudget) }
         }
+        var seen = Set(e.state.staff(ofBusiness: id).map { $0.id })
+        let startStaff: Int = seen.count
+        var own: Int = 0
+        for _ in 0..<(104 * 7) {
+            e.nextDay()
+            for m in e.state.staff(ofBusiness: id) where !seen.contains(m.id) { seen.insert(m.id); own += 1 }
+        }
+        return (own, "\(trade) \(seed): \(startStaff) staff, \(own) hires, \(e.state.staff(ofBusiness: id).count) at the end, \(e.state.company(id)?.status.rawValue ?? "-")")
+    }
+
+    func testHiringVolumesInAWholeGame() throws {
+        let samples = 2
+        let jobs = ["restaurant", "grocery"].flatMap { trade in (1...(5 * samples)).map { (trade: trade, seed: $0) } }
+        var finished = [Result<(hires: Int, line: String), Error>?](repeating: nil, count: jobs.count)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: jobs.count) { n in
+            let result = Result { try wholeGame(trade: jobs[n].trade, seed: jobs[n].seed) }
+            lock.lock(); finished[n] = result; lock.unlock()
+        }
+        let played = try finished.map { try XCTUnwrap($0).get() }
+        let hires = played.reduce(0) { $0 + $1.hires }
+        let games = played.map(\.line)
         print("NEGO volumes: \(hires) hires after setup")
-        XCTAssertEqual(Double(hires), 60, accuracy: 60 * 0.4, games.joined(separator: " | "))
+        XCTAssertEqual(Double(hires) / Double(samples), 60, accuracy: 60 * 0.4, games.joined(separator: " | "))
     }
 }

@@ -79,7 +79,8 @@ public struct BuildStockRead: Equatable, Sendable, Identifiable {
     public var quantity: Double
     public var unit: GoodUnit
     public var value: Double
-    public var townPrice: Double
+    public var marketPrice: Double
+    public var autoSells: Bool
     public var perishable: Bool
 
     public var id: String { good.rawValue }
@@ -165,8 +166,14 @@ extension BuildRules {
 
     func materialReads(_ project: ConstructionProject) -> [BuildMaterialRead] {
         project.plan.materials.keys.sorted { $0.rawValue < $1.rawValue }.map { good in
-            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: property.materialPrice(good))
+            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: importPrices[good] ?? property.materialPrice(good))
         }
+    }
+
+    func materialPriceChange(_ project: ConstructionProject) -> Double? {
+        guard project.plan.materialCost > 0 else { return nil }
+        let today = project.plan.materials.reduce(0.0) { $0 + Double($1.value) * property.materialPrice($1.key) }
+        return today / project.plan.materialCost - 1
     }
 
     func stageFloors(_ project: ConstructionProject, state s: GameState) -> Int {
@@ -199,7 +206,7 @@ extension BuildRules {
             mode: project.mode, crewAssigned: crew, crewNeeded: project.plan.crewNeeded, crewIDs: record.crewIDs, materials: materialReads(project),
             delayedWeeks: project.delayedWeeks, buildCost: project.plan.buildCost, managerFee: project.projectManagerFee,
             targetBuildingID: project.targetBuildingID, plotID: project.plot.id, floors: stageFloors(project, state: s), priceFixed: project.isContracted,
-            marketPriceChange: project.mode == .selfManaged ? record.quotedPriceIndex.map { s.economy.inflationIndex / max($0, 0.01) - 1 } : nil,
+            marketPriceChange: project.mode == .selfManaged ? materialPriceChange(project) : nil,
             stages: stageReads(project, floors: stageFloors(project, state: s), week: s.week)
         )
     }
@@ -219,7 +226,7 @@ extension BuildRules {
         for lot in lots { totals[lot.good, default: (0, 0)].quantity += lot.quantity; totals[lot.good, default: (0, 0)].value += lot.value }
         return totals.keys.sorted { goodName($0) < goodName($1) }.compactMap { good in
             guard let info = production.good(good), let total = totals[good], total.quantity > 0.000001 else { return nil }
-            return BuildStockRead(good: good, name: info.name, quantity: total.quantity, unit: info.unit, value: total.value, townPrice: info.basePrice * TownWholesale.priceShare, perishable: info.isPerishable)
+            return BuildStockRead(good: good, name: info.name, quantity: total.quantity, unit: info.unit, value: total.value, marketPrice: marketPrices[good] ?? info.basePrice, autoSells: autoSell.contains(good), perishable: info.isPerishable)
         }
     }
 

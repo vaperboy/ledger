@@ -52,6 +52,15 @@ extension FeatureToursTests {
             guard let usage = find(wait: 4, { (h: Hit) -> Bool in h.id == "building-usage" }) else { return .fail("the usage line is gone") }
             return usage.label.contains("Rented to the town") ? .pass() : .fail("usage says: " + usage.label)
         }
+        step("build: a production line opens the factory page with automatic selling") {
+            guard find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("building-line-") }) != nil || bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("building-line-") }, wait: 2, search: true) != nil else { return .skip("no production line in this game") }
+            guard tapPrefix("building-line-", wait: 3), has("factory-status", wait: 5) else { return .fail("the factory page did not open: " + signature().text) }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "factory-auto-sell" }, wait: 3, search: true) != nil else { return .fail("no automatic selling switch: " + signature().text) }
+            snap("build-factory")
+            let checked = health("factory page")
+            _ = tapBack()
+            return checked
+        }
         step("build: Back returns to the Build list") {
             guard tapBack() else { return .fail("no Back button") }
             return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)

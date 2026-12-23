@@ -194,6 +194,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "Unlocks.swift": ["300_000": "compared with a trade's opening cost from trades.json, which is at the reference level", "1_500_000": "compared with a trade's opening cost from trades.json, which is at the reference level"],
         "PlayMissions.swift": ["86400": "seconds in a day (clock arithmetic, not money)"],
         "TradeGauge.swift": ["2013": "en dash escape, not money"],
+        "GroupNaming.swift": ["2019": "right quote escape, not money"],
         "Backoff.swift": ["1001": "URL error code, not money", "1003": "URL error code, not money", "1004": "URL error code, not money", "1005": "URL error code, not money", "1009": "URL error code, not money"],
         "WriteQueue.swift": ["3600": "seconds in an hour: queue time to live, not money", "3_600": "seconds in an hour: queue time to live, not money", "86_400": "seconds in a day: queue time to live, not money", "21_600": "seconds in six hours: queue time to live, not money"],
     ]

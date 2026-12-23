@@ -1,14 +1,5 @@
 {
-  "materialPrices": {
-    "cement": 280,
-    "steel": 2300,
-    "glass": 780,
-    "timber": 950,
-    "bricks": 190,
-    "wiring": 480,
-    "pipes": 360
-  },
-  "crewWeeklyWage": 900,
+  "crewWeeklyWage": 18000,
   "floorHeightM": 3.2,
   "townRentLevel": {
     "base": 0.95,
@@ -41,7 +32,7 @@
     0.25
   ],
   "plot": {
-    "basePricePerM2": 350,
+    "basePricePerM2": 7000,
     "cityPriceFloor": 0.3,
     "yearlyRentShare": {
       "parking": 0.04,
@@ -110,7 +101,7 @@
     "stormDamageMax": 0.25,
     "conditionLossPerDamageShare": 15,
     "deductibleShareOfValue": 0.02,
-    "deductibleMinimum": 5000
+    "deductibleMinimum": 100000
   },
   "tenants": {
     "maxOccupancy": 0.97,
@@ -137,9 +128,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 8,
-        "fee": 2000
+        "fee": 40000
       },
-      "upkeepPerFloorWeekly": 30,
+      "upkeepPerFloorWeekly": 600,
       "capacity": {
         "unit": "homes",
         "base": 1,
@@ -154,7 +145,7 @@
         "wiring": 8,
         "pipes": 6
       },
-      "fairRentPerUnitMonthly": 1400.0,
+      "fairRentPerUnitMonthly": 28000,
       "landPriceFactor": 1.0,
       "rentable": true
     },
@@ -169,9 +160,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 14,
-        "fee": 8000
+        "fee": 160000
       },
-      "upkeepPerFloorWeekly": 65,
+      "upkeepPerFloorWeekly": 1300,
       "capacity": {
         "unit": "homes",
         "base": 0,
@@ -186,7 +177,7 @@
         "wiring": 30,
         "pipes": 28
       },
-      "fairRentPerUnitMonthly": 470.0,
+      "fairRentPerUnitMonthly": 9400,
       "landPriceFactor": 1.0,
       "rentable": true
     },
@@ -201,9 +192,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 12,
-        "fee": 6000
+        "fee": 120000
       },
-      "upkeepPerFloorWeekly": 350,
+      "upkeepPerFloorWeekly": 7000,
       "capacity": {
         "unit": "homes",
         "base": 1,
@@ -218,7 +209,7 @@
         "wiring": 26,
         "pipes": 23
       },
-      "fairRentPerUnitMonthly": 5760.0,
+      "fairRentPerUnitMonthly": 115200,
       "landPriceFactor": 1.0,
       "rentable": true
     },
@@ -233,9 +224,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 26,
-        "fee": 15000
+        "fee": 300000
       },
-      "upkeepPerFloorWeekly": 85,
+      "upkeepPerFloorWeekly": 1700,
       "capacity": {
         "unit": "rooms",
         "base": 0,
@@ -265,9 +256,9 @@
       "permit": {
         "kind": "licence",
         "baseWeeks": 52,
-        "fee": 250000
+        "fee": 5000000
       },
-      "upkeepPerFloorWeekly": 220,
+      "upkeepPerFloorWeekly": 4400,
       "capacity": {
         "unit": "squareMetres",
         "base": 0,
@@ -297,9 +288,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 8,
-        "fee": 3000
+        "fee": 60000
       },
-      "upkeepPerFloorWeekly": 40,
+      "upkeepPerFloorWeekly": 800,
       "capacity": {
         "unit": "squareMetres",
         "base": 0,
@@ -329,9 +320,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 26,
-        "fee": 10000
+        "fee": 200000
       },
-      "upkeepPerFloorWeekly": 150,
+      "upkeepPerFloorWeekly": 3000,
       "capacity": {
         "unit": "squareMetres",
         "base": 0,
@@ -361,9 +352,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 14,
-        "fee": 6000
+        "fee": 120000
       },
-      "upkeepPerFloorWeekly": 90,
+      "upkeepPerFloorWeekly": 1800,
       "capacity": {
         "unit": "squareMetres",
         "base": 0,
@@ -393,9 +384,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 8,
-        "fee": 2500
+        "fee": 50000
       },
-      "upkeepPerFloorWeekly": 35,
+      "upkeepPerFloorWeekly": 700,
       "capacity": {
         "unit": "squareMetres",
         "base": 0,
@@ -425,9 +416,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 10,
-        "fee": 3000
+        "fee": 60000
       },
-      "upkeepPerFloorWeekly": 30,
+      "upkeepPerFloorWeekly": 600,
       "capacity": {
         "unit": "squareMetres",
         "base": 0,
@@ -442,7 +433,7 @@
         "wiring": 14,
         "pipes": 8
       },
-      "fairRentPerUnitMonthly": 8.5,
+      "fairRentPerUnitMonthly": 170,
       "landPriceFactor": 1.0,
       "rentable": true
     },
@@ -457,9 +448,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 20,
-        "fee": 12000
+        "fee": 240000
       },
-      "upkeepPerFloorWeekly": 65,
+      "upkeepPerFloorWeekly": 1300,
       "capacity": {
         "unit": "squareMetres",
         "base": 0,
@@ -474,7 +465,7 @@
         "wiring": 50,
         "pipes": 22
       },
-      "fairRentPerUnitMonthly": 5.0,
+      "fairRentPerUnitMonthly": 100,
       "landPriceFactor": 1.0,
       "rentable": true
     },
@@ -489,9 +480,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 12,
-        "fee": 4000
+        "fee": 80000
       },
-      "upkeepPerFloorWeekly": 90,
+      "upkeepPerFloorWeekly": 1800,
       "capacity": {
         "unit": "parkingSpaces",
         "base": 0,
@@ -506,7 +497,7 @@
         "wiring": 10,
         "pipes": 4
       },
-      "fairRentPerUnitMonthly": 35.0,
+      "fairRentPerUnitMonthly": 700,
       "landPriceFactor": 0.8,
       "rentable": true
     },
@@ -521,9 +512,9 @@
       "permit": {
         "kind": "building",
         "baseWeeks": 20,
-        "fee": 20000
+        "fee": 400000
       },
-      "upkeepPerFloorWeekly": 120,
+      "upkeepPerFloorWeekly": 2400,
       "capacity": {
         "unit": "racks",
         "base": 0,

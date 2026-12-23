@@ -30,8 +30,8 @@ final class BuildBooksAndSaleTests: XCTestCase {
         XCTAssertGreaterThan(e.state.books.year["oth", default: 0], upkeep0)
         BuildTestSupport.month(&e)
         XCTAssertGreaterThan(e.state.books.year["ins", default: 0], 0)
-        _ = try e.buyStockFromTown(good: bread, quantity: 1000, building: farm).get()
-        let revenue = try e.sellLeftoversToTown(building: farm, good: bread).get()
+        _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
+        let revenue = try e.sellAtMarket(good: bread, building: farm).get()
         XCTAssertEqual(e.state.books.year["rev", default: 0], revenue, accuracy: 1)
         XCTAssertEqual(e.state.books.year["cogs", default: 0], 1000 * BuildTestSupport.rules(e).production.good(bread)!.basePrice, accuracy: 1)
     }
@@ -50,7 +50,7 @@ final class BuildBooksAndSaleTests: XCTestCase {
     func testAForcedSaleOfABuildingLeavesNoStockInIt() throws {
         var e = try BuildTestSupport.engine()
         let warehouse = BuildTestSupport.addBuilding(&e, kind: .warehouse)
-        _ = try e.buyStockFromTown(good: .bricks, quantity: 500, building: warehouse).get()
+        _ = try e.placeStock(good: .bricks, quantity: 500, building: warehouse).get()
         let lots = e.state.stockValue()
         XCTAssertGreaterThan(lots, 0)
         e.update { s, _, _ in Ledger.set(&s, to: -(lots * 0.75 + 1)) }
@@ -64,7 +64,7 @@ final class BuildBooksAndSaleTests: XCTestCase {
     func testStockInABuildingMovesToTheYardWhenTheBuildingGoes() throws {
         var e = try BuildTestSupport.engine()
         let warehouse = BuildTestSupport.addBuilding(&e, kind: .warehouse)
-        _ = try e.buyStockFromTown(good: .bricks, quantity: 500, building: warehouse).get()
+        _ = try e.placeStock(good: .bricks, quantity: 500, building: warehouse).get()
         let value = e.state.stockValue()
         e.update { s, _, _ in
             s.moveLotsToYard(from: warehouse)

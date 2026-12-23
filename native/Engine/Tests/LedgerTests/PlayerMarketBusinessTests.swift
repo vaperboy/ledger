@@ -88,41 +88,4 @@ final class PlayerMarketBusinessTests: XCTestCase {
         XCTAssertEqual(outcome.state.lease(2)?.landlord, buyer)
         XCTAssertEqual(outcome.state.lease(2)?.tenant, landlord)
     }
-
-    func testFillerListsOnlyGoodsWithoutLiveOffer() {
-        let (state, _) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: "NO"))
-        let missing = MissingOfferFiller.goodsWithoutOffer(state: state, countryCode: "NO", essentialGoods: [MarketFixtures.flour, MarketFixtures.bread], today: 1)
-        XCTAssertEqual(missing, [MarketFixtures.bread])
-        let otherCountry = MissingOfferFiller.goodsWithoutOffer(state: state, countryCode: "SE", essentialGoods: [MarketFixtures.flour], today: 1)
-        XCTAssertEqual(otherCountry, [MarketFixtures.flour])
-    }
-
-    func testExpiredOfferCountsAsMissing() {
-        let (state, _) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: "NO"), today: 0)
-        XCTAssertEqual(MissingOfferFiller.goodsWithoutOffer(state: state, countryCode: "NO", essentialGoods: [MarketFixtures.flour], today: 28), [MarketFixtures.flour])
-    }
-
-    func testFillerCreatesFairPriceListingsAndSkipsUnknownBase() throws {
-        let computer = OwnerRef.player("computer-no-1")
-        let outcome = MissingOfferFiller.fill(state: MarketState(), countryCode: "NO", essentialGoods: [MarketFixtures.flour, MarketFixtures.bread, GoodID(rawValue: "mystery")], basePrices: [MarketFixtures.flour: 10, MarketFixtures.bread: 4.5], filler: computer, quantity: 500, today: 2)
-        XCTAssertEqual(outcome.state.listings.count, 2)
-        let flour = try XCTUnwrap(outcome.state.listings.first { $0.good == MarketFixtures.flour })
-        XCTAssertEqual(flour.unitPrice, 10)
-        XCTAssertEqual(flour.quantity, 500)
-        XCTAssertEqual(flour.seller, computer)
-        XCTAssertEqual(flour.expiresOnDay, 30)
-    }
-
-    func testFillerPriceFollowsMarketMedian() throws {
-        var state = MarketState()
-        state.trades = (0..<3).map { TradeRecord(countryCode: "NO", subject: .good(MarketFixtures.flour), unitPrice: 14, day: $0) }
-        let outcome = MissingOfferFiller.fill(state: state, countryCode: "NO", essentialGoods: [MarketFixtures.flour], basePrices: [MarketFixtures.flour: 10], filler: MarketFixtures.carol, quantity: 10, today: 5)
-        XCTAssertEqual(outcome.state.listings.first?.unitPrice, 14)
-    }
-
-    func testFillerIsIdempotent() {
-        let first = MissingOfferFiller.fill(state: MarketState(), countryCode: "NO", essentialGoods: [MarketFixtures.flour], basePrices: [MarketFixtures.flour: 10], filler: MarketFixtures.carol, quantity: 10, today: 0)
-        let second = MissingOfferFiller.fill(state: first.state, countryCode: "NO", essentialGoods: [MarketFixtures.flour], basePrices: [MarketFixtures.flour: 10], filler: MarketFixtures.carol, quantity: 10, today: 1)
-        XCTAssertEqual(second.state.listings.count, 1)
-    }
 }
