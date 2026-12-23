@@ -64,6 +64,7 @@ extension FeatureToursTests {
     func testL04_SettingsAskChips() {
         step("layout: Ask before spending chips fit and the Sounds pointer row is gone") {
             guard openPhoneApp("Settings") else { return .skip("no Settings app") }
+            guard tapID("settings-spending", wait: 4, search: true) else { return .fail("no Ask before spending row") }
             guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("ask-step-") }, wait: 4, search: true) != nil else { return .fail("no ask chips") }
             let chips: [Hit] = hits().filter { (h: Hit) -> Bool in h.id.hasPrefix("ask-step-") }
             attachSettledScreen("layout-settings-ask")
