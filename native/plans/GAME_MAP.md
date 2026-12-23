@@ -55,7 +55,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
 | Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). |
 | Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
-| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
+| Settings | You | Spending confirmations, reminders and alerts, sound and motion, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 
 Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listings) and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
@@ -63,7 +63,7 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
 - Wardrobe: Profile > Wardrobe. Parts: You, App, Businesses, Settings (`A:Features/Wardrobe/Wardrobe*`). The Store only sells and links there.
-- Settings: Phone > You > Settings. Sounds and haptics are in the Wardrobe.
+- Settings: Phone > You > Settings. Sounds and haptics are in Settings and in Wardrobe > Settings (the same controls).
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
 - Trophies: Profile (`NavRoute.trophies`).

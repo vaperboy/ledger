@@ -56,7 +56,6 @@ struct WardrobeSettingsPart: View {
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) { content() }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard(lift: .flat)
     }

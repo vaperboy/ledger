@@ -449,7 +449,7 @@
   },
   "Settings": {
    "app": [
-    "Features/Settings/SettingsView.swift",
+    "Features/Settings/Settings*.swift",
     "Features/Account/AccountSettingsGroup.swift",
     "Features/Account/TermsView.swift",
     "Core/Reminders.swift",
