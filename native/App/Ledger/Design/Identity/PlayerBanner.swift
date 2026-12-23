@@ -18,6 +18,8 @@ struct PlayerBanner: View {
 
     @State private var currency: Currency?
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private let avatarSize: CGFloat = 80
 
@@ -38,7 +40,7 @@ struct PlayerBanner: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.cardRadius : MB.Radius.card, style: .continuous)
         let layout: AnyLayout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
             : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
@@ -62,9 +64,9 @@ struct PlayerBanner: View {
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { backdropLayer }
-        .background(MB.cardFill)
+        .background(palette.isPhone ? palette.surface : MB.cardFill)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
+        .overlay(shape.strokeBorder(palette.isPhone ? MB.phoneBorder : MB.cardHair, lineWidth: MB.Stroke.hair))
         .overlay(alignment: .topTrailing) {
             if foundersEdition {
                 MBSeal(text: "Founder").padding(MB.Space.m)
@@ -108,7 +110,7 @@ struct PlayerBanner: View {
     }
 
     @ViewBuilder private var nameLabel: some View {
-        let text = Text(summary.name).mbText(.screenTitle).lineLimit(1)
+        let text = Text(summary.name).mbText(.screenTitle).lineLimit(type.isAccessibilitySize ? nil : 1)
         if let onName {
             Button { MBHaptics.play(.tick); onName() } label: { text.frame(minHeight: 44).contentShape(Rectangle()) }
                 .buttonStyle(MBPressStyle())
@@ -135,11 +137,12 @@ struct PlayerBanner: View {
 
     private func ring(_ progress: Double) -> some View {
         let shown: Double = min(max(progress.isFinite ? progress : 0, 0), 1)
+        let tint: Color = palette.ink(MB.brassHi, accent)
         return ZStack {
-            Circle().strokeBorder(MB.brassHi.opacity(0.16), lineWidth: MB.Stroke.rim)
+            Circle().strokeBorder(tint.opacity(0.16), lineWidth: MB.Stroke.rim)
             Circle().inset(by: MB.Stroke.rim / 2)
                 .trim(from: 0, to: shown)
-                .stroke(MB.brassHi, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                .stroke(tint, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
     }

@@ -74,6 +74,14 @@ final class Entitlements {
     var showsFounderSeal: Bool { PlanPerks.showsFounderSeal(purchased: snapshot) }
     var ownsPro: Bool { effective.ownsPro() }
     var hasPass: Bool { effective.hasPass(now: now) }
+    var planName: String { Self.planName(plus: isPlus, founder: isFounder, pro: ownsPro, pass: hasPass) }
+
+    static func planName(plus: Bool, founder: Bool, pro: Bool, pass: Bool) -> String {
+        if plus { return "Plus" }
+        if founder { return "Founder" }
+        if pro { return "Pro" }
+        return pass ? "Pro for a day" : "Free"
+    }
     var plusRenews: Date? {
         guard effective.isPlus(now: now), let end = effective.plusExpires, end > now else { return nil }
         return end
