@@ -96,6 +96,10 @@ extension NavRoute {
     }
 }
 
+extension [NavRoute] {
+    var placeGround: MBPlaceGround { compactMap { (r: NavRoute) -> MBPlaceGround? in r.placeGround }.last ?? .phone }
+}
+
 extension PhoneApp {
     var ground: MBPlaceGround { self == .desk ? .phone : .picture(.file("ground." + rawValue)) }
 }

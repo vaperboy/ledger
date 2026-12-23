@@ -43,6 +43,13 @@ final class RouteHitTests: XCTestCase {
         XCTAssertNil(NavRoute.company(1).placeGround)
     }
 
+    func testAPageOpenedInsideAnAppKeepsThatAppsBackground() throws {
+        XCTAssertEqual([NavRoute.app(.inbox)].placeGround, .picture(.file("ground.inbox")))
+        XCTAssertEqual([NavRoute.app(.profile), .company(1)].placeGround, .picture(.file("ground.profile")))
+        XCTAssertEqual([NavRoute]().placeGround, .phone)
+        XCTAssertTrue(try source("Features/Phone/PhoneHome.swift").contains("store.phonePath.placeGround"))
+    }
+
     func testNoScreenPresentsARouteOutsideTheStack() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
         let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []

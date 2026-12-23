@@ -21,6 +21,7 @@ struct PhoneHome: View {
             home
                 .companyRouteDestinations()
         }
+        .environment(\.mbPlaceGround, store.phonePath.placeGround)
     }
 
     private func state(_ app: PhoneApp, _ s: PhoneHomeSummary?) -> GateVisibility {
