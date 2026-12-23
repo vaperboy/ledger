@@ -35,6 +35,8 @@ enum CompanyLanding: String, Hashable, Identifiable {
 }
 
 struct CompanyDetailView: View {
+    private static let titleDepth: CGFloat = 120
+
     @Environment(GameStore.self) var store
     var companyID: Int
     var part: String? = nil
@@ -44,6 +46,8 @@ struct CompanyDetailView: View {
     @State private var peers: GroupPeers?
     @State private var switcherOpen = false
     @State private var marketingOpen = false
+    @State private var scrolled = false
+    @State private var titleGone = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbBack) private var back
     @Environment(\.mbHidesBack) private var hidesBack
@@ -116,6 +120,8 @@ struct CompanyDetailView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
+        .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth } action: { (_: Bool, now: Bool) in titleGone = now }
         .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette) }
         .mbClearsTabBar()
         .background { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
@@ -151,7 +157,17 @@ struct CompanyDetailView: View {
                     .accessibilityIdentifier("back-button")
                     .coachAnchor(.back)
             }
-            Spacer(minLength: MB.Space.s)
+            if titleGone {
+                Text(co.name)
+                    .mbText(.name, color: MB.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("company-bar-name")
+                    .transition(.opacity)
+            } else {
+                Spacer(minLength: MB.Space.s)
+            }
             PictureButton(icon: .edit, label: "Change the company look") { store.push(.wardrobeBusiness(companyID)) }
                 .accessibilityIdentifier("company-customise")
             if e.state.companies.count > 1 {
@@ -166,6 +182,14 @@ struct CompanyDetailView: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xs)
+        .background {
+            Color(hex: palette.ground)
+                .overlay(alignment: .bottom) { Color(hex: palette.accent).opacity(0.35).frame(height: MB.Stroke.hair) }
+                .ignoresSafeArea(edges: .top)
+                .opacity(scrolled ? 1 : 0)
+        }
+        .animation(MBMotion.fade, value: scrolled)
+        .animation(MBMotion.fade, value: titleGone)
     }
 
     private func part(of tab: CompanyTab) -> CompanyTab { tab == .team || tab == .sales ? .manage : tab }

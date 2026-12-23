@@ -47,7 +47,7 @@ struct PictureContain: View {
                 }
             } else {
                 ArtLoaded(source: source, size: CGSize(width: side, height: side)) { (phase: ArtPhase) in
-                    if let image = phase.image { image.resizable().interpolation(.high).scaledToFit() }
+                    if let image = phase.image { image.resizable().interpolation(.high).scaledToFit() } else { Color.clear }
                 }
             }
         }
