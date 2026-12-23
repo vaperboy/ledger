@@ -89,7 +89,7 @@ public enum TaxSettlement {
             s.addMessage(from: "Tax office", title: "Tax bill of \(cur.amount(TaxBills.billDue(s))): late",
                          body: "The bill was not paid in time. A penalty of \(cur.amount(r.penalty)) was added, interest is charged every day and your credit rating fell. "
                              + "No new loans or payment contracts until it is paid. Pay it in Bank.",
-                         tone: "bad", action: TaxBills.noticeAction, sev: 3)
+                         tone: "bad", action: TaxBills.noticeAction, sev: 3, ownID: TaxBills.noticeID(&s))
         }
         if today - due >= TaxBills.collectionDaysLate {
             collect(&s, context: context)
@@ -108,7 +108,7 @@ public enum TaxSettlement {
         let when = daysLeft >= TaxBills.termDays ? "due \(date)" : daysLeft <= 0 ? "due today" : daysLeft == 1 ? "1 day left" : "\(daysLeft) days left"
         s.addMessage(from: "Tax office", title: "Tax bill of \(amount): \(when)",
                      body: "Pay \(amount) in Bank by \(date). You can pay part of it or all of it. After that date there is a penalty and interest.",
-                     tone: daysLeft <= 7 ? "bad" : "n", action: TaxBills.noticeAction)
+                     tone: daysLeft <= 7 ? "bad" : "n", action: TaxBills.noticeAction, ownID: TaxBills.noticeID(&s))
     }
 
     private static func sendFinalNotice(_ s: inout GameState, due: Int, context: FinanceContext) {
@@ -157,7 +157,7 @@ public enum TaxSettlement {
         if left > 0 { parts.append("\(cur.amount(left)) is now a payment plan over \(planMonths) months") }
         s.addMessage(from: "Tax office", title: "The tax office collected your late bill",
                      body: "Your bill of \(cur.amount(total)) was collected. " + parts.joined(separator: ", ") + ". Your companies were not touched.",
-                     tone: "bad", sev: 3)
+                     tone: "bad", sev: 3, ownID: TaxBills.noticeID(&s))
     }
 
     private static func sellInvestments(_ s: inout GameState, need: Double, currency cur: Currency) {

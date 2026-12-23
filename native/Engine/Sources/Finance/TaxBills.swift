@@ -22,6 +22,7 @@ public enum TaxBills {
         public var chargedDay = 0
         public var finalNotice = false
         public var collectedDay: Int?
+        public var notices = 0
     }
 
     static let key = "taxBill"
@@ -45,6 +46,13 @@ public enum TaxBills {
     }
 
     public static func store(_ s: inout GameState, _ r: Record) { s.rest[key] = JSONValue(encoding: r) }
+
+    public static func noticeID(_ s: inout GameState) -> Int {
+        var r = record(s)
+        r.notices += 1
+        store(&s, r)
+        return -r.notices
+    }
 
     public static func accrue(_ s: inout GameState, _ amount: Double) {
         guard amount.isFinite, amount != 0 else { return }

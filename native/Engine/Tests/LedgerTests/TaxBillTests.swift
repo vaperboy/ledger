@@ -349,4 +349,15 @@ final class TaxBillTests: XCTestCase {
         }
         print(table.joined(separator: "\n"))
     }
+
+    func testTaxNoticesDoNotShiftWorldIDs() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
+        e.update { s, _, _ in TaxBills.accrue(&s, 50_000) }
+        let before = e.state.nextID
+        e.update { s, _, ctx in TaxSettlement.issueBill(&s, context: ctx) }
+        let notices = e.state.messages.filter { $0.actionID == TaxBills.noticeAction }
+        XCTAssertEqual(notices.count, 1)
+        XCTAssertLessThan(notices.first?.id ?? 0, 0)
+        XCTAssertEqual(e.state.nextID, before)
+    }
 }

@@ -65,6 +65,7 @@ final class BalanceProbeTests: XCTestCase {
             BalanceProbeTests.drained {
                 if day % 7 == 0 { e.markOwnerAction(id) }
                 e.nextDay()
+                e.payTaxBillIfAffordable()
                 if day % 7 == 6 { drawn = max(drawn, -(e.state.businessFlow(id))) }
                 for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
                 if ProcessInfo.processInfo.environment["LEDGER_APPROVE"] != nil {
