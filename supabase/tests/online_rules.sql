@@ -90,7 +90,7 @@ begin
   if not (r ->> 'accepted')::boolean then raise exception 'plausible publish refused: %', r; end if;
   update public.leaderboard_entries set updated_at = now() - interval '1 hour' where user_id = a;
   r := public.publish_leaderboard(900000000000, 1000, 61);
-  if (r ->> 'netWorth')::numeric <> round(private.server_net_worth_nok(a) / private.market_fx(private.country_currency((select country_code from public.profiles where id = a))), 2)
+  if (r ->> 'netWorth')::numeric <> round(private.server_net_worth_nok(a), 2)
      or (select net_worth from public.leaderboard_entries where user_id = a) >= 900000000000 then raise exception 'forged net worth stored: %', r; end if;
   update public.leaderboard_entries set updated_at = now() - interval '1 hour' where user_id = a;
   r := public.publish_leaderboard(70000, 1000, 40);
@@ -217,8 +217,8 @@ begin
   if n <> 1 then raise exception 'supply sale settled % times', n; end if;
   select units_asked into q from public.supply_orders where contract_id = cid and week = wk;
   if q <> 11 then raise exception 'billing not prorated to days under contract: %', q; end if;
-  if (select amount from public.settlements where kind = 'supply_sale' and recipient_id = c) <> 11 * price then raise exception 'sale amount'; end if;
-  if (select amount from public.settlements where kind = 'supply_purchase' and recipient_id = a) <> -11 * price then raise exception 'purchase amount'; end if;
+  if (select amount from public.settlements where kind = 'supply_sale' and recipient_id = c) <> round(11 * price * private.market_fx('USD'), 2) then raise exception 'sale amount'; end if;
+  if (select amount from public.settlements where kind = 'supply_purchase' and recipient_id = a) <> -round(11 * price * private.market_fx('USD'), 2) then raise exception 'purchase amount'; end if;
   update public.profiles set last_seen_at = now() - interval '30 days' where id = a;
   perform private.run_supply_week(date_trunc('week', now())::date);
   if (select end_reason from public.supply_contracts where id = cid) <> 'expired' then raise exception 'contract of an absent buyer kept running'; end if;
@@ -608,7 +608,7 @@ begin
   perform pg_temp.as_user(e);
   perform public.reply_to_venture_offer(inv, true, 'USD');
   if not private.is_partner(vid, e) or pg_temp.notes(e, 'venture_stake') <> 1 or pg_temp.notes(d, 'venture_capital') <> 1 then raise exception 'an accepted invitation did not settle'; end if;
-  if (select amount from public.settlements where recipient_id = e and kind = 'venture_stake') <> -100000 then raise exception 'the invitee paid another price'; end if;
+  if (select amount from public.settlements where recipient_id = e and kind = 'venture_stake') <> -round(100000 * private.market_fx('USD'), 2) then raise exception 'the invitee paid another price'; end if;
 
   update public.ventures set value = 1000000 where id = vid;
   perform pg_temp.as_user(d);
@@ -739,7 +739,7 @@ begin
   perform pg_temp.as_user(e);
   perform public.reply_to_venture_buyback(oid, true);
   if private.is_partner(vid, e) or (select shares from public.venture_partners where venture_id = vid and member_id = d) <> chair + held then raise exception 'an accepted buyback did not move the shares'; end if;
-  if (select amount from public.settlements where recipient_id = e and kind = 'venture_exit') <> fair or (select amount from public.settlements where recipient_id = d and kind = 'venture_buyback') <> -fair then
+  if (select amount from public.settlements where recipient_id = e and kind = 'venture_exit') <> round(fair * private.market_fx('USD'), 2) or (select amount from public.settlements where recipient_id = d and kind = 'venture_buyback') <> -fair then
     raise exception 'an accepted buyback did not pay the agreed price';
   end if;
 

@@ -73,7 +73,7 @@ final class AccountSyncTests: XCTestCase {
     func testTheWireCarriesEveryServerField() {
         let snap = AccountSnapshot(currency: "NOK", cash: 5, netWorth: 9, loanTotal: 2, loanCount: 1, taxOwed: 3, wageShortfall: 4, graceWeek: 2, gameWeek: 7,
                                    holdings: [AccountHolding(kind: "stockLot", id: 3, good: "flour", quantity: 8, value: 6), AccountHolding(kind: "plot", id: 4)])
-        XCTAssertEqual(Set(AccountSyncWire.account(snap).keys), ["currency", "cash", "netWorth", "loanTotal", "loanCount", "taxOwed", "wageShortfall", "graceWeek", "gameWeek"])
+        XCTAssertEqual(Set(AccountSyncWire.account(snap).keys), ["currency", "cash", "netWorth", "loanTotal", "loanCount", "taxOwed", "wageShortfall", "graceWeek", "gameWeek", "ack"])
         let rows = AccountSyncWire.holdings(snap)
         XCTAssertEqual(rows[0]["good"], .string("flour"))
         XCTAssertNil(rows[1]["good"])

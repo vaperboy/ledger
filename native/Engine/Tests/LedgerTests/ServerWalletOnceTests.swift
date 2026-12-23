@@ -58,6 +58,65 @@ final class ServerWalletOnceTests: XCTestCase {
         }
     }
 
+    private struct NumberedWallet {
+        var balance: Double
+        var base: Double
+        var claim = 0.0
+        var sync = 0
+
+        init(_ cash: Double) { balance = cash; base = cash }
+
+        mutating func receive(_ snapshot: AccountSnapshot) -> (cash: Double, sync: Int) {
+            let from = sync > 0 && snapshot.ack != sync ? claim : base
+            balance += snapshot.cash - from
+            base = balance
+            claim = snapshot.cash
+            sync += 1
+            return (balance, sync)
+        }
+
+        static func take(_ answer: (cash: Double, sync: Int), for snapshot: AccountSnapshot, into e: inout GameEngine) {
+            e.adoptServerCash(snapshot.cashCorrection(serverCash: answer.cash), settling: snapshot.walletBooked, sync: answer.sync)
+        }
+    }
+
+    func testMoneyTheServerPaidSurvivesALostAnswer() throws {
+        var e = try MoneyLoop.rich(seed: 41, country: "NO")
+        let start = try XCTUnwrap(e.accountSnapshot()).cash
+        var server = NumberedWallet(start)
+        let first = try XCTUnwrap(e.accountSnapshot())
+        NumberedWallet.take(server.receive(first), for: first, into: &e)
+        server.balance += 7_000
+        _ = server.receive(try XCTUnwrap(e.accountSnapshot()))
+        e.update { s, _, _ in s.cash += 500 }
+        let again = try XCTUnwrap(e.accountSnapshot())
+        NumberedWallet.take(server.receive(again), for: again, into: &e)
+        XCTAssertEqual(server.balance, start + 7_500, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash, start + 7_500, accuracy: 0.01)
+    }
+
+    func testTheAnswerTheGameTookIsNamedInTheNextReportAndSavedWithTheCash() throws {
+        var e = try MoneyLoop.rich(seed: 42, country: "NO")
+        XCTAssertEqual(try XCTUnwrap(e.accountSnapshot()).ack, 0)
+        e.adoptServerCash(0, settling: 0, sync: 12)
+        XCTAssertEqual(try XCTUnwrap(e.accountSnapshot()).ack, 12)
+        XCTAssertEqual(AccountSyncWire.account(try XCTUnwrap(e.accountSnapshot()))["ack"], .number(12))
+        let kept = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        XCTAssertEqual(OnlineSettlements.acknowledgedSync(kept), 12)
+    }
+
+    func testAReportMeasuredBeforeACorrectionIsNotSentAfterIt() {
+        var state = AccountSyncState()
+        let first = AccountSnapshot(currency: "NOK", cash: 100, netWorth: 100, gameWeek: 3)
+        let waiting = AccountSnapshot(currency: "NOK", cash: 110, netWorth: 110, gameWeek: 4)
+        state.offer(first)
+        state.offer(waiting)
+        state.settle(.accepted, sent: first, now: 1, random: 1)
+        XCTAssertNotNil(state.pending)
+        state.discardPending()
+        XCTAssertNil(state.pending)
+    }
+
     private func cents(_ v: Double) -> Double { (v * 100).rounded() / 100 }
 
     private func settlement(_ e: GameEngine, _ id: Int, price: Double, currency: String, account: Double) -> OnlineSettlement {

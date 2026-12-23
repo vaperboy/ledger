@@ -593,9 +593,9 @@
     "0130_money_ledger.sql",
     "0135_server_derived_trust.sql",
     "0174_ledger_updates_known.sql",
-    "0182_remove_notebook_feature_level.sql"
+    "0182_remove_notebook_feature_level.sql", "0189_wallet_amounts_are_game_money.sql"
    ],
-   "sqltests": [
+   "sqltests": ["wallet_game_money.sql", "net_worth_game_money.sql", "sync_retry.sql", "venture_wallet.sql", "rent_wallet.sql", 
     "security_fixes.sql",
     "audit_fixes.sql",
     "server_trust.sql",

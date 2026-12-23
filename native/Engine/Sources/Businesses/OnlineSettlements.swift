@@ -41,6 +41,14 @@ public enum OnlineSettlements {
         s.rest[StateKey.onlineSettlements] = online
     }
 
+    public static func acknowledgedSync(_ s: GameState) -> Int { (s.rest[StateKey.onlineSettlements] ?? .null)["sync"].int }
+
+    public static func setAcknowledgedSync(_ s: inout GameState, _ value: Int) {
+        var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
+        online["sync"] = .number(Double(value))
+        s.rest[StateKey.onlineSettlements] = online
+    }
+
     public static func noteWalletMovement(_ s: inout GameState, _ item: OnlineSettlement, data: GameData) {
         guard item.accountAmount.isFinite, item.accountAmount != 0 else { return }
         let home: String = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode).currencyCode
