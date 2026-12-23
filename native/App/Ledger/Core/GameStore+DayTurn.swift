@@ -16,6 +16,14 @@ enum DayHold: Equatable, Sendable {
         }
     }
 
+    var tabTitle: String {
+        switch self {
+        case .alarm: return "See alert"
+        case .moment: return "Close first"
+        case .recap: return "Report"
+        }
+    }
+
     var detail: String {
         switch self {
         case .alarm(let t), .moment(let t): return t
@@ -183,9 +191,6 @@ extension GameStore {
         if let f = turnPayload?.result.firstSale {
             postSource(.firstSale(amount: f.amount, from: f.from), phase: .day)
         }
-        events.endHold()
-        pendingHome = nil
-        var spoken: String = ""
         if let r = turnPayload?.recap {
             recap = r
             events.setCovered(true)
@@ -193,6 +198,9 @@ extension GameStore {
             dayReport = d
             events.setCovered(true)
         }
+        events.endHold()
+        pendingHome = nil
+        var spoken: String = ""
         if recap == nil, let e = engine, let co = e.state.companies.first {
             let daily = turnPayload?.result.daily
             let net: Double = (daily?.moneyIn ?? 0) - (daily?.moneyOut ?? 0)

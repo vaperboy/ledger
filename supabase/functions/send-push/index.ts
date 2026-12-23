@@ -61,13 +61,14 @@ Deno.serve(async (req: Request) => {
   const claimed = await rest("rpc/claim_push_batch", { method: "POST", body: JSON.stringify({ p_limit: 100 }) });
   if (!claimed.ok) return new Response("Queue unavailable", { status: 502 });
   const pending: Row[] = await claimed.json();
+  const wants = (d: Device, row: Row): boolean => (row.category === "summary" ? d.categories.length > 0 : d.categories.includes(row.category));
   let sent = 0;
   const done: number[] = [];
   for (const row of pending) {
     const devices: Device[] = await (await rest(`device_tokens?user_id=eq.${row.user_id}&select=token,environment,categories`)).json();
-    let delivered = devices.every((d) => !d.categories.includes(row.category));
+    let delivered = devices.every((d) => !wants(d, row));
     for (const d of devices) {
-      if (!d.categories.includes(row.category)) continue;
+      if (!wants(d, row)) continue;
       const status = await push(d, row);
       if (status === 200) { sent++; delivered = true; }
       if (status === 410) { await rest(`device_tokens?token=eq.${d.token}`, { method: "DELETE" }); delivered = true; }

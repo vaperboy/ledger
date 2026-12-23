@@ -39,7 +39,7 @@ struct HostingGuestLine: Identifiable, Equatable {
     var guest: StaffPerks.HostGuest
 }
 
-struct HostingSummary: Equatable {
+struct HostingSummary: ScreenSummary {
     static func == (a: HostingSummary, b: HostingSummary) -> Bool {
         a.guests == b.guests && a.venues == b.venues && a.currency.country.currencyCode == b.currency.country.currencyCode
     }
@@ -64,9 +64,9 @@ struct HostingSection: View {
     var engine: GameEngine
     @State private var pending: PendingAction?
     @State private var hostingGuest: HostingGuestLine?
-    @State private var summary: HostingSummary?
 
     var body: some View {
+        let summary: HostingSummary? = store.summary("stay.hosting") { HostingSummary.build($0) }
         Group {
             if let summary, !summary.venues.isEmpty && !summary.guests.isEmpty {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -86,7 +86,6 @@ struct HostingSection: View {
                 .mbConfirm($pending)
             }
         }
-        .task(id: store.engine?.state.week ?? 0) { summary = HostingSummary.build(engine) }
     }
 
     private func venueList(_ g: HostingGuestLine, _ venues: [HostingVenueLine], _ cur: Currency) -> some View {
@@ -127,7 +126,6 @@ struct HostingSection: View {
             case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for the evening.", tone: "warn")
             default: store.show("Not possible.", tone: "warn")
             }
-            summary = HostingSummary.build(engine)
         }
     }
 }
@@ -180,7 +178,7 @@ struct LendPieceSection: View {
                     .padding(.top, MB.Space.s)
             }
         }
-        .animation(MBMotion.timed(.easeInOut, 0.15), value: summary.lentTo)
+        .animation(MBMotion.timed(.easeInOut, MBMotion.quick), value: summary.lentTo)
         .mbSheet(isPresented: $choosing, title: "Lend to", detent: .fit) {
             VStack(spacing: 0) {
                 ForEach(summary.people) { r in
@@ -219,7 +217,7 @@ struct FundCandidateLine: Identifiable, Equatable {
     var fee: Double
 }
 
-struct FundManagerSummary: Equatable {
+struct FundManagerSummary: ScreenSummary {
     static func == (a: FundManagerSummary, b: FundManagerSummary) -> Bool {
         a.hired == b.hired && a.candidates == b.candidates && a.cash == b.cash && a.currency.country.currencyCode == b.currency.country.currencyCode
     }
@@ -268,7 +266,6 @@ struct FundManagerCard: View {
     @State private var pending: PendingAction?
     @State private var talk: MBTalk?
     @State private var talkCandidate: FundCandidateLine?
-    @State private var summary: FundManagerSummary?
 
     private func note(_ m: FinanceManager.Mandate) -> String {
         switch m {
@@ -279,6 +276,7 @@ struct FundManagerCard: View {
     }
 
     var body: some View {
+        let summary: FundManagerSummary? = store.summary("market.fundManager") { FundManagerSummary.build($0) }
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if let summary {
                 if let h = summary.hired { hiredView(h, summary) } else { hireView(summary) }
@@ -288,10 +286,7 @@ struct FundManagerCard: View {
         .fullScreenCover(item: $talk) { (t: MBTalk) in
             TalkScreen(talk: t, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }))
         }
-        .task(id: store.engine?.state.week ?? 0) { refresh() }
     }
-
-    private func refresh() { summary = FundManagerSummary.build(engine) }
 
     private func hiredView(_ h: FundManagerLine, _ summary: FundManagerSummary) -> some View {
         let cur = summary.currency
@@ -347,7 +342,6 @@ struct FundManagerCard: View {
         if a > 0, store.act({ $0.addToFundManager(a) }) == true {
             store.show("\(cur.compact(a)) added to what \(engine.fundManager?.name ?? "the manager") invests.", tone: "good")
             amount = 0
-            withAnimation(MBMotion.roll) { refresh() }
         } else { MBHaptics.play(.refuse); store.show(a > 0 ? "Not enough cash on the current account." : "Enter an amount first.", tone: "warn") }
     }
 
@@ -356,7 +350,6 @@ struct FundManagerCard: View {
         if a > 0, store.act({ $0.withdrawFromFundManager(a) }) == true {
             store.show("\(cur.compact(a)) taken out and back on your account.", tone: "good")
             amount = 0
-            withAnimation(MBMotion.roll) { refresh() }
         } else { MBHaptics.play(.refuse); store.show(a > 0 ? "The manager holds less than that." : "Enter an amount first.", tone: "warn") }
     }
 
@@ -368,7 +361,6 @@ struct FundManagerCard: View {
                 Button("Meet fund managers") {
                     let met = store.act { $0.fundManagerCandidates() } ?? []
                     if met.isEmpty { MBHaptics.play(.refuse); store.show("No fund manager is available to meet right now.", tone: "warn") } else { MBHaptics.play(.tick); store.show("You met \(met.count) fund managers. Choose a mandate and an amount below.", tone: "n") }
-                    refresh()
                 }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("fund-meet")
@@ -422,7 +414,6 @@ struct FundManagerCard: View {
         case .tooSmall?: store.show("Enter an amount first.", tone: "warn")
         default: store.show("Not possible.", tone: "warn")
         }
-        refresh()
         return nil
     }
 
@@ -430,7 +421,6 @@ struct FundManagerCard: View {
         pending = PendingAction(title: "Let the fund manager go?", message: "All the managed money comes back to your account now. A gain is taxed as a capital gain when it comes back to you.", button: "Let go", destructive: true) {
             if store.act({ $0.dismissFundManager() }) == true { MBHaptics.play(.refuse); store.show("The fund manager is gone. The managed money is back in your account.", tone: "n") }
             else { store.show("You have no fund manager.", tone: "warn") }
-            refresh()
         }
     }
 }

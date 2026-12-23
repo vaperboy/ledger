@@ -36,6 +36,7 @@ final class HiringPaybackTests: XCTestCase {
             if let card = e.pendingDecision, !card.options.isEmpty { e.deferDecision(messageID: card.id) }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
             let r = e.nextDay()
+            e.payTaxBillIfAffordable()
             if day % 7 == 6 {
                 weekly.append(money(e))
                 if hiredWeek == nil, (e.state.staff(ofBusiness: e.state.companies.first?.id ?? 0).count) > startStaff { hiredWeek = day / 7 }

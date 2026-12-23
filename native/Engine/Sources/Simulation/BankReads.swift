@@ -206,7 +206,8 @@ extension GameEngine {
         if label == "Rent" { return "Rent for the building\(place)." }
         if label.hasPrefix("Monthly bills") { return "Monthly bills for the business\(place): power, water and the like." }
         if label.hasPrefix("Suppliers and costs") { return "Stock and running costs for the business\(place)." }
-        if label.hasPrefix("Income tax") || label.hasPrefix("Tax office") { return "Tax on your profit." }
+        if label.hasPrefix("Tax office") { return "Personal tax." }
+        if label.hasPrefix("Income tax") { return "Tax on your profit." }
         if label == "Dividend" { return "A share of a company's profit paid to its owners." }
         if label == "Share capital paid in" { return "Money you put into a company as its owner." }
         if label.hasPrefix("Bought ") { return "You bought this with money from your account." }

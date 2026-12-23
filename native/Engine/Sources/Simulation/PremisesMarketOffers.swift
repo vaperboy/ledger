@@ -24,7 +24,8 @@ extension GameState {
             out.append(PlaceMarket.Offer(id: "\(listing.id)", originCompanyID: origin.id, listing: line, placeKind: kind,
                                          category: PlaceMarket.category(kind: kind, squareMetres: m2), buildingType: typeName, cityID: cityID, cityName: cityName,
                                          canBuy: listing.kind == .buildingForSale, title: line.title.isEmpty ? line.name : line.title, photoSlot: listing.id % 3,
-                                         listingID: listing.id, price: listing.unitPrice, isSale: listing.kind == .buildingForSale))
+                                         listingID: listing.id, price: listing.unitPrice, isSale: listing.kind == .buildingForSale,
+                                         contractAvailable: listing.kind == .buildingForSale && ComputerLandlords.isComputerPlayer(listing.seller)))
         }
         return out
     }

@@ -36,7 +36,7 @@ struct NicheCell: View {
         .onScrollVisibilityChange(threshold: 0.2) { visible in
             guard visible, isNew, !crossed, !motion.reduceMotion else { return }
             crossed = true
-            withAnimation(MBMotion.timed(.easeInOut, 1.1).speed(MBMotion.speed)) { crossing = 1.4 }
+            withAnimation(MBMotion.timed(.easeInOut, MBMotion.sweep).speed(MBMotion.speed)) { crossing = 1.4 }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)

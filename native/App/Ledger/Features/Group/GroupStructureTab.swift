@@ -63,7 +63,7 @@ struct StructureSummary: ScreenSummary {
             if let c = n.companyID { week = weekChange([c]) }
             if let week { changeTexts[n.id] = (week >= 0 ? "+" : "-") + e.homeCurrency.compact(abs(week)) + " this week" }
             let identity: CompanyIdentity = CompanyIdentity.listed(id: n.id, name: n.name, crest: crest, tradeID: "", trade: "", city: "", ownerName: "",
-                                                                   standing: CompanyStanding(health: n.health, weekProfit: week))
+                                                                   standing: CompanyStanding(health: n.health))
             items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.compact(n.value), weekChange: week, entityID: own ? target?.id : nil, own: own, identity: identity)
         }
         var auto = Set<String>()

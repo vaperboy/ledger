@@ -268,7 +268,7 @@ public enum TradeAssociations {
             if AssociationEnforcement.isDue(joined: m.joinedWeek, week: s.week) {
                 _ = Payments.companyPays(&s, companyID: id, amount: m.club.monthlyFee, category: "oth", label: "Group dues: \(m.club.name)")
                 m.feesPaid += m.club.monthlyFee
-                let result = AssociationEnforcement.next(strikes: m.strikes, breaches: AssociationStandards.breaches(m.club, AssociationStanding(co, bills: s.bills, taxDue: s.tax.pending > 0)))
+                let result = AssociationEnforcement.next(strikes: m.strikes, breaches: AssociationStandards.breaches(m.club, AssociationStanding(co, bills: s.bills, taxDue: TaxBills.isLate(s))))
                 m.strikes = result.strikes
                 m.checkedWeek = s.week
                 switch result.action {

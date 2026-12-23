@@ -9,6 +9,7 @@ private struct InboxKey: Hashable {
     var tab: InboxFilter
     var query: String
     var filter: Int?
+    var kind: InboxKind?
     var limit: Int
     var pinnedText: String
 }
@@ -18,6 +19,7 @@ struct InboxView: View {
     @State private var tab: InboxFilter = .all
     @State private var query = ""
     @State private var companyFilter: Int? = nil
+    @State private var kind: InboxKind? = nil
     @State private var limit = InboxView.page
     @State private var summary: InboxSummary?
     @State private var pending: PendingAction?
@@ -33,13 +35,13 @@ struct InboxView: View {
     private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
 
     private var key: InboxKey {
-        InboxKey(revision: store.revision, tab: tab, query: query, filter: companyFilter, limit: limit, pinnedText: pinnedText)
+        InboxKey(revision: store.revision, tab: tab, query: query, filter: companyFilter, kind: kind, limit: limit, pinnedText: pinnedText)
     }
 
     private func build() async {
         if summary != nil { await MBMotion.sleep(0.15) }
         guard !Task.isCancelled, let e = store.engine else { return }
-        summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned)
+        summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned, kind: kind)
     }
 
     private func allRows(_ s: InboxSummary) -> [InboxRowSummary] { s.pinned + s.sections.flatMap { $0.rows } }
@@ -55,6 +57,11 @@ struct InboxView: View {
 
     private func ask(_ r: InboxRowSummary, _ index: Int) {
         guard let e = store.engine, let message = e.state.messages.first(where: { $0.id == r.id }), message.options.indices.contains(index) else { return }
+        if store.openLateContract(messageID: r.id, option: index) {
+            detailID = nil
+            groupKey = nil
+            return
+        }
         let opt: JSONValue = message.options[index]
         let label: String = e.displayText(opt["l"].string, companyID: message.companyID)
         pending = PendingAction(title: label, message: e.displayText(opt["d"].string, companyID: message.companyID), button: label, alwaysAsk: true) {
@@ -133,6 +140,7 @@ struct InboxView: View {
         guard let id = store.takeMessageRequest() else { return }
         query = ""
         companyFilter = nil
+        kind = nil
         tab = .all
         if let i = store.engine?.state.inboxMessages.firstIndex(where: { $0.id == id }) { limit = max(limit, i + store.openDecisionCount + 20) }
         scrollTarget = id
@@ -154,7 +162,11 @@ struct InboxView: View {
         .onAppear { takeRequest() }
         .onChange(of: store.appRequest) { _, _ in takeRequest() }
         .onChange(of: query) { _, _ in limit = Self.page }
-        .onChange(of: tab) { _, _ in limit = Self.page }
+        .onChange(of: tab) { _, _ in
+            limit = Self.page
+            kind = nil
+        }
+        .onChange(of: kind) { _, _ in limit = Self.page }
         .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
         .mbSheet(isPresented: Binding(get: { detailID != nil || groupKey != nil }, set: { if !$0 { detailID = nil; groupKey = nil } }),
                  title: detailID == nil ? (groupRows.first?.groupLabel ?? "Messages") : "Message", detent: detailDetent) { sheetContent }
@@ -168,9 +180,13 @@ struct InboxView: View {
     }
 
     @ViewBuilder private func content(_ s: InboxSummary) -> some View {
+        if let o = store.summary("inbox.overview", { (e: GameEngine) -> InboxOverview in InboxOverview.make(e) }) {
+            InboxOverviewCard(overview: o)
+        }
         filters(s)
         MBField(text: $query, placeholder: "Search inbox")
             .accessibilityIdentifier("inbox-search")
+        if s.kinds.count > 1 || kind != nil { InboxKindChips(kinds: s.kinds, selection: $kind) }
         if let f = companyFilter { filterLine(s, f) }
         if s.isEmpty { empty }
         ForEach(Array(s.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
@@ -191,7 +207,8 @@ struct InboxView: View {
         let entries: [InboxEntry] = InboxEntry.build(rows)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             if !title.isEmpty {
-                Text(title).mbText(.caption, color: MB.inkFaint).padding(.top, MB.Space.s)
+                Text(title).mbText(.cardTitle, color: MB.ink).padding(.top, MB.Space.s)
+                    .accessibilityAddTraits(.isHeader)
             }
             ForEach(Array(segments(entries).enumerated()), id: \.offset) { (_: Int, chunk: [InboxEntry]) in
                 if chunk.count == 1, isCard(chunk[0]), case .row(let r) = chunk[0] {
@@ -217,11 +234,10 @@ struct InboxView: View {
 
     private func payrollCard(_ text: String) -> some View {
         HStack(alignment: .top, spacing: MB.Space.m) {
-            MBIconView(.coinOut, size: 18, color: MB.caution).frame(width: 36, height: 36).mbWell(radius: 18)
+            MBIconWell(icon: .coinOut, color: MB.caution)
             Text(text).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
     }
 
@@ -238,6 +254,9 @@ struct InboxView: View {
     @ViewBuilder private var empty: some View {
         if isSearching {
             MBEmptyState.nothingFound(title: "No message matches \u{201C}\(query)\u{201D}.")
+                .padding(.top, MB.Space.xl)
+        } else if let kind {
+            MBEmptyState.nothingFound(title: "Nothing about \(kind.rawValue.lowercased()) here.")
                 .padding(.top, MB.Space.xl)
         } else if tab == .needsYou {
             MBEmptyState(drawing: .emptyInbox, title: "Nothing needs you.")

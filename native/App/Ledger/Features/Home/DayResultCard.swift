@@ -135,7 +135,7 @@ struct DayResultCard: View {
             }
             Spacer(minLength: MB.Space.s)
             if let currency = player.currency {
-                MBRollingFigure(value: amount, currency: currency, role: .cardFigure, kind: .change, start: .zero, duration: 0.7)
+                MBRollingFigure(value: amount, currency: currency, role: .cardFigure, kind: .change, start: .zero, duration: MBMotion.long)
             }
         }
         .accessibilityElement(children: .combine)
@@ -145,7 +145,7 @@ struct DayResultCard: View {
     private func goldBody(_ amount: Int, jackpot: Bool) -> some View {
         HStack(spacing: MB.Space.m) {
             MBIconView(.coin, size: MB.Icon.l, color: MB.brass)
-            MBRollingFigure(value: Double(amount), format: { (v: Double) -> String in "+" + String(Int(v.rounded())) }, start: .zero, duration: 0.6)
+            MBRollingFigure(value: Double(amount), format: { (v: Double) -> String in "+" + String(Int(v.rounded())) }, start: .zero, duration: MBMotion.long)
                 .mbText(.bigFigure, color: MB.brass)
             if jackpot { Text("Jackpot").mbText(.cardTitle, color: MB.brass) }
             Spacer(minLength: 0)

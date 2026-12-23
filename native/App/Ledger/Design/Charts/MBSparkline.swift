@@ -88,6 +88,8 @@ struct MBSparkline: View {
     @State private var phase: Double = 0
     @State private var base: Double = 0
     @State private var reveal: CGFloat = 0
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     @MainActor private static var drawn: Set<Int> = []
 
@@ -95,7 +97,7 @@ struct MBSparkline: View {
 
     private var ringColor: Color {
         switch tone {
-        case .neutral: return MB.brass
+        case .neutral: return palette.ink(MB.brass, accent)
         case .gain: return MB.gain
         case .loss: return MB.loss
         }
@@ -103,14 +105,16 @@ struct MBSparkline: View {
 
     var body: some View {
         let to: [Double] = drawn ?? points
+        let line: Color = palette.ink(MB.brass, accent)
+        let fill: Color = palette.isPhone ? MB.phoneSurface : MB.cardBottom
         ZStack {
             MBSeriesShape(to: to, from: before, step: step, area: true, phase: phase, base: base, range: Self.scale)
-                .fill(LinearGradient(colors: [MB.brass.opacity(0.14), MB.brass.opacity(0)],
+                .fill(LinearGradient(colors: [line.opacity(0.14), line.opacity(0)],
                                      startPoint: .top, endPoint: .bottom))
                 .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.55)],
                                      startPoint: .leading, endPoint: .trailing))
             MBSeriesShape(to: to, from: before, step: step, area: false, phase: phase, base: base, range: Self.scale)
-                .stroke(MB.brass, style: StrokeStyle(lineWidth: MB.Stroke.spark, lineCap: .round, lineJoin: .round))
+                .stroke(line, style: StrokeStyle(lineWidth: MB.Stroke.spark, lineCap: .round, lineJoin: .round))
             Canvas { ctx, size in
                 guard to.count >= 2 else { return }
                 let (lo, hi) = Self.scale(to)
@@ -118,7 +122,7 @@ struct MBSparkline: View {
                 let v = to[to.count - 1]
                 let y = size.height * (1 - CGFloat((v - lo) / span)) * 0.9 + size.height * 0.05
                 let ring = Path(ellipseIn: CGRect(x: size.width - 2.6, y: y - 2.6, width: 5.2, height: 5.2))
-                ctx.fill(ring, with: .color(MB.cardBottom))
+                ctx.fill(ring, with: .color(fill))
                 ctx.stroke(ring, with: .color(ringColor), lineWidth: 1.4)
             }
             .opacity(reveal)
@@ -147,7 +151,7 @@ struct MBSparkline: View {
             if kind == .still {
                 phase = base + 1
             } else {
-                withAnimation(MBMotion.timed(.easeInOut, 0.5)) { phase = base + 1 }
+                withAnimation(MBMotion.timed(.easeInOut, MBMotion.medium)) { phase = base + 1 }
             }
         }
         .accessibilityElement(children: .ignore)

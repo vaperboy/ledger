@@ -29,9 +29,8 @@ struct AnnualReportBook: View {
         .aspectRatio(0.72, contentMode: .fit)
         .background {
             if MBEventCatalog.paintingExists("moment.yearend") {
-                MBArt(.painting("moment.yearend"))
+                MBArtCover(key: .painting("moment.yearend"))
                     .opacity(0.3)
-                    .clipped()
             }
         }
         .mbFeatureCard()

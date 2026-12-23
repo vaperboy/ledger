@@ -15,6 +15,7 @@ struct MBSegmented<T: Hashable>: View {
     @State private var frames: [T: CGRect] = [:]
     @Environment(\.mbAccent) private var accent
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
 
     init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String, identifier: ((T) -> String)? = nil, badges: [T: Int] = [:]) {
         _selection = selection
@@ -41,8 +42,13 @@ struct MBSegmented<T: Hashable>: View {
         return CGRect(x: a.minX + (b.minX - a.minX) * share, y: a.minY, width: a.width + (b.width - a.width) * share, height: a.height)
     }
 
-    private var selectedText: Color { accent == .brass ? MB.brass : accent.color }
-    private var selectedRing: Color { accent == .brass ? MB.selectedEdge : accent.color.opacity(0.55) }
+    private var selectedText: Color { palette.isPhone ? MB.ink : (accent == .brass ? MB.brass : accent.color) }
+    private var selectedRing: Color { palette.isPhone ? Color.clear : (accent == .brass ? MB.selectedEdge : accent.color.opacity(0.55)) }
+    private var containerRadius: CGFloat { palette.isPhone ? MBPhoneGlass.controlRadius : MB.Radius.control }
+    private var pillRadius: CGFloat { palette.isPhone ? MBPhoneGlass.segmentRadius : MB.Radius.thumb }
+    private var containerFill: Color { palette.isPhone ? palette.surface : MB.well }
+    private var containerEdge: Color { palette.isPhone ? MB.phoneBorder : MB.hair }
+    private var pillFill: Color { palette.isPhone ? accent.color.opacity(MBPhoneGlass.selected) : MB.selectedTop }
 
     var body: some View {
         Group {
@@ -63,9 +69,9 @@ struct MBSegmented<T: Hashable>: View {
                 }
             }
         }
-        .padding(3)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
-        .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+        .padding(palette.isPhone ? MB.Space.xs : 3)
+        .background(RoundedRectangle(cornerRadius: containerRadius, style: .continuous).fill(containerFill))
+        .overlay(RoundedRectangle(cornerRadius: containerRadius, style: .continuous).strokeBorder(containerEdge, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }
@@ -84,8 +90,8 @@ struct MBSegmented<T: Hashable>: View {
 
     @ViewBuilder private var pill: some View {
         if let rect = pillRect {
-            let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
-            shape.fill(MB.selectedTop).overlay(shape.strokeBorder(selectedRing, lineWidth: MB.Stroke.hair))
+            let shape = RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+            shape.fill(pillFill).overlay(shape.strokeBorder(selectedRing, lineWidth: MB.Stroke.hair))
                 .frame(width: rect.width, height: max(0, rect.height - thumbInset * 2))
                 .offset(x: rect.minX, y: rect.minY + thumbInset)
                 .animation(progress.fraction == nil ? MBMotion.pill : nil, value: rect)

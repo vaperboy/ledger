@@ -25,6 +25,7 @@ public struct GameEngine: Sendable {
         if data.marketPurchasing == nil { data.marketPurchasing = MarketMachineSupplier() }
         Markets.refreshNames(&state, country: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         MarketBook.backfillCostBases(&state)
+        CashWatch.adopt(&state, data: data)
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
         self.data = data
@@ -78,7 +79,7 @@ public struct GameEngine: Sendable {
         var state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(json)))
         if story == .loan {
             var l = Loan(raw: [:])
-            l.id = state.makeID(); l.kind = "start"; l.name = "Start-up loan"; l.balance = loan; l.set("rate", 0); l.margin = Banking.startLoanMargin
+            l.id = state.makeID(); l.kind = "start"; l.name = "Start-up loan"; l.balance = loan; l.originalAmount = loan; l.set("rate", 0); l.margin = Banking.startLoanMargin
             l.termMonths = country.startLoanTermMonths; l.startWeek = 0
             l.monthlyPayment = Banking.payment(principal: loan, margin: Banking.startLoanMargin, months: Double(country.startLoanTermMonths), state: state)
             state.loans.append(l)
@@ -144,12 +145,22 @@ public struct GameEngine: Sendable {
 
     public func refusal(messageID: Int, option: Int) -> String? {
         guard let m = state.messages.first(where: { $0.id == messageID }), m.status == "open" else { return nil }
+        if CashWatch.code(of: m, option: option) == "borrow" { return borrowRefusal }
         if m.actionID == PersonalFinance.dueAction { return TaxSettlement.refusal(state, option: option, data: data, context: context) }
+        if m.actionID == ContractPayments.lateAction, option == 0, let c = state.paymentContract(m.value("data")["id"].int), state.cash < c.owedNow { return ContractRefusal.notEnoughCash.message }
         return nil
+    }
+
+    var borrowRefusal: String? {
+        let unsecured = loanAssessment(kind: "cons")
+        if unsecured.approved { return nil }
+        let secured = state.holdings.held(by: state.playerOwner).contains { loanAssessment(kind: "secured", security: $0.ref).approved }
+        return secured ? nil : unsecured.refusal
     }
 
     @discardableResult
     public mutating func answer(messageID: Int, option: Int, ignored: Bool = false) -> Bool {
+        if let m = state.messages.first(where: { $0.id == messageID }), CashWatch.code(of: m, option: option) == "borrow", borrowRefusal != nil { return false }
         let d = data, c = context, mk = marketing
         let answeredCompany = state.messages.first { $0.id == messageID }?.companyID
         let ok = EventEngine.answer(&state, messageID: messageID, option: option, data: d, context: c) { s, m, idx in
@@ -182,6 +193,7 @@ public struct GameEngine: Sendable {
             if m.actionID == Press.interviewAction { Press.answerInterview(&s, questionIndex: m.value("data")["q"].int, option: idx); return true }
             if m.actionID == WeatherEvents.prepareAction { WeatherEvents.answerPrepare(&s, data: d, message: m, option: idx); return true }
             if m.actionID == "pay29s" { return true }
+            if m.actionID == ContractPayments.lateAction { return ContractPayments.answer(&s, message: m, option: idx) }
             s.note("Unknown inbox action \"\(m.actionID)\": the answer was not applied.", tone: "bad")
             return false
         }
@@ -224,7 +236,13 @@ public struct GameEngine: Sendable {
         let accrual: DayAccrualMark = DayAccrual.mark(state)
         runWeekday()
         var gross: [Int: Double] = [:]
-        if !state.isGameOver { gross = tradeAndPay(day: state.day) }
+        if !state.isGameOver {
+            gross = tradeAndPay(day: state.day)
+            ContractPayments.collectDay(&state)
+            Claims.runDay(&state)
+            settlePolicyDates()
+            TaxSettlement.day(&state, data: data, context: context)
+        }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
         recordDay()
         if !completed { sweepLadder() }
@@ -246,7 +264,6 @@ public struct GameEngine: Sendable {
 
     mutating func tradeAndPay(day: Int) -> [Int: Double] {
         WorldWeek.openMarkets(&state, data: data)
-        Engagement.runDay(&state, data: data)
         JobAds.runDay(&state, data: data)
         Agency.runDay(&state, data: data)
         ManagerOpening.runDay(&state, data: data)
@@ -347,6 +364,7 @@ public struct GameEngine: Sendable {
             if !GameCalendar.isMonthEnd(week: state.week) { ManagerTargets.weekly(&state, data: data) }
             GovernmentBridge.weekly(&state, data: data, context: context)
         default:
+            Claims.advanceShortfall(&state)
             state.bills.closeWeek(cashBelowZero: state.cash < 0)
             runFailureChecks()
         }
@@ -366,6 +384,7 @@ public struct GameEngine: Sendable {
         BuildWeek.monthly(&state, data: data)
         MonthEnd.closeMonth(&state, data: data, context: context)
         if GameCalendar.isYearEnd(week: state.week, day: state.day) { MonthEnd.closeYear(&state, data: data, context: context) }
+        if TaxSettlement.isQuarterEnd(week: state.week, day: state.day) { TaxSettlement.issueBill(&state, context: context) }
         ManagerTargets.weekly(&state, data: data)
     }
 }

@@ -39,7 +39,7 @@ struct ManagerCandidateChecks: View {
     private func runTrialWeek() {
         let r: [WorkLog.Observation]? = store.act { $0.startTrialWeek(personID: person.id, companyID: companyID) } ?? nil
         if let r { trialSeen = r.map { $0.text }; store.show("The trial week is done: see how their work went.", tone: "n") }
-        else { MBHaptics.play(.refuse); store.show("Could not arrange a trial week: it was done already, or the company lacks the cash for a week's wage.", tone: "warn") }
+        else { MBHaptics.play(.refuse); store.show("Could not arrange a trial week: it was done already, or you lack the cash for a week's wage.", tone: "warn") }
     }
 
     private func checkReferences(fee: Double) {

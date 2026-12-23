@@ -18,7 +18,7 @@ struct LootFlash: View {
             .opacity(gone ? 0 : 1)
             .blendMode(.plusLighter)
             .allowsHitTesting(false)
-            .onAppear { withAnimation(MBMotion.timed(.easeOut, 0.6)) { gone = true } }
+            .onAppear { withAnimation(MBMotion.timed(.easeOut, MBMotion.long)) { gone = true } }
     }
 }
 
@@ -125,10 +125,10 @@ struct LootCardFront: View {
             }
             .clipShape(shape)
             .mbGlow(rarity.vivid.opacity(lit ? rarity.glowOpacity * 1.5 : 0), radius: rarity.glowRadius)
-            .animation(MBMotion.timed(.easeOut, 0.25), value: lit)
+            .animation(MBMotion.timed(.easeOut, MBMotion.short), value: lit)
             .onChange(of: lit) { _, now in
                 guard now, rarity == .legendary else { return }
-                withAnimation(MBMotion.timed(.easeInOut, 0.8)) { sheen = true }
+                withAnimation(MBMotion.timed(.easeInOut, MBMotion.long)) { sheen = true }
             }
     }
 }

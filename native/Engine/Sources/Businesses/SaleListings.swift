@@ -7,6 +7,11 @@ public enum SaleListings {
         return (co.status == .open || co.status == .closed) && s.companies.filter { $0.status.isLive }.count > 0
     }
 
+    public static func contractBlock(_ s: GameState, companyID: Int) -> String? {
+        guard let co = s.company(companyID), !s.openContracts(ofBusiness: companyID).isEmpty else { return nil }
+        return "\(co.name) is still being paid for. Pay the contract off in full before selling it."
+    }
+
     public static func boardBlock(_ s: GameState, companyID: Int) -> String? {
         guard let co = s.company(companyID) else { return nil }
         let members = co.value("jv")["members"].array

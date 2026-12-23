@@ -47,3 +47,11 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 ## Open points
 - Small countries buy little. Norway takes about 11 timber a week and one sawmill line makes 15; it takes 4 steel and one furnace line makes 8; 244 furniture against 280 from one workshop line; 1 car against 2. There is no export outlet and no floor buyer: the approved trade between countries stage solves this.
 - The server rule table needs `expressMarkup` 1.5 next to the import markups; the migrations do not carry it yet.
+
+## Land
+- One amount of land per country, shared by every player and every use: apartments, factories, farms, shops. Held on the server.
+- Amount = 0.02% of the country's real area, at least 2,000,000 m2 (Claude's number, one constant). It does not grow.
+- Price of new land = today's plot price x a factor from 1 when nothing is taken to 3 when all is taken.
+- Only empty plots bought from the state use land. Existing buildings and plots bought from another player do not. Demolishing leaves the owner the plot.
+- When the state has none left, plots are bought from other players in Marketplace.
+- Plots already owned in saved games keep their owner and count as taken.

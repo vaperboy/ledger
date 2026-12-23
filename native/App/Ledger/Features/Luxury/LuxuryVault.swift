@@ -12,6 +12,9 @@ struct LuxuryVaultSummary: ScreenSummary {
         let change: Double
         let percent: String
         let photo: ArtSource?
+        let use: String
+        let weekly: Double
+        var monthly: Double { weekly * 52 / 12 }
     }
 
     let worth: Double
@@ -20,6 +23,7 @@ struct LuxuryVaultSummary: ScreenSummary {
     let count: Int
     let upkeep: Double
     let pieces: [Niche]
+    var earned: Double { pieces.reduce(0) { $0 + $1.monthly } }
 
     static func make(_ e: GameEngine) -> LuxuryVaultSummary {
         let list: [Luxury.Piece] = e.luxuryPieces
@@ -27,7 +31,7 @@ struct LuxuryVaultSummary: ScreenSummary {
         let paid: Double = list.reduce(0) { $0 + $1.paid }
         let niches: [Niche] = list.map { (p: Luxury.Piece) -> Niche in
             Niche(id: p.id, name: p.item.name, value: p.value, change: p.value - p.paid, percent: LuxuryFacts.percent(p.gain),
-                  photo: ArtLibrary.luxurySource(itemID: p.item.id))
+                  photo: ArtLibrary.luxurySource(itemID: p.item.id), use: p.use, weekly: p.weeklyIncome)
         }
         return LuxuryVaultSummary(worth: worth, paid: paid, change: worth - paid, count: list.count, upkeep: Luxury.upkeepPerMonth(e.state), pieces: niches)
     }
@@ -43,78 +47,82 @@ struct LuxuryVaultSummary: ScreenSummary {
     }
 }
 
-struct LuxuryNiche: View, Equatable {
-    var piece: LuxuryVaultSummary.Niche
-    var isNew: Bool
-    var currency: Currency
-
-    static func == (a: LuxuryNiche, b: LuxuryNiche) -> Bool { a.piece == b.piece && a.isNew == b.isNew }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            LuxuryPicture(source: piece.photo, fit: true)
-                .padding(MB.Space.xs)
-                .frame(height: 96)
-                .background(RadialGradient(colors: [MB.brassHi.opacity(0.12), .clear], center: .top, startRadius: 0, endRadius: 90))
-                .mbWell(radius: MB.Radius.well)
-            Text(piece.name).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
-            MBRollingFigure(value: piece.value, currency: currency, role: .rowFigure, kind: .amount, feedback: false)
-            MBPill(text: piece.percent, direction: piece.change >= 0 ? .up : .down)
-        }
-        .padding(MB.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 168, maxHeight: 168, alignment: .topLeading)
-        .mbCard(lift: .flat)
-        .overlay(alignment: .topTrailing) { if isNew { MBNewDot().padding(MB.Space.s) } }
-    }
-}
-
 struct LuxuryVaultTab: View {
     @Environment(GameStore.self) var store
+    @Environment(\.dynamicTypeSize) private var type
     var onInspect: (Int) -> Void
     var onShowroom: () -> Void
     @State private var arrivals: Set<Int> = []
 
     var body: some View {
         if let e = store.engine, let s = store.summary("luxury.vault", { (e: GameEngine) -> LuxuryVaultSummary in LuxuryVaultSummary.make(e) }) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    header(s, e.homeCurrency)
-                    if s.pieces.isEmpty {
-                        MBEmptyState(drawing: .emptyVault, title: "What you buy in the showroom is kept here.",
-                                     actionTitle: "Open the showroom", action: onShowroom)
-                            .frame(maxWidth: .infinity, minHeight: 360)
-                            .padding(.top, MB.Space.xxl)
-                            .accessibilityIdentifier("empty-vault")
-                    } else {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
-                            ForEach(s.pieces) { (p: LuxuryVaultSummary.Niche) in
-                                Button { MBHaptics.play(.tick); onInspect(p.id) } label: {
-                                    LuxuryNiche(piece: p, isNew: arrivals.contains(p.id), currency: e.homeCurrency).equatable()
-                                }
-                                .buttonStyle(MBPressStyle())
-                                .accessibilityIdentifier("luxury-inspect-\(p.id)")
-                                .transition(.mbCard)
-                            }
-                        }
-                        .animation(MBMotion.exit, value: s.pieces.map { $0.id })
+            MBScroll {
+                header(s, e.homeCurrency)
+                if s.pieces.isEmpty {
+                    MBEmptyState(drawing: .emptyVault, title: "What you buy in the showroom is kept here.",
+                                 actionTitle: "Open the showroom", action: onShowroom)
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .accessibilityIdentifier("empty-vault")
+                } else {
+                    MBFigureGrid(items: [
+                        MBFigureItem(label: "Pieces", value: "\(s.count)"),
+                        MBFigureItem(label: "Upkeep a month", value: e.homeCurrency.compact(s.upkeep)),
+                        MBFigureItem(label: "Earned a month", value: e.homeCurrency.compact(s.earned), tint: s.earned > 0 ? MB.gain : MB.ink)
+                    ])
+                    .mbCard()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("luxury-vault-figures")
+                    piece(s.pieces[0]) { plate(s.pieces[0], e.homeCurrency) }
+                    ForEach(LuxuryShelf.rows(count: s.pieces.count, wides: false)) { (row: LuxuryShelf.Row) in
+                        pair(row, s, e.homeCurrency)
                     }
                 }
-                .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xl)
             }
-            .scrollIndicators(.hidden)
+            .animation(MBMotion.exit, value: s.pieces.map { $0.id })
             .onAppear { arrivals = LuxuryVaultSeen.arrivals(s.pieces.map { $0.id }) }
         }
     }
 
     private func header(_ s: LuxuryVaultSummary, _ currency: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBHeroFigure(label: "Collection worth", amount: s.worth, currency: currency, delta: s.count > 0 ? s.change : nil, deltaCaption: "on what you paid")
-            Text((s.count == 1 ? "1 piece" : "\(s.count) pieces") + " \u{00B7} " + currency.compact(s.upkeep) + " a month to keep")
-                .mbText(.caption, color: MB.inkSoft)
+        var change: MBHeadlineChange? = nil
+        if s.count > 0 {
+            change = MBHeadlineChange(text: currency.change(s.change, compact: true) + " on what you paid", trend: s.change)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
-        .mbCard()
+        return MBHeadline(label: "Your collection", change: change) {
+            MBMoney(amount: s.worth, currency: currency, role: .dashFigure, countsUp: true)
+        }
+        .accessibilityIdentifier("luxury-vault-worth")
+    }
+
+    private func line(_ p: LuxuryVaultSummary.Niche, _ currency: Currency) -> String {
+        LuxuryShelf.useLine(use: p.use, earnsText: p.weekly > 0 ? currency.compact(p.monthly) : nil)
+    }
+
+    private func plate(_ p: LuxuryVaultSummary.Niche, _ currency: Currency) -> some View {
+        LuxuryHeroPlate(source: p.photo, title: p.name, line: line(p, currency) + " \u{00B7} " + p.percent + " on what you paid",
+                        price: currency.compact(p.value), tag: arrivals.contains(p.id) ? "New" : nil, height: 220)
+    }
+
+    private func pair(_ row: LuxuryShelf.Row, _ s: LuxuryVaultSummary, _ currency: Currency) -> some View {
+        let stacks: Bool = type.isAccessibilitySize
+        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(spacing: MB.Space.page)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.l))
+        return layout {
+            ForEach(row.indices, id: \.self) { (i: Int) in
+                let p: LuxuryVaultSummary.Niche = s.pieces[i]
+                piece(p) {
+                    LuxuryTile(source: p.photo, title: p.name, price: currency.compact(p.value),
+                               lines: [p.percent + " on what you paid", line(p, currency)], tag: nil, isNew: arrivals.contains(p.id))
+                }
+            }
+            if row.indices.count == 1 && !stacks { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+        }
+    }
+
+    private func piece<Face: View>(_ p: LuxuryVaultSummary.Niche, @ViewBuilder face: () -> Face) -> some View {
+        Button { MBHaptics.play(.tick); onInspect(p.id) } label: { face() }
+            .buttonStyle(MBScalePressStyle())
+            .accessibilityIdentifier("luxury-inspect-\(p.id)")
+            .transition(.mbCard)
     }
 }
 
@@ -210,22 +218,31 @@ struct LuxuryInspectSheet: View {
 
     var body: some View {
         if let e = store.engine, let s = summary(e) {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 photo(s)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(s.category).mbText(.caption, color: MB.inkSoft)
-                    Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
-                }
-                Text(s.useLine).mbText(.caption, color: MB.inkSoft)
-                MBRowStack {
-                    ForEach(s.facts) { (f: LuxuryInspectSummary.Fact) in
-                        MBRow(title: f.label) { Text(f.value).mbText(.body).multilineTextAlignment(.trailing) }
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text(s.category).mbText(.caption, color: MB.inkSoft)
+                        Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
+                        Text(s.useLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
+                    MBFigureGrid(items: [
+                        MBFigureItem(label: "Value now", value: e.homeCurrency.compact(s.piece.value), tint: MB.brass),
+                        MBFigureItem(label: "Value change", value: LuxuryFacts.percent(s.piece.gain), tint: MB.change(s.piece.value - s.piece.paid))
+                    ], columns: 2)
+                    MBCardSection("Details") {
+                        MBRowStack(inset: 0) {
+                            ForEach(s.facts) { (f: LuxuryInspectSummary.Fact) in
+                                MBRow(title: f.label) { Text(f.value).mbText(.body).multilineTextAlignment(.trailing) }
+                            }
+                        }
+                    }
+                    if s.showUse { useBlock(s) }
+                    if s.isCastle { castleBlock(s) }
+                    LendPieceSection(engine: e, piece: s.piece)
+                    actions(s, e)
                 }
-                if s.showUse { useBlock(s) }
-                if s.isCastle { castleBlock(s) }
-                LendPieceSection(engine: e, piece: s.piece)
-                actions(s, e)
+                .padding(.horizontal, MB.Space.page)
             }
             .mbSheetFooter { footer(s) }
             .mbConfirm($pending)
@@ -245,9 +262,7 @@ struct LuxuryInspectSheet: View {
     }
 
     private func photo(_ s: LuxuryInspectSummary) -> some View {
-        LuxuryPicture(source: s.photo)
-            .aspectRatio(1 / 0.62, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        LuxuryPhotoHeader(source: s.photo)
             .saturation(grey ? 0 : 1)
             .overlay(alignment: .bottom) {
                 MBSeal(text: "Sold", feel: nil, cue: nil).mbSealLand(sealed).padding(.bottom, MB.Space.m)

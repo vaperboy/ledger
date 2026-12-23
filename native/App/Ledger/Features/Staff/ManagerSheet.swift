@@ -229,7 +229,7 @@ struct ManagerSheet: View {
 
     private func budgetBlock(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         let value = Binding<Double>(get: { desk.weeklyBudget }, set: { (v: Double) in
-            _ = store.act { $0.setWeeklyBudget(companyID: cid, amount: v) }
+            store.change { $0.setWeeklyBudget(companyID: cid, amount: v) }
         })
         let top: Double = max(desk.weeklyBudget * 10, desk.budgetStep * 100)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -260,7 +260,7 @@ struct ManagerSheet: View {
         return VStack(spacing: 0) {
             if let t = profit {
                 MBRow(title: "Profit", subtitle: "a week") {
-                    MBStepper(value: Binding<Double>(get: { t.target }, set: { (v: Double) in _ = store.act { $0.setProfitTarget(companyID: cid, amount: v) } }),
+                    MBStepper(value: Binding<Double>(get: { t.target }, set: { (v: Double) in store.change { $0.setProfitTarget(companyID: cid, amount: v) } }),
                               range: 0...max(t.target * 10, desk.budgetStep * 100), step: desk.budgetStep, label: "Profit target")
                 }
                 .accessibilityIdentifier("manager-target-profit")
@@ -276,7 +276,7 @@ struct ManagerSheet: View {
             }
             if let t = rating {
                 MBRow(title: "Customer rating", subtitle: "out of 5") {
-                    MBStepper(value: Binding<Double>(get: { t.target }, set: { (v: Double) in _ = store.act { $0.setRatingTarget(companyID: cid, rating: v) } }),
+                    MBStepper(value: Binding<Double>(get: { t.target }, set: { (v: Double) in store.change { $0.setRatingTarget(companyID: cid, rating: v) } }),
                               range: 1...5, step: 0.1, decimals: 1, label: "Rating target")
                 }
                 .accessibilityIdentifier("manager-target-rating")

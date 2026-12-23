@@ -6,6 +6,65 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, decided by Claude, open to change: a player card the player bought still shows on their own Profile header; only full-screen bought backgrounds stay out of phone apps.
+- 23 Dec 2026, decided by Claude from the owner's brief, open to change: sound and haptics switches are shown in Settings as well as in Wardrobe > Settings (one shared component, one stored value). Admin opens on a new Overview instead of Prices. Inbox gets filters by kind.
+- 23 Dec 2026, owner, before the night:
+  - Perfect the three open points of the code audit: business money kept in two places, the 106 engine functions only tests use, and test repairs that hide a cause.
+  - Business money is merged after the goods market, as its own step, tested on old saves from every version.
+  - Mini games are sold as their own one-time purchase. What playing gives was not answered and stays open. Nothing is built before a design is approved.
+  - Rankings, Inbox, Profile, Settings, Goals and Admin: the owner answered with the full design brief (docs/PHONE_APPS_BRIEF.md), so they are built from it in the approved Bank look, module by module, with real screenshots after. Earlier exclusions still hold: no Notebook, light mode, languages, favourites, own goals, send money or team boards; Goals stays on Home.
+  - TestFlight: small flaws are listed and fixed in the next build. Crashes, lost saves, wrong money and unusable screens always stop an upload.
+  - The build after this one may also be uploaded when it passes the same check.
+  - After the goods market the world economy and World page follow without waiting.
+- 23 Dec 2026, owner, mini games after seeing the first mockup (https://claude.ai/artifact/6JhNTT849vyEAHDFegEbTP):
+  - Likes the idea, not sure about the form; the quality must be far higher: not a checklist, not a baby game. None of the three is approved to build yet.
+  - Wants it as a premium feature people pay for. How it is sold is still open.
+  - Other players see and hire: orders to agencies, best dishes and ads on the profile, weekly best ad and best dish (server change, applied by the owner).
+  - Built after the next TestFlight.
+- 23 Dec 2026, owner, trade mini games (replaces the idea of an ad studio in every business):
+  - Every kind of company gets its own mini game. The ad studio is the game of marketing companies; every other business orders ads from an agency run by a real or fake player (goal and budget), and the list of 12 marketing switches goes away.
+  - A game is there when a real job comes in, about 1 to 3 a week per business, 30 to 60 seconds; unplayed jobs go to the staff.
+  - Proposed by Claude, about eight shared games: Studio, Kitchen, Shop floor, Workshop, Routes, Case desk, Line, Host. Property and football keep their own systems.
+  - Reward proposed by Claude, waiting for the owner's yes with the mockups: skipping costs nothing; playing makes that job better by up to about 25%; perfect work stays in the game (menu, portfolio); skill unlocks new ingredients, pictures and tools; every job differs.
+  - Studio, Kitchen and Workshop are drawn first, then the owner picks which to build.
+- 23 Dec 2026, owner:
+  - No new features now; marketing is reworked into a full campaign studio. One screen: the live ad on top, below it one row of tabs (Picture, Headline, Offer, Audience, Where, When). Two versions can be tested against each other.
+  - A campaign works by the match between audience, message, channel and business, plus luck: it can flop or go viral. The odds stay hidden until launch; only a hint (safe or risky) is shown.
+  - Results while it runs and at the end: people reached, new customers, extra sales, profit after cost, one line why. Stop, extend or raise at any time.
+  - Ads get old and can be refreshed. No rival system: rivals are other players (real and fake) who make ads in the same studio, and a good ad nearby draws customers in the same trade.
+  - Health word looks only at the business's own results; low cash is shown once in the account warning.
+  - World and Economy mockup approved, built in the same style as the rest of the game.
+- 22 Dec 2026, decided by Claude under the owner's "code the full plan" (goods market): goods a shop is missing are bought with express delivery at 1.5x the import price, shown as its own cost reason; raw goods are rebalanced so payback sits in one band along each chain; no export buyer is added for small countries, the trade between countries stage covers it.
+- 22 Dec 2026, owner approved the start menu mockup (https://claude.ai/artifact/6mJba6C9XwK7MbZwxxpaZj, `docs/mockups/start-menu.png`): the city loading screen turns into the menu on the same picture (logo moves up; away card only when something happened; player card; Continue; What's new, Settings, New game). Cold start only, never when returning from the background. The blue "Welcome back" screen is removed. Goes into the next TestFlight.
+- 22 Dec 2026, owner approved Insurance, Invest, Luxury, Marketplace and AirStay as drawn (docs/mockups/phone-apps-five.png, https://claude.ai/artifact/3V9Kye33d6haBzPPpEe95Z), and the unpaid-tax steps (day 31, 45, 60; companies never taken).
+- 23 Dec 2026, decided by Claude (Start a business): payback figures come from trial runs of a business nobody tends, and the text says so ("left alone"); suggestions show trades that pay back within 260 weeks even then. Balance unchanged: an untended shop is not meant to earn.
+- 22 Dec 2026, owner: Bank design approved (docs/mockups/phone-apps-bank.png). Build the shared style and Bank now; next, one mockup each for the five apps after it (Insurance, Invest, Luxury, Marketplace, AirStay) before the owner decides the rest.
+- 22 Dec 2026, owner: tax is paid by hand inside Bank, with reminders and 30 days to pay, and realistic outcomes when it isn't paid. Details chosen by Claude:
+  - Nothing is taken from the account by itself any more. Tax adds up in Bank and can be paid early, in part or in full, any time.
+  - At the end of each quarter it becomes a bill with 30 days to pay. The last bill of the year settles the exact yearly amount.
+  - Reminders on the day the bill comes and with 15, 7, 3 and 1 days left: a dot on Bank, Inbox, and a push for players who allow it.
+  - Day 31: 5% penalty, daily interest, credit drops, no new loans or contracts until paid. Day 45: final notice as a serious event with the ways to pay. Day 60: the tax office takes the money from the account (next week's wages and rent stay), then sells investments, and what is left becomes a payment plan at a higher rate. Companies are never seized.
+  - Old saves: tax already paid this year counts; the first bill comes at the next quarter end.
+- 22 Dec 2026, owner, phone apps: insurance claims become a real feature; favourites, own goals, sending money, team boards, light mode and languages are left out; bought backgrounds show outside phone apps only. The main bar stays on every screen. Details: docs/PHONE_APPS_PROPOSAL.md.
+- 22 Dec 2026, owner, phone apps brief: docs/PHONE_APPS_BRIEF.md. It replaces the plan of three mockups per app and the wish for apps that look like different developers: the apps now share one system and differ by colour and content. Notebook stays deleted and Goals stays off the phone, as the owner said the same day; the Goals page on Home gets the new design. Items in the brief that the game has no feature for are listed in the audit and not faked.
+- 22 Dec 2026, owner, phone apps: every phone app gets its own layout, animations, transitions and background, as if made by a different developer. One app per stage, three mockups each; if none is liked, the plan for that app is deleted and the owner sends a prompt. Notebook is deleted; Goals leaves the phone and stays on Home. Order (Claude's choice): Bank, Invest, Marketplace, AirStay, Luxury, Insurance, Rankings, Inbox, Profile, Settings.
+  - Stage 1, Bank: the owner liked none of the first three looks (a bright phone bank, a steel vault, a paper passbook). Plan deleted; waiting for the owner's own description. Do not reuse those three.
+- 22 Dec 2026, owner, What's new: approved. Full-screen pages with a picture, Next and Skip, shown once on the first open after an update; at most 5 pages, the best features across all missed updates, newest first; older patches can be read again in Settings. Mockup docs/mockups/whats-new.png, https://claude.ai/artifact/D1g3tyXzdyy1SRcanVzV7M.
+- 22 Dec 2026, owner, release: ship the finished work without the goods market after the full check (every screen, every tour), merge into main and upload.
+- 22 Dec 2026, owner: World and Economy are one page. It extends the existing `WorldCountriesPage` and `CountryPage` (Features/World), no new screen beside them. Mockup, waiting for approval: https://claude.ai/artifact/32YzuxBBAhqUfHydW1sgtu, picture docs/mockups/world-economy.png.
+- 22 Dec 2026, owner, world economy (built after the goods market and contract screens):
+  - One shared economy per country on the server, moved by what players do, with a small random part. It replaces the per-save phase, inflation, policy rate and exchange rate dice in `Simulation/WorldWeek.swift`.
+  - Costs travel down the production chain; fuel affects deliveries; world events move real prices for everyone.
+  - Trade between countries with freight, customs duty and exchange rates.
+  - Households spend what companies in their country pay in wages.
+  - Shared job market; rivals build where profits are high and close where they lose money.
+  - "No computer companies only fake players": everything not run by a real player is a fake player, in the one existing computer player system. No separate computer companies, buyers or sellers anywhere.
+  - Harshness "Realistic but fun". Claude's reading: a recession cuts sales about 10 to 15%, builds over weeks, is announced first, and a sensibly run business survives it.
+  - Economy page per country plus one line of reason beside each changed price. Mockup to the owner before the page is built.
+- 22 Dec 2026, push notifications: serious events always get through outside 22:00-08:00, on top of the 3 a day (owner's choice). Everything else shares the 3 and is bundled. Categories are on once the player allows notifications, each with its own switch. Friend challenges push too.
+- 22 Dec 2026, Claude's choices for friend challenges: "Most profit" is measured as net worth growth, because the server holds no weekly profit; a win pays 2 gold, at most twice a week; both accounts at least 7 days old.
+- 22 Dec 2026, Claude's choices for payment contracts (owner asked for no more questions): markup 4%, deposit 20%, 130 days for land and construction, 365 for premises, franchise sites and expansion, 3 grace days, late fee 1% of the overdue amount per 7 days. An asset with an unpaid contract cannot be sold. Approved pictures: docs/mockups/.
+- 22 Dec 2026, owner, land: all players share one limited amount of land per country, held on the server; a large fixed amount based on the country's real size; when it is gone, land is only bought from other players. Only empty plots count; existing buildings do not. Market and production mockup approved (https://claude.ai/artifact/G2rCyQgrsp1BNqruqTQAQf).
 - 22 Dec 2026, owner, one market driven by supply and demand (rules in docs/MARKET_RULES.md):
   - Prices are worked out on the server, one per good and country. The game does not run offline.
   - Swings are realistic per good. The ranges in MARKET_RULES.md are Claude's reading of "realistic", not the owner's numbers.

@@ -66,21 +66,45 @@ enum MBMotion {
 
     enum Ease { case linear, easeIn, easeOut, easeInOut }
 
-    nonisolated static func timed(_ ease: Ease, _ seconds: Double) -> Animation {
+    nonisolated static let quick: Double = 0.15
+    nonisolated static let short: Double = 0.25
+    nonisolated static let medium: Double = 0.4
+    nonisolated static let long: Double = 0.6
+    nonisolated static let sweep: Double = 1.2
+    nonisolated static let ambient: Double = 2.0
+
+    nonisolated static let pulseFast: Double = 0.9
+    nonisolated static let pulseCalm: Double = 1.6
+    nonisolated static let pulseSlow: Double = 2.6
+    nonisolated static let pulseDrift: Double = 4.2
+
+    static func timed(_ ease: Ease, _ seconds: Double, _ ctx: MBMotionContext = .shared) -> Animation {
+        shared(curve(ease, seconds), ctx)
+    }
+
+    static func breathe(_ seconds: Double, _ ctx: MBMotionContext = .shared) -> Animation {
+        shared(.easeInOut(duration: seconds).repeatForever(autoreverses: true), ctx)
+    }
+
+    static func cycle(_ seconds: Double, _ ctx: MBMotionContext = .shared) -> Animation {
+        shared(.linear(duration: seconds).repeatForever(autoreverses: false), ctx)
+    }
+
+    nonisolated static func clock(_ seconds: Double) -> Animation {
+        .linear(duration: seconds)
+    }
+
+    private static func shared(_ animation: Animation, _ ctx: MBMotionContext) -> Animation {
+        ctx.reduceMotion ? base(.fade) : animation
+    }
+
+    private static func curve(_ ease: Ease, _ seconds: Double) -> Animation {
         switch ease {
         case .linear: return .linear(duration: seconds)
         case .easeIn: return .easeIn(duration: seconds)
         case .easeOut: return .easeOut(duration: seconds)
         case .easeInOut: return .easeInOut(duration: seconds)
         }
-    }
-
-    nonisolated static func breathe(_ seconds: Double) -> Animation {
-        .easeInOut(duration: seconds).repeatForever(autoreverses: true)
-    }
-
-    nonisolated static func cycle(_ seconds: Double) -> Animation {
-        .linear(duration: seconds).repeatForever(autoreverses: false)
     }
 
     static let stagger: Double = 0.035

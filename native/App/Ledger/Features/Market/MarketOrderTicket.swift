@@ -415,13 +415,14 @@ struct MarketOrderTicket: View {
         let assets: [MarketUI.Asset] = store.engine.map { (e: GameEngine) -> [MarketUI.Asset] in MarketData.assets(e) } ?? []
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("What to buy").mbText(.cardTitle, color: MB.ink)
-            ForEach(assets) { (a: MarketUI.Asset) in
-                Button {
+            MBRowStack {
+                ForEach(assets) { (a: MarketUI.Asset) in
+                    Button {
                     MBHaptics.play(.select)
                     model.assetID = a.id
                 } label: {
                     MBRow(title: a.name, subtitle: a.risk, leading: {
-                        MBIconView(icon(a.kind), size: MB.Icon.m, color: MB.brassHi).frame(width: 36, height: 36).mbWell(radius: 18)
+                        MBIconWell(icon: icon(a.kind))
                     }, trailing: {
                         HStack(spacing: MB.Space.s) {
                             MBSparkline(points: a.history, tone: (a.weekChange ?? 0) >= 0 ? .gain : .loss).frame(width: 52, height: 22)
@@ -429,8 +430,9 @@ struct MarketOrderTicket: View {
                         }
                     })
                 }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("trade-asset-\(a.id)")
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("trade-asset-\(a.id)")
+                }
             }
         }
     }

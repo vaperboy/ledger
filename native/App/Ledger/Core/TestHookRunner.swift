@@ -96,8 +96,7 @@ enum TestHookRunner {
         case .foundingFirst:
             return beginSampleFounding(store: store, first: true)
         case .launchLine:
-            LaunchState.shared.phase = .drawing
-            LaunchState.shared.arrivalPending = true
+            LaunchState.shared.reload()
         case .tutorialDone:
             store.tutorialFinish()
             store.noteTutorialDone()
@@ -136,7 +135,7 @@ enum TestHookRunner {
         case "phone": store.selectTab(.phone)
         case "app":
             guard let arg, let link = PhoneLink(key: arg) else { return false }
-            store.selectTab(.phone)
+            store.selectTab(NavRoute.app(link.app).homeTab)
             store.open(link)
         case "stats":
             store.selectTab(.phone)
@@ -216,7 +215,10 @@ enum TestHookRunner {
             store.selectTab(.phone)
             store.push(.gallery)
         case "gameOver": TestHooks.shared.showGameOver = true
-        case "title": TestHooks.shared.forceTitle = true
+        case WhatsNewCenter.route:
+            store.selectTab(.company, resetRoot: true)
+            WhatsNewCenter.shared.preview()
+        case "title": LaunchState.shared.note(.asked)
         case "tutorial":
             store.tutorialReplay()
             store.selectTab(.company)
@@ -235,22 +237,34 @@ enum TestHookRunner {
         store.engine?.state.companies.first(where: { $0.type == trade && $0.status.isLive })?.id
     }
 
+    private static var settled = false
+    private static var waitingEvents: [String] = []
+
+    private static func fire(named name: String, store: GameStore) {
+        if name.hasPrefix("ev.") { _ = TestHooks.fireGalleryEvent(name, store: store) }
+        else if let event = TestEvent(rawValue: name) { _ = fire(event, store: store) }
+    }
+
     static func runLaunchHooks(store: GameStore, ent: Entitlements) async {
         let hooks: TestHooks = TestHooks.shared
         guard hooks.urlsAllowed else { return }
+        defer {
+            settled = true
+            let names: [String] = waitingEvents
+            waitingEvents = []
+            for name in names { fire(named: name, store: store) }
+        }
         hooks.applyWindowSpeed()
+        if MockOnlineService.previewAdmin { store.applyAdminLevels(true) }
         if hooks.calm {
             store.calmDown()
             await MBMotion.sleep(3 / hooks.slow)
             store.calmDown()
         }
         if let route = hooks.openRoute { _ = open(route, store: store, ent: ent) }
-        if let name = hooks.launchEvent, name.hasPrefix("ev.") {
+        if let name = hooks.launchEvent {
             try? await Task.sleep(nanoseconds: UInt64(hooks.eventDelay * 1_000_000_000))
-            _ = TestHooks.fireGalleryEvent(name, store: store)
-        } else if let name = hooks.launchEvent, let event = TestEvent(rawValue: name) {
-            try? await Task.sleep(nanoseconds: UInt64(hooks.eventDelay * 1_000_000_000))
-            _ = fire(event, store: store)
+            fire(named: name, store: store)
         }
     }
 
@@ -263,8 +277,8 @@ enum TestHookRunner {
         case "/open":
             if let route = query("route") { _ = open(route, store: store, ent: ent) }
         case "/event":
-            if let name = query("name"), name.hasPrefix("ev.") { _ = TestHooks.fireGalleryEvent(name, store: store) }
-            else if let name = query("name"), let event = TestEvent(rawValue: name) { _ = fire(event, store: store) }
+            guard let name = query("name") else { break }
+            if settled { fire(named: name, store: store) } else { waitingEvents.append(name) }
         case "/slow":
             if let f = query("factor").flatMap({ Double($0) }) {
                 hooks.slow = min(20, max(1, f))

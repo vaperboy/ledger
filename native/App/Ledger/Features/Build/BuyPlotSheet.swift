@@ -17,6 +17,10 @@ struct BuyPlotSheet: View {
         let offers: [PlotOfferRead] = engine?.plotOffers(cityID: city, kind: kind) ?? []
         let offer: PlotOfferRead? = offers.first { (o: PlotOfferRead) -> Bool in o.district == district }
         let why: BuildRefusal? = engine?.buyPlotRefusal(cityID: city, district: district, kind: kind)
+        let contractRefused: Bool = engine.map { (e: GameEngine) -> Bool in
+            if case .failure = e.quotePlotContract(cityID: city, district: district, intendedKind: kind) { return true }
+            return false
+        } ?? true
         let land: LandRead? = engine?.landRead()
         let landName: String = land?.countryName ?? ""
         let whyText: String? = why == .noLandLeft ? "No land of this size is on sale in \(landName)" : why?.message
@@ -56,20 +60,18 @@ struct BuyPlotSheet: View {
             }
         }
         .mbSheetFooter {
-            BuildHoldFooter(title: "Buy \(offer.map { store.compact($0.price) } ?? "")", doneTitle: "Bought", whyNot: whyText) {
-                buy(city)
+            VStack(spacing: MB.Space.s) {
+                if contractRefused, let whyText {
+                    Text(whyText).mbText(.caption, color: MB.caution).multilineTextAlignment(.center)
+                }
+                Button("Continue \u{00B7} \(offer.map { store.compact($0.price) } ?? "")") {
+                    popupClose?()
+                    store.push(.contractDeal(.plot(city: city, district: district, kind: kind)))
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .disabled(offer == nil || contractRefused)
+                .accessibilityIdentifier("plot-continue")
             }
         }
-    }
-
-    private func buy(_ city: String) {
-        let chosenKind: BuildingKind = kind
-        let chosenDistrict: String = district
-        store.buildAction("Plot bought.", { (e: inout GameEngine) -> Result<AssetRef, BuildRefusal> in
-            e.buyPlot(cityID: city, district: chosenDistrict, intendedKind: chosenKind)
-        }, then: { (ref: AssetRef) in
-            popupClose?()
-            store.push(.plot(ref.id))
-        })
     }
 }

@@ -1,5 +1,7 @@
 import SwiftUI
 import GameCore
+import Countries
+import Finance
 import Simulation
 
 struct FoundingRequest: Equatable {
@@ -37,6 +39,21 @@ enum FoundingResult {
         case nil:
             return .refused("Nothing happened: the game is not ready. Try again.")
         }
+    }
+
+    static func celebrate(companyID id: Int, tradeID: String, cityID: String, cost: Double?, cashBefore: Double, first: Bool, store: GameStore) {
+        guard let e = store.engine else { return }
+        let state = e.state
+        let company = state.companies.first { $0.id == id }
+        let tradeName: String = e.data.catalog[tradeID]?.name ?? ""
+        let cityName: String = e.homeCountry.cities.first { $0.id == cityID }?.name ?? "Home city"
+        let cashAfter: Double = Payments.liquid(state)
+        if first { Analytics.shared.funnel(.funnelCompany) }
+        FoundingCenter.shared.begin(FoundingMoment.Summary(
+            companyName: company?.name ?? tradeName, tradeID: tradeID, tradeName: tradeName, cityName: cityName, cost: cost ?? max(0, cashBefore - cashAfter),
+            cashBefore: cashBefore, cashAfter: cashAfter, loan: OpeningLoan.amount(state), grant: StartGrant.amount(state), currency: e.homeCurrency,
+            dateText: GameCalendar.dateString(week: state.week, dayOffset: state.day), first: first, companyID: id,
+            opensLine: company?.status == .open ? "Opens today" : "Opens when set-up is done"), events: store.events)
     }
 
     private static func note(_ out: NewCompanyOutcome) -> String? {

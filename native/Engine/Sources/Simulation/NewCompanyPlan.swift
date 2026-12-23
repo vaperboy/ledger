@@ -4,8 +4,8 @@ import Countries
 import Finance
 import Businesses
 
-public struct SetupChoices: Equatable, Sendable {
-    public enum Stock: String, CaseIterable, Equatable, Sendable {
+public struct SetupChoices: Hashable, Sendable {
+    public enum Stock: String, CaseIterable, Hashable, Sendable {
         case full, half, none
         public var share: Double { self == .full ? 1 : self == .half ? 0.5 : 0 }
         public var title: String { self == .full ? "Full opening stock" : self == .half ? "Half the opening stock" : "No opening stock" }
@@ -61,12 +61,17 @@ public struct NewCompanyPlan: Equatable {
         public var buyUpfront: Double
         public var downPayment: Double
         public var canBuy: Bool
+        public var sellerDeposit: Double
+        public var unavailable: String? = nil
     }
 
-    public struct Pick: Equatable, Sendable {
+    public struct Pick: Hashable, Sendable {
         public var listingIndex: Int
         public var buy: Bool
-        public init(listingIndex: Int, buy: Bool) { self.listingIndex = listingIndex; self.buy = buy }
+        public var financing: ContractFinancing?
+        public init(listingIndex: Int, buy: Bool, financing: ContractFinancing? = nil) {
+            self.listingIndex = listingIndex; self.buy = buy; self.financing = financing
+        }
     }
 
     public var tradeID: String
@@ -133,16 +138,29 @@ public extension GameEngine {
             let w = World(state: tmp, data: data)
             for l in CompanySetup.listings(for: co, bd, w) {
                 guard let t = CompanySetup.premisesTerms(co, l, data: data, world: w) else { continue }
+                let sellerDeposit = PaymentContract.deposit(contractPrice: PaymentContract.contractPrice(cashPrice: t.purchasePrice))
+                let record = w.state.holdings.record(l.building)
+                let taken = record.map { $0.usedBy != nil || $0.owner == w.state.playerOwner } == true || w.state.lease(on: l.building) != nil
                 options.append(.init(index: l.index, name: l.name, landlord: l.landlord, squareMetres: l.squareMetres, location: l.location,
                                      monthlyRent: t.monthlyRent, rentUpfront: t.deposit + t.fitOut, deposit: t.deposit, fitOut: t.fitOut,
                                      purchasePrice: t.purchasePrice, buyUpfront: t.downPayment + t.fitOut, downPayment: t.downPayment,
-                                     canBuy: bd.premisesKind != "slope"))
+                                     canBuy: bd.premisesKind != "slope", sellerDeposit: sellerDeposit,
+                                     unavailable: taken ? "Already taken. Choose another place." : nil))
             }
         }
         let standard = min(2, max(0, options.count - 1))
         var chosen = pick
         if let p = chosen, !options.contains(where: { $0.index == p.listingIndex }) { chosen = nil }
         if let p = chosen, p.buy, options.first(where: { $0.index == p.listingIndex })?.canBuy == false { chosen = nil }
+        for i in options.indices {
+            let open = sellerContractOpen(cashPrice: options[i].purchasePrice)
+            let asked = chosen?.listingIndex == options[i].index ? chosen?.financing : nil
+            let financing = asked ?? (open ? .sellerContract : .bankMortgage)
+            options[i].buyUpfront = (financing == .sellerContract ? options[i].sellerDeposit : options[i].downPayment) + options[i].fitOut
+        }
+        if chosen?.buy == true, chosen?.financing == nil, let o = options.first(where: { $0.index == chosen?.listingIndex }) {
+            chosen?.financing = sellerContractOpen(cashPrice: o.purchasePrice) ? .sellerContract : .bankMortgage
+        }
         var premisesCost = est.premises
         if kind == .place, let o = options.first(where: { $0.index == (chosen?.listingIndex ?? standard) }) {
             premisesCost = (chosen?.buy ?? false) ? o.buyUpfront : o.rentUpfront
@@ -167,7 +185,7 @@ public extension GameEngine {
         add("reqVeh", "Required vehicles (down payment)", est.requiredVehicles, .mandatory, "The rest is a loan the company repays monthly.")
         if kind == .place, let o = chosenOption {
             let buying = chosen?.buy ?? false
-            add("deposit", buying ? "Down payment on the place" : "Rent deposit (returned when you leave)", buying ? o.downPayment : o.deposit, .deposit, "")
+            add("deposit", buying ? "Deposit on the place" : "Rent deposit (returned when you leave)", buying ? o.buyUpfront - o.fitOut : o.deposit, .deposit, "")
             add("fitout", "Fit-out of the place", o.fitOut, .mandatory, "")
         } else { add("prem", "Premises", premisesCost, .mandatory, "") }
         add("property", "First property (deposit and costs)", est.property, .mandatory, "")
@@ -207,7 +225,10 @@ public extension GameEngine {
         }
         risks.append("Share capital of \(cur.amount(est.shareCapital)) is locked into the limited company. Profit is taxed in the company and again when you take it out.")
         if kind == .home { risks.append("It starts at home with no rent. From four people on the team, morale and quality slip every week until you move into a place of its own.") }
-        if (chosen?.buy ?? false) { risks.append("Buying ties up the down payment and leaves a 15-year mortgage; selling later takes the market's price, not what you paid.") }
+        if chosen?.buy ?? false {
+            let owed = chosen?.financing == .sellerContract ? "a year of daily payments to the seller, or a 15-year mortgage if you pick the bank when you sign" : "a 15-year mortgage"
+            risks.append("Buying ties up the deposit and leaves \(owed); selling later takes the market's price, not what you paid.")
+        }
         risks.append("It earns nothing until it is set up and open; most new businesses need months to break even.")
         var plan = NewCompanyPlan(tradeID: tradeID, estimate: est, premisesKind: kind, options: options, standardIndex: standard, pick: chosen, total: total,
                                   premisesCost: premisesCost, registrationAndCapital: outlay, intoCompany: into, available: available,
@@ -304,6 +325,19 @@ public extension GameEngine {
 
     mutating func startCompanyChoosingPremises(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick?,
                                                choices requested: SetupChoices = SetupChoices()) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
+        guard pick?.buy == true else {
+            return foundCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, pick: pick, choices: requested)
+        }
+        var trial = self
+        let result = trial.foundCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, pick: pick, choices: requested)
+        guard case .success(let out) = result else { return result }
+        guard out.premises == .ok else { return .failure(out.premises == .notEnoughCash ? .notEnoughCash : .notAllowedHere) }
+        self = trial
+        return result
+    }
+
+    internal mutating func foundCompany(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick?,
+                                        choices requested: SetupChoices) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
         if LifeStories.firstRunPending(state) {
             return foundFirstCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, pick: pick, choices: requested)
         }

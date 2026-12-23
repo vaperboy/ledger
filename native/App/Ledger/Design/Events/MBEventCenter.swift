@@ -15,6 +15,7 @@ final class MBEventCenter {
     private(set) var isHolding = false
     private(set) var openTasks: Set<String> = []
     private(set) var coveredByStage = false
+    private(set) var startCovers = false
     private(set) var stage: MBEvent?
     private(set) var waitingAlarms: [MBEvent] = []
     private(set) var waitingMoments: [MBEvent] = []
@@ -42,6 +43,7 @@ final class MBEventCenter {
     @ObservationIgnored private var recentIDs: [String: Date] = [:]
     @ObservationIgnored private var recent: [String: Date] = [:]
     @ObservationIgnored private var collapsedCount = 0
+    @ObservationIgnored private var settling: Task<Void, Never>?
 
     private static let collapsedPrefix = "more."
 
@@ -92,7 +94,7 @@ final class MBEventCenter {
                 let own = e.family == .personJoins && e.team != nil
                 var leaving = false
                 if case .portrait(_, _, let l)? = e.lead { leaving = l }
-                if !own && !leaving {
+                if !own && !leaving && !startCovers {
                     MBHaptics.play(e.feel ?? .cardLand)
                     MBSound.play(e.sound ?? .toast)
                 }
@@ -114,6 +116,7 @@ final class MBEventCenter {
     }
 
     func hold() {
+        settling?.cancel()
         isHolding = true
         toasts.removeAll()
     }
@@ -154,11 +157,19 @@ final class MBEventCenter {
 
     func endTask(_ id: String) {
         openTasks.remove(id)
+        settling?.cancel()
+        settling = Task { @MainActor [weak self] in
+            guard !Task.isCancelled else { return }
+            self?.settleTasks()
+        }
+    }
+
+    private func settleTasks() {
         if openTasks.isEmpty { endHold() } else { pump() }
     }
 
     func surfaceAlarm() {
-        guard gameOverStarted == nil, stage == nil, let a = waitingAlarms.first else { return }
+        guard !startCovers, gameOverStarted == nil, stage == nil, let a = waitingAlarms.first else { return }
         waitingAlarms.removeFirst()
         toasts = []
         gridEffect = .alarmStrike(companyID: a.companyID, started: .now)
@@ -178,6 +189,7 @@ final class MBEventCenter {
     }
 
     func beginGameOver() {
+        settling?.cancel()
         toasts = []
         waiting = []
         heldToasts = []
@@ -192,6 +204,7 @@ final class MBEventCenter {
     }
 
     func resetAll() {
+        settling?.cancel()
         toasts = []
         cards = []
         waiting = []
@@ -261,8 +274,15 @@ final class MBEventCenter {
             .map { $0.element }
     }
 
+    func setStartCovers(_ on: Bool) {
+        guard startCovers != on else { return }
+        startCovers = on
+        promote()
+        pump()
+    }
+
     private func pump() {
-        guard gameOverStarted == nil else { return }
+        guard !startCovers, gameOverStarted == nil else { return }
         if stage == nil, let a = waitingAlarms.first, (!isHolding && !taskOpen) || a.row == .gameOver {
             waitingAlarms.removeFirst()
             toasts = []
@@ -297,7 +317,7 @@ final class MBEventCenter {
     }
 
     private func promote() {
-        guard !isHolding, !coveredByStage, stage == nil else { return }
+        guard !startCovers, !isHolding, !coveredByStage, stage == nil else { return }
         while toasts.isEmpty, let i = waiting.firstIndex(where: { $0.level == .toast }) {
             let next = waiting.remove(at: i)
             if next.id.hasPrefix(Self.collapsedPrefix) { collapsedCount = 0 }

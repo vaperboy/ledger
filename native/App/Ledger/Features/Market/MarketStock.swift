@@ -33,12 +33,9 @@ struct MarketStockPage: View {
             if let e = store.engine, let s = store.summary("stock.\(instrumentID)", { (g: GameEngine) -> StockPageSummary in StockPageSummary.make(g, id: instrumentID) }), let row = s.row {
                 let cur: Currency = e.homeCurrency
                 MBScroll {
-                    VStack(spacing: MB.Space.m) {
-                        hero(s, row, cur)
-                        figures(row, cur)
-                        orders(s, row, cur)
-                    }
-                    .padding(.horizontal, MB.Space.l)
+                    hero(s, row, cur)
+                    figures(row, cur)
+                    orders(s, row, cur)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     Button("Buy or sell") { ticket = .exchange(instrumentID: instrumentID) }
@@ -59,9 +56,12 @@ struct MarketStockPage: View {
     }
 
     private func hero(_ s: StockPageSummary, _ row: ExchangeRow, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBHeroFigure(label: "Last close", amount: row.close, currency: cur, unit: "",
-                         delta: row.close - row.close / (1 + row.change), deltaCaption: "on the day")
+        let day: Double = row.close - row.close / (1 + row.change)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBHeadline(label: "Last close",
+                       change: MBHeadlineChange(text: MarketFormat.percent(row.change, decimals: 2) + " on the day", trend: day)) {
+                MarketPriceFigure(value: row.close, currency: cur, role: .dashFigure)
+            }
             MBSparkline(points: Array(s.history.suffix(30)), tone: row.change >= 0 ? .gain : .loss)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
@@ -71,9 +71,8 @@ struct MarketStockPage: View {
                           spoken: "Price band " + MBMoneyFormat.price(row.low, cur).text + " to " + MBMoneyFormat.price(row.high, cur).text + ", close " + MBMoneyFormat.price(row.close, cur).text)
                 .equatable()
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stock-hero")
     }
 
@@ -102,20 +101,16 @@ struct MarketStockPage: View {
 
     @ViewBuilder private func orders(_ s: StockPageSummary, _ row: ExchangeRow, _ cur: Currency) -> some View {
         if !s.orders.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Open orders in this share").mbText(.cardTitle, color: MB.ink)
-                VStack(spacing: 0) {
-                    ForEach(Array(s.orders.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeOpenOrder)) in
-                        if pair.offset > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
-                        ExchangeOrderCard(order: pair.element, name: row.name, cur: cur, day: s.day) {
-                            let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: pair.element.id) }
+            MBCardSection("Open orders in this share") {
+                MBRowStack(inset: 0) {
+                    ForEach(s.orders, id: \.id) { (order: ExchangeOpenOrder) in
+                        ExchangeOrderCard(order: order, name: row.name, cur: cur, day: s.day) {
+                            let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: order.id) }
                             if ok == true { store.show("Order cancelled.") }
                         }
                     }
                 }
-                .mbCard(lift: .flat)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

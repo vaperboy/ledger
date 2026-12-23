@@ -127,7 +127,7 @@ extension GameState {
     public mutating func addMessage(kind: String = MessageKind.info, from: String, title: String, body: String, companyID: Int = 0,
                                     tone: String = "n", status: String = "done", options: [JSONValue] = [], action: String? = nil,
                                     data: JSONValue = .null, expiresWeek: Int? = nil, app: String? = nil,
-                                    sev: Int? = nil, aud: String? = nil, handledBy: String? = nil, route: MessageRoute? = nil) -> Int {
+                                    sev: Int? = nil, aud: String? = nil, handledBy: String? = nil, route: MessageRoute? = nil, ownID: Int? = nil) -> Int {
         let owner: Bool = (aud ?? "").isEmpty || aud == "owner"
         let r: MessageRoute = route ?? MessageRoutes.classify(kind: kind, from: from, title: title, status: status, hasOptions: !options.isEmpty,
                                                               tone: tone, sev: sev ?? 0, ownerAddressed: owner)
@@ -158,7 +158,7 @@ extension GameState {
             if !body.isEmpty { messages[k].body = body }
             return messages[k].id
         }
-        m.id = makeID()
+        m.id = ownID ?? makeID()
         if r == .drop { return m.id }
         messages.insert(m, at: 0)
         if m.isPendingQuestion { enqueueEvent(QueuedEvent(id: m.id, eventID: m.eventID, postedWeek: week, postedDay: day, expiresWeek: m.expiresWeek)) }

@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Finance
 import Businesses
 import Simulation
 
@@ -70,7 +71,7 @@ enum UpdateFeed {
         return e.marketEvents(limit: 30).filter { (m: MarketEvent) -> Bool in m.id > seen }
     }
 
-    @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks, messages: [PhoneApp: Int], seasonReady: Int) -> Int {
+    @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks, messages: [PhoneApp: Int]) -> Int {
         switch app {
         case .inbox:
             let mail: Int = e.state.inboxMessages.filter { (m: Message) -> Bool in
@@ -83,10 +84,10 @@ enum UpdateFeed {
             return freshMarket(e, marks: marks).count + (messages[app] ?? 0)
         case .marketplace:
             return freshListings(e, marks: marks) + (messages[app] ?? 0)
-        case .bank, .airStay, .atlas:
+        case .bank:
+            return (messages[app] ?? 0) + (TaxBills.hasBill(e.state) ? 1 : 0)
+        case .airStay, .atlas:
             return (messages[app] ?? 0)
-        case .goals:
-            return e.missionsReady.count + e.claimableGoals.count + seasonReady
         default:
             return 0
         }
@@ -95,18 +96,17 @@ enum UpdateFeed {
 
 extension GameStore {
 
-    private func freshBadge(_ app: PhoneApp, messages: [PhoneApp: Int], seasonReady: Int) -> Int {
+    private func freshBadge(_ app: PhoneApp, messages: [PhoneApp: Int]) -> Int {
         guard let e = engine else { return 0 }
-        return max(0, UpdateFeed.count(e, app, marks: seenMarks, messages: messages, seasonReady: seasonReady))
+        return max(0, UpdateFeed.count(e, app, marks: seenMarks, messages: messages))
     }
 
     var phoneBadges: [PhoneApp: Int] {
-        let seasonReady: Int = seasonRewardsReady()
-        return memo("badges.\(seasonReady)") { (e: GameEngine) -> [PhoneApp: Int] in
+        return memo("badges") { (e: GameEngine) -> [PhoneApp: Int] in
             var out: [PhoneApp: Int] = [:]
             let messages: [PhoneApp: Int] = UpdateFeed.freshMessageCounts(e, marks: seenMarks)
             for app in PhoneApp.launcher where app.isOpen(e) {
-                let n: Int = freshBadge(app, messages: messages, seasonReady: seasonReady)
+                let n: Int = freshBadge(app, messages: messages)
                 if n > 0 { out[app] = n }
             }
             return out

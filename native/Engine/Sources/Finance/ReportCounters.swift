@@ -23,10 +23,10 @@ public enum ReportCounters {
         func has(_ p: String) -> Bool { label.hasPrefix(p) }
         if has("Invested in") { return Key.invested }
         if has("Dividend from") { return Key.dividends }
-        if has("Dividend tax") || has("Tax on ") || has("Wealth tax") { return Key.tax }
+        if has("Tax office") { return Key.tax }
         if has("Bought ") || has("Sold ") || has("Dividend ") { return Key.markets }
         if has("Fixed deposit") || has("Deposit matured") { return Key.deposits }
-        if has("Annual tax") || has("Advance tax") { return Key.tax }
+        if has("Advance tax") { return Key.tax }
         if has("Loan ") { return Key.loans }
         if has("Overdraft interest") { return Key.interest }
         if has("Registration of") || has("Share capital") || has("Forced sale") || has("Remaining value") || has("Debts of failed") { return Key.companies }

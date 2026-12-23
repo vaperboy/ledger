@@ -34,10 +34,10 @@ struct MBLivePulse: ViewModifier {
 
     private func play() {
         if reduceMotion {
-            withAnimation(.easeInOut(duration: 0.15)) { wash = 1 }
+            withAnimation(MBMotion.fade) { wash = 1 }
             Task {
                 try? await Task.sleep(nanoseconds: 150_000_000)
-                withAnimation(.easeInOut(duration: 0.15)) { wash = 0 }
+                withAnimation(MBMotion.fade) { wash = 0 }
             }
         } else {
             withAnimation(MBMotion.flashIn) { edge = 1 }

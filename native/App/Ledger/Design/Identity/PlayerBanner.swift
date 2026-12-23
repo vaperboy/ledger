@@ -17,6 +17,9 @@ struct PlayerBanner: View {
     var onName: (() -> Void)? = nil
 
     @State private var currency: Currency?
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private let avatarSize: CGFloat = 80
 
@@ -37,8 +40,11 @@ struct PlayerBanner: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-        HStack(alignment: .center, spacing: MB.Space.l) {
+        let shape = RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.cardRadius : MB.Radius.card, style: .continuous)
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
+        layout {
             portrait
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(spacing: MB.Space.xs) {
@@ -53,14 +59,14 @@ struct PlayerBanner: View {
                 }
                 standing
             }
-            Spacer(minLength: 0)
+            if !type.isAccessibilitySize { Spacer(minLength: 0) }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { backdropLayer }
-        .background(MB.cardFill)
+        .background(palette.isPhone ? palette.surface : MB.cardFill)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
+        .overlay(shape.strokeBorder(palette.isPhone ? MB.phoneBorder : MB.cardHair, lineWidth: MB.Stroke.hair))
         .overlay(alignment: .topTrailing) {
             if foundersEdition {
                 MBSeal(text: "Founder").padding(MB.Space.m)
@@ -73,15 +79,20 @@ struct PlayerBanner: View {
 
     @ViewBuilder private var standing: some View {
         if summary.netWorth != nil || rankPosition != nil {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                if let worth = summary.netWorth, let currency {
-                    MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize()
-                }
-                if let rankPosition {
-                    Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).fixedSize()
-                        .accessibilityIdentifier("player-rank-position")
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) { standingParts }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) { standingParts }
             }
+        }
+    }
+
+    @ViewBuilder private var standingParts: some View {
+        if let worth = summary.netWorth, let currency {
+            MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize()
+        }
+        if let rankPosition {
+            Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).fixedSize()
+                .accessibilityIdentifier("player-rank-position")
         }
     }
 
@@ -99,7 +110,7 @@ struct PlayerBanner: View {
     }
 
     @ViewBuilder private var nameLabel: some View {
-        let text = Text(summary.name).mbText(.screenTitle).lineLimit(1)
+        let text = Text(summary.name).mbText(.screenTitle).lineLimit(type.isAccessibilitySize ? nil : 1)
         if let onName {
             Button { MBHaptics.play(.tick); onName() } label: { text.frame(minHeight: 44).contentShape(Rectangle()) }
                 .buttonStyle(MBPressStyle())
@@ -126,11 +137,12 @@ struct PlayerBanner: View {
 
     private func ring(_ progress: Double) -> some View {
         let shown: Double = min(max(progress.isFinite ? progress : 0, 0), 1)
+        let tint: Color = palette.ink(MB.brassHi, accent)
         return ZStack {
-            Circle().strokeBorder(MB.brassHi.opacity(0.16), lineWidth: MB.Stroke.rim)
+            Circle().strokeBorder(tint.opacity(0.16), lineWidth: MB.Stroke.rim)
             Circle().inset(by: MB.Stroke.rim / 2)
                 .trim(from: 0, to: shown)
-                .stroke(MB.brassHi, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                .stroke(tint, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
     }

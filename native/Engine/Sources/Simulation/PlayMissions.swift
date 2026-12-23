@@ -69,6 +69,7 @@ public enum PlayMissions {
         }
     }
 
+    static let moneyMetrics: Set<String> = ["rev", "profit", "mkt", "nw"]
     static let downMetrics: Set<String> = ["loans", "recv", "cmp"]
 
     static func openCompanies(_ s: GameState) -> [Company] { s.companies.filter { (c: Company) -> Bool in c.status == .open } }
@@ -129,8 +130,9 @@ public enum PlayMissions {
         }
     }
 
-    static func fits(_ d: Def, _ s: GameState, _ data: GameData, live: [Company]) -> Bool {
+    static func fits(_ d: Def, _ s: GameState, _ data: GameData, live: [Company], days: Int) -> Bool {
         if live.isEmpty { return false }
+        if d.metric == "nw", Valuation.netWorth(s, trades: data.catalog).total * d.target / 100 > dailyProfit(s, data, "all") * Double(days) { return false }
         if !d.trades.isEmpty, !live.contains(where: { (c: Company) -> Bool in d.trades.contains(c.type) }) { return false }
         if !d.families.isEmpty, !live.contains(where: { (c: Company) -> Bool in d.families.contains(data.catalog[c.type]?.family ?? "") }) { return false }
         for f in d.features {
@@ -151,7 +153,7 @@ public enum PlayMissions {
 
     static func available(_ p: Period, _ s: GameState, _ data: GameData) -> [Def] {
         let live: [Company] = openCompanies(s)
-        return pool(p).filter { (d: Def) -> Bool in fits(d, s, data, live: live) }
+        return pool(p).filter { (d: Def) -> Bool in fits(d, s, data, live: live, days: p.days) }
     }
 
     struct Rng {
@@ -265,6 +267,7 @@ public enum PlayMissions {
         public var carried: Bool
         public var xp: Int
         public var gold: Int
+        public var money: Bool
         public var id: String { period.rawValue + ":" + (carried ? "carried:" : "") + missionID }
         public var done: Bool { target > 0 && progress >= target }
         public var ready: Bool { done && !claimed }
@@ -275,7 +278,8 @@ public enum PlayMissions {
         let tier: Tier = Tier(rawValue: e["t"].string) ?? .easy
         return Entry(period: p, missionID: e["id"].string, tier: tier, title: e["ti"].string,
                      progress: e["x"].double, target: e["n"].double, claimed: e["c"].int != 0, carried: carried,
-                     xp: rewardXP(p, tier), gold: rewardGold(p, tier))
+                     xp: rewardXP(p, tier), gold: rewardGold(p, tier),
+                     money: moneyMetrics.contains(String(e["rk"].string.split(separator: "|").first ?? "")))
     }
 
     public static func entries(_ s: GameState, _ p: Period, today: Int) -> [Entry] {

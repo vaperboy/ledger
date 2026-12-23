@@ -1,7 +1,7 @@
 import Foundation
 
 enum MBSoundCue: Hashable {
-    case tap, tapMain, select, holdRise, refuse, toast
+    case tap, tapMain, select, refuse, toast
     case coinIn(MBMoneySize), coinOut(MBMoneySize)
     case till, cashLow, dayTurn, weekClose, closingBell, signature, stamp
     case momentRise, figureLand, reward, outcomeGood, outcomeBad, personJoin
@@ -13,7 +13,6 @@ enum MBSoundCue: Hashable {
         case .tap: "ui_tap"
         case .tapMain: "ui_tap_main"
         case .select: "ui_select"
-        case .holdRise: "ui_hold_rise"
         case .refuse: "ui_refuse"
         case .toast: "ui_toast"
         case .coinIn(let size): "coin_in_\(Self.letter(size))"
@@ -48,7 +47,6 @@ enum MBSoundCue: Hashable {
         case .tap: -20
         case .tapMain: -16
         case .select: -20
-        case .holdRise: -12
         case .refuse: -16
         case .toast: -22
         case .coinIn(let size), .coinOut(let size):
@@ -87,7 +85,6 @@ enum MBSoundCue: Hashable {
         case .tap: "Secondary and small controls release"
         case .tapMain: "Primary button release"
         case .select: "Tab, segment, switch change"
-        case .holdRise: "While a hold button is held (stopped on release, 40 ms fade)"
         case .refuse: "Refused or locked action"
         case .toast: "A toast or an event card arrives"
         case .coinIn(let size):
@@ -129,7 +126,7 @@ enum MBSoundCue: Hashable {
 
     static var allFiles: [MBSoundCue] {
         [
-            .tap, .tapMain, .select, .holdRise, .refuse, .toast,
+            .tap, .tapMain, .select, .refuse, .toast,
             .coinIn(.s), .coinIn(.m), .coinIn(.l), .coinOut(.s), .coinOut(.m), .coinOut(.l),
             .till, .cashLow, .dayTurn, .weekClose, .closingBell, .signature, .stamp,
             .momentRise, .figureLand, .reward, .outcomeGood, .outcomeBad, .personJoin,

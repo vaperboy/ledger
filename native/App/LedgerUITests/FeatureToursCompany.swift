@@ -181,13 +181,12 @@ extension FeatureToursTests {
             while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
             return has("back-button", wait: 3) && onScreenText("Hire") ? .pass(n > 0 ? "asked first" : "posted at once") : .fail("posting left the hiring screen: \(signature().text)")
         }
-        step("hire: an applicant arrives within a few days of the ad") {
-            if openHiring() && has("hire-talk-terms", wait: 2) { return .pass("already waiting") }
-            let played: Int = advanceDays(4) { openHiring() && has("hire-talk-terms", wait: 2) }
-            return (openHiring() && has("hire-talk-terms", wait: 2)) ? .pass("after \(played) day(s)") : .waiting("no applicant after \(played) day(s)")
+        step("hire: the agency brings people to talk to at once") {
+            guard openHiring() else { return .skip("hiring screen not reachable") }
+            return engageAgency() ? .pass() : .fail("the agency brought nobody: \(signature().text)")
         }
         step("hire: the talk offers the going rate, Change the terms and Walk away, and the terms go there and back") {
-            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
+            guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
             guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             var problems: [String] = []
             if bringIn(answerCard("The going rate"), wait: 4) != nil {
@@ -203,7 +202,7 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("hire: Offer the going rate with a tap and the talk answers") {
-            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
+            guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
             guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The going rate")) else { return .fail("no going-rate answer") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0
@@ -320,10 +319,13 @@ extension FeatureToursTests {
             guard let sw = bringIn({ ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }, wait: 4) else { return .fail("no switch on the sales list: " + tabState()) }
             let before: String = sw.value
             touch(sw)
-            pause(1)
+            let refused: Bool = before == "On" && find(wait: 1.5, { $0.label.contains("Keep at least one item on sale") }) != nil
             let after: String = find(wait: 2, { $0.id == sw.id })?.value ?? before
-            if let again = find(wait: 2, { $0.id == sw.id }) { touch(again); pause(1) }
-            if before == after { return .fail("the switch did not change: \(before)") }
+            if before != after, let again = find(wait: 2, { $0.id == sw.id }) { touch(again); pause(1) }
+            if before == after {
+                guard refused else { return .fail("the switch did not change: \(before)") }
+                return .pass("the last product stays on, with the reason")
+            }
             return health("sales switch")
         }
         step("sales: item popup opens with the price slider in view") {
@@ -410,6 +412,6 @@ extension FeatureToursTests {
     }
 
     func testT14_CompanyPopups() {
-        roundTrip("company manage: Your prices closes and keeps the factory page", prepare: { openCompany("Fact") && tapID("company-tab-manage") }) { tapID("manage-prices", search: true) }
+        roundTrip("company sales: a product's price sheet closes and keeps the factory page", prepare: { openCompany("Fact") && tapID("company-tab-sales") }) { tapPrefix("sales-item-") }
     }
 }

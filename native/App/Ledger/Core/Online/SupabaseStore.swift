@@ -226,6 +226,7 @@ extension SupabaseOnlineService {
     func storeClaimLevel(_ level: Int) async throws -> Data { try await rpcData("claim_level_gold", ["p_level": level]) }
     func storeClaimLogin() async throws -> Data { try await rpcData("claim_login_day") }
     func storeClaimRace(week: Int) async throws -> Data { try await rpcData("claim_race_gold", ["p_week": week]) }
+    func storeClaimChallenge(_ id: String) async throws -> Data { try await rpcData("claim_challenge_gold", ["p_id": id]) }
     func storeTakeGrants() async throws -> Data { try await rpcData("take_grant_notices") }
     func storeClaimRefunds() async throws -> Data { try await rpcData("claim_refund_retired") }
     func storeQuickSell(_ items: [ServerPiece], request: String) async throws -> Data {

@@ -29,7 +29,25 @@ BAD_LINES = {
     "store-heading": 'store.tell("Done", "x")',
     "identity-draw": 'let c = CompanyCrest(art: nil, size: .s44, label: "")',
     "legacy-name": 'let c = Theme.ink',
+    "motion-timing": 'let a = slow ? b : .easeInOut(duration: 1)',
 }
+
+HAND_TIMED = [
+    'let a: Animation = .spring(response: 0.3, dampingFraction: 0.8)',
+    'LinearKeyframe(1.0, duration: 0.5)',
+    'withAnimation(MBMotion.enter.delay(0.2)) {}',
+    'withAnimation(MBMotion.timed(.easeOut, 0.25)) {}',
+    'withAnimation(MBMotion.breathe(2.6)) {}',
+    'MBRollingFigure(value: v, duration: 0.7)',
+]
+
+TOKEN_TIMED = [
+    'withAnimation(MBMotion.timed(.easeOut, MBMotion.short)) {}',
+    'withAnimation(MBMotion.enter.delay(delay)) {}',
+    'withAnimation(MBMotion.breathe(MBMotion.pulseSlow)) {}',
+    'case 2: return .spring',
+    'let t = BoxCinema.smooth(f.burst / 0.3)',
+]
 
 
 class DesignGuardTests(unittest.TestCase):
@@ -64,6 +82,16 @@ class DesignGuardTests(unittest.TestCase):
     def testGoodFileIsQuiet(self):
         _, out = self.run_guard()
         self.assertNotIn("Features/Good.swift", out)
+
+    def testHandMadeTimingsFireInFeaturesOnly(self):
+        (self.root / "Features" / "Timed.swift").write_text("\n".join(HAND_TIMED) + "\n", encoding="utf-8")
+        (self.root / "Features" / "Tokens.swift").write_text("\n".join(TOKEN_TIMED) + "\n", encoding="utf-8")
+        (self.root / "Design" / "Timed.swift").write_text("\n".join(HAND_TIMED) + "\n", encoding="utf-8")
+        _, out = self.run_guard()
+        hits = [line for line in out.splitlines() if "[motion-timing]" in line]
+        for n in range(1, len(HAND_TIMED) + 1):
+            self.assertTrue(any(line.startswith(f"Features/Timed.swift:{n}:") for line in hits), HAND_TIMED[n - 1])
+        self.assertFalse(any(line.startswith(("Features/Tokens.swift", "Design/Timed.swift")) for line in hits))
 
     def testAllowEntrySuppresses(self):
         self.allow.write_text('# reason\nstock-control | Features/Bad.swift | Toggle("x", isOn: $b)\n', encoding="utf-8")

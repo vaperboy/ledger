@@ -82,7 +82,17 @@ final class OnlineWorldTests: XCTestCase {
         XCTAssertNil(InviteLink.code(from: try XCTUnwrap(URL(string: "ledger://other/K7M-4PQ2"))))
         XCTAssertNil(InviteLink.code(from: try XCTUnwrap(URL(string: "https://example.com/somewhere"))))
         XCTAssertEqual(InviteLink.code(from: try XCTUnwrap(URL(string: "https://x.supabase.co/functions/v1/invite?c=K7M4PQ2"))), "K7M-4PQ2")
-        XCTAssertTrue(InviteLink.message(code: "K7M-4PQ2").contains("K7M-4PQ2"))
+        let token = "0123456789abcdef0123"
+        let link = try XCTUnwrap(InviteLink.pageURL(token: token.uppercased()))
+        XCTAssertEqual(link.absoluteString, "https://ledger.vitoma.no/invite.html?t=" + token)
+        XCTAssertEqual(InviteLink.value(from: link), token)
+        XCTAssertEqual(InviteLink.value(from: try XCTUnwrap(URL(string: "ledger://invite/" + token))), token)
+        XCTAssertEqual(InviteLink.value(from: try XCTUnwrap(URL(string: "ledger://friend/K7M-4PQ2"))), "K7M-4PQ2")
+        XCTAssertNil(InviteLink.value(from: try XCTUnwrap(URL(string: "ledger://invite/short"))))
+        XCTAssertNil(InviteLink.value(from: try XCTUnwrap(URL(string: "https://example.com/invite.html?t=" + token))))
+        XCTAssertNil(InviteLink.pageURL(token: "../../etc"))
+        XCTAssertNil(InviteLink.normalised(token))
+        XCTAssertTrue(InviteLink.message(link: link).contains(token))
     }
 
     func testTheStandInNeverLetsAFreshGameLowerTheProfile() async throws {

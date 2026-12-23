@@ -16,6 +16,7 @@ private struct AdGoldBubbleBody: View {
     @Environment(AdCoordinator.self) private var ads
     @Environment(OnlineSession.self) private var online
     private let session = StoreSession.shared
+    @Environment(\.dynamicTypeSize) private var type
     @State private var busy = false
     @State private var paid: Int?
     @State private var waitUntil: Date?
@@ -63,7 +64,7 @@ private struct AdGoldBubbleBody: View {
                     }
                 } else {
                     MBIconView(.play, size: 14, color: MB.brassHi)
-                    Text("Watch ad +\(gold)").mbText(.buttonS)
+                    Text(type.isAccessibilitySize ? "+\(gold)" : "Watch ad +\(gold)").mbText(.buttonS)
                 }
             }
             .padding(.horizontal, MB.Space.s)

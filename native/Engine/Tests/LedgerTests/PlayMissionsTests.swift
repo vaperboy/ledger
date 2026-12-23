@@ -40,6 +40,26 @@ final class PlayMissionsTests: XCTestCase {
         }
     }
 
+    func testNetWorthGoalIsOnlyGivenWhenADayOfProfitCanReachIt() throws {
+        var (e, id) = try game()
+        func offered() -> Bool { PlayMissions.available(.day, e.state, e.data).contains { $0.metric == "nw" } }
+        XCTAssertFalse(offered())
+        e.update { s, _, _ in
+            if let i = s.companyIndex(id) {
+                s.companies[i].openedWeek = s.week - 2
+                s.companies[i].activity.total["rev"] = 1_000_000_000
+            }
+        }
+        XCTAssertTrue(offered())
+    }
+
+    func testMoneyGoalsAreMarkedAsMoney() throws {
+        let row: JSONValue = .object(["id": .string("x"), "t": .string("hard"), "rk": .string("nw|all"), "n": .number(5), "x": .number(1), "c": .number(0)])
+        XCTAssertTrue(PlayMissions.view(row, .day, carried: false).money)
+        let count: JSONValue = .object(["id": .string("y"), "t": .string("easy"), "rk": .string("hire|all"), "n": .number(5), "x": .number(1), "c": .number(0)])
+        XCTAssertFalse(PlayMissions.view(count, .day, carried: false).money)
+    }
+
     func testDrawIsTheSameForOnePlayerAndDayButDiffersAcrossPlayersAndDays() throws {
         let (e, _) = try game()
         func ids(_ key: String, _ day: Int) -> [String] { PlayMissions.draw(.day, e.state, e.data, index: day, key: key).map { $0.id } }

@@ -87,7 +87,7 @@ struct HomeScreen: View {
     }
 
     private var ready: Bool {
-        summary.isReady && LaunchState.shared.phase == .done
+        summary.isReady && LaunchState.shared.phase == .done && !LaunchState.shared.menuOpen
     }
 
     private func refresh() {
@@ -124,7 +124,7 @@ struct HomeScreen: View {
                 }
             }
         }
-        withAnimation(MBMotion.roll.delay(0.1)) {
+        withAnimation(MBMotion.roll.delay(MBMotion.quick)) {
             summary.card = next.card
             summary.profit = next.profit
         }

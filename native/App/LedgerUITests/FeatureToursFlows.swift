@@ -102,7 +102,7 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass("popups: " + seen.joined(separator: ",")) : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("reward: Claim on a ready goal pays it and keeps Goals") {
-            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) || openPhoneApp("Goals") else { return .fail("no goals pill on Home and no Goals app") }
+            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .fail("no goals pill on Home") }
             guard has("goals-app", wait: 3) else { return .fail("the goals pill opened no Goals: \(signature().text)") }
             guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab on Goals: \(signature().text)") }
             guard let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) else {
@@ -137,8 +137,9 @@ extension FeatureToursTests {
 
     func testT21c_GoalsLook() {
         step("goals look: Day, Week, Season, Ladder and a claim") {
-            guard openPhoneApp("Goals") else { return .skip("Goals not reachable") }
+            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .skip("Goals not reachable") }
             guard has("goals-app", wait: 3) else { return .fail("no Goals screen") }
+            _ = tapID("goals-tab-Day", wait: 3)
             pause(1.2)
             snap("goals-day")
             for _ in 0..<3 { dragPage(-600) }
@@ -407,6 +408,7 @@ extension FeatureToursTests {
             let before: TourSig = signature()
             guard let button = find(wait: 3, { $0.id == id && $0.type == .button }) else { return .fail("no \(id) button: " + tabState()) }
             hold(button, 1.8)
+            if popupUp(1), has("confirm-go") { _ = tapID("confirm-go") }
             guard let receipt = find(wait: 3, { $0.id == "receipt" }) else { return .fail("no receipt within 3 s of holding \(id)") }
             tapCenter(receipt)
             pause(0.5)
@@ -417,9 +419,23 @@ extension FeatureToursTests {
         }
     }
 
+    private func openBuyableMachine() -> Bool {
+        guard openPhoneApp("Marketplace"), tapID("mk-chip-Machines", wait: 5) else { return false }
+        var tried: [String] = []
+        for _ in 0..<6 {
+            let untried: (Hit) -> Bool = { $0.id.hasPrefix("mk-listing-e") && $0.type == .button && !tried.contains($0.id) }
+            guard let card = bringIn(untried, wait: 3, search: true) else { break }
+            tried.append(card.id)
+            touch(card)
+            if find(wait: 3, { $0.id == "mk-buy" && $0.type == .button && $0.enabled }) != nil { return true }
+            if !tapBack() { break }
+        }
+        return !tried.isEmpty
+    }
+
     func testT22_ShopsAndInsurance() {
         holdReceipt("marketplace: Buy holds to the receipt, the receipt closes and keeps the listing",
-                    prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }, hold: "mk-buy")
+                    prepare: { openBuyableMachine() }, hold: "mk-buy")
         holdReceipt("airstay: Rent holds to the receipt, the receipt closes and keeps the listing",
                     prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }, hold: "stay-rent")
         roundTrip("atlas: a covered policy's cancel sheet closes and keeps Atlas", prepare: { openPhoneApp("Insurance") }) {
@@ -632,18 +648,18 @@ extension FeatureToursTests {
     func testT24_OtherPopups() {
         step("store: the plans are on the Store front page") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            guard bringIn({ $0.id == "plan-plus" }, wait: 4, search: true) != nil else { return .fail("no plan-plus card on the Store front page") }
+            guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store front page") }
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
         step("market: a listing shows the market price and a Buy button") {
             guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
             guard has("mk-prices", wait: 4) else { return .fail("the listing shows no market price: \(signature().text)") }
-            guard has("mk-buy", wait: 3) else { return .fail("the listing has no Buy button: \(signature().text)") }
+            guard has("mk-buy", wait: 3) || has("mk-player-talk", wait: 1) else { return .fail("the listing has neither Buy nor Talk: \(signature().text)") }
             return has(Self.backID, wait: 2) ? health("marketplace listing", clip: false) : .fail("the listing has no Back: \(signature().text)")
         }
         step("news: the business paper link opens and Back returns") {
-            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4) else { return .skip("no paper link") }
+            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4, search: true) else { return .skip("no paper link") }
             let h: R = health("news paper")
             guard tapBack() else { return .fail("no Back on the paper") }
             return h

@@ -529,10 +529,18 @@ final class StoreSession {
     }
 
     func claimRaceGold(week: Int) async -> (gold: Int, settled: Bool) {
+        await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimRace(week: week) }
+    }
+
+    func claimChallengeGold(_ id: String) async -> (gold: Int, settled: Bool) {
+        await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimChallenge(id) }
+    }
+
+    private func claimFriendGold(_ call: (SupabaseOnlineService) async throws -> Data) async -> (gold: Int, settled: Bool) {
         guard let remote else { return (0, false) }
         guard canSpend else { problem = offlineText; return (0, false) }
         do {
-            let data: Data = try await remote.online.storeClaimRace(week: week)
+            let data: Data = try await call(remote.online)
             if let snap = try? remote.snapshot(data) { adopt(snap) }
             return ((try? remote.body(ServerGold.self, data))?.gold ?? 0, true)
         } catch OnlineError.rejected(let why) {
@@ -693,7 +701,7 @@ final class StoreSession {
         for c in done { SeasonModel.shared.own(c.rewardID) }
     }
 
-    var isAdmin: Bool { server?.isAdmin ?? false }
+    var isAdmin: Bool { server?.isAdmin ?? MockOnlineService.previewAdmin }
     var adminPowers: Bool { isAdmin && !viewAsFree }
 
     func setViewAsFree(_ on: Bool) {

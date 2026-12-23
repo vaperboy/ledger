@@ -18,13 +18,13 @@ struct AdminRulesSection: View {
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         HStack(spacing: MB.Space.s) {
                             MBGlyphView(glyph: g.glyph, size: MB.Icon.s, tint: accent.color)
-                            Text(g.title).mbText(.overline, color: accent.color)
+                            Text(g.title).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                         }
                         Text(g.blurb).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         AdminCard {
                             VStack(spacing: 0) {
                                 ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, r: WorldRule) in
-                                    if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                                    if i > 0 { MBHairline() }
                                     ruleRow(r)
                                 }
                             }

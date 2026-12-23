@@ -111,6 +111,10 @@ public extension GameEngine {
     }
 
     mutating func startFranchisedCompanyChoosingPremises(brandID: String, cityID: String, name: String?, pick: NewCompanyPlan.Pick?) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
+        startFranchisedCompany(brandID: brandID, cityID: cityID, name: name, pick: pick, financed: nil)
+    }
+
+    internal mutating func startFranchisedCompany(brandID: String, cityID: String, name: String?, pick: NewCompanyPlan.Pick?, financed: PaymentContract?) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
         guard let b = franchiseBrand(brandID), let t = franchiseAgreedTerms(brandID) else { return .failure(.notAllowedHere) }
         let country = franchiseApplication(brandID)["country"].string
         let cc = country.isEmpty ? state.homeCountryCode : country
@@ -124,18 +128,22 @@ public extension GameEngine {
         var out = NewCompanyOutcome(companyID: id, premises: nil, setupNotes: [])
         update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            if s.cash >= t.fee {
-                Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
+            if s.cash >= financed?.deposit ?? t.fee {
+                if var contract = financed {
+                    contract.companyID = id
+                    ContractPayments.payDeposit(&s, contract: contract)
+                    s.storeContract(contract)
+                    Payments.book(&s, companyID: id, category: "oth", amount: contract.cashPrice)
+                } else {
+                    Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
+                }
                 FranchiseBrands.applyToCompany(&s, companyIndex: i, brand: b, terms: t, data: d)
                 var m = s.rest[StateKey.franchiseApplications]?.object ?? [:]; m[brandID] = nil; s.rest[StateKey.franchiseApplications] = .object(m)
             } else {
                 s.note("Not enough funding for the franchise fee, so \(s.companies[i].name) starts independent.", tone: "bad", companyID: id)
             }
-            if let pick, let bd = d.catalog[s.companies[i].type], let k = bd.premisesKind, k != "none", k != "home",
-               let l = CompanySetup.listings(for: s.companies[i], bd, World(state: s, data: d)).first(where: { $0.index == pick.listingIndex }) {
-                out.premises = CompanySetup.setPremises(&s, companyID: id, listing: l, buy: pick.buy, data: d)
-            }
-            out.setupNotes = CompanySetup.quickSetup(&s, companyID: id, data: d)
+            out.premises = CompanyAssembly.takePickedPremises(&s, data: d, companyID: id, pick: pick)
+            out.setupNotes = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions()).log
         }
         return .success(out)
     }

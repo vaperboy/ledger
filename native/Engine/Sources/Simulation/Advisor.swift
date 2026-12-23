@@ -30,7 +30,7 @@ public extension GameEngine {
         let cur = homeCurrency
         let s = state
 
-        for m in openDecisions.filter({ (x: Message) -> Bool in DecisionPopups.channel(x, s) == .home }).prefix(3) {
+        for m in openDecisions.filter({ (x: Message) -> Bool in DecisionPopups.channel(x) == .home }).prefix(3) {
             var detail = localized(m.body, companyID: m.companyID)
             if let exp = m.expiresWeek { let left = exp - s.week; detail += left > 0 ? " · expires in \(left) wk" : " · expires this week" }
             out.append(Suggestion(id: "msg\(m.id)", symbol: "envelope.badge", title: localized(m.title, companyID: m.companyID), detail: detail, tone: m.tone == "bad" ? .bad : .warn,
@@ -38,27 +38,28 @@ public extension GameEngine {
         }
         if s.cash < 0 {
             out.append(Suggestion(id: "overdraft", symbol: "exclamationmark.triangle", title: "Your account is overdrawn",
-                                  detail: "\(cur.amount(-s.cash)) overdrawn. Put money in, borrow, or take a dividend or salary from a company.", tone: .bad, action: .openLoans, actionLabel: "Open bank"))
+                                  detail: "\(cur.amount(-s.cash)) overdrawn. Borrow, sell something or cut costs.", tone: .bad, action: .openLoans, actionLabel: "Open bank"))
         }
         for co in s.liveCompanies {
-            if s.cash < 0 {
-                out.append(Suggestion(id: "negcash\(co.id)", symbol: "banknote", title: "\(co.name) is out of cash",
-                                      detail: "It cannot pay its bills. Put money in or it will fall behind.", tone: .bad, action: .openCompany(co.id, section: "finances"), actionLabel: "Open"))
-            } else if co.status == .setup {
+            if co.status == .setup {
                 out.append(Suggestion(id: "setup\(co.id)", symbol: "checklist", title: "Finish setting up \(co.name)",
                                       detail: "It cannot trade until documents, premises and equipment are in place.", tone: .warn, action: .openCompany(co.id, section: "setup"), actionLabel: "Continue"))
             }
         }
-        let est = taxEstimate().total
+        let tax = taxAccount
         let liquid = max(0, s.cash)
-        if s.tax.pending > 0 {
-            out.append(Suggestion(id: "tax", symbol: "doc.text", title: "Tax to pay", detail: "\(cur.amount(s.tax.pending)) is still owed. Keep cash for it.", tone: .warn, action: .openTax, actionLabel: "See tax"))
-        } else if est > liquid, PersonalFinance.weeksToYearEnd(week: s.week) <= TaxSettlement.warnWeeks {
-            out.append(Suggestion(id: "taxshort", symbol: "doc.text", title: "Tax bill is bigger than your cash",
-                                  detail: "About \(cur.amount(est)) is left to settle at year end; your account holds \(cur.amount(liquid)). Take dividends, sell investments or arrange a loan.",
+        let billNow = tax.billed + tax.penalty + tax.interest
+        if billNow > 0 {
+            let late = tax.state == .late || tax.state == .finalNotice
+            out.append(Suggestion(id: "tax", symbol: "doc.text", title: late ? "Tax bill is late" : "Tax bill to pay",
+                                  detail: "\(cur.amount(billNow)) · \(tax.dueText). Pay it in Bank.", tone: late ? .bad : .warn, action: .openTax, actionLabel: "See tax"))
+        } else if tax.accrued > liquid {
+            out.append(Suggestion(id: "taxshort", symbol: "doc.text", title: "Tax adding up is more than your cash",
+                                  detail: "\(cur.amount(tax.accrued)) has added up and becomes a bill at the end of the quarter; your account holds \(cur.amount(liquid)).",
                                   tone: .bad, action: .openTax, actionLabel: "See tax"))
-        } else if est > 0 {
-            out.append(Suggestion(id: "taxest", symbol: "doc.text", title: "Tax estimate", detail: "About \(cur.amount(est)) still to settle at year end; the rest was paid as it arose.", tone: .neutral, action: .openTax, actionLabel: "See tax"))
+        } else if tax.accrued > 0 {
+            out.append(Suggestion(id: "taxest", symbol: "doc.text", title: "Tax adding up",
+                                  detail: "\(cur.amount(tax.accrued)) so far. It becomes a bill at the end of the quarter; you can pay it early in Bank.", tone: .neutral, action: .openTax, actionLabel: "See tax"))
         }
         if s.companies.isEmpty {
             out.append(Suggestion(id: "first", symbol: "building.2", title: "Start your first business",

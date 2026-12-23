@@ -69,10 +69,12 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
     var costs: StartUpCostBreakdown?
     var brands: Int
     var taxNote: String
+    var placeRefusal: String? = nil
+    var placeBlocks = false
 
     static func == (a: FoundCompanySummary, b: FoundCompanySummary) -> Bool {
         a.cash == b.cash && a.cities == b.cities && a.cityName == b.cityName && a.trades == b.trades && a.suggested == b.suggested
-            && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote
+            && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote && a.placeRefusal == b.placeRefusal && a.placeBlocks == b.placeBlocks
     }
 
     static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate]) -> FoundCompanySummary {
@@ -99,16 +101,23 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
                 lowCost: r.startUpCost.map { tiers.budget(for: $0) == .small } ?? false,
                 premisesKey: ArtLibrary.premisesKey(kind: bd?.premisesKind, squareMetres: bd?.premisesM2, variant: 0)))
         }
-        let suggested: [String] = ranked.count >= 3 ? StartEstimate.ranked(ranked).prefix(3).map { $0.facts.tradeID } : []
+        let suggested: [String] = StartWarm.suggested(ranked.sorted { $0.facts.tradeID < $1.facts.tradeID })
         let plan: NewCompanyPlan? = draft.plan(e)
         let costs: StartUpCostBreakdown? = draft.costs(e)
         let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.amount(costs?.shareCapital ?? 0)) is registered as your investment and stays in your account." : ""
-        return FoundCompanySummary(
+        var placeRefusal: ContractRefusal? = nil
+        if let pick = plan?.pick ?? draft.pick, draft.pick != nil, let size = draft.size(e) {
+            placeRefusal = e.premisesChoiceRefusal(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: size, name: nil, pick: pick, choices: draft.choices))
+        }
+        var made = FoundCompanySummary(
             cash: cash, currency: currency, cities: cities,
             cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",
             trades: trades, suggested: suggested, sectors: sectors, plan: plan, monthly: plan?.firstRun?.monthly ?? draft.monthly(e), costs: costs,
             brands: e.franchiseBrands().filter { $0.tradeID == draft.tradeID }.count,
             taxNote: "All your profit is taxed once, at your home country's rate." + capital)
+        made.placeRefusal = placeRefusal?.message
+        made.placeBlocks = draft.pick?.buy == true || (placeRefusal != nil && placeRefusal != .notEnoughCash)
+        return made
     }
 
     private static func reason(_ r: TradePickerRow, cash: Double, currency: Currency) -> String? {

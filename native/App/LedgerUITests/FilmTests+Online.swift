@@ -75,6 +75,8 @@ extension FilmTests {
     func testF119_StaleStamp() {
         launch(["-ui-slow", "1", "-ui-net", "offline", "-ui-signed-in", "-ui-open", "friends"])
         _ = app.staticTexts["stale-stamp"].waitForExistence(timeout: 4)
-        hold(5)
+        hold(3)
+        still("stale-stamp")
+        hold(2)
     }
 }

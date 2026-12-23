@@ -61,7 +61,7 @@ extension ManagerModel {
             }
             else if s.week - co.value(CompanyKey.flags)["cashAsk"].int > 8 || co.value(CompanyKey.flags)["cashAsk"].isNull {
                 var f = s.companies[ci].value(CompanyKey.flags); f["cashAsk"] = .number(Double(s.week)); s.companies[ci].set(CompanyKey.flags, f)
-                s.addMessage(kind: "info", from: n.name, title: "Could not buy equipment", body: "I could not buy the equipment for \(co.name): not enough cash. Put money in or tell me to wait.", companyID: co.id, tone: "bad", status: "done")
+                s.addMessage(kind: "info", from: n.name, title: "Could not buy equipment", body: "I could not buy the equipment for \(co.name): you do not have enough cash. I will wait.", companyID: co.id, tone: "bad", status: "done")
             }
         case "veh":
             if CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data) {
@@ -71,6 +71,7 @@ extension ManagerModel {
         case "space":
             let prem = s.premises(of: co)
             guard let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }
+            if let building = prem.building, s.isFrozen(building) { return }
             let add = jsRound(prem.squareMetres * 0.25)
             s.setPremisesSquareMetres(prem.squareMetres + add, ofBusiness: co.id)
             if prem.owned {

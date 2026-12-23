@@ -14,6 +14,7 @@ struct FriendPlayGroups: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if model.loaded {
                 raceGroup
+                challengeGroup
                 goalGroup
             } else {
                 MBSkeletonCard(kind: .half)
@@ -93,6 +94,63 @@ struct FriendPlayGroups: View {
         .accessibilityIdentifier("friends-race")
     }
 
+    @ViewBuilder private var challengeGroup: some View {
+        if !model.challenges.isEmpty {
+            OnlineGroup(title: "Challenges", footer: "A win pays 2 gold, at most twice a week.") {
+                MBRowStack(inset: 0) {
+                    ForEach(model.challenges) { (c: FriendChallenge) in challengeRow(c) }
+                }
+            }
+            .accessibilityIdentifier("friends-challenges")
+        }
+    }
+
+    private func challengeRow(_ c: FriendChallenge) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            PlayerRow(identity: challengeIdentity(c)) { EmptyView() }
+            HStack(spacing: MB.Space.s) {
+                if c.standing == .incoming {
+                    Button("Accept") { act { try await online.service.answerChallenge(c.id, accept: true) } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .accessibilityIdentifier("challenge-accept-\(c.id)")
+                    Button("Decline") { act { try await online.service.answerChallenge(c.id, accept: false) } }
+                        .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                } else if c.standing == .sent {
+                    Button("Cancel") { act { try await online.service.cancelChallenge(c.id) } }
+                        .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                } else if c.gold > 0 {
+                    Button("Claim \(c.gold) gold") { claim(c) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .accessibilityIdentifier("challenge-claim-\(c.id)")
+                }
+            }
+        }
+        .padding(.bottom, MB.Space.xs)
+    }
+
+    private func challengeIdentity(_ c: FriendChallenge) -> PlayerIdentity {
+        let friend: PlayerProfile? = friends.first { (f: PlayerProfile) -> Bool in f.id == c.friendID }
+        let line: String = c.kind.title + " \u{00B7} " + ChallengeText.line(c)
+        if let friend { return PlayerIdentity(profile: friend, subline: line) }
+        return PlayerIdentity(id: c.friendID, name: c.friendName, isYou: false, subline: line)
+    }
+
+    private func act(_ call: @escaping () async throws -> Void) {
+        Task { @MainActor in
+            do { try await call() } catch { store.show(OnlineWords.friendly(error), tone: "warn") }
+            await model.refreshChallenges(service: online.service)
+        }
+    }
+
+    private func claim(_ c: FriendChallenge) {
+        Task { @MainActor in
+            let gold: Int = await FriendPlayModel.shared.claimChallenge(c.id, service: online.service)
+            guard gold > 0 else { return }
+            events.post(MBEvent(id: "challenge.claim.\(c.id)", level: .toast, family: .reward, title: "", text: "+\(gold) gold for your win.",
+                                feel: .rewardRise, sound: .reward))
+        }
+    }
+
     @ViewBuilder private var goalGroup: some View {
         if let g = model.goal {
             let fraction: Double = min(1, g.total / max(1, g.target))
@@ -130,6 +188,29 @@ struct FriendPlayGroups: View {
             guard let name = await FriendPlayModel.shared.claimGoal(service: online.service) else { return }
             events.post(MBEvent(id: "goal.claim", level: .toast, family: .reward, title: "", text: "You and your friends earned \(name).",
                                 feel: .rewardRise, sound: .reward))
+        }
+    }
+}
+
+enum ChallengeText {
+    static func score(_ value: Double, _ goal: ChallengeGoal) -> String {
+        goal == .growth ? Figures.percentChange(value, decimals: 1) : "\(Int(saturating: value))"
+    }
+
+    static func line(_ c: FriendChallenge) -> String {
+        let scores: String = "you " + (c.yours.map { score($0, c.kind) } ?? "nothing yet") + ", them " + (c.theirs.map { score($0, c.kind) } ?? "nothing yet")
+        switch c.standing {
+        case .sent: return "waiting for an answer"
+        case .incoming: return "challenges you"
+        case .upcoming: return "starts next week"
+        case .ahead: return "ahead: " + scores
+        case .behind: return "behind: " + scores
+        case .level: return "level: " + scores
+        case .deciding: return "result tomorrow"
+        case .won: return "you won: " + scores
+        case .lost: return "you lost: " + scores
+        case .draw: return "draw: " + scores
+        case .closed: return "closed"
         }
     }
 }

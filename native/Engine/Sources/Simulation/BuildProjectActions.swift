@@ -4,28 +4,38 @@ import Finance
 import Property
 
 extension BuildRules {
-    func startBuild(_ s: inout GameState, plotRef: AssetRef, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+    func buildCandidate(_ s: inout GameState, plotRef: AssetRef, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode) -> Result<ConstructionProject, BuildRefusal> {
         guard let plot = s.plot(plotRef) else { return .failure(.plotNotOwned) }
+        guard !s.isFrozen(plotRef) else { return .failure(.assetFrozen) }
         guard s.buildProject(onPlot: plot) == nil else { return .failure(.plotBusy) }
         guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
         guard property.spec(for: kind).allows(floors: floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
         let intended = s.intendedKind(ofPlot: plotRef) ?? kind
         guard property.spec(for: kind).landPriceFactor <= property.spec(for: intended).landPriceFactor else { return .failure(.landTypeMismatch) }
         guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: plot, kind: kind, floors: floors, luxury: luxury, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
-        return begin(&s, project: project)
+        return .success(project)
     }
 
-    func upgradeBuilding(_ s: inout GameState, buildingRef: AssetRef, scope: ConstructionScope, luxury: Int?, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+    func upgradeCandidate(_ s: inout GameState, buildingRef: AssetRef, scope: ConstructionScope, luxury: Int?, mode: ConstructionMode) -> Result<ConstructionProject, BuildRefusal> {
         guard let building = s.building(buildingRef) else { return .failure(.buildingNotOwned) }
+        guard !s.isFrozen(buildingRef) else { return .failure(.assetFrozen) }
         guard s.buildProject(upgrading: building.id) == nil else { return .failure(.projectBusy) }
         let target = luxury ?? building.luxury
         guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
-        return begin(&s, project: project)
+        return .success(project)
     }
 
-    private func begin(_ s: inout GameState, project: ConstructionProject) -> Result<Int, BuildRefusal> {
+    func startBuild(_ s: inout GameState, plotRef: AssetRef, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+        buildCandidate(&s, plotRef: plotRef, kind: kind, floors: floors, luxury: luxury, mode: mode).flatMap { begin(&s, project: $0) }
+    }
+
+    func upgradeBuilding(_ s: inout GameState, buildingRef: AssetRef, scope: ConstructionScope, luxury: Int?, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+        upgradeCandidate(&s, buildingRef: buildingRef, scope: scope, luxury: luxury, mode: mode).flatMap { begin(&s, project: $0) }
+    }
+
+    func begin(_ s: inout GameState, project: ConstructionProject) -> Result<Int, BuildRefusal> {
         let (started, effects) = ConstructionRules.start(project)
-        guard s.cash >= BuildEffects.upfrontCost(effects) else { return .failure(.notEnoughCash) }
+        guard effects.isEmpty || s.cash >= BuildEffects.upfrontCost(effects) else { return .failure(.notEnoughCash) }
         BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(started))
         s.save(BuildProjectRecord(project: started, crewIDs: []))
         return .success(started.id)
@@ -45,6 +55,14 @@ extension BuildRules {
 }
 
 enum BuildProjectNames {
+    static func title(_ project: ConstructionProject) -> String {
+        let kind = project.kind.rawValue
+        switch project.scope {
+        case .newBuilding: return "New \(kind) in \(project.plot.district)"
+        default: return "\(kind.capitalized) upgrade in \(project.plot.district)"
+        }
+    }
+
     static func name(_ project: ConstructionProject) -> String {
         let kind = project.kind.rawValue
         switch project.scope {

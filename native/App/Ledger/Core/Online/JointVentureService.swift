@@ -137,6 +137,7 @@ struct VentureOffer: Decodable, Equatable, Identifiable, Sendable {
     var currency: String
     var expiresAt: Date
     var lockWeeks: Int?
+    var sentAt: Date? = nil
 }
 
 struct VentureBuyback: Decodable, Equatable, Identifiable, Sendable {
@@ -155,6 +156,7 @@ struct VentureBuyback: Decodable, Equatable, Identifiable, Sendable {
     var status: String
     var proposedBy: String
     var expiresAt: Date
+    var sentAt: Date? = nil
 }
 
 struct VentureBuybacks: Decodable, Equatable, Sendable {

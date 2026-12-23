@@ -40,6 +40,7 @@ extension GameStore {
 enum OnlineWiring {
     @MainActor static func install(events: MBEventCenter) {
         OnlineLink.shared.attach(events)
+        if OnlineBackend.shared is SupabaseOnlineService { AwaySources.current = ServerAwaySource(service: OnlineBackend.shared) }
         JointVentureCoordinator.shared.attach(OnlineBackend.shared)
     }
 }

@@ -60,3 +60,14 @@ struct MBArt: View {
         }
     }
 }
+
+struct MBArtCover: View {
+    let key: MBArtKey
+    var alignment: Alignment = .center
+
+    var body: some View {
+        Color.clear
+            .overlay(alignment: alignment) { MBArt(key) }
+            .clipped()
+    }
+}

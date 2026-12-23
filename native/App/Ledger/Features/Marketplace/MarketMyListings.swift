@@ -44,46 +44,76 @@ struct MarketMyListings: View {
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
 
-    private let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)]
-
     var body: some View {
         let summary = store.summary("mk.mine.all") { MarketMyListingsSummary.make($0) }
         let players: [MarketItem] = store.engine.map { (e: GameEngine) -> [MarketItem] in
             MarketBrowse.playerItems(model.state.listings, e, now: Date().timeIntervalSince1970)
         } ?? []
         let items: [MarketItem] = (summary?.items ?? []) + players
+        let deliveries: [MarketDeliveryRow] = summary?.deliveries ?? []
         MBScroll {
-            Text(items.isEmpty ? "Your listings" : (items.count == 1 ? "1 listing" : "\(items.count) listings")).mbText(.screenTitle)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("mk-my-listings")
-            Button("List something for sale") { sellSomething() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("trade-new-listing")
-            if items.isEmpty {
-                MBEmptyState.nothingYet(title: "You have nothing for sale. List a machine, a vehicle, a building, a plot or a whole business.")
-            } else {
-                LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
-                    ForEach(items) { (item: MarketItem) in
-                        Button { open(item) } label: { MarketCard(item: item) }
-                            .buttonStyle(MBPressStyle())
-                            .mbPending(item.playerListingID.map { (id: String) -> Bool in model.sending.contains(id) } ?? false)
-                            .accessibilityIdentifier("mk-mine-\(item.id)")
-                    }
-                }
+            if !deliveries.isEmpty {
+                onTheWay(deliveries)
+                deliveryCard(deliveries)
             }
-            if let deliveries = summary?.deliveries, !deliveries.isEmpty { deliveryPanel(deliveries) }
+            listingsCard(items)
+            Button("List something") { sellSomething() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("trade-new-listing")
         }
         .refreshable { await model.refresh(online) }
     }
 
-    private func deliveryPanel(_ rows: [MarketDeliveryRow]) -> some View {
-        TradePanel(title: "On the way to you") {
+    private func arrival(_ days: Int) -> String { days <= 1 ? "Tomorrow" : "\(days) days" }
+
+    private func onTheWay(_ rows: [MarketDeliveryRow]) -> some View {
+        let next: Int = rows.map { (d: MarketDeliveryRow) -> Int in d.daysLeft }.min() ?? 0
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            MBHeadline(label: "On the way to you") { Text("\(rows.count)").mbText(.dashFigure) }
+            Text(next <= 1 ? "Next one arrives tomorrow" : "Next one arrives in \(next) days").mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func deliveryCard(_ rows: [MarketDeliveryRow]) -> some View {
+        MBRowStack {
             ForEach(rows) { (d: MarketDeliveryRow) in
-                TradeFigure(label: "\(d.quantity > 1 ? "\(d.quantity) \u{00D7} " : "")\(d.title) from \(store.engine?.marketCountryName(d.fromCountryCode) ?? d.fromCountryCode)",
-                            value: d.daysLeft <= 1 ? "Tomorrow" : "\(d.daysLeft) days")
+                MBRow(title: (d.quantity > 1 ? "\(d.quantity) \u{00D7} " : "") + d.title,
+                      subtitle: "From " + (store.engine?.marketCountryName(d.fromCountryCode) ?? d.fromCountryCode),
+                      leading: { MBIconWell(icon: .truck) }) {
+                    Text(arrival(d.daysLeft)).mbText(.rowFigure)
+                }
             }
         }
+        .padding(.vertical, -MB.Space.xs)
+        .mbCard()
+    }
+
+    private func listingsCard(_ items: [MarketItem]) -> some View {
+        MBCardSection(title: "Your listings", trailing: {
+            Text("\(items.count)").mbText(.caption, color: MB.inkSoft)
+        }) {
+            if items.isEmpty {
+                MBEmptyState.nothingYet(title: "You have nothing for sale. List a machine, a vehicle, a building, a plot or a whole business.")
+            } else {
+                MBRowStack {
+                    ForEach(items) { (item: MarketItem) in
+                        Button { open(item) } label: {
+                            MBRow(title: item.title, subtitle: item.daysLeft > 0 ? TradeWords.daysLeft(item.daysLeft) : item.chip, chevron: true,
+                                  leading: { MBIconWell(icon: MarketCard.icon(item.category)) }) {
+                                Text(store.unitPrice(item.amount)).mbText(.rowFigure)
+                            }
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .mbPending(item.playerListingID.map { (id: String) -> Bool in model.sending.contains(id) } ?? false)
+                        .accessibilityIdentifier("mk-mine-\(item.id)")
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mk-my-listings")
     }
 }
 
@@ -129,7 +159,7 @@ struct MarketMineListing: View {
         let count: Int = max(1, item.groupIDs.count)
         return MBScroll {
             BrandHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
-                .overlay(alignment: .topLeading) { MarketYourListingTag().padding(MB.Space.m) }
+                .overlay(alignment: .topLeading) { MBPhotoTag(text: "Your listing").padding(MB.Space.m) }
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(row.title).mbText(.screenTitle).lineLimit(3).fixedSize(horizontal: false, vertical: true)
@@ -163,11 +193,10 @@ struct MarketMineListing: View {
                         Text(store.unitPrice(each - (store.engine?.marketSaleFee(on: each) ?? 0))).mbText(.rowFigure, color: MB.gain)
                     }
                 }
-                .padding(.vertical, MB.Space.s)
+                .padding(.vertical, -MB.Space.xs)
                 .mbCard()
                 .accessibilityIdentifier("mk-prices")
             }
-            .padding(.horizontal, MB.Space.page)
         }
         .accessibilityIdentifier("mk-mine")
     }

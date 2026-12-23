@@ -7,48 +7,55 @@ struct InboxDocumentView: View {
     var doc: InboxDocument
     var close: () -> Void
 
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             letterhead
-            Text(doc.title).mbText(.screenTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            metaLine
-            ForEach(Array(doc.sections.enumerated()), id: \.offset) { (i: Int, sec: InboxDocument.Section) in
+            ForEach(Array(doc.sections.enumerated()), id: \.offset) { (_: Int, sec: InboxDocument.Section) in
                 sectionView(sec)
             }
-            footer
+            Text(refPrefix + "Ledger").mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var refPrefix: String { doc.reference.isEmpty ? "" : "Ref \(doc.reference)  \u{00B7}  " }
 
+    private var tint: Color { palette.ink(MB.brass, accent) }
+
     private var letterhead: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(doc.issuer).mbText(.overline, color: MB.inkSoft)
-            Rectangle().fill(MB.brass.opacity(0.6)).frame(height: 1)
+            Text(doc.issuer).mbText(.caption, color: MB.inkSoft)
+            Text(doc.title).mbText(.screenTitle, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle().fill(tint).frame(height: MB.Stroke.hair)
+            Text(refPrefix + doc.date).mbText(.caption, color: MB.inkSoft)
         }
-    }
-
-    private var metaLine: some View {
-        Text(refPrefix + doc.date).mbText(.caption, color: MB.inkFaint)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     private func sectionView(_ sec: InboxDocument.Section) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBHairline()
-            Text(sec.heading).mbText(.name, color: MB.ink)
-            ForEach(Array(sec.lines.enumerated()), id: \.offset) { (i: Int, line: String) in
+            Text(sec.heading).mbText(.cardTitle, color: MB.ink)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(sec.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
                 Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             if !sec.points.isEmpty { pointList(sec.points) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     private func pointList(_ pts: [InboxDocument.Point]) -> some View {
         let biggest: Double = pts.map { abs($0.value) }.max() ?? 1
         let top: Double = max(biggest, 0.0001)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            ForEach(Array(pts.enumerated()), id: \.offset) { (i: Int, pt: InboxDocument.Point) in
+            ForEach(Array(pts.enumerated()), id: \.offset) { (_: Int, pt: InboxDocument.Point) in
                 pointRow(pt, top: top)
             }
         }
@@ -56,28 +63,15 @@ struct InboxDocumentView: View {
     }
 
     private func pointRow(_ pt: InboxDocument.Point, top: Double) -> some View {
-        let frac: Double = min(1, abs(pt.value) / top)
-        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(pt.label).mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 Text(Self.figure(pt.value)).mbText(.smallFigure, color: MB.ink)
             }
-            GeometryReader { (g: GeometryProxy) in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(MB.hair.opacity(0.6))
-                    Capsule().fill(MB.brass).frame(width: g.size.width * CGFloat(frac))
-                }
-            }
-            .frame(height: 3)
+            MBProgressBar(fraction: min(1, abs(pt.value) / top), tint: tint)
         }
-    }
-
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBHairline()
-            Text(refPrefix + "Ledger").mbText(.caption, color: MB.inkFaint)
-        }
+        .accessibilityElement(children: .combine)
     }
 
     static func figure(_ v: Double) -> String {

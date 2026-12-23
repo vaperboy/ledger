@@ -450,7 +450,7 @@ struct BoxStage: View {
         .onAppear {
             model.reduce = calm
             store.events.beginTask("boxStage")
-            withAnimation(MBMotion.timed(.easeOut, fade)) { opacity = 1 }
+            withAnimation(MBMotion.reveal) { opacity = 1 }
             model.begin()
         }
         .onDisappear {
@@ -472,7 +472,7 @@ struct BoxStage: View {
     }
 
     private func leave(_ then: @escaping () -> Void) {
-        withAnimation(MBMotion.timed(.easeOut, fade)) { opacity = 0 }
+        withAnimation(MBMotion.reveal) { opacity = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + fade) {
             close()
             then()
@@ -494,7 +494,7 @@ struct BoxStage: View {
                 .allowsHitTesting(model.showsHeader)
                 .accessibilityHidden(!model.showsHeader)
         }
-        .animation(MBMotion.timed(.easeOut, 0.25), value: model.showsHeader)
+        .animation(MBMotion.timed(.easeOut, MBMotion.short), value: model.showsHeader)
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.snug)
     }

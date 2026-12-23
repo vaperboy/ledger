@@ -4,12 +4,24 @@ import Countries
 import Finance
 import Businesses
 import Events
+import Property
 
 public struct InsurancePolicyRow: Equatable, Sendable, Identifiable {
     public var id: String
     public var name: String
     public var blurb: String
     public var isOn: Bool
+    public var weeklyPremium: Double
+    public var insuredAmount: Double
+    public var sinceDay: Int?
+    public var renewalDay: Int?
+    public var number: String
+}
+
+public struct BuildingCoverRow: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var insuredAmount: Double
     public var weeklyPremium: Double
 }
 
@@ -67,19 +79,54 @@ public extension GameEngine {
             let j = Advisers.current(co, kind)
             return j.isNull ? nil : adviserOption(j, kind: kind, current: j)
         }
+        return CoverageOverview(insurer: current(.insurer), lawFirm: current(.law), policies: CoverPricing.policies(co, w, data: data, marketing: marketing))
+    }
+
+    var today: Int { Claims.today(state) }
+
+    func insuranceClaims() -> [InsuranceClaim] { Claims.all(state) }
+
+    func claimsPaidThisYear() -> Double { Claims.paidInYear(state) }
+
+    var insuredBuildings: [BuildingCoverRow] {
+        let rules = BuildRules(state: state, data: data)
+        return state.buildingsOwned().filter(\.insured).map { b in
+            let value = state.buildingValue(b.assetRef)
+            return BuildingCoverRow(id: b.id, name: "The \(b.kind.rawValue) in \(b.plot.district)", insuredAmount: max(value, b.buildCost),
+                                    weeklyPremium: PropertyInsurance.monthlyPremium(b, value: value, tuning: rules.property) * 12 / 52)
+        }
+    }
+
+    mutating func settlePolicyDates() {
+        let tables = marketing
+        update { s, d, _ in CoverRenewal.run(&s, data: d, marketing: tables) }
+    }
+}
+
+enum CoverPricing {
+    static func policies(_ co: Company, _ w: World, data: GameData, marketing: MarketingTables) -> [InsurancePolicyRow] {
         let on = co.value(CompanyKey.insurance)
-        let repriced = co.value(CompanyKey.flags)["premUntil"].double > Double(state.week) ? 1 + co.value(CompanyKey.flags)["premUp"].double : 1
+        let repriced = co.value(CompanyKey.flags)["premUntil"].double > Double(w.state.week) ? 1 + co.value(CompanyKey.flags)["premUp"].double : 1
         var policies = marketing.insuranceProducts.sorted { $0.key < $1.key }.compactMap { (k, p) -> InsurancePolicyRow? in
             guard p.count > 3 else { return nil }
-            return InsurancePolicyRow(id: k, name: p[0].string, blurb: p[2].string, isOn: on[k].bool,
-                                      weeklyPremium: CompanyCosts.insurancePremium(co, product: k, rate: p[3].double, w) * repriced)
+            return row(co, w, id: k, name: p[0].string, blurb: p[2].string, isOn: on[k].bool,
+                       premium: CompanyCosts.insurancePremium(co, product: k, rate: p[3].double, w) * repriced)
         }
         let holdsStock: Bool = data.catalog[co.type].map { $0.hasTrait("stock") } ?? false
         if holdsStock || co.inventory > 0 || StockInsurance.isInsured(co) {
             let premium: Double = StockInsurance.isInsured(co) ? StockInsurance.weeklyPremium(co) : StockInsurance.estimatedWeeklyPremium(co)
-            policies.append(InsurancePolicyRow(id: StockInsurance.product, name: "Stock", blurb: "Pays for stock lost to fire, water damage, theft or damage in transit, less an excess. About 1.2% of the stock held a year.",
-                                               isOn: StockInsurance.isInsured(co), weeklyPremium: premium))
+            policies.append(row(co, w, id: StockInsurance.product, name: "Stock", blurb: "Pays for stock lost to fire, water damage, theft or damage in transit, less an excess. About 1.2% of the stock held a year.",
+                                isOn: StockInsurance.isInsured(co), premium: premium))
         }
-        return CoverageOverview(insurer: current(.insurer), lawFirm: current(.law), policies: policies)
+        return policies
+    }
+
+    private static func row(_ co: Company, _ w: World, id: String, name: String, blurb: String, isOn: Bool, premium: Double) -> InsurancePolicyRow {
+        let record = co.value("polNo")[id]
+        let since: Int? = isOn && !record["w"].isNull ? record["w"].int * 7 + record["d"].int : nil
+        let renewal: Int? = isOn && !record["r"].isNull ? record["r"].int : nil
+        return InsurancePolicyRow(id: id, name: name, blurb: blurb, isOn: isOn, weeklyPremium: premium,
+                                  insuredAmount: CoverLimits.insuredAmount(co, product: id, w), sinceDay: since, renewalDay: renewal,
+                                  number: isOn ? record["no"].string : "")
     }
 }

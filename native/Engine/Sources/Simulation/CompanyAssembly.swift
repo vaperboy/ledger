@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Finance
 import Businesses
 
 enum CompanyAssembly {
@@ -13,13 +14,23 @@ enum CompanyAssembly {
         var report: CompanySetup.SetupReport
     }
 
+    static func takePickedPremises(_ s: inout GameState, data: GameData, companyID id: Int, pick: NewCompanyPlan.Pick?) -> CompanySetup.PremisesResult? {
+        guard let pick, let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type], let k = bd.premisesKind, k != "none", k != "home" else { return nil }
+        guard let listing = CompanySetup.listings(for: s.companies[i], bd, World(state: s, data: data)).first(where: { $0.index == pick.listingIndex }) else {
+            return pick.buy ? .bad : nil
+        }
+        var contract: PaymentContract?
+        if pick.buy, pick.financing == .sellerContract {
+            guard case .success(let draft) = PremisesContractDraft.make(s, data: data, companyID: id, listing: listing, cityID: nil, daily: nil) else { return .bad }
+            contract = draft.contract
+            s.nextID = max(s.nextID, draft.contract.id)
+        }
+        return CompanySetup.setPremises(&s, companyID: id, listing: listing, buy: pick.buy, data: data, sellerContract: contract)
+    }
+
     static func assemble(_ s: inout GameState, data: GameData, companyID id: Int, pick: NewCompanyPlan.Pick?, choices: SetupChoices, mode: Mode) -> Built {
         if let channel = choices.channel { SalesChannel.choose(&s, companyID: id, channel: channel) }
-        var premises: CompanySetup.PremisesResult?
-        if let pick, let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type], let k = bd.premisesKind, k != "none", k != "home",
-           let l = CompanySetup.listings(for: s.companies[i], bd, World(state: s, data: data)).first(where: { $0.index == pick.listingIndex }) {
-            premises = CompanySetup.setPremises(&s, companyID: id, listing: l, buy: pick.buy, data: data)
-        }
+        let premises = takePickedPremises(&s, data: data, companyID: id, pick: pick)
         if let i = s.companyIndex(id) {
             var f = s.companies[i].value(CompanyKey.flags)
             f["stockShare"] = .number(choices.stock.share)

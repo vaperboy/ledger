@@ -22,6 +22,11 @@ final class MBPageProgress {
     }
 }
 
+@MainActor
+final class MBPagerLanding {
+    var page: CGFloat?
+}
+
 struct MBPager<T: Hashable, Content: View>: View {
     var items: [T]
     @Binding var selection: T
@@ -30,15 +35,45 @@ struct MBPager<T: Hashable, Content: View>: View {
 
     @State private var position: T?
     @State private var gate = MBPagerGate()
+    @State private var landing = MBPagerLanding()
+    @State private var warm: Set<T> = []
 
     init(items: [T], selection: Binding<T>, swipes: Bool = true, @ViewBuilder content: @escaping (T) -> Content) {
         self.items = items
         self._selection = selection
+        self._position = State(initialValue: selection.wrappedValue)
         self.swipes = swipes
         self.content = content
     }
 
     private var progress: MBPageProgress { MBPageProgress.channel(T.self) }
+
+    private func neighbours(_ item: T) -> Set<T> {
+        guard let at = items.firstIndex(of: item) else { return [] }
+        return Set(items[max(0, at - 1)...min(items.count - 1, at + 1)])
+    }
+
+    private func warmNeighbours() async {
+        warm.insert(selection)
+        await MBMotion.sleep(MBMotion.slideSeconds + 0.1)
+        guard !Task.isCancelled else { return }
+        warm = neighbours(selection)
+    }
+
+    private func land() async {
+        let opened: T = selection
+        for _ in 0..<12 {
+            await MBMotion.sleep(0.03)
+            guard !Task.isCancelled, !gate.held, selection == opened, let want = items.firstIndex(of: selection) else { return }
+            if let page = landing.page, abs(page - CGFloat(want)) < 0.01 { return }
+            guard want > 0 else { continue }
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { position = nil }
+            await MBMotion.sleep(0.02)
+            withTransaction(still) { position = selection }
+        }
+    }
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
@@ -54,7 +89,7 @@ struct MBPager<T: Hashable, Content: View>: View {
                 ForEach(Array(items.enumerated()), id: \.element) { (pair: (offset: Int, element: T)) in
                     let near: Bool = abs(pair.offset - cur) <= 1
                     Group {
-                        if near {
+                        if near && (pair.element == selection || warm.contains(pair.element)) {
                             content(pair.element)
                                 .safeAreaPadding(.bottom, bottom)
                                 .accessibilityElement(children: .contain)
@@ -81,9 +116,13 @@ struct MBPager<T: Hashable, Content: View>: View {
         .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in
             g.containerSize.width > 0 ? g.contentOffset.x / g.containerSize.width : 0
         } action: { (_: CGFloat, new: CGFloat) in
+            landing.page = new
             progress.report(new)
         }
+        .task { await land() }
+        .task(id: selection) { await warmNeighbours() }
         .onScrollPhaseChange { (_: ScrollPhase, phase: ScrollPhase) in
+            if phase == .tracking || phase == .interacting { warm.formUnion(neighbours(selection)) }
             guard phase == .idle, position != selection else { return }
             position = selection
         }

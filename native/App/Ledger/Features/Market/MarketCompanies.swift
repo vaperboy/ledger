@@ -139,7 +139,7 @@ struct CompanyInMarketPage: View {
                 Text("What wins here").mbText(.cardTitle, color: MB.ink)
                 ForEach(s.wins, id: \.self) { (w: String) in
                     HStack(alignment: .top, spacing: MB.Space.s) {
-                        Circle().fill(MB.brass).frame(width: 6, height: 6).padding(.top, MB.Space.s)
+                        Circle().fill(MB.inkSoft).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                         Text(w).mbText(.body, color: MB.ink)
                     }
                 }
@@ -177,6 +177,8 @@ struct ShareTugBar: View {
     var rival: Double
     var rivalName: String
     @Environment(\.mbMotion) private var motion
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         let a: Double = min(max(mine, 0), 1)
@@ -185,7 +187,7 @@ struct ShareTugBar: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(MB.well)
-                    Capsule().fill(MB.litBrass).frame(width: g.size.width * a)
+                    Capsule().fill(palette.ink(MB.litBrass, accent)).frame(width: g.size.width * a)
                     Capsule().fill(MB.inkFaint).frame(width: g.size.width * b)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }

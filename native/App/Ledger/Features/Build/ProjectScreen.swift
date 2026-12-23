@@ -35,6 +35,7 @@ struct ProjectScreen: View {
     private func content(_ project: BuildProjectRead, _ overview: BuildOverview?) -> some View {
         VStack(spacing: MB.Space.l) {
             progressCard(project)
+            ContractRowsCard(source: .project(projectID))
             if project.mode == .selfManaged {
                 materialsCard(project)
                 crewCard(project, overview?.builders ?? [])
@@ -43,7 +44,7 @@ struct ProjectScreen: View {
             }
             BuildSection(title: "Cost") {
                 BuildFigureLine(label: "Build cost", value: store.compact(project.buildCost))
-                if project.mode == .projectManager { BuildFigureLine(label: "Project manager fee, paid at the start", value: store.compact(project.managerFee)) }
+                if project.mode == .projectManager { BuildFigureLine(label: "Contractor's fee", value: store.compact(project.managerFee)) }
                 BuildFigureLine(label: "Delayed so far", value: project.delayedWeeks == 1 ? "1 week" : "\(project.delayedWeeks) weeks", tint: project.delayedWeeks > 0 ? MB.caution : MB.ink)
             }
         }
@@ -67,8 +68,8 @@ struct ProjectScreen: View {
     }
 
     private func managerCard(_ project: BuildProjectRead) -> some View {
-        BuildSection(title: "Project manager") {
-            Text("The manager buys every material and brings a crew of \(project.crewNeeded). You only wait.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        BuildSection(title: "Contractor") {
+            Text("The contractor buys every material and brings a crew of \(project.crewNeeded). You only wait.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
     }
 

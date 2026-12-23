@@ -50,15 +50,19 @@ public struct MarketReferenceBand: Equatable, Sendable {
 public extension GameEngine {
     func marketListings(kind: ListingKind, countryCode: String? = nil) -> [MarketListingRow] {
         guard kind != .buildingForRent else { return [] }
+        let rows: [MarketListingRow] = readMemo.value(stateStamp, "marketListings|\(kind)|\(countryCode ?? "-")") { localListingRows(kind: kind, countryCode: countryCode) }
+        return MarketListingGrouping.group(rows + remoteBusinessRows(kind: kind, countryCode: countryCode))
+    }
+
+    private func localListingRows(kind: ListingKind, countryCode: String?) -> [MarketListingRow] {
         let catalog = MarketCatalog(state: state, data: data)
         let world = state.marketWorld
         let today = state.marketToday
         let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
-        let rows = world.market.listings
+        return world.market.listings
             .filter { $0.kind == kind && $0.isLive(on: today) && (countryCode == nil || $0.countryCode == countryCode) }
             .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
             .sorted { ($0.sellerKind == .government ? 1 : 0, $0.unitPrice, $0.id) < ($1.sellerKind == .government ? 1 : 0, $1.unitPrice, $1.id) }
-        return MarketListingGrouping.group(rows + remoteBusinessRows(kind: kind, countryCode: countryCode))
     }
 
     func myMarketListings() -> [MarketListingRow] {

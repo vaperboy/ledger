@@ -7,6 +7,7 @@ import Businesses
 public struct ReturnRecap: Equatable, Sendable {
     public var title: String
     public var lines: [String]
+    public var happened: [String]
     public var isEmpty: Bool { lines.isEmpty }
 }
 
@@ -45,6 +46,7 @@ public extension GameEngine {
     func sinceYouLeft(lastSeenDay: Int) -> ReturnRecap? {
         let s = state
         var lines: [String] = []
+        var happened: [String] = []
         let passed = gameDayNumber - lastSeenDay
         let seenWeek = lastSeenDay / 7
         if passed > 0 { lines.append(passed == 1 ? "One day has passed." : "\(passed) days have passed.") }
@@ -57,8 +59,9 @@ public extension GameEngine {
         }
         let soon = s.messages.filter { $0.status == "open" && !$0.options.isEmpty && ($0.expiresWeek.map { $0 - s.week <= 1 } ?? false) }.count
         if soon > 0 { lines.append(soon == 1 ? "One decision expires within a week." : "\(soon) decisions expire within a week.") }
+        happened = lines.filter { !$0.hasSuffix("within a week.") }
         if GameCalendar.date(week: s.week, dayOffset: s.day + 1).weekday == 5 { lines.append("Saturday trading is next: the busiest day for shops and venues.") }
         guard !lines.isEmpty else { return nil }
-        return ReturnRecap(title: "Since you left", lines: Array(lines.prefix(4)))
+        return ReturnRecap(title: "Since you left", lines: Array(lines.prefix(4)), happened: happened)
     }
 }

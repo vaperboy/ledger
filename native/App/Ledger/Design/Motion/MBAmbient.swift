@@ -66,7 +66,7 @@ final class MBAmbient {
 
     private func setPhase(_ p: MBDayPhase) {
         if MBMotionContext.shared.reduceMotion {
-            withAnimation(.easeInOut(duration: 0.15)) { phase = p }
+            withAnimation(MBMotion.fade) { phase = p }
         } else {
             phase = p
         }

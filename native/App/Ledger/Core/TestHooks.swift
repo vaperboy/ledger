@@ -15,6 +15,7 @@ final class TestHooks {
     let coachOff: Bool
     let coachUnpaced: Bool
     let noPrompts: Bool
+    let automated: Bool
     let trackingPromptSkipped: Bool
     var showGameOver: Bool
     var gallerySection: String?
@@ -23,7 +24,8 @@ final class TestHooks {
     let requireApple: Bool
     let linkOffline: Bool
     let launchForce: String?
-    var forceTitle = false
+    let startMenuAsked: Bool
+    let awaySample: Bool
     let net: NetMode?
     let feedbackPreview: Bool
     let netFor: Double
@@ -66,11 +68,14 @@ final class TestHooks {
         coachOff = a.contains("-showcase") && a.contains("-ui-coach-off")
         coachUnpaced = a.contains("-showcase") && a.contains("-ui-coach-unpaced")
         noPrompts = a.contains("-showcase") && a.contains("-ui-no-prompts")
+        automated = a.contains { $0.hasPrefix("-showcase") || $0.hasPrefix("-ui-") || $0.hasPrefix("-seedSave") || $0 == "-gallery" || $0 == "-popupGallery" } || NSClassFromString("XCTestCase") != nil
         trackingPromptSkipped = a.contains("-showcase") || a.contains("-ui-no-tracking") || NSClassFromString("XCTestCase") != nil
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
+        startMenuAsked = a.contains("-ui-menu")
+        awaySample = a.contains("-ui-menu") && a.contains("-ui-away")
         feedbackPreview = a.contains("-showcase") && a.contains("-ui-feedback-admin")
         requireApple = a.contains("-showcase") && a.contains("-ui-require-apple")
         linkOffline = a.contains("-showcase") && a.contains("-ui-link-offline")

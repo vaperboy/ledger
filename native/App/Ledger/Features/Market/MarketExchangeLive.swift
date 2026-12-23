@@ -187,7 +187,7 @@ struct ExchangeLivePage: View {
         statusRow
         if !model.me.orders.isEmpty || !model.sending.isEmpty { orders(e) }
         if !model.me.holdings.isEmpty { holdings(e) }
-        Text("Companies of other players").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+        heading("Companies of other players")
         if others.isEmpty {
             MBEmptyState.nothingYet(title: "No other company is listed yet. When another player lists a company, its shares can be bought here.")
         } else {
@@ -195,11 +195,17 @@ struct ExchangeLivePage: View {
                 ForEach(others) { (l: LiveListing) in listing(e, l) }
             }
         }
-        Text("Your companies").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+        heading("Your companies")
         LazyVStack(spacing: MB.Space.s) {
             ForEach(mine) { (l: LiveListing) in listing(e, l) }
         }
         listable(e, mine)
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).mbText(.cardTitle, color: MB.ink)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func listing(_ e: GameEngine, _ l: LiveListing) -> some View {
@@ -275,25 +281,26 @@ struct ExchangeLivePage: View {
     }
 
     private func holdings(_ e: GameEngine) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Your shares").mbText(.cardTitle, color: MB.ink)
-            ForEach(model.me.holdings) { (h: LiveHolding) in
-                let cur: Currency = ExchangeLive.currency(h.currency, e)
-                let result: Double = h.value - h.cost
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(h.name).mbText(.name, color: MB.ink)
-                        Spacer(minLength: MB.Space.s)
-                        MBRollingFigure(value: h.value * cur.rate, currency: cur, role: .rowFigure)
+        MBCardSection("Your shares") {
+            MBRowStack(inset: 0) {
+                ForEach(model.me.holdings) { (h: LiveHolding) in
+                    let cur: Currency = ExchangeLive.currency(h.currency, e)
+                    let result: Double = h.value - h.cost
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(h.name).mbText(.name, color: MB.ink)
+                            Spacer(minLength: MB.Space.s)
+                            MBRollingFigure(value: h.value * cur.rate, currency: cur, role: .rowFigure)
+                        }
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.compact(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft)
+                            Spacer(minLength: MB.Space.s)
+                            MBMoney(amount: result * cur.rate, currency: cur, role: .caption, kind: .change)
+                        }
                     }
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.compact(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft)
-                        Spacer(minLength: MB.Space.s)
-                        MBMoney(amount: result * cur.rate, currency: cur, role: .caption, kind: .change)
-                    }
+                    .padding(.vertical, MB.Space.s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
             }
         }
     }
@@ -301,13 +308,19 @@ struct ExchangeLivePage: View {
     @ViewBuilder private func listable(_ e: GameEngine, _ mine: [LiveListing]) -> some View {
         let listed: Set<String> = Set(mine.map { (l: LiveListing) -> String in l.companyKey })
         let free: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status == .open && !listed.contains("own.\(c.id)") }
-        ForEach(free) { (c: Company) in
-            MBRow(title: c.name) {
-                Button("List") {
-                    MBHaptics.play(.tick)
-                    listCandidate = c
+        if !free.isEmpty {
+            MBCardSection("Not listed yet") {
+                MBRowStack(inset: 0) {
+                    ForEach(free) { (c: Company) in
+                        MBRow(title: c.name) {
+                            Button("List") {
+                                MBHaptics.play(.tick)
+                                listCandidate = c
+                            }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        }
+                    }
                 }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
             }
         }
     }

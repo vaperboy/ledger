@@ -90,6 +90,79 @@ public enum FriendRace {
     }
 }
 
+public enum ChallengeGoal: String, CaseIterable, Sendable {
+    case growth, sales
+
+    public var title: String { self == .growth ? "Most profit" : "Most sales" }
+    public var note: String { self == .growth ? "Whose net worth grows more in a week" : "Who sells more units in a week" }
+}
+
+public enum ChallengeStanding: Equatable, Sendable {
+    case sent, incoming, upcoming, ahead, behind, level, deciding, won, lost, draw, closed
+}
+
+public struct FriendChallenge: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var friendID: String
+    public var friendName: String
+    public var goal: String
+    public var status: String
+    public var week: Int?
+    public var sentByMe: Bool
+    public var started: Bool
+    public var ended: Bool
+    public var yours: Double?
+    public var theirs: Double?
+    public var result: String
+    public var gold: Int
+
+    public init(id: String, friendID: String, friendName: String, goal: String, status: String, week: Int? = nil, sentByMe: Bool,
+                started: Bool = false, ended: Bool = false, yours: Double? = nil, theirs: Double? = nil, result: String = "", gold: Int = 0) {
+        self.id = id; self.friendID = friendID; self.friendName = friendName; self.goal = goal; self.status = status; self.week = week
+        self.sentByMe = sentByMe; self.started = started; self.ended = ended; self.yours = yours; self.theirs = theirs; self.result = result; self.gold = gold
+    }
+
+    public var kind: ChallengeGoal { ChallengeGoal(rawValue: goal) ?? .growth }
+    public var isOpen: Bool { status == "pending" || status == "accepted" }
+
+    public var standing: ChallengeStanding {
+        switch status {
+        case "pending": return sentByMe ? .sent : .incoming
+        case "accepted":
+            if ended { return .deciding }
+            if !started { return .upcoming }
+            let mine = yours ?? 0, other = theirs ?? 0
+            return mine > other ? .ahead : (mine < other ? .behind : .level)
+        case "done": return result == "won" ? .won : (result == "lost" ? .lost : .draw)
+        default: return .closed
+        }
+    }
+}
+
+public enum ChallengeRules {
+    public static func open(with friendID: String, in list: [FriendChallenge]) -> FriendChallenge? {
+        list.first { $0.friendID.lowercased() == friendID.lowercased() && $0.isOpen }
+    }
+
+    public static func ordered(_ list: [FriendChallenge]) -> [FriendChallenge] {
+        func rank(_ c: FriendChallenge) -> Int {
+            if c.gold > 0 { return 0 }
+            if c.standing == .incoming { return 1 }
+            return c.isOpen ? 2 : 3
+        }
+        return list.enumerated().sorted { rank($0.element) != rank($1.element) ? rank($0.element) < rank($1.element) : $0.offset < $1.offset }.map { $0.element }
+    }
+}
+
+public enum CompareLead: Equatable, Sendable {
+    case mine, theirs, none
+
+    public static func of(_ mine: Double?, _ theirs: Double?) -> CompareLead {
+        guard let a = mine, let b = theirs, a.isFinite, b.isFinite, a != b else { return .none }
+        return a > b ? .mine : .theirs
+    }
+}
+
 public enum GiftRules {
     public static func canSend(lastSentDay: Int, today: Int) -> Bool { lastSentDay != today }
 

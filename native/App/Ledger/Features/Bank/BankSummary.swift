@@ -12,7 +12,8 @@ struct BankHomeSummary: ScreenSummary {
     var overdraftUsed: Double
     var chart: [Double]
     var chartLabels: [String]
-    var chartValueLabels: [String]
+    var chartDates: [String]
+    var chartPointTexts: [String]
     var dueWithin30Days: Double
     var covered: Bool
     var investments: Double
@@ -23,15 +24,19 @@ struct BankHomeSummary: ScreenSummary {
     var nextBillAmount: Double
     var nextBillDate: String
     var debt: HomeDebtSummary?
+    var taxBill: Double = 0
+    var taxBillText: String = ""
+    var taxBillLate = false
 
     static func == (a: BankHomeSummary, b: BankHomeSummary) -> Bool {
         a.isOpen == b.isOpen
             && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
             && a.balance == b.balance && a.balanceChange == b.balanceChange
             && a.overdraftLimit == b.overdraftLimit && a.overdraftUsed == b.overdraftUsed
-            && a.chart == b.chart && a.chartLabels == b.chartLabels && a.chartValueLabels == b.chartValueLabels
+            && a.chart == b.chart && a.chartLabels == b.chartLabels && a.chartDates == b.chartDates && a.chartPointTexts == b.chartPointTexts
             && a.dueWithin30Days == b.dueWithin30Days && a.covered == b.covered && a.investments == b.investments
             && a.fundBalance == b.fundBalance && a.moneyIn == b.moneyIn && a.moneyOut == b.moneyOut
+            && a.taxBill == b.taxBill && a.taxBillText == b.taxBillText && a.taxBillLate == b.taxBillLate
             && a.debt == b.debt && a.nextBillTitle == b.nextBillTitle && a.nextBillAmount == b.nextBillAmount && a.nextBillDate == b.nextBillDate
     }
 
@@ -42,7 +47,7 @@ struct BankHomeSummary: ScreenSummary {
         var summary = BankHomeSummary(
             isOpen: detail != nil, currency: e.homeCurrency,
             balance: detail?.balance ?? 0, balanceChange: detail?.monthChange, overdraftLimit: detail?.overdraftLimit ?? 0, overdraftUsed: detail?.overdraftUsed ?? 0,
-            chart: [], chartLabels: [], chartValueLabels: [], dueWithin30Days: accounts.dueWithin30Days, covered: accounts.isCovered,
+            chart: [], chartLabels: [], chartDates: [], chartPointTexts: [], dueWithin30Days: accounts.dueWithin30Days, covered: accounts.isCovered,
             investments: investments, fundBalance: e.fundManager?.balance, moneyIn: 0, moneyOut: 0,
             nextBillTitle: nil, nextBillAmount: 0, nextBillDate: "", debt: HomeDebtSummary.make(e))
         summary.fill(e)
@@ -65,8 +70,15 @@ struct BankHomeSummary: ScreenSummary {
         chartLabels = Self.labelIndices(points.count).map { (i: Int) -> String in
             i == points.count - 1 ? "Today" : Self.dayLabel(week: points[i].week, day: points[i].day)
         }
-        chartValueLabels = Self.valueLabels(chart, currency)
+        chartDates = points.indices.map { (i: Int) -> String in
+            i == points.count - 1 ? "Today" : Self.dayLabel(week: points[i].week, day: points[i].day)
+        }
+        chartPointTexts = zip(chartDates, chart).map { (p: (String, Double)) -> String in "\(p.0), \(currency.amount(p.1))" }
         let bill = e.financeOverview().upcoming.first { (o: Obligation) -> Bool in o.amount > 0 }
+        let tax = e.taxAccount
+        taxBill = tax.bill
+        taxBillText = tax.dueText
+        taxBillLate = tax.isLate
         nextBillTitle = bill?.title
         nextBillAmount = bill?.amount ?? 0
         nextBillDate = bill?.dateText ?? ""
@@ -79,18 +91,6 @@ struct BankHomeSummary: ScreenSummary {
     private static func dayLabel(week: Int, day: Int) -> String {
         let d = GameCalendar.date(week: week, dayOffset: day)
         return "\(d.day) \(GameCalendar.monthNames[d.month])"
-    }
-
-    private static func valueLabels(_ values: [Double], _ currency: Currency) -> [String] {
-        guard let lo = values.min(), let hi = values.max(), values.count >= 2 else { return [] }
-        let pad = max(hi - lo, abs(hi) * 0.002, 1) * 0.08
-        let step = (hi - lo + 2 * pad) / 3
-        let ticks = (0..<4).map { (i: Int) -> Double in hi + pad - step * Double(i) }
-        var seen = Set<String>()
-        return ticks.map { (v: Double) -> String in
-            let text = currency.compact(v)
-            return seen.insert(text).inserted ? text : ""
-        }
     }
 }
 

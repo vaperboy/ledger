@@ -32,36 +32,38 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 ### Home (`A:Features/Home/HomeView.swift`, `HomeCards.swift`)
 - Top bar: avatar (opens Profile), gold pill (when Store is open), bell (opens Inbox, with unread badge).
 - Balance card: net worth; tap opens Profile > Records.
-- Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab).
+- Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: the screens (tabs Day, Week, Season, Ladder) open from this button, the first-steps card and the "season" link.
 - Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet, day result section.
-- Next day (round button and bar), decisions popup, welcome-back report, weekly report, day report.
+- Next day (round button and bar), decisions popup, weekly report, day report.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
-### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases)
+After an app update, What's new opens once over Home (up to 5 pages, before other pop-ups).
+
+Start menu (`A:Features/Start/StartView.swift`, `StartMenu.swift`): shows when the app is opened fresh, on the loading city. Away card (only when something happened; sources in `ServerAwaySource`, ordering in `E:OnlineLogic/AwayMapping.swift`; waiting first, then money, three lines and "N more"), player card, Continue, What's new, Settings, New game. Without a save: Start and Settings. It never shows on return from the background; a link or notification opens its page directly. Pop-ups, events and tours wait until Continue.
+
+### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 12 cases, 11 on the grid: the `goals` case is the route to the Goals screens, which open from Home and have no tile)
 Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 
 | App | Section | One line |
 |---|---|---|
 | Bank | Money | The one account. Tabs: Account, Loans, Tax, Statements. Opens on the account. |
-| Insurance (atlas) | Money | One list of policies for all companies, each row names its company; insurer, law firm and cyber below. The one home for insurance. Level 6. |
+| Insurance (atlas) | Money | Two pages. Cover: how many policies are on, price a month, insured amounts, yearly renewal, insurer, law firm and cyber. Claims: every insurance payout as a claim (Reported, Checked, Approved, Paid over 7 to 14 days). The one home for insurance. Level 6. |
 | Invest (market) | Invest | Tabs: Overview, Invest, Exchange, Prices, Players. Pitch and ventures live here. Level 1. |
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
 | Marketplace | Shops | Player to player. Sections: Browse, Auctions, Deals, Sell, My listings. Browse is one search bar plus category chips (Machines, Vehicles, Places, Businesses, Luxury) over every listing, your own tagged Your listing; the government shop is one In stock card with a quantity picker. Level 13 (Auctions level 7). |
 | AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
-| Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
-| Notebook (desk) | Daily | One small question a day. Level 15. |
-| Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
-| Goals | You | Tabs: Day, Week, Season (Battle Pass), Ladder (levels). |
-| Settings | You | Spending confirmations, reminders and alerts, tutorial replay, account and sign out, terms and privacy, acknowledgements. |
-| Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
+| Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). |
+| Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; Wardrobe, who can see my profile, Settings. |
+| Settings | You | Spending confirmations, reminders and alerts, sound and motion, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
+| Admin | You | Hidden unless the account is an admin. Tabs: Overview, Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 
 Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listings) and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
 
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
 - Wardrobe: Profile > Wardrobe. Parts: You, App, Businesses, Settings (`A:Features/Wardrobe/Wardrobe*`). The Store only sells and links there.
-- Settings: Phone > You > Settings. Sounds and haptics are in the Wardrobe.
+- Settings: Phone > You > Settings. Sounds and haptics are in Settings and in Wardrobe > Settings (the same controls).
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
 - Trophies: Profile (`NavRoute.trophies`).
@@ -70,7 +72,7 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 
 ## 3. Every feature, its ONE home, engine, server, level
 
-Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 = open at start. "-" = no gate.
+Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 = open at start. "-" = no gate. Level 15 opens nothing.
 
 | Feature | Home (screen folder) | Engine source | Server | Level |
 |---|---|---|---|---|
@@ -80,6 +82,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Hiring, staff, wages | Business > Team; `A:Features/Staff/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
 | Managers | Business > Manage; `A:Features/Staff/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
 | Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
+| Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Details, signature pad, payment agreement, late and frozen | From the plot sheet, Start a build, Upgrade, Add a location, founding with Buy, franchise start and Expand abroad; running contracts in Bank > Loans and on the plot, building, project and business; `A:Features/Contracts/Contract*` (not `CompanyContracts`), `A:Design/Components/MBSignaturePad.swift` | `E:Simulation/PaymentContract*`, `E:GameCore/State/PaymentContract.swift` | - | as the thing bought |
 | Decisions, events, news | Home popup, Inbox; `A:Features/Decisions/DecisionCards.swift` `A:Features/Decisions/DecisionPanel.swift` `A:Features/Decisions/DecisionPopup.swift` `A:Features/Goals/LevelLadder.swift` `A:Features/Goals/LevelLock.swift` `A:Features/Home`, `Inbox` | `E:Events` | live_feed, player_events | 1 |
 | Build: plots, construction, buildings | Build tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*` | player_holdings | 1 |
 | Factories, farms, production chains, stock, warehouse | Build > building; `ProductionSection`, `StockSection` | `E:Production` | - | 16 (big trades) |
@@ -95,21 +98,22 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Ventures/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |
 | Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |
 | Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
-| Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Cyber` | - | 6 |
+| Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Claims`, `E:Businesses/Cyber`, `E:Simulation/CoverRenewal` | - | 6 |
 | Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 12 |
-| Weekly plan | Business > Overview | `E:Businesses/Knobs` (not verified) | - | 14 |
-| Notebook | Phone > Notebook | `E:Businesses/DeskStories`, `DeskNotices` | - | 15 |
+| Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |
 | Luxury | Phone > Luxury | `E:Businesses/Luxury*` | - | 22 |
 | Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
 | Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
-| Goals, missions, level ladder, streak | Phone > Goals; Home goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
+| Goals, missions, level ladder, streak | Home > Goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
 | Battle Pass (seasons 1 to 3) | Goals > Season; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 3) |
 | Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 3 |
+| What's new | Once after an update over Home; older updates in Settings > What's new; `A:Features/WhatsNew` (content: `Resources/Content/whats-new.json`, one entry per build that players get, `fromBuild` = first build with it) | - | - | 1 |
 | Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
-| Friends, player groups | Profile > Friends, Player groups; `A:Features/Account` `A:Features/Admin` `A:Features/Friends` `A:Features/Marketplace/DealChatHost.swift` `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
+| Friends, player groups | Profile > Friends (invite link and QR, weekly race, challenges, shared goal), friend profile (Compare, Challenge), Player groups; `A:Features/Account` `A:Features/Admin` `A:Features/Friends` `A:Features/Marketplace/DealChatHost.swift` `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
 | Deal chat | Inside a deal; `DealChatHost` | `E:OnlineLogic` | chat_messages | 1 |
+| Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | Settings > Reminders and alerts; `A:Core/PushPlan.swift`, `PushAlerts.swift`, `Reminders.swift` | - | push types in 0180, edge function `send-push` | 1 |
 | Cloud backups, the one saved game | Settings | `E:SaveSystem` | save_blobs | 1 |
 | Account, delete account, export | Settings | `E:OnlineLogic/AccountSnapshot` | player_accounts, apple_tokens | 1 |
 | Sign in with Apple at first launch, device check | Start, after terms; `A:Features/Account/AppleStartGate.swift` | server only (`private.gate_*`, edge function `attest`) | apple_links, attest_keys, gate_rules | 1 |
@@ -122,6 +126,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 4. Money rules
 
 - One account per player. Businesses hold no cash, no debts, no profit of their own. A business page may show sales and a read-only profit estimate, never a balance.
+- Low cash is one warning for the account (`E:Businesses/CashWatch.swift`): running sales and costs over up to 8 weeks plus loan instalments, tax owed set aside, under 4 weeks left; no business has a cash warning of its own.
 - Every money movement has a clear reason that the player can read in the Bank statement.
 - Whole units: products and services sell in whole units (only goods sold by measure, litres or kilos, may be fractional). Money earned equals units sold times price charged.
 - A new business sells only its core product; the player turns on the rest, and each needs its equipment and staff (PRODUCT_REQUIREMENTS.md). Sales never exceed stock held. A business earns nothing while it is setting up.

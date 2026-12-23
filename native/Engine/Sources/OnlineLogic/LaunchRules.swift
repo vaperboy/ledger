@@ -38,6 +38,39 @@ public enum WelcomeBackRule {
     }
 }
 
+public enum StartSurface: Equatable, Sendable { case blocked, loading, title, menu, game }
+
+public enum StartEvent: Equatable, Sendable { case continued, deepLink, newGame, noSavedGame, returnedFromBackground, asked }
+
+public enum StartRule {
+    public static func opensAtLaunch(testLaunch: Bool, asked: Bool) -> Bool { asked || !testLaunch }
+
+    public static func menuOpen(_ open: Bool, after event: StartEvent) -> Bool {
+        switch event {
+        case .returnedFromBackground: return open
+        case .asked: return true
+        case .continued, .deepLink, .newGame, .noSavedGame: return false
+        }
+    }
+
+    public static func surface(blocked: Bool, loading: Bool, hasGame: Bool, menuOpen: Bool) -> StartSurface {
+        if blocked { return .blocked }
+        if loading { return .loading }
+        if !hasGame { return .title }
+        return menuOpen ? .menu : .game
+    }
+}
+
+public enum AwayDuration {
+    public static func text(seconds: Double) -> String {
+        let minutes: Int = max(1, Int(seconds / 60))
+        if minutes < 60 { return minutes == 1 ? "1 minute" : "\(minutes) minutes" }
+        let hours: Int = minutes / 60
+        if hours < 48 { return hours == 1 ? "1 hour" : "\(hours) hours" }
+        return "\(hours / 24) days"
+    }
+}
+
 public enum LoadingProgress {
     public static func fraction(saveLoaded: Bool, engineReady: Bool, onlineReady: Bool, homeReady: Bool) -> Double {
         var f = 0.1

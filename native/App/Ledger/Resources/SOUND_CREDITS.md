@@ -5,7 +5,6 @@
 | ui_tap.caf | drop_001 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
 | ui_tap_main.caf | drop_002 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
 | ui_select.caf | select_005 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
-| ui_hold_rise.caf | maximize_006 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
 | ui_refuse.caf | question_004 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
 | ui_toast.caf | glass_001 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
 | coin_in_s.caf | item_coins_01 | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |

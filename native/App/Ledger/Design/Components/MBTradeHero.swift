@@ -113,7 +113,7 @@ struct MBTradeHero: View, Equatable {
         let span: Double = Double(name.count) * letterDelay + window
         nameReveal = 0
         Task { @MainActor in
-            withAnimation(MBMotion.timed(.linear, span)) { nameReveal = span }
+            withAnimation(MBMotion.clock(span)) { nameReveal = span }
         }
     }
 

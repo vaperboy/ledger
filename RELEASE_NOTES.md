@@ -1,4 +1,14 @@
 # What's new
+- New start menu when you open the game: continue, what's new, settings or a new game. It does not come back when you switch apps.
+- Land, building and other big purchases are contracts: put 20% down, sign, then pay a little every day.
+- One cash warning for your whole account, with the weeks left and what costs you most.
+- A new game starts with one clear goal at a time.
+- What's new pages after every update, new event paintings and new sounds.
+- Celebrations wait until the day report is closed.
+- Start a business opens faster and shows fairer payback figures.
+- Fixed: empty Fund manager and Host a deal pages, loans showing "left to pay of £0", cut-off prices in the Store, broken words at large text sizes.
+
+# Build 71
 - Everything is a little smaller, so more fits on each screen.
 - One Marketplace with working search. Buy government equipment in any quantity, see your own listings, and listings refresh by themselves.
 - Sell a whole business or a share to other players in Marketplace. All renting, to guests and players, is in AirStay.

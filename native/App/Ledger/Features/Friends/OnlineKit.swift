@@ -120,17 +120,24 @@ struct InviteAcceptCard: View {
 
     var body: some View {
         Group {
-            if let code = online.pendingInvite {
+            if let invite = online.pendingInvite {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     if !online.isSignedIn {
-                        OnlineLine(glyph: MBGlyph.person, title: "Go online to accept", note: "Invite code " + code)
+                        OnlineLine(glyph: MBGlyph.person, title: "Go online to accept", note: "A friend invited you")
                     } else if let p = found {
                         PlayerProfileRow(player: p) { EmptyView() }
-                        Button("Add " + p.displayName) { Task { await add(p) } }
-                            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                            .environment(\.mbButtonLoading, working)
-                            .disabled(working)
-                            .accessibilityIdentifier("invite-accept")
+                        switch p.relation {
+                        case .none, .requestReceived:
+                            Button("Add " + p.displayName) { Task { await add(p) } }
+                                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                                .environment(\.mbButtonLoading, working)
+                                .disabled(working)
+                                .accessibilityIdentifier("invite-accept")
+                        case .friend: Text("You are already friends.").mbText(.caption, color: MB.inkSoft)
+                        case .requestSent: Text("Friend request sent.").mbText(.caption, color: MB.inkSoft)
+                        case .you: Text("This is your own link.").mbText(.caption, color: MB.inkSoft)
+                        case .blocked: Text("This player is blocked.").mbText(.caption, color: MB.inkSoft)
+                        }
                     } else if message.isEmpty {
                         MBSkeletonCard(kind: .strip)
                     }
@@ -141,18 +148,25 @@ struct InviteAcceptCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(MB.Space.l)
                 .mbCard()
-                .task(id: code + (online.isSignedIn ? "+" : "-")) { await lookUp(code) }
+                .task(id: invite + (online.isSignedIn ? "+" : "-")) { await lookUp(invite) }
             }
         }
         .transition(.opacity.combined(with: .offset(y: 24)))
         .animation(MBMotion.exit, value: online.pendingInvite)
     }
 
-    private func lookUp(_ code: String) async {
+    private func lookUp(_ invite: String) async {
         guard online.isSignedIn else { found = nil; return }
         message = ""
+        found = nil
         do {
-            found = try await online.service.profile(code: code)
+            if let token = InviteLink.token(invite) {
+                found = try await online.service.profile(inviteToken: token)
+            } else {
+                found = try await online.service.profile(code: invite)
+            }
+        } catch OnlineError.notFound {
+            message = "This invite link no longer works."
         } catch {
             found = nil
             message = (error as? LocalizedError)?.errorDescription ?? "That invite did not work."

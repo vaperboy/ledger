@@ -8,9 +8,9 @@ enum MBManagerMotion {
     static var hop: Spring { Spring(response: 0.24, dampingRatio: 0.5) }
     static var settle: Spring { Spring(response: 0.34, dampingRatio: 0.55) }
     static var gesture: Spring { Spring(response: 0.20, dampingRatio: 0.6) }
-    static var breath: Animation { MBMotion.breathe(2.6) }
-    static var sway: Animation { MBMotion.breathe(4.2) }
-    static var twinkle: Animation { MBMotion.breathe(1.1) }
+    static var breath: Animation { MBMotion.breathe(MBMotion.pulseSlow) }
+    static var sway: Animation { MBMotion.breathe(MBMotion.pulseDrift) }
+    static var twinkle: Animation { MBMotion.breathe(MBMotion.pulseFast) }
     static var drip: Animation { Animation.easeIn(duration: 1.4).repeatForever(autoreverses: false) }
 
     static func pause(minimum: Double, maximum: Double) async {

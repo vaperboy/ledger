@@ -1,4 +1,5 @@
 import XCTest
+import Businesses
 import GameCore
 import Simulation
 @testable import Ledger
@@ -17,5 +18,16 @@ final class NextDayHoldTests: XCTestCase {
         let store = GameStore()
         store.engine = e
         XCTAssertNil(store.dayHold)
+    }
+
+    func testTheTabLabelFitsUnderTheButton() {
+        for hold in [DayHold.alarm(title: "x"), .moment(title: "x"), .recap] {
+            XCTAssertLessThanOrEqual(hold.tabTitle.count, 11, hold.tabTitle)
+        }
+    }
+
+    func testLoadingTipsGiveNoLevelToWhatIsOpenFromTheStart() {
+        XCTAssertTrue(FeatureUnlocks.opensAtStart(.suppliers))
+        XCTAssertFalse(LoadingTips.all.contains { $0.localizedCaseInsensitiveContains("supplier") && $0.contains("level") })
     }
 }

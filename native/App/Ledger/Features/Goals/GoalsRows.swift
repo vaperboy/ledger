@@ -10,33 +10,49 @@ struct GoalRowFrame<Lead: View, Rewards: View, Action: View>: View {
     @ViewBuilder var lead: () -> Lead
     @ViewBuilder var rewards: () -> Rewards
     @ViewBuilder var action: () -> Action
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             lead().frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(title).mbText(.name, color: titleDim ? MB.inkSoft : MB.ink).fixedSize(horizontal: false, vertical: true)
-                if !detail.isEmpty {
-                    Text(detail).mbText(.caption, color: MB.inkSoft).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+            if type.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    words
+                    action()
                 }
-                if let fraction { MBProgressBar(fraction: fraction, tint: MB.brass, height: 4) }
-                rewards()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                words
+                action()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            action()
         }
         .padding(.vertical, MB.Space.m)
         .frame(minHeight: MB.Space.row)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(title).mbText(.name, color: titleDim ? MB.inkSoft : MB.ink).fixedSize(horizontal: false, vertical: true)
+            if !detail.isEmpty {
+                Text(detail).mbText(.caption, color: MB.inkSoft).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+            }
+            if let fraction { MBProgressBar(fraction: fraction, tint: MB.brass, height: 4) }
+            rewards()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 struct GoalLeadWell: View {
     let icon: MBIcon
     let color: Color
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).fill(MB.well)
+            RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.iconWellRadius : MB.Radius.thumb, style: .continuous)
+                .fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.well)
             MBIconView(icon, size: 18, color: color)
         }
         .accessibilityHidden(true)
@@ -94,7 +110,6 @@ struct GoalCardList<Row: View>: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .mbCard()
     }
 }
 
@@ -137,9 +152,10 @@ struct MissionRow: View {
 
     private var progressWords: String {
         if summary.done { return "Done" }
-        let shown: Int = Int(summary.progress.rounded(.down))
-        let goal: Int = Int(summary.target.rounded(.up))
-        return "\(shown.formatted()) of \(goal.formatted())"
+        let shown: Double = summary.progress.rounded(.down)
+        let goal: Double = summary.target.rounded(.up)
+        if summary.entry.money, let currency = store.engine?.homeCurrency { return currency.amount(shown) + " of " + currency.amount(goal) }
+        return "\(Int(shown).formatted()) of \(Int(goal).formatted())"
     }
 
     private func claim() {

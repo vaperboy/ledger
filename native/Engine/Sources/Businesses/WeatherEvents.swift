@@ -87,7 +87,7 @@ public enum WeatherEvents {
                     let amt = roundTo(cur.scaledPrice(8000 + s.random.range(0, 1) * 52000) * pow(max(0.5, co.size), 0.7), step: 500)
                     loss(&s, companyID: co.id, amount: amt, data: data)
                     hit += 1
-                    s.note("\(cap(stormName(cc))) damaged \(co.name): about \(cur.amount(amt))\(co.value(CompanyKey.insurance)["prop"].bool ? ", mostly paid by the insurance" : " (not insured)").", tone: "bad", companyID: co.id)
+                    s.note("\(cap(stormName(cc))) damaged \(co.name): about \(cur.amount(amt))\(co.value(CompanyKey.insurance)["prop"].bool ? ", and an insurance claim is open" : " (not insured)").", tone: "bad", companyID: co.id)
                 }
                 if hit == 0 && prep && !L.isEmpty { s.note("The storm passed. Your places were secured and nothing was damaged.", tone: "good") }
                 var st = state(s); var p = st["prep"]; p[key] = .null; st["prep"] = p; s.rest[StateKey.weatherEvents] = st
@@ -153,9 +153,8 @@ public enum WeatherEvents {
         guard let i = s.companyIndex(companyID) else { return }
         if s.companies[i].value(CompanyKey.insurance)["prop"].bool {
             let cur = World(state: s, data: data).currency(s.companies[i])
-            let paid0 = amt - min(amt, cur.scaledPrice(10000))
-            let paid = Advisers.claimPaid(&s, i, paid: paid0)
-            if paid > 0 { Payments.companyReceives(&s, companyID: companyID, amount: paid, category: nil, label: "Insurance payout"); Payments.book(&s, companyID: companyID, category: "loss", amount: -paid) }
+            let covered = amt - min(amt, cur.scaledPrice(10000))
+            CoverLimits.claim(&s, companyID: companyID, product: "prop", title: "Storm damage", damage: amt, approved: covered, book: "loss", data: data)
         }
         Payments.companyPays(&s, companyID: companyID, amount: amt, category: "loss", label: "Storm damage")
     }

@@ -7,13 +7,14 @@ enum CodeEvents {
     }
 
     static let definitions: [EventDefinition] = [
+        entry("contractlate", "A contract payment is late", days: 14, .lapse("Nobody answered, so it stays frozen and the late fees go on."), serious: true, tone: "bad"),
         entry("sue16", "A customer is suing a business", days: 21, .lapse("Nobody answered the lawsuit, so the court rules for the customer by default."), serious: true, tone: "bad"),
         entry("cy56r", "Ransomware has locked the systems", days: 7, .choice(1, "Nobody answered, so the systems were rebuilt without paying the attackers."), serious: true, tone: "bad"),
         entry("cy56l", "Customer data has leaked", days: 7, .choice(1, "Nobody answered, so the leak was kept quiet and nobody was told."), serious: true, tone: "bad"),
         entry("pay29s", "Payroll is short", days: 7, .lapse("Nobody put money in, so the wages stay unpaid."), serious: true, tone: "bad"),
-        entry("taxdue", "Tax bill is more than your accounts hold", days: 28, .lapse("Nobody chose how to pay, so the bill stays open and the tax office keeps counting."), serious: true, tone: "bad"),
+        entry("taxdue", "Final notice on a tax bill", days: 14, .lapse("Nobody chose how to pay, so the bill stays open and the tax office takes the money itself."), serious: true, tone: "bad"),
         entry("emg37", "The manager asks what to do about an emergency", days: 14, .choice(-1, "Nobody answered, so the manager waited and watched."), tone: "bad"),
-        entry("emg37.cash", "Cash is running out", days: 14, .choice(-1, "Nobody answered, so the manager waited and watched while the cash ran down."), serious: true, tone: "bad"),
+        entry("emg37.cash", "Your cash is running low", days: 14, .choice(-1, "Nobody answered, so nothing was changed."), serious: true, tone: "bad"),
         entry("emg37.loss", "Three months of losses", days: 14, .choice(-1, "Nobody answered, so the losses were given three more months."), serious: true, tone: "bad"),
         entry("own27", "A shareholder asks for a decision", days: 21, .handler("shareholders", "Nobody answered, so the shareholders took your silence as a refusal."), tone: "bad"),
         entry("own27.divq", "Dividend for the quarter", days: 28, .handler("shareholders", "Nobody answered, so no dividend was paid this quarter.")),

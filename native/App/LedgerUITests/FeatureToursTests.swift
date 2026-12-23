@@ -144,6 +144,8 @@ final class FeatureToursTests: FeatureTourCase {
             }
             for _ in 0..<3 { dragPage(-320) }
             let all: [Hit] = hits()
+            let gone: [Hit] = all.filter { $0.id == "phone-app-Goals" || $0.id == "phone-app-Notebook" }
+            guard gone.isEmpty else { return .fail("removed apps still on the grid: \(gone.map { $0.id }.joined(separator: ","))") }
             let tiles: [Hit] = all.filter { $0.id.hasPrefix("phone-app-") && $0.type == .button }
             guard let last = tiles.max(by: { $0.frame.maxY < $1.frame.maxY }) else { return .fail("no tiles") }
             let bar: CGFloat = all.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? win().maxY
@@ -153,7 +155,7 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     func testT03_PhoneAppsB() {
-        for t in ["Invest", "Goals", "Settings", "AirStay", "Insurance", "Marketplace", "Store"] { tourApp(t) }
+        for t in ["Invest", "Settings", "AirStay", "Insurance", "Marketplace", "Store"] { tourApp(t) }
     }
 
     func groupEntity() -> String {
@@ -265,7 +267,7 @@ final class FeatureToursTests: FeatureTourCase {
 
     func openSellSection() -> Bool {
         guard openEntityTab(groupEntity(), "Owners") else { return false }
-        return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.label == "Take it off the market" }, wait: 4, search: true) != nil
+        return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.id == "sell-open-marketplace" }, wait: 4, search: true) != nil
     }
 
     func testT07_Ownership() {
@@ -279,29 +281,41 @@ final class FeatureToursTests: FeatureTourCase {
             return has("sell-open", wait: 2) ? .pass() : .fail("the company is already listed: no sell-open")
         }
         roundTrip("ownership: the Sell company sheet opens and closes back to Money", prepare: { openSellSection() && has("sell-open") }) { tapID("sell-open") }
-        step("ownership: the sheet offers Offers, Bidding and Go public and a start button for each") {
+        step("ownership: the Sell company sheet offers a price, a share and one list button") {
             guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
             var problems: [String] = rawProblems("sell sheet")
-            if !has("sell-percent", wait: 2) { problems.append("no share slider") }
-            for method in ["Offers", "Bidding", "Go public"] {
-                guard tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix(method) }) else { problems.append("no \(method) method"); continue }
-                if !has("sell-go", wait: 3) { problems.append("\(method) shows no sell-go") }
-            }
+            for id in ["trade-price", "trade-share-percent", "trade-list"] where bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 3, search: true) == nil { problems.append("no \(id)") }
             closePopup()
             _ = waitPopupGone(3)
-            return problems.isEmpty ? .pass() : .fail(problems.prefix(3).joined(separator: "; "))
+            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
-        step("ownership: Put on the market lists the company and Take it off the market clears it") {
+        step("ownership: Go public offers a share and its button works or says why") {
+            guard openSellSection(), tapID("sell-open-public", wait: 3), popupUp(3) else { return .skip("no Go public sheet") }
+            var problems: [String] = rawProblems("go public sheet")
+            if !has("sell-percent", wait: 2) { problems.append("no share slider") }
+            if !has("sell-go", wait: 3) { problems.append("no sell-go") }
+            closePopup()
+            _ = waitPopupGone(3)
+            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
+        }
+        step("ownership: listing the company puts it for sale in Marketplace") {
             guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
-            _ = tapWhere(wait: 2) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Offers") }
-            guard tapEnabled("sell-go", wait: 3) else { closePopup(); return .fail("sell-go is not tappable (blocked without a reason?)") }
-            _ = waitPopupGone(4)
+            guard tapEnabled("trade-list", wait: 4) else {
+                let why: String = hits().first(where: { $0.id == "trade-why-not" })?.label ?? "blocked without a reason"
+                closePopup()
+                return .fail("trade-list is not tappable: \(why)")
+            }
+            _ = waitPopupGone(8)
+            let refused: String? = hits().first(where: { $0.id == "trade-why-not" })?.label
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
-            guard bringIn({ (h: Hit) -> Bool in h.label == "Take it off the market" }, wait: 5, search: true) != nil else { return .fail("after Put on the market there is no Take it off the market: \(signature().text)") }
-            let h: R = health("ownership listed", title: false)
-            guard tapText("Take it off the market", wait: 2) else { return .fail("Take it off the market is not tappable") }
-            return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" }, wait: 5) != nil ? h : .fail("Sell company did not come back after taking it off the market")
+            if let refused {
+                guard refused.hasPrefix("No connection") else { return .fail("listing was refused: \(refused)") }
+                guard find(wait: 1, { $0.id == "sell-open-marketplace" }) == nil else { return .fail("refused offline, yet the page says it is for sale") }
+                return .pass("offline the listing is refused with the reason and the company stays")
+            }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "sell-open-marketplace" }, wait: 5, search: true) != nil else { return .fail("after listing the page does not say it is for sale: \(signature().text)") }
+            return health("ownership listed", title: false)
         }
     }
 

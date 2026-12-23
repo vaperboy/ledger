@@ -54,6 +54,12 @@ public struct FirstYear: Sendable, Equatable {
                          body: "Until now the bank held back any bill your cash could not cover. From now on an account can go into overdraft, and that costs interest. Keep some cash in reserve.",
                          tone: "n")
         }
+        if done["tax"].isNull, TaxBills.owed(s) > 0 {
+            done["tax"] = .number(1)
+            s.addMessage(from: "Your accountant", title: "Tax now adds up in Bank",
+                         body: "Nothing is taken from your account by itself. At the end of each quarter you get a bill with 30 days to pay it. You can also pay early, so keep the money aside.",
+                         tone: "n", ownID: TaxBills.noticeID(&s))
+        }
         if !f.competitionAuthorityEnabled, done["authority"].isNull, s.week >= f.competitionAuthorityWeek {
             done["authority"] = .number(1)
             s.addMessage(from: "Your accountant", title: "The competition authority is watching you",

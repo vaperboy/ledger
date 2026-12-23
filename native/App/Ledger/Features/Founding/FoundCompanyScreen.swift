@@ -26,7 +26,7 @@ struct FoundCompanyScreen: View {
     @State private var showDetails = false
 
     private var key: String {
-        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, estimatesDone: estimator.done.count)
+        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown)
     }
 
     var body: some View {
@@ -51,10 +51,10 @@ struct FoundCompanyScreen: View {
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .full) {
             if let s = summary { detailsSheet(s) }
         }
-        .task(id: draft.cityID) {
+        .task(id: "\(draft.cityID)|\(draft.tradeID)") {
             guard let e = store.engine else { return }
             if draft.cityID.isEmpty { draft.cityID = e.state.player.cityID; return }
-            estimator.warm(e, cityID: draft.cityID)
+            estimator.warm(e, cityID: draft.cityID, chosen: draft.tradeID)
         }
         .task(id: key) { await rebuild() }
         .onDisappear { estimator.cancelWarm() }
@@ -259,7 +259,7 @@ struct FoundCompanyScreen: View {
                     cityChip("City: \(s.cityName)")
                 }
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
-                PremisesPicker(plan: plan, cur: s.currency, rentIndex: rentBinding(plan), buying: buyBinding(plan))
+                PremisesPicker(plan: plan, cur: s.currency, refusal: s.placeRefusal, rentIndex: rentBinding(plan), buying: buyBinding(plan))
                 if plan.estimate.stock > 0 { stockCard(plan) }
                 FoundingTotalCard(plan: plan, currency: s.currency) { showDetails = true }
                 if s.brands > 0 {
@@ -340,7 +340,8 @@ struct FoundCompanyScreen: View {
     private var blockedReason: String? {
         guard let plan = summary?.plan else { return "This company can no longer be priced." }
         if let refusal = plan.firstRun?.refusal { return refusal }
-        return plan.registrationShortfall > 0 ? "Needs \(short(plan.registrationShortfall)) more cash." : nil
+        if plan.registrationShortfall > 0 { return "Needs \(short(plan.registrationShortfall)) more cash." }
+        return summary?.placeBlocks == true ? summary?.placeRefusal : nil
     }
 
     private var selectedChoice: TradeChoice? {
@@ -395,22 +396,21 @@ struct FoundCompanyScreen: View {
 
     private func found() {
         guard let e = store.engine, let s = summary, let plan = s.plan, !founding else { return }
-        founding = true
         refusal = nil
+        let name: String = draft.name.trimmingCharacters(in: .whitespaces)
+        if let pick = draft.pick, pick.buy {
+            MBHaptics.play(.pressMain)
+            store.push(.contractDeal(.founding(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name.isEmpty ? nil : name,
+                                                            pick: pick, choices: draft.choices))))
+            return
+        }
+        founding = true
         let cashBefore: Double = s.cash
         let first: Bool = !e.state.companies.contains { $0.status.isLive }
-        let tradeName: String = e.data.catalog[draft.tradeID]?.name ?? ""
-        let request = FoundingRequest(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: draft.name.trimmingCharacters(in: .whitespaces), pick: draft.pick, choices: draft.choices)
+        let request = FoundingRequest(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name, pick: draft.pick, choices: draft.choices)
         switch CompanyFounding.commit(request, store: store) {
         case .founded(let id, let note):
-            if first { Analytics.shared.funnel(.funnelCompany) }
-            let state = store.engine?.state
-            let name: String = state?.companies.first { $0.id == id }?.name ?? tradeName
-            FoundingCenter.shared.begin(FoundingMoment.Summary(
-                companyName: name, tradeID: draft.tradeID, tradeName: tradeName, cityName: s.cityName, cost: plan.payToday,
-                cashBefore: cashBefore, cashAfter: state.map { Payments.liquid($0) } ?? cashBefore, loan: state.map { OpeningLoan.amount($0) } ?? 0, grant: state.map { StartGrant.amount($0) } ?? 0, currency: s.currency,
-                dateText: GameCalendar.dateString(week: state?.week ?? 0, dayOffset: state?.day ?? 0), first: first, companyID: id,
-                opensLine: state?.companies.first { $0.id == id }?.status == .open ? "Opens today" : "Opens when set-up is done"), events: store.events)
+            CompanyFounding.celebrate(companyID: id, tradeID: draft.tradeID, cityID: draft.cityID, cost: plan.payToday, cashBefore: cashBefore, first: first, store: store)
             if let note { store.tell("", note, tone: "warn") }
             Task {
                 await MBMotion.sleep(0.25)

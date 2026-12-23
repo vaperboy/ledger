@@ -101,4 +101,31 @@ final class InboxSummaryTests: XCTestCase {
         XCTAssertEqual(summary(e, filter: .handled).sections.flatMap { $0.rows }.map { $0.id }, [902])
         XCTAssertEqual(summary(e, filter: .all).sections.flatMap { $0.rows }.count, 2)
     }
+
+    func testKindsMatchTheMessagesAndNarrowTheList() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var loan = question(id: 903)
+        loan.title = "A loan payment is due"
+        let messages: [Message] = [question(id: 901), loan]
+        e.update { s, _, _ in s.messages = messages }
+        XCTAssertEqual(summary(e).kinds, [.money, .updates])
+        let money = InboxSummary.make(e, filter: .all, query: "", companyFilter: nil, limit: 40, pinned: [], kind: .money)
+        XCTAssertEqual(money.sections.flatMap { $0.rows }.map { $0.id }, [903])
+        XCTAssertEqual(money.kinds, [.money, .updates])
+    }
+
+    func testOverviewCountsUnreadAndTheNextDeadline() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var note = question(id: 905)
+        note.status = "done"
+        note.raw["opts"] = .array([])
+        let messages: [Message] = [note]
+        e.update { s, _, _ in s.messages = messages }
+        let overview = InboxOverview.make(e)
+        XCTAssertEqual(overview.unread, 1)
+        XCTAssertEqual(overview.waiting, e.pendingDecisionCount)
+        XCTAssertEqual(InboxOverview.deadlineText(nil, week: 4), "None")
+        XCTAssertEqual(InboxOverview.deadlineText(4, week: 4), "This week")
+        XCTAssertEqual(InboxOverview.deadlineText(6, week: 4), "2w left")
+    }
 }

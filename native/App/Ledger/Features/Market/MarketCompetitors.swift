@@ -120,7 +120,7 @@ struct PlayerCompetitorsSection: View {
 
     @ViewBuilder private func row(_ c: PlayerCompetitor) -> some View {
         if c.isComputer || (c.owner != nil && c.companyKey != nil) {
-            NavigationLink { CompetitorCompanyPage(company: c) } label: { rowBody(c, chevron: true) }
+            NavigationLink { CompetitorCompanyPage(company: c).mbPhoneStyle(PhoneApp.market.mbAccent) } label: { rowBody(c, chevron: true) }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("competitor-\(c.id)")
         } else if let o = c.owner {

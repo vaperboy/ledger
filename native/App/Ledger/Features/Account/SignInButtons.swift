@@ -84,7 +84,7 @@ private struct SignInPlaceholder: View {
             .opacity(lit ? 1.0 : 0.6)
             .onAppear {
                 guard MBAmbient.shared.loops else { return }
-                withAnimation(MBMotion.breathe(1.4)) { lit = true }
+                withAnimation(MBMotion.breathe(MBMotion.pulseCalm)) { lit = true }
             }
             .accessibilityHidden(true)
     }

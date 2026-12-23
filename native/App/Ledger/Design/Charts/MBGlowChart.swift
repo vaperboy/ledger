@@ -14,9 +14,14 @@ struct MBGlowChart: View {
     var reference: Double? = nil
     var referenceLabel: String = ""
     var accessibilityValue: String = ""
+    var title: String = "Net worth chart"
+    var pointTexts: [String] = []
+    var selection: Binding<Int?>? = nil
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
     @State private var drawn: CGFloat = 0
     @State private var size: CGSize = .zero
     @State private var cache: PathCache? = nil
@@ -27,16 +32,25 @@ struct MBGlowChart: View {
     fileprivate static let plotTop: CGFloat = 10
     fileprivate static let baselineInset: CGFloat = 24
 
+    static func plot(in size: CGSize, phone: Bool) -> CGRect {
+        let left: CGFloat = phone ? MB.Space.snug : leftInset
+        let right: CGFloat = phone ? size.width - MB.Space.snug : size.width * 0.82
+        return CGRect(x: left, y: plotTop, width: max(right - left, 1), height: max(size.height - plotTop - baselineInset, 1))
+    }
+
+    static func pick(x: CGFloat, plot: CGRect, count: Int) -> Int? {
+        guard count > 0, plot.width > 0, x.isFinite else { return nil }
+        let share: CGFloat = (x - plot.minX) / plot.width
+        return min(max(Int((share * CGFloat(count - 1)).rounded()), 0), count - 1)
+    }
+
     fileprivate struct Frame {
         let plot: CGRect
         let lo: Double
         let hi: Double
 
-        init(size: CGSize, points: [Double], reference: Double?, includeZero: Bool) {
-            plot = CGRect(
-                x: MBGlowChart.leftInset, y: MBGlowChart.plotTop,
-                width: max(size.width * 0.82 - MBGlowChart.leftInset, 1),
-                height: max(size.height - MBGlowChart.plotTop - MBGlowChart.baselineInset, 1))
+        init(size: CGSize, points: [Double], reference: Double?, includeZero: Bool, phone: Bool = false) {
+            plot = MBGlowChart.plot(in: size, phone: phone)
             var all = points.filter { $0.isFinite }
             if let reference, reference.isFinite { all.append(reference) }
             if includeZero { all.append(0) }
@@ -78,7 +92,7 @@ struct MBGlowChart: View {
             cache = nil
             return
         }
-        let f = Frame(size: size, points: points, reference: reference, includeZero: negativeFill)
+        let f = Frame(size: size, points: points, reference: reference, includeZero: negativeFill, phone: palette.isPhone)
         cache = PathCache(points: points, size: size, reference: reference, negativeFill: negativeFill,
                           path: Self.path(points: points, in: f.plot, lo: f.lo, hi: f.hi))
     }
@@ -101,24 +115,26 @@ struct MBGlowChart: View {
             canvas
                 .id(range)
                 .transition(.opacity)
-            if hasLine, size.width > 0 {
+            if hasLine, size.width > 0, !palette.isPhone {
                 let f = Frame(size: size, points: points, reference: reference, includeZero: negativeFill)
                 let p = f.point(points.count - 1, of: points.count, points[points.count - 1])
                 MBChartEndDot()
                     .position(x: p.x, y: p.y)
                     .opacity(drawn >= 1 ? 1 : 0)
-                    .animation(MBMotion.timed(.easeOut, 0.15).delay(reduceMotion ? 0 : 0.6), value: drawn >= 1)
+                    .animation(MBMotion.timed(.easeOut, MBMotion.quick).delay(reduceMotion ? 0 : 0.6), value: drawn >= 1)
                     .allowsHitTesting(false)
             }
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .animation(MBMotion.timed(.easeInOut, 0.25), value: range)
+        .animation(MBMotion.timed(.easeInOut, MBMotion.short), value: range)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .modifier(MBChartScrub(active: selection != nil, onMove: scrub, onEnd: { selection?.wrappedValue = nil }))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Net worth chart")
-        .accessibilityValue(accessibilityValue.isEmpty ? Self.defaultSpoken(points) : accessibilityValue)
-        .accessibilityChartDescriptor(GlowChartAX(points: points))
+        .accessibilityLabel(title)
+        .accessibilityValue(spoken)
+        .modifier(MBChartAdjust(active: selection != nil, step: step))
+        .accessibilityChartDescriptor(GlowChartAX(title: title, points: points))
         .onChange(of: points, initial: true) { old, new in
             rebuild()
             grow(from: old, to: new)
@@ -126,6 +142,28 @@ struct MBGlowChart: View {
         .onChange(of: size) { rebuild() }
         .onChange(of: reference) { rebuild() }
         .onChange(of: negativeFill) { rebuild() }
+    }
+
+    private var spoken: String {
+        if let i = selection?.wrappedValue, pointTexts.indices.contains(i) { return pointTexts[i] }
+        return accessibilityValue.isEmpty ? Self.defaultSpoken(points) : accessibilityValue
+    }
+
+    private func scrub(_ x: CGFloat) {
+        guard hasLine, let selection, let i = Self.pick(x: x, plot: Self.plot(in: size, phone: palette.isPhone), count: points.count) else { return }
+        guard selection.wrappedValue != i else { return }
+        MBHaptics.play(.step)
+        selection.wrappedValue = i
+    }
+
+    private func step(_ direction: AccessibilityAdjustmentDirection) {
+        guard hasLine, let selection else { return }
+        let now: Int = selection.wrappedValue ?? points.count - 1
+        switch direction {
+        case .increment: selection.wrappedValue = min(now + 1, points.count - 1)
+        case .decrement: selection.wrappedValue = max(now - 1, 0)
+        @unknown default: break
+        }
     }
 
     private func grow(from old: [Double], to new: [Double]) {
@@ -142,12 +180,12 @@ struct MBGlowChart: View {
             return
         }
         drawn = CGFloat(new.count - 2) / CGFloat(new.count - 1)
-        withAnimation(MBMotion.timed(.easeInOut, 0.5)) { drawn = 1 }
+        withAnimation(MBMotion.timed(.easeInOut, MBMotion.medium)) { drawn = 1 }
     }
 
     private var canvas: some View {
         Canvas { ctx, sz in
-            draw(ctx, sz)
+            if palette.isPhone { drawPhone(ctx, sz) } else { draw(ctx, sz) }
         }
         .mask(alignment: .leading) {
             Rectangle().scaleEffect(x: reduceMotion ? 1 : max(drawn, 0.0001), anchor: .leading)
@@ -271,6 +309,59 @@ struct MBGlowChart: View {
         }
     }
 
+    private func drawPhone(_ context: GraphicsContext, _ sz: CGSize) {
+        let f = Frame(size: sz, points: points, reference: reference, includeZero: negativeFill, phone: true)
+        let micro = MBFont.font(.micro, min(type, .xxLarge))
+        func label(_ s: String) -> GraphicsContext.ResolvedText {
+            context.resolve(Text(s).font(micro).foregroundStyle(MB.phoneInkSoft))
+        }
+
+        var base = Path()
+        base.move(to: CGPoint(x: f.plot.minX, y: f.plot.maxY))
+        base.addLine(to: CGPoint(x: f.plot.maxX, y: f.plot.maxY))
+        context.stroke(base, with: .color(MB.phoneHair), lineWidth: MB.Stroke.hair)
+
+        guard hasLine else {
+            if let emptyText {
+                context.draw(label(emptyText), at: CGPoint(x: f.plot.midX, y: f.plot.midY), anchor: .center)
+            }
+            return
+        }
+
+        let n = points.count
+        let pts = points.enumerated().map { f.point($0.offset, of: n, $0.element) }
+        let line = linePath(f, sz)
+        var area = line
+        area.addLine(to: CGPoint(x: pts[n - 1].x, y: f.plot.maxY))
+        area.addLine(to: CGPoint(x: pts[0].x, y: f.plot.maxY))
+        area.closeSubpath()
+        context.fill(area, with: .color(accent.color.opacity(MBPhoneGlass.chartFill)))
+        context.stroke(line, with: .color(accent.color), style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round, lineJoin: .round))
+
+        let picked: Int? = selection?.wrappedValue.flatMap { pts.indices.contains($0) ? $0 : nil }
+        let shown: CGPoint = pts[picked ?? n - 1]
+        if picked != nil {
+            var cross = Path()
+            cross.move(to: CGPoint(x: shown.x, y: f.plot.minY))
+            cross.addLine(to: CGPoint(x: shown.x, y: f.plot.maxY))
+            context.stroke(cross, with: .color(MB.phoneInk.opacity(MBPhoneGlass.cross)), lineWidth: MB.Stroke.hair)
+        }
+        let dot = Path(ellipseIn: CGRect(x: shown.x - 5, y: shown.y - 5, width: 10, height: 10))
+        context.fill(dot, with: .color(accent.color))
+        context.stroke(dot, with: .color(MB.phoneSurface), lineWidth: MB.Stroke.rim)
+
+        var taken: [CGRect] = []
+        for i in labels.indices.reversed() {
+            let x = f.plot.minX + f.plot.width * CGFloat(i) / CGFloat(max(labels.count - 1, 1))
+            let t = label(labels[i])
+            let width = t.measure(in: CGSize(width: sz.width, height: sz.height)).width
+            let box = CGRect(x: min(max(x - width / 2, 0), sz.width - width), y: f.plot.maxY + MB.Space.snug, width: width, height: MB.Space.page)
+            if taken.contains(where: { $0.intersects(box) }) { continue }
+            taken.append(box.insetBy(dx: -MB.Space.snug, dy: 0))
+            context.draw(t, at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
+        }
+    }
+
     static func monotonePath(_ pts: [CGPoint]) -> Path {
         var path = Path()
         guard let first = pts.first else { return path }
@@ -326,6 +417,33 @@ struct MBGlowChart: View {
     }
 }
 
+private struct MBChartScrub: ViewModifier {
+    let active: Bool
+    let onMove: (CGFloat) -> Void
+    let onEnd: () -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if active {
+            content.contentShape(Rectangle()).mbHorizontalDrag(onMove: onMove, onEnd: onEnd)
+        } else {
+            content
+        }
+    }
+}
+
+private struct MBChartAdjust: ViewModifier {
+    let active: Bool
+    let step: (AccessibilityAdjustmentDirection) -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if active {
+            content.accessibilityAdjustableAction { (direction: AccessibilityAdjustmentDirection) in step(direction) }
+        } else {
+            content
+        }
+    }
+}
+
 private struct MBChartEndDot: View {
     var body: some View {
         ZStack {
@@ -339,6 +457,7 @@ private struct MBChartEndDot: View {
 }
 
 private struct GlowChartAX: AXChartDescriptorRepresentable {
+    let title: String
     let points: [Double]
 
     func makeChartDescriptor() -> AXChartDescriptor {
@@ -347,13 +466,13 @@ private struct GlowChartAX: AXChartDescriptorRepresentable {
         let hi = max(finite.max() ?? 1, lo + 1)
         let x = AXNumericDataAxisDescriptor(title: "Day", range: 0...Double(max(points.count - 1, 1)),
                                             gridlinePositions: []) { "\(Int($0) + 1)" }
-        let y = AXNumericDataAxisDescriptor(title: "Net worth", range: lo...hi, gridlinePositions: []) {
+        let y = AXNumericDataAxisDescriptor(title: title, range: lo...hi, gridlinePositions: []) {
             String(Int($0.rounded()))
         }
         let series = AXDataSeriesDescriptor(
-            name: "Net worth", isContinuous: true,
+            name: title, isContinuous: true,
             dataPoints: points.enumerated().map { AXDataPoint(x: Double($0.offset), y: $0.element) })
-        return AXChartDescriptor(title: "Net worth chart", summary: nil, xAxis: x, yAxis: y, additionalAxes: [],
+        return AXChartDescriptor(title: title, summary: nil, xAxis: x, yAxis: y, additionalAxes: [],
                                  series: [series])
     }
 

@@ -36,21 +36,20 @@ public enum StockInsurance {
     }
 
     @discardableResult
-    public static func settle(_ s: inout GameState, companyID: Int, amount: Double, data: GameData) -> Settlement {
+    public static func settle(_ s: inout GameState, companyID: Int, amount: Double, data: GameData, title: String = "Lost stock") -> Settlement {
         guard let i = s.companyIndex(companyID) else { return Settlement(loss: 0, paid: 0) }
         guard !amount.isNaN else { return Settlement(loss: 0, paid: 0) }
         let loss = min(jsRound(max(0, amount)), max(0, s.companies[i].inventory))
         guard loss > 0 else { return Settlement(loss: 0, paid: 0) }
+        let held = s.companies[i]
         s.companies[i].inventory -= loss
         Payments.book(&s, companyID: companyID, category: "loss", amount: loss)
         var paid = 0.0
         if isInsured(s.companies[i]) {
             let cur = World(state: s, data: data).currency(s.companies[i])
-            paid = max(0, loss - excess(cur))
-            if paid > 0 {
-                Payments.companyReceives(&s, companyID: companyID, amount: paid, category: nil, label: "Insurance payout")
-                Payments.book(&s, companyID: companyID, category: "loss", amount: -paid)
-            }
+            paid = Claims.file(&s, ClaimDraft(companyID: companyID, product: product, title: title, place: held.name, damage: loss, approved: max(0, loss - excess(cur)),
+                                              insured: CoverLimits.insuredAmount(held, product: product, World(state: s, data: data)),
+                                              reliability: Advisers.payoutReliability(held), book: "loss"))
         }
         return Settlement(loss: loss, paid: paid)
     }
@@ -74,11 +73,12 @@ public enum StockInsurance {
                 guard hit else { continue }
                 let co = s.companies[i]
                 let insured = isInsured(co)
-                let st = settle(&s, companyID: id, amount: co.inventory * share, data: data)
+                let title = k.name == "fire" ? "Fire in the stock room" : k.name == "water" ? "Water damage to stock" : "Stock stolen"
+                let st = settle(&s, companyID: id, amount: co.inventory * share, data: data, title: title)
                 let cur = World(state: s, data: data).currency(s.companies[i])
-                let tail = insured ? "The insurer paid \(cur.amount(st.paid)); you bear \(cur.amount(st.net))." : "It was not insured: \(cur.amount(st.loss)) is a loss."
+                let tail = insured ? "A claim for \(cur.amount(st.paid)) is open; you bear \(cur.amount(st.net))." : "It was not insured: \(cur.amount(st.loss)) is a loss."
                 let body = "\(k.text) \(co.name) destroyed stock worth \(cur.amount(st.loss)). \(tail)"
-                s.addMessage(kind: "info", from: "Your insurer", title: k.name == "fire" ? "Fire in the stock room" : k.name == "water" ? "Water damage to stock" : "Stock stolen",
+                s.addMessage(kind: "info", from: "Your insurer", title: title,
                              body: body, companyID: id, tone: "bad")
                 break
             }

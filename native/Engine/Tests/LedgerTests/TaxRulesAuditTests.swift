@@ -47,7 +47,8 @@ final class TaxRulesAuditTests: XCTestCase {
                 Ledger.move(&s, 100_000_000, why: "Test funds")
                 let before = s.cash
                 PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
-                XCTAssertEqual(before - (s.cash), 2_000_000 * k.capitalGainsTax + 100_000 * k.savingsInterestTax, accuracy: 3, code)
+                XCTAssertEqual(s.cash, before, code)
+                XCTAssertEqual(TaxBills.owed(s), 2_000_000 * k.capitalGainsTax + 100_000 * k.savingsInterestTax, accuracy: 3, code)
             }
         }
     }

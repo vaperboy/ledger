@@ -4,70 +4,15 @@ import Countries
 import Businesses
 import Simulation
 
-struct AtlasPolicy: Equatable, Identifiable, Sendable {
-    let id: String
-    let product: String
-    let companyID: Int
-    let companyName: String
-    let name: String
-    let blurb: String
-    let isOn: Bool
-    let yearly: Double
-    let weekly: Double
-    let number: String
-    let art: ArtSource?
-}
-
-struct AtlasCompany: Equatable, Identifiable, Sendable {
-    let id: Int
-    let name: String
-    let insurerName: String?
-    let hasOverview: Bool
-}
-
-struct AtlasSummary: ScreenSummary {
-    var companies: [AtlasCompany]
-    var policies: [AtlasPolicy]
-    var activeCount: Int
-    var count: Int
-    var yearlyTotal: Double
-    var deductible: Double
-    var cash: Double
-    var currencyCode: String
-    var dateText: String
-    var hasOverview: Bool
-
-    static func make(_ e: GameEngine) -> AtlasSummary {
-        let live: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
-        let cur: Currency = e.homeCurrency
-        let date: String = BrandMoney.dateText(week: e.state.week, day: e.state.day)
-        var companies: [AtlasCompany] = []
-        var policies: [AtlasPolicy] = []
-        var active = 0
-        var weekly = 0.0
-        for c in live {
-            let o: CoverageOverview? = e.coverageOverview(companyID: c.id)
-            companies.append(AtlasCompany(id: c.id, name: c.name, insurerName: o?.insurer?.name, hasOverview: o != nil))
-            active += o?.activeCount ?? 0
-            weekly += o?.weeklyPremiums ?? 0
-            for p in o?.policies ?? [] {
-                policies.append(AtlasPolicy(id: "\(c.id).\(p.id)", product: p.id, companyID: c.id, companyName: c.name, name: p.name, blurb: p.blurb, isOn: p.isOn,
-                                            yearly: p.weeklyPremium * 52, weekly: p.weeklyPremium,
-                                            number: e.policyRecord(companyID: c.id, product: p.id)?.number ?? "",
-                                            art: ArtLibrary.cellSource(.items, ArtLibrary.itemKey(group: "insurance", familyKey: p.id, seed: p.id) ?? "")))
-            }
-        }
-        return AtlasSummary(companies: companies, policies: policies, activeCount: active, count: policies.count, yearlyTotal: weekly * 52,
-                            deductible: cur.scaledPrice(10000), cash: e.state.cash, currencyCode: cur.country.currencyCode,
-                            dateText: date,
-                            hasOverview: companies.contains { (c: AtlasCompany) -> Bool in c.hasOverview })
-    }
+enum AtlasTab: String, CaseIterable, Hashable {
+    case cover = "Cover", claims = "Claims"
 }
 
 struct AtlasApp: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
+    @State private var tab: AtlasTab = .cover
     @State private var quoting: AtlasPolicy?
     @State private var covering: AtlasPolicy?
     @State private var choosing: Advisers.Kind?
@@ -91,7 +36,12 @@ struct AtlasApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: app.title, accent: app.mbAccent)
+            .mbScreen(title: app.title, accent: app.mbAccent, showsBack: true, pinned: {
+                MBSegmented(selection: $tab, items: AtlasTab.allCases, title: { (t: AtlasTab) -> String in t.rawValue },
+                            style: .tabs, label: "Insurance", identifier: { (t: AtlasTab) -> String in "atlas-tab-\(t.rawValue)" })
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.bottom, MB.Space.s)
+            }, trailing: { EmptyView() })
             .mbSheet(item: $quoting, title: { (p: AtlasPolicy) -> String in p.name }, detent: .fit) { (p: AtlasPolicy) in quoteSheet(p) }
             .mbSheet(item: $covering, title: { (p: AtlasPolicy) -> String in p.name }, detent: .fit) { (p: AtlasPolicy) in policySheet(p) }
             .onAppear { start() }
@@ -112,21 +62,11 @@ struct AtlasApp: View {
                 }
             }
             .padding(.horizontal, MB.Space.page)
-        } else if let s = summary, !s.companies.isEmpty {
-            MBScroll {
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    shieldCard(s)
-                    if s.hasOverview {
-                        MBRowStack {
-                            ForEach(s.policies) { (p: AtlasPolicy) in policyRow(p) }
-                        }
-                        .mbCard(lift: .flat)
-                        ForEach(s.companies.filter { $0.hasOverview }) { (c: AtlasCompany) in
-                            AtlasProtection(companyID: c.id, choosing: $choosing, choosingCompany: $choosingCompany, showsName: s.companies.count > 1)
-                        }
-                    }
+        } else if let s = summary, !s.companies.isEmpty || !s.buildings.isEmpty || !s.claims.isEmpty {
+            MBPager(items: AtlasTab.allCases, selection: $tab) { (t: AtlasTab) in
+                MBScroll {
+                    page(t, s)
                 }
-                .accessibilityIdentifier("atlas-home")
             }
         } else {
             MBEmptyState(drawing: .emptyPolicies, title: "Once you run a company, you insure it here.")
@@ -136,51 +76,137 @@ struct AtlasApp: View {
         }
     }
 
+    @ViewBuilder private func page(_ t: AtlasTab, _ s: AtlasSummary) -> some View {
+        switch t {
+        case .cover:
+            cover(s)
+        case .claims:
+            if let cur = currency { AtlasClaimsPage(summary: s, currency: cur) }
+        }
+    }
+
+    private func cover(_ s: AtlasSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            shieldCard(s)
+            if let cur = currency, !s.covered.isEmpty || !s.buildings.isEmpty {
+                MBFigureGrid(items: figures(s, cur))
+                    .mbCard()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("atlas-figures")
+                policiesCard(s, cur)
+            }
+            if !s.uncovered.isEmpty { uncoveredCard(s) }
+            ForEach(s.companies.filter { $0.hasOverview }) { (c: AtlasCompany) in
+                AtlasProtection(companyID: c.id, choosing: $choosing, choosingCompany: $choosingCompany, showsName: s.companies.count > 1)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("atlas-home")
+    }
+
+    private func figures(_ s: AtlasSummary, _ cur: Currency) -> [MBFigureItem] {
+        var out = [MBFigureItem(label: "A month", value: cur.compact(s.monthlyTotal)),
+                   MBFigureItem(label: "Insured for", value: cur.compact(s.insuredTotal))]
+        if let day = s.nextRenewal {
+            let days = max(0, day - s.today)
+            out.append(MBFigureItem(label: "Next renewal", value: AtlasSummary.dayText(day), note: days == 0 ? "today" : "in \(days) \(days == 1 ? "day" : "days")"))
+        }
+        return out
+    }
+
+    private func policiesCard(_ s: AtlasSummary, _ cur: Currency) -> some View {
+        MBCardSection(title: "Your policies", trailing: {
+            Text("\(s.covered.count + s.buildings.count)").mbText(.caption, color: MB.inkSoft)
+        }) {
+            MBRowStack {
+                ForEach(s.covered) { (p: AtlasPolicy) in coveredRow(p, cur, showsCompany: s.companies.count > 1) }
+                ForEach(s.buildings) { (b: BuildingCoverRow) in
+                    MBRow(title: b.name, subtitle: "Up to \(cur.compact(b.insuredAmount))",
+                          leading: { MBIconWell(icon: .shield, color: accent) },
+                          trailing: { premium(cur.compact(b.weeklyPremium * 52 / 12)) })
+                }
+            }
+        }
+    }
+
+    private func premium(_ text: String) -> some View {
+        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+            Text(text).mbText(.rowFigure)
+            Text("a month").mbText(.micro, color: MB.inkSoft)
+        }
+    }
+
+    private func coveredRow(_ p: AtlasPolicy, _ cur: Currency, showsCompany: Bool) -> some View {
+        var words = "Up to \(cur.compact(p.insured))"
+        if let day = p.renewalDay { words += ", renews \(AtlasSummary.dayText(day))" }
+        if showsCompany { words = p.companyName + " \u{00B7} " + words }
+        return Button {
+            MBHaptics.play(.tick)
+            covering = p
+        } label: {
+            MBRow(title: p.name, subtitle: words, leading: { art(p, size: MBRowMetrics.slot) }, trailing: { premium(cur.compact(p.monthly)) })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("atlas-cancel-\(p.product)")
+    }
+
+    private func uncoveredCard(_ s: AtlasSummary) -> some View {
+        MBCardSection("Not covered") {
+            MBRowStack {
+                ForEach(s.uncovered) { (p: AtlasPolicy) in uncoveredRow(p, showsCompany: s.companies.count > 1) }
+            }
+        }
+    }
+
+    private func uncoveredRow(_ p: AtlasPolicy, showsCompany: Bool) -> some View {
+        var words = currency.map { "From \($0.compact(p.monthly)) a month" } ?? "Not covered"
+        if showsCompany { words = p.companyName + " \u{00B7} " + words }
+        return Button {
+            MBHaptics.play(.tick)
+            quoting = p
+        } label: {
+            MBRow(title: p.name, subtitle: words, leading: { art(p, size: MBRowMetrics.slot) }, trailing: { Text("Get cover").mbText(.button, color: accent) })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("atlas-policy-\(p.product)")
+    }
+
     private func company(_ id: Int) -> AtlasCompany? { summary?.companies.first { (c: AtlasCompany) -> Bool in c.id == id } }
 
     private func shieldCard(_ s: AtlasSummary) -> some View {
         let full = s.count > 0 && shownActive == s.count
+        let missing = s.uncovered.first
         return HStack(spacing: MB.Space.l) {
             ZStack {
+                MBRingGauge(value: s.count > 0 ? Double(shownActive) / Double(s.count) : 0, label: "Cover", tone: full ? .gain : .brass, size: .s96)
+                    .accessibilityHidden(true)
                 MBIconView(.shield, size: 36, color: full ? MB.gain : accent)
                 if seal {
                     MBSeal(text: "Covered", feel: .sealThud, cue: .stamp)
                         .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 1.3)))
                 }
             }
-            .frame(width: 48, height: 48)
             .mbReceiptTarget("atlas-shield")
             .accessibilityIdentifier("atlas-shield")
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 if s.hasOverview {
-                    Text(s.count > 0 && s.activeCount == s.count ? "Fully covered" : "\(s.activeCount) of \(s.count) covered").mbText(.cardTitle)
-                    if let cur = currency {
-                        Text(cur.compact(s.yearlyTotal) + " a year, paid weekly").mbText(.caption, color: MB.inkSoft)
-                    }
-                    if s.activeCount < s.count {
+                    Text(s.activeCount == s.count && s.count > 0 ? "Fully covered" : "\(s.activeCount) of \(s.count) covered").mbText(.cardTitle)
+                    if let missing {
+                        Text("\(missing.name) is not covered at \(missing.companyName).").mbText(.caption, color: MB.inkSoft)
                         Text("Uninsured losses come out of your account").mbText(.caption, color: MB.caution)
+                    } else {
+                        Text("Every policy on offer is in force.").mbText(.caption, color: MB.inkSoft)
                     }
                 } else {
                     Text("Insurance opens with your first week").mbText(.body)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-    }
-
-    private func policyRow(_ p: AtlasPolicy) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            if p.isOn { covering = p } else { quoting = p }
-        } label: {
-            MBRow(title: p.name, subtitle: p.companyName + (currency.map { " \u{00B7} " + $0.compact(p.yearly) + " a year" } ?? ""),
-                  leading: { art(p, size: 40) },
-                  trailing: { if p.isOn { MBStatusPill(text: "In force", state: .ok) } else { MBStatusPill(text: "Not covered", state: .closed) } })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier(p.isOn ? "atlas-cancel-\(p.product)" : "atlas-policy-\(p.product)")
+        .accessibilityElement(children: .combine)
     }
 
     private func art(_ p: AtlasPolicy, size: CGFloat) -> some View {
@@ -219,8 +245,9 @@ struct AtlasApp: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 fact("Starts", s?.dateText ?? "")
-                fact("Runs", "Until you switch it off")
-                if let cur { fact("Paid weekly", cur.compact(p.weekly)) }
+                if let cur { fact("Insured for up to", cur.compact(p.insured)) }
+                fact("Runs", "Renews every year by itself")
+                if let cur { fact("Paid weekly", cur.unitPrice(p.weekly)) }
                 fact("Paid from", company)
             }
             if insurer == nil {
@@ -247,7 +274,7 @@ struct AtlasApp: View {
     private func policySheet(_ p: AtlasPolicy) -> some View {
         let s = summary
         let cur = currency
-        let month: String = cur?.compact(p.yearly / 12) ?? ""
+        let month: String = cur?.compact(p.monthly) ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(spacing: MB.Space.l) {
                 art(p, size: 64)
@@ -256,8 +283,19 @@ struct AtlasApp: View {
                     if !p.number.isEmpty { Text(p.number).mbText(.caption, color: MB.inkSoft) }
                 }
             }
-            Text("In force since " + (s?.dateText ?? "")).mbText(.body)
+            if let day = p.sinceDay {
+                Text("In force since " + AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))).mbText(.body)
+                    .accessibilityIdentifier("atlas-since")
+            }
             if let cur { MBMoney(amount: p.yearly, currency: cur, role: .bigFigure, kind: .cost) }
+            VStack(alignment: .leading, spacing: 0) {
+                fact("Company", p.companyName)
+                if let cur { fact("Insured for up to", cur.compact(p.insured)) }
+                if let cur { fact("Paid weekly", cur.unitPrice(p.weekly)) }
+                if let day = p.renewalDay { fact("Renews", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))) }
+                if let s, let cur { fact("You pay the first", "about " + cur.compact(s.deductible)) }
+            }
+            Text(p.blurb).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             MBConfirmButton(title: "Cancel", doneTitle: "Cancelled", tone: .danger, identifier: "atlas-cancel") {
                 cancel(p, month: month)
             }
@@ -303,6 +341,7 @@ struct AtlasApp: View {
     }
 
     private func start() {
+        if summary?.covered.contains(where: { $0.renewalDay == nil }) == true { store.act { $0.settlePolicyDates() } }
         shownActive = summary?.activeCount ?? 0
         take()
     }

@@ -2,6 +2,10 @@ import SwiftUI
 import UIKit
 import Simulation
 
+enum AdminGiftWords {
+    static let newCodeNote = "Each account can use a code once."
+}
+
 struct AdminGiftsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
@@ -54,7 +58,7 @@ struct AdminGiftsSection: View {
         let g: Int = AdminKit.number(gold) ?? 0
         let ready: Bool = g <= 1_000_000 && (g > 0 || !items.isEmpty || !boxes.isEmpty)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            AdminHeading(title: "New gift code", note: "Players type it under Redeem code in Settings. Each account can use a code once.")
+            AdminHeading(title: "New gift code", note: AdminGiftWords.newCodeNote)
             AdminCard {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
                     AdminField(title: "Gold (optional)", text: $gold, number: true, id: "admin-gift-gold")
@@ -134,7 +138,7 @@ struct AdminGiftsSection: View {
                 AdminCard {
                     VStack(spacing: 0) {
                         ForEach(Array(gifts.enumerated()), id: \.element.id) { (i: Int, g: AdminGift) in
-                            if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                            if i > 0 { MBHairline() }
                             giftRow(g)
                         }
                     }

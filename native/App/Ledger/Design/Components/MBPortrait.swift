@@ -128,7 +128,7 @@ struct MBPortrait: View {
             noticeDim = false
             return
         }
-        withAnimation(MBMotion.breathe(1.6)) { noticeDim = true }
+        withAnimation(MBMotion.breathe(MBMotion.pulseCalm)) { noticeDim = true }
     }
 
     static func vacant(size: Size) -> some View {

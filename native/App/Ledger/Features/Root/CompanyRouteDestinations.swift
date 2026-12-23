@@ -65,6 +65,8 @@ struct CompanyRouteDestination: View {
             case .plot(let id): PlotScreen(plotID: id)
             case .buildProject(let id): ProjectScreen(projectID: id)
             case .building(let id): BuildingScreen(buildingID: id)
+            case .contractDeal(let purchase): ContractDealScreen(purchase: purchase)
+            case .contract(let id): ContractAgreementScreen(contractID: id)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
@@ -72,6 +74,7 @@ struct CompanyRouteDestination: View {
         .environment(\.mbTrail, route.trail)
         .environment(\.mbPhoneHome, phoneHome)
         .mbArea(route.area)
+        .mbPhoneStyle(route.phoneApp?.mbAccent)
         .mbTabLive()
         .allowsHitTesting(store.isOnTop(route))
         .id(route)

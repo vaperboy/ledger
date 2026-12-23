@@ -297,7 +297,7 @@ extension ReportPrevious {
 }
 
 public extension GameEngine {
-    func reports(_ kind: ReportKind) -> [PeriodReport] { Reports.stored(state, kind) }
+    func reports(_ kind: ReportKind) -> [PeriodReport] { readMemo.value(stateStamp, "reports|\(kind.storeKey)") { Reports.stored(state, kind) } }
 
     func latestReport(_ kind: ReportKind) -> PeriodReport? { reports(kind).last }
 

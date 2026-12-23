@@ -199,7 +199,7 @@ public enum GovernmentBridge {
         guard !target.isEmpty else { throw GovError.badAmount("Name the target.") }
         if let own = Int(target), s.companyIndex(own) != nil { throw GovError.notEligible("A trick must be against someone else, not one of your own companies.") }
         let cost = trickCost(s, kind: kind, companyID: companyID, context: context)
-        guard s.cash >= cost else { throw GovError.cannotAfford("The company cannot pay for it.") }
+        guard s.cash >= cost else { throw GovError.cannotAfford("You do not have the cash for it.") }
         let out = try w.routes.useTrick(kind, account: w.account, companyID: companyID, target: target, token: token, confirmed: confirmed, week: s.week)
         _ = Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: kind.title)
         _ = Competitors.hurt(&s, companyName: target, points: out.effect)

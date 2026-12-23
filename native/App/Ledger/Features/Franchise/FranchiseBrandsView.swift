@@ -604,7 +604,8 @@ struct StartFranchisedView: View {
     @ViewBuilder private func plan(_ e: GameEngine, _ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double),
                                    cur: Currency, city: String, pick: NewCompanyPlan.Pick?) -> some View {
         let f: StartFigures = figures(e, fp)
-        PremisesPicker(plan: fp.plan, cur: cur, rentIndex: $rentIndex, buying: $buying)
+        let why: ContractRefusal? = pick.flatMap { refusal(city: city, pick: $0) }
+        PremisesPicker(plan: fp.plan, cur: cur, refusal: why?.message, rentIndex: $rentIndex, buying: $buying)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBHeroFigure(label: "Total to find", amount: f.total, currency: cur)
             Text("Estimate plus entry fee, before the brand's cover.").mbText(.caption, color: MB.inkSoft)
@@ -614,7 +615,10 @@ struct StartFranchisedView: View {
         .mbCard()
         costs(t, fp, f, cur)
         risks(b, t, f, cur)
-        MBConfirmButton(title: "Start", doneTitle: "Started", tone: .gold) { start(b, t, f, fp, cur, city: city, pick: pick) }
+        Button("Continue") { proceed(city: city) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(why != nil && (buying || why != .notEnoughCash))
+            .accessibilityIdentifier("franchise-continue")
     }
 
     private func costs(_ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double), _ f: StartFigures, _ cur: Currency) -> some View {
@@ -643,7 +647,7 @@ struct StartFranchisedView: View {
             risk("You pay \(Figures.percent(t.royalty, decimals: 1)) of sales as royalty and \(Figures.percent(t.marketing, decimals: 0)) to the brand's marketing for \(b.termYears) years. Leaving early means a buyout.", MB.caution)
             risk("The brand sets standards you must keep. The brand approves the place you pick; the equipment is set up with the standard choices.", MB.caution)
             if f.short > 0 {
-                risk("You are \(cur.compact(f.short)) short. If the company cannot pay the entry fee it starts independent, without the brand.", MB.loss)
+                risk("You are \(cur.compact(f.short)) short of the start-up estimate. The entry fee is signed as a payment contract.", MB.loss)
             }
             risk("It earns nothing until it is set up and open.", MB.caution)
         }
@@ -652,27 +656,20 @@ struct StartFranchisedView: View {
         .mbCard()
     }
 
-    private func start(_ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ f: StartFigures, _ fp: (plan: NewCompanyPlan, fee: Double), _ cur: Currency,
-                       city: String, pick: NewCompanyPlan.Pick?) {
-        let r = store.act { $0.startFranchisedCompanyChoosingPremises(brandID: brandID, cityID: city, name: name, pick: pick) }
-        switch r {
-        case .success(let out)?:
-            if out.premises == .notEnoughCash {
-                store.show("The company could not pay for the place you picked. Choose premises in AirStay.", tone: "warn")
-            }
-            store.post(MBEvent(level: .moment, family: .dealSigned, title: name.isEmpty ? "Started under \(b.name)" : name, text: "Started under \(b.name).",
-                               amount: f.total, currencyCode: cur.country.currencyCode, companyID: out.companyID, crest: store.engine.map { EmpireArt.company(out.companyID, in: $0) },
-                               layout: .contract, seal: "Founded", painting: nil, feel: .sealThud, sound: .stamp, link: .company(out.companyID)))
-            dismiss()
-        case .failure(.banned(let why))?:
-            MBHaptics.play(.refuse)
-            store.show(why, tone: "bad")
-        case .failure(.notEnoughCash)?:
-            MBHaptics.play(.refuse)
-            store.show("Not enough cash for the registration costs.", tone: "warn")
-        default:
-            MBHaptics.play(.refuse)
-            store.show("Not possible here.", tone: "warn")
+    private func refusal(city: String, pick: NewCompanyPlan.Pick) -> ContractRefusal? {
+        let brand: String = brandID
+        let found: [ContractRefusal]? = store.memo("franchise.place.\(brand).\(city).\(pick)") { (e: GameEngine) -> [ContractRefusal] in
+            e.franchisePremisesRefusal(brandID: brand, cityID: city, pick: pick).map { [$0] } ?? []
+        }
+        return found?.first
+    }
+
+    private func proceed(city: String) {
+        let purchase: ContractPurchase = .franchise(brand: brandID, city: city, name: name, listing: rentIndex, buy: buying && rentIndex != nil)
+        dismiss()
+        Task { @MainActor in
+            await MBMotion.sleep(MBMotion.medium)
+            store.push(.contractDeal(purchase))
         }
     }
 }

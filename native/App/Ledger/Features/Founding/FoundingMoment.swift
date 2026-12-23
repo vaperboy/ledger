@@ -172,7 +172,7 @@ struct FoundingMoment: View {
             Text("Start-up cost").mbText(.overline, color: MB.brass)
                 .frame(width: width - 40)
                 .offset(y: 112)
-            MBRollingFigure(value: s.cost, currency: s.currency, role: .displayFigure, kind: .cost, start: .zero, duration: 0.7)
+            MBRollingFigure(value: s.cost, currency: s.currency, role: .displayFigure, kind: .cost, start: .zero, duration: MBMotion.long)
                 .offset(y: 126)
             underline.offset(y: 190)
             well(s, width: width).offset(y: cardHeight - 58 - 16)
@@ -204,7 +204,7 @@ struct FoundingMoment: View {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Your cash").mbText(.caption, color: MB.inkSoft)
-                    MBRollingFigure(value: s.cashAfter, currency: s.currency, role: .smallFigure, kind: .amount, start: .value(s.cashBefore), duration: 0.7)
+                    MBRollingFigure(value: s.cashAfter, currency: s.currency, role: .smallFigure, kind: .amount, start: .value(s.cashBefore), duration: MBMotion.long)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
@@ -261,7 +261,7 @@ struct FoundingMoment: View {
         guard center.phase == .travelling else { return }
         withAnimation(MBMotion.fade) { chromeOut = true }
         if reduceMotion {
-            withAnimation(MBMotion.timed(.easeOut, 0.15)) { stageOut = true; cardOut = true }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.quick)) { stageOut = true; cardOut = true }
             center.arrived()
             await MBMotion.sleep(0.15)
             MBHaptics.play(.close)
@@ -285,19 +285,19 @@ struct FoundingMoment: View {
                 travelOffset = CGSize(width: t.midX - cardFrame.midX, height: t.midY - cardFrame.midY)
                 travelScale = CGSize(width: t.width / cardFrame.width, height: t.height / cardFrame.height)
             }
-            withAnimation(MBMotion.timed(.linear, 0.3)) { stageOut = true }
+            withAnimation(MBMotion.timed(.linear, MBMotion.short)) { stageOut = true }
             await MBMotion.sleep(0.42)
             center.arrived()
-            withAnimation(MBMotion.timed(.easeOut, 0.15)) { cardOut = true }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.quick)) { cardOut = true }
             await MBMotion.sleep(0.15)
         } else {
             withAnimation(MBMotion.zoom) {
                 travelOffset = CGSize(width: screenSize.width / 2 - cardFrame.midX, height: screenSize.height - cardFrame.midY)
                 travelScale = CGSize(width: 0.2, height: 0.2)
             }
-            withAnimation(MBMotion.timed(.linear, 0.3)) { stageOut = true }
+            withAnimation(MBMotion.timed(.linear, MBMotion.short)) { stageOut = true }
             try? await Task.sleep(for: .milliseconds(290))
-            withAnimation(MBMotion.timed(.easeIn, 0.13)) { cardOut = true }
+            withAnimation(MBMotion.timed(.easeIn, MBMotion.quick)) { cardOut = true }
             await MBMotion.sleep(0.13)
             center.arrived()
         }

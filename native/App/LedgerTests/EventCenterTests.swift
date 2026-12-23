@@ -31,6 +31,19 @@ final class EventCenterTests: XCTestCase {
         XCTAssertEqual(c.toasts.last?.text, "5 more updates")
     }
 
+    func testNothingShowsBehindTheStartMenu() {
+        let c = MBEventCenter()
+        c.setStartCovers(true)
+        c.post(toast("waits"))
+        c.post(MBEvent(level: .alarm, family: .moneyIn, title: "Alarm", text: "Now."))
+        c.resetAll()
+        c.post(toast("after reset"))
+        XCTAssertTrue(c.toasts.isEmpty)
+        XCTAssertNil(c.stage)
+        c.setStartCovers(false)
+        XCTAssertEqual(c.toasts.map(\.text), ["after reset"])
+    }
+
     func testHoldBuffersToastsAndCards() {
         let c = MBEventCenter()
         c.hold()
@@ -63,13 +76,38 @@ final class EventCenterTests: XCTestCase {
         XCTAssertEqual(c.stage?.id, "a")
     }
 
-    func testAlarmWaitsForTask() {
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
+
+    func testAlarmWaitsForTask() async throws {
         let c = MBEventCenter()
         c.beginTask("sheet")
         c.post(ev(.forcedSale, .alarm, "a"))
         XCTAssertNil(c.stage)
         c.endTask("sheet")
+        try await settle()
         XCTAssertEqual(c.stage?.id, "a")
+    }
+
+    func testClosingATaskNeverStagesInsideTheSameRedraw() async throws {
+        let c = MBEventCenter()
+        c.beginTask("talk")
+        c.post(ev(.companySold, .moment, "m"))
+        c.endTask("talk")
+        XCTAssertNil(c.stage)
+        try await settle()
+        XCTAssertEqual(c.stage?.id, "m")
+    }
+
+    func testADayTurnRightAfterATaskKeepsItsHold() async throws {
+        let c = MBEventCenter()
+        c.beginTask("talk")
+        c.post(ev(.companySold, .moment, "m"))
+        c.endTask("talk")
+        c.hold()
+        try await settle()
+        XCTAssertNil(c.stage)
+        c.endHold()
+        XCTAssertEqual(c.stage?.id, "m")
     }
 
     func testGameOverAlarmIgnoresTask() {

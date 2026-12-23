@@ -13,7 +13,7 @@ public enum LifeStory: String, CaseIterable, Sendable {
     public var tagline: String {
         switch self {
         case .loan: return "The bank lends you a start-up loan. The classic start."
-        case .heir: return "The family café is yours: open, a small team and money in its account. A little money in yours, no loan."
+        case .heir: return "The family café is yours: open with a small team. Cash in your account, no loan."
         case .fresh: return "Your chosen business, open on the first day. The bank lends what the kit costs beyond your savings."
         }
     }
@@ -66,6 +66,7 @@ enum LifeStories {
         guard var assembly = assemble(&s, data: data, context: context, tradeID: tradeID, cityID: cityID, name: name, savings: savings, size: size, pick: pick, choices: choices) else {
             return .failure(.notAllowedHere)
         }
+        if pick?.buy == true, assembly.premises != .ok { return .failure(.notAllowedHere) }
         guard assembly.loan <= loanCap(savings: savings, data: data) else { return .failure(.notEnoughCash) }
         finance(&s, assembly: &assembly, data: data, context: context, savings: savings)
         return .success(assembly)

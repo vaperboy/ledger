@@ -45,6 +45,8 @@ struct MBGround: View {
 
     @Environment(\.mbScreenBackground) private var equippedBackground
     @Environment(\.mbCompanyBackdrop) private var companyBackdrop
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
         var rng = SeededRandom(seed: 7)
@@ -82,6 +84,27 @@ struct MBGround: View {
     }
 
     var body: some View {
+        if palette.isPhone {
+            phoneGround
+        } else {
+            gameGround
+        }
+    }
+
+    private var phoneGround: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .top) {
+                MB.phoneGround
+                glow(accent.color.opacity(MBPhoneGlass.topGlow), width: geo.size.width * 1.7, height: geo.size.width * 1.34, x: geo.size.width / 2, y: geo.safeAreaInsets.top + MB.Space.xxl)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var gameGround: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height

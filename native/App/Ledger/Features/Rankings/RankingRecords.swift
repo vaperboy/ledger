@@ -31,9 +31,12 @@ struct RankingRecordsSummary: ScreenSummary {
 
 struct RankingRecords: View {
     @Environment(GameStore.self) var store
-    @State private var summary: RankingRecordsSummary?
 
     private static let titleKey = "rankings.lastRankTitle"
+
+    private var summary: RankingRecordsSummary? {
+        store.summary(RankingRecordsSummary.key) { (e: GameEngine) -> RankingRecordsSummary in RankingRecordsSummary.make(e) }
+    }
 
     var body: some View {
         VStack(spacing: MB.Space.gutter) {
@@ -43,9 +46,6 @@ struct RankingRecords: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: store.engine?.state.week) {
-            if let e = store.engine { summary = RankingRecordsSummary.make(e) }
-        }
         .onDisappear {
             if let s = summary { UserDefaults.standard.set(s.rankTitle, forKey: Self.titleKey) }
         }
@@ -54,22 +54,15 @@ struct RankingRecords: View {
 
     private func career(_ s: RankingRecordsSummary) -> some View {
         let isNew: Bool = s.rankTitle != UserDefaults.standard.string(forKey: Self.titleKey)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Hall of Fame").mbText(.cardTitle)
+        return MBCardSection("Hall of Fame") {
             MBRow(title: s.rankTitle, subtitle: s.inHall ? "You are in the Hall of Fame" : "Not in the Hall of Fame yet", isNew: isNew) {
-                MBIconView(.trophy, size: 20, color: MB.brass)
-                    .frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+                MBIconWell(icon: .trophy)
             }
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func retired(_ s: RankingRecordsSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Retired from your companies").mbText(.cardTitle)
+        MBCardSection("Retired from your companies") {
             MBRowStack(inset: 0) {
                 ForEach(s.retired) { (r: RankingRecordsSummary.Retired) in
                     MBRow(title: r.name) {
@@ -78,8 +71,5 @@ struct RankingRecords: View {
                 }
             }
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 }

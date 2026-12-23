@@ -69,27 +69,19 @@ struct MarketCard: View {
 
     @Environment(GameStore.self) private var store
 
-    private static let square: CGFloat = 1
-
-    private var chipColour: Color { item.inStock ? MB.gain : MB.inkSoft }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Color.clear
-                .aspectRatio(Self.square, contentMode: .fit)
+                .aspectRatio(MBPhoneGlass.gridPhotoRatio, contentMode: .fit)
                 .overlay { GeometryReader { geo in BrandPhoto(source: item.photo, size: geo.size, icon: MarketCard.icon(item.category), iconSize: 40) } }
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(item.mine ? MB.brass : MB.hair, lineWidth: item.mine ? MB.Stroke.rim : MB.Stroke.hair))
+                .clipShape(RoundedRectangle(cornerRadius: MBPhoneGlass.photoRadius, style: .continuous))
                 .overlay(alignment: .topLeading) {
-                    if item.mine { MarketYourListingTag().padding(MB.Space.s) }
+                    if let tag = item.tag { MBPhotoTag(text: tag).padding(MB.Space.s) }
                 }
+                .padding(.bottom, MB.Space.snug)
+            Text(store.unitPrice(item.amount)).mbText(.cardFigure, color: MB.ink)
             Text(item.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            Text(store.unitPrice(item.amount)).mbText(.cardFigure, color: MB.inkBright)
-            Text(item.whereLine).mbText(.caption, color: MB.inkSoft).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            Text(item.chip).mbText(.micro, color: chipColour)
-                .padding(.horizontal, MB.Space.s)
-                .padding(.vertical, MB.Space.xxs)
-                .background(Capsule().fill(item.inStock ? MB.gain.opacity(0.16) : MB.well))
+            Text(item.subline).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
@@ -104,15 +96,5 @@ struct MarketCard: View {
         case .businesses: return .storefront
         case .luxury: return .diamond
         }
-    }
-}
-
-struct MarketYourListingTag: View {
-    var body: some View {
-        Text("Your listing")
-            .mbText(.micro, color: MB.ground)
-            .padding(.horizontal, MB.Space.s)
-            .padding(.vertical, MB.Space.xxs)
-            .background(Capsule().fill(MB.brass))
     }
 }

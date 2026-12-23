@@ -58,6 +58,7 @@ struct MarketTickerSummary: ScreenSummary {
 struct MarketTickerBand: View, Equatable {
     var summary: MarketTickerSummary
     var onTap: (String) -> Void
+    @Environment(\.mbPalette) private var palette
 
     static func == (l: MarketTickerBand, r: MarketTickerBand) -> Bool { l.summary == r.summary }
 
@@ -78,9 +79,9 @@ struct MarketTickerBand: View, Equatable {
         .scrollIndicators(.hidden)
         .frame(height: 32)
         .frame(maxWidth: .infinity)
-        .background(MB.chromeTop)
-        .overlay(alignment: .top) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
-        .overlay(alignment: .bottom) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+        .background(palette.isPhone ? Color.clear : MB.chromeTop)
+        .overlay(alignment: .top) { Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair) }
+        .overlay(alignment: .bottom) { Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair) }
         .accessibilityLabel("Market ticker")
     }
 

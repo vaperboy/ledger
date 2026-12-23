@@ -45,7 +45,7 @@ enum ForcedSaleCandidates {
     static func notRunning(_ co: Company) -> Bool { co.status == .closed || co.status == .setup }
 
     private static func idleHoldings(_ s: GameState) -> [ForcedSaleCandidate] {
-        s.holdings.idle(of: s.playerOwner).compactMap { record in
+        s.holdings.idle(of: s.playerOwner).filter { !s.isUnderContract($0.ref) }.compactMap { record in
             switch record.ref.kind {
             case .stockLot:
                 guard s.isFreeStock(record.detail[MarketStockDetail.business]?.int) else { return nil }
@@ -68,14 +68,18 @@ enum ForcedSaleCandidates {
             out.append(ForcedSaleCandidate(tier: .idleStock, item: .businessStock(co.id), name: "the stock of \(co.name)", value: co.inventory))
             out.append(ForcedSaleCandidate(tier: .idleEquipment, item: .businessEquipment(co.id), name: "the machines and vehicles of \(co.name)",
                                            value: CompanyFigures.equipmentBookValue(co, in: s)))
-            out.append(ForcedSaleCandidate(tier: .emptyBuilding, item: .businessBuilding(co.id), name: "the building of \(co.name)", value: s.ownedBuildingValue(ofBusiness: co.id)))
+            out.append(ForcedSaleCandidate(tier: .emptyBuilding, item: .businessBuilding(co.id), name: "the building of \(co.name)", value: max(0, s.ownedBuildingValue(ofBusiness: co.id) - contractedValue(co, s))))
         }
         return out
     }
 
+    private static func contractedValue(_ co: Company, _ s: GameState) -> Double {
+        s.holdings.used(by: co.id, kind: .building).filter { s.isUnderContract($0.ref) }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) }
+    }
+
     private static func runningBusinesses(_ s: GameState) -> [ForcedSaleCandidate] {
         s.companies.filter { $0.status == .open }.map {
-            ForcedSaleCandidate(tier: .runningBusiness, item: .runningBusiness($0.id), name: $0.name, value: CompanyFigures.assets($0, in: s))
+            ForcedSaleCandidate(tier: .runningBusiness, item: .runningBusiness($0.id), name: $0.name, value: max(0, CompanyFigures.assets($0, in: s) - contractedValue($0, s)))
         }
     }
 }

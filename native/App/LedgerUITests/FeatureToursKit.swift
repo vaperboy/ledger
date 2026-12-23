@@ -198,24 +198,27 @@ class FeatureTourCase: XCTestCase {
     var zeroTexts: Set<String> = []
     static var zeroReported: Set<String> = []
 
-    static let popupIDs: [String] = ["popup-card", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "report-open", "moment-continue",
+    static let popupIDs: [String] = ["popup-card", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "moment-continue", "store-celebrate-done",
                                      "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "alarm-choice-0", "alarm-choice-0",
                                      "paywall-pass"]
     static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "moment-continue", "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok",
-                                     "alarm-choice-0", "alarm-choice-0", "paywall-pass"]
+                                     "alarm-choice-0", "alarm-choice-0", "paywall-pass", "store-celebrate-done"]
 
     static let backID: String = "back-button"
     static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board"] + SeededGame.flags + ["-showcase-trades", "factory",
                                       "-ui-calm", "-ui-signed-in", "-ui-tour-world", "-ui-no-prompts"]
 
-    static let decisionTours: [String] = ["testT01_", "testT21_", "testT21c_", "testT40_", "testT42_"]
+    static let decisionTours: [String] = ["testT50_", "testT01_", "testT21_", "testT21c_", "testT40_", "testT42_"]
 
     var seedFlags: [String] {
         if name.contains("testT25_") { return ["-ui-tour-build", "-ui-tour-build-funds"] }
         if name.contains("testT26_") { return ["-ui-tour-build-funds"] }
+        if name.contains("testT46_") { return ["-ui-tour-build-funds"] }
+        if name.contains("testT47_") { return ["-ui-tour-build-funds", "-ui-tour-contract-late"] }
         if name.contains("testT32_") { return ["-ui-tour-grace"] }
         if name.contains("testL07_") { return ["-ui-tour-poor"] }
         if name.contains("testL08_") { return ["-ui-tour-cafe-manager"] }
+        if name.contains("testT49_") { return ["-ui-probe"] }
         if name.contains("testT41_") { return ["-showcase-gold"] }
         if name.contains("testT33_PlayerMarket") { return ["-ui-tour-spare-machine"] }
         if name.contains("testT21c_OneDecisionCard") { return ["-ui-tour-decisions", "-ui-tour-day-events"] }
@@ -339,7 +342,9 @@ class FeatureTourCase: XCTestCase {
     }
 
     func screenPoint(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        let w: CGRect = win()
+        let at: CGVector = CGVector(dx: x.isFinite ? x : w.midX, dy: y.isFinite ? y : w.midY)
+        return app.coordinate(withNormalizedOffset: .zero).withOffset(at)
     }
 
     @discardableResult
@@ -450,13 +455,13 @@ class FeatureTourCase: XCTestCase {
         pause(0.4)
     }
 
-    func scrollToFind(_ pred: (Hit) -> Bool) -> Hit? {
+    func scrollToFind(limit: Int = 12, _ pred: (Hit) -> Bool) -> Hit? {
         let gutter: CGFloat = win().minX + 12
         var drags = 0
         var travelled: CGFloat = 0
         var previous: [Hit] = hits()
         let top: [String] = placeKeys(previous)
-        while drags < 12 {
+        while drags < limit {
             dragPage(-380, x: gutter)
             drags += 1
             if let h = find(pred) { return h }
@@ -467,7 +472,7 @@ class FeatureTourCase: XCTestCase {
             travelled += moved
         }
         var back = 0
-        while travelled > 16 && back < 12 && !atPlace(top) {
+        while travelled > 16 && back < limit && !atPlace(top) {
             let d: CGFloat = min(380, travelled - 6)
             dragPage(d, x: gutter)
             travelled -= d
@@ -632,6 +637,14 @@ class FeatureTourCase: XCTestCase {
         return .pass(h.id.hasSuffix("-blocked") ? "shown, blocked with its reason" : "")
     }
 
+    func engageAgency() -> Bool {
+        if has("hire-talk-terms", wait: 2) { return true }
+        guard tapWhere(wait: 3, { $0.type == .button && $0.id.hasPrefix("hire-role-") }) else { return false }
+        guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), tapEnabled("hire-engage-agency", wait: 3) else { return false }
+        if has("confirm-go", wait: 3) { closePopup(prefer: ["confirm-go"]) }
+        return has("hire-talk-terms", wait: 6)
+    }
+
     func keyboardGone(_ wait: TimeInterval) -> Bool {
         let end: Date = Date().addingTimeInterval(wait)
         repeat {
@@ -640,6 +653,8 @@ class FeatureTourCase: XCTestCase {
         } while Date() < end
         return app.keyboards.count == 0
     }
+
+    func probe() -> String { hits().first(where: { $0.id == "event-probe" })?.label ?? "no event probe on screen" }
 
     func popupUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { Self.popupIDs.contains($0.id) } != nil }
 
@@ -999,6 +1014,10 @@ class FeatureTourCase: XCTestCase {
         let gutter: CGFloat = w.minX + 12
         var travelled: CGFloat = 0
         var previous: [Hit] = []
+        for _ in 0..<8 {
+            if sideClips(hits()).isEmpty { break }
+            pause(0.25)
+        }
         while swipes < 7 {
             let hs: [Hit] = hits()
             if popupUp() { break }

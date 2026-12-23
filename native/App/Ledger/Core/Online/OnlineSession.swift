@@ -35,7 +35,9 @@ enum OnlineBackend {
 
 enum InviteLink {
     static let scheme = "ledger"
-    static let host = "friend"
+    static let codeHost = "friend"
+    static let tokenHost = "invite"
+    static let page = "https://ledger.vitoma.no/invite.html"
 
     static func normalised(_ raw: String) -> String? {
         let chars: [Character] = raw.uppercased().filter { $0.isLetter || $0.isNumber }
@@ -43,25 +45,35 @@ enum InviteLink {
         return String(chars[0..<3]) + "-" + String(chars[3..<7])
     }
 
-    static func webURL(code: String) -> URL? {
-        guard OnlineConfig.useServer, let base = OnlineConfig.projectURL, let c = normalised(code) else { return nil }
-        var comps = URLComponents(url: base.appendingPathComponent("functions/v1/invite"), resolvingAgainstBaseURL: false)
-        comps?.queryItems = [URLQueryItem(name: "c", value: c)]
-        return comps?.url
+    static func token(_ raw: String) -> String? {
+        let low: String = raw.lowercased()
+        return low.count == 20 && low.allSatisfy { $0.isASCII && $0.isHexDigit } ? low : nil
     }
 
-    static func message(code: String) -> String {
-        let shown: String = normalised(code) ?? code
-        if let link = webURL(code: shown) { return "Come and play Ledger with me. Open \(link.absoluteString) or add my friend code \(shown) in the app." }
-        return "Come and play Ledger with me. Add my friend code \(shown) in the app."
+    static func pageURL(token raw: String) -> URL? {
+        guard let t = token(raw), var comps = URLComponents(string: page) else { return nil }
+        comps.queryItems = [URLQueryItem(name: "t", value: t)]
+        return comps.url
     }
+
+    static func message(link: URL) -> String { "Add me as a friend in Ledger: \(link.absoluteString)" }
 
     static func code(from url: URL) -> String? {
-        if url.scheme == scheme, url.host == host { return normalised(url.lastPathComponent) }
-        if url.path.hasSuffix("/functions/v1/invite"), let c = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "c" })?.value {
-            return normalised(c)
-        }
-        return nil
+        if url.scheme == scheme, url.host == codeHost { return normalised(url.lastPathComponent) }
+        return query("c", of: url).flatMap(normalised)
+    }
+
+    static func token(from url: URL) -> String? {
+        if url.scheme == scheme, url.host == tokenHost { return token(url.lastPathComponent) }
+        return query("t", of: url).flatMap(token)
+    }
+
+    static func value(from url: URL) -> String? { code(from: url) ?? token(from: url) }
+
+    private static func query(_ name: String, of url: URL) -> String? {
+        let web: Bool = url.scheme == "https" && (url.path.hasSuffix("/functions/v1/invite") || url.absoluteString.hasPrefix(page + "?"))
+        guard web else { return nil }
+        return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == name })?.value
     }
 }
 
@@ -623,14 +635,15 @@ final class OnlineSession {
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
+        AwayLog.booked(rows.filter { done.contains($0.id) })
         if (try? await service.acknowledgeSettlements(done)) != nil { store.act { (e: inout GameEngine) in e.releaseAcknowledgedSettlements(done) } }
     }
 
     @discardableResult
     func receive(url: URL) -> Bool {
-        guard let code = InviteLink.code(from: url) else { return false }
-        pendingInvite = code
-        UserDefaults.standard.set(code, forKey: Self.inviteKey)
+        guard let invite = InviteLink.value(from: url) else { return false }
+        pendingInvite = invite
+        UserDefaults.standard.set(invite, forKey: Self.inviteKey)
         return true
     }
 

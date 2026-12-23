@@ -62,8 +62,10 @@ enum MBMoneyFormat {
         var text = short ? currency.compact(magnitude) : currency.amount(magnitude)
         let symbol = currency.country.currencySymbol
 
+        let showsNothing: Bool = !text.contains { ("1"..."9").contains($0) }
         let sign: String
-        if signed { sign = amount > 0 ? "+" : amount < 0 ? "\u{2212}" : "" }
+        if showsNothing { sign = "" }
+        else if signed { sign = amount > 0 ? "+" : amount < 0 ? "\u{2212}" : "" }
         else { sign = amount < 0 ? "\u{2212}" : "" }
 
         var trails = false
@@ -89,7 +91,8 @@ enum MBMoneyFormat {
         let code = currency.country.currencyCode
         let grouped = NumberStyle.home.grouped(magnitude / currency.rate)
         var spoken = grouped + " " + (words[code] ?? code)
-        if signed && amount > 0 { spoken = "up " + spoken }
+        if showsNothing { spoken = "0 " + (words[code] ?? code) }
+        else if signed && amount > 0 { spoken = "up " + spoken }
         else if amount < 0 { spoken = "down " + spoken }
 
         return MBMoneyParts(sign: sign, symbol: symbol, digits: text, suffix: suffix, spoken: spoken, symbolTrails: trails)

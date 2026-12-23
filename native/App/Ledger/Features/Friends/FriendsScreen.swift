@@ -38,6 +38,7 @@ struct FriendsScreen: View {
     @State private var updated: Date?
     @State private var thread: ServerChatThread?
     @State private var friendsKnown: Set<String> = []
+    @State private var inviting = false
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -46,6 +47,7 @@ struct FriendsScreen: View {
         }
         .mbScreen(title: "Friends", subtitle: "Requests, search and your friends", accent: PhoneApp.profile.mbAccent)
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
+        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
         .overlay { flightLayer }
         .task(id: online.isSignedIn) { await reload() }
         .task(id: online.accountID) { await watchLive() }
@@ -103,8 +105,9 @@ struct FriendsScreen: View {
                             Text(mine.code).mbText(.rowFigure).monospacedDigit()
                         }
                         Spacer(minLength: MB.Space.s)
-                        ShareLink(item: InviteLink.message(code: mine.code)) { Text("Share") }
+                        Button("Invite") { inviting = true }
                             .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                            .accessibilityIdentifier("friends-invite")
                     }
                     .frame(minHeight: MB.Space.row)
                 }
@@ -211,7 +214,7 @@ struct FriendsScreen: View {
                 .overlay(alignment: .leading) {
                     Circle().strokeBorder(MB.brassHi, lineWidth: 2).frame(width: 40, height: 40)
                         .opacity(ringFlash == p.id ? 1 : 0)
-                        .animation(MBMotion.timed(.easeOut, 0.6), value: ringFlash)
+                        .animation(MBMotion.timed(.easeOut, MBMotion.long), value: ringFlash)
                         .allowsHitTesting(false)
                 }
             Button("Message") { openChat(p) }

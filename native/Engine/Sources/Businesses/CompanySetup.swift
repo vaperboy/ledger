@@ -129,16 +129,17 @@ public enum CompanySetup {
     }
 
     public static func create(_ s: inout GameState, tradeID: String, cityID: String, size: Double? = nil, name: String? = nil,
-                              countryCode: String? = nil, data: GameData, context: FinanceContext) -> Result<Int, StartError> {
+                              countryCode: String? = nil, data: GameData, context: FinanceContext, financedDeposit: Double? = nil) -> Result<Int, StartError> {
         guard let bd = data.catalog[tradeID] else { return .failure(.notAllowedHere) }
         let code = countryCode ?? s.homeCountryCode
         guard let country = data.countries[code], let city = country.city(cityID) ?? country.cities.first else { return .failure(.notAllowedHere) }
         if let reason = banReason(tradeID, country: country) { return .failure(.banned(reason)) }
         let currency = context.currency(code, s)
         let abroad = code != s.homeCountryCode
-        let abroadFee = abroad ? Luxury.abroadFee(Ambitions.abroadFee(context.currency(code, s).scaledPrice(220000 + bd.openingCost * 1.5), s, data), s) : 0
-        if abroad && s.cash < abroadFee + currency.scaledPrice(50000) { return .failure(.notEnoughCash) }
-        if s.cash < country.shareCapitalMinimum + country.registrationFee + abroadFee { return .failure(.notEnoughCash) }
+        let abroadFee = foreignEntryFee(bd, countryCode: code, state: s, data: data, context: context)
+        let upfront = financedDeposit ?? (country.registrationFee + abroadFee)
+        if abroad && s.cash < (financedDeposit ?? abroadFee) + currency.scaledPrice(50000) { return .failure(.notEnoughCash) }
+        if s.cash < country.shareCapitalMinimum + upfront { return .failure(.notEnoughCash) }
         let chosenSize = size ?? recommendedSize(bd, city: city)
         var co = Company(raw: [:])
         co.id = s.makeID()
@@ -163,14 +164,19 @@ public enum CompanySetup {
         s.companies.append(co)
         let i = s.companies.count - 1
         let id = co.id
-        Payments.playerPays(&s, country.registrationFee, label: "Registration of \(co.name)", companyID: id)
+        if financedDeposit == nil { Payments.playerPays(&s, country.registrationFee, label: "Registration of \(co.name)", companyID: id) }
         Payments.recordInvestment(&s, companyID: id, amount: country.shareCapitalMinimum)
         s.companies[i].shareCapital = country.shareCapitalMinimum
-        if abroad { Payments.playerPays(&s, abroadFee, label: "Local representative, travel and legal counsel abroad", companyID: id) }
+        if abroad && financedDeposit == nil { Payments.playerPays(&s, abroadFee, label: "Local representative, travel and legal counsel abroad", companyID: id) }
         let used = CapacityModel.ownerHoursCommitted(s, except: id)
         let hours = max(0, (min(s.companies[i].ownerHours, 80 - used, max(10, 55 - used)) / 5).rounded(.down) * 5)
         s.companies[i].ownerHours = hours
         return .success(id)
+    }
+
+    public static func foreignEntryFee(_ bd: Trade, countryCode code: String, state s: GameState, data: GameData, context: FinanceContext) -> Double {
+        guard code != s.homeCountryCode else { return 0 }
+        return jsRound(Luxury.abroadFee(Ambitions.abroadFee(context.currency(code, s).scaledPrice(220000 + bd.openingCost * 1.5), s, data), s))
     }
 
     public struct Estimate: Equatable {

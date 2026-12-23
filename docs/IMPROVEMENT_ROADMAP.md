@@ -39,4 +39,39 @@ Then: design-guard rules that fail a screen drawing its own banner, row, pop-up,
 - Server: `supabase/migrations/0177_analytics.sql`. Tables `private.analytics_*`, client RPC `track_events(batch)` (50 events a call, 10 calls a minute, 500 a day), rollup job `analytics` every 6 hours over the last 8 days, raw events deleted after 180 days, everything of a deleted account removed. `heartbeat` also counts the player as active that day.
 - Admin reads: `admin_analytics_overview`, `_funnel`, `_retention`, `_economy`, `_store`, `_errors` (errors also returns daily crash counts from `report_crash`). The crash list stays `admin_crash_list`.
 - App: `Core/Diagnostics/Analytics.swift` (queue in memory and on disk, sends every 60 s, at 20 events and on leaving the app; off in debug, test, showcase and tour launches), `Core/GameStore+Analytics.swift`. Privacy manifest updated; the App Store privacy answers still have to be changed by the owner.
-- Still to do: web dashboard (3), push (4).
+- Web dashboard: `docs/dashboard/` (static, not hosted), steps in `docs/DASHBOARD_SETUP.md`, checks `node native/tools/dashboard/check.js`.
+- Still to do: push (4).
+
+## Build order (owner, 22 Dec 2026: no questions, code the full plan)
+1. Payment contracts in the engine; one goods market in the engine; server prices (0178); server land (0179).
+2. Factory and farm companies merged with production lines; contractor buys on the market; land claims from the server in the plot purchase.
+3. Screens: contract flow, materials in Marketplace, one material, production plan, factory line.
+4. Motion pass, event family icons, speed pass.
+5. Push categories, friends play, web dashboard, crash and error reports, balance from real play.
+6. Full check, release notes, merge into main, TestFlight once the server changes are live.
+
+### Open points from the server market (0178), to close in step 2
+- A listing near the edge of the price band can become unbuyable after a small price move: accept a purchase with tolerance around the band the listing was made in.
+- Computer companies do not stock ten goods (livestock, meat, salmon, soap, medical supplies, paper, fuel, car, van, truck).
+- Class table and base prices must match the engine; rerun `native/tools/ops/market_base_prices.py` if `production.json` changes before 0178 is applied.
+- The app sends `report_goods_week` without Marketplace purchases; the server counts those itself.
+
+### Open points from shared land (0179), to close in step 2
+- The app calls `land_confirm` after buying, `land_relink` when a plot becomes a building or back, `land_give_back` when a plot is lost outside Marketplace.
+- Engine reads the server's new asset ids (`assetIDs`) after a Marketplace purchase.
+- Selling a whole business (`buy_company_listing`) must move its land to the buyer.
+
+### World economy (22 Dec, after the contract and market screens)
+1. Audit every place that reads `Economy`, `ExchangeRates` or a computer company, then server economy per country (next free migration number) fed by the goods market, wages, building and lending reports.
+2. Chain costs, fuel in deliveries, world events that change supply or demand.
+3. Trade between countries.
+4. Households with budgets.
+5. Fake players as the only non-human companies: they build, hire, list and close by profit.
+6. Shared job market.
+7. Economy page and price reasons, mockup first.
+Each step has a balance run: 10 to 15% fewer sales in a recession, no sensibly run business bankrupt from it.
+
+- AirStay: computer landlords list in random cities, so a player may find nothing to rent near their business. Make fake players list where players have companies (market work, step 2).
+- Luxury purchases: a full-screen "Acquired" moment is drawn (`luxuryAcquired`) but nothing sends it; today the receipt shows. Decide with the sound and motion work: send it for the dearest items or delete it.
+- Crash and error reports: checked 22 Dec, already complete in code. CrashReporter (crash, hang, cpu, disk) -> report_crash (0150); failed server calls, slow screens and day timings -> track_events (0177); both on the web dashboard. Nothing more to build. Works for players once 0177 is applied.
+- Balance from real play: the weekly economy numbers (0177) are the data source. The tuning itself waits until real players have sent some weeks of numbers.

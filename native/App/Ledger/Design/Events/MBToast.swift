@@ -45,7 +45,7 @@ struct MBToast: View {
         .padding(.vertical, MB.Space.s)
         .frame(minHeight: isMoneyForm ? 56 : 44)
         .frame(maxWidth: 400)
-        .mbGlass(Capsule())
+        .mbGlass(Capsule(), tint: MB.glassFillStrong)
         .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
         .mbLift(.chrome)
         .contentShape(Capsule())

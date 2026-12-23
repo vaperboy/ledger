@@ -24,7 +24,7 @@ public enum CreditorPressure {
         Shareholders.setPolicy(&s, companyID: co.id, policy: "low")
         s.rest["credAt"] = .number(Double(s.week))
         s.addMessage(from: "Your lenders", title: "Lenders want cash back from \(co.name)",
-                     body: "Your group has grown large and your banks are uneasy that so much stays inside the companies. \(co.name) now pays out 25% of its profit as dividends: you will be asked to approve each quarter's dividend. Change the policy under Shareholders if you prefer.",
+                     body: "Your group has grown large and your banks are uneasy that nothing is paid out. \(co.name) now pays out 25% of its profit as dividends: you will be asked to approve each quarter's dividend. Change the policy under Shareholders if you prefer.",
                      companyID: co.id, tone: "n")
     }
 }

@@ -179,7 +179,7 @@ struct HireWorkersView: View {
                         .frame(width: 36, height: 36)
                         .mbWell(radius: 18)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for a \(run.roleName)").mbText(.name)
+                        Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for \(run.roleName)").mbText(.name)
                         Text(run.isAgency ? "Better suggestions are still coming" : "\(run.daysLeft.countText("day")) left \u{00B7} replies arrive here and in your inbox")
                             .mbText(.caption, color: MB.inkSoft)
                     }
@@ -207,7 +207,7 @@ struct HireWorkersView: View {
 
     private func askMove() {
         let cid = companyID
-        pending = PendingAction(title: "Move to bigger premises?", message: "Cost: the move is paid now. Benefit: there is room to hire. Risk: the company needs the cash.",
+        pending = PendingAction(title: "Move to bigger premises?", message: "Cost: the move is paid now. Benefit: there is room to hire. Risk: you need the cash.",
                                 button: "Move", tone: .info, icon: "house") {
             switch store.act({ $0.moveForRoom(companyID: cid) }) {
             case .ok?: store.show("Moved to bigger premises. There is room to hire.", tone: "good")

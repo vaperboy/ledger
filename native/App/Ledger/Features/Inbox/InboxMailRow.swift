@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Finance
 import Simulation
 import Businesses
 import Events
@@ -19,7 +20,18 @@ extension Message {
     }
 }
 
+extension InboxRowSummary {
+    var iconTint: Color {
+        switch tone {
+        case .bad: return MB.loss
+        case .warn: return MB.caution
+        default: return MB.brass
+        }
+    }
+}
+
 struct InboxMailRow: View {
+    @Environment(\.dynamicTypeSize) private var type
     let row: InboxRowSummary
     let onOpen: () -> Void
     let onAnswer: (InboxAnswer) -> Void
@@ -53,14 +65,17 @@ struct InboxMailRow: View {
     private var content: some View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                if !row.caption.isEmpty {
-                    Text(row.caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if type.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    words
+                    trailing(.leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                words
+                Spacer(minLength: MB.Space.s)
+                trailing(.trailing)
             }
-            Spacer(minLength: MB.Space.s)
-            trailing
         }
         .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,15 +89,22 @@ struct InboxMailRow: View {
         } else if row.face != nil {
             MBPortrait(face: row.face, name: row.sender, mood: nil, size: .s, label: row.sender, ring: .none)
         } else {
-            MBIconView(row.glyph, size: 18, color: row.isUnread ? MB.ink : MB.inkFaint)
-                .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
+            MBIconWell(icon: row.glyph, color: row.iconTint)
         }
     }
 
-    private var trailing: some View {
-        VStack(alignment: .trailing, spacing: MB.Space.xs) {
-            Text(row.when).mbText(.caption, color: row.isOpen && !row.expiryText.isEmpty ? (urgent ? MB.loss : MB.caution) : MB.inkFaint).fixedSize()
+    private var words: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if !row.caption.isEmpty {
+                Text(row.caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func trailing(_ alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: MB.Space.xs) {
+            Text(row.when).mbText(.caption, color: row.isOpen && !row.expiryText.isEmpty ? (urgent ? MB.loss : MB.caution) : MB.inkSoft).fixedSize()
             if row.isUnread { MBNewDot() }
             if row.isPinned { MBIconView(.pin, size: 12, color: MB.inkFaint) }
         }
@@ -97,9 +119,7 @@ struct InboxGroupRow: View {
     var body: some View {
         Button { MBHaptics.play(.tick); onOpen() } label: {
             HStack(alignment: .center, spacing: MB.Space.m) {
-                MBIconView(group.rows.first?.glyph ?? .newspaper, size: 18, color: MB.ink)
-                    .frame(width: 36, height: 36)
-                    .mbWell(radius: 18)
+                MBIconWell(icon: group.rows.first?.glyph ?? .newspaper)
                 Text(group.label + ", \(group.rows.count)").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
                 MBIconView(.chevron, size: 14, color: MB.inkFaint)
@@ -121,7 +141,9 @@ struct MessageDetail: View {
     let onPin: () -> Void
 
     private var link: (title: String, run: () -> Void)? {
-        guard let e = store.engine, let m = e.state.messages.first(where: { $0.id == row.id }), let target = InboxLayout.target(m, in: e.state) else { return nil }
+        guard let e = store.engine, let m = e.state.messages.first(where: { $0.id == row.id }) else { return nil }
+        if m.actionID == TaxBills.noticeAction { return ("Pay in Bank", { store.openBank(tab: .tax) }) }
+        guard let target = InboxLayout.target(m, in: e.state) else { return nil }
         guard case .app(let key) = target else { return nil }
         if key == "profile" { return ("Open your profile", { store.openProfile() }) }
         guard let phone = PhoneLink(key: key), phone.app.visibility(e) == .open else { return nil }
@@ -136,11 +158,11 @@ struct MessageDetail: View {
                 } else if row.face != nil {
                     MBPortrait(face: row.face, name: row.sender, mood: nil, size: .m, label: row.sender, ring: .none)
                 } else {
-                    MBIconView(row.glyph, size: 22, color: MB.ink).frame(width: 48, height: 48).mbWell(radius: 24)
+                    MBIconWell(icon: row.glyph, color: row.iconTint)
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(row.sender).mbText(.name, color: MB.ink)
-                    Text(row.onBehalf.isEmpty ? row.age : row.age + " \u{00B7} from " + row.onBehalf).mbText(.caption, color: MB.inkFaint)
+                    Text([row.date, row.age, row.onBehalf.isEmpty ? "" : "from " + row.onBehalf].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: 0)
                 MBRoundButton(icon: row.isPinned ? .unpin : .pin, label: row.isPinned ? "Unpin" : "Pin", action: onPin)

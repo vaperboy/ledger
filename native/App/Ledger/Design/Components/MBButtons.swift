@@ -31,12 +31,18 @@ enum MBButtonSize {
 }
 
 private struct MBButtonLoadingKey: EnvironmentKey { static let defaultValue = false }
+private struct MBButtonWrapsKey: EnvironmentKey { static let defaultValue = false }
 private struct MBBlockedReasonKey: EnvironmentKey { static let defaultValue: String? = nil }
 
 extension EnvironmentValues {
     var mbButtonLoading: Bool {
         get { self[MBButtonLoadingKey.self] }
         set { self[MBButtonLoadingKey.self] = newValue }
+    }
+
+    var mbButtonWraps: Bool {
+        get { self[MBButtonWrapsKey.self] }
+        set { self[MBButtonWrapsKey.self] = newValue }
     }
 
     fileprivate var mbBlockedReason: String? {
@@ -58,13 +64,14 @@ struct MBLoadingDots: View {
         HStack(spacing: 6) {
             ForEach(0..<3, id: \.self) { i in
                 if MBAmbient.shared.loops {
+                    let pulse = MBMotion.timed(.easeInOut, MBMotion.medium).delay(MBMotion.quick * Double(i))
                     Circle()
                         .fill(color)
                         .frame(width: 6, height: 6)
                         .phaseAnimator([0.3, 1.0]) { dot, opacity in
                             dot.opacity(opacity)
                         } animation: { _ in
-                            .easeInOut(duration: 0.45).delay(0.15 * Double(i))
+                            pulse
                         }
                 } else {
                     Circle()
@@ -187,13 +194,46 @@ private struct OutlineBody: View {
     var outlined = true
     var breathes = false
     @Environment(\.mbButtonLoading) private var loading
+    @Environment(\.mbButtonWraps) private var wraps
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbArea) private var area
     @Environment(\.mbScreenBackground) private var wallpaper
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        if paper && kind == .main && isEnabled { solid } else { outline }
+        if palette.isPhone { phone } else if paper && kind == .main && isEnabled { solid } else { outline }
+    }
+
+    private var phone: some View {
+        let pressed = configuration.isPressed
+        let filled = kind == .main && isEnabled
+        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.buttonRadius, style: .continuous)
+        let color: Color = !isEnabled ? MB.phoneInkSoft : (filled ? accent.ink : phoneText)
+        return ZStack {
+            configuration.label
+                .mbText(size.role, color: color)
+                .mbOneLine()
+                .multilineTextAlignment(.center)
+                .opacity(loading ? 0 : 1)
+            if loading { MBLoadingDots(color: color) }
+        }
+        .padding(.horizontal, size.sidePadding)
+        .padding(.vertical, MB.Space.xs)
+        .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size == .large ? MBPhoneGlass.largeButtonHeight : size.height)
+        .background(shape.fill(filled ? accent.color : palette.surface).opacity(pressed ? MBPhoneGlass.pressed : 1))
+        .overlay { if !filled { shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
+        .accessibilityValue(loading ? "Working" : "")
+    }
+
+    private var phoneText: Color {
+        switch kind {
+        case .main, .secondary: return accent.color
+        case .negative: return MB.loss
+        case .postpone: return MB.info
+        case .neutral: return MB.phoneInk
+        }
     }
 
     private var solid: some View {
@@ -201,15 +241,18 @@ private struct OutlineBody: View {
         return ZStack {
             configuration.label
                 .mbText(size.role, color: MB.paperOnButton)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: MB.paperOnButton) }
         }
         .padding(.horizontal, size.sidePadding)
+        .padding(.vertical, wraps ? MB.Space.s : 0)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
             MBPaperButtonGlassSurface(shape: Capsule(), color: area.paperButton, pressed: pressed)
-                .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
+                .animation(MBMotion.pressDown, value: pressed)
         }
         .accessibilityValue(loading ? "Working" : "")
     }
@@ -223,11 +266,14 @@ private struct OutlineBody: View {
                 .mbText(size.role, color: color)
                 .fontWeight(onGlass ? .bold : nil)
                 .shadow(color: MB.ground.opacity(onGlass ? 0.45 : 0), radius: 2, y: 1)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
         }
         .padding(.horizontal, size.sidePadding)
+        .padding(.vertical, wraps ? MB.Space.s : 0)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
             Group {
@@ -238,7 +284,7 @@ private struct OutlineBody: View {
                         .opacity(isEnabled ? 1 : 0.55)
                 }
             }
-            .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
+            .animation(MBMotion.pressDown, value: pressed)
         }
         .overlay {
             if outlined, paper || kind == .main {
@@ -258,6 +304,29 @@ struct MBPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         OutlineBody(configuration: configuration, size: size, kind: .main, breathes: size == .large)
             .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: size.touchInset))
+    }
+}
+
+struct MBGoldButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .mbText(.buttonL, color: MB.brassInk)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MB.Space.xl)
+            .padding(.vertical, MB.Space.l)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .modifier(MBGoldFill())
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: 0))
+    }
+}
+
+private struct MBGoldFill: ViewModifier {
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    func body(content: Content) -> some View {
+        content.background(RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.buttonRadius : MB.Radius.control, style: .continuous).fill(palette.ink(MB.brass, accent)))
     }
 }
 
@@ -351,8 +420,28 @@ struct MBRoundButton: View {
     var lit = false
     let action: () -> Void
     @Environment(\.mbScreenBackground) private var wallpaper
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
+        if palette.isPhone { phone } else { game }
+    }
+
+    private var phone: some View {
+        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.buttonRadius, style: .continuous)
+        return Button(action: action) {
+            ZStack {
+                shape.fill(lit ? accent.color.opacity(MBPhoneGlass.selected) : palette.surface)
+                shape.strokeBorder(lit ? accent.color : MB.phoneBorder, lineWidth: MB.Stroke.hair)
+                MBIconView(icon, size: MB.Icon.l, color: lit ? accent.color : MB.phoneInk)
+            }
+            .frame(width: MB.Space.touch, height: MB.Space.touch)
+        }
+        .buttonStyle(MBTouchPressStyle(scale: 0.94))
+        .accessibilityLabel(label)
+    }
+
+    private var game: some View {
         Button(action: action) {
             ZStack {
                 if lit {

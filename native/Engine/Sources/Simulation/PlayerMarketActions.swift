@@ -73,7 +73,7 @@ public extension GameEngine {
     @discardableResult
     mutating func listBusinessForSale(companyID: Int, price: Double) -> MarketActionResult {
         guard let company = state.company(companyID), company.status.isLive else { return .refused("That business is gone.") }
-        if let why = SaleListings.boardBlock(state, companyID: companyID) { return .refused(why) }
+        if let why = SaleListings.boardBlock(state, companyID: companyID) ?? SaleListings.contractBlock(state, companyID: companyID) { return .refused(why) }
         if Shareholders.isBlocked(state, companyID: companyID) { return .refused("The other owners block big moves for now.") }
         if state.liveShareListing(companyID: companyID) != nil { return .refused("A share of \(company.name) is for sale in Marketplace: withdraw that first.") }
         if company.ownership < 99.99 { return .refused("Other owners hold part of \(company.name). It cannot be listed whole.") }
@@ -156,9 +156,16 @@ public extension GameEngine {
             let catalog = MarketCatalog(state: s, data: d)
             var world = s.marketWorld
             s.ensureComputerPlayers(world: &world, catalog: catalog)
-            switch s.marketList(makeRequest(s), world: &world, catalog: catalog, soldCompanyID: soldCompanyID) {
-            case .success(let id): result = .done(listingID: id)
-            case .failure(let error): result = .refused(error.refusalText)
+            let request = makeRequest(s)
+            if request.assets.contains(where: { s.isFrozen($0) }) {
+                result = .refused(ContractRefusal.assetFrozen.message)
+            } else if request.kind != .buildingForRent, request.assets.contains(where: { s.isUnderContract($0) }) {
+                result = .refused(ContractRefusal.unpaidContract.message)
+            } else {
+                switch s.marketList(request, world: &world, catalog: catalog, soldCompanyID: soldCompanyID) {
+                case .success(let id): result = .done(listingID: id)
+                case .failure(let error): result = .refused(error.refusalText)
+                }
             }
             s.marketWorld = world
         }

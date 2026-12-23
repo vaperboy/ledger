@@ -10,17 +10,7 @@ extension ScreenShotsTests {
     }
 
     func isLoanRow(_ h: Hit) -> Bool {
-        h.type == .button && h.id.hasPrefix("bank-loan-") && h.id != "bank-loan-choose" && h.id != "bank-loan-continue" && h.id != "bank-loan-sign"
-    }
-
-    func applyForLoan() -> Bool {
-        guard tapID("bank-apply-loan"), tapID("bank-loan-choose"), tapID("bank-loan-continue") else { return false }
-        guard let sign = hit("bank-loan-sign", wait: 3) else { return false }
-        hold(sign, 1.5)
-        pause(4)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        pause(1)
-        return true
+        h.type == .button && h.id.hasPrefix("bank-loan-")
     }
 
     func testM_PhoneAndBank() {
@@ -41,7 +31,7 @@ extension ScreenShotsTests {
         screen("bank-loans") {
             openFromHome("bank:personal")
             guard tapID("bank-tab-Loans") else { return "no Loans tab" }
-            if find(wait: 1, isLoanRow) == nil && !applyForLoan() { return "no loan and the application did not complete" }
+            if find(wait: 1, isLoanRow) == nil { return "no loan in this game" }
             return ok(has("bank-apply-loan", wait: 3), "the loans list did not show")
         }
         screen("loan-sheet") {
@@ -54,15 +44,12 @@ extension ScreenShotsTests {
             guard tapID("bank-tab-Loans") else { return "no Loans tab" }
             return ok(tapID("bank-apply-loan"), "no apply button")
         }
-        screen("loan-choose") { ok(tapID("bank-loan-choose"), "no loan choice") }
-        screen("loan-continue") { ok(tapID("bank-loan-continue"), "no continue button") }
+        screen("loan-choose") { ok(tapID("chat-answer-0", wait: 6), "no loan choice") }
+        screen("loan-continue") { ok(tapID("talk-send", wait: 6), "no continue button") }
         screen("fund-manager") {
             openFromHome("market:invest")
-            return ok(tapID("invest-fund-manager"), "no fund manager card")
-        }
-        screen("desk") {
-            openFromHome("app:desk")
-            return nil
+            guard tapID("invest-fund-manager") else { return "no fund manager card" }
+            return ok(bringIn({ (h: Hit) -> Bool in h.id == "fund-meet" || h.id == "fund-amount" }, wait: 4, search: true) != nil, "the fund manager page is empty")
         }
         screen("news") {
             openFromHome("app:news")
@@ -74,7 +61,8 @@ extension ScreenShotsTests {
         }
         screen("news-paper") {
             openFromHome("app:news")
-            return ok(seekID("news-paper-link"), "no paper link")
+            _ = tapID("news-section-world", wait: 3)
+            return ok(seekID("news-paper-link", drags: 14), "no paper link")
         }
         screen("news-weather") {
             openFromHome("app:news")

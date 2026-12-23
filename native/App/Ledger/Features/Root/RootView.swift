@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Simulation
+import OnlineLogic
 
 struct RootView: View {
     @Environment(GameStore.self) var store
@@ -18,30 +19,22 @@ struct RootView: View {
         @Bindable var store = store
         return ZStack {
             Group {
-                if TestHooks.shared.urlsAllowed && (TestHooks.shared.firstLaunch || TestHooks.shared.forceTitle) {
-                    StartView()
-                } else if let e = store.engine, !store.isLoadingSave {
+                if let e = store.engine, !store.isLoadingSave, LaunchState.shared.hasGame(store) {
                     if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
-                } else if !store.isLoadingSave {
-                    StartView().onAppear { Perf.launchEnded(); if !store.hasSavedGame { Analytics.shared.funnel(.funnelStart) } }
                 } else {
                     MB.ground
                 }
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
-            if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
+            .accessibilityHidden(startShown)
+            if startShown { StartView().transition(.opacity).zIndex(5) }
             if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }
         .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
-        .task(id: firstScreenShown && LaunchGuard.shared.blocker == nil && !online.mustSignInWithApple) {
-            if firstScreenShown && LaunchGuard.shared.blocker == nil && !online.mustSignInWithApple { store.prepareWelcomeBack() }
-        }
-        .onChange(of: store.isLoadingSave) { _, loading in
-            if loading { LaunchState.shared.phase = .drawing; LaunchState.shared.arrivalPending = true }
-        }
+        .modifier(StartStateSync())
         .background(MB.ground.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
@@ -55,15 +48,19 @@ struct RootView: View {
         .modifier(RecapHost())
         .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
-        .overlay { PopupLayer() }
+        .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
         .overlay { MBPopupLayer(host: popups) }
         .overlay { MBRewardFlightHost() }
+        .overlay { WhatsNewHost(popups: popups) }
         .overlay { MBMomentStage() }
         .overlay { MBAlarmStage() }
         .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
         .overlay(alignment: .bottom) { MBToastHost() }
         .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
+        #if DEBUG
+        .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
+        #endif
         .environment(\.mbPopupHost, popups)
         .environment(\.outcomeStore, store)
         .environment(store.events)
@@ -91,7 +88,30 @@ struct RootView: View {
         .mbInputGated()
     }
 
-    private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !FoundingCenter.shared.isActive }
+    private var startShown: Bool { LaunchState.shared.surface(store) != .game }
+
+    private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !LaunchState.shared.menuOpen && !FoundingCenter.shared.isActive }
+}
+
+private struct StartStateSync: ViewModifier {
+    @Environment(GameStore.self) private var store
+
+    private var noSavedGame: Bool { !store.isLoadingSave && store.engine == nil }
+    private var startShown: Bool { LaunchState.shared.surface(store) != .game }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.isLoadingSave) { _, loading in
+                if loading { LaunchState.shared.reload() }
+            }
+            .onChange(of: noSavedGame, initial: true) { _, none in
+                if none { LaunchState.shared.note(.noSavedGame) }
+            }
+            .onChange(of: startShown, initial: true) { _, shown in store.events.setStartCovers(shown) }
+            .onChange(of: LaunchState.shared.menuOpen, initial: true) { _, open in
+                if !open { store.finishWelcomeBack() }
+            }
+    }
 }
 
 struct GameShell: View {
@@ -153,7 +173,7 @@ struct PhoneShell: View {
         ids.compactMap { (id: String) -> AppTab? in AppTab(rawValue: id) }.filter { (t: AppTab) -> Bool in store.shownTabs.contains(t) }
     }
 
-    private var showsBar: Bool { store.awayReport == nil && !(store.path(for: store.tab).last?.coversTabBar ?? false) }
+    private var showsBar: Bool { !(store.path(for: store.tab).last?.coversTabBar ?? false) }
 }
 
 struct SidebarShell: View {

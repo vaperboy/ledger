@@ -26,16 +26,13 @@ extension FeatureToursTests {
         }
         step("layout: Owners with the company on the market is a compact card above the tab bar") {
             guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
-            _ = tapWhere(wait: 2) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Offers") }
-            guard tapEnabled("sell-go", wait: 3) else { closePopup(); return .fail("sell-go not tappable") }
-            _ = waitPopupGone(4)
+            guard tapEnabled("trade-list", wait: 4) else { closePopup(); return .fail("trade-list not tappable") }
+            _ = waitPopupGone(8)
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
-            guard bringIn({ (h: Hit) -> Bool in h.label == "Take it off the market" }, wait: 5, search: true) != nil else { return .fail("not listed") }
-            guard let quiet = find(wait: 3, { (h: Hit) -> Bool in h.id == "sale-quiet" }) else { return .fail("no compact sale card (sale-quiet)") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "sell-open-marketplace" }, wait: 5, search: true) != nil else { return .fail("not listed") }
             attachSettledScreen("layout-sale-card")
-            guard quiet.frame.height < 90 else { return .fail("the empty-offers block is \(Int(quiet.frame.height)) pt tall") }
-            return clearOfBar("No offers yet")
+            return clearOfBar("Open Marketplace")
         }
     }
 

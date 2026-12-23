@@ -698,7 +698,7 @@ struct RewardRevealCard: View {
                             RadialGradient(colors: [(isClaim ? tone : item.tint).opacity(0.35), Color.clear], center: .center, startRadius: 4, endRadius: 150)
                                 .frame(width: 300, height: 300)
                                 .opacity(lifted ? 1 : 0)
-                                .animation(MBMotion.timed(.easeOut, 0.25), value: landed)
+                                .animation(MBMotion.timed(.easeOut, MBMotion.short), value: landed)
                         )
                         .scaleEffect(lifted || reduceMotion ? 1 : 0.6)
                         .opacity(lifted ? 1 : 0)
@@ -736,7 +736,7 @@ struct RewardRevealCard: View {
 
 extension View {
     func rewardRevealPopup(_ store: GameStore) -> some View {
-        mbSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } })) { (r: RewardReveal) -> AnyView in
+        mbSheet(item: Binding<RewardReveal?>(get: { LaunchState.shared.menuOpen ? nil : store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } })) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environment(store))
         }
     }

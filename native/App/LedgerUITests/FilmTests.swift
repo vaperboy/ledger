@@ -184,6 +184,28 @@ final class FilmTests: XCTestCase {
         hold(8)
     }
 
+    func testF122_WhatsNew() {
+        launch([])
+        hold(1.5)
+        url("open?route=whatsNew")
+        let next = app.buttons["whats-new-next"]
+        expect(next, 20)
+        hold(2)
+        var pages = 1
+        still("whats-new-1")
+        while next.label != "Start playing" && pages < 5 {
+            next.tap()
+            pages += 1
+            hold(1.5)
+            still("whats-new-\(pages)")
+        }
+        XCTAssertEqual(pages, 5)
+        XCTAssertEqual(next.label, "Start playing")
+        next.tap()
+        XCTAssertTrue(next.waitForNonExistence(timeout: 8), "What's new did not close")
+        hold(2)
+    }
+
     func testF26_SheetInOut() {
         launch(["-ui-open", "gallery:popups", "-ui-slow", "4"])
         hold(2.5)
@@ -311,11 +333,23 @@ final class FilmTests: XCTestCase {
         hold(4)
     }
 
+    func still(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
     func testS5_F_Alarm() {
         launch(["-ui-slow", "4"])
         hold(1.5)
         url("event?name=ev.forcedSale")
-        hold(10)
+        let title: XCUIElement = app.staticTexts["alarm-title"]
+        expect(title, 60)
+        XCTAssertGreaterThanOrEqual(title.frame.minX, 0, "the event is wider than the screen")
+        hold(8)
+        still("alarm")
+        hold(2)
     }
 
     func testS5_F_AlarmReduced() {
@@ -642,13 +676,6 @@ final class FilmTests: XCTestCase {
         hold(3)
     }
 
-    func testF8A_10_DeskPick() {
-        launch(["-ui-open", "app:desk", "-ui-slow", "4"])
-        hold(1.5)
-        app.buttons["desk-choice-0"].tap()
-        hold(3)
-    }
-
     func testF8A_11_NewsEdition() {
         launch(["-ui-open", "app:news", "-news.lastEditionSeen", "none", "-ui-slow", "4"])
         hold(3)
@@ -804,7 +831,7 @@ final class FilmTests: XCTestCase {
 
     func testF121_OpenWithSave() {
         app = XCUIApplication()
-        app.launchArguments = ["-seedSave", "-ui-no-tracking", "-ui-slow", "4"]
+        app.launchArguments = ["-seedSave", "-ui-menu", "-ui-no-tracking", "-ui-slow", "4"]
         app.launch()
         for i in 0..<36 {
             let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -829,7 +856,11 @@ final class FilmTests: XCTestCase {
 
     func testF65_FounderSign() {
         launchWithoutHome(["-ui-first-launch", "-ui-slow", "4"])
-        for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-start"] {
+        for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-UK", "founder-start"] {
+            if id == "country-UK" {
+                expect(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'country-'")).firstMatch, 20)
+                for _ in 0..<20 where !(app.buttons[id].exists && app.buttons[id].isHittable) { app.swipeUp(velocity: .slow) }
+            }
             tapWhenShown(id, timeout: 20)
         }
         hold(6)

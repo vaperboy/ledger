@@ -32,7 +32,31 @@ struct MBChip: View {
 
     private static let iconSize: CGFloat = 16
 
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
     var body: some View {
+        if palette.isPhone { phone } else { game }
+    }
+
+    private var phone: some View {
+        let shape = Capsule()
+        return Button(action: action) {
+            HStack(spacing: MB.Space.snug) {
+                if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.ink : MB.inkSoft) }
+                Text(title).mbText(.buttonS, color: isSelected ? MB.ink : MB.inkSoft).mbOneLine()
+            }
+            .padding(.horizontal, MB.Space.l)
+            .frame(minHeight: MBPhoneGlass.chipHeight)
+            .background(shape.fill(isSelected ? accent.color.opacity(MBPhoneGlass.selected) : Color.clear))
+            .overlay { if !isSelected { shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair) } }
+        }
+        .buttonStyle(MBTouchPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var game: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.brass : MB.ink) }
@@ -128,6 +152,7 @@ struct MBStatusPill: View {
     let text: String
     var state: State = .ok
     var overPicture = false
+    @Environment(\.dynamicTypeSize) private var type
 
     private var dot: Color {
         switch state {
@@ -166,7 +191,7 @@ struct MBStatusPill: View {
         if state == .mark {
             Text(text).mbText(.overline, color: MB.brass).lineLimit(1)
         } else {
-            Text(text).mbSmallText(12, 700, dot).fixedSize(horizontal: true, vertical: false)
+            Text(text).mbSmallText(12, 700, dot).fixedSize(horizontal: !type.isAccessibilitySize, vertical: true)
         }
     }
 }
@@ -258,10 +283,12 @@ extension View {
 
 struct MBNewDot: View {
     @State private var settled = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         Circle()
-            .fill(MB.brassHi)
+            .fill(palette.ink(MB.brassHi, accent))
             .frame(width: 6, height: 6)
             .scaleEffect(settled ? 1.0 : 1.4)
             .onAppear { withAnimation(MBMotion.enter) { settled = true } }

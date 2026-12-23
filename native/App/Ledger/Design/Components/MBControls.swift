@@ -17,6 +17,8 @@ struct MBSlider: View {
     @State private var dragging = false
     @State private var lastStepHaptic: CFTimeInterval = 0
     @State private var pulsing = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private let thumb: CGFloat = 28
 
@@ -29,11 +31,11 @@ struct MBSlider: View {
                 let usable = max(geo.size.width - thumb, 1)
                 let x = usable * fraction(value)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well).frame(height: 6)
-                        .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
-                    Capsule().fill(MB.litBrass).frame(width: x + thumb / 2, height: 6)
+                    Capsule().fill(palette.well).frame(height: 6)
+                        .overlay(Capsule().strokeBorder(palette.hair, lineWidth: MB.Stroke.hair))
+                    Capsule().fill(palette.ink(MB.litBrass, accent)).frame(width: x + thumb / 2, height: 6)
                     Circle()
-                        .fill(MB.litBrass)
+                        .fill(palette.ink(MB.litBrass, accent))
                         .frame(width: thumb, height: thumb)
                         .scaleEffect(pulsing ? 1.2 : (dragging ? 1.12 : 1))
                         .animation(MBMotion.pressDown, value: dragging)
@@ -106,6 +108,8 @@ struct MBSwitch: View {
     @Binding var isOn: Bool
     var label: String = ""
     @Environment(\.mbMotion) private var motion
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         Button {
@@ -114,13 +118,13 @@ struct MBSwitch: View {
             withAnimation(MBMotion.pill) { isOn.toggle() }
         } label: {
             ZStack {
-                Capsule().fill(isOn ? MB.litBrass : MB.well)
+                Capsule().fill(isOn ? palette.ink(MB.litBrass, accent) : palette.well)
                 if !isOn { Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair) }
                 if motion.reduceMotion {
                     knob(MB.inkBright).offset(x: -10).opacity(isOn ? 0 : 1)
-                    knob(MB.brassInk).offset(x: 10).opacity(isOn ? 1 : 0)
+                    knob(palette.ink(MB.brassInk, accent)).offset(x: 10).opacity(isOn ? 1 : 0)
                 } else {
-                    knob(isOn ? MB.brassInk : MB.inkBright).offset(x: isOn ? 10 : -10)
+                    knob(palette.ink(isOn ? MB.brassInk : MB.inkBright, accent)).offset(x: isOn ? 10 : -10)
                 }
             }
             .frame(width: 52, height: 32)
@@ -150,6 +154,7 @@ struct MBStepper: View {
     @State private var held = false
     @State private var cancelled = false
     @State private var repeated = false
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
@@ -160,8 +165,8 @@ struct MBStepper: View {
         }
         .padding(.horizontal, 3)
         .frame(height: 40)
-        .background(Capsule().fill(MB.well))
-        .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+        .background(Capsule().fill(palette.isPhone ? Color.clear : MB.well))
+        .overlay(Capsule().strokeBorder(palette.isPhone ? Color.clear : MB.hair, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value.formatted())
@@ -176,11 +181,17 @@ struct MBStepper: View {
 
     private func button(_ icon: MBIcon, delta: Double) -> some View {
         ZStack {
-            Circle().fill(Color.clear).mbGlass(Circle())
-            Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
+            if palette.isPhone {
+                let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.segmentRadius, style: .continuous)
+                shape.fill(palette.surface)
+                shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair)
+            } else {
+                Circle().fill(Color.clear).mbGlass(Circle())
+                Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
+            }
             MBIconView(icon, size: 14, color: MB.ink)
         }
-        .frame(width: 32, height: 32)
+        .frame(width: palette.isPhone ? MB.Space.touch : 32, height: palette.isPhone ? MB.Space.touch : 32)
         .frame(width: MB.Space.touch, height: MB.Space.touch)
         .contentShape(Rectangle())
         .opacity(canChange(delta) ? 1 : 0.4)
@@ -243,21 +254,17 @@ struct MBField: View {
     var isAmount = false
     var lines: ClosedRange<Int> = 1...1
     var limit: Int? = nil
+    var bare = false
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
     @Environment(\.isEnabled) private var enabled
     @Environment(\.mbAccent) private var accent
     @Environment(\.mbMotion) private var motion
-
-    private struct Frame {
-        var x: CGFloat = 0
-        var opacity = 1.0
-    }
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        let reduce = motion.reduceMotion
-        return VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 if !prefix.isEmpty { Text(prefix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
                 TextField(placeholder, text: $text, axis: lines.upperBound > 1 ? .vertical : .horizontal)
@@ -279,10 +286,12 @@ struct MBField: View {
             .padding(.vertical, lines.upperBound > 1 ? 12 : 0)
             .frame(minHeight: lines.upperBound > 1 ? 48 : 44)
             .frame(height: lines.upperBound > 1 ? nil : 44)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(bare ? Color.clear : palette.well))
             .overlay {
-                RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
-                    .strokeBorder(edge, lineWidth: focused || message != nil ? 1.5 : MB.Stroke.hair)
+                if !bare {
+                    RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
+                        .strokeBorder(edge, lineWidth: focused || message != nil ? 1.5 : MB.Stroke.hair)
+                }
             }
             .contentShape(Rectangle())
             .onTapGesture { focused = true }
@@ -295,20 +304,7 @@ struct MBField: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .keyframeAnimator(initialValue: Frame(), trigger: shakes) { view, f in
-            view.offset(x: f.x).opacity(f.opacity)
-        } keyframes: { _ in
-            KeyframeTrack(\.x) {
-                LinearKeyframe(reduce ? 0 : 6, duration: 0.075)
-                LinearKeyframe(reduce ? 0 : -6, duration: 0.075)
-                LinearKeyframe(reduce ? 0 : 4, duration: 0.075)
-                LinearKeyframe(0, duration: 0.075)
-            }
-            KeyframeTrack(\.opacity) {
-                LinearKeyframe(reduce ? 0.5 : 1, duration: 0.15)
-                LinearKeyframe(1, duration: 0.15)
-            }
-        }
+        .mbShake(shakes)
         .onChange(of: text) { _, new in
             if let limit, new.count > limit { text = String(new.prefix(limit)) }
         }
@@ -327,7 +323,7 @@ struct MBField: View {
 
     private var edge: Color {
         if message != nil { return MB.loss }
-        return focused ? accent.color : MB.hair
+        return focused ? accent.color : palette.hair
     }
 }
 

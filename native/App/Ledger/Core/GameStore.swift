@@ -38,6 +38,7 @@ enum AppRequest: Equatable {
     case airStay(companyID: Int)
     case atlas(companyID: Int)
     case ventures
+    case friends
     case newsPlayers
     case auctionListing(String)
     case goals(tab: GoalsTab, focus: String?)
@@ -79,6 +80,7 @@ final class GameStore {
         }
     }
     @ObservationIgnored private var memoBox: [String: Any] = [:]
+    @ObservationIgnored var keptSummaries: [String: Any] = [:]
     nonisolated static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
@@ -126,13 +128,27 @@ final class GameStore {
         openGoals(tab: t.tab, focus: t.focus)
     }
     nonisolated static func calendarDay() -> Int { TrustedClock.today() }
-    func scheduleReminders() {
-        guard let e = engine else { return }
-        Reminders.schedule(SessionHooks.reminders(e.state))
+    func scheduleReminders() -> [LocalAlert] {
+        guard let e = engine else { return [] }
+        let name: (Int) -> String = { (id: Int) -> String in
+            e.state.companies.first(where: { $0.id == id })?.name ?? e.state.companies.first?.name ?? "Ledger"
+        }
+        let serious: PushPlanner.Waiting? = e.queuedEvents
+            .first { $0.severity == .serious && $0.message.status == "open" && $0.message.isOwnerAddressed }
+            .map { PushPlanner.Waiting(id: "ledger.serious", title: name($0.message.companyID), message: $0.message.id) }
+        let input = PushPlanner.Input(now: Date(), calendar: .current, reminderHour: PushAlerts.reminderHour,
+                                      enabled: Set(PushAlerts.enabledCategories), sentToday: PushAlerts.sentToday(),
+                                      companyName: e.state.companies.first?.name ?? "Ledger", serious: serious,
+                                      waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) })
+        let alerts: [LocalAlert] = PushPlanner.plan(input)
+        Reminders.schedule(alerts)
+        return alerts
     }
     static let leftAtKey = "ledger.leftAt"
     @ObservationIgnored var welcomeTask: Task<Void, Never>?
+    let coldLeftAt: Double = UserDefaults.standard.double(forKey: "ledger.leftAt")
     func noteLeaving() {
+        guard !LaunchState.shared.menuOpen else { return }
         whenIdle { [weak self] in
             guard let self, var e = self.engine else { return }
             e.markSeen()
@@ -207,6 +223,7 @@ final class GameStore {
     }
 
     private static func buildShowcase() -> GameEngine? {
+        if has("-showcase-new") { return try? GameEngine.newGame(countryCode: "UK", playerName: "Alex", seed: 7, story: .fresh, tradeID: "cafe") }
         if !has("-showcase-fresh"), let cache = showcaseCache, cache.hasSave(slot: showcaseKey), let state = try? cache.load(slot: showcaseKey),
            let (data, events, marketing) = try? GameEngine.loadResources() {
             var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
@@ -343,13 +360,9 @@ final class GameStore {
             noteLoadFailure(error, saves: saves)
         }
         isLoadingSave = false
+        WhatsNewCenter.shared.prepareAtLaunch(hasSave: hasSavedGame)
         syncPlayerCompanies()
         refreshPending(); syncAdminLevels(); syncMissions(); deliverTeamNotes()
-        showReturnRecap()
-    }
-
-    func showReturnRecap() {
-        prepareWelcomeBack()
     }
 
     private func noteLoadFailure(_ error: Error, saves: SaveStore) {
@@ -421,6 +434,7 @@ final class GameStore {
             loadProblem = nil
             resetNavigation()
             restoreEvents()
+            LaunchState.shared.note(.newGame)
             save()
             refreshPending()
             if let onNewGame { await onNewGame() }
@@ -599,7 +613,7 @@ final class GameStore {
 
     @ObservationIgnored private var ratingWaiting = false
 
-    private var calmMoment: Bool { !popupOpen && events.stage == nil && rewardReveal == nil && rewardQueue.isEmpty }
+    private var calmMoment: Bool { !LaunchState.shared.menuOpen && !popupOpen && events.stage == nil && rewardReveal == nil && rewardQueue.isEmpty }
 
     @ObservationIgnored private var notificationsWaiting = false
     var reminderPromptOpen = false
@@ -661,9 +675,18 @@ final class GameStore {
 
     @discardableResult
     func answerDecision(messageID: Int, option: Int) -> DecisionAnswer? {
+        if openLateContract(messageID: messageID, option: option) { return nil }
         let result: DecisionAnswer? = act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
         if result?.applied == true { Analytics.shared.track(.decisionAnswered) }
         return result
+    }
+
+    func openLateContract(messageID: Int, option: Int) -> Bool {
+        guard option == 0, let message = engine?.state.messages.first(where: { $0.id == messageID }), message.actionID == ContractPayments.lateAction else { return false }
+        let contractID: Int = message.value("data")["id"].int
+        decisionQueue = []
+        push(.contract(contractID))
+        return true
     }
 
     func markRead(_ id: Int) {
@@ -682,6 +705,13 @@ final class GameStore {
         case .refused(let why)?: MBHaptics.play(.refuse); show(why, tone: "warn"); return false
         case nil: return false
         }
+    }
+
+    @discardableResult
+    func change(_ body: (inout GameEngine) -> SettingResult) -> Bool {
+        let result: SettingResult? = act(body)
+        guard case .refused? = result else { return result != nil }
+        return settle(result, "")
     }
 
     func saved(_ what: String) { show("Saved: \(what)", tone: "n") }
@@ -962,6 +992,33 @@ final class GameStore {
 
     func openMessage(_ id: Int) { openApp(.inbox, request: .message(id)) }
 
+    func openFriends() {
+        if path(for: tab).last == .app(.profile) { appRequest = .friends; return }
+        openApp(.profile, request: .friends)
+    }
+
+    func takeFriendsRequest() -> Bool {
+        guard case .friends? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
+
+    func follow(_ route: PushRoute) {
+        switch route {
+        case .message(let id): openMessage(id)
+        case .inbox: openApp(.inbox, tab: .inbox)
+        case .buy: openApp(.marketplace, tab: .buy)
+        case .auctions: openApp(.marketplace, tab: .auctions)
+        case .shares: openVentures()
+        case .friends: openFriends()
+        case .rankings: openApp(.rankings, tab: .board)
+        case .home: selectTab(.company, resetRoot: true)
+        case .suppliers, .franchise:
+            guard let id = engine?.state.companies.first?.id else { selectTab(.company, resetRoot: true); return }
+            if route == .suppliers { openCompany(id, section: .suppliers) } else { openGroupEntity(companyID: id) }
+        }
+    }
+
     func takeAuctionListing() -> String? {
         guard case .auctionListing(let id)? = appRequest else { return nil }
         appRequest = nil
@@ -1018,6 +1075,7 @@ final class GameStore {
         return id
     }
     private func resetNavigation() {
+        keptSummaries = [:]
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
         reportSheet = nil; dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()

@@ -35,18 +35,6 @@ extension ScreenShotsTests {
                 tapID("board-kind-tradingResult", wait: 3)
             }
         }
-        screen("app-world") {
-            openFromHome("world:overview")
-            appOpen = has("world-app", wait: 6)
-            return ok(appOpen, "the World panel did not open: it needs an administrator")
-        }
-        for part in ["Countries", "People"] {
-            screen("app-world-" + part.lowercased()) {
-                inApp("no world-tab-\(part) button") {
-                    tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "world-tab-" + part } || tapLabel(part, wait: 1)
-                }
-            }
-        }
     }
 
     func testF_AppsDailyAndYou() {
@@ -57,7 +45,6 @@ extension ScreenShotsTests {
         for part in ["players", "weather"] {
             appPart("app-news-" + part, "news-section-" + part, strip: "news-section-")
         }
-        phoneApp("Notebook", "app-desk")
         phoneApp("Settings", "app-settings")
         lower("app-settings-lower", on: appOpen, why: "Settings did not open")
         phoneApp("Profile", "app-profile")
@@ -75,7 +62,7 @@ extension ScreenShotsTests {
         }
     }
 
-    func testG_StoreSeasonAndLootBox() {
+    func testG_Store() {
         letter = "G"
         act { playOneDay() }
         screen("store-1-top") {
@@ -89,16 +76,23 @@ extension ScreenShotsTests {
         }
         popup("store-buy-confirm") {
             guard storeTop() else { return "no Store tab" }
-            return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("shelf-") }, "no shelf item left to buy")
+            return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }, "no gold item left to buy")
         }
         popup("store-plan-options") {
             guard storeTop() else { return "no Store tab" }
             return ok(tapMid("plan-plus"), "no Plus plan tile")
         }
+    }
+
+    func testG2_SeasonAndBox() {
+        letter = "G"
+        shotNumber = 12
+        act { playOneDay() }
         var season = false
         screen("app-goals") {
-            _ = openApp("Goals")
-            return ok(has("goals-app", wait: 2), "no Goals tile on the Phone grid")
+            appOpen = goTab("Home") && tapID("home-goals", wait: 3) && has("goals-app", wait: 3)
+            _ = appOpen && tapID("goals-tab-Day", wait: 3)
+            return ok(appOpen, "the Goals button on Home did not open Goals")
         }
         for tab in ["Week", "Season", "Ladder"] {
             screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }
@@ -107,12 +101,10 @@ extension ScreenShotsTests {
             season = has("goals-app", wait: 1) && (tapID("goals-pass", wait: 1) || tapLabel("Season pass", wait: 2))
             return ok(season, "no season pass strip on the Goals screen")
         }
-        for part in ["Collection"] {
-            screen("season-" + part.lowercased()) { when(season, off: "the Season pass did not open", "no \(part) tab") { seekLabel(part) } }
-        }
+        screen("season-collection") { when(season, off: "the Season pass did not open", "no Collection tab") { seekID("season-tab-Collection") } }
         screen("season-claimed", settle: 2) {
             guard season else { return "the Season pass did not open" }
-            guard seekLabel("Rewards") else { return "no Rewards tab" }
+            guard seekID("season-tab-Track") else { return "no Track tab" }
             return ok(seekLabelPrefix("Claim "), "no reward ready to claim in this game")
         }
         act { clearPopups() }
@@ -161,10 +153,6 @@ extension ScreenShotsTests {
             screen("customise-" + part) {
                 when(custom, off: "the wardrobe did not open", "no wardrobe-part-\(part) segment") { tapInStrip("wardrobe-part-" + part, stripPrefix: "wardrobe-part-") }
             }
-        }
-        page("profile-friends") {
-            guard openApp("Profile") == nil else { return "the Profile app did not open" }
-            return ok(seekID("profile-add-friend"), "no profile-add-friend link")
         }
     }
 }

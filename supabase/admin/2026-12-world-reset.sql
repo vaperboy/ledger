@@ -92,6 +92,7 @@ insert into reset_kept values
   ('public.feature_levels'),
   ('public.feedback'),
   ('public.friend_gifts'),
+  ('public.friend_invites'),
   ('public.friend_goal_claims'),
   ('public.friendships'),
   ('public.gold_box_stock'),
@@ -99,6 +100,7 @@ insert into reset_kept values
   ('public.gold_packs'),
   ('public.gold_purchases'),
   ('public.gold_wallets'),
+  ('public.land_countries'),
   ('public.grant_notices'),
   ('public.job_runs'),
   ('public.level_card_grants'),
@@ -132,13 +134,19 @@ insert into reset_kept values
   ('public.world_rules'),
   ('public.xray_scans');
 insert into reset_kept select t from unnest(array['private.analytics_salt', 'private.analytics_names', 'private.analytics_events',
-  'private.analytics_players', 'private.analytics_player_days', 'private.analytics_funnel', 'private.analytics_daily']) t where to_regclass(t) is not null;
+  'private.analytics_players', 'private.analytics_player_days', 'private.analytics_funnel', 'private.analytics_daily',
+  'private.push_categories', 'private.push_players', 'private.push_local']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.market_classes', 'private.market_goods']) t where to_regclass(t) is not null;
 create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
+insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days']) t where to_regclass(t) is not null;
 create temp table reset_wiped(t text primary key) on commit drop;
 insert into reset_wiped values
-  ('public.money_entries'), ('public.pitch_escrow'), ('public.pitches'), ('public.company_profit_records'), ('public.money_accounts'), ('public.holding_registrations'), ('public.holding_retired'), ('public.venture_votes'), ('public.election_ballots'), ('public.supply_complaints'), ('public.supply_orders'), ('public.venture_items'), ('public.venture_meeting_shares'), ('public.accountant_hires'), ('public.bot_ledger'), ('public.company_offers'), ('public.desk_requests'), ('public.election_candidates'), ('public.election_voters'), ('public.exchange_holdings'), ('public.exchange_orders'), ('public.exchange_trades'), ('public.exchange_value_log'), ('public.franchise_applications'), ('public.market_offers'), ('public.player_market_leases'), ('public.player_market_trades'), ('public.supply_contracts'), ('public.supply_reports'), ('public.treasury_entries'), ('public.venture_buybacks'), ('public.venture_invites'), ('public.venture_meetings'), ('public.venture_partners'), ('public.venture_payouts'), ('public.venture_value_log'), ('public.account_signals'), ('public.accountant_offices'), ('public.association_applications'), ('public.association_bans'), ('public.association_members'), ('public.bot_companies'), ('public.companies_public'), ('public.company_listings'), ('public.convictions'), ('public.country_offices'), ('public.country_policy'), ('public.elections'), ('public.exchange_listings'), ('public.franchise_listings'), ('public.friend_goal_units'), ('public.friend_notices'), ('public.friend_race_scores'), ('public.gov_confirmations'), ('public.leaderboard_entries'), ('public.leaderboard_flags'), ('public.live_feed'), ('public.market_listings'), ('public.player_accounts'), ('public.player_activity'), ('public.player_events'), ('public.player_holdings'), ('public.player_market_listings'), ('public.push_outbox'), ('public.save_blobs'), ('public.settlements'), ('public.supply_listings'), ('public.supply_wants'), ('public.treasuries'), ('public.ventures'),
+  ('public.land_plots'), ('public.land_registrations'),
+  ('public.money_entries'), ('public.pitch_escrow'), ('public.pitches'), ('public.company_profit_records'), ('public.money_accounts'), ('public.holding_registrations'), ('public.holding_retired'), ('public.venture_votes'), ('public.election_ballots'), ('public.supply_complaints'), ('public.supply_orders'), ('public.venture_items'), ('public.venture_meeting_shares'), ('public.accountant_hires'), ('public.bot_ledger'), ('public.company_offers'), ('public.desk_requests'), ('public.election_candidates'), ('public.election_voters'), ('public.exchange_holdings'), ('public.exchange_orders'), ('public.exchange_trades'), ('public.exchange_value_log'), ('public.franchise_applications'), ('public.market_offers'), ('public.player_market_leases'), ('public.player_market_trades'), ('public.supply_contracts'), ('public.supply_reports'), ('public.treasury_entries'), ('public.venture_buybacks'), ('public.venture_invites'), ('public.venture_meetings'), ('public.venture_partners'), ('public.venture_payouts'), ('public.venture_value_log'), ('public.account_signals'), ('public.accountant_offices'), ('public.association_applications'), ('public.association_bans'), ('public.association_members'), ('public.bot_companies'), ('public.companies_public'), ('public.company_listings'), ('public.convictions'), ('public.country_offices'), ('public.country_policy'), ('public.elections'), ('public.exchange_listings'), ('public.franchise_listings'), ('public.friend_challenges'), ('public.friend_goal_units'), ('public.friend_notices'), ('public.friend_race_scores'), ('public.gov_confirmations'), ('public.leaderboard_entries'), ('public.leaderboard_flags'), ('public.live_feed'), ('public.market_listings'), ('public.player_accounts'), ('public.player_activity'), ('public.player_events'), ('public.player_holdings'), ('public.player_market_listings'), ('public.push_outbox'), ('public.save_blobs'), ('public.settlements'), ('public.supply_listings'), ('public.supply_wants'), ('public.treasuries'), ('public.ventures'),
   ('private.save_history'), ('private.supply_calls'), ('private.supply_wanted');
+
+insert into reset_wiped select t from unnest(array['private.market_reports', 'private.market_report_lines']) t where to_regclass(t) is not null;
 
 do $$
 declare unknown text; missing text;
@@ -204,6 +212,7 @@ delete from public.country_policy;
 delete from public.elections;
 delete from public.exchange_listings;
 delete from public.franchise_listings;
+delete from public.friend_challenges;
 delete from public.friend_goal_units;
 delete from public.friend_notices;
 delete from public.friend_race_scores;
@@ -215,6 +224,8 @@ delete from public.market_listings;
 delete from public.company_profit_records;
 delete from public.pitch_escrow;
 delete from public.pitches;
+delete from public.land_plots;
+delete from public.land_registrations;
 delete from public.money_entries;
 delete from public.money_accounts;
 delete from public.holding_registrations;
@@ -247,6 +258,18 @@ delete from public.username_reservations where owner_id in (select user_id from 
 delete from public.bots where user_id in (select user_id from reset_old_bots);
 delete from auth.users where id in (select user_id from reset_old_bots);
 delete from public.username_reservations where owner_id not in (select id from public.profiles);
+
+-- Goods prices start again at their base, before the computer players price their offers.
+do $$
+begin
+  if to_regclass('private.goods_prices') is not null then
+    delete from private.market_report_lines;
+    delete from private.market_reports;
+    delete from private.goods_price_days;
+    update private.goods_prices set price = null, demand = null, supply = null, import_share = 0, updated_at = now();
+    perform private.goods_market_update();
+  end if;
+end $$;
 
 -- Computer players: 46 with the same names every time, fresh stock, machines and buildings, then their first week of offers.
 select private.cp_seed_world();
@@ -289,6 +312,7 @@ begin
   if (select count(*) from private.computer_players) <> 46 then raise exception 'check failed: expected 46 computer players'; end if;
   if exists (select 1 from private.cp_missing_offers()) then raise exception 'check failed: an essential good has no offer'; end if;
   if (select count(*) from public.player_market_listings where status = 'live') < 46 * 30 then raise exception 'check failed: too few offers in the new world'; end if;
+  if exists (select 1 from public.land_countries where taken_m2 <> 0) then raise exception 'check failed: land is still counted as taken'; end if;
   if exists (select 1 from public.bots where not collector) then raise exception 'check failed: an old bot remains'; end if;
 end $$;
 

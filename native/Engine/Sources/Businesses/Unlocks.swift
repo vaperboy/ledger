@@ -5,7 +5,7 @@ import Finance
 
 public enum LevelFeature: String, CaseIterable, Sendable {
     case marketing, store, management, phone, auctions, suppliers, insurance, rivals, newCompany, group, rankings, research
-    case marketplace, invest, weeklyPlan, desk, exchange, bigTrades, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
+    case marketplace, invest, weeklyPlan, exchange, bigTrades, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
 }
 
 public enum LevelCurve {
@@ -41,12 +41,11 @@ public enum FeatureUnlocks {
         Row(feature: .auctions, level: 7, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
         Row(feature: .rivals, level: 8, title: "Competing players", gives: "see the players who compete in your market and how they price", hint: "Open a competing player to see how they price."),
         Row(feature: .newCompany, level: 9, title: "More companies", gives: "start a second company", hint: "Pick a trade for your second company."),
-        Row(feature: .group, level: 10, title: "Group", gives: "see all your companies as one group", hint: "Find every company and its cash in Group."),
+        Row(feature: .group, level: 10, title: "Group", gives: "see all your companies as one group", hint: "Find every company in Group."),
         Row(feature: .rankings, level: 11, title: "Rankings", gives: "see how your companies rank and what customers say", hint: "Climb the board to bring in customers."),
         Row(feature: .research, level: 12, title: "Market research", gives: "study a market before you spend on it", hint: "Research a market before you open in it."),
         Row(feature: .marketplace, level: 13, title: "Marketplace", gives: "buy used items from private sellers and haggle", hint: "Find a bargain and haggle."),
         Row(feature: .weeklyPlan, level: 14, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
-        Row(feature: .desk, level: 15, title: "Notebook", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
         Row(feature: .bigTrades, level: 16, title: "Big trades", gives: "open big trades such as hotels, store chains and factories", hint: "Pick a big trade for a company."),
         Row(feature: .chain, level: 17, title: "More locations", gives: "use several buildings for one business, one per location", hint: "Open the Locations list of a business."),
         Row(feature: .franchise, level: 18, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
@@ -165,7 +164,6 @@ public enum Unlocks {
         Def(id: "board", title: "Board", hidden: true, silent: false, target: "board", feature: .management),
         Def(id: "research", title: "Market research", hidden: false, silent: true, target: "research", feature: .research),
         Def(id: "marketplace", title: "Marketplace", hidden: false, silent: true, target: "marketplace", feature: .marketplace),
-        Def(id: "desk", title: "Notebook", hidden: true, silent: true, target: "desk", feature: .desk),
         Def(id: "focus", title: "Weekly plan", hidden: true, silent: true, target: "focus", feature: .weeklyPlan),
         Def(id: "rivals", title: "Competing players", hidden: true, silent: true, target: "rivals", feature: .rivals),
     ]

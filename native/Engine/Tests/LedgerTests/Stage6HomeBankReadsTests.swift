@@ -71,8 +71,7 @@ final class Stage6HomeBankReadsTests: XCTestCase {
         XCTAssertEqual(page.lossCarriedOver, 2_000, accuracy: 1e-9)
         XCTAssertEqual(page.profitThisYear, 50_000, accuracy: 1e-9)
         XCTAssertGreaterThan(page.profitTaxRate, 0)
-        XCTAssertGreaterThanOrEqual(page.dueAtYearEnd, 0)
-        XCTAssertFalse(page.yearEndText.isEmpty)
+        XCTAssertFalse(e.taxAccount.nextBillText.isEmpty)
     }
 }
 

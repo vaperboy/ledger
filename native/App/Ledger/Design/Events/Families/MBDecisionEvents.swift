@@ -92,6 +92,9 @@ enum MBDecisionEvents {
         default:
             break
         }
+        if look.lead == nil {
+            look.lead = .glyph((MBEventCatalog.family(eventID: m.eventID) ?? MBEventCatalog.spec(row).family).glyph)
+        }
         return look
     }
 

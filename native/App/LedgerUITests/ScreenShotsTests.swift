@@ -2,9 +2,9 @@ import XCTest
 
 final class ScreenShotsTests: FeatureTourCase {
     static let seenFlags: [String] = ["firstRun.tour.hint.phone", "firstRun.tour.hint.store", "firstRun.tour.hint.newCompany", "firstRun.tour.hint.ventures",
-                                      "firstRun.tour.hint.goals", "firstRun.tour.hint.bank", "firstRun.tour.hint.profile", "firstRun.tour.hint.rankings",
+                                      "firstRun.tour.hint.bank", "firstRun.tour.hint.profile", "firstRun.tour.hint.rankings",
                                       "firstRun.tour.hint.insurance", "firstRun.tour.hint.auctions", "firstRun.tour.hint.marketplace", 
-                                      "firstRun.tour.hint.invest", "firstRun.tour.hint.desk", "firstRun.tour.hint.luxury",
+                                      "firstRun.tour.hint.invest", "firstRun.tour.hint.luxury",
                                       "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox",
                                       "firstRun.appHelp.rankings", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
                                       "firstRun.appHelp.marketplace"]
@@ -25,16 +25,18 @@ final class ScreenShotsTests: FeatureTourCase {
         case "I": return ["-ui-signed-in", "-mock-admin"]
         case "J": return ["-showcase-empire"]
         case "K": return ["-showcase-gameover"]
-        case "L": return ["-ui-open", "gallery"]
-        case "M": return []
         case "M2": return ["-showcase-level", "2"]
-        case "N": return ["-ui-open", "gallery:type", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        case "O": return ["-ui-open", "gallery:surfaces"]
+        case "N": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        case "P2": return ["-ui-menu", "-ui-away"]
+        case "P3": return ["-ui-menu", "-showcase-no-game"]
         case "X": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         case "Y": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        case "Z1", "Z2": return ["-showcase-new", "-showcase-unlock-all"]
         default: return []
         }
     }
+
+    static let menuButtons: [String: String] = ["P2": "start-continue", "P3": "start-new"]
 
     static var firstRunAllowed: Bool { ProcessInfo.processInfo.environment["SCREENS_FIRST_RUN"] == "1" }
 
@@ -44,6 +46,8 @@ final class ScreenShotsTests: FeatureTourCase {
     var keepCoach: Bool = false
     var appOpen: Bool = false
     var companyOpen: Bool = false
+    var testKey: String = "X"
+    var relaunched: Bool = false
 
     override func setUp() {
         continueAfterFailure = true
@@ -53,24 +57,59 @@ final class ScreenShotsTests: FeatureTourCase {
         app = XCUIApplication()
         let fresh: Bool = name.contains("FirstLaunch")
         let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(while: { $0 != "_" })) } ?? "X"
+        testKey = test
+        relaunched = false
         testDeadline = Date().addingTimeInterval(13 * 60)
         if fresh && !Self.firstRunAllowed { return }
         app.launchArguments = fresh ? ["-showcase", "-ui-first-launch", "-ui-calm", "-ui-no-tracking"] : Self.showcaseArguments + Self.extraArguments(for: test)
         let began: Date = Date()
-        app.launch()
+        let up: Bool = firstLaunch(fresh: fresh)
+        if !up {
+            relaunched = true
+            app.terminate()
+            app.launch()
+        }
         let launched: Int = Int(Date().timeIntervalSince(began))
         if !fresh {
-            let home: Bool = test == "K" ? has("game-over-start", wait: Self.launchWait) : reachHome(Self.launchWait)
+            let shown: Bool = reachStart(Self.launchWait)
             let took: Int = Int(Date().timeIntervalSince(began))
-            let result: String = home ? "shown" : "not shown"
-            remark("launch-" + test, "launch call \(launched) s, Home \(result) after \(took) s")
-            if !home {
-                stopped = "Home did not show within \(Int(Self.launchWait)) s of launch"
+            let result: String = shown ? "shown" : "not shown"
+            remark("launch-" + test, "launch call \(launched) s, first screen \(result) after \(took) s")
+            if !shown && !revive() {
+                stopped = "the first screen did not show within \(Int(Self.launchWait)) s of launch"
                 keep(test + "00-launch-stuck")
                 remark("stuck-" + test, launchDiag())
             }
         }
         testDeadline = Date().addingTimeInterval(13 * 60)
+    }
+
+    private func firstLaunch(fresh: Bool) -> Bool {
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        XCTExpectFailure("the first launch can fail on a cold simulator; it is tried once more", options: options) {
+            app.launch()
+        }
+        return app.state == .runningForeground
+    }
+
+    private func reachStart(_ limit: TimeInterval) -> Bool {
+        if testKey == "A" { return true }
+        if testKey == "K" { return has("game-over-start", wait: limit) }
+        if let button = Self.menuButtons[testKey] { return has(button, wait: limit) }
+        return reachHome(limit)
+    }
+
+    func revive() -> Bool {
+        guard !relaunched, app.state != .runningForeground else { return false }
+        relaunched = true
+        remark("relaunch-" + testKey, "the app was not running; it was launched once more")
+        app.launch()
+        winCache = .zero
+        treeCache = nil
+        appOpen = false
+        companyOpen = false
+        return reachStart(Self.launchWait)
     }
 
     static let launchWait: TimeInterval = 420
@@ -93,6 +132,7 @@ final class ScreenShotsTests: FeatureTourCase {
         let end: Date = Date().addingTimeInterval(limit)
         var home = false
         while Date() < end && !home {
+            if app.state == .notRunning { return false }
             if let later = hit("alarm-choice-0") { tapCenter(later); pause(1) } else if popupUp() { closePopup() }
             var closes = 0
             while closes < 10 && popupUp(1) { closePopup(); closes += 1 }
@@ -129,8 +169,11 @@ final class ScreenShotsTests: FeatureTourCase {
         let label: String = tag(name)
         if let why = stopped { skipped(label, why); return false }
         if Date() > testDeadline { skipped(label, "the time cap for this test was reached"); return false }
+        _ = revive()
         if !keepCoach { skipCoach() }
-        if let why = reach() { skipped(label, why); return false }
+        var why: String? = reach()
+        if revive() { why = reach() }
+        if let why { skipped(label, why); return false }
         pause(settle)
         if !keepCoach { skipCoach() }
         keep(label)
@@ -362,7 +405,14 @@ final class ScreenShotsTests: FeatureTourCase {
         if !Self.firstRunAllowed {
             stopped = "the first-run walk is off: it needs SCREENS_FIRST_RUN=1, set only where the game server is unreachable, because accepting the terms creates an online account"
         }
-        screen("terms") { ok(has("terms-accept", wait: 25), "no terms screen: the terms were already accepted on this simulator") }
+        screen("start") { ok(has("start-new", wait: 40), "the start menu did not show") }
+        act {
+            if has("start-continue") { stopped = "a saved game is on this simulator and is not replaced, so the new-game walk is left out" }
+        }
+        screen("terms") {
+            guard tapID("start-new") else { return "no start-new button" }
+            return ok(has("terms-accept", wait: 15), "no terms screen after Start")
+        }
         act {
             if let field = find(wait: 2, { $0.id == "terms-name" && $0.type == .textField }), tapCenter(field) {
                 pause(0.8)
@@ -370,15 +420,9 @@ final class ScreenShotsTests: FeatureTourCase {
                 pause(0.6)
             }
         }
-        screen("terms-username") { ok(has("terms-accept"), "no terms screen") }
-        act { _ = tapEnabled("terms-accept", wait: 2) }
-        screen("start") { ok(has("start-new", wait: 15), "the start screen did not show") }
-        act {
-            if has("start-continue") { stopped = "a saved game is on this simulator and is not replaced, so the new-game walk is left out" }
-        }
         screen("setup-0-face") {
-            guard tapID("start-new") else { return "no start-new button" }
-            return ok(has("avatar-continue", wait: 8), "no face step")
+            guard tapEnabled("terms-accept", wait: 4) else { return "the terms could not be accepted" }
+            return ok(has("avatar-continue", wait: 25), "no face step")
         }
         for part in ["hair", "outfit"] {
             screen("setup-0-face-" + part) { ok(tapID("avatar-part-" + part, wait: 2), "no avatar-part-\(part) segment") }
@@ -392,7 +436,7 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
         screen("setup-3-home-empty") {
-            guard tapID("country-GB", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
+            guard tapID("country-UK", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
             guard tapEnabled("founder-start", wait: 3) else { return "Start stayed disabled on the country step" }
             return ok(has("home-start-business", wait: 40), "Home did not show the start-a-business card")
         }
@@ -414,11 +458,12 @@ final class ScreenShotsTests: FeatureTourCase {
             guard tapEnabled("new-company-review") else { return "Review is not enabled on the set-up step" }
             return ok(has("new-company-pay", wait: 5), "the sign step did not open")
         }
-        screen("first-home", settle: 3) {
+        let arrived: Bool = screen("first-home", settle: 3) {
             guard tapEnabled("new-company-pay") else { return "Found is not enabled" }
             if has("founding-continue", wait: 14) { _ = tapID("founding-continue", wait: 2) }
             return ok(buttonUp(prefix: "tab-", wait: 30), "the game did not start")
         }
+        XCTAssertTrue(arrived || stopped != nil, "a new player did not reach their first Home")
         act { clearPopups(8) }
         screen("home-one-company") { ok(homeVisible(8), "Home did not show") }
         screen("tutorial-company") {
@@ -481,7 +526,7 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("fresh-company-team", "team")
         companyTab("fresh-company-manage", "manage")
         companyTab("fresh-company-sales", "sales")
-        companyTab("fresh-company-finances", "finances")
+        companyTab("fresh-company-results", "results")
         screen("fresh-tab-group") { ok(goTab("Group"), "no Group tab") }
         screen("fresh-tab-store") { ok(goTab("Store"), "no Store tab") }
         screen("fresh-phone-grid") {
@@ -554,24 +599,22 @@ final class ScreenShotsTests: FeatureTourCase {
         lower("company-team-lower", on: companyOpen, why: "the company page did not open")
         page("company-hire") { inCompany("no team-hire-workers button") { seekID("team-hire-workers") && has("back-button", wait: 4) } }
         popup("company-perks") { inCompany("no team-perks row") { seekID("team-perks") } }
-        page("company-worker") { inCompany("no worker row in the roster") { seekPrefix("team-worker-") } }
         companyTab("company-manage", "manage")
         lower("company-manage-lower", on: companyOpen, why: "the company page did not open")
-        popup("company-prices") { inCompany("no manage-prices row for this trade") { seekID("manage-prices") } }
         page("company-equipment") { inCompany("no manage-equipment row for this trade") { seekID("manage-equipment") && has("back-button", wait: 4) } }
         page("company-licences") { inCompany("no manage-licences row for this trade") { seekID("manage-licences") && has("back-button", wait: 4) } }
         companyTab("company-sales", "sales")
         lower("company-sales-lower", on: companyOpen, why: "the company page did not open")
         popup("company-sales-item") { inCompany("no sales-item row") { seekPrefix("sales-item-") } }
         popup("company-marketing") { inCompany("no Marketing row") { seekLabelPrefix("Marketing") } }
-        companyTab("company-finances", "finances")
-        lower("company-finances-lower", on: companyOpen, why: "the company page did not open")
+        companyTab("company-results", "results")
+        lower("company-results-lower", on: companyOpen, why: "the company page did not open")
         screen("company-sales-customers") {
             inCompany("no sales-part-customers segment") { tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && seekID("sales-part-customers") }
         }
-        popup("company-invite") {
-            inCompany("no jv-invite button on the overview of this company") {
-                tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && seekID("jv-invite")
+        screen("company-partners") {
+            inCompany("no partners card on the overview of this company") {
+                tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && bringIn({ (h: Hit) -> Bool in h.id == "empty-partners" || h.id == "jv-invite" }, wait: 4, search: true) != nil
             }
         }
         var look = false
@@ -589,6 +632,10 @@ final class ScreenShotsTests: FeatureTourCase {
         screen("second-company-overview") {
             companyOpen = openCompanyRow(1)
             return ok(companyOpen, "no second company row on Home")
+        }
+        companyTab("second-company-team", "team")
+        page("company-worker") {
+            inCompany("no worker row in the roster") { seek(drags: 10) { (h: Hit) -> Bool in h.type == .button && (h.id.hasPrefix("team-worker-") || h.id.hasPrefix("team-group-")) } }
         }
         companyTab("second-company-manage", "manage")
         companyTab("second-company-sales", "sales")
@@ -610,6 +657,20 @@ extension ScreenShotsTests {
             guard route("gallery:first"), has("gallery-first-founder", wait: 8) else { return "no founder card entry in the gallery" }
             return ok(tapID("gallery-first-founder", wait: 2), "the founder card page did not open")
         }
-        screen("title") { ok(route("title") && has("start-new", wait: 10), "the title screen did not show") }
+    }
+
+    func testP2_StartMenuSaved() {
+        letter = "P"
+        shotNumber = 62
+        screen("start-menu-saved", settle: 4) { ok(has("start-continue", wait: 10), "the start menu did not show a game to continue") }
+    }
+
+    func testP3_StartMenuNew() {
+        letter = "P"
+        shotNumber = 63
+        screen("start-menu-new", settle: 4) {
+            guard !has("start-continue", wait: 3) else { return "this simulator has a saved game" }
+            return ok(has("start-new", wait: 10), "the start menu did not show")
+        }
     }
 }

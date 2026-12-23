@@ -9,10 +9,6 @@ public enum Engagement {
         TradeAssociations.weekly(&s, data: data)
     }
 
-    public static func runDay(_ s: inout GameState, data: GameData) {
-        DeskStories.runDay(&s, data: data)
-    }
-
     static func addModifier(_ s: inout GameState, _ i: Int, key: String, multiplier m: Double, weeks: Int) {
         var mods = s.companies[i].value(CompanyKey.modifiers).array
         mods.append(.object(["k": .string(key), "m": .number(m), "w": .number(Double(weeks))]))

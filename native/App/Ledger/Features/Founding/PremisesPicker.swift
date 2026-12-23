@@ -9,6 +9,7 @@ struct PremisesPicker: View {
     @Environment(GameStore.self) var store
     var plan: NewCompanyPlan
     var cur: Currency
+    var refusal: String? = nil
     @Binding var rentIndex: Int?
     @Binding var buying: Bool
 
@@ -63,6 +64,12 @@ struct PremisesPicker: View {
                     Text(upfront).mbText(.rowFigure, color: MB.ink).multilineTextAlignment(.trailing)
                 }
                 .padding(.top, MB.Space.s)
+                if let why = o.unavailable ?? (selected ? refusal : nil) {
+                    Text(why).mbText(.caption, color: MB.caution).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, MB.Space.xs)
+                        .accessibilityIdentifier("premises-refusal")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard(lift: .card)
@@ -73,6 +80,7 @@ struct PremisesPicker: View {
             }
         }
         .buttonStyle(MBPressStyle())
+        .disabled(o.unavailable != nil)
         .accessibilityLabel("\(o.name), \(line), \(upfront), \(o.landlord)")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("premises-\(o.index)")
@@ -80,7 +88,7 @@ struct PremisesPicker: View {
 
     private func modeNote(_ o: NewCompanyPlan.PremisesOption) -> String {
         if buying {
-            return "Buying: \(cur.compact(o.purchasePrice)). You pay \(cur.compact(o.downPayment)) down and \(cur.compact(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
+            return "Buying: \(cur.compact(o.purchasePrice)) and \(cur.compact(o.fitOut)) to fit it out. You choose a seller contract or a bank mortgage before signing. You own the place and pay no rent."
         }
         return "Renting: a deposit of \(cur.compact(o.deposit)) (three months, returned when you leave) and \(cur.compact(o.fitOut)) to fit it out. Then \(cur.compact(o.monthlyRent)) a month. Moving later is possible."
     }

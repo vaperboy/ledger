@@ -91,7 +91,7 @@ private struct MBMomentCount: View {
             .contentTransition(.numericText(value: Double(value)))
             .onAppear {
                 guard value != to else { return }
-                withAnimation(MBMotion.timed(.easeOut, 0.7).speed(MBMotion.speed)) { value = to }
+                withAnimation(MBMotion.count) { value = to }
             }
     }
 }
@@ -337,7 +337,7 @@ struct MBMomentCard: View {
                         value: v,
                         format: { currency.amount($0) },
                         start: settled ? .value(v) : .zero,
-                        duration: 0.7,
+                        duration: MBMotion.long,
                         feedback: false
                     )
                     .mbText(.displayFigure)
@@ -383,13 +383,13 @@ struct MBMomentCard: View {
                     .frame(width: 14, height: 14)
                     .offset(x: 270 - 7)
                     .opacity(shown ? 1 : 0)
-                    .animation(curve(.easeOut(duration: 0.3).delay(0.2)), value: shown)
+                    .animation(curve(MBMotion.timed(.easeOut, MBMotion.short).delay(MBMotion.quick)), value: shown)
             }
             .frame(width: 270, height: 14, alignment: .leading)
             .mask(alignment: .leading) {
                 Rectangle().frame(width: shown ? 290 : 0, height: 40)
             }
-            .animation(curve(.easeOut(duration: 0.2).speed(MBMotion.speed)), value: shown)
+            .animation(curve(MBMotion.timed(.easeOut, MBMotion.quick).speed(MBMotion.speed)), value: shown)
         }
     }
 
@@ -532,7 +532,7 @@ private struct MBMomentScene: View {
     private func backdrop(w: CGFloat, h: CGFloat, cardMid: CGFloat) -> some View {
         ZStack {
             MB.groundDeep.opacity(phase >= MBMomentRise.scrim ? 1 : 0)
-                .animation(curve(.easeOut(duration: 0.25).speed(MBMotion.speed)), value: phase >= MBMomentRise.scrim)
+                .animation(curve(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)), value: phase >= MBMomentRise.scrim)
             if let id = event.painting {
                 MBArt(.painting(id))
                     .aspectRatio(contentMode: .fill)
@@ -552,7 +552,7 @@ private struct MBMomentScene: View {
                 .position(x: w / 2, y: cardMid)
                 .opacity(bloom ? 1 : 0)
                 .scaleEffect(bloom ? 1 : 0.8)
-                .animation(curve(.easeOut(duration: 0.4).speed(MBMotion.speed)), value: bloom)
+                .animation(curve(MBMotion.timed(.easeOut, MBMotion.medium).speed(MBMotion.speed)), value: bloom)
             VStack(spacing: 0) {
                 LinearGradient(colors: [MB.brassHi.opacity(0.14), .clear], startPoint: .top, endPoint: .bottom).frame(height: 180)
                 Spacer()
@@ -619,7 +619,7 @@ private struct MBMomentScene: View {
             .multilineTextAlignment(.center)
             .frame(width: w - 60)
             .opacity(shown ? 1 : 0)
-            .animation(curve(.easeOut(duration: 0.2).speed(MBMotion.speed)), value: shown)
+            .animation(curve(MBMotion.timed(.easeOut, MBMotion.quick).speed(MBMotion.speed)), value: shown)
             .accessibilityHidden(text.isEmpty)
     }
 
@@ -679,7 +679,7 @@ private struct MBMomentScene: View {
             if painting != nil, let n = wanted.first, let s = ArtAsset.source(n) {
                 let px = ArtLoader.bucket(points: UIScreen.main.bounds.size, scale: scale)
                 if await ArtLoader.shared.image(s, pixels: px, scale: scale) != nil {
-                    withAnimation(MBMotion.timed(.easeOut, 0.25)) { paintingShown = true }
+                    withAnimation(MBMotion.timed(.easeOut, MBMotion.short)) { paintingShown = true }
                 }
             }
         }
@@ -797,7 +797,7 @@ private struct MBMomentScene: View {
 
     private func finish() {
         guard !exiting else { return }
-        withAnimation(MBMotion.timed(.easeOut, 0.2).speed(MBMotion.speed)) { exiting = true }
+        withAnimation(MBMotion.timed(.easeOut, MBMotion.quick).speed(MBMotion.speed)) { exiting = true }
         let id = event.id
         Task { @MainActor in
             await MBMotion.sleep(0.25)

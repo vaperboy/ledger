@@ -40,6 +40,8 @@ struct MBEmptyState: View {
     @State private var faded = false
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     init(drawing: MBIcon, title: String, actionTitle: String? = nil, action: (() -> Void)? = nil, actionID: String? = nil, kind: Kind = .normal) {
         self.drawing = drawing
@@ -62,7 +64,7 @@ struct MBEmptyState: View {
         MBEmptyState(drawing: .brokenLink, title: title, actionTitle: retry == nil ? nil : "Try again", action: retry, kind: .error)
     }
 
-    private var tint: Color { kind == .error ? MB.loss.opacity(0.7) : MB.brass.opacity(0.7) }
+    private var tint: Color { kind == .error ? MB.loss.opacity(0.7) : palette.ink(MB.brass, accent).opacity(0.7) }
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
@@ -148,6 +150,7 @@ struct MBSkeletonCard: View {
     @State private var phase: CGFloat = 0
     @State private var pulse = false
     @Environment(\.mbMotion) private var motion
+    @Environment(\.mbPalette) private var palette
 
     private var calm: Bool { motion.reduceMotion || motion.lowPower }
     private var still: Bool { TestHooks.shared.calm }
@@ -174,9 +177,9 @@ struct MBSkeletonCard: View {
                 if still {
                     pulse = true
                 } else if calm {
-                    withAnimation(MBMotion.breathe(0.7)) { pulse = true }
+                    withAnimation(MBMotion.breathe(MBMotion.pulseFast)) { pulse = true }
                 } else {
-                    withAnimation(MBMotion.cycle(1.4)) { phase = 1 }
+                    withAnimation(MBMotion.cycle(MBMotion.pulseCalm)) { phase = 1 }
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -185,7 +188,7 @@ struct MBSkeletonCard: View {
 
     private func block(_ width: CGFloat? = nil, _ height: CGFloat, radius: CGFloat = MB.Radius.thumb) -> some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(MB.well)
+            .fill(palette.well)
             .frame(width: width, height: height)
     }
 
@@ -217,7 +220,7 @@ struct MBSkeletonCard: View {
             }
         case .fit:
             HStack(spacing: MB.Space.m) {
-                Circle().fill(MB.well).frame(width: 20, height: 20)
+                Circle().fill(palette.well).frame(width: 20, height: 20)
                 VStack(alignment: .leading, spacing: 6) {
                     block(140, 8)
                     block(90, 8)
@@ -238,11 +241,7 @@ struct MBLockedCard<Preview: View>: View {
 
     @State private var shakes = 0
     @Environment(\.mbMotion) private var motion
-
-    private struct Frame {
-        var x: CGFloat = 0
-        var opacity = 1.0
-    }
+    @Environment(\.mbPalette) private var palette
 
     init(title: String, requirement: String, progress: Double? = nil, progressText: String? = nil,
          onTap: @escaping () -> Void = {}, @ViewBuilder preview: () -> Preview) {
@@ -256,7 +255,6 @@ struct MBLockedCard<Preview: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-        let reduce = motion.reduceMotion
         Button {
             MBHaptics.play(.refuse)
             MBSound.play(.refuse)
@@ -268,7 +266,7 @@ struct MBLockedCard<Preview: View>: View {
                     .saturation(0)
                     .opacity(0.3)
                     .frame(maxWidth: .infinity)
-                shape.fill(MB.cardBottom.opacity(0.72))
+                shape.fill((palette.isPhone ? MB.phoneSurface : MB.cardBottom).opacity(0.72))
                 VStack(spacing: MB.Space.s) {
                     MBIconView(.lock, size: 22, color: MB.brass)
                     Text(title).mbText(.name)
@@ -284,20 +282,7 @@ struct MBLockedCard<Preview: View>: View {
             }
             .frame(maxWidth: .infinity, minHeight: 140)
             .mbCard(lift: .flat)
-            .keyframeAnimator(initialValue: Frame(), trigger: shakes) { view, f in
-                view.offset(x: f.x).opacity(f.opacity)
-            } keyframes: { _ in
-                KeyframeTrack(\.x) {
-                    LinearKeyframe(reduce ? 0 : 6, duration: 0.075)
-                    LinearKeyframe(reduce ? 0 : -6, duration: 0.075)
-                    LinearKeyframe(reduce ? 0 : 4, duration: 0.075)
-                    LinearKeyframe(0, duration: 0.075)
-                }
-                KeyframeTrack(\.opacity) {
-                    LinearKeyframe(reduce ? 0.5 : 1, duration: 0.15)
-                    LinearKeyframe(1, duration: 0.15)
-                }
-            }
+            .mbShake(shakes)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)

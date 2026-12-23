@@ -64,7 +64,7 @@ struct FranchiseeCard: View {
             store.show("\(company.name) is now independent.", tone: "n")
         } else {
             MBHaptics.play(.refuse)
-            store.show("The franchise could not be left now. The company may not have the cash for the buyout.", tone: "warn")
+            store.show("The franchise could not be left now. You may not have the cash for the buyout.", tone: "warn")
         }
     }
 }

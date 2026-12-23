@@ -18,6 +18,7 @@ struct PlayerProfileView: View {
     @State private var reporting: ReportTarget?
     @State private var reportSent = false
     @State private var showAbout = false
+    @State private var challenging = false
     @State private var tester: TesterRewardModel?
 
     init(playerID: String, preset: PlayerProfile? = nil, knownName: String? = nil) {
@@ -47,6 +48,7 @@ struct PlayerProfileView: View {
         }
         .mbScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "", accent: PhoneApp.profile.mbAccent)
         .task(id: playerID) {
+            await FriendPlayModel.shared.refreshChallenges(service: online.service)
             await load()
             await prepareReward()
         }
@@ -54,6 +56,9 @@ struct PlayerProfileView: View {
         .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
             Text("If you add \(profile?.displayName ?? fallback?.displayName ?? "this player"), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
                 .mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .fit) {
+            ChallengePickSheet { (goal: ChallengeGoal) in challenge(goal) }
         }
         .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .fit) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
@@ -168,6 +173,7 @@ struct PlayerProfileView: View {
                     run(done: "Removed.") { try await online.service.declineFriendRequest(from: p.id) }
                 }.buttonStyle(MBSecondaryButtonStyle())
             case .friend:
+                friendPlay(p)
                 Button("Remove friend") {
                     run(done: "Removed.") { try await online.service.removeFriend(p.id) }
                 }.buttonStyle(MBSecondaryButtonStyle())
@@ -206,6 +212,28 @@ struct PlayerProfileView: View {
         }
         .environment(\.mbButtonLoading, busy)
         .disabled(busy)
+    }
+
+    @ViewBuilder private func friendPlay(_ p: PlayerProfile) -> some View {
+        if let open = ChallengeRules.open(with: p.id, in: FriendPlayModel.shared.challenges) {
+            Text(open.kind.title + " \u{00B7} " + ChallengeText.line(open)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
+        } else {
+            Button("Challenge") { challenging = true }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("profile-challenge")
+        }
+        NavigationLink { CompareCitiesView(friend: p) } label: { Text("Compare") }
+            .buttonStyle(MBSecondaryButtonStyle())
+            .accessibilityIdentifier("profile-compare")
+    }
+
+    private func challenge(_ goal: ChallengeGoal) {
+        challenging = false
+        let id: String = playerID
+        run(done: "Challenge sent.") {
+            try await online.service.sendChallenge(to: id, goal: goal)
+            await FriendPlayModel.shared.refreshChallenges(service: online.service)
+        }
     }
 
     private func prepareReward() async {
@@ -279,6 +307,22 @@ struct ReportSheet: View {
                 }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular)).disabled(reason == nil)
                 Button("Cancel") { popupClose?() }.buttonStyle(MBQuietButtonStyle(role: .cancel))
+            }
+        }
+    }
+}
+
+struct ChallengePickSheet: View {
+    var onPick: (ChallengeGoal) -> Void
+
+    var body: some View {
+        MBRowStack(inset: 0) {
+            ForEach(ChallengeGoal.allCases, id: \.self) { (g: ChallengeGoal) in
+                Button { onPick(g) } label: {
+                    MBRow(title: g.title, subtitle: g.note, chevron: true, leading: { MBIconView(.trophy, size: 22, color: MB.brass) }, trailing: { EmptyView() })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("challenge-goal-\(g.rawValue)")
             }
         }
     }

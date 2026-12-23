@@ -34,7 +34,7 @@ struct AdminPricesSection: View {
                         AdminCard {
                             VStack(spacing: 0) {
                                 ForEach(Array(rows.enumerated()), id: \.element.key) { (i: Int, p: AdminPrice) in
-                                    if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                                    if i > 0 { MBHairline() }
                                     row(p)
                                 }
                             }
@@ -137,7 +137,7 @@ struct AdminLimitsSection: View {
             AdminCard {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.key) { (i: Int, o: AdminOffer) in
-                        if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                        if i > 0 { MBHairline() }
                         row(o)
                     }
                 }

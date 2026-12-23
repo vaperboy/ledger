@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MBTextScrim: View {
-    static let strong: Double = 0.78
+    static let strong: Double = 0.80
     static let mid: Double = 0.55
     static let fade: CGFloat = 48
 

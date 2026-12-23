@@ -90,6 +90,7 @@ enum SalesSheet: Identifiable, Equatable {
 }
 
 struct CompanySales: View {
+    @Environment(\.mbTabActive) var tabActive
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
@@ -97,7 +98,7 @@ struct CompanySales: View {
     @State private var showHire = false
 
     var body: some View {
-        let s: SalesSummary = store.summary("sales\(company.id)") { (e: GameEngine) -> SalesSummary in SalesSummary.make(e, companyID: company.id) }
+        let s: SalesSummary = store.summary("sales\(company.id)", live: tabActive) { (e: GameEngine) -> SalesSummary in SalesSummary.make(e, companyID: company.id) }
             ?? SalesSummary.make(engine, companyID: company.id)
         let cur: Currency = engine.currency(for: company)
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {

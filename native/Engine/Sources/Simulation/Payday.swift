@@ -124,7 +124,7 @@ public enum Payday {
         let toOwner = serious || desk == nil
         let line = "\(co.name): \(cur.amount(short)) of \(cur.amount(due)) is still owed to staff."
         let who = toOwner ? "" : (desk?.label ?? "")
-        let intro = "Not every wage could be paid. Money put in is paid to staff automatically."
+        let intro = "Not every wage could be paid. Staff are paid as soon as you have the cash."
         if let k = s.messages.firstIndex(where: { $0.actionID == "pay29s" && $0.week == s.week && ($0.status == "open") == toOwner }) {
             var ids = s.messages[k].value("data")["ids"].array, lines = s.messages[k].value("data")["l"].array
             if let at = ids.firstIndex(where: { $0.int == co.id }) { lines[at] = .string(line) } else { ids.append(.number(Double(co.id))); lines.append(.string(line)) }
@@ -209,8 +209,11 @@ public enum Payday {
             cfg.billShortMonths += 1
             if firstShort {
                 let cur = context.currency(co.countryCode, s)
-                s.addDeskNotice("finance", company: co, data: data, title: "Could not pay all bills at \(co.name)",
-                                body: "Missing \(cur.amount(short)) for rent and bills this month. Put money in or cut costs.")
+                if s.rest["billShortNote"]?.int != s.week {
+                    s.rest["billShortNote"] = .number(Double(s.week))
+                    s.addDeskNotice("finance", company: co, data: data, title: "Could not pay all your bills",
+                                    body: "Your cash did not cover all rent and supplier bills this month. Borrow, sell something or cut costs.")
+                }
             }
             if cfg.billShortMonths >= 2 { s.companies[i].reputation = clamp(s.companies[i].reputation - 1, 0, 100) }
         } else { cfg.billShortMonths = 0 }

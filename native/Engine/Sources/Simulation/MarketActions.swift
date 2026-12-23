@@ -34,6 +34,10 @@ public extension GameEngine {
         return list
     }
     func ownedEquipment(companyID: Int) -> [EquipmentMarket.Owned] {
+        readMemo.value(stateStamp, "ownedEquipment|\(companyID)") { ownedEquipmentFresh(companyID: companyID) }
+    }
+
+    private func ownedEquipmentFresh(companyID: Int) -> [EquipmentMarket.Owned] {
         let owned = EquipmentMarket.owned(state, companyID: companyID, data: data)
         let market = state.marketWorld.market
         let reserved = state.holdings.used(by: companyID).filter { ($0.ref.kind == .equipment || $0.ref.kind == .vehicle) && market.isListed($0.ref) }

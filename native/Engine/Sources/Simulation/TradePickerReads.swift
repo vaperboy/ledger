@@ -64,7 +64,7 @@ public extension GameEngine {
         let option = plan.pick.flatMap { p in plan.options.first { $0.index == p.listingIndex } }
         let buying = option != nil && (plan.pick?.buy ?? false)
         let fitOut = option?.fitOut ?? e.premisesFitOut
-        let deposit = option.map { buying ? $0.downPayment : $0.deposit } ?? (e.premises - e.premisesFitOut)
+        let deposit = option.map { buying ? $0.buyUpfront - $0.fitOut : $0.deposit } ?? (e.premises - e.premisesFitOut)
         var lines = [
             FinanceLine(id: "licences", label: "Registration and licences", amount: e.documents + e.registration + e.abroad),
             FinanceLine(id: "fitout", label: "Fit-out and equipment", amount: e.equipment + e.vehicles + fitOut),
@@ -85,7 +85,11 @@ public extension GameEngine {
         let perMonth = 52.0 / 12
         let option = plan.pick.flatMap { p in plan.options.first { $0.index == p.listingIndex } }
         var lines: [FinanceLine] = []
-        if let o = option, plan.pick?.buy ?? false {
+        if let o = option, plan.pick?.buy ?? false, plan.pick?.financing == .sellerContract {
+            let price = PaymentContract.contractPrice(cashPrice: o.purchasePrice)
+            let daily = PaymentContract.minimumDaily(contractPrice: price, deposit: PaymentContract.deposit(contractPrice: price), termDays: ContractSubject.premises.termDays)
+            lines.append(FinanceLine(id: "premises", label: "Premises payments", amount: daily * Double(MortgageTerms.daysPerMonth)))
+        } else if let o = option, plan.pick?.buy ?? false {
             let margin = max(0.012, Banking.creditMargin(tmp.credit) * 0.45) + 0.004
             lines.append(FinanceLine(id: "mortgage", label: "Mortgage payment",
                                      amount: Banking.payment(principal: o.purchasePrice - o.downPayment, margin: margin, months: 180, state: tmp)))

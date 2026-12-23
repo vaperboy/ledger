@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import Countries
 import Finance
 import Simulation
@@ -40,11 +41,16 @@ struct FoundingDetailsSheet: View {
         return out
     }
 
-    private var mortgage: Double? {
-        guard plan.premisesKind == .place, plan.pick?.buy == true,
-              let o = plan.options.first(where: { $0.index == (plan.pick?.listingIndex ?? plan.standardIndex) }) else { return nil }
+    private var borrowed: (title: String, note: String, amount: Double)? {
+        guard plan.premisesKind == .place, let pick = plan.pick, pick.buy,
+              let o = plan.options.first(where: { $0.index == pick.listingIndex }) else { return nil }
+        if pick.financing == .sellerContract {
+            let price: Double = PaymentContract.contractPrice(cashPrice: o.purchasePrice)
+            return ("Still to pay the seller", "Paid daily over a year, unless you choose the bank when you sign. Not paid today.",
+                    price - PaymentContract.deposit(contractPrice: price))
+        }
         let rest: Double = o.purchasePrice - o.downPayment
-        return rest > 0 ? rest : nil
+        return rest > 0 ? ("Mortgage on the place", "Repaid over 15 years. Not paid today.", rest) : nil
     }
 
     private func detailRow<T: View>(_ title: String, _ subtitle: String?, @ViewBuilder trailing: () -> T) -> some View {
@@ -130,10 +136,10 @@ struct FoundingDetailsSheet: View {
                     }
                 }
             }
-            if let mortgage {
-                MBCardSection("What the bank lends") {
-                    detailRow("Mortgage on the place", "Repaid over 15 years. Not paid today.") {
-                        MBMoney(amount: mortgage, currency: currency, role: .rowFigure, kind: .amount)
+            if let borrowed {
+                MBCardSection("Paid later") {
+                    detailRow(borrowed.title, borrowed.note) {
+                        MBMoney(amount: borrowed.amount, currency: currency, role: .rowFigure, kind: .amount)
                     }
                 }
             }

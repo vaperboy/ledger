@@ -58,6 +58,51 @@ enum MBEventCatalog {
         present.contains(id)
     }
 
+    private static let libraryFamilies: [MBEventFamily: String] = [
+        .decision: "acctfirm_rush barber_loyalty barber_trend barber_walkins g_loyalty g_openday g_share g_sponsor g_survey probe",
+        .moneyIn: "c_prepay e_gridbonus f_inflow g_refund r_rebate r_surplus rn_prepay",
+        .moneyOut: "barber_photo c_passrate c_scope c_wedding cons_clash handy_callback handy_parts mktg_clickfraud mktg_flop p_overrun p_permit staffing_margin tutor_progress v_bigwin v_cheat v_overbook",
+        .personJoins: "g_calmweeks g_course g_idea handy_neighbour staffing_refs",
+        .personLeaves: "c_devquit c_stylistLeaves g_poach g_quit g_sick p_noshow staffing_noshow",
+        .dealSigned: "acctfirm_referral c_quickwin c_rebook c_referral carclean_fleet cleaning_office cons_proposal d_deposit g_offer g_trial handy_batch l_steadyrun mktg_pitch p_extrawork p_referral photo_season pr_bigcontract pr_preorder rn_enquiries staffing_rush tutor_school v_groupbook webdev_startup photo_rush",
+        .dealLost: "c_clientloss cleaning_cancel cons_cancel mktg_budget pr_cust rn_anchor rn_vacant tutor_cancel",
+        .breaks: "c_gear e_dryHole e_outage e_spill f_fraud g_break g_fire g_it g_power g_theft l_accident l_break p_accident p_leak p_scaffold p_shock photo_card pr_algae pr_batch pr_lice pr_machine pr_recall r_return r_robbery r_shoplift r_tradeWarranty r_wasteWeek rn_leak rn_pet rn_vandal v_cold v_injury v_poison v_robbery webdev_outage",
+        .law: "acctfirm_expense c_acctError c_damage c_dogBite c_labour c_malprac c_patient carclean_scratch chainbreachclaim chainlicreview chainlicwarn cleaning_missing cleaning_product d_zoning f_fsa g_audit g_inspect g_lawsuit l_gig l_gigRule l_hours law_conflict law_deadline law_fee p_defect photo_copyright probe_clear rn_reg v_addict v_aml v_fight v_health v_licence v_noise",
+        .debt: "chainsuppcash chainsuppnotice chainsuppstop f_default f_fund f_run g_late g_latepay g_supbust p_nopay rn_nopay webdev_lastpay",
+        .rival: "c_blackmkt chainpwlong chainpwreply chainpwtruce g_rival r_chain r_priceWar rival_call rival_exit v_churn",
+        .weather: "carclean_rain e_dry f_storm g_heat l_clearroads l_ground p_goodweather p_weather pr_storm pr_weather v_sunny",
+        .economy: "acctfirm_software c_market carclean_chem chainbreachpress d_costOver d_market e_curtail e_firmprice e_geo e_price e_tax g_roadwork g_supply l_app l_atc l_backhaul l_freight l_fuel l_port l_toll p_matprice pr_firmprice pr_flour pr_raw pr_subsidy pr_wood r_adCost r_carrier r_evShift r_stockout r_trend v_ota webdev_licence",
+        .reward: "c_testimonial cons_reference e_uptime f_trusted g_award g_busyspell g_fakerev g_grant g_influencer g_press g_regular g_review g_viral l_safetyaward p_early pr_yield r_displays r_shoppers rn_reviews tutor_exam v_blogger v_critic v_festival v_fivestar v_regulars law_probono",
+        .board: "g_payfreeze g_union",
+    ]
+
+    private static let familyByEventID: [String: MBEventFamily] = Dictionary(
+        libraryFamilies.flatMap { (family: MBEventFamily, ids: String) -> [(String, MBEventFamily)] in
+            ids.split(separator: " ").map { (id: Substring) -> (String, MBEventFamily) in (String(id), family) }
+        },
+        uniquingKeysWith: { first, _ in first }
+    )
+
+    static func family(eventID: String) -> MBEventFamily? {
+        familyByEventID[String(eventID.prefix { $0 != "." })]
+    }
+
+    static func painting(family: MBEventFamily) -> String {
+        switch family {
+        case .decision, .board, .personJoins, .personLeaves: return "moment.board"
+        case .moneyIn: return "moment.windfall"
+        case .moneyOut, .debt: return "moment.debt"
+        case .dealSigned: return "moment.contract"
+        case .dealLost: return "moment.deallost"
+        case .breaks: return "moment.fire"
+        case .law: return "moment.law"
+        case .rival: return "moment.rival"
+        case .weather: return "moment.storm"
+        case .economy: return "moment.economy"
+        case .reward: return "moment.trophy"
+        }
+    }
+
     static func spec(_ row: EventRow) -> MBEventSpec {
         switch row {
         case .decisionCompany:

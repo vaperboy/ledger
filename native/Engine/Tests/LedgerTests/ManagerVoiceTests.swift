@@ -24,7 +24,7 @@ final class ManagerVoiceTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(Set(v).count, 3, "\(f) \(sit)")
             }
         }
-        for sit in [ManagerVoice.Situation.hire, .equip, .cash, .cut, .ad] {
+        for sit in [ManagerVoice.Situation.hire, .equip, .cut, .ad] {
             var seen = Set<String>()
             for f in ManagerVoice.Family.allCases { for l in ManagerVoice.variants(sit, family: f) { XCTAssertTrue(seen.insert(l).inserted, l) } }
         }

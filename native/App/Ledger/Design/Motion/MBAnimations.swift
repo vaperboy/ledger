@@ -148,7 +148,7 @@ private struct MBSealLand: ViewModifier {
                 guard !motion.reduceMotion else { return }
                 Task { @MainActor in
                     await MBMotion.sleep(0.30)
-                    withAnimation(.easeOut(duration: 0.4).speed(MBMotion.speed)) { specks = true }
+                    withAnimation(MBMotion.timed(.easeOut, MBMotion.medium).speed(MBMotion.speed)) { specks = true }
                 }
             }
     }
@@ -180,7 +180,7 @@ private struct MBCrestPop: ViewModifier {
                 guard on else { return }
                 withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.reward) { landed = true }
                 guard !motion.reduceMotion else { return }
-                withAnimation(.easeOut(duration: 0.5).speed(MBMotion.speed)) { ring = true }
+                withAnimation(MBMotion.timed(.easeOut, MBMotion.medium).speed(MBMotion.speed)) { ring = true }
             }
     }
 }
@@ -236,6 +236,22 @@ private struct MBShake: ViewModifier {
     }
 }
 
+private struct MBBellRing: ViewModifier {
+    var trigger: Int
+
+    func body(content: Content) -> some View {
+        content.keyframeAnimator(initialValue: 0.0, trigger: trigger) { view, angle in
+            view.rotationEffect(.degrees(angle))
+        } keyframes: { _ in
+            LinearKeyframe(0.0, duration: 0.001)
+            LinearKeyframe(12.0, duration: 0.1125 * TestHooks.shared.slow)
+            LinearKeyframe(-12.0, duration: 0.1125 * TestHooks.shared.slow)
+            LinearKeyframe(8.0, duration: 0.1125 * TestHooks.shared.slow)
+            LinearKeyframe(0.0, duration: 0.1125 * TestHooks.shared.slow)
+        }
+    }
+}
+
 private struct MBFold<Outgoing: View, Incoming: View>: View {
     var folded: Bool
     var outgoing: Outgoing
@@ -262,6 +278,7 @@ extension View {
     func mbCrestPop(fromLeading: Bool, trigger: Bool) -> some View { modifier(MBCrestPop(fromLeading: fromLeading, trigger: trigger)) }
     func mbEdgeFlash(_ color: Color?, radius: CGFloat) -> some View { modifier(MBEdgeFlash(color: color, radius: radius)) }
     func mbShake(_ trigger: Int) -> some View { modifier(MBShake(trigger: trigger)) }
+    func mbBellRing(_ trigger: Int) -> some View { modifier(MBBellRing(trigger: trigger)) }
 }
 
 extension Shape {

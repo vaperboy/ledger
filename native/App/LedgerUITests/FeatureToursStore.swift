@@ -42,18 +42,16 @@ extension FeatureToursTests {
             guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal card besides the banner") }
             guard popupUp(3) else { return .fail("the deal asked nothing") }
             snap("store-deal-confirm")
-            closePopup(prefer: ["confirm-cancel"])
-            _ = waitPopupGone(3)
-            return .pass()
+            guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the confirmation") }
+            return waitPopupGone(4) ? .pass() : .fail("Cancel did not close the confirmation")
         }
         step("store front: a bundle asks before it buys") {
             guard openStoreTop() else { return .skip("Store not reachable") }
             guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in (h.id.hasPrefix("store-set-") || h.id == "store-starter") && h.type == .button }) else { return .skip("no bundle on the front page") }
             guard popupUp(3) else { return .fail("the bundle asked nothing") }
             snap("store-bundle-confirm")
-            closePopup(prefer: ["confirm-cancel"])
-            _ = waitPopupGone(3)
-            return .pass()
+            guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the confirmation") }
+            return waitPopupGone(4) ? .pass() : .fail("Cancel did not close the confirmation")
         }
         step("store front: buying the deal of the day with gold celebrates and Use now opens the wardrobe") {
             guard openStoreTop(), tapID("store-banner-buy", wait: 3) else { return .skip("no deal of the day to buy") }

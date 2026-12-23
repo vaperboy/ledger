@@ -28,8 +28,7 @@ private struct MBBankSurfaceModifier: ViewModifier {
             .background {
                 ZStack {
                     if let picture {
-                        MBArt(picture)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        MBArtCover(key: picture)
                             .clipShape(shape)
                     } else {
                         shape.fill(gradient)
