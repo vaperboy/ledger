@@ -41,7 +41,7 @@ extension LookKit {
     }
 
     @MainActor static func ownedLooks(level: Int) -> Set<String> {
-        SeasonModel.shared.pass.owned.union(LevelRewards.skins(upTo: level))
+        SeasonModel.shared.pass.owned.union(LevelRewards.skins(upTo: max(level, AvatarModel.shared.bestLevel)))
     }
 
     static func fitsCompanyGround(_ r: SeasonReward) -> Bool {

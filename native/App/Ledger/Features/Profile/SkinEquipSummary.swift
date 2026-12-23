@@ -35,7 +35,7 @@ struct SkinEquipSummary: Equatable, Sendable {
             let free: Bool = item.source == .free
             var price: Int? = nil
             if case .store(let gold) = item.source { price = gold }
-            return SkinTile(id: item.id, title: item.title, rarity: item.rarity, owned: free || pass.owned.contains(item.id),
+            return SkinTile(id: item.id, title: item.title, rarity: item.rarity, owned: free || pass.owns(item.id, level: level),
                             equipped: item.id == equipped, unlockLine: MBSkinCatalog.unlockLine(item, level: level, ownsPass: ownsPass),
                             art: item.art, price: price)
         }

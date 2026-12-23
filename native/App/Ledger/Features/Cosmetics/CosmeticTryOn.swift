@@ -74,7 +74,7 @@ struct CosmeticTryOn: View {
     private var price: Int? { cosmetic.flatMap { (c: GoldCosmetic) -> Int? in c.source == .store ? StoreRotation.price(c) : nil } }
 
     private var owned: Bool {
-        if bought || season.pass.owned.contains(r.id) { return true }
+        if bought || season.owns(r.id) { return true }
         if r.isWearable { return AvatarOwnership().owns(r.id) }
         return MBSkinCatalog.item(r.id)?.source == .free
     }

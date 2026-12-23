@@ -284,6 +284,8 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         activeSave = new
     }
 
+    public func owns(_ id: String, level: Int) -> Bool { owned.contains(id) || LevelRewards.skins(upTo: level).contains(id) }
+
     public func wornElsewhere(_ itemID: String) -> String? {
         (otherLooks ?? [:]).sorted { $0.key < $1.key }.first { $0.value.values.contains(itemID) }?.key
     }
@@ -295,8 +297,8 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     @discardableResult
-    public mutating func equip(_ id: String, replacing: Bool = false) -> EquipOutcome {
-        guard owned.contains(id), let r = SeasonRewards.item(id), r.kind.isEquippable, r.fitsPlayerCard else { return .notOwned }
+    public mutating func equip(_ id: String, replacing: Bool = false, level: Int = 1) -> EquipOutcome {
+        guard owns(id, level: level), let r = SeasonRewards.item(id), r.kind.isEquippable, r.fitsPlayerCard else { return .notOwned }
         if let other = wornElsewhere(id) {
             guard replacing else { return .wornElsewhere(save: other) }
             release(id, from: other)

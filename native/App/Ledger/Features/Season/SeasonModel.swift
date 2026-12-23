@@ -215,10 +215,12 @@ final class SeasonModel: ObservableObject {
         if p != pass { pass = p; persist() }
     }
 
+    func owns(_ id: String) -> Bool { pass.owns(id, level: AvatarModel.shared.bestLevel) }
+
     @discardableResult
     func equip(_ id: String, replacing: Bool = true) -> SeasonPass.EquipOutcome {
         var p: SeasonPass = pass
-        let out: SeasonPass.EquipOutcome = p.equip(id, replacing: replacing)
+        let out: SeasonPass.EquipOutcome = p.equip(id, replacing: replacing, level: AvatarModel.shared.bestLevel)
         if p != pass { pass = p; persist() }
         return out
     }

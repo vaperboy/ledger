@@ -30,4 +30,15 @@ public enum LevelRewards {
             c.source == .level && (c.item.kind == .bankCard || c.item.kind == .screenBackground) && (Int(c.value) ?? Int.max) <= level
         }.map { (c: GoldCosmetic) -> String in c.id }
     }
+
+    public static func skins(at level: Int) -> [GoldCosmetic] {
+        let before: Set<String> = Set(skins(upTo: level - 1))
+        return skins(upTo: level).filter { (id: String) -> Bool in !before.contains(id) }.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
+    }
+
+    public static func cards(at level: Int) -> [CardDef] {
+        CardCatalog.levelRewards.filter { $0.level == level }.compactMap { CardCatalog.def($0.defID) }
+    }
+
+    public static func skinName(_ c: GoldCosmetic) -> String { c.item.title + " " + c.kindLabel.lowercased() }
 }

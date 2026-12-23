@@ -72,6 +72,26 @@ final class LevelRewardsTests: XCTestCase {
         }
     }
 
+    func testEachLevelNamesTheCardsAndBackgroundsItUnlocks() {
+        XCTAssertEqual(LevelRewards.skins(at: 14).map { LevelRewards.skinName($0) }, ["Steel warehouse screen background"])
+        XCTAssertEqual(LevelRewards.skins(at: 10).map(\.id), ["card.navy"])
+        XCTAssertTrue(LevelRewards.skins(at: 13).isEmpty)
+        XCTAssertEqual(LevelRewards.cards(at: 4).map(\.id), ["card.c.navy"])
+        XCTAssertEqual((1...PlayerLevel.maxLevel).flatMap { LevelRewards.skins(at: $0).map(\.id) }.sorted(), LevelRewards.skins(upTo: PlayerLevel.maxLevel).sorted())
+    }
+
+    func testALevelRewardIsOwnedAndWornOnceTheLevelIsReached() {
+        var pass = SeasonPass(today: 0)
+        XCTAssertFalse(pass.owns("screen.steelwarehouse", level: 13))
+        XCTAssertEqual(pass.equip("screen.steelwarehouse", level: 13), .notOwned)
+        XCTAssertTrue(pass.owns("screen.steelwarehouse", level: 14))
+        XCTAssertEqual(pass.equip("screen.steelwarehouse", level: 14), .equipped)
+        XCTAssertEqual(pass.equipped[SeasonReward.Kind.screenBackground.rawValue], "screen.steelwarehouse")
+        XCTAssertEqual(pass.equip("card.navy", level: 10), .equipped)
+        XCTAssertTrue(pass.owned.isEmpty)
+        XCTAssertFalse(pass.owns("screen.shopstreet", level: PlayerLevel.maxLevel))
+    }
+
     func testNoLevelHandsOutAProfileIcon() throws {
         let raw: JSONValue = ContentFile.load("progression", "level_rewards")
         for e in raw["rewards"].array { XCTAssertTrue(e["icon"].isNull, "level \(e["level"].int) still names an icon") }

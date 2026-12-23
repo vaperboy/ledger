@@ -15,7 +15,7 @@ struct WardrobeLookPart: View {
     @State private var pickedID: String?
 
     private var summary: SkinEquipSummary {
-        SkinEquipSummary.make(season.pass, level: store.engine?.playerLevel.level ?? 1, ownsPass: season.premiumSeason != nil)
+        SkinEquipSummary.make(season.pass, level: max(store.engine?.playerLevel.level ?? 1, AvatarModel.shared.bestLevel), ownsPass: season.premiumSeason != nil)
     }
 
     private var items: [WardrobeItem] {
