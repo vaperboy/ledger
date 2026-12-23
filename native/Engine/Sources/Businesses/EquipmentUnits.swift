@@ -193,13 +193,13 @@ public enum EquipmentUnits {
         let name = u["nm"].string.isEmpty ? spec.name : u["nm"].string
         if u["warr"].double != 0, Double(s.week) < u["warr"].double {
             u["down"] = .number(Double(days))
-            return ("\(name) broke down. Covered by warranty, back in about \(days) days.", 0)
+            return ("\(name) broke down. Covered by warranty, back in about \(Figures.counted(days, "day", "days")).", 0)
         }
         let price = u["price"].double != 0 ? u["price"].double : spec.cost
         let cost = max(cur.scaledPrice(400), jsRound(price * s.random.range(0.05, 0.2)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         u["down"] = .number(Double(down))
-        return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(down) days.", cost)
+        return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(Figures.counted(down, "day", "days")).", cost)
     }
 
     static func breakVehicle(_ s: inout GameState, _ v: inout JSONValue, name: String, tables: TradeTables, currency cur: Currency) -> (String, Double) {
@@ -208,12 +208,12 @@ public enum EquipmentUnits {
         if v["mode"].string == "lease" { v["warr"] = .number(max(v["warr"].double, Double(s.week + 1))) }
         if v["warr"].double != 0, Double(s.week) < v["warr"].double {
             v["down"] = .number(Double(days))
-            return ("\(name) broke down. Covered by warranty, back in about \(days) days.", 0)
+            return ("\(name) broke down. Covered by warranty, back in about \(Figures.counted(days, "day", "days")).", 0)
         }
         let cost = max(cur.scaledPrice(400), jsRound(v["cost"].double * s.random.range(0.05, 0.2)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         v["down"] = .number(Double(down))
-        return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(down) days.", cost)
+        return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(Figures.counted(down, "day", "days")).", cost)
     }
 
     static func downtimeDays(_ key: String, _ s: inout GameState, _ tables: TradeTables) -> Int {

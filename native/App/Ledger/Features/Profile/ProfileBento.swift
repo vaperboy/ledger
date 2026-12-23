@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 import GameCore
 import Simulation
 
@@ -93,7 +94,7 @@ struct ProfileLinks: View {
             MBHaptics.play(.tick)
             store.push(.trophies)
         } label: {
-            MBRow(title: "\(summary.trophyCount) trophies", subtitle: "of \(summary.trophyTotal)", chevron: true,
+            MBRow(title: "\(Figures.counted(summary.trophyCount, "trophy", "trophies"))", subtitle: "of \(summary.trophyTotal)", chevron: true,
                   leading: { MBIconWell(icon: .trophy) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())

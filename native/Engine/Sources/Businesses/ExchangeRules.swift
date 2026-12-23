@@ -82,7 +82,7 @@ public enum ExchangeRules {
         let n = today - listedDay
         if n < lockUpDays { return "Lock-up: you cannot sell your own shares for \(lockUpDays - n) more days after the listing." }
         let r = n % quarterDays
-        if r >= quarterDays - blackoutBefore { return "Blackout: the results are due in \(quarterDays - r) days, and you cannot sell until they are out." }
+        if r >= quarterDays - blackoutBefore { return "Blackout: the results are due in \(Figures.counted(quarterDays - r, "day", "days")), and you cannot sell until they are out." }
         if n >= quarterDays && r <= blackoutAfter { return "Blackout: the results are just out. You can sell again tomorrow." }
         if disclosureDay >= 0, today - disclosureDay <= disclosureDays { return "Blackout: you declared a dividend, and the market needs a few days to take it in." }
         return nil

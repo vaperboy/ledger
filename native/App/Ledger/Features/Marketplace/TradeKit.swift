@@ -41,7 +41,7 @@ enum TradeWords {
         switch days {
         case ...0: return "Handed over at once"
         case 1: return "Arrives tomorrow"
-        default: return "Arrives in \(days) days"
+        default: return "Arrives in \(Figures.counted(days, "day", "days"))"
         }
     }
 
@@ -53,7 +53,7 @@ enum TradeWords {
         switch years {
         case ...0: return "New"
         case 1: return "1 year old"
-        default: return "\(years) years old"
+        default: return "\(Figures.counted(years, "year", "years")) old"
         }
     }
 

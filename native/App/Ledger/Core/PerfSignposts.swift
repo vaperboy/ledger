@@ -8,6 +8,7 @@ enum Perf {
     static let category = "Perf"
     static let signposter = OSSignposter(subsystem: subsystem, category: category)
     static let stallLogger = Logger(subsystem: subsystem, category: "DayTurn")
+    static let launchLogger = Logger(subsystem: subsystem, category: "Launch")
 
     enum Span { case dayAdvance, dayCompute, dayApply, screenOpen, tabSwitch, popupShow, imageDecode, avatarFlatten, launch, saveFlush }
     enum Mark { case actRefused, dayTurnStalled }
@@ -15,6 +16,7 @@ enum Perf {
     @MainActor private static var launchState: OSSignpostIntervalState?
     @MainActor private static var launchDone = false
     @MainActor fileprivate static var launchBegun: CFTimeInterval?
+    @MainActor fileprivate static var startMenuLogged = false
 
     static func begin(_ span: Span) -> OSSignpostIntervalState {
         let id = signposter.makeSignpostID()
@@ -63,6 +65,22 @@ extension Perf {
         guard launchState == nil, !launchDone else { return }
         launchState = begin(.launch)
         launchBegun = CACurrentMediaTime()
+    }
+
+    static func startMenuShown() {
+        guard !startMenuLogged else { return }
+        startMenuLogged = true
+        signposter.emitEvent("StartMenu")
+        launchLogger.notice("Start menu after \(secondsSinceProcessStart, format: .fixed(precision: 2), privacy: .public) s from process start")
+    }
+
+    private static var secondsSinceProcessStart: Double {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var query: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&query, u_int(query.count), &info, &size, nil, 0) == 0 else { return -1 }
+        let began = info.kp_proc.p_un.__p_starttime
+        return Date().timeIntervalSince1970 - (Double(began.tv_sec) + Double(began.tv_usec) / 1_000_000)
     }
 
     static func launchEnded() {

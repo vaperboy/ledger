@@ -175,7 +175,7 @@ struct AbroadOptionsView: View {
     private func detail(_ s: AbroadSummary, _ e: GameEngine, _ o: AbroadSummary.OptionLine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Open in \(o.name)").mbText(.cardTitle, color: MB.ink)
-            MBRow(title: "Registration about \(o.weeks) weeks",
+            MBRow(title: "Registration about \(Figures.counted(o.weeks, "week", "weeks"))",
                   subtitle: o.hasDesk ? "Your head-office desk there speeds registration up." : "Slower without a head-office desk there.") {
                 MBIconView(.hourglass, size: 20, color: MB.inkSoft)
             }

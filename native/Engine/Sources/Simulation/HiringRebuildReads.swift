@@ -115,8 +115,8 @@ public extension GameEngine {
         }
         var opts = [option("ask", "Offer what they ask", ask), option("market", talk.marketPayLabel, talk.marketPay), option("middle", "Meet in the middle", middle)]
         if offer != nil { opts.append(option("yours", "Keep my offer", talk.yourOffer)) }
-        let type: String = terms.fixedTermWeeks > 0 ? "Fixed term of \(terms.fixedTermWeeks) weeks" : terms.seasonMonths != nil ? "Seasonal" : terms.isPartTime ? "Part time" : "Permanent, full time"
-        let asked = terms.promises.map { d in "\(d.kind.title) within \(d.dueInWeeks) weeks" + (d.detail.isEmpty ? "" : " (\(d.detail))") }
+        let type: String = terms.fixedTermWeeks > 0 ? "Fixed term of \(Figures.counted(terms.fixedTermWeeks, "week", "weeks"))" : terms.seasonMonths != nil ? "Seasonal" : terms.isPartTime ? "Part time" : "Permanent, full time"
+        let asked = terms.promises.map { d in "\(d.kind.title) within \(Figures.counted(d.dueInWeeks, "week", "weeks"))" + (d.detail.isEmpty ? "" : " (\(d.detail))") }
         return TermsSummary(personID: candidateID, name: n.name, role: n.role, salaryAsk: ask, marketPay: talk.marketPay, yourOffer: talk.yourOffer, hoursPerWeek: talk.hoursPerWeek,
                             workingPercent: talk.workingPercent, contractType: type, isPermanent: terms.fixedTermWeeks == 0 && terms.seasonMonths == nil, promisesAsked: asked,
                             startWeek: state.week, startDate: GameCalendar.date(week: state.week), counterOptions: opts, reasons: talk.reasons, rounds: talk.rounds,

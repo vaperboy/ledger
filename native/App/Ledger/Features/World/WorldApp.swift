@@ -266,8 +266,8 @@ struct WorldOverview: View {
                 Text(s.date).mbText(.caption, color: MB.inkSoft)
             }
             MBRollingFigure(value: s.balance, currency: s.currency, role: .heroFigure, kind: .amount, start: .value(seenTreasury))
+            stat("In circulation") { MBMoney(amount: s.supply, currency: s.currency, role: .cardFigure, countsUp: true) }
             HStack(spacing: MB.Space.s) {
-                stat("In circulation") { MBMoney(amount: s.supply, currency: s.currency, role: .cardFigure, countsUp: true) }
                 stat("Inflation") { Text(s.inflation).mbText(.cardFigure) }
                 stat("Price level") {
                     MBRollingFigure(value: s.priceLevel, format: { (v: Double) -> String in NumberStyle.home.number(v, decimals: 3) }, start: .zero)

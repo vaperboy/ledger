@@ -71,6 +71,11 @@ extension View {
         modifier(MBCardModifier(radius: radius, lift: lift, tint: tint))
     }
 
+    func mbSlotWell(radius: CGFloat) -> some View {
+        frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(MB.well))
+    }
+
     func mbWell(radius: CGFloat = MB.Radius.well) -> some View {
         modifier(MBWellModifier(radius: radius))
     }

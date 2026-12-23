@@ -114,7 +114,7 @@ struct ContractSignOutcome: Equatable, Sendable {
 enum ContractWords {
     static func term(days: Int) -> String {
         if days >= 720 { return "\(days / 360) years" }
-        return days == 365 ? "1 year" : "\(days) days"
+        return days == 365 ? "1 year" : "\(Figures.counted(days, "day", "days"))"
     }
 
     static func weeks(days: Int) -> String {

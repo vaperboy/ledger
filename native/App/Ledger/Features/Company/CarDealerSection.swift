@@ -226,7 +226,7 @@ struct CarOrderSheet: View {
 
     private func offerRow(_ o: CarDealerOffer) -> some View {
         MBRow(title: o.brandName + " " + o.modelName,
-              subtitle: "\(o.body.capitalized) \u{00B7} \(o.fuel) \u{00B7} in about \(o.leadWeeks) weeks",
+              subtitle: "\(o.body.capitalized) \u{00B7} \(o.fuel) \u{00B7} in about \(Figures.counted(o.leadWeeks, "week", "weeks"))",
               leading: {
                   MBArt(.file(UsedCarPhotos.name(family: o.body, title: o.modelName)), contentMode: .fill)
                       .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))

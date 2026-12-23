@@ -195,7 +195,7 @@ struct AssistantSheet: View {
             MBHaptics.play(.select)
         } label: {
             HStack(spacing: MB.Space.m) {
-                MBIconView(on ? .check : .minus, size: MB.Icon.m, color: on ? MB.brass : MB.inkFaint).frame(width: 36, height: 36).mbWell(radius: MB.Radius.control)
+                MBIconView(on ? .check : .minus, size: MB.Icon.m, color: on ? MB.brass : MB.inkFaint).mbSlotWell(radius: MB.Radius.control)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(d.title).mbText(.rowFigure, color: MB.ink)
                     Text(d.text).mbText(.caption, color: MB.inkSoft)
@@ -214,7 +214,7 @@ struct AssistantSheet: View {
         let first: String = n.name.split(separator: " ").first.map(String.init) ?? "them"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
-                MBIconView(.arrowRight, size: MB.Icon.m, color: MB.loss).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
+                MBIconView(.arrowRight, size: MB.Icon.m, color: MB.loss).mbSlotWell(radius: MB.Radius.control)
                 Text("Let \(first) go").mbText(.cardFigure, color: MB.ink)
             }
             Text("About one month of pay (\(cur.compact(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").")

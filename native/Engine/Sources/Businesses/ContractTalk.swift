@@ -184,7 +184,7 @@ public enum ContractTalk {
                 for n in 1...2 { out.append(Choice(id: "seasons:\(n)", title: "Contract for \(n) \(n == 1 ? "season" : "seasons")", detail: "Ends with the last season; you are asked about bringing them back.", on: nil)) }
             }
             for w in FixedTerm.termChoices {
-                out.append(Choice(id: "fixed:\(w)", title: (end == nil ? "Fixed term of \(w) weeks" : "Renew for \(w) more weeks"),
+                out.append(Choice(id: "fixed:\(w)", title: (end == nil ? "Fixed term of \(Figures.counted(w, "week", "weeks"))" : "Renew for \(Figures.counted(w, "more week", "more weeks"))"),
                                   detail: end == nil ? "Ends on its date unless you renew it." : "Added to the end date (week \(end ?? 0)).", on: nil))
             }
             return out
@@ -622,7 +622,7 @@ public enum ContractTalk {
             let weeks = Int(max(0, p.amount))
             guard weeks == 0 || rules.noticeExtra.contains(weeks) else { return .notPossible("That is not a notice period you can agree.") }
             edit { m in if weeks == 0 { m.raw.removeValue(forKey: "nx") } else { m.set("nx", weeks) } }
-            return .ok(weeks == 0 ? "\(name) is on the notice the law sets." : "\(name) now has \(weeks) weeks more notice, both ways.")
+            return .ok(weeks == 0 ? "\(name) is on the notice the law sets." : "\(name) now has \(Figures.counted(weeks, "week", "weeks")) more notice, both ways.")
         case .move:
             guard let to = Int(p.choice), to != co.id else { return .notPossible("Choose where they go.") }
             guard sub.isManager, ManagerModel.move(&s, fromCompanyID: co.id, toCompanyID: to, data: data) else { return .notPossible("They cannot move there.") }

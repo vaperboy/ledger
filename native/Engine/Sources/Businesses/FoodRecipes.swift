@@ -163,13 +163,13 @@ public enum FoodRecipes {
         var out: [ItemModels.Plan] = []
         func add(_ t: String) { out.append(ItemModels.Plan(kind: planKind, text: t, week: week)) }
         if r.boughtIn {
-            add("Bought in: reorder every \(max(1, r.leadDays)) days from the linked supplier")
+            add("Bought in: reorder every \(Figures.counted(max(1, r.leadDays), "day", "days")) from the linked supplier")
         } else {
             add("Batch of \(r.batch), about \(Int(saturating: r.minutes.rounded())) minutes of work a unit")
             if r.leadDays >= 7 { add("Takes \(r.leadDays / 7) weeks to make or age, \(rec.onOrder) units in the tanks, barrels or fields now") }
             if cap > 0, units > cap { add("Over capacity: \(Int(saturating: units.rounded())) a week asked, \(Int(saturating: cap.rounded())) can be made. Add a shift or equipment.") }
         }
-        if r.shelfDays > 0, r.shelfDays < 30 { add("Keeps \(r.shelfDays) days, unsold product is written off") }
+        if r.shelfDays > 0, r.shelfDays < 30 { add("Keeps \(Figures.counted(r.shelfDays, "day", "days")), unsold product is written off") }
         let note = seasonNote(r, week: week)
         if !note.isEmpty { add(note) }
         return out

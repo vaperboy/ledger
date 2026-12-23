@@ -75,7 +75,7 @@ struct EquipmentDetailSummary {
             guard let u = o.units.first(where: { (x: EquipmentMarket.UnitRow) -> Bool in x.id == uid }) else { return nil }
             if u.year > 0 { lines.append(Line(label: "Built", value: "\(u.year)")) }
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
-            lines.append(Line(label: "Wear", value: u.daysInRepair > 0 ? "In repair \(u.daysInRepair) days" : u.wear))
+            lines.append(Line(label: "Wear", value: u.daysInRepair > 0 ? "In repair \(Figures.counted(u.daysInRepair, "day", "days"))" : u.wear))
             if o.serviceCost > 0 && o.subscription == nil && o.licence == nil { lines.append(Line(label: "Service", value: cur.compact(o.serviceCost) + " each time")) }
             lines.append(Line(label: "Warranty", value: u.warranty))
             if u.boughtUsed { lines.append(Line(label: "Bought", value: "Used")) }
@@ -92,7 +92,7 @@ struct EquipmentDetailSummary {
             if !v.driver.isEmpty { lines.append(Line(label: "Driver", value: v.driver)) }
             if v.kilometres > 0 { lines.append(Line(label: "Distance", value: "\(v.kilometres.formatted()) km")) }
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
-            lines.append(Line(label: "Wear", value: v.daysInRepair > 0 ? "In repair \(v.daysInRepair) days" : v.wear))
+            lines.append(Line(label: "Wear", value: v.daysInRepair > 0 ? "In repair \(Figures.counted(v.daysInRepair, "day", "days"))" : v.wear))
             lines.append(Line(label: "Ownership", value: v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned"))
             if v.mode == "lease" || perk { lines.append(Line(label: "Lease", value: cur.compact(v.monthlyLease) + " a month")) }
             if v.fuelPerWeek > 0 { lines.append(Line(label: "Fuel", value: cur.compact(v.fuelPerWeek) + " a week")) }

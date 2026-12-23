@@ -197,7 +197,7 @@ public enum CarBrandContract {
         c = without(c, "offer"); c = without(c, "asked"); c = without(c, "declined")
         cd["con"] = c
         s.companies[i].set(CompanyKey.carDealer, cd)
-        s.note("\(s.companies[i].name) renewed with \(a.brand.name) for \(o.years) years.", tone: "good", companyID: companyID)
+        s.note("\(s.companies[i].name) renewed with \(a.brand.name) for \(Figures.counted(o.years, "year", "years")).", tone: "good", companyID: companyID)
         return nil
     }
 

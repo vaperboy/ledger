@@ -167,7 +167,7 @@ struct MarketMineListing: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(row.title).marketSerif(28).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    Text("Listed \(item.daysListed == 0 ? "today" : "\(item.daysListed) days ago") \u{00B7} " + TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: MB.inkSoft)
+                    Text("Listed \(item.daysListed == 0 ? "today" : "\(Figures.counted(item.daysListed, "day", "days")) ago") \u{00B7} " + TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: MB.inkSoft)
                 }
                 if canReprice {
                     HStack(spacing: MB.Space.m) {
