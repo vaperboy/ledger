@@ -4,6 +4,8 @@ private struct MBPendingModifier: ViewModifier {
     let pending: Bool
     let label: String
     @State private var lit = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private var calm: Bool { !MBAmbient.shared.loops }
 
@@ -14,7 +16,7 @@ private struct MBPendingModifier: ViewModifier {
             .overlay(alignment: .topTrailing) {
                 if pending {
                     Circle()
-                        .fill(MB.brassHi)
+                        .fill(palette.ink(MB.brassHi, accent))
                         .frame(width: 6, height: 6)
                         .opacity(calm ? 1 : (lit ? 1 : 0.35))
                         .padding(MB.Space.xs)

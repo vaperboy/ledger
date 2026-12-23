@@ -87,7 +87,7 @@ struct AuctionsApp: View {
 
     private var currency: Currency? { store.engine?.homeCurrency }
     private var rate: Double { currency?.rate ?? 1 }
-    private var accent: MBAccent { PhoneApp.marketplace.mbAccent }
+    private var accent: MBAccent { PhoneApp.marketplace.look.accentPair }
 
     var body: some View {
         Group {
@@ -285,11 +285,12 @@ struct AuctionArt: View {
     var body: some View {
         if let card = CardCatalog.def(forItem: item.id) { CardThumb(def: card, width: size * 1.3) }
         else if let def = ArtifactCatalog.def(item.defID) { ItemArt(artifact: def, size: size) }
-        else { RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.well).frame(width: size, height: size) }
+        else { RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MBInk(MB.well)).frame(width: size, height: size) }
     }
 }
 
 struct AuctionHero: View {
+    @Environment(\.mbPalette) private var palette
     var item: ArtifactItem
     var height: CGFloat
 
@@ -304,7 +305,7 @@ struct AuctionHero: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: MBPhoneGlass.photoRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -510,6 +511,7 @@ struct AuctionRung: Equatable, Identifiable {
 }
 
 struct AuctionLadder: View, Equatable {
+    @Environment(\.mbPalette) private var palette
     var rungs: [AuctionRung]
     var meID: String
     var currency: Currency?
@@ -557,11 +559,11 @@ struct AuctionLadder: View, Equatable {
         .mbPending(r.pending)
         .overlay {
             if flashID == r.id {
-                shape.strokeBorder(MB.loss, lineWidth: 1.5)
+                shape.strokeBorder(MBInk(MB.loss), lineWidth: 1.5)
             } else if r.isTop {
-                shape.strokeBorder(PhoneApp.marketplace.mbAccent.color, lineWidth: 1.5)
+                shape.strokeBorder(PhoneApp.marketplace.look.accent, lineWidth: 1.5)
             } else if r.isMe {
-                shape.strokeBorder(MB.brassEdge, lineWidth: 1)
+                shape.strokeBorder(palette.isPhone ? palette.edge : MB.brassEdge, lineWidth: 1)
             }
         }
         .transition(motion.reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))

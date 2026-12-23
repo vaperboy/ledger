@@ -91,6 +91,7 @@ struct LadderPage: View {
 }
 
 private struct LevelRow: View {
+    @Environment(\.mbPalette) private var palette
     let level: Int
     let current: Int
     @Environment(\.mbAccent) private var accent
@@ -105,7 +106,7 @@ private struct LevelRow: View {
         let rank: PlayerRanks.Rank? = PlayerRanks.reached(atLevel: level)
         return HStack(alignment: .center, spacing: MB.Space.m) {
             ZStack {
-                RoundedRectangle(cornerRadius: MBPhoneGlass.iconWellRadius, style: .continuous).fill(here ? accent.color.opacity(MBPhoneGlass.selected) : MB.phoneWell)
+                RoundedRectangle(cornerRadius: MBPhoneGlass.iconWellRadius, style: .continuous).fill(here ? accent.color.opacity(MBPhoneGlass.selected) : palette.well)
                     .overlay(RoundedRectangle(cornerRadius: MBPhoneGlass.iconWellRadius, style: .continuous).strokeBorder(here ? accent.color : Color.clear, lineWidth: MB.Stroke.hair))
                 Text("\(level)").mbText(.rowFigure, color: here ? MB.brass : (reached ? MB.ink : MB.inkFaint)).monospacedDigit()
             }

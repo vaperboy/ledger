@@ -58,16 +58,22 @@ final class CardGlassTests: XCTestCase {
 
     func testPhoneInksOnWorstPhoneCard() {
         for app in PhoneApp.allCases where app != .goals {
-            for (name, ink) in [("phoneInk", MB.phoneInk), ("phoneInkSoft", MB.phoneInkSoft)] {
-                XCTAssertGreaterThanOrEqual(ratio(ink, over: phoneCard(app.mbAccent.color)), 4.5, "\(app.rawValue) \(name)")
+            for (name, ink) in [("ink", MBAppLook.phoneHome.ink), ("inkSoft", MBAppLook.phoneHome.inkSoft)] {
+                XCTAssertGreaterThanOrEqual(ratio(ink, over: phoneCard(app.look.accent)), 4.5, "\(app.rawValue) \(name)")
             }
         }
     }
 
     private func phoneCard(_ accent: Color) -> Color {
-        let glowed: [Double] = mix(rgb(MB.phoneGround), rgb(accent), MBPhoneGlass.topGlow)
-        let card: [Double] = mix(glowed, rgb(MB.phoneSurface), MBPhoneGlass.surface)
+        let glowed: [Double] = mix(rgb(MBAppLook.phoneHome.ground), rgb(accent), MBPhoneGlass.topGlow)
+        let card: [Double] = mix(glowed, rgb(MBAppLook.phoneHome.surface), alpha(MBAppLook.phoneHome.surface))
         return Color(red: card[0], green: card[1], blue: card[2])
+    }
+
+    private func alpha(_ color: Color) -> Double {
+        var a: CGFloat = 0
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).getRed(nil, green: nil, blue: nil, alpha: &a)
+        return Double(a)
     }
 
     private func rgb(_ color: Color) -> [Double] {

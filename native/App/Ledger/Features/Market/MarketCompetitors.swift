@@ -100,7 +100,7 @@ struct PlayerCompetitorsSection: View {
                 VStack(spacing: 0) {
                     ForEach(Array(visible.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PlayerCompetitor)) in
                         if pair.offset > 0 {
-                            Rectangle().fill(MB.hair).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
+                            Rectangle().fill(MBInk(MB.hair)).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
                         }
                         row(pair.element)
                             .transition(.opacity.combined(with: .offset(y: 6)).animation(MBMotion.enter.delay(Double(max(pair.offset - Self.shown, 0)) * MBMotion.stagger)))
@@ -120,7 +120,7 @@ struct PlayerCompetitorsSection: View {
 
     @ViewBuilder private func row(_ c: PlayerCompetitor) -> some View {
         if c.isComputer || (c.owner != nil && c.companyKey != nil) {
-            NavigationLink { CompetitorCompanyPage(company: c).mbPhoneStyle(PhoneApp.market.mbAccent) } label: { rowBody(c, chevron: true) }
+            NavigationLink { CompetitorCompanyPage(company: c).mbPhoneStyle(PhoneApp.market.look) } label: { rowBody(c, chevron: true) }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("competitor-\(c.id)")
         } else if let o = c.owner {

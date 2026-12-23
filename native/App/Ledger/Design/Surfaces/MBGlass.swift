@@ -6,9 +6,10 @@ private struct MBGlassModifier<S: Shape>: ViewModifier {
     let strong: Bool
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private var base: Color {
-        if palette.isPhone { return strong ? palette.surface : MB.phoneWell }
+        if palette.isPhone { return strong ? palette.surface : palette.well }
         if paper { return strong ? MB.glassFillStrong : MB.glassFill }
         return strong ? MB.ground.opacity(MBCardGlass.insetStrongShade) : Color.white.opacity(MBCardGlass.insetGlassFill)
     }
@@ -17,7 +18,7 @@ private struct MBGlassModifier<S: Shape>: ViewModifier {
         content.background {
             ZStack {
                 shape.fill(base)
-                if let tint { shape.fill(tint) }
+                if let tint { shape.fill(palette.ink(tint, accent)) }
             }
         }
     }

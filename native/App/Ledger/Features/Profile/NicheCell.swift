@@ -2,6 +2,7 @@ import SwiftUI
 import Simulation
 
 struct NicheCell: View {
+    @Environment(\.mbPalette) private var palette
     enum Picture {
         case piece(ArtifactItem)
         case card(CardDef)
@@ -100,8 +101,8 @@ struct NicheCell: View {
             .lineLimit(1)
             .padding(.horizontal, MB.Space.s)
             .frame(height: 18)
-            .background(Capsule().fill(MB.well))
-            .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
+            .background(Capsule().fill(MBInk(MB.well)))
+            .overlay(Capsule().strokeBorder(palette.isPhone ? palette.edge : MB.brassEdge, lineWidth: MB.Stroke.hair))
     }
 
     @ViewBuilder private var art: some View {

@@ -259,6 +259,7 @@ extension MBTalkRouter {
 }
 
 struct FundManagerCard: View {
+    @Environment(\.mbPalette) private var palette
     @Environment(GameStore.self) var store
     var engine: GameEngine
     @State private var amount = 0.0
@@ -285,6 +286,7 @@ struct FundManagerCard: View {
         .mbConfirm($pending)
         .fullScreenCover(item: $talk) { (t: MBTalk) in
             TalkScreen(talk: t, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }))
+                .mbPhoneStyle(palette.isPhone ? palette.look : nil)
         }
     }
 

@@ -100,8 +100,13 @@ struct MBGround: View {
         return r
     }
 
+    private var showsPicture: Bool {
+        if case .picture = placeGround { return true }
+        return false
+    }
+
     var body: some View {
-        if palette.isPhone && placeGround == nil {
+        if !showsPicture && (palette.isPhone || placeGround == .phone) {
             phoneGround
         } else {
             gameGround
@@ -111,8 +116,10 @@ struct MBGround: View {
     private var phoneGround: some View {
         GeometryReader { geo in
             ZStack(alignment: .top) {
-                MB.phoneGround
-                glow(accent.color.opacity(MBPhoneGlass.topGlow), width: geo.size.width * 1.7, height: geo.size.width * 1.34, x: geo.size.width / 2, y: geo.safeAreaInsets.top + MB.Space.xxl)
+                palette.look.ground
+                if palette.look.glows {
+                    glow(accent.color.opacity(MBPhoneGlass.topGlow), width: geo.size.width * 1.7, height: geo.size.width * 1.34, x: geo.size.width / 2, y: geo.safeAreaInsets.top + MB.Space.xxl)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -127,11 +134,8 @@ struct MBGround: View {
             let h = geo.size.height
             ZStack(alignment: .top) {
                 MB.ground
-                if placeGround == .phone {
-                    MB.phoneGround
-                    glow(accent.color.opacity(0.14), width: w * 1.7, height: w * 1.34, x: w / 2, y: MB.Space.xxl)
-                } else if case .picture(let art) = placeGround {
-                    MB.phoneGround
+                if case .picture(let art) = placeGround {
+                    MBAppLook.phoneHome.ground
                     MBArt(art)
                         .frame(width: w, height: h)
                         .clipped()

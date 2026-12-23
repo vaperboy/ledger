@@ -2,6 +2,7 @@ import Countries
 import SwiftUI
 
 struct MBRollingFigure: View {
+    @Environment(\.mbPalette) private var palette
     enum Start {
         case previous, zero, value(Double)
     }
@@ -140,7 +141,7 @@ struct MBRollingFigure: View {
     }
 
     private func unitFont(_ role: MBTextRole) -> Font {
-        MBFont.custom(size: role.size * 0.6, weight: 600, figure: true, relativeTo: role.uiTextStyle, type: type)
+        MBFont.custom(size: role.size * 0.6, weight: 600, figure: true, relativeTo: role.uiTextStyle, type: type, family: palette.fonts.figure)
     }
 
     private func parts(_ currency: Currency?, _ kind: MBMoneyKind) -> MBMoneyParts {

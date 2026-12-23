@@ -34,18 +34,18 @@ final class RouteHitTests: XCTestCase {
         XCTAssertTrue(text.contains(".mbPopupHost()"))
     }
 
-    func testEveryPhoneAppHasItsOwnFixedBackgroundPicture() throws {
+    func testEveryPhoneAppHasItsOwnFlatGround() throws {
         let art = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Resources/Content/art")
         for name in PhoneApp.launcher.map({ "ground." + $0.rawValue }) + ["ground.home", "ground.goals", "ground.store"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: art.appendingPathComponent(name + ".webp").path), name)
         }
-        for app in PhoneApp.launcher { XCTAssertEqual(NavRoute.app(app).placeGround, .picture(.file("ground." + app.rawValue))) }
+        for app in PhoneApp.launcher { XCTAssertEqual(NavRoute.app(app).placeGround, .phone) }
         XCTAssertNil(NavRoute.company(1).placeGround)
     }
 
-    func testAPageOpenedInsideAnAppKeepsThatAppsBackground() throws {
-        XCTAssertEqual([NavRoute.app(.inbox)].placeGround, .picture(.file("ground.inbox")))
-        XCTAssertEqual([NavRoute.app(.profile), .company(1)].placeGround, .picture(.file("ground.profile")))
+    func testAPageOpenedInsideAnAppKeepsThatAppsGround() throws {
+        XCTAssertEqual([NavRoute.app(.inbox)].placeGround, .phone)
+        XCTAssertEqual([NavRoute.app(.profile), .company(1)].placeGround, .phone)
         XCTAssertEqual([NavRoute]().placeGround, .phone)
         XCTAssertTrue(try source("Features/Phone/PhoneHome.swift").contains("store.phonePath.placeGround"))
     }

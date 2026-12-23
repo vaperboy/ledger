@@ -20,6 +20,8 @@ struct CompanyBanner: View, Equatable {
     private var crestFootprint: CGFloat { crestSize.rawValue + 4 }
     private var crestDrop: CGFloat { crestFootprint / 2 }
 
+    @Environment(\.mbPalette) private var palette
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
@@ -62,9 +64,9 @@ struct CompanyBanner: View, Equatable {
             .frame(minHeight: crestDrop + MB.Space.xxl, alignment: .top)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MB.cardFill)
+        .background(palette.isPhone ? palette.surface : MB.cardFill)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
+        .overlay(shape.strokeBorder(palette.isPhone ? palette.edge : MB.cardHair, lineWidth: MB.Stroke.hair))
         .animation(MBMotion.fade, value: identity.standing)
         .accessibilityElement(children: .contain)
     }

@@ -280,7 +280,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var inherited
 
-    private var tint: MBAccent { accent ?? (palette.isPhone ? inherited : area.accent) }
+    private var tint: MBAccent { palette.isPhone ? inherited : (accent ?? area.accent) }
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {

@@ -311,15 +311,15 @@ struct MBGlowChart: View {
 
     private func drawPhone(_ context: GraphicsContext, _ sz: CGSize) {
         let f = Frame(size: sz, points: points, reference: reference, includeZero: negativeFill, phone: true)
-        let micro = MBFont.font(.micro, min(type, .xxLarge))
+        let micro = MBFont.font(.micro, min(type, .xxLarge), family: palette.fonts.figure)
         func label(_ s: String) -> GraphicsContext.ResolvedText {
-            context.resolve(Text(s).font(micro).foregroundStyle(MB.phoneInkSoft))
+            context.resolve(Text(s).font(micro).foregroundStyle(palette.look.inkSoft))
         }
 
         var base = Path()
         base.move(to: CGPoint(x: f.plot.minX, y: f.plot.maxY))
         base.addLine(to: CGPoint(x: f.plot.maxX, y: f.plot.maxY))
-        context.stroke(base, with: .color(MB.phoneHair), lineWidth: MB.Stroke.hair)
+        context.stroke(base, with: .color(palette.hair), lineWidth: MB.Stroke.hair)
 
         guard hasLine else {
             if let emptyText {
@@ -344,11 +344,11 @@ struct MBGlowChart: View {
             var cross = Path()
             cross.move(to: CGPoint(x: shown.x, y: f.plot.minY))
             cross.addLine(to: CGPoint(x: shown.x, y: f.plot.maxY))
-            context.stroke(cross, with: .color(MB.phoneInk.opacity(MBPhoneGlass.cross)), lineWidth: MB.Stroke.hair)
+            context.stroke(cross, with: .color(palette.look.ink.opacity(MBPhoneGlass.cross)), lineWidth: MB.Stroke.hair)
         }
         let dot = Path(ellipseIn: CGRect(x: shown.x - 5, y: shown.y - 5, width: 10, height: 10))
         context.fill(dot, with: .color(accent.color))
-        context.stroke(dot, with: .color(MB.phoneSurface), lineWidth: MB.Stroke.rim)
+        context.stroke(dot, with: .color(palette.ground), lineWidth: MB.Stroke.rim)
 
         var taken: [CGRect] = []
         for i in labels.indices.reversed() {

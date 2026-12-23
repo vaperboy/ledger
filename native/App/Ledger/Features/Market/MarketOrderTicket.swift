@@ -660,7 +660,7 @@ struct MarketOrderTicket: View {
         } else {
             ForEach(Array(p.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
                 HStack(alignment: .top, spacing: MB.Space.s) {
-                    Circle().fill(MB.gain).frame(width: 6, height: 6).padding(.top, MB.Space.s)
+                    Circle().fill(MBInk(MB.gain)).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                     Text(line).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -686,7 +686,7 @@ struct MarketOrderTicket: View {
             }
         case .declined(let why):
             HStack(alignment: .top, spacing: MB.Space.s) {
-                Circle().fill(MB.loss).frame(width: 6, height: 6).padding(.top, MB.Space.s)
+                Circle().fill(MBInk(MB.loss)).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                 Text(why).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             }
             .padding(MB.Space.l)

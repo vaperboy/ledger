@@ -38,7 +38,7 @@ struct AdminGiftsSection: View {
         AdminCard {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("New gift code").mbText(.overline, color: MB.gain)
-                Text(code).mbText(.cardFigure).foregroundStyle(MB.ink)
+                Text(code).mbText(.cardFigure, color: MB.ink)
                     .textSelection(.enabled).lineLimit(1).minimumScaleFactor(0.6)
                     .accessibilityIdentifier("admin-gift-code")
                 Text("Shown only now. The server keeps only a salted hash, so it cannot be shown again.").mbText(.caption, color: MB.inkSoft)
@@ -94,8 +94,8 @@ struct AdminGiftsSection: View {
                     }
                     if expires {
                         DatePicker("Last day", selection: $expiry, in: Date()..., displayedComponents: .date)
-                            .foregroundStyle(MB.ink)
-                            .tint(MB.brass)
+                            .foregroundStyle(MBInk(MB.ink))
+                            .tint(accent.color)
                     }
                     AdminField(title: "Note, for this list only", text: $note, id: "admin-gift-note")
                     Button("Make gift code") {

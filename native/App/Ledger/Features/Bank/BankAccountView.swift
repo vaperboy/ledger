@@ -37,7 +37,7 @@ struct BankAccountScreen: View {
             GivingView()
                 .environment(\.mbTrail, parentTrail + ["Bank"])
                 .environment(\.mbPhoneHome, phoneHome)
-                .mbPhoneStyle(PhoneApp.bank.mbAccent)
+                .mbPhoneStyle(PhoneApp.bank.look)
         }
         .onChange(of: applying) { _, request in
             guard let request else { return }

@@ -75,7 +75,7 @@ struct CompanyRouteDestination: View {
         .environment(\.mbPhoneHome, phoneHome)
         .environment(\.mbPlaceGround, route.placeGround)
         .mbArea(route.area)
-        .mbPhoneStyle(route.phoneApp?.mbAccent)
+        .mbPhoneStyle(route.look)
         .mbTabLive()
         .allowsHitTesting(store.isOnTop(route))
         .id(route)

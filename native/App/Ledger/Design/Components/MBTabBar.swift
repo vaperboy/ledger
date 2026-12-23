@@ -26,6 +26,7 @@ struct MBTabBar<Center: View>: View {
     let locked: Set<AppTab>
     let onSelect: (AppTab) -> Void
     let onReselect: (AppTab) -> Void
+    let selectedTint: Color
     let center: Center
 
     @Namespace private var glide
@@ -33,7 +34,7 @@ struct MBTabBar<Center: View>: View {
     @Environment(\.dynamicTypeSize) private var type
 
     init(left: [AppTab], right: [AppTab], selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
-         onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void, @ViewBuilder center: () -> Center) {
+         onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void, selectedTint: Color = MB.brassHi, @ViewBuilder center: () -> Center) {
         self.left = left
         self.right = right
         self.selection = selection
@@ -41,6 +42,7 @@ struct MBTabBar<Center: View>: View {
         self.locked = locked
         self.onSelect = onSelect
         self.onReselect = onReselect
+        self.selectedTint = selectedTint
         self.center = center()
     }
 
@@ -92,7 +94,7 @@ struct MBTabBar<Center: View>: View {
         let on = tab == selection
         let isLocked = locked.contains(tab)
         let count = isLocked ? 0 : (badges[tab] ?? 0)
-        let tint: Color = isLocked ? MB.inkSoft : (on ? MB.brassHi : MB.ink)
+        let tint: Color = isLocked ? MB.inkSoft : (on ? selectedTint : MB.ink)
         Button {
             tap(tab, selected: on, isLocked: isLocked)
         } label: {

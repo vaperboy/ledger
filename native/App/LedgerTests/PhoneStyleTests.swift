@@ -16,14 +16,18 @@ final class PhoneStyleTests: XCTestCase {
         XCTAssertEqual(MBPalette.game.hair, MB.hair)
     }
 
-    func testInsideThePhoneInksAndGoldFollowThePhone() {
-        let accent: MBAccent = PhoneApp.bank.mbAccent
-        XCTAssertEqual(MBPalette.phone.ink(MB.ink, accent), MB.phoneInk)
-        XCTAssertEqual(MBPalette.phone.ink(MB.inkFaint, accent), MB.phoneInkSoft)
-        XCTAssertEqual(MBPalette.phone.ink(MB.brass, accent), accent.color)
-        XCTAssertEqual(MBPalette.phone.ink(MB.brassInk, accent), accent.ink)
-        XCTAssertEqual(MBPalette.phone.ink(MB.gain, accent), MB.gain)
-        XCTAssertEqual(MBPalette.phone.ink(MB.loss, accent), MB.loss)
+    func testInsideThePhoneInksAndGoldFollowTheAppsLook() {
+        let look: MBAppLook = .bank
+        let palette: MBPalette = MBPalette.inside(look)
+        let accent: MBAccent = look.accentPair
+        XCTAssertEqual(palette.ink(MB.ink, accent), look.ink)
+        XCTAssertEqual(palette.ink(MB.inkFaint, accent), look.inkSoft)
+        XCTAssertEqual(palette.ink(MB.brass, accent), look.accent)
+        XCTAssertEqual(palette.ink(MB.brassInk, accent), look.onAccent)
+        XCTAssertEqual(palette.ink(MB.gain, accent), look.gain)
+        XCTAssertEqual(palette.ink(MB.loss, accent), look.loss)
+        XCTAssertEqual(palette.ink(MB.caution, accent), look.warn)
+        XCTAssertEqual(palette.ground, look.ground)
     }
 
     func testEveryPhoneRouteWearsItsAppsAccent() {

@@ -7,16 +7,17 @@ private struct MBCardModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: palette.isPhone && radius == MB.Radius.card ? MBPhoneGlass.cardRadius : radius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.isPhone && radius == MB.Radius.card ? palette.look.radii.card : radius, style: .continuous)
         content
             .padding(palette.isPhone ? MB.Space.page : MB.Space.l)
             .clipShape(shape)
             .background {
                 ZStack {
                     MBCardFill(shape: shape)
-                    if let tint { shape.fill(tint.opacity(paper ? 0.08 : MBCardGlass.tint)) }
+                    if let tint { shape.fill(palette.ink(tint, accent).opacity(paper ? 0.08 : MBCardGlass.tint)) }
                 }
                 .modifier(MBCardShadow(lift: lift))
             }
@@ -28,7 +29,7 @@ private struct MBCardModifier: ViewModifier {
 
     @ViewBuilder private func border(_ shape: RoundedRectangle) -> some View {
         if palette.isPhone {
-            shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair)
+            shape.strokeBorder(palette.look.bordered ? palette.look.edge : Color.clear, lineWidth: MB.Stroke.hair)
         } else if paper {
             shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair)
         } else {
@@ -43,7 +44,7 @@ private struct MBCardShadow: ViewModifier {
 
     @ViewBuilder func body(content: Content) -> some View {
         if palette.isPhone {
-            content.mbDrop(lift == .flat ? 0 : MBPhoneGlass.shadow, radius: MBPhoneGlass.shadowRadius, y: MBPhoneGlass.shadowDrop)
+            content.mbDrop(lift == .flat ? 0 : palette.look.shadow, radius: MBPhoneGlass.shadowRadius, y: MBPhoneGlass.shadowDrop)
         } else {
             content.mbLift(lift)
         }
@@ -60,8 +61,8 @@ private struct MBWellModifier: ViewModifier {
         content
             .padding(.vertical, MB.Space.m)
             .padding(.horizontal, 14)
-            .background(shape.fill(palette.isPhone ? MB.phoneWell : (paper ? MB.well : Color.white.opacity(MBCardGlass.insetWellFill))))
-            .overlay(shape.strokeBorder(palette.isPhone ? MB.phoneHair : MB.hairFaint, lineWidth: 1))
+            .background(shape.fill(palette.isPhone ? palette.well : (paper ? MB.well : Color.white.opacity(MBCardGlass.insetWellFill))))
+            .overlay(shape.strokeBorder(palette.isPhone ? palette.hair : MB.hairFaint, lineWidth: 1))
     }
 }
 

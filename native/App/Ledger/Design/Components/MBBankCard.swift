@@ -203,6 +203,7 @@ struct MBBankCard: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .mbBankSurface(radius: radius, gradient: gradient, picture: skin.art)
+        .mbOverPicture()
     }
 
     private func caption(_ title: String, value: String) -> some View {

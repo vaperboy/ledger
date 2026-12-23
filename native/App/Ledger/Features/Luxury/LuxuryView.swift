@@ -13,7 +13,7 @@ struct LuxuryView: View {
     @State private var inspected: LuxuryPieceID? = nil
     @State private var bought = false
 
-    private var accent: MBAccent { PhoneApp.luxury.mbAccent }
+    private var accent: MBAccent { PhoneApp.luxury.look.accentPair }
 
     var body: some View {
         Group {

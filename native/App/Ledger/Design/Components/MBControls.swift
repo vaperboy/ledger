@@ -69,7 +69,7 @@ struct MBSlider: View {
             let usable = max(geo.size.width - thumb, 1)
             ForEach(marks.indices, id: \.self) { i in
                 VStack(spacing: 2) {
-                    Rectangle().fill(MB.inkFaint).frame(width: 2, height: 12)
+                    Rectangle().fill(palette.ink(MB.inkFaint, accent)).frame(width: 2, height: 12)
                     Text(marks[i].label).mbText(.micro, color: MB.inkFaint).fixedSize()
                 }
                 .position(x: thumb / 2 + usable * fraction(marks[i].value), y: 15)
@@ -119,9 +119,9 @@ struct MBSwitch: View {
         } label: {
             ZStack {
                 Capsule().fill(isOn ? palette.ink(MB.litBrass, accent) : palette.well)
-                if !isOn { Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair) }
+                if !isOn { Capsule().strokeBorder(palette.ink(MB.hairStrong, accent), lineWidth: MB.Stroke.hair) }
                 if motion.reduceMotion {
-                    knob(MB.inkBright).offset(x: -10).opacity(isOn ? 0 : 1)
+                    knob(palette.ink(MB.inkBright, accent)).offset(x: -10).opacity(isOn ? 0 : 1)
                     knob(palette.ink(MB.brassInk, accent)).offset(x: 10).opacity(isOn ? 1 : 0)
                 } else {
                     knob(palette.ink(isOn ? MB.brassInk : MB.inkBright, accent)).offset(x: isOn ? 10 : -10)
@@ -182,9 +182,9 @@ struct MBStepper: View {
     private func button(_ icon: MBIcon, delta: Double) -> some View {
         ZStack {
             if palette.isPhone {
-                let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.segmentRadius, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: palette.look.radii.segment, style: .continuous)
                 shape.fill(palette.surface)
-                shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair)
+                shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair)
             } else {
                 Circle().fill(Color.clear).mbGlass(Circle())
                 Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
@@ -322,7 +322,7 @@ struct MBField: View {
     }
 
     private var edge: Color {
-        if message != nil { return MB.loss }
+        if message != nil { return palette.ink(MB.loss, accent) }
         return focused ? accent.color : palette.hair
     }
 }

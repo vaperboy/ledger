@@ -22,7 +22,7 @@ struct MBShortcutRow: View {
     }
 
     private func button(_ item: MBShortcut, stacks: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.controlRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
         let layout: AnyLayout = stacks ? AnyLayout(HStackLayout(spacing: MB.Space.l)) : AnyLayout(VStackLayout(spacing: MB.Space.snug))
         return Button {
             MBHaptics.play(.tick)
@@ -32,7 +32,7 @@ struct MBShortcutRow: View {
                 MBIconView(item.icon, size: MB.Icon.l, color: accent.color)
                     .frame(width: MBPhoneGlass.shortcutSize, height: MBPhoneGlass.shortcutSize)
                     .background(shape.fill(palette.surface))
-                    .overlay(shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair))
+                    .overlay(shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
                 Text(item.title)
                     .mbText(.caption, color: MB.ink)
                     .mbOneLine(shrinkTo: 0.6)
@@ -89,7 +89,7 @@ struct MBSearchField: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.controlRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
         HStack(spacing: MB.Space.xxs) {
             MBIconView(.magnifier, size: MB.Icon.m, color: MB.brass)
             MBField(text: $text, bare: true)
@@ -118,19 +118,20 @@ struct MBSearchField: View {
         .padding(.leading, MB.Space.l)
         .frame(minHeight: MBPhoneGlass.searchHeight)
         .background(shape.fill(palette.surface))
-        .overlay(shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair))
+        .overlay(shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
     }
 }
 
 struct MBPhotoTag: View {
     let text: String
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         Text(text)
             .mbText(.micro, color: MB.brass)
             .padding(.horizontal, MB.Space.s)
             .padding(.vertical, MB.Space.xs)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.phoneGround.opacity(MBPhoneGlass.tagSurface)))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(palette.ground.opacity(MBPhoneGlass.tagSurface)))
     }
 }
 
@@ -183,7 +184,7 @@ struct MBStepTrack: View {
                 Circle().fill(tint)
                 MBIconView(.check, size: MB.Icon.s, color: accent.ink)
             } else {
-                Circle().strokeBorder(MB.phoneInkSoft.opacity(MBPhoneGlass.cross), lineWidth: MBPhoneGlass.trackLine)
+                Circle().strokeBorder(palette.look.inkSoft.opacity(MBPhoneGlass.cross), lineWidth: MBPhoneGlass.trackLine)
             }
         }
         .frame(width: MBPhoneGlass.stepDot, height: MBPhoneGlass.stepDot)

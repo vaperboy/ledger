@@ -135,8 +135,8 @@ struct MBSheet<Content: View>: View {
         if paper {
             topShape.fill(MB.paper).ignoresSafeArea(edges: .bottom)
         } else if palette.isPhone {
-            topShape.fill(MB.phoneGroundSecond)
-                .overlay { topShape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair) }
+            topShape.fill(palette.look.raised)
+                .overlay { topShape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair) }
                 .ignoresSafeArea(edges: .bottom)
         } else {
             topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
@@ -167,7 +167,7 @@ struct MBSheet<Content: View>: View {
             .frame(maxWidth: .infinity, minHeight: Self.headerHeight, alignment: .top)
             .contentShape(Rectangle())
             .gesture(dismissDrag, including: locked ? GestureMask.none : GestureMask.all)
-            Capsule().fill(MB.hairStrong).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
+            Capsule().fill(palette.isPhone ? palette.edge : MB.hairStrong).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
             HStack {
                 Spacer(minLength: 0)
                 MBRoundButton(icon: .close, label: "Close") { onClose() }
@@ -221,7 +221,7 @@ struct MBSheet<Content: View>: View {
             }
             .padding(.bottom, bottomInset)
             .frame(maxWidth: .infinity)
-            .background(paper ? MB.paper : (palette.isPhone ? MB.phoneGroundSecond : MB.cardBottom))
+            .background(paper ? MB.paper : (palette.isPhone ? palette.look.raised : MB.cardBottom))
             .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
                 if abs(h - footerHeight) > 0.5 { footerHeight = h }
             }

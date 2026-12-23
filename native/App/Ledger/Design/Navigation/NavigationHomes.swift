@@ -90,6 +90,8 @@ extension NavRoute {
         }
     }
 
+    var look: MBAppLook? { phoneApp?.look }
+
     var placeGround: MBPlaceGround? {
         if let phoneApp { return phoneApp.ground }
         return homeTab == .phone ? .phone : nil
@@ -97,11 +99,16 @@ extension NavRoute {
 }
 
 extension [NavRoute] {
+    var look: MBAppLook { compactMap { (r: NavRoute) -> MBAppLook? in r.look }.last ?? .phoneHome }
+
     var placeGround: MBPlaceGround { compactMap { (r: NavRoute) -> MBPlaceGround? in r.placeGround }.last ?? .phone }
 }
 
 extension PhoneApp {
-    var ground: MBPlaceGround { .picture(.file("ground." + rawValue)) }
+    var ground: MBPlaceGround {
+        guard let picture = look.picture else { return .phone }
+        return .picture(.file(picture))
+    }
 }
 
 extension AppTab {
