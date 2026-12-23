@@ -297,7 +297,7 @@ struct BrandPhoto: View {
     var body: some View {
         ArtImage(source: source, size: size, shape: .rounded(0)) {
             ZStack {
-                MB.well
+                Rectangle().fill(MBInk(MB.well))
                 MBIconView(icon, size: iconSize, color: MB.inkSoft)
             }
             .frame(width: size.width, height: size.height)

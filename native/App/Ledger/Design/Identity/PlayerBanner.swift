@@ -65,6 +65,7 @@ struct PlayerBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { backdropLayer }
         .background(palette.isPhone ? palette.surface : MB.cardFill)
+        .mbOverPicture(backdrop != nil)
         .clipShape(shape)
         .overlay(shape.strokeBorder(palette.isPhone ? palette.edge : MB.cardHair, lineWidth: MB.Stroke.hair))
         .overlay(alignment: .topTrailing) {

@@ -125,6 +125,7 @@ struct CompanyCardPortrait: View {
             }
             .padding(MB.Space.s)
         }
+        .mbOverPicture()
         .accessibilityElement(children: .combine)
     }
 }
@@ -177,6 +178,7 @@ struct CompanyCardView: View {
             .contentShape(Rectangle())
             .onTapGesture { if let onBanner { MBHaptics.play(.tick); onBanner() } }
         }
+        .mbOverPicture(backdrop != nil || def != nil)
         .clipShape(shape)
         .accessibilityElement(children: editing ? .contain : .combine)
     }

@@ -116,20 +116,22 @@ private struct MBPhoneStyle: ViewModifier {
 }
 
 private struct MBOverPicture: ViewModifier {
+    let active: Bool
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content
-            .environment(\.mbPalette, palette.isPhone ? MBPalette.inside(palette.look.overPicture) : palette)
-            .environment(\.mbAccent, palette.isPhone ? MBAccent.brass : accent)
-            .environment(\.colorScheme, palette.isPhone ? ColorScheme.dark : scheme)
+        let dark: Bool = active && palette.isPhone
+        return content
+            .environment(\.mbPalette, dark ? MBPalette.inside(palette.look.overPicture) : palette)
+            .environment(\.mbAccent, dark ? MBAccent.brass : accent)
+            .environment(\.colorScheme, dark ? ColorScheme.dark : scheme)
     }
 }
 
 extension View {
     func mbPhoneStyle(_ look: MBAppLook?) -> some View { modifier(MBPhoneStyle(look: look)) }
 
-    func mbOverPicture() -> some View { modifier(MBOverPicture()) }
+    func mbOverPicture(_ active: Bool = true) -> some View { modifier(MBOverPicture(active: active)) }
 }
