@@ -228,7 +228,7 @@ struct MarketExchangePage: View {
     }
 
     private func board(_ title: String, rows: [ExchangeRow], from start: Int, _ s: ExchangeBoardSummary) -> some View {
-        MarketSection(title: title, trailing: { Text("Last close and day").mbText(.micro, color: MB.inkSoft) }) {
+        InvestSection(title: title, trailing: { Text("Last close and day").mbText(.micro, color: MB.inkSoft) }) {
             MBRowStack(inset: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeRow)) in
                     let settled: Bool = bell.map { (b: BellState) -> Bool in start + pair.offset < b.settled } ?? true
@@ -263,7 +263,7 @@ struct MarketExchangePage: View {
     }
 
     private func ordersSection(_ s: ExchangeBoardSummary) -> some View {
-        MarketSection(title: "Your orders", trailing: {
+        InvestSection(title: "Your orders", trailing: {
             Text("\(s.orders.count) of \(ExchangeRules.maxOpenOrders)").mbText(.caption, color: MB.inkSoft)
         }) {
             ForEach(bell?.fills ?? [], id: \.id) { (f: MarketCloseMemory.SeenOrder) in
@@ -300,7 +300,7 @@ struct MarketExchangePage: View {
     }
 
     private func shares(_ s: ExchangeBoardSummary) -> some View {
-        MarketSection("Your shares") {
+        InvestSection("Your shares") {
             if !s.positions.isEmpty {
                 MarketAllocationBar(lines: s.positions)
                 MBRowStack(inset: 0) {

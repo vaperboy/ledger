@@ -280,7 +280,7 @@ struct MarketInvestPage: View {
             PositionLine(id: c.id, name: c.assetClass.word, shares: 0, value: c.value, cost: 0, result: 0, fraction: c.fraction)
         }
         let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .leading), count: type.isAccessibilitySize ? 1 : 2)
-        return MarketSection("How it is spread") {
+        return InvestSection("How it is spread") {
             MarketAllocationBar(lines: lines)
             LazyVGrid(columns: columns, alignment: .leading, spacing: MB.Space.s) {
                 ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
@@ -297,7 +297,7 @@ struct MarketInvestPage: View {
     }
 
     private func holdings(_ s: InvestSummary, _ cur: Currency) -> some View {
-        MarketSection(title: "Holdings", trailing: { Text("\(s.positions.count)").mbText(.caption, color: MB.inkSoft) }) {
+        InvestSection(title: "Holdings", trailing: { Text("\(s.positions.count)").mbText(.caption, color: MB.inkSoft) }) {
             VStack(spacing: 0) {
                 ForEach(s.positions) { (p: MarketUI.Position) in
                     Button { open(.position(p.id)) } label: { MarketHoldingRow(position: p, detail: detail(p, cur), currency: cur) }

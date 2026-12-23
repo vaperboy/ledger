@@ -20,7 +20,7 @@ struct MarketApp: View {
         content
             .mbScreen(title: "Invest", accent: PhoneApp.market.mbAccent, pinned: {
                 VStack(spacing: MB.Space.s) {
-                    MarketTabs(selection: $tab)
+                    InvestTabs(selection: $tab)
                     MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
                 }
             }, trailing: { EmptyView() })

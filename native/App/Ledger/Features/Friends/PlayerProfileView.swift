@@ -46,7 +46,9 @@ struct PlayerProfileView: View {
                 MBSkeletonCard(kind: .hero)
             }
         }
-        .mbScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "", accent: PhoneApp.profile.mbAccent)
+        .peoplePage(title: profile?.displayName ?? fallback?.displayName ?? "Player") {
+            PeopleHeader(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "")
+        }
         .task(id: playerID) {
             await FriendPlayModel.shared.refreshChallenges(service: online.service)
             await load()
@@ -337,7 +339,7 @@ struct FriendCompaniesView: View {
                 OnlineCompanyList(companies: player.companies ?? [])
             }
         }
-        .mbScreen(title: player.displayName, subtitle: "Companies", accent: PhoneApp.profile.mbAccent)
+        .peoplePage(title: player.displayName) { PeopleHeader(title: player.displayName, subtitle: "Companies") }
     }
 }
 

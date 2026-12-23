@@ -4,6 +4,7 @@ import GameCore
 @Observable final class PhoneTabSelection {
     var tab: PhoneTab
     var marketMode: MarketMode = .browse
+    var boardScope: LeaderboardScope = .global
 
     init(_ tab: PhoneTab) { self.tab = tab }
 

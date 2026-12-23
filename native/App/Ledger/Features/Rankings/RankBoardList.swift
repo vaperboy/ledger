@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 struct RankBoardList: View {
     let lines: [RankRowLine]
@@ -6,30 +7,20 @@ struct RankBoardList: View {
     let tradingResult: Bool
     let onOpen: (RankOpened) -> Void
 
-    @Environment(\.dynamicTypeSize) private var type
-
-    private var podium: Int { type.isAccessibilitySize ? 0 : 3 }
-
     var body: some View {
-        VStack(spacing: MB.Space.gutter) {
-            if !lines.isEmpty, podium > 0 {
-                HStack(alignment: .top, spacing: MB.Space.s) {
-                    ForEach(Array(lines.prefix(podium))) { (l: RankRowLine) in podiumCard(l) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            if lines.count > podium { rowsCard(title: "Top players", lines: Array(lines.dropFirst(podium))) }
-            if !around.isEmpty { rowsCard(title: "Around you", lines: around) }
+        VStack(spacing: 0) {
+            if !around.isEmpty { block(title: "Around you", rows: around, start: 0) }
+            if !lines.isEmpty { block(title: "Top players", rows: lines, start: around.count) }
         }
         .transition(.opacity)
     }
 
-    private func valueColor(_ l: RankRowLine) -> Color { tradingResult ? MB.change(l.value) : MB.ink }
-
-    private func rowsCard(title: String, lines: [RankRowLine]) -> some View {
-        MBCardSection(title) {
-            MBRowStack(inset: 0) {
-                ForEach(lines) { (l: RankRowLine) in row(l) }
+    private func block(title: String, rows: [RankRowLine], start: Int) -> some View {
+        VStack(spacing: 0) {
+            RankHeading(title: title)
+            ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, l: RankRowLine) in
+                linked(l) { RankRow(line: l, tradingResult: tradingResult) }
+                    .rankSlide(start + i)
             }
         }
     }
@@ -43,30 +34,95 @@ struct RankBoardList: View {
                 .buttonStyle(MBPressStyle())
         }
     }
+}
 
-    private func podiumCard(_ l: RankRowLine) -> some View {
-        linked(l) {
-            VStack(spacing: MB.Space.s) {
-                Text("\(l.rank)").mbText(.cardFigure, color: l.rank == 1 || l.isYou ? MB.brassHi : MB.inkSoft)
-                PlayerFace(identity: l.identity, size: 56)
-                Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                if l.showsFigure {
-                    Text(l.valueText).mbText(.rowFigure, color: valueColor(l)).lineLimit(1).minimumScaleFactor(0.5)
-                }
+struct RankRow: View {
+    let line: RankRowLine
+    let tradingResult: Bool
+
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+
+    private var ink: Color { line.isYou ? MB.brassInk : MB.ink }
+
+    private var detail: String {
+        guard case .directory(let p) = line.avatar, p.privacy != .onlyMe else { return "" }
+        var parts: [String] = []
+        if !p.countryCode.isEmpty { parts.append(OnlineCountry.name(p.countryCode)) }
+        if let level = p.level { parts.append("Level \(level)") }
+        return parts.joined(separator: ", ")
+    }
+
+    private var flair: SeasonReward? {
+        if line.isYou { return PlayerLookArt.ownFlair }
+        return PlayerLookArt.flair(line.identity.lookCode)
+    }
+
+    private var valueInk: Color {
+        if line.isYou { return MB.brassInk }
+        return tradingResult ? MB.change(line.value) : MB.ink
+    }
+
+    var body: some View {
+        content
+            .padding(.horizontal, MB.Space.stageSide)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.stageFoot + MB.Space.stageSide, alignment: .leading)
+            .background {
+                if line.isYou { Rectangle().fill(MBInk(MB.ink)) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .mbCard(lift: .flat, tint: l.isYou ? MB.brass : nil)
+            .overlay(alignment: .bottom) {
+                if !line.isYou { Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair) }
+            }
+            .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
+            .accessibilityIdentifier(line.isYou ? "board-you" : "board-row-\(line.rank)")
+    }
+
+    @ViewBuilder private var content: some View {
+        if type.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(spacing: MB.Space.m) {
+                    place
+                    PlayerFace(identity: line.identity, size: PlayerRow<EmptyView>.faceSize)
+                }
+                words
+                value
+            }
+        } else {
+            HStack(spacing: MB.Space.m) {
+                place
+                PlayerFace(identity: line.identity, size: PlayerRow<EmptyView>.faceSize)
+                words
+                Spacer(minLength: MB.Space.s)
+                value
+            }
         }
     }
 
-    private func row(_ l: RankRowLine) -> some View {
-        linked(l) {
-            PlayerRow(identity: l.identity, worthTint: valueColor(l))
-                .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
+    private var place: some View {
+        Text("\(line.rank)")
+            .mbText(.displayFigure, color: ink)
+            .lineLimit(1)
+            .contentTransition(.numericText(value: Double(line.rank)))
+            .frame(minWidth: MB.Space.xxl, alignment: .leading)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: MB.Space.xs) {
+                Text(line.isYou ? "You" : line.name).mbText(.momentTitle, color: ink).fixedSize(horizontal: false, vertical: true)
+                if let flair { FlairMark(reward: flair, size: MB.Icon.l, glows: false) }
+            }
+            if !detail.isEmpty {
+                Text(detail).mbText(.caption, color: line.isYou ? MB.brassInk : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder private var value: some View {
+        if line.showsFigure {
+            Text(line.valueText).mbText(.bigFigure, color: valueInk).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 }

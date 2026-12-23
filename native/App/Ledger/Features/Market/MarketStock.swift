@@ -100,7 +100,7 @@ struct MarketStockPage: View {
 
     @ViewBuilder private func orders(_ s: StockPageSummary, _ row: ExchangeRow, _ cur: Currency) -> some View {
         if !s.orders.isEmpty {
-            MarketSection("Open orders in this share") {
+            InvestSection("Open orders in this share") {
                 MBRowStack(inset: 0) {
                     ForEach(s.orders, id: \.id) { (order: ExchangeOpenOrder) in
                         ExchangeOrderCard(order: order, name: row.name, cur: cur, day: s.day) {

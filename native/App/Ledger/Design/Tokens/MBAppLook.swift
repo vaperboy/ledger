@@ -220,7 +220,53 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }()
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .profile, .settings, .admin]
+    static let inboxAsk: MBAppLook = {
+        var look: MBAppLook = .inbox
+        look.id = "inboxAsk"
+        look.surface = Color(hex: 0xFFF1E8)
+        look.well = Color(hex: 0xFFFFFF)
+        look.hair = Color(hex: 0xF4DACA)
+        look.edge = Color(hex: 0xEDCDB9)
+        look.inkSoft = Color(hex: 0x6B4A3A)
+        return look
+    }()
+
+    static let profileDeep = MBAppLook(
+        id: "profileDeep", isLight: false,
+        ground: Color(hex: 0x241542), surface: Color(hex: 0x33225A), raised: Color(hex: 0x2B1B4E), well: Color(hex: 0x46336E),
+        hair: Color(hex: 0x4C3A78), edge: Color(hex: 0x63509A), track: Color(hex: 0x46336E),
+        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xD8CBF7), accent: Color(hex: 0xFFC46B), onAccent: Color(hex: 0x3A2200),
+        gain: Color(hex: 0x8FE0B4), loss: Color(hex: 0xFFB8AE), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0xD3C2FA),
+        selected: Color(hex: 0x46336E),
+        radii: MBLookRadii(card: 26, control: 22, button: 22, segment: 18, photo: 26), shadow: 0, bordered: false,
+        fonts: MBLookFonts(title: .bricolage, body: .system, figure: .bricolage))
+
+    var panel: MBAppLook {
+        if id == MBAppLook.profile.id { return .profileDeep }
+        var look: MBAppLook = self
+        look.id = id + "Panel"
+        look.isLight = false
+        look.ground = ink
+        look.surface = ink
+        look.raised = ink
+        look.well = onAccent.opacity(0.12)
+        look.hair = onAccent.opacity(0.22)
+        look.edge = onAccent.opacity(0.34)
+        look.track = onAccent.opacity(0.22)
+        look.ink = onAccent
+        look.inkSoft = onAccent.opacity(0.82)
+        look.accent = onAccent
+        look.onAccent = ink
+        look.selected = onAccent.opacity(0.18)
+        look.gain = onAccent
+        look.loss = onAccent
+        look.warn = onAccent
+        look.picture = nil
+        look.glows = false
+        return look
+    }
+
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .profileDeep, .settings, .admin]
 }
 
 extension PhoneApp {

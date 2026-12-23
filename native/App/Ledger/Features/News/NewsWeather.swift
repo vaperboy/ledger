@@ -123,8 +123,7 @@ struct WeatherSection: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: MB.Space.s) {
                             ForEach(s.countries, id: \.code) { place in
-                                MBChip(title: place.label, isSelected: place.code == s.selected) { chosen = place.code }
-                                    .accessibilityIdentifier("weather-city-\(place.code)")
+                                InboxChip(title: place.label, isOn: place.code == s.selected, identifier: "weather-city-\(place.code)") { chosen = place.code }
                             }
                         }
                     }

@@ -47,7 +47,7 @@ struct ExchangePriceBoard: View {
                 if s.rows.isEmpty {
                     MBEmptyState.nothingYet(title: "Raw material prices show after the first week.")
                 } else {
-                    MarketSection(title: "Raw materials", trailing: { Text("against 12 weeks ago").mbText(.caption, color: MB.inkSoft) }) {
+                    InvestSection(title: "Raw materials", trailing: { Text("against 12 weeks ago").mbText(.caption, color: MB.inkSoft) }) {
                         MBRowStack {
                             ForEach(s.rows) { (r: EnergyMarket.PriceRow) in
                                 row(r, s)

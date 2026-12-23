@@ -6,7 +6,6 @@
 - What's new pages after every update, new event paintings and new sounds.
 - Every phone app and the Store has its own background. Your own background shows on Home and everywhere else.
 - The company card sits on the Dashboard with a Customise button. Locked tabs now show with a lock.
-- Auctions only show listings from real players.
 - Celebrations wait until the day report is closed.
 - Start a business opens faster and shows fairer payback figures.
 - Fixed: Sell and Auction on box prizes, empty Fund manager and Host a deal pages, loans showing "left to pay of £0", cut-off prices in the Store, broken words at large text sizes.

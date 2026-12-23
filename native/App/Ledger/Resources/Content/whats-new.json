@@ -4,6 +4,7 @@
       "id": "contracts",
       "fromBuild": 72,
       "name": "Contracts and a new start",
+      "date": "2026-12-23",
       "features": [
         {"title": "Big purchases are now contracts", "text": "Put 20% down, draw your signature and pay a little every day. Pay extra whenever you like and finish sooner.", "painting": "moment.contract", "priority": 1, "order": 1, "focus": 0.5},
         {"title": "A new start menu", "text": "Open the game to your city, see what happened while you were away and continue with one tap.", "painting": "moment.rank", "priority": 2, "order": 2, "focus": 0.55},

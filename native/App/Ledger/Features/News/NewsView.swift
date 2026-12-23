@@ -159,24 +159,18 @@ struct NewsView: View {
     var body: some View {
         if store.engine != nil, let s = store.summary("news.front", { NewsFrontSummary.make($0) }) {
             let shownSections: [NewsSection] = NewsSection.allCases.filter { (n: NewsSection) -> Bool in n != .weather || s.weatherOpen }
-            VStack(spacing: MB.Space.s) {
-                MBSegmented(selection: $section, items: shownSections, title: { (n: NewsSection) -> String in n.shortTitle },
-                            style: .tabs, label: "News section", identifier: { (n: NewsSection) -> String in "news-section-" + n.shortTitle.lowercased() })
-                    .padding(.horizontal, MB.Space.page)
-                    .padding(.top, MB.Space.s)
-                MBPager(items: shownSections, selection: $section) { (n: NewsSection) in
-                    MBScroll {
-                        switch n {
-                        case .world: world(s)
-                        case .players: PlayerNewsSection()
-                        case .weather: WeatherSection()
-                        }
+            MBPager(items: shownSections, selection: $section) { (n: NewsSection) in
+                MBScroll {
+                    switch n {
+                    case .world: world(s)
+                    case .players: PlayerNewsSection()
+                    case .weather: WeatherSection()
                     }
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("news-app")
-            .mbScreen(title: "News", accent: MBAccent.news, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
+            .peoplePage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .fit) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
@@ -186,19 +180,30 @@ struct NewsView: View {
 
     private func masthead(_ s: NewsFrontSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBHairline()
-            Text(s.paperName).mbText(.momentTitle)
-            HStack(spacing: MB.Space.s) {
-                Text(s.dateLine).mbText(.caption, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                MBIconView(s.weatherIcon, size: MB.Icon.s, color: MB.inkSoft)
-                Text(s.weatherLine).mbText(.caption)
+            Text(s.paperName).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.s) {
+                    Text(s.dateLine).mbText(.caption, color: MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    weather(s)
+                }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(s.dateLine).mbText(.caption, color: MB.inkSoft)
+                    weather(s)
+                }
             }
             MBHairline()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("news-masthead")
+    }
+
+    private func weather(_ s: NewsFrontSummary) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            MBIconView(s.weatherIcon, size: MB.Icon.s, color: MB.inkSoft)
+            Text(s.weatherLine).mbText(.caption)
+        }
     }
 
     @ViewBuilder private func world(_ s: NewsFrontSummary) -> some View {
@@ -235,14 +240,12 @@ struct NewsView: View {
 
     private func newsGroup(title: String, items: [NewsReadItem]) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(title).mbText(.caption, color: MB.inkFaint)
+            Text(title).mbText(.cardTitle).padding(.top, MB.Space.s).accessibilityAddTraits(.isHeader)
             LazyVStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { (i: Int, n: NewsReadItem) in
-                    if i > 0 { MBHairline() }
-                    newsRow(n)
+                    newsRow(n).inboxArrive(i)
                 }
             }
-            .mbCard(lift: .flat)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -265,23 +268,7 @@ struct NewsView: View {
 
     private func newsRow(_ n: NewsReadItem) -> some View {
         Button { MBHaptics.play(.tick); story = n } label: {
-            HStack(spacing: MB.Space.m) {
-                MBIconView(toneIcon(n.tone), size: 18, color: toneColor(n.tone))
-                    .frame(width: 36, height: 36)
-                    .mbWell(radius: 18)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(n.headline).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(n.caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: MB.Space.s)
-                if n.isNew { MBNewDot() }
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
-            }
-            .padding(.vertical, MB.Space.m)
-            .padding(.horizontal, MB.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
+            InboxLineRow(icon: toneIcon(n.tone), title: n.headline, caption: n.caption, isNew: n.isNew, chevron: true)
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("news-row")
@@ -302,7 +289,7 @@ struct NewsView: View {
     private func paperLink(_ s: NewsFrontSummary) -> some View {
         Button { showPaper = true } label: {
             MBRow(title: "How the paper sees you", chevron: true) {
-                Text(s.imageWord).mbText(.name, color: MBAccent.news.color)
+                Text(s.imageWord).mbText(.name, color: MB.brass)
             }
         }
         .buttonStyle(MBPressStyle())
@@ -361,7 +348,32 @@ struct NewsPaperPage: View {
                     }
                 }
             }
-            .mbScreen(title: s.paperName, accent: MBAccent.news, showsBack: true)
+            .peoplePage(title: s.paperName) {
+                InboxTitleBar(title: s.paperName) { EmptyView() }
+                    .padding(.vertical, MB.Space.snug)
+            }
         }
+    }
+}
+
+private struct NewsHeader: View {
+    let sections: [NewsView.NewsSection]
+    @Binding var section: NewsView.NewsSection
+    @Environment(PhoneTabSelection.self) private var selection
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            InboxTitleBar(title: "News") { EmptyView() }
+            InboxChipStrip(label: "News section") {
+                InboxChip(title: PhoneTab.inbox.title, identifier: "phone-tab-" + PhoneTab.inbox.title) { selection.tab = .inbox }
+                ForEach(sections) { (n: NewsView.NewsSection) in
+                    InboxChip(title: n.shortTitle, isOn: section == n, identifier: "news-section-" + n.shortTitle.lowercased()) {
+                        withAnimation(MBMotion.pill) { section = n }
+                    }
+                }
+            }
+        }
+        .padding(.top, MB.Space.snug)
+        .padding(.bottom, MB.Space.s)
     }
 }

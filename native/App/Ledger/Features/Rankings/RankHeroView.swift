@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension RankRowLine {
     var identity: PlayerIdentity {
@@ -11,40 +12,77 @@ extension RankRowLine {
 }
 
 struct RankHeroView: View {
-    let label: String
     let rank: Int?
     let count: Int
+    let climbed: Int?
     let you: RankRowLine?
-    let scopeLine: String
+    let next: RankNext?
+    let caption: String
     let tradingResult: Bool
 
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+
+    private static let numberSize: CGFloat = 150
 
     var body: some View {
-        let layout: AnyLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
-        layout {
-            words.frame(maxWidth: .infinity, alignment: .leading)
-            if let you { PlayerFace(identity: you.identity, size: 64).accessibilityHidden(true) }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(caption).mbText(.caption, color: MB.inkSoft)
+            standing
+            if let next { nextLine(next) }
         }
-        .padding(.horizontal, MB.Space.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.bottom, MB.Space.page)
+    }
+
+    private var standing: some View {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+            : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: MB.Space.stageSide))
+        return layout {
+            if let rank { number(rank) }
+            words
+        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("board-hero")
     }
 
+    private func number(_ rank: Int) -> some View {
+        Text("\(rank)")
+            .font(MBFont.custom(size: Self.numberSize, weight: 800, figure: true, relativeTo: .largeTitle, type: .large,
+                                family: palette.fonts.figure))
+            .foregroundStyle(MBInk(MB.ink))
+            .lineLimit(1)
+            .minimumScaleFactor(0.3)
+            .contentTransition(.numericText(value: Double(rank)))
+            .accessibilityLabel("Place \(rank)")
+    }
+
+    private var headline: String {
+        if rank == nil { return "Not placed" }
+        if let climbed, climbed > 0 { return climbed == 1 ? "Up 1 place" : "Up \(climbed) places" }
+        return count == 1 ? "of 1 player" : "of \(count) players"
+    }
+
     private var words: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            if let rank {
-                Text("#\(rank)").mbText(.heroFigure, color: MB.brassHi).lineLimit(1).minimumScaleFactor(0.5)
-                    .contentTransition(.numericText(value: Double(rank)))
+            Text(headline).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
+            if rank != nil, (climbed ?? 0) > 0 {
                 Text(count == 1 ? "of 1 player" : "of \(count) players").mbText(.body, color: MB.inkSoft)
-                if let you { Text(you.valueText).mbText(.bigFigure, color: tradingResult ? MB.change(you.value) : MB.ink) }
-            } else {
-                Text("Not placed").mbText(.bigFigure, color: MB.inkSoft)
             }
-            Text(scopeLine).mbText(.caption, color: MB.inkSoft)
+            if let you {
+                Text(you.valueText).mbText(.bigFigure, color: tradingResult ? MB.change(you.value) : MB.ink)
+            }
         }
+    }
+
+    private func nextLine(_ next: RankNext) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(next.line).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
+            if let fraction = next.fraction { RankBar(fraction: fraction) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("board-next")
     }
 }

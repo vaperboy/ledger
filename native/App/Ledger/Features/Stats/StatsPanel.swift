@@ -19,7 +19,7 @@ struct StatsPanel: View {
 
     private func content(_ s: StatsSummary) -> some View {
         MBScroll {
-            MBFigureList(rows: topRows(s), identifier: "stats-top")
+            topTiles(s)
             records(s)
             weeklyProfit(s)
             companies(s)
@@ -37,14 +37,28 @@ struct StatsPanel: View {
         return s.companies.max { (a: CompanyCardSummary, b: CompanyCardSummary) -> Bool in a.weekProfit < b.weekProfit }
     }
 
-    private func topRows(_ s: StatsSummary) -> [MBFigureItem] {
-        var rows: [MBFigureItem] = []
-        if let c = best(s) { rows.append(MBFigureItem(label: "Best company", value: c.name, note: profitText(c) + " this week")) }
-        if let w = s.worstWeek, s.weeks.count >= 2, let cur = store.engine?.homeCurrency {
-            rows.append(MBFigureItem(label: "Worst week", value: cur.change(w.profit, compact: true), note: "Week \(w.id)", tint: MB.change(w.profit)))
+    private func topTiles(_ s: StatsSummary) -> some View {
+        VStack(spacing: MB.Space.gutter) {
+            if let c = best(s) {
+                ProfileTile(tone: .amber, value: c.name, label: "Best company, " + profitText(c) + " this week")
+                    .accessibilityElement(children: .combine)
+            }
+            HStack(spacing: MB.Space.gutter) {
+                worstTile(s)
+                ProfileTile(tone: .plum, value: "\(s.days)", label: "Days in business")
+                    .accessibilityElement(children: .combine)
+            }
         }
-        rows.append(MBFigureItem(label: "Days in business", value: "\(s.days)"))
-        return rows
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("stats-top")
+    }
+
+    @ViewBuilder private func worstTile(_ s: StatsSummary) -> some View {
+        if let w = s.worstWeek, s.weeks.count >= 2, let cur = store.engine?.homeCurrency {
+            ProfileTile(tone: .pink, value: cur.change(w.profit, compact: true), label: "Worst week, week \(w.id)")
+                .accessibilityElement(children: .combine)
+        }
     }
 
     private func profitText(_ c: CompanyCardSummary) -> String {

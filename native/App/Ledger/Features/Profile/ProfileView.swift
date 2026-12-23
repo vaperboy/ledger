@@ -50,12 +50,7 @@ struct ProfileView: View {
                 .onChange(of: session.state.cabinet.items.count) { _, _ in LookSync.push(online) }
             }
         }
-        .mbScreen(title: "Profile", accent: PhoneApp.profile.mbAccent, pinned: {
-            MBSegmented(selection: $tab, items: ProfileTab.allCases, title: { (t: ProfileTab) -> String in t.rawValue },
-                        style: .tabs, label: "Profile sections", identifier: { (t: ProfileTab) -> String in "profile-tab-" + t.rawValue })
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.s)
-        }, trailing: { MBGoldPill(id: "profile") })
+        .peoplePage(title: "Profile", header: { ProfileHeader(tab: $tab) }, ground: { ProfileGround(split: tab == .profile) })
         .usernameChange(isPresented: $renaming)
         .task(id: online.isSignedIn) { await syncOnline(); await loadFriends() }
         .onChange(of: online.profile?.privacy) { _, new in if let new { privacy = new } }
@@ -70,21 +65,34 @@ struct ProfileView: View {
     private var profilePage: some View {
         MBScroll {
             if let s = summary {
-                header(s)
-                InviteAcceptCard()
-                ProfileOverviewCard(summary: s, plan: ent.planName, seal: seal, onLevel: { showLadder = true })
-                    .mbStagger(1)
-                ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
-                    .mbStagger(2)
-                ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
-                    .mbStagger(2)
-                ProfileSocialCard(friends: friends)
-                    .mbStagger(3)
-                ProfileSettingsCard(privacy: $privacy)
-                    .mbStagger(3)
-                ProfileAccountCard()
+                VStack(spacing: 0) {
+                    header(s).profileRise(0)
+                    deep(s).profileRise(1)
+                }
+                .padding(.horizontal, -MB.Space.page)
             }
         }
+    }
+
+    private func deep(_ s: ProfileSummary) -> some View {
+        VStack(spacing: MB.Space.l) {
+            if local.nameTaken {
+                Text("Your username is taken by another player. Tap your name to choose a new one.").mbText(.caption, color: MB.loss)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            ProfileLevelButton(summary: s, seal: seal, onOpen: { showLadder = true })
+            ProfileBento(summary: s, friends: friends)
+            InviteAcceptCard()
+            ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
+            ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
+            ProfileSettingsCard(privacy: $privacy, plan: ent.planName)
+            ProfileAccountCard()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.bottom, MB.Space.page)
+        .background(MBAppLook.profileDeep.ground)
+        .mbPhoneStyle(.profileDeep)
     }
 
     static func collectionIDs(_ e: GameEngine?) -> [String] {
@@ -120,17 +128,12 @@ struct ProfileView: View {
     }
 
     private func header(_ s: ProfileSummary) -> some View {
-        VStack(spacing: MB.Space.s) {
-            PlayerBanner(summary: s.founder, rankPosition: BoardRankMemory.lastRank(.netWorth), backdrop: s.backdrop,
-                         flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
-                         supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame, levelProgress: s.level.progress,
-                         onName: { renaming = true })
-                .mbStagger(0)
-            if local.nameTaken {
-                Text("Your username is taken by another player. Tap your name to choose a new one.").mbText(.caption, color: MB.loss)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        var founder: MBFounderCard.Summary = s.founder
+        founder.netWorth = nil
+        return PlayerBanner(summary: founder, rankPosition: BoardRankMemory.lastRank(.netWorth), backdrop: s.backdrop,
+                            flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
+                            supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame,
+                            onName: { renaming = true }, open: true)
     }
 
     private func openRequestedFriends() {
@@ -157,5 +160,21 @@ struct ProfileView: View {
     private func loadFriends() async {
         guard online.isSignedIn else { friends = []; return }
         friends = (try? await online.service.friends().friends) ?? []
+    }
+}
+
+private struct ProfileGround: View {
+    let split: Bool
+
+    var body: some View {
+        if split {
+            VStack(spacing: 0) {
+                MBAppLook.profile.ground
+                MBAppLook.profileDeep.ground
+            }
+            .ignoresSafeArea()
+        } else {
+            MBGround()
+        }
     }
 }

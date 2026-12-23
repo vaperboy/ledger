@@ -2,29 +2,34 @@ import SwiftUI
 
 struct ProfileSettingsCard: View {
     @Binding var privacy: PrivacyLevel
+    let plan: String
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
-    @ObservedObject private var local = ProfileLocal.shared
     @State private var choosingPrivacy = false
 
     var body: some View {
-        MBCardSection("Look and privacy") {
+        MBCardSection("Account") {
             MBRowStack {
-                wardrobeRow
+                planRow
+                groupsRow
                 if online.isSignedIn, online.profile != nil { privacyRow }
                 settingsRow
             }
         }
     }
 
-    private var wardrobeRow: some View {
-        Button { MBHaptics.play(.tick); store.push(.customise) } label: {
-            MBRow(title: "Wardrobe", subtitle: "Look, businesses, sounds", chevron: true) {
-                AvatarHead(look: local.avatar, size: 36)
-            } trailing: { EmptyView() }
+    private var planRow: some View {
+        MBRow(title: "Plan", leading: { MBIconWell(icon: .crown) }, trailing: { Text(plan).mbText(.rowFigure) })
+            .accessibilityIdentifier("profile-plan")
+    }
+
+    private var groupsRow: some View {
+        NavigationLink { PlayerGroupsScreen() } label: {
+            MBRow(title: "Player groups", subtitle: "Find a group or start your own", chevron: true,
+                  leading: { MBIconWell(icon: .team) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-customise")
+        .accessibilityIdentifier("profile-player-groups")
     }
 
     private var settingsRow: some View {

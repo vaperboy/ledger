@@ -17,7 +17,7 @@ extension MarketUI.Tab {
     var label: String { self == .invest ? "Portfolio" : rawValue }
 }
 
-struct MarketTabs: View {
+struct InvestTabs: View {
     @Binding var selection: MarketUI.Tab
     @Namespace private var space
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -75,7 +75,7 @@ struct MarketTabs: View {
     }
 }
 
-struct MarketSection<Content: View, Trailing: View>: View {
+struct InvestSection<Content: View, Trailing: View>: View {
     var title: String
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
@@ -96,7 +96,7 @@ struct MarketSection<Content: View, Trailing: View>: View {
     }
 }
 
-extension MarketSection where Trailing == EmptyView {
+extension InvestSection where Trailing == EmptyView {
     init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, trailing: { EmptyView() }, content: content)
     }

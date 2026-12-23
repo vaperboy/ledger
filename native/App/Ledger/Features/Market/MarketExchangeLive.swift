@@ -281,7 +281,7 @@ struct ExchangeLivePage: View {
     }
 
     private func holdings(_ e: GameEngine) -> some View {
-        MarketSection("Your shares") {
+        InvestSection("Your shares") {
             MBRowStack(inset: 0) {
                 ForEach(model.me.holdings) { (h: LiveHolding) in
                     let cur: Currency = ExchangeLive.currency(h.currency, e)
@@ -309,7 +309,7 @@ struct ExchangeLivePage: View {
         let listed: Set<String> = Set(mine.map { (l: LiveListing) -> String in l.companyKey })
         let free: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status == .open && !listed.contains("own.\(c.id)") }
         if !free.isEmpty {
-            MarketSection("Not listed yet") {
+            InvestSection("Not listed yet") {
                 MBRowStack(inset: 0) {
                     ForEach(free) { (c: Company) in
                         MBRow(title: c.name) {

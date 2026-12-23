@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import GameCore
 import Simulation
 import Countries
@@ -13,15 +14,15 @@ struct PlayerBanner: View {
     var supporter = false
     var foundersEdition = false
     var hallOfFame = false
-    var levelProgress: Double? = nil
     var onName: (() -> Void)? = nil
+    var open = false
 
     @State private var currency: Currency?
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
 
-    private let avatarSize: CGFloat = 80
+    private var avatarWidth: CGFloat { type.isAccessibilitySize ? 200 : 300 }
 
     static func identityLine(level: Int?, country: String) -> String {
         var parts: [String] = []
@@ -39,113 +40,74 @@ struct PlayerBanner: View {
         !PlayerBadgeLine.isEmpty(hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts)
     }
 
+    private var radius: CGFloat { palette.isPhone ? palette.look.radii.card : MB.Radius.card }
+
+    private var panelShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: radius, bottomLeadingRadius: open ? 0 : radius,
+                               bottomTrailingRadius: open ? 0 : radius, topTrailingRadius: radius, style: .continuous)
+    }
+
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: palette.isPhone ? palette.look.radii.card : MB.Radius.card, style: .continuous)
-        let layout: AnyLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
-        layout {
-            portrait
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                HStack(spacing: MB.Space.xs) {
-                    nameLabel
-                    if let flair { FlairMark(reward: flair, size: 30).accessibilityIdentifier("card-flair") }
-                }
-                if hasBadges {
-                    PlayerBadgeLine(hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts)
-                }
-                if !line.isEmpty {
-                    Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-                standing
-            }
-            if !type.isAccessibilitySize { Spacer(minLength: 0) }
+        VStack(spacing: 0) {
+            stage
+            panel
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { backdropLayer }
-        .background(palette.isPhone ? palette.surface : MB.cardFill)
-        .mbOverPicture(backdrop != nil)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(palette.isPhone ? palette.edge : MB.cardHair, lineWidth: MB.Stroke.hair))
-        .overlay(alignment: .topTrailing) {
-            if foundersEdition {
-                MBSeal(text: "Founder").padding(MB.Space.m)
-            }
-        }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: onName == nil ? .ignore : .contain)
         .accessibilityLabel(spoken)
         .task(id: summary.currencyCode) { currency = MBFounderCard.currency(for: summary.currencyCode) }
     }
 
-    @ViewBuilder private var standing: some View {
-        if summary.netWorth != nil || rankPosition != nil {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) { standingParts }
-                VStack(alignment: .leading, spacing: MB.Space.xxs) { standingParts }
+    private var stage: some View {
+        portrait
+            .frame(maxWidth: .infinity)
+            .padding(.top, MB.Space.s)
+            .background { backdropLayer }
+            .clipped()
+            .overlay(alignment: .topTrailing) {
+                if foundersEdition {
+                    MBSeal(text: "Founder").padding(MB.Space.m)
+                }
             }
-        }
     }
 
-    @ViewBuilder private var standingParts: some View {
-        if let worth = summary.netWorth, let currency {
-            MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize()
-        }
-        if let rankPosition {
-            Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).fixedSize()
-                .accessibilityIdentifier("player-rank-position")
-        }
+    private var panel: some View {
+        words
+            .padding(MB.Space.stageSide)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.isPhone ? palette.look.panel.ground : MB.cardFill, in: panelShape)
+            .mbPhoneStyle(palette.isPhone ? palette.look.panel : nil)
+    }
+
+    private var words: some View {
+        PlayerBannerWords(name: summary.name, line: line, onName: onName, flair: flair, rankPosition: rankPosition,
+                          worth: summary.netWorth, currency: currency,
+                          hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts, hasBadges: hasBadges)
     }
 
     @ViewBuilder private var backdropLayer: some View {
         if let backdrop {
-            ZStack {
+            Group {
                 switch backdrop {
                 case .picture(let r): BackdropFill(reward: r, scrim: 0)
                 case .card(let d): CardFace(def: d, radius: 0, live: true)
                 }
-                MBTextScrim(edge: .leading, fade: MB.Space.xxl * 2)
             }
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .allowsHitTesting(false)
-        }
-    }
-
-    @ViewBuilder private var nameLabel: some View {
-        let text = Text(summary.name).mbText(.screenTitle).lineLimit(type.isAccessibilitySize ? nil : 1)
-        if let onName {
-            Button { MBHaptics.play(.tick); onName() } label: { text.frame(minHeight: 44).contentShape(Rectangle()) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityLabel(summary.name + ", rename")
-                .accessibilityIdentifier("rename-" + summary.name)
-        } else {
-            text
         }
     }
 
     private var portrait: some View {
         Group {
             if let look = summary.look {
-                AvatarHead(look: look, size: avatarSize)
-                    .clipShape(Circle())
-                    .overlay { if let levelProgress { ring(levelProgress) } }
+                HalfBodyAvatar(look: look, width: avatarWidth)
             } else {
                 Circle().strokeBorder(MBInk(MB.hair), lineWidth: MB.Stroke.hair)
+                    .frame(width: avatarWidth / 2, height: avatarWidth / 2)
             }
         }
-        .frame(width: avatarSize, height: avatarSize)
         .accessibilityHidden(true)
-    }
-
-    private func ring(_ progress: Double) -> some View {
-        let shown: Double = min(max(progress.isFinite ? progress : 0, 0), 1)
-        let tint: Color = palette.ink(MB.brassHi, accent)
-        return ZStack {
-            Circle().strokeBorder(tint.opacity(0.16), lineWidth: MB.Stroke.rim)
-            Circle().inset(by: MB.Stroke.rim / 2)
-                .trim(from: 0, to: shown)
-                .stroke(tint, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
     }
 
     private var spoken: String {
@@ -154,5 +116,78 @@ struct PlayerBanner: View {
         if let worth = summary.netWorth, let currency { text += ", net worth " + currency.compact(worth) }
         if let rankPosition { text += ", rank \(rankPosition)" }
         return text
+    }
+}
+
+private struct PlayerBannerWords: View {
+    let name: String
+    let line: String
+    let onName: (() -> Void)?
+    let flair: SeasonReward?
+    let rankPosition: Int?
+    let worth: Double?
+    let currency: Currency?
+    let hallOfFame: Bool
+    let supporter: Bool
+    let badges: [String]
+    let badgeTexts: [String]
+    let hasBadges: Bool
+
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.xs) {
+                nameLabel
+                if let flair { FlairMark(reward: flair, size: 30).accessibilityIdentifier("card-flair") }
+            }
+            if !line.isEmpty {
+                Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            if hasBadges {
+                PlayerBadgeLine(hallOfFame: hallOfFame, supporter: supporter, badges: badges, badgeTexts: badgeTexts)
+            }
+            standing
+        }
+    }
+
+    private var title: some View {
+        Text(name)
+            .font(MBFont.custom(size: 40, weight: 800, figure: false, relativeTo: .largeTitle, type: type, family: palette.fonts.title))
+            .foregroundStyle(MBInk(MB.ink))
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder private var nameLabel: some View {
+        if let onName {
+            Button { MBHaptics.play(.tick); onName() } label: { title.frame(minHeight: MB.Space.touch).contentShape(Rectangle()) }
+                .buttonStyle(MBPressStyle())
+                .accessibilityLabel(name + ", rename")
+                .accessibilityIdentifier("rename-" + name)
+        } else {
+            title
+        }
+    }
+
+    @ViewBuilder private var standing: some View {
+        if worth != nil || rankPosition != nil {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) { standingParts }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) { standingParts }
+            }
+        }
+    }
+
+    @ViewBuilder private var standingParts: some View {
+        if let worth, let currency {
+            MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize()
+        }
+        if let rankPosition {
+            Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).fixedSize()
+                .accessibilityIdentifier("player-rank-position")
+        }
     }
 }
