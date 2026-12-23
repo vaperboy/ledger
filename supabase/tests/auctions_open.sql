@@ -144,7 +144,7 @@ begin
   select * into p from pg_temp.paid('s', 'auction_sale');
   if p.n <> 1 or p.total <> 1440 or p.cur <> 'NOK' then raise exception 'seller not paid once less the fee: %', p; end if;
   select * into p from pg_temp.paid('b2', 'auction_win');
-  if p.n <> 1 or p.total <> round(-1600 / 10.7, 2) or p.cur <> 'USD' then raise exception 'winner not charged once in dollars: %', p; end if;
+  if p.n <> 1 or p.total <> -1600 or p.cur <> 'USD' then raise exception 'winner not charged the bid once in game money: %', p; end if;
   if exists (select 1 from public.settlements where recipient_id = pg_temp.id('b1') and kind like 'auction%') then raise exception 'outbid player was charged'; end if;
   perform pg_temp.as_user(pg_temp.id('s'));
   r := public.auctions_snapshot();

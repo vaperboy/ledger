@@ -632,7 +632,7 @@ final class OnlineSession {
         guard !rows.isEmpty else { return }
         let items: [OnlineSettlement] = rows.map { (r: OnlineSettlementRow) -> OnlineSettlement in
             OnlineSettlement(id: r.id, amount: r.amount, currency: r.currency, kind: r.kind, label: r.label, companyKey: r.companyKey,
-                             units: r.units, unitPrice: r.unitPrice, meta: r.meta)
+                             units: r.units, unitPrice: r.unitPrice, meta: r.meta, accountAmount: r.accountAmount)
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
         AwayLog.booked(rows.filter { done.contains($0.id) })

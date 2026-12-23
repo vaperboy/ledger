@@ -33,7 +33,7 @@ public enum AwayMapping {
         let market: Bool = kind.hasPrefix("market") || kind.hasPrefix("player_market")
         let entryKind: AwayKind = auction ? .auction : shares ? .market : .sale
         let destination: AwayDestination = auction ? .auctions : shares ? .shares : market ? .marketplace : .bank
-        return AwayEntry(id: "settlement." + id, kind: entryKind, text: text, amount: money, currency: currency, destination: destination, at: createdAt)
+        return AwayEntry(id: "settlement." + id, kind: entryKind, text: text, amount: money, currency: accountAmount != 0 ? nil : currency, destination: destination, at: createdAt)
     }
 
     public static func deal(id: String, role: String, status: String, otherName: String, title: String,

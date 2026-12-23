@@ -13,11 +13,12 @@ public struct OnlineSettlement: Equatable, Sendable {
     public var units: Int?
     public var unitPrice: Double?
     public var meta: JSONValue
+    public var accountAmount: Double
 
     public init(id: String, amount: Double, currency: String, kind: String, label: String = "", companyKey: String? = nil, units: Int? = nil, unitPrice: Double? = nil,
-                meta: JSONValue = .null) {
+                meta: JSONValue = .null, accountAmount: Double = 0) {
         self.id = id; self.amount = amount; self.currency = currency; self.kind = kind; self.label = label
-        self.companyKey = companyKey; self.units = units; self.unitPrice = unitPrice; self.meta = meta
+        self.companyKey = companyKey; self.units = units; self.unitPrice = unitPrice; self.meta = meta; self.accountAmount = accountAmount
     }
 }
 
@@ -30,6 +31,24 @@ public enum OnlineSettlements {
         var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
         online["booked"] = .array(online["booked"].array.filter { (v: JSONValue) -> Bool in !gone.contains(v.string) })
         s.rest[StateKey.onlineSettlements] = online
+    }
+
+    public static func walletBooked(_ s: GameState) -> Double { (s.rest[StateKey.onlineSettlements] ?? .null)["wallet"].double }
+
+    public static func setWalletBooked(_ s: inout GameState, _ value: Double) {
+        var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
+        online["wallet"] = .number(value.isFinite ? value : 0)
+        s.rest[StateKey.onlineSettlements] = online
+    }
+
+    public static func noteWalletMovement(_ s: inout GameState, _ item: OnlineSettlement, data: GameData) {
+        guard item.accountAmount.isFinite, item.accountAmount != 0 else { return }
+        let home: String = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode).currencyCode
+        setWalletBooked(&s, walletBooked(s) + item.accountAmount * serverRate(item.currency, data) / serverRate(home, data))
+    }
+
+    static func serverRate(_ currency: String, _ data: GameData) -> Double {
+        data.countries.countries.first { (c: Country) -> Bool in c.currencyCode == currency }?.fx ?? 1
     }
 
     public static func companyID(fromKey key: String?) -> Int? {
