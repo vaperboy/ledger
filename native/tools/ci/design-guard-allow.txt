@@ -4,3 +4,5 @@
 # The screen header blurs content that scrolls under it, up to the top edge.
 # The tab bar and the dock backdrop are the only single-instance chrome that blurs what scrolls under it.
 material | Design/Surfaces/MBChromeFrost.swift | shape.fill(.ultraThinMaterial)
+# The launch still has to be in the first frame, before any art loader work starts.
+image-load | Features/Root/LoadingBackdrop.swift | private static let still: UIImage? = Bundle.main.path(forResource: "LoadingStill", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }

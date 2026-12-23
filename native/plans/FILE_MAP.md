@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 772, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
+- Files read: app 771, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
 - Shared infrastructure files (design system, core, test kits; not a feature): 314.
 - Orphans (match no feature and no shared group): 0.
 
@@ -27,7 +27,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Marketplace | phone app | 26 | 34 | 28 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 14 | 0 | 2 | 0 |
-| Inbox | phone app | 17 | 0 | 1 | 3 |
+| Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 19 | 0 | 0 | 0 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 17 | 0 | 4 | 1 |
@@ -180,7 +180,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Inbox (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: LiveFeedClient, MockNewsFeedService, NewsFeedService
-  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxKindChips, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
+  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news

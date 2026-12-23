@@ -183,8 +183,8 @@ struct CompanyDetailView: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xs)
         .background {
-            Color(hex: palette.ground)
-                .overlay(alignment: .bottom) { Color(hex: palette.accent).opacity(0.35).frame(height: MB.Stroke.hair) }
+            palette.appLook.ground
+                .overlay(alignment: .bottom) { palette.appLook.accent.opacity(0.35).frame(height: MB.Stroke.hair) }
                 .ignoresSafeArea(edges: .top)
                 .opacity(scrolled ? 1 : 0)
         }
