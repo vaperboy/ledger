@@ -62,52 +62,6 @@ struct AirStayPhoto: View {
     }
 }
 
-private struct AirStayBackButton: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.mbBack) private var back
-    @Environment(\.mbHidesBack) private var hidesBack
-
-    var body: some View {
-        if !hidesBack {
-            Button {
-                if let back { back() } else { dismiss() }
-            } label: {
-                MBIconView(.back, size: 22, color: MB.ink)
-                    .frame(width: MB.Space.touch, height: MB.Space.touch)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel("Back")
-            .accessibilityIdentifier("back-button")
-            .coachAnchor(.back)
-        }
-    }
-}
-
-private struct AirStayTools: View {
-    let place: String
-    @Environment(\.mbHidesBack) private var hidesBack
-    @Environment(\.mbPhoneHome) private var phoneHome
-    @Environment(\.mbHeaderHelp) private var help
-    @State private var feedback: FeedbackModel?
-
-    init(place: String) {
-        self.place = place
-    }
-
-    var body: some View {
-        HStack(spacing: MB.Space.m) {
-            if let help { MBHeaderHelpButton(help: help) }
-            FeedbackHeaderButton(place: place, model: $feedback)
-            if let phoneHome, !hidesBack {
-                MBRoundButton(icon: .home, label: "Phone home screen", size: 32) { phoneHome() }
-                    .accessibilityIdentifier("phone-home-button")
-            }
-        }
-        .mbFeedbackHost($feedback)
-    }
-}
-
 struct AirStayHeader: View {
     let title: String
     var subtitle: String = ""
@@ -115,9 +69,9 @@ struct AirStayHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             HStack(spacing: MB.Space.s) {
-                AirStayBackButton()
+                MBAppBack()
                 Spacer(minLength: MB.Space.s)
-                AirStayTools(place: title)
+                MBAppTools(place: title)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
@@ -146,7 +100,7 @@ struct AirStaySearchPill: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: MB.Space.s) {
-            AirStayTools(place: "AirStay")
+            MBAppTools(place: "AirStay")
             pill
         }
         .padding(.horizontal, MB.Space.page)
@@ -155,7 +109,7 @@ struct AirStaySearchPill: View {
 
     private var pill: some View {
         HStack(spacing: MB.Space.xs) {
-            AirStayBackButton()
+            MBAppBack()
             VStack(alignment: .leading, spacing: 0) {
                 Text("Where should you open?")
                     .stayType(15, 700)
@@ -366,11 +320,7 @@ private struct AirStayScreen: ViewModifier {
                 .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .mbClearsTabBar()
-        .background { MBGround() }
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationBarBackButtonHidden(true)
-        .swipeBackEnabled()
+        .mbAppPage()
         .environment(\.mbTrail, trail + [title])
     }
 }

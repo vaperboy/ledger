@@ -2,8 +2,8 @@ import SwiftUI
 
 struct AdminOverviewSection: View {
     let model: AdminModel
-    let showsFeedback: Bool
     let open: (AdminApp.Section) -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     private var summary: AdminOverviewSummary {
         AdminOverviewSummary.make(launch: model.launch, waiting: model.confirmations.count, computers: model.computers,
@@ -12,61 +12,117 @@ struct AdminOverviewSection: View {
 
     var body: some View {
         let s: AdminOverviewSummary = summary
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            status(s)
-            ForEach(AdminGroup.allCases) { (g: AdminGroup) in group(g) }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            crashTile(s)
+            pair {
+                AdminTile(label: "Changes waiting", value: "\(s.waitingChanges)", tint: s.waitingChanges > 0 ? MB.caution : MB.ink)
+                AdminTile(label: "Computer players running", value: s.computers)
+            }
+            pair {
+                AdminTile(label: "Open gift codes", value: "\(s.openGiftCodes)")
+                AdminTile(label: "Lowest build allowed", value: s.minBuild.map { (n: Int) -> String in "\(n)" } ?? "\u{2013}")
+            }
+            AdminTile(label: "Event now", value: s.eventNow)
+            maintenance(s)
             latest
-        }
-    }
-
-    private func status(_ s: AdminOverviewSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBHeadline(label: "Game") { Text(s.status).mbText(.dashFigure, color: s.maintenance == true ? MB.caution : MB.ink) }
-            MBFigureGrid(items: figures(s), columns: 2)
-                .mbCard()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("admin-overview")
     }
 
-    private func figures(_ s: AdminOverviewSummary) -> [MBFigureItem] {
-        [MBFigureItem(label: "Changes waiting", value: "\(s.waitingChanges)", tint: s.waitingChanges > 0 ? MB.caution : MB.ink),
-         MBFigureItem(label: "Computer players running", value: s.computers),
-         MBFigureItem(label: "Crash reports", value: "\(s.crashReports)", tint: s.crashReports > 0 ? MB.loss : MB.ink),
-         MBFigureItem(label: "Open gift codes", value: "\(s.openGiftCodes)"),
-         MBFigureItem(label: "Lowest build allowed", value: s.minBuild.map { (n: Int) -> String in "\(n)" } ?? "\u{2013}"),
-         MBFigureItem(label: "Event now", value: s.eventNow)]
+    private func pair<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout { content() }
+            .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func group(_ g: AdminGroup) -> some View {
-        MBCardSection(g.rawValue) {
-            MBRowStack {
-                ForEach(g.sections.filter { (s: AdminApp.Section) -> Bool in s != .feedback || showsFeedback }) { (s: AdminApp.Section) in row(s) }
-            }
+    private func crashTile(_ s: AdminOverviewSummary) -> some View {
+        let builds: [CrashBuild] = Array(model.crashes.sorted { (a: CrashBuild, b: CrashBuild) -> Bool in a.build < b.build }.suffix(24))
+        return AdminTile(label: "Crash reports", value: "\(s.crashReports)", tint: s.crashReports > 0 ? MB.loss : MB.ink) {
+            if !builds.isEmpty { AdminBuildBars(builds: builds) }
         }
     }
 
-    private func row(_ s: AdminApp.Section) -> some View {
+    private func maintenance(_ s: AdminOverviewSummary) -> some View {
         Button {
             MBHaptics.play(.tick)
-            open(s)
+            open(.launch)
         } label: {
-            MBRow(title: s.rawValue, subtitle: s.detail, chevron: true, leading: { MBIconWell(icon: s.icon) })
+            AdminCard {
+                AdminSplit {
+                    Text("Maintenance mode").mbText(.body).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(s.maintenance.map { (on: Bool) -> String in on ? "On" : "Off" } ?? "\u{2013}")
+                        .mbText(.bodyStrong, color: s.maintenance == true ? MB.caution : MB.inkSoft)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("admin-overview-" + s.id)
+        .buttonStyle(MBScalePressStyle())
+        .accessibilityIdentifier("admin-overview-launch")
     }
 
     @ViewBuilder private var latest: some View {
         if !model.audit.isEmpty {
-            MBCardSection("Latest changes") {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Last changes").mbText(.caption).accessibilityAddTraits(.isHeader)
+                    .padding(.top, MB.Space.l)
                 MBRowStack(inset: 0) {
-                    ForEach(Array(model.audit.prefix(3))) { (e: AuditEntry) in
-                        AdminRow(title: e.title, detail: e.actor + " \u{00B7} " + e.at.formatted(date: .abbreviated, time: .shortened))
-                    }
+                    ForEach(Array(model.audit.prefix(3))) { (e: AuditEntry) in AdminLogLine(entry: e) }
                 }
             }
         }
+    }
+}
+
+struct AdminTile<Extra: View>: View {
+    let label: String
+    let value: String
+    var tint: Color = MB.ink
+    @ViewBuilder var extra: () -> Extra
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.snug) {
+            VStack(alignment: .leading, spacing: MB.Space.snug) {
+                Text(label).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+                Text(value).mbText(.heroFigure, color: tint).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            extra()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .mbCard(lift: .flat)
+    }
+}
+
+extension AdminTile where Extra == EmptyView {
+    init(label: String, value: String, tint: Color = MB.ink) {
+        self.init(label: label, value: value, tint: tint, extra: { EmptyView() })
+    }
+}
+
+struct AdminBuildBars: View {
+    let builds: [CrashBuild]
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    private static let height: CGFloat = 60
+    private static let bar: CGFloat = 8
+
+    var body: some View {
+        let top: Int = max(1, builds.map { (b: CrashBuild) -> Int in b.count }.max() ?? 1)
+        HStack(alignment: .bottom, spacing: MB.Space.xs) {
+            ForEach(builds) { (b: CrashBuild) in
+                Rectangle()
+                    .fill(b.id == builds.last?.id ? accent.color : palette.edge)
+                    .frame(maxWidth: Self.bar)
+                    .frame(height: max(MB.Space.xxs, Self.height * CGFloat(b.count) / CGFloat(top)))
+                    .accessibilityElement()
+                    .accessibilityLabel("Build \(b.build)")
+                    .accessibilityValue("\(b.count)")
+            }
+        }
+        .frame(height: Self.height, alignment: .bottom)
     }
 }
 

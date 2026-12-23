@@ -40,9 +40,16 @@ struct LuxuryShowroomSummary: ScreenSummary {
 struct LuxuryShowroom: View {
     @Environment(GameStore.self) var store
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbTabTopTap) private var topTap
+    var top: CGFloat
+    var onPassed: (Bool) -> Void
     var onOpen: (String) -> Void
     @State private var category = "all"
     @State private var highFirst = true
+    @State private var position = ScrollPosition(edge: .top)
+
+    private static let coverHeight: CGFloat = 560
 
     private var key: String { category + (highFirst ? "-high" : "-low") }
 
@@ -50,42 +57,71 @@ struct LuxuryShowroom: View {
         if let s = store.summary("luxury.showroom." + key, { (e: GameEngine) -> LuxuryShowroomSummary in
             LuxuryShowroomSummary.make(e, category: category, highFirst: highFirst)
         }), let e = store.engine {
-            MBScroll {
-                if !s.open { openingRow(s, e.homeCurrency) }
-                if let first = s.pages.first { plate(first, at: 0, height: 320, e.homeCurrency) }
-                categoryChips
-                HStack {
-                    Text(s.pages.count == 1 ? "1 piece" : "\(s.pages.count) pieces").mbText(.cardTitle)
-                    Spacer(minLength: MB.Space.s)
-                    Button(highFirst ? "Highest price first" : "Lowest price first") { MBHaptics.play(.select); highFirst.toggle() }
-                        .buttonStyle(MBQuietButtonStyle())
-                        .accessibilityIdentifier("luxury-sort")
+            ScrollView {
+                LazyVStack(spacing: MB.Space.l) {
+                    if let first = s.pages.first { cover(first, e.homeCurrency) }
+                    if !s.open { openingRow(s, e.homeCurrency).padding(.horizontal, MB.Space.xl) }
+                    categoryTabs
+                    shelf(s, e.homeCurrency).padding(.horizontal, MB.Space.xl)
                 }
-                ForEach(LuxuryShelf.rows(count: s.pages.count, wides: true)) { (row: LuxuryShelf.Row) in
-                    if row.wide {
-                        plate(s.pages[row.indices[0]], at: row.indices[0], height: 200, e.homeCurrency)
-                    } else {
-                        pair(row, s, e.homeCurrency)
-                    }
-                }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .scrollPosition($position)
+            .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
+            .onChange(of: topTap) { _, _ in withAnimation(MBMotion.enter) { position.scrollTo(edge: .top) } }
+            .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y > Self.coverHeight - top } action: { (_: Bool, passed: Bool) in
+                onPassed(passed)
             }
             .animation(MBMotion.fade, value: key)
         }
     }
 
+    private func shelf(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
+        LazyVStack(spacing: MB.Space.xl) {
+            count(s)
+            ForEach(LuxuryShelf.rows(count: s.pages.count, wides: true)) { (row: LuxuryShelf.Row) in
+                if row.wide {
+                    plate(s.pages[row.indices[0]], at: row.indices[0], currency)
+                } else {
+                    pair(row, s, currency)
+                }
+            }
+        }
+    }
+
+    private func count(_ s: LuxuryShowroomSummary) -> some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
+            Text(s.pages.count == 1 ? "1 piece" : "\(s.pages.count) pieces").mbText(.cardTitle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(highFirst ? "Highest price first" : "Lowest price first") { MBHaptics.play(.select); highFirst.toggle() }
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .accessibilityIdentifier("luxury-sort")
+        }
+    }
+
+    private func cover(_ p: LuxuryShowroomSummary.Page, _ currency: Currency) -> some View {
+        piece(p, at: 0) {
+            LuxuryCover(source: p.photo, title: p.name, line: p.category + " \u{00B7} " + p.trend + " \u{00B7} " + currency.compact(p.upkeep) + " a month to keep",
+                        price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: Self.coverHeight)
+        }
+    }
+
     private func pair(_ row: LuxuryShelf.Row, _ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
         let stacks: Bool = type.isAccessibilitySize
-        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(spacing: MB.Space.page)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.l))
+        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(spacing: MB.Space.xl)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.l))
         return layout {
             ForEach(row.indices, id: \.self) { (i: Int) in tile(s.pages[i], at: i, currency) }
             if row.indices.count == 1 && !stacks { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
         }
     }
 
-    private func plate(_ p: LuxuryShowroomSummary.Page, at n: Int, height: CGFloat, _ currency: Currency) -> some View {
+    private func plate(_ p: LuxuryShowroomSummary.Page, at n: Int, _ currency: Currency) -> some View {
         piece(p, at: n) {
             LuxuryHeroPlate(source: p.photo, title: p.name, line: p.category + " \u{00B7} " + p.trend + " \u{00B7} " + currency.compact(p.upkeep) + " a month to keep",
-                            price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: height)
+                            price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: 220)
         }
     }
 
@@ -105,18 +141,37 @@ struct LuxuryShowroom: View {
     private func openingRow(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
         MBRow(title: "Opens at a net worth of " + currency.compact(s.threshold), subtitle: "You are at " + currency.compact(s.netWorth) + ". Until then you can look around.",
               leading: { MBIconView(.diamond, size: 22, color: MB.brassHi) })
-            .mbCard(lift: .flat)
+            .overlay(alignment: .top) { MBHairline() }
+            .overlay(alignment: .bottom) { MBHairline() }
             .accessibilityIdentifier("luxury-gate")
     }
 
-    private var categoryChips: some View {
-        MBHScroll {
-            ForEach(["all"] + Luxury.categories.map { $0.id }, id: \.self) { (id: String) in
-                MBChip(title: id == "all" ? "All" : (Luxury.categories.first { $0.id == id }?.name ?? id), isSelected: category == id) {
-                    MBHaptics.play(.select)
-                    category = id
-                }
+    private var categoryTabs: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.xl) {
+                ForEach(["all"] + Luxury.categories.map { $0.id }, id: \.self) { (id: String) in categoryTab(id) }
             }
         }
+        .contentMargins(.horizontal, MB.Space.xl, for: .scrollContent)
+        .scrollIndicators(.hidden)
+    }
+
+    private func categoryTab(_ id: String) -> some View {
+        let title: String = id == "all" ? "All" : (Luxury.categories.first { $0.id == id }?.name ?? id)
+        let on: Bool = category == id
+        return Button {
+            MBHaptics.play(.select)
+            category = id
+        } label: {
+            Text(title).mbText(.body, color: on ? MB.ink : MB.inkSoft)
+                .fixedSize()
+                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(palette.look.accent).frame(height: MB.Stroke.hair).opacity(on ? 1 : 0)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

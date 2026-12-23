@@ -55,7 +55,7 @@ struct AdminGrantSection: View {
                 AdminHeading(title: "Player", note: "Search by player code (ABC-DEFG), username or name.")
                 if let player {
                     AdminCard {
-                        HStack {
+                        AdminSplit {
                             AdminRow(title: player.name, detail: player.code + (player.username.map { (u: String) -> String in " \u{00B7} @" + u } ?? ""))
                             Button("Change") { MBHaptics.play(.tick); self.player = nil }
                                 .buttonStyle(MBQuietButtonStyle(textOnly: true))

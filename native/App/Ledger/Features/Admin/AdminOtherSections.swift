@@ -102,9 +102,9 @@ struct AdminToolsSection: View {
                             }
                         }
                         MBHairline()
-                        HStack(spacing: MB.Space.s) {
+                        AdminSplit {
                             Text("Level \(level)").mbText(.body, color: MB.ink)
-                            Spacer(minLength: MB.Space.s)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             MBStepper(value: Binding<Double>(get: { Double(level) }, set: { (v: Double) in level = Int(v) }), range: 1...100, label: "Level")
                                 .accessibilityIdentifier("admin-self-level")
                             Button("Set") {
@@ -128,7 +128,7 @@ struct AdminToolsSection: View {
     }
 
     private func tool(_ title: String, _ detail: String, id: String, _ run: @escaping () -> Void) -> some View {
-        HStack(spacing: MB.Space.s) {
+        AdminSplit {
             AdminRow(title: title, detail: detail)
             Button("Run") {
                 MBHaptics.play(.tick)
@@ -145,8 +145,6 @@ struct AdminToolsSection: View {
 
 struct AdminLogSection: View {
     let model: AdminModel
-
-    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         let rows: [AuditEntry] = model.audit
@@ -174,21 +172,42 @@ struct AdminLogSection: View {
     }
 
     private func row(_ e: AuditEntry) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(e.title).mbText(.bodyStrong, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Text(e.at.formatted(date: .abbreviated, time: .shortened)).mbText(.caption, color: MB.inkFaint)
+        AdminLogLine(entry: e, full: true)
+    }
+}
+
+struct AdminLogLine: View {
+    let entry: AuditEntry
+    var full: Bool = false
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var time: String {
+        Calendar.current.isDateInToday(entry.at) ? entry.at.formatted(date: .omitted, time: .shortened) : entry.at.formatted(.dateTime.day().month(.abbreviated))
+    }
+
+    var body: some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs))
+                                                         : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
+        layout {
+            Text(time).mbText(.caption)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(entry.title).mbText(.caption, color: MB.ink)
+                Text("by " + entry.actor + (entry.target.isEmpty ? "" : " \u{00B7} " + entry.target)).mbText(.caption)
+                if full { detail }
             }
-            Text(e.actor + (e.target.isEmpty ? "" : " \u{00B7} " + e.target)).mbText(.caption, color: MB.inkSoft)
-            if e.before != nil || e.after != nil {
-                Text((e.before ?? "none") + "  \u{2192}  " + (e.after ?? "none")).mbText(.smallFigure).foregroundStyle(accent.color)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !e.reason.isEmpty { Text("\u{201C}" + e.reason + "\u{201D}").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var detail: some View {
+        Text(entry.at.formatted(date: .abbreviated, time: .shortened)).mbText(.caption)
+        if entry.before != nil || entry.after != nil {
+            Text((entry.before ?? "none") + "  \u{2192}  " + (entry.after ?? "none")).mbText(.smallFigure, color: MB.brass)
+        }
+        if !entry.reason.isEmpty { Text("\u{201C}" + entry.reason + "\u{201D}").mbText(.caption) }
     }
 }
