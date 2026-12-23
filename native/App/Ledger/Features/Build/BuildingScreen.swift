@@ -131,9 +131,11 @@ struct BuildingScreen: View {
     private func actions(_ building: BuildBuildingRead) -> some View {
         let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)]
         let renting: Bool = building.usage == .townTenants
+        var usedByBusiness: Bool = false
+        if case .business = building.usage { usedByBusiness = true }
         return LazyVGrid(columns: columns, spacing: MB.Space.m) {
             BuildTile(icon: .exchange, title: "Rent", detail: "Set price and who", main: true, identifier: renting ? "building-change-rent" : "building-rent") { openRent() }
-                .disabled(isFrozen || building.usage == .business)
+                .disabled(isFrozen || usedByBusiness)
             BuildTile(icon: .storefront, title: "Use it yourself", detail: "For one business", identifier: "building-assign") { sheet = .assign }
                 .disabled(renting)
             if let projectID = building.upgradeProjectID {

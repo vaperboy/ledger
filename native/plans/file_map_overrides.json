@@ -357,7 +357,8 @@
     "0106_player_market_used_numbers.sql",
     "0109_market_listing_needs_holdings.sql",
     "0118_player_market_write_ops.sql",
-    "0176_player_business_sales_in_marketplace.sql"
+    "0176_player_business_sales_in_marketplace.sql",
+    "0189_wallet_amounts_are_game_money.sql"
    ],
    "sqltests": [
     "supply_*.sql",
@@ -365,7 +366,8 @@
     "player_market_*.sql",
     "market_holdings_guard.sql",
     "desk_personas.sql",
-    "business_sales_marketplace.sql"
+    "business_sales_marketplace.sql",
+    "wallet_game_money.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
