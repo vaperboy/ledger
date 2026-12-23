@@ -188,29 +188,46 @@ begin
   if jsonb_array_length(public.export_my_data() -> 'city') < 1 then raise exception 'export misses the city'; end if;
 end $$;
 
+create function pg_temp.company(u uuid, k text, p_trade text, p_city text default 'Oslo') returns void language sql as $$
+  insert into public.companies_public (owner_id, company_key, name, trade, city, country) values (u, k, 'Firm ' || k, p_trade, p_city, 'NO');
+$$;
+
 do $$
-declare old uuid := pg_temp.mk('Old Timer', '200 days'); late uuid; r jsonb; bal numeric; first text; taken text; other uuid := pg_temp.mk('Other'); items jsonb;
+declare old uuid := pg_temp.mk('Old Timer', '200 days'); other uuid := pg_temp.mk('Other Old', '200 days'); late uuid; r jsonb; bal numeric; first text; cafe public.city_trades; p public.city_places;
 begin
-  perform pg_temp.as_user(other);
-  perform public.city_browse('NO', 'oslo', 3);
-  taken := pg_temp.free(3, 0, 'emptyPlot');
-  perform pg_temp.lease(taken);
+  select * into cafe from public.city_trades where trade = 'cafe';
+  perform pg_temp.company(old, 'own.1', cafe.name);
+  perform pg_temp.company(old, 'own.2', cafe.name, 'Bergen');
+  perform pg_temp.company(other, 'own.7', cafe.name);
+  perform private.city_snapshot_companies();
+  perform pg_temp.company(old, 'own.9', cafe.name);
 
   perform pg_temp.as_user(old);
-  items := jsonb_build_array(
-    jsonb_build_object('kind', 'plot', 'id', 1, 'country', 'NO', 'city', 'oslo', 'area', 3, 'place', taken, 'tenure', 'own'),
-    jsonb_build_object('kind', 'building', 'id', 2, 'country', 'NO', 'city', 'oslo', 'area', 0, 'place', 'NO.oslo.1.0.0.0', 'tenure', 'own', 'company', 'own.3', 'price', 5),
-    jsonb_build_object('kind', 'building', 'id', 3, 'country', 'NO', 'city', 'bergen', 'area', 2, 'place', 'NO.bergen.1.2.0.0', 'tenure', 'lease'));
   bal := private.money_balance(old);
-  r := public.city_register(items);
-  if jsonb_array_length(r -> 'placements') <> 3 or (r ->> 'skipped')::int <> 0 then raise exception 'register wrong %', r; end if;
+  r := public.city_register(jsonb_build_array(
+    jsonb_build_object('company', 'own.1', 'kind', 'building', 'id', 2, 'area', 0, 'place', 'NO.oslo.1.0.0.0', 'tenure', 'own', 'floorM2', 1000000, 'landM2', 1000000, 'trade', 'hotel'),
+    'own.2', 'own.1', 'own.7', 'own.9', 'own.404',
+    jsonb_build_object('kind', 'plot', 'id', 5, 'area', 3, 'place', 'NO.oslo.1.3.0.0', 'tenure', 'own')));
+  if jsonb_array_length(r -> 'placements') <> 2 or (r ->> 'skipped')::int <> 3 then raise exception 'register wrong %', r; end if;
   if private.money_balance(old) <> bal then raise exception 'register moved money'; end if;
-  first := r -> 'placements' -> 0 ->> 'place';
-  if first = taken then raise exception 'two holders of one place'; end if;
-  if not (public.city_register('[]') ->> 'duplicate')::boolean then raise exception 'registered twice'; end if;
-  perform pg_temp.fails(format('select public.city_ask(%L, (select base_price from public.city_places where id = %L))', first, first), 'saved_place');
+  if (select count(*) from public.city_holds where owner_id = old) <> 2 then raise exception 'more than one place per known company'; end if;
+  if exists (select 1 from public.city_holds where owner_id = old and (company_key not in ('own.1', 'own.2') or asset_kind is not null or tenure <> 'lease' or source <> 'saved')) then
+    raise exception 'a claim of the client was believed';
+  end if;
+  if exists (select 1 from public.city_holds where owner_id = other) then raise exception 'another player was registered'; end if;
+  for p in select q.* from public.city_places q join public.city_holds h on h.place_id = q.id where h.owner_id = old loop
+    if coalesce(nullif(p.floor_m2, 0), p.land_m2) > cafe.m2 * 135 / 100 or not cafe.use = any (p.uses) then raise exception 'too large or unsuitable place % %', p.floor_m2, p.uses; end if;
+  end loop;
+  if (select p2.city_id from public.city_holds h join public.city_places p2 on p2.id = h.place_id where h.owner_id = old and h.company_key = 'own.2') <> 'bergen' then raise exception 'wrong city'; end if;
+
+  r := public.city_register('["own.1", "own.2", "own.9"]');
+  if not (r ->> 'duplicate')::boolean or (select count(*) from public.city_holds where owner_id = old) <> 2 then raise exception 'a second call gained something %', r; end if;
+
+  select place_id into first from public.city_holds where owner_id = old and company_key = 'own.1';
+  perform pg_temp.fails(format('select public.city_ask(%L, 1000)', first), 'not_owned');
   r := public.city_give_up(gen_random_uuid(), first);
   if (r ->> 'returned')::bigint <> 0 or private.money_balance(old) <> bal then raise exception 'a saved place was sold for money %', r; end if;
+  if (public.city_register('["own.1"]') ->> 'duplicate')::boolean is not true or (select count(*) from public.city_holds where owner_id = old) <> 1 then raise exception 'registered again after giving up'; end if;
 
   late := pg_temp.mk('Late Joiner', '-1 days');
   perform pg_temp.as_user(late);

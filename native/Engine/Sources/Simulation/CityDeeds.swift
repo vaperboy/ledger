@@ -22,34 +22,17 @@ public struct CityDeed: Codable, Equatable, Sendable {
     }
 }
 
-public struct CityRegistrationItem: Codable, Equatable, Sendable {
-    public var kind: String
-    public var itemID: Int
-    public var countryCode: String
-    public var cityID: String
-    public var area: Int
-    public var placeID: String
-    public var tenure: CityTenure
-    public var companyKey: String?
-
-    enum CodingKeys: String, CodingKey {
-        case kind, itemID = "id", countryCode = "country", cityID = "city", area, placeID = "place", tenure, companyKey = "company"
-    }
-}
-
 public struct CityPlacement: Codable, Equatable, Sendable {
-    public var kind: String
-    public var itemID: Int
+    public var companyKey: String
     public var placeID: String
 
-    public init(kind: String, itemID: Int, placeID: String) {
-        self.kind = kind
-        self.itemID = itemID
+    public init(companyKey: String, placeID: String) {
+        self.companyKey = companyKey
         self.placeID = placeID
     }
 
     enum CodingKeys: String, CodingKey {
-        case kind, itemID = "id", placeID = "place"
+        case companyKey = "company", placeID = "place"
     }
 }
 
@@ -212,22 +195,18 @@ public extension GameEngine {
         update { s, d, _ in s.settleCityPlaces(data: d) }
     }
 
-    mutating func cityRegistrationItems() -> [CityRegistrationItem] {
-        settleCity()
-        return state.cityRecords().compactMap { record in
-            guard let id = record.detail[BuildingDetail.cityPlace]?.string, let profile = state.cityProfile(of: record, data: data),
-                  let place = CityLayout.place(id: id, city: profile) else { return nil }
-            return CityRegistrationItem(kind: record.ref.kind.rawValue, itemID: record.ref.id, countryCode: profile.countryCode, cityID: profile.cityID,
-                                        area: place.area.rawValue, placeID: id, tenure: record.owner == state.playerOwner ? .own : .lease,
-                                        companyKey: record.usedBy.map { "own.\($0)" })
-        }
+    func cityRegistrationCompanies() -> [String] {
+        state.companies.map { "own.\($0.id)" }
     }
 
     mutating func applyCityPlacements(_ placements: [CityPlacement]) {
         update { s, d, _ in
             for placement in placements {
-                guard let kind = AssetKind(rawValue: placement.kind) else { continue }
-                s.setBuildingDetail(AssetRef(kind: kind, id: placement.itemID), BuildingDetail.cityPlace, .string(placement.placeID))
+                guard let company = s.companies.first(where: { "own.\($0.id)" == placement.companyKey }), let record = s.premisesRecord(ofBusiness: company.id) else { continue }
+                for other in s.cityRecords() where other.detail[BuildingDetail.cityPlace]?.string == placement.placeID {
+                    s.setBuildingDetail(other.ref, BuildingDetail.cityPlace, nil)
+                }
+                s.setBuildingDetail(record.ref, BuildingDetail.cityPlace, .string(placement.placeID))
             }
             s.settleCityPlaces(data: d)
         }

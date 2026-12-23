@@ -184,7 +184,6 @@ final class CityDeedTests: XCTestCase {
     }
 
     private func assertPlaced(_ e: GameEngine, _ name: String) throws {
-        var registering = e
         let records = e.state.cityRecords()
         var seen: Set<String> = []
         for record in records {
@@ -193,7 +192,7 @@ final class CityDeedTests: XCTestCase {
             let profile = try XCTUnwrap(e.state.cityProfile(of: record, data: e.data))
             XCTAssertNotNil(CityLayout.place(id: id, city: profile), "\(name) \(id)")
         }
-        XCTAssertEqual(registering.cityRegistrationItems().count, records.count, name)
+        XCTAssertEqual(e.cityRegistrationCompanies().count, e.state.companies.count, name)
     }
 
     func testEverySaveOfEveryVersionLoadsWithAPlaceForEverythingAndNothingPaidOrLost() throws {
@@ -328,19 +327,20 @@ final class CityDeedTests: XCTestCase {
 
     func testOtherPlayersPlacesShowAsTakenAndServerPlacementsReplaceLocalOnes() throws {
         var e = try BuildTestSupport.engine()
-        let city = BuildTestSupport.cityID(e)
-        let plot = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop).get()
-        var loaded = try engine(loading: e.state)
-        loaded.settleCity()
-        let local = try XCTUnwrap(loaded.state.cityPlaceID(of: plot))
-        let map = try XCTUnwrap(loaded.cityMap(cityID: city))
+        let id = ScenarioTests.start(&e, "cafe")
+        e.settleCity()
+        let record = try XCTUnwrap(e.state.premisesRecord(ofBusiness: id))
+        let local = try XCTUnwrap(e.state.cityPlaceID(of: record.ref))
+        let city = try XCTUnwrap(e.state.company(id)?.cityID)
+        let map = try XCTUnwrap(e.cityMap(cityID: city))
         let other = try XCTUnwrap(map.free().first)
-        let seen = try XCTUnwrap(loaded.cityMap(cityID: city, holders: [CityHolder(placeID: other.id, name: "Ann", mine: false, tenure: .own, askPrice: other.place.basePrice)]))
+        let seen = try XCTUnwrap(e.cityMap(cityID: city, holders: [CityHolder(placeID: other.id, name: "Ann", mine: false, tenure: .own, askPrice: other.place.basePrice)]))
         XCTAssertEqual(seen.place(other.id)?.status, .taken)
         XCTAssertEqual(seen.place(other.id)?.forSaleByPlayer, true)
-        let next = try XCTUnwrap(map.free().first { $0.place.kind == .emptyPlot })
-        loaded.applyCityPlacements([CityPlacement(kind: "plot", itemID: plot.id, placeID: next.id)])
+        let next = try XCTUnwrap(map.free(suiting: "cafe").first { $0.id != other.id })
+        XCTAssertEqual(e.cityRegistrationCompanies(), ["own.\(id)"])
+        e.applyCityPlacements([CityPlacement(companyKey: "own.\(id)", placeID: next.id)])
         XCTAssertNotEqual(local, next.id)
-        XCTAssertEqual(loaded.state.cityPlaceID(of: plot), next.id)
+        XCTAssertEqual(e.state.cityPlaceID(of: record.ref), next.id)
     }
 }

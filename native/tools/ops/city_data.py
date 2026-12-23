@@ -207,7 +207,7 @@ def cities():
         listed = [dict(c, **patch.get("cities", {}).get(c["id"], {})) for c in country["cities"]]
         known = {c["id"] for c in listed}
         listed += [c for c in patch.get("add", []) if c["id"] not in known]
-        out += [(code, c["id"], half_up(c.get("pop", 0)), half_up(c.get("rent", 1) * 1000)) for c in listed]
+        out += [(code, c["id"], half_up(c.get("pop", 0)), half_up(c.get("rent", 1) * 1000), c.get("name", c["id"])) for c in listed]
     return out
 
 
@@ -287,13 +287,13 @@ def sql(data):
     out.append(block("city_mix", "area, idx, kind, use, m2, uses, land",
                      [[str(i), str(j), q(e["kind"]), q(e["use"]), str(e["m2"]), text_array(e["uses"]), "true" if e["land"] else "false"]
                       for i, a in enumerate(data["areas"]) for j, e in enumerate(a["mix"])], "area, idx"))
-    out.append(block("city_trades", "trade, use, name", [[q(n["trade"]), q(n["use"]), q(n["name"])] for n in data["needs"]], "trade"))
+    out.append(block("city_trades", "trade, use, name, m2", [[q(n["trade"]), q(n["use"]), q(n["name"]), str(n["m2"])] for n in data["needs"]], "trade"))
     out.append(block("city_streets", "country_code, idx, template",
                      [[q(code), str(j), q(t)] for code, names in data["streets"].items() for j, t in enumerate(names)], "country_code, idx"))
     out.append(block("city_styles", "country_code, style_id, name",
                      [[q(code), q(s["id"]), q(s["name"])] for code, listed in data["styles"].items() for s in listed], "country_code, style_id"))
-    out.append(block("city_cities", "country_code, city_id, population, rent_mille",
-                     [[q(c), q(i), str(p), str(r)] for c, i, p, r in cities()], "country_code, city_id"))
+    out.append(block("city_cities", "country_code, city_id, population, rent_mille, name",
+                     [[q(c), q(i), str(p), str(r), q(n)] for c, i, p, r, n in cities()], "country_code, city_id"))
     return "\n".join(out)
 
 

@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 11, systems 43, screens 0).
 - Features with no files: 0.
-- Files read: app 779, engine 874, tours 77, migrations 154, server functions 12, SQL tests 82.
+- Files read: app 779, engine 874, tours 77, migrations 154, server functions 12, SQL tests 83.
 - Shared infrastructure files (design system, core, test kits; not a feature): 316.
 - Orphans (match no feature and no shared group): 0.
 
@@ -81,7 +81,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, LandPlotScreen, PlotScreen, PlotTrial, ProjectScreen, RentBuildingScreen, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
-- Server SQL tests: city_actions, city_layout
+- Server SQL tests: city_actions, city_layout, city_race
 - Tours: FeatureToursBuild, FeatureToursContracts
 
 ### Group (tab)
