@@ -659,9 +659,20 @@ extension FeatureToursTests {
         }
         step("news: the business paper link opens and Back returns") {
             guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4, search: true) else { return .skip("no paper link") }
+            attachSettledScreen("inside-inbox-paper")
             let h: R = health("news paper")
             guard tapBack() else { return .fail("no Back on the paper") }
             return h
+        }
+        step("invest: the fund manager opens on Invest's background") {
+            guard openPhoneApp("Invest"), tapID("market-tab-invest", wait: 3), tapID("invest-fund-manager", wait: 4, search: true) else { return .skip("no fund manager card") }
+            attachSettledScreen("inside-invest-fund-manager")
+            return health("fund manager")
+        }
+        step("profile: the friends page opens on Profile's background") {
+            guard openPhoneApp("Profile"), tapWhere(wait: 4, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Friends") }) else { return .skip("no Friends row") }
+            attachSettledScreen("inside-profile-friends")
+            return health("friends")
         }
         step("weather: a country chip switches the forecast in place") {
             guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-section-weather", wait: 3) else { return .skip("no Weather section on the News") }
