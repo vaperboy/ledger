@@ -34,7 +34,7 @@ struct BuildRootScreen: View {
     @State private var filter: PropertyFilter = .all
 
     var body: some View {
-        let summary: BuildRootSummary = store.summary("build.root", BuildRootSummary.make) ?? BuildRootSummary()
+        let summary: BuildRootSummary = store.summary("build.root") { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e) } ?? BuildRootSummary()
         Group {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
@@ -339,7 +339,7 @@ struct BuildThingRows: View {
                     Text(thing.line).mbFace(14, 500, MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.xs)
-                Text(thing.figure(money: store.buildMoney)).mbFace(15, 700, tint(thing), .figure).lineLimit(1).minimumScaleFactor(0.6)
+                Text(thing.figure(money: { (v: Double) -> String in store.buildMoney(v) })).mbFace(15, 700, tint(thing), .figure).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)

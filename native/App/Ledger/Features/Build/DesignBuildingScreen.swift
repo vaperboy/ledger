@@ -38,7 +38,7 @@ struct DesignFigures: ScreenSummary {
             s.price = q.cashPrice
             s.days = q.buildDays ?? 0
             s.capacity = q.capacity
-            s.unit = q.capacityUnit.map { (u) -> String in String(describing: u) }
+                s.unit = q.capacityUnit
         case .failure:
             if let own = e.buildQuote(plot: ref, kind: s.kind, floors: s.floors, luxury: luxury, mode: .selfManaged) {
                 s.price = own.materialCost + own.crewCost + own.permitFee

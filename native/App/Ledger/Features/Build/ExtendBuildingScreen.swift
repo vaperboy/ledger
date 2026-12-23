@@ -77,7 +77,7 @@ struct ExtendBuildingScreen: View {
 
     @ViewBuilder private func quoteNumbers(_ engine: GameEngine, work: UpgradeWork, luxury: Int?) -> some View {
         if case .success(let q) = engine.quoteUpgradeContract(building: ref, scope: work.scope, luxury: luxury) {
-            DesignNumbers(room: q.capacity.map { String($0) } ?? "", roomTitle: q.capacityUnit.map { BuildText.unitTitle(String(describing: $0)) } ?? "Room for",
+            DesignNumbers(room: q.capacity.map { String($0) } ?? "", roomTitle: q.capacityUnit.map { BuildText.unitTitle($0) } ?? "Room for",
                           days: q.buildDays ?? 0, price: store.buildMoney(q.cashPrice))
         } else if let own = engine.upgradeQuote(building: ref, scope: work.scope, luxury: luxury, mode: .selfManaged) {
             DesignNumbers(room: "", roomTitle: "", days: (own.permitWeeks + own.weeks) * 7, price: store.buildMoney(own.materialCost + own.crewCost + own.permitFee))

@@ -25,6 +25,14 @@ struct ContractDayBoxes: Equatable, Sendable {
 struct ContractDesk<Content: View>: View {
     var title: String
     @ViewBuilder var content: () -> Content
+    @Environment(\.mbPalette) private var palette
+
+    private var deskPalette: MBPalette {
+        var look: MBAppLook = palette.look
+        look.ink = MBPaperTone.deskInk
+        look.inkSoft = MBPaperTone.deskInk
+        return MBPalette.inside(look)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +40,7 @@ struct ContractDesk<Content: View>: View {
                 MBAppBack(color: MBPaperTone.deskInk)
                 Text(title).mbFace(17, 600, MBPaperTone.deskInk).lineLimit(2).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: MB.Space.s)
+                MBAppTools(place: title).environment(\.mbPalette, deskPalette)
             }
             .padding(.horizontal, MB.Space.s)
             .padding(.vertical, MB.Space.xs)

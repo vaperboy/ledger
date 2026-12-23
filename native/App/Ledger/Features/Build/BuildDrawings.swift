@@ -231,7 +231,7 @@ struct PlotSurvey: View {
 enum TowerLook: Equatable {
     case design(finish: Int)
     case site(progress: Double)
-    case lit(let: Int, total: Int)
+    case lit(taken: Int, total: Int)
 }
 
 struct TowerDrawing: View {
