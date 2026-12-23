@@ -173,6 +173,14 @@ struct MBStoreRays: View {
     private var running: Bool { visible && tabActive && ambient.loops && ambient.sceneActive }
 
     var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .overlay { rays }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var rays: some View {
         Image(uiImage: Self.picture)
             .renderingMode(.template)
             .resizable()
@@ -184,8 +192,6 @@ struct MBStoreRays: View {
             .onAppear { visible = true }
             .onDisappear { visible = false }
             .onChange(of: running, initial: true) { _, on in turn(on) }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     private func turn(_ on: Bool) {
