@@ -85,6 +85,9 @@ struct MBPortrait: View {
         return "good"
     }
 
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
     var body: some View {
         ZStack {
             face
@@ -95,7 +98,7 @@ struct MBPortrait: View {
             ringView
                 .opacity(onNotice && noticeDim ? 0.35 : 1)
             Circle()
-                .strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim)
+                .strokeBorder(palette.ink(MB.brassHi, accent), lineWidth: MB.Stroke.rim)
                 .keyframeAnimator(initialValue: 0.0, trigger: flashes) { view, value in
                     view.opacity(value)
                 } keyframes: { _ in
@@ -109,7 +112,7 @@ struct MBPortrait: View {
                 Text("+\(count)")
                     .mbText(.smallFigure, color: MB.ink)
                     .padding(4)
-                    .background(Circle().fill(MB.chromeTop))
+                    .background(Circle().fill(palette.isPhone ? palette.look.raised : MB.chromeTop))
             }
         }
         .opacity(state == .leaving ? 0.5 : 1)
@@ -134,8 +137,8 @@ struct MBPortrait: View {
     static func vacant(size: Size) -> some View {
         let d = size.rawValue
         return ZStack {
-            Circle().fill(MB.well)
-            Circle().strokeBorder(MB.hairStrong, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            Circle().fill(MBInk(MB.well))
+            Circle().strokeBorder(MBInk(MB.hairStrong), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             MBIconView(.personPlus, size: d * 0.4, color: MB.inkFaint)
         }
         .frame(width: d, height: d)
@@ -151,16 +154,16 @@ struct MBPortrait: View {
         case .face(nil):
             Group {
                 if name.isEmpty {
-                    MBIconView(.person, size: faceDiameter * 0.43, color: MB.inkSoft)
+                    MBIconView(.person, size: faceDiameter * 0.43, color: palette.ink(MB.inkSoft, accent))
                 } else {
-                    let mark = Text(initials).font(MBFont.fixed(size: faceDiameter * 0.38, weight: 600)).foregroundStyle(MB.inkSoft)
+                    let mark = Text(initials).font(MBFont.fixed(size: faceDiameter * 0.38, weight: 600)).foregroundStyle(palette.ink(MB.inkSoft, accent))
                     Canvas { context, canvas in
                         context.draw(mark, at: CGPoint(x: canvas.width / 2, y: canvas.height / 2))
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(MB.well)
+            .background(palette.well)
         case .look(let look):
             AvatarHead(look: look, size: faceDiameter)
         case .manager(let mood, let lively):
@@ -176,24 +179,24 @@ struct MBPortrait: View {
         case .thinning(let value):
             let v = value.isFinite ? max(0, min(1, value)) : 0
             ZStack {
-                Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hair, lineWidth: MB.Stroke.rim)
+                Circle().inset(by: MB.Stroke.rim / 2).stroke(palette.hair, lineWidth: MB.Stroke.rim)
                 Circle()
                     .inset(by: MB.Stroke.rim / 2)
                     .trim(from: 0, to: v)
-                    .stroke(v < 0.25 ? MB.caution : MB.brassHi, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                    .stroke(palette.ink(v < 0.25 ? MB.caution : MB.brassHi, accent), style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         case .mood:
             ZStack {
-                Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hair, lineWidth: MB.Stroke.rim)
+                Circle().inset(by: MB.Stroke.rim / 2).stroke(palette.hair, lineWidth: MB.Stroke.rim)
                 if let mood {
                     Circle()
                         .inset(by: MB.Stroke.rim / 2)
                         .trim(from: 0, to: max(0, min(1, mood)))
-                        .stroke(moodColor, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                        .stroke(palette.ink(moodColor, accent), style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 } else {
-                    Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hairStrong, lineWidth: MB.Stroke.rim)
+                    Circle().inset(by: MB.Stroke.rim / 2).stroke(palette.ink(MB.hairStrong, accent), lineWidth: MB.Stroke.rim)
                 }
             }
         }

@@ -112,7 +112,7 @@ struct CompanyInMarketPage: View {
                 VStack(spacing: 0) {
                     ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.CompareRow)) in
                         if pair.offset > 0 {
-                            Rectangle().fill(MB.hair).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
+                            Rectangle().fill(MBInk(MB.hair)).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
                         }
                         compareRow(pair.element)
                     }
@@ -139,7 +139,7 @@ struct CompanyInMarketPage: View {
                 Text("What wins here").mbText(.cardTitle, color: MB.ink)
                 ForEach(s.wins, id: \.self) { (w: String) in
                     HStack(alignment: .top, spacing: MB.Space.s) {
-                        Circle().fill(MB.inkSoft).frame(width: 6, height: 6).padding(.top, MB.Space.s)
+                        Circle().fill(MBInk(MB.inkSoft)).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                         Text(w).mbText(.body, color: MB.ink)
                     }
                 }
@@ -186,9 +186,9 @@ struct ShareTugBar: View {
         VStack(spacing: MB.Space.xs) {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well)
+                    Capsule().fill(MBInk(MB.well))
                     Capsule().fill(palette.ink(MB.litBrass, accent)).frame(width: g.size.width * a)
-                    Capsule().fill(MB.inkFaint).frame(width: g.size.width * b)
+                    Capsule().fill(MBInk(MB.inkFaint)).frame(width: g.size.width * b)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }

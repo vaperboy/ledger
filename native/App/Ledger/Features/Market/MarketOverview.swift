@@ -226,7 +226,7 @@ struct MarketSignalCard: View {
             .overlay {
                 if signal.tone == .threat {
                     RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-                        .stroke(MB.loss, lineWidth: 1.5)
+                        .stroke(MBInk(MB.loss), lineWidth: 1.5)
                         .opacity(edgeOpacity)
                         .allowsHitTesting(false)
                 }

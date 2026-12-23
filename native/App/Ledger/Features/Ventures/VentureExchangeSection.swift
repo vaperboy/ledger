@@ -34,7 +34,7 @@ struct VentureExchangeSection: View {
                 } else {
                     VStack(spacing: 0) {
                         ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: VentureRow)) in
-                            if pair.offset > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                            if pair.offset > 0 { Rectangle().fill(MBInk(MB.hair)).frame(height: MB.Stroke.hair) }
                             row(pair.element, s.currency)
                         }
                     }
@@ -54,7 +54,7 @@ struct VentureExchangeSection: View {
             Text("Pitches looking for backers").mbText(.caption, color: MB.inkSoft)
             VStack(spacing: 0) {
                 ForEach(Array(s.pitches.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PitchRow)) in
-                    if pair.offset > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                    if pair.offset > 0 { Rectangle().fill(MBInk(MB.hair)).frame(height: MB.Stroke.hair) }
                     pitchRow(pair.element, s.currency)
                 }
             }

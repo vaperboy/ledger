@@ -20,7 +20,7 @@ private struct MBTextModifier: ViewModifier {
         let scaled = MBFont.scaledSize(role, type)
         let spacing = max(0, role.lineHeight * scaled / role.size - scaled * 1.26)
         return content
-            .font(MBFont.font(role, type))
+            .font(MBFont.font(role, type, family: palette.fonts.family(for: role)))
             .tracking(type.isAccessibilitySize ? 0 : role.tracking * scaled)
             .lineSpacing(spacing)
             .textCase(role == .overline ? .uppercase : nil)

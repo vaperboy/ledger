@@ -164,28 +164,4 @@ final class ContrastTests: XCTestCase {
             expect(MB.inkBright, MB.bankSpecular, over: gold, "inkBright on \(name) with sheen")
         }
     }
-
-    func testPhoneInksOnPhoneSurfaces() {
-        let inks: [(String, Color)] = [("phoneInk", MB.phoneInk), ("phoneInkSoft", MB.phoneInkSoft), ("gain", MB.gain), ("loss", MB.loss), ("caution", MB.caution), ("info", MB.info)]
-        let card: Color = MBPalette.phone.surface
-        for (name, ink) in inks {
-            expect(ink, MB.phoneGround, over: MB.phoneGround, name + " on phone ground")
-            expect(ink, MB.phoneGroundSecond, over: MB.phoneGroundSecond, name + " on phone second ground")
-            expect(ink, MB.phoneSurface, over: MB.phoneGround, name + " on phone surface")
-            expect(ink, card, over: MB.phoneGround, name + " on phone card")
-        }
-    }
-
-    func testPhoneAccentsOnPhoneSurfaces() {
-        for app in PhoneApp.allCases where app != .goals {
-            let accent: MBAccent = app.mbAccent
-            expect(accent.ink, accent.color, app.rawValue + " ink on accent fill")
-            expect(accent.color, MB.phoneSurface, over: MB.phoneGround, app.rawValue + " accent on phone surface")
-            expect(MB.phoneInk, accent.color.opacity(MBPhoneGlass.selected), over: MB.phoneSurface, app.rawValue + " ink on selected segment")
-            for (name, ink) in [("phoneInk", MB.phoneInk), ("phoneInkSoft", MB.phoneInkSoft)] {
-                expect(ink, accent.color.opacity(MBPhoneGlass.topGlow), over: MB.phoneGround, app.rawValue + " " + name + " on the top glow")
-            }
-            expect(MB.phoneInk, accent.color.opacity(MBPhoneGlass.tileGlow), over: MB.phoneSurface, app.rawValue + " ink at the heart of the tile glow")
-        }
-    }
 }

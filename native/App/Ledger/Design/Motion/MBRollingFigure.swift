@@ -2,6 +2,8 @@ import Countries
 import SwiftUI
 
 struct MBRollingFigure: View {
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
     enum Start {
         case previous, zero, value(Double)
     }
@@ -112,7 +114,7 @@ struct MBRollingFigure: View {
         case let .plain(format):
             let text = Text(format(shown)).monospacedDigit().contentTransition(digitTransition)
             if let color = flash ?? tint {
-                text.foregroundStyle(color)
+                text.foregroundStyle(palette.ink(color, accent))
             } else {
                 text
             }
@@ -131,7 +133,7 @@ struct MBRollingFigure: View {
                 Text(p.sign + p.symbol).mbText(role, color: ink)
                 digits(p.digits, role, ink)
                 if !unit.isEmpty {
-                    Text(unit).font(unitFont(role)).foregroundStyle(ink ?? MB.inkFaint).padding(.leading, 2)
+                    Text(unit).font(unitFont(role)).foregroundStyle(palette.ink(ink ?? MB.inkFaint, accent)).padding(.leading, 2)
                 }
             }
         }
@@ -140,7 +142,7 @@ struct MBRollingFigure: View {
     }
 
     private func unitFont(_ role: MBTextRole) -> Font {
-        MBFont.custom(size: role.size * 0.6, weight: 600, figure: true, relativeTo: role.uiTextStyle, type: type)
+        MBFont.custom(size: role.size * 0.6, weight: 600, figure: true, relativeTo: role.uiTextStyle, type: type, family: palette.fonts.figure)
     }
 
     private func parts(_ currency: Currency?, _ kind: MBMoneyKind) -> MBMoneyParts {

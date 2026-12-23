@@ -1,19 +1,6 @@
 import SwiftUI
 
-extension MB {
-    static let phoneGround = Color(hex: 0x071417)
-    static let phoneGroundSecond = Color(hex: 0x101E25)
-    static let phoneSurface = Color(hex: 0x182830)
-    static let phoneBorder = Color(hex: 0xFFFFFF, opacity: 0.13)
-    static let phoneInk = Color(hex: 0xF3F2ED)
-    static let phoneInkSoft = Color(hex: 0xA6B0B5)
-    static let phoneWell = Color(hex: 0xFFFFFF, opacity: 0.05)
-    static let phoneHair = Color(hex: 0xFFFFFF, opacity: 0.08)
-    static let phoneTrack = Color(hex: 0xFFFFFF, opacity: 0.10)
-}
-
 enum MBPhoneGlass {
-    static let surface = 0.72
     static let pressed = 0.85
     static let iconWell = 0.12
     static let selected = 0.18
@@ -21,13 +8,8 @@ enum MBPhoneGlass {
     static let tileGlow = 0.28
     static let chartFill = 0.10
     static let cross = 0.35
-    static let shadow = 0.28
     static let shadowRadius: CGFloat = 14
     static let shadowDrop: CGFloat = 12
-    static let cardRadius: CGFloat = 22
-    static let controlRadius: CGFloat = 18
-    static let buttonRadius: CGFloat = 16
-    static let segmentRadius: CGFloat = 14
     static let iconWellRadius: CGFloat = 12
     static let iconWellSize: CGFloat = 36
     static let shortcutSize: CGFloat = 52
@@ -37,8 +19,6 @@ enum MBPhoneGlass {
     static let stepHeight: CGFloat = 40
     static let trackLine: CGFloat = 2
     static let largeButtonHeight: CGFloat = 50
-    static let photoRadius: CGFloat = 20
-    static let widePhotoRadius: CGFloat = 26
     static let gridPhotoRatio: CGFloat = 1.3
     static let widePhotoRatio: CGFloat = 1.69
     static let chipHeight: CGFloat = 36
@@ -48,24 +28,42 @@ enum MBPhoneGlass {
 
 struct MBPalette: Equatable, Sendable {
     let isPhone: Bool
+    let look: MBAppLook
 
-    static let game = MBPalette(isPhone: false)
-    static let phone = MBPalette(isPhone: true)
+    static let game = MBPalette(isPhone: false, look: .phoneHome)
+    static let phone = MBPalette.inside(.phoneHome)
 
-    var ground: Color { isPhone ? MB.phoneGround : MB.ground }
-    var well: Color { isPhone ? MB.phoneWell : MB.well }
-    var hair: Color { isPhone ? MB.phoneHair : MB.hair }
-    var track: Color { isPhone ? MB.phoneTrack : MB.hair }
-    var surface: Color { MB.phoneSurface.opacity(MBPhoneGlass.surface) }
+    static func inside(_ look: MBAppLook) -> MBPalette { MBPalette(isPhone: true, look: look) }
+
+    var ground: Color { isPhone ? look.ground : MB.ground }
+    var well: Color { isPhone ? look.well : MB.well }
+    var hair: Color { isPhone ? look.hair : MB.hair }
+    var edge: Color { isPhone ? look.edge : MB.hair }
+    var track: Color { isPhone ? look.track : MB.hair }
+    var surface: Color { look.surface }
+    var fonts: MBLookFonts { isPhone ? look.fonts : MBLookFonts(.game) }
 
     func ink(_ color: Color, _ accent: MBAccent) -> Color {
         guard isPhone else { return color }
-        if color == MB.ink || color == MB.inkBright { return MB.phoneInk }
-        if color == MB.inkSoft || color == MB.inkFaint { return MB.phoneInkSoft }
-        if color == MB.brass || color == MB.brassHi || color == MB.litBrass || color == MB.brassPale { return accent.color }
+        if color == MB.ink || color == MB.inkBright { return look.ink }
+        if color == MB.inkSoft || color == MB.inkFaint { return look.inkSoft }
+        if color == MB.brass || color == MB.brassHi || color == MB.litBrass || color == MB.brassPale || color == MB.info { return accent.color }
         if color == MB.brassInk { return accent.ink }
-        if color == MB.well { return MB.phoneWell }
-        if color == MB.hair { return MB.phoneHair }
+        if color == MB.gain { return look.gain }
+        if color == MB.loss { return look.loss }
+        if color == MB.caution { return look.warn }
+        return surfaceInk(color)
+    }
+
+    private func surfaceInk(_ color: Color) -> Color {
+        if color == MB.gainInk || color == MB.lossInk || color == MB.cautionInk { return look.ground }
+        if color == MB.well { return look.well }
+        if color == MB.hair || color == MB.hairFaint || color == MB.cardHair { return look.hair }
+        if color == MB.hairStrong || color == MB.brassWashEdge || color == MB.selectedEdge { return look.edge }
+        if color == MB.selectedTop || color == MB.brassWash { return look.selected }
+        if color == MB.chromeTop || color == MB.pillTop { return look.raised }
+        if color == MB.ground || color == MB.groundDeep { return look.ground }
+        if color == MB.cardTop || color == MB.cardBottom || color == MB.cardFill { return look.surface }
         return color
     }
 }
@@ -79,10 +77,61 @@ extension EnvironmentValues {
     }
 }
 
-extension View {
-    func mbPhoneStyle(_ accent: MBAccent?) -> some View {
-        transformEnvironment(\.mbPalette) { (palette: inout MBPalette) in if accent != nil { palette = .phone } }
-            .transformEnvironment(\.mbAccent) { (current: inout MBAccent) in if let accent { current = accent } }
-            .transformEnvironment(\.mbPaper) { (paper: inout Bool) in if accent != nil { paper = false } }
+struct MBInk: ShapeStyle {
+    let color: Color
+
+    init(_ color: Color) { self.color = color }
+
+    func resolve(in environment: EnvironmentValues) -> Color {
+        environment.mbPalette.ink(color, environment.mbAccent)
     }
+}
+
+struct MBEdge: ShapeStyle {
+    let game: LinearGradient
+
+    init(_ game: LinearGradient) { self.game = game }
+
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        environment.mbPalette.isPhone ? AnyShapeStyle(environment.mbPalette.edge) : AnyShapeStyle(game)
+    }
+}
+
+private struct MBPhoneStyle: ViewModifier {
+    let look: MBAppLook?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let look {
+            content
+                .environment(\.mbPalette, MBPalette.inside(look))
+                .environment(\.mbAccent, look.accentPair)
+                .environment(\.mbPaper, false)
+                .environment(\.colorScheme, look.isLight ? ColorScheme.light : ColorScheme.dark)
+                .foregroundStyle(look.ink)
+                .tint(look.accent)
+        } else {
+            content
+        }
+    }
+}
+
+private struct MBOverPicture: ViewModifier {
+    let active: Bool
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let dark: Bool = active && palette.isPhone
+        return content
+            .environment(\.mbPalette, dark ? MBPalette.inside(palette.look.overPicture) : palette)
+            .environment(\.mbAccent, dark ? MBAccent.brass : accent)
+            .environment(\.colorScheme, dark ? ColorScheme.dark : scheme)
+    }
+}
+
+extension View {
+    func mbPhoneStyle(_ look: MBAppLook?) -> some View { modifier(MBPhoneStyle(look: look)) }
+
+    func mbOverPicture(_ active: Bool = true) -> some View { modifier(MBOverPicture(active: active)) }
 }

@@ -44,11 +44,11 @@ struct MBSegmented<T: Hashable>: View {
 
     private var selectedText: Color { palette.isPhone ? MB.ink : (accent == .brass ? MB.brass : accent.color) }
     private var selectedRing: Color { palette.isPhone ? Color.clear : (accent == .brass ? MB.selectedEdge : accent.color.opacity(0.55)) }
-    private var containerRadius: CGFloat { palette.isPhone ? MBPhoneGlass.controlRadius : MB.Radius.control }
-    private var pillRadius: CGFloat { palette.isPhone ? MBPhoneGlass.segmentRadius : MB.Radius.thumb }
-    private var containerFill: Color { palette.isPhone ? palette.surface : MB.well }
-    private var containerEdge: Color { palette.isPhone ? MB.phoneBorder : MB.hair }
-    private var pillFill: Color { palette.isPhone ? accent.color.opacity(MBPhoneGlass.selected) : MB.selectedTop }
+    private var containerRadius: CGFloat { palette.isPhone ? palette.look.radii.control : MB.Radius.control }
+    private var pillRadius: CGFloat { palette.isPhone ? palette.look.radii.segment : MB.Radius.thumb }
+    private var containerFill: Color { palette.isPhone ? (palette.look.isLight ? palette.well : palette.surface) : MB.well }
+    private var containerEdge: Color { palette.isPhone ? (palette.look.isLight ? Color.clear : palette.edge) : MB.hair }
+    private var pillFill: Color { palette.isPhone ? palette.look.selected : MB.selectedTop }
 
     var body: some View {
         Group {

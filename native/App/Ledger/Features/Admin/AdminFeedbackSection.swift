@@ -27,7 +27,7 @@ struct AdminFeedbackSection: View {
                             if i > 0 { MBHairline() }
                             NavigationLink {
                                 FeedbackDetailScreen(model: model, summary: item, service: online.service)
-                                    .mbPhoneStyle(PhoneApp.admin.mbAccent)
+                                    .mbPhoneStyle(PhoneApp.admin.look)
                             } label: {
                                 AdminFeedbackRow(item: item)
                             }

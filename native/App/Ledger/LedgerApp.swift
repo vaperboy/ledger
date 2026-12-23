@@ -29,6 +29,7 @@ struct LedgerApp: App {
         WindowGroup {
             RootView()
                 .modifier(ReduceMotionSource())
+                .modifier(PhoneStatusBar())
                 .environment(store)
                 .environment(entitlements)
                 .environment(purchases)
@@ -54,7 +55,6 @@ struct LedgerApp: App {
                     Task { await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
                 }
                 .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if online.receive(url: url) { LaunchState.shared.note(.deepLink); store.openApp(.profile) } }
-                .preferredColorScheme(.dark)
                 .tint(MB.brass)
                 .onChange(of: scenePhase) { _, phase in
                     OnlineLive.shared.setScene(phase)

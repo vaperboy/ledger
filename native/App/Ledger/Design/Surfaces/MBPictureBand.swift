@@ -50,5 +50,6 @@ struct MBPictureBand: View {
                 }
             }
             .clipShape(shape)
+            .mbOverPicture()
     }
 }

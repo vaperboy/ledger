@@ -88,7 +88,7 @@ struct MarketTickerBand: View, Equatable {
     @ViewBuilder private func cell(_ item: MBTickerItem) -> some View {
         HStack(spacing: MB.Space.xs) {
             if let headline = item.headline {
-                Circle().fill(MB.info).frame(width: 6, height: 6)
+                Circle().fill(MBInk(MB.info)).frame(width: 6, height: 6)
                 Text(headline).mbText(.micro, color: MB.inkSoft).lineLimit(1)
             } else {
                 Text(item.label).mbText(.micro, color: MB.inkSoft)

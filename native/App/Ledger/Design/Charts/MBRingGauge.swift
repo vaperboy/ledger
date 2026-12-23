@@ -22,12 +22,12 @@ struct MBRingGauge: View {
     private var lineWidth: CGFloat { size == .s28 ? 2.6 : MB.Stroke.gauge }
 
     private var fillColor: Color {
-        if case .thinning = style, clamped < 0.25 { return MB.caution }
+        if case .thinning = style, clamped < 0.25 { return palette.ink(MB.caution, accent) }
         switch tone {
         case .brass: return palette.ink(MB.brassHi, accent)
-        case .gain: return MB.gain
-        case .caution: return MB.caution
-        case .loss: return MB.loss
+        case .gain: return palette.ink(MB.gain, accent)
+        case .caution: return palette.ink(MB.caution, accent)
+        case .loss: return palette.ink(MB.loss, accent)
         }
     }
 

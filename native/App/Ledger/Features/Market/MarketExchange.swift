@@ -490,7 +490,7 @@ struct ExchangeOrderCard: View {
         let buy: Bool = order.side == .buy
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .center, spacing: MB.Space.s) {
-                Capsule().fill(buy ? MB.gain : MB.loss).frame(width: 3, height: 34)
+                Capsule().fill(MBInk(buy ? MB.gain : MB.loss)).frame(width: 3, height: 34)
                 MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
                 Text(name).mbText(.name, color: MB.ink)
                 Spacer(minLength: MB.Space.s)

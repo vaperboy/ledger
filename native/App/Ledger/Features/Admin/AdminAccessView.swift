@@ -15,7 +15,7 @@ struct AdminAccessView: View {
         .scrollIndicators(.hidden).noSidewaysDrag()
         .accessibilityIdentifier("admin-access")
         .mbScreen(title: "Administrator access", accent: PhoneApp.admin.mbAccent)
-        .mbPhoneStyle(PhoneApp.admin.mbAccent)
+        .mbPhoneStyle(PhoneApp.admin.look)
     }
 
     private var granted: some View {

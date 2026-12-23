@@ -73,7 +73,7 @@ private struct AdminComputerRow: View {
                     Text(player.key + " \u{00B7} \(player.listings) listings \u{00B7} \(player.runs) runs").mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(NumberStyle.home.number(player.cash)).mbText(.rowFigure).foregroundStyle(MB.ink)
+                Text(NumberStyle.home.number(player.cash)).mbText(.rowFigure, color: MB.ink)
             }
             HStack(spacing: MB.Space.s) {
                 MBStatusPill(text: player.paused ? "Paused" : "Running", state: player.paused ? .tight : .ok)

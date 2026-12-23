@@ -162,9 +162,11 @@ struct MBGlyphView: View {
     var glyph: String
     var size: CGFloat = MB.Icon.m
     var tint: Color? = nil
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        let ink: Color = tint ?? MB.brass
+        let ink: Color = palette.ink(tint ?? MB.brass, accent)
         if let icon = MBIcon(path: glyph) {
             MBIconView(icon, size: size, color: ink)
         } else {

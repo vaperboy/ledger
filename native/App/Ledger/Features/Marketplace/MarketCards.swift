@@ -65,6 +65,7 @@ enum MarketPhoto {
 }
 
 struct MarketCard: View {
+    @Environment(\.mbPalette) private var palette
     let item: MarketItem
 
     @Environment(GameStore.self) private var store
@@ -74,7 +75,7 @@ struct MarketCard: View {
             Color.clear
                 .aspectRatio(MBPhoneGlass.gridPhotoRatio, contentMode: .fit)
                 .overlay { GeometryReader { geo in BrandPhoto(source: item.photo, size: geo.size, icon: MarketCard.icon(item.category), iconSize: 40) } }
-                .clipShape(RoundedRectangle(cornerRadius: MBPhoneGlass.photoRadius, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if let tag = item.tag { MBPhotoTag(text: tag).padding(MB.Space.s) }
                 }

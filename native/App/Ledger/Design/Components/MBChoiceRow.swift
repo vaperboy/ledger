@@ -17,7 +17,7 @@ struct MBChoiceRow: View {
         } label: {
             HStack(spacing: MB.Space.m) {
                 ZStack {
-                    Circle().strokeBorder(selected ? palette.ink(MB.brass, accent) : MB.hairStrong, lineWidth: 1.5).frame(width: 20, height: 20)
+                    Circle().strokeBorder(selected ? palette.ink(MB.brass, accent) : palette.ink(MB.hairStrong, accent), lineWidth: 1.5).frame(width: 20, height: 20)
                     if selected { Circle().fill(palette.ink(MB.brass, accent)).frame(width: 10, height: 10) }
                 }
                 if let thumb { MBThumbnail(thumb, size: 36) }
@@ -30,7 +30,7 @@ struct MBChoiceRow: View {
             }
             .padding(.horizontal, 14).padding(.vertical, MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(selected ? MB.selectedTop : palette.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(selected ? (palette.isPhone ? palette.look.selected : MB.selectedTop) : palette.well))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

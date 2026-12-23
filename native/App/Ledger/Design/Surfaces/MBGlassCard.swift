@@ -36,9 +36,10 @@ private struct MBGlassCardModifier: ViewModifier {
     @State private var glowImage: Image?
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.isPhone ? palette.look.radii.card : MB.Radius.stage, style: .continuous)
         content
             .clipShape(shape)
             .background { surface(shape).mbLift(.stage) }
@@ -76,7 +77,13 @@ private struct MBGlassCardModifier: ViewModifier {
         case .alarm:
             shape.strokeBorder(MB.alarmEdge, lineWidth: 1.5)
         case .gold:
-            if glow { shape.strokeBorder(MB.brass, lineWidth: 1.5) } else { shape.strokeBorder(MB.cardEdge, lineWidth: 1.5) }
+            if glow {
+                shape.strokeBorder(palette.ink(MB.brass, accent), lineWidth: 1.5)
+            } else if palette.isPhone {
+                shape.strokeBorder(palette.edge, lineWidth: 1.5)
+            } else {
+                shape.strokeBorder(MB.cardEdge, lineWidth: 1.5)
+            }
         }
     }
 }

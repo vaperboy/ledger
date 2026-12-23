@@ -145,7 +145,7 @@ struct MarketDestination: View {
             }
         }
         .id(route)
-        .mbPhoneStyle(PhoneApp.market.mbAccent)
+        .mbPhoneStyle(PhoneApp.market.look)
     }
 }
 

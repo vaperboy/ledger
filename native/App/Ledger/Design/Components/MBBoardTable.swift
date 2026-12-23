@@ -42,13 +42,13 @@ struct MBBoardTallyBar: View, Equatable {
             GeometryReader { geo in
                 let w = geo.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well)
-                    Capsule().fill(MB.litBrass)
+                    Capsule().fill(MBInk(MB.well))
+                    Capsule().fill(MBInk(MB.litBrass))
                         .frame(width: w * max(0, min(1, yesPercent / 100)))
-                    Capsule().fill(MB.inkFaint)
+                    Capsule().fill(MBInk(MB.inkFaint))
                         .frame(width: w * max(0, min(1, noPercent / 100)))
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                    Rectangle().fill(MB.ink)
+                    Rectangle().fill(MBInk(MB.ink))
                         .frame(width: 2, height: 14)
                         .position(x: w / 2, y: 4)
                 }
@@ -200,7 +200,7 @@ struct MBBoardTable: View, Equatable {
         VStack(spacing: 2) {
             if seat.isOpen {
                 Circle()
-                    .strokeBorder(MB.hair, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .strokeBorder(MBInk(MB.hair), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .frame(width: 28, height: 28)
                     .overlay { MBIconView(.person, size: MB.Icon.s, color: MB.inkFaint) }
             } else {
@@ -228,9 +228,9 @@ struct MBBoardTable: View, Equatable {
     @ViewBuilder private func voteRing(_ seat: MBBoardSeat) -> some View {
         switch seat.vote {
         case .yes:
-            Circle().strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim).shadow(color: MB.glowHot, radius: 6)
+            Circle().strokeBorder(MBInk(MB.brassHi), lineWidth: MB.Stroke.rim).shadow(color: MB.glowHot, radius: 6)
         case .no:
-            Circle().strokeBorder(MB.inkFaint, lineWidth: MB.Stroke.rim)
+            Circle().strokeBorder(MBInk(MB.inkFaint), lineWidth: MB.Stroke.rim)
         default:
             EmptyView()
         }

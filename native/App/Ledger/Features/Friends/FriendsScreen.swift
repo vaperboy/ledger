@@ -212,7 +212,7 @@ struct FriendsScreen: View {
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { avatarFrames[p.id] = $0 }
                 }
                 .overlay(alignment: .leading) {
-                    Circle().strokeBorder(MB.brassHi, lineWidth: 2).frame(width: 40, height: 40)
+                    Circle().strokeBorder(MBInk(MB.brassHi), lineWidth: 2).frame(width: 40, height: 40)
                         .opacity(ringFlash == p.id ? 1 : 0)
                         .animation(MBMotion.timed(.easeOut, MBMotion.long), value: ringFlash)
                         .allowsHitTesting(false)

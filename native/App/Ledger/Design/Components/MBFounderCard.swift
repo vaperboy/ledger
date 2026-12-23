@@ -131,6 +131,7 @@ struct MBFounderCard: View {
         }
         .aspectRatio(1.586, contentMode: .fit)
         .clipShape(shape)
+        .mbOverPicture()
         .accessibilityElement(children: onName == nil ? .ignore : .contain)
         .accessibilityLabel(spoken)
         .task(id: summary.currencyCode) { currency = Self.currency(for: summary.currencyCode) }

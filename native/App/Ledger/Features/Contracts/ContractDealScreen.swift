@@ -5,6 +5,7 @@ import Property
 import Simulation
 
 struct ContractDealScreen: View {
+    @Environment(\.mbPalette) private var palette
     let purchase: ContractPurchase
 
     @Environment(GameStore.self) private var store
@@ -135,8 +136,8 @@ struct ContractDealScreen: View {
                     }
                     Spacer(minLength: MB.Space.s)
                     ZStack {
-                        Circle().strokeBorder(selected ? MB.brass : MB.hairStrong, lineWidth: MB.Stroke.rim).frame(width: MB.Icon.l, height: MB.Icon.l)
-                        if selected { Circle().fill(MB.brass).frame(width: MB.Space.m, height: MB.Space.m) }
+                        Circle().strokeBorder(MBInk(selected ? MB.brass : MB.hairStrong), lineWidth: MB.Stroke.rim).frame(width: MB.Icon.l, height: MB.Icon.l)
+                        if selected { Circle().fill(MBInk(MB.brass)).frame(width: MB.Space.m, height: MB.Space.m) }
                     }
                 }
                 MBHairline()
@@ -147,7 +148,7 @@ struct ContractDealScreen: View {
             }
             .overlay {
                 if selected {
-                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair)
+                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(palette.isPhone ? palette.edge : MB.selectedEdge, lineWidth: MB.Stroke.hair)
                 }
             }
             .opacity(o.blocked == nil ? 1 : 0.5)
@@ -207,7 +208,7 @@ struct ContractDealScreen: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)
-        .background { MB.groundDeep.ignoresSafeArea(edges: .bottom) }
+        .background { (palette.isPhone ? palette.look.raised : MB.groundDeep).ignoresSafeArea(edges: .bottom) }
     }
 
     private func leaveSheet() {
@@ -314,6 +315,8 @@ struct ContractLine: View {
 }
 
 struct ContractTile: View {
+    @Environment(\.mbAccent) private var accent
+    @Environment(\.mbPalette) private var palette
     var option: ContractOption
     var selected: Bool
     var identifier: String
@@ -330,8 +333,8 @@ struct ContractTile: View {
             }
             .frame(maxWidth: .infinity, minHeight: MB.Space.row)
             .padding(MB.Space.s)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(selected ? MB.selectedTop : MB.well))
-            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(selected ? MB.selectedEdge : MB.hair, lineWidth: MB.Stroke.hair))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.isPhone ? (selected ? palette.look.selected : palette.well) : (selected ? MB.selectedTop : MB.well)))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(palette.isPhone ? (selected ? palette.ink(MB.brass, accent) : palette.hair) : (selected ? MB.selectedEdge : MB.hair), lineWidth: MB.Stroke.hair))
             .opacity(option.blocked == nil ? 1 : 0.5)
             .contentShape(Rectangle())
         }

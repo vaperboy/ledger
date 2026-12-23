@@ -54,7 +54,7 @@ struct MBSignatureInk: View {
                 var path = Path()
                 path.move(to: CGPoint(x: first.x * size.width, y: first.y * size.height))
                 for point in stroke.dropFirst() { path.addLine(to: CGPoint(x: point.x * size.width, y: point.y * size.height)) }
-                context.stroke(path, with: .color(MB.ink), style: StrokeStyle(lineWidth: MB.Stroke.chart, lineCap: .round, lineJoin: .round))
+                context.stroke(path, with: .style(MBInk(MB.ink)), style: StrokeStyle(lineWidth: MB.Stroke.chart, lineCap: .round, lineJoin: .round))
             }
         }
         .allowsHitTesting(false)
@@ -70,7 +70,7 @@ struct MBSignatureBox: View {
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.paperOnButton))
-            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MBInk(MB.hairStrong), lineWidth: MB.Stroke.hair))
     }
 }
 

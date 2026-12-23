@@ -218,7 +218,7 @@ struct CompanyContracts: View {
                 tile("Contracts") { Text("\(count)").mbText(.cardFigure).monospacedDigit() }
                 tile("Worth a year") { figure(s.worthAYear, .amount) }
                 tile("Unpaid invoices") {
-                    figure(s.unpaid, .cost).foregroundStyle(s.unpaid > 0 ? MB.caution : MB.ink)
+                    figure(s.unpaid, .cost).foregroundStyle(MBInk(s.unpaid > 0 ? MB.caution : MB.ink))
                 }
             }
         }

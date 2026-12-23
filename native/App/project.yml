@@ -61,6 +61,17 @@ targets:
         LSApplicationCategoryType: public.app-category.simulation-games
         UIAppFonts:
           - PlusJakartaSans-Variable.ttf
+          - BarlowCondensed-Bold.ttf
+          - BarlowCondensed-ExtraBold.ttf
+          - BodoniModa-Variable.ttf
+          - BricolageGrotesque-Variable.ttf
+          - Figtree-Variable.ttf
+          - IBMPlexMono-Medium.ttf
+          - IBMPlexSans-Variable.ttf
+          - JetBrainsMono-Variable.ttf
+          - Jost-Variable.ttf
+          - SchibstedGrotesk-Variable.ttf
+          - SourceSerif4-Variable.ttf
         # AdMob IDs come from the LEDGER_ADMOB_* build settings below (empty in Release until real IDs are set).
         GADApplicationIdentifier: "$(LEDGER_ADMOB_APP_ID)"
         LedgerRewardedUnitID: "$(LEDGER_ADMOB_REWARDED_UNIT)"

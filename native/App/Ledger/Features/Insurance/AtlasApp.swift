@@ -32,7 +32,7 @@ struct AtlasApp: View {
         return MBReceiptMoney.currency(s.currencyCode, store)
     }
 
-    private var accent: Color { app.mbAccent.color }
+    private var accent: Color { app.look.accent }
 
     var body: some View {
         content

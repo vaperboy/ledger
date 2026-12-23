@@ -65,9 +65,9 @@ struct MBMoney: View {
     private func runs(_ p: MBMoneyParts) -> some View {
         let size = MBFont.scaledSize(role, type)
         let small = MBFont.custom(size: role.size * (onBigRole ? 0.54 : 0.75), weight: 700, figure: true,
-                                  relativeTo: role.uiTextStyle, type: type)
+                                  relativeTo: role.uiTextStyle, type: type, family: palette.fonts.figure)
         let unitFont = MBFont.custom(size: role.size * 0.6, weight: 600, figure: true,
-                                     relativeTo: role.uiTextStyle, type: type)
+                                     relativeTo: role.uiTextStyle, type: type, family: palette.fonts.figure)
         let signColor = palette.ink(symbolColor ?? (onBigRole && !palette.isPhone ? MB.brassHi : figureColor), accent)
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             if p.symbolTrails {

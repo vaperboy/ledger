@@ -24,7 +24,7 @@ struct MBPillToggle<T: Hashable>: View {
                         .background {
                             if on {
                                 Capsule().fill(MB.buttonTint)
-                                Capsule().strokeBorder(MB.brass, lineWidth: MB.Stroke.hair)
+                                Capsule().strokeBorder(MBInk(MB.brass), lineWidth: MB.Stroke.hair)
                             }
                         }
                         .frame(minHeight: MB.Space.touch)
@@ -36,7 +36,7 @@ struct MBPillToggle<T: Hashable>: View {
             }
         }
         .padding(.horizontal, 3)
-        .background(Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair).frame(height: 36))
+        .background(Capsule().strokeBorder(MBInk(MB.hairStrong), lineWidth: MB.Stroke.hair).frame(height: 36))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }

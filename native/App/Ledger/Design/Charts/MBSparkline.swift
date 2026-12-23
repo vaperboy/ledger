@@ -98,15 +98,15 @@ struct MBSparkline: View {
     private var ringColor: Color {
         switch tone {
         case .neutral: return palette.ink(MB.brass, accent)
-        case .gain: return MB.gain
-        case .loss: return MB.loss
+        case .gain: return palette.ink(MB.gain, accent)
+        case .loss: return palette.ink(MB.loss, accent)
         }
     }
 
     var body: some View {
         let to: [Double] = drawn ?? points
         let line: Color = palette.ink(MB.brass, accent)
-        let fill: Color = palette.isPhone ? MB.phoneSurface : MB.cardBottom
+        let fill: Color = palette.isPhone ? palette.ground : MB.cardBottom
         ZStack {
             MBSeriesShape(to: to, from: before, step: step, area: true, phase: phase, base: base, range: Self.scale)
                 .fill(LinearGradient(colors: [line.opacity(0.14), line.opacity(0)],

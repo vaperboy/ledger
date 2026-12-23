@@ -37,9 +37,15 @@ struct SettingsView: View {
             if online.isSignedIn { await feedbackAccess.refresh(using: online.service) } else { feedbackAccess.reset() }
         }
         .task {
-            if let url = Bundle.main.url(forResource: "OFL-PlusJakartaSans", withExtension: "txt"),
-               let text = try? String(contentsOf: url, encoding: .utf8) { acknowledgements = text }
+            acknowledgements = Self.fontLicences()
         }
+    }
+
+    private static func fontLicences() -> String {
+        let all: [URL] = Bundle.main.urls(forResourcesWithExtension: "txt", subdirectory: nil) ?? []
+        let licences: [URL] = all.filter { (u: URL) -> Bool in u.lastPathComponent.hasPrefix("OFL-") }
+            .sorted { (a: URL, b: URL) -> Bool in a.lastPathComponent < b.lastPathComponent }
+        return licences.compactMap { (u: URL) -> String? in try? String(contentsOf: u, encoding: .utf8) }.joined(separator: "\n\n")
     }
 
     @ViewBuilder private var cards: some View {

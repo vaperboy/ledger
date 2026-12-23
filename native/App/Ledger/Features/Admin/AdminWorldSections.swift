@@ -50,7 +50,7 @@ struct AdminRulesSection: View {
                         Text(r.isDefault ? "Default" : "Default was " + r.text(r.defaultValue)).mbText(.caption, color: r.isDefault ? MB.inkFaint : accent.color)
                     }
                     Spacer(minLength: MB.Space.s)
-                    Text(r.valueText).mbText(.rowFigure).foregroundStyle(MB.ink)
+                    Text(r.valueText).mbText(.rowFigure, color: MB.ink)
                     MBGlyphView(glyph: MBGlyph.chevron, size: MB.Icon.s, tint: MB.inkFaint).rotationEffect(.degrees(open ? 90 : 0))
                 }
                 .padding(.vertical, MB.Space.s).frame(minHeight: MB.Space.row)
@@ -72,7 +72,7 @@ struct AdminRulesSection: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBRoundButton(icon: .minus, label: "Lower", size: 40) { draft = quantised(draft - r.step, r) }.disabled(value <= r.minimum + 1e-9)
-                Text(r.text(value)).mbText(.bigFigure).foregroundStyle(changed ? accent.color : MB.ink)
+                Text(r.text(value)).mbText(.bigFigure, color: changed ? accent.color : MB.ink)
                     .frame(maxWidth: .infinity)
                 MBRoundButton(icon: .plus, label: "Raise", size: 40) { draft = quantised(draft + r.step, r) }.disabled(value >= r.maximum - 1e-9)
             }
@@ -146,7 +146,7 @@ struct AdminQueueSection: View {
                 HStack(spacing: MB.Space.s) {
                     Text(c.kind.title).mbText(.overline, color: MB.brassHi)
                         .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xs)
-                        .background(Capsule().fill(MB.brassHi.opacity(0.14)))
+                        .background(Capsule().fill(MBInk(MB.brassHi).opacity(0.14)))
                     Text(c.country).mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: 0)
                     Text(c.at.formatted(.relative(presentation: .named))).mbText(.caption, color: MB.inkFaint)

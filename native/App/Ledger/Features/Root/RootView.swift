@@ -147,7 +147,8 @@ struct PhoneShell: View {
                 MBTabBar(left: side(PhoneShell.leftTabs), right: side(PhoneShell.rightTabs), selection: store.tab,
                          badges: [.phone: store.waitingCount],
                          locked: Set(store.shownTabs.filter { store.tabLockReason($0) != nil }),
-                         onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) }) {
+                         onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) },
+                         selectedTint: barTint) {
                     if store.tab == .company && store.depth(.company) == 0 {
                         NextDayOrb()
                     } else {
@@ -171,6 +172,11 @@ struct PhoneShell: View {
 
     private func side(_ ids: [String]) -> [AppTab] {
         ids.compactMap { (id: String) -> AppTab? in AppTab(rawValue: id) }.filter { (t: AppTab) -> Bool in store.shownTabs.contains(t) }
+    }
+
+    private var barTint: Color {
+        guard store.tab == .phone, let look = store.phonePath.compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last else { return MB.brassHi }
+        return look.barTint
     }
 
     private var showsBar: Bool { !(store.path(for: store.tab).last?.coversTabBar ?? false) }

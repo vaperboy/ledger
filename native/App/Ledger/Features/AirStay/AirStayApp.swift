@@ -306,6 +306,7 @@ struct AirStayMoveSummary: ScreenSummary {
 }
 
 struct AirStayApp: View {
+    @Environment(\.mbPalette) private var palette
     @Environment(GameStore.self) var store
 
     private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented", lettings = "Let out" }
@@ -469,7 +470,7 @@ struct AirStayApp: View {
                 Color.clear
                     .aspectRatio(MBPhoneGlass.widePhotoRatio, contentMode: .fit)
                     .overlay { GeometryReader { geo in BrandPhoto(source: c.photo, size: geo.size, icon: .building, iconSize: 40) } }
-                    .clipShape(RoundedRectangle(cornerRadius: MBPhoneGlass.widePhotoRadius, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
                     .padding(.bottom, MB.Space.s)
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
@@ -509,7 +510,7 @@ struct AirStayApp: View {
         listingPage(id)
             .mbScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
                       subtitle: "AirStay", accent: PhoneApp.airStay.mbAccent)
-            .mbPhoneStyle(PhoneApp.airStay.mbAccent)
+            .mbPhoneStyle(PhoneApp.airStay.look)
     }
 
     @ViewBuilder private func listingPage(_ id: String) -> some View {
@@ -679,7 +680,7 @@ struct AirStayApp: View {
             Color.clear
                 .aspectRatio(MBPhoneGlass.widePhotoRatio, contentMode: .fit)
                 .overlay { GeometryReader { geo in BrandPhoto(source: r.photo, size: geo.size, icon: .building, iconSize: 40) } }
-                .clipShape(RoundedRectangle(cornerRadius: MBPhoneGlass.photoRadius, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
                 .accessibilityHidden(true)
             HStack(alignment: .center, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {

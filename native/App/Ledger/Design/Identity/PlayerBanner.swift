@@ -40,7 +40,7 @@ struct PlayerBanner: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.cardRadius : MB.Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.isPhone ? palette.look.radii.card : MB.Radius.card, style: .continuous)
         let layout: AnyLayout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
             : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
@@ -65,8 +65,9 @@ struct PlayerBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { backdropLayer }
         .background(palette.isPhone ? palette.surface : MB.cardFill)
+        .mbOverPicture(backdrop != nil)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(palette.isPhone ? MB.phoneBorder : MB.cardHair, lineWidth: MB.Stroke.hair))
+        .overlay(shape.strokeBorder(palette.isPhone ? palette.edge : MB.cardHair, lineWidth: MB.Stroke.hair))
         .overlay(alignment: .topTrailing) {
             if foundersEdition {
                 MBSeal(text: "Founder").padding(MB.Space.m)
@@ -128,7 +129,7 @@ struct PlayerBanner: View {
                     .clipShape(Circle())
                     .overlay { if let levelProgress { ring(levelProgress) } }
             } else {
-                Circle().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair)
+                Circle().strokeBorder(MBInk(MB.hair), lineWidth: MB.Stroke.hair)
             }
         }
         .frame(width: avatarSize, height: avatarSize)

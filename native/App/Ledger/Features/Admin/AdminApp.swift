@@ -16,7 +16,7 @@ struct AdminApp: View {
     @State private var section: Section = .overview
     @State private var pending: PendingAction?
 
-    private let accent: MBAccent = PhoneApp.admin.mbAccent
+    private let accent: MBAccent = PhoneApp.admin.look.accentPair
 
     var body: some View {
         Group {
@@ -155,11 +155,13 @@ struct AdminCard<Content: View>: View {
 struct AdminBanner: View {
     var text: String
     var tint: Color
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         Text(text).mbText(.caption, color: tint).fixedSize(horizontal: false, vertical: true)
             .padding(MB.Space.m).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(tint.opacity(0.12)))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(tint).opacity(0.12)))
             .accessibilityAddTraits(.updatesFrequently)
     }
 }

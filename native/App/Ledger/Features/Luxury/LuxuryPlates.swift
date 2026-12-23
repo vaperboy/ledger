@@ -47,6 +47,7 @@ enum LuxuryBuyNote {
 }
 
 struct LuxuryPhotoShade: ViewModifier {
+    @Environment(\.mbPalette) private var palette
     func body(content: Content) -> some View {
         content
             .padding(.top, MB.Space.xxl)
@@ -54,15 +55,16 @@ struct LuxuryPhotoShade: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 LinearGradient(stops: [
-                    .init(color: MB.phoneGround.opacity(0), location: 0),
-                    .init(color: MB.phoneGround.opacity(0.82), location: 0.45),
-                    .init(color: MB.phoneGround.opacity(0.94), location: 1),
+                    .init(color: palette.look.ground.opacity(0), location: 0),
+                    .init(color: palette.look.ground.opacity(0.82), location: 0.45),
+                    .init(color: palette.look.ground.opacity(0.94), location: 1),
                 ], startPoint: .top, endPoint: .bottom)
             }
     }
 }
 
 struct LuxuryHeroPlate: View {
+    @Environment(\.mbPalette) private var palette
     var source: ArtSource?
     var title: String
     var line: String
@@ -86,7 +88,7 @@ struct LuxuryHeroPlate: View {
             }
         }
         .overlay(alignment: .topLeading) { if let tag { LuxuryTag(text: tag).padding(MB.Space.l) } }
-        .clipShape(RoundedRectangle(cornerRadius: MBPhoneGlass.cardRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.card, style: .continuous))
         .contentShape(Rectangle())
     }
 }
@@ -111,6 +113,7 @@ struct LuxuryPhotoHeader: View {
 }
 
 struct LuxuryTag: View {
+    @Environment(\.mbPalette) private var palette
     var text: String
     @Environment(\.mbAccent) private var accent
 
@@ -118,7 +121,7 @@ struct LuxuryTag: View {
         Text(text).mbText(.caption, color: accent.color)
             .padding(.horizontal, MB.Space.m)
             .padding(.vertical, MB.Space.snug)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.phoneGround.opacity(0.88)))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(palette.look.ground.opacity(0.88)))
     }
 }
 

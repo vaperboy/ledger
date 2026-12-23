@@ -62,7 +62,7 @@ struct MBPopupEntry {
     var priority: MBPopupPriority
     var draw: MBPopupDraw
     var area: MBArea
-    var phone: MBAccent?
+    var phone: MBAppLook?
     var content: () -> AnyView
     var onClose: () -> Void
     var item: MBPopupQueue.Item { MBPopupQueue.Item(key: key, priority: priority, seq: seq) }
@@ -110,7 +110,7 @@ final class MBPopupHost: ObservableObject {
 
     private static func nextSeq() -> Int { counter += 1; return counter }
 
-    func upsert(key: String, priority: MBPopupPriority, draw: MBPopupDraw, area: MBArea, phone: MBAccent? = nil, content: @escaping () -> AnyView, onClose: @escaping () -> Void) {
+    func upsert(key: String, priority: MBPopupPriority, draw: MBPopupDraw, area: MBArea, phone: MBAppLook? = nil, content: @escaping () -> AnyView, onClose: @escaping () -> Void) {
         let seq: Int = entries[key]?.seq ?? MBPopupHost.nextSeq()
         entries[key] = MBPopupEntry(key: key, seq: seq, priority: priority, draw: draw, area: area, phone: phone, content: content, onClose: onClose)
     }
@@ -170,7 +170,7 @@ struct MBPopupSignature: Equatable {
     var priority: MBPopupPriority
     var draw: String
     var area: MBArea
-    var phone: MBAccent?
+    var phone: MBAppLook?
 }
 
 extension MBPopupDraw {
@@ -328,7 +328,7 @@ private struct MBPopupHostModifier: ViewModifier {
 
 struct MBPopupCarried: ViewModifier {
     var openHire: ((HireRequest) -> Void)?
-    var phone: MBAccent?
+    var phone: MBAppLook?
 
     func body(content: Content) -> some View {
         content
@@ -342,7 +342,6 @@ struct MBPopupModifier<Card: View>: ViewModifier {
     @Environment(\.openHire) private var openHire
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
-    @Environment(\.mbAccent) private var accent
     @State private var box = MBPopupBox()
     @State private var registered: String?
     @State private var uid = UUID().uuidString
@@ -367,7 +366,7 @@ struct MBPopupModifier<Card: View>: ViewModifier {
 
     func body(content view: Content) -> some View {
         let make: () -> Card = card
-        let phone: MBAccent? = palette.isPhone ? accent : nil
+        let phone: MBAppLook? = palette.isPhone ? palette.look : nil
         let carried: MBPopupCarried = MBPopupCarried(openHire: openHire, phone: phone)
         let drawn: MBPopupDraw = draw
         box.make = { AnyView(make().modifier(carried)) }

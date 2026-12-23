@@ -10,6 +10,9 @@ struct MBStarRow: View {
 
     private static let gap: CGFloat = 3
 
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
     var body: some View {
         HStack(spacing: Self.gap) {
             ForEach(0..<5, id: \.self) { i in star(i) }
@@ -26,7 +29,7 @@ struct MBStarRow: View {
         return ZStack(alignment: .leading) {
             MBIconView(.star, size: size, color: MB.inkFaint)
             MBSymbolView("star.fill", size: size, weight: .regular)
-                .foregroundStyle(MB.brassHi)
+                .foregroundStyle(palette.ink(MB.brassHi, accent))
                 .mask(alignment: .leading) {
                     Rectangle().frame(width: size * fraction(i), height: size * 2)
                 }

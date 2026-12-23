@@ -98,11 +98,11 @@ struct WardrobeYouPart: View {
                 let on: Bool = pickedID == s.id
                 Button { MBHaptics.play(.select); pickedID = s.id; try_(look: shownLook.applying(s)) } label: {
                     ZStack {
-                        Circle().fill(MB.well)
+                        Circle().fill(MBInk(MB.well))
                         if case .swatch(let hex) = s.art { Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 24, height: 24).opacity(s.owned ? 1 : 0.5) }
                     }
                     .frame(width: 36, height: 36)
-                    .overlay(Circle().strokeBorder(on ? MB.selectedEdge : Color.clear, lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(MBInk(on ? MB.selectedEdge : Color.clear), lineWidth: 1.5))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
                 }

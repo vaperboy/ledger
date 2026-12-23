@@ -8,6 +8,8 @@ struct MBBarSlots: View {
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var grown = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private static let slotWidth: CGFloat = 20
     private static let slotHeight: CGFloat = 40
@@ -38,10 +40,12 @@ struct MBBarSlots: View {
         let current = i == currentIndex
         let target = grown ? Self.slotHeight * CGFloat(share) : 0
         let negative = (v ?? 0) < 0
-        let fill: Color = negative ? MB.loss.opacity(0.70) : (current ? MB.litBrass : MB.brassDimTop)
+        let lit: Color = palette.ink(MB.litBrass, accent)
+        let dim: Color = palette.isPhone ? accent.color.opacity(0.45) : MB.brassDimTop
+        let fill: Color = negative ? palette.ink(MB.loss, accent).opacity(0.70) : (current ? lit : dim)
         let delay = reduceMotion ? 0 : Double(i) * MBMotion.stagger
         return RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous)
-            .fill(MB.well)
+            .fill(palette.well)
             .frame(width: Self.slotWidth, height: Self.slotHeight)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(fill)
@@ -51,7 +55,7 @@ struct MBBarSlots: View {
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous)
-                    .strokeBorder(current ? MB.selectedEdge : MB.hairFaint, lineWidth: MB.Stroke.hair)
+                    .strokeBorder(current ? (palette.isPhone ? accent.color : MB.selectedEdge) : palette.ink(MB.hairFaint, accent), lineWidth: MB.Stroke.hair)
             }
     }
 }
@@ -63,6 +67,8 @@ struct MBTermCapsules: View {
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         let count = max(total, 0)
@@ -71,8 +77,8 @@ struct MBTermCapsules: View {
                 let isDone = i < done
                 let delay = reduceMotion ? 0 : Double(i) * MBMotion.stagger
                 Capsule()
-                    .fill(isDone ? MB.litBrass : MB.brass.opacity(0.10))
-                    .overlay { Capsule().strokeBorder(isDone ? Color.clear : MB.brassWashEdge, lineWidth: MB.Stroke.hair) }
+                    .fill(isDone ? palette.ink(MB.litBrass, accent) : palette.ink(MB.brass, accent).opacity(0.10))
+                    .overlay { Capsule().strokeBorder(isDone ? Color.clear : (palette.isPhone ? palette.edge : MB.brassWashEdge), lineWidth: MB.Stroke.hair) }
                     .frame(height: 8)
                     .opacity(shown ? 1 : 0)
                     .animation(MBMotion.gauge.delay(delay), value: shown)

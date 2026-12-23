@@ -221,6 +221,7 @@ struct SupplierHeaderBand: View {
         .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("supplier-header")
+        .mbOverPicture()
     }
 
     @ViewBuilder private var logo: some View {

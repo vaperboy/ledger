@@ -223,7 +223,7 @@ struct MarketplaceApp: View {
             }
         }
         .mbScreen(title: r.title, subtitle: "Marketplace", accent: PhoneApp.marketplace.mbAccent)
-        .mbPhoneStyle(PhoneApp.marketplace.mbAccent)
+        .mbPhoneStyle(PhoneApp.marketplace.look)
     }
 
     private func current(_ id: String) -> MarketItem? {

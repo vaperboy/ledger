@@ -17,7 +17,7 @@ struct BigMeetingOfferBlock: View {
             HStack(spacing: MB.Space.m) {
                 ZStack {
                     Circle().trim(from: 0, to: min(1, Double(o.weeksLeft) / 3))
-                        .stroke(MB.brass, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .stroke(MBInk(MB.brass), style: StrokeStyle(lineWidth: 2, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .frame(width: 48, height: 48)
                     MBIconView(.group, size: MB.Icon.l, color: MB.inkSoft)

@@ -59,6 +59,8 @@ extension View {
 
 struct MBLoadingDots: View {
     var color: Color
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         HStack(spacing: 6) {
@@ -66,7 +68,7 @@ struct MBLoadingDots: View {
                 if MBAmbient.shared.loops {
                     let pulse = MBMotion.timed(.easeInOut, MBMotion.medium).delay(MBMotion.quick * Double(i))
                     Circle()
-                        .fill(color)
+                        .fill(palette.ink(color, accent))
                         .frame(width: 6, height: 6)
                         .phaseAnimator([0.3, 1.0]) { dot, opacity in
                             dot.opacity(opacity)
@@ -75,7 +77,7 @@ struct MBLoadingDots: View {
                         }
                 } else {
                     Circle()
-                        .fill(color)
+                        .fill(palette.ink(color, accent))
                         .frame(width: 6, height: 6)
                         .opacity(i == 1 ? 1 : 0.5)
                 }
@@ -209,8 +211,8 @@ private struct OutlineBody: View {
     private var phone: some View {
         let pressed = configuration.isPressed
         let filled = kind == .main && isEnabled
-        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.buttonRadius, style: .continuous)
-        let color: Color = !isEnabled ? MB.phoneInkSoft : (filled ? accent.ink : phoneText)
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
+        let color: Color = !isEnabled ? palette.look.inkSoft : (filled ? accent.ink : phoneText)
         return ZStack {
             configuration.label
                 .mbText(size.role, color: color)
@@ -223,16 +225,16 @@ private struct OutlineBody: View {
         .padding(.vertical, MB.Space.xs)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size == .large ? MBPhoneGlass.largeButtonHeight : size.height)
         .background(shape.fill(filled ? accent.color : palette.surface).opacity(pressed ? MBPhoneGlass.pressed : 1))
-        .overlay { if !filled { shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
+        .overlay { if !filled { shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
         .accessibilityValue(loading ? "Working" : "")
     }
 
     private var phoneText: Color {
         switch kind {
         case .main, .secondary: return accent.color
-        case .negative: return MB.loss
-        case .postpone: return MB.info
-        case .neutral: return MB.phoneInk
+        case .negative: return palette.look.loss
+        case .postpone: return accent.color
+        case .neutral: return palette.look.ink
         }
     }
 
@@ -289,7 +291,7 @@ private struct OutlineBody: View {
         .overlay {
             if outlined, paper || kind == .main {
                 Capsule()
-                    .strokeBorder(isEnabled ? kind.outline : MB.hairStrong, lineWidth: kind.outlineWidth)
+                    .strokeBorder(MBInk(isEnabled ? kind.outline : MB.hairStrong), lineWidth: kind.outlineWidth)
                     .mbBreathe(opacity: 0.85...1.0, enabled: breathes && !pressed && isEnabled)
                     .allowsHitTesting(false)
             }
@@ -326,7 +328,7 @@ private struct MBGoldFill: ViewModifier {
     @Environment(\.mbAccent) private var accent
 
     func body(content: Content) -> some View {
-        content.background(RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.buttonRadius : MB.Radius.control, style: .continuous).fill(palette.ink(MB.brass, accent)))
+        content.background(RoundedRectangle(cornerRadius: palette.isPhone ? palette.look.radii.button : MB.Radius.control, style: .continuous).fill(palette.ink(MB.brass, accent)))
     }
 }
 
@@ -428,12 +430,12 @@ struct MBRoundButton: View {
     }
 
     private var phone: some View {
-        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.buttonRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
         return Button(action: action) {
             ZStack {
                 shape.fill(lit ? accent.color.opacity(MBPhoneGlass.selected) : palette.surface)
-                shape.strokeBorder(lit ? accent.color : MB.phoneBorder, lineWidth: MB.Stroke.hair)
-                MBIconView(icon, size: MB.Icon.l, color: lit ? accent.color : MB.phoneInk)
+                shape.strokeBorder(lit ? accent.color : palette.edge, lineWidth: MB.Stroke.hair)
+                MBIconView(icon, size: MB.Icon.l, color: lit ? accent.color : palette.look.ink)
             }
             .frame(width: MB.Space.touch, height: MB.Space.touch)
         }
@@ -446,7 +448,7 @@ struct MBRoundButton: View {
             ZStack {
                 if lit {
                     Circle().fill(MB.buttonTint)
-                    Circle().strokeBorder(MB.brass, lineWidth: 1.5)
+                    Circle().strokeBorder(MBInk(MB.brass), lineWidth: 1.5)
                 } else {
                     MBButtonGlassSurface(shape: Circle(), tint: MBGlassTint.color(for: wallpaper?.id))
                 }

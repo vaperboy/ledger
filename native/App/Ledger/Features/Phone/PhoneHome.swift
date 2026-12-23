@@ -21,6 +21,7 @@ struct PhoneHome: View {
                 .companyRouteDestinations()
         }
         .environment(\.mbPlaceGround, store.phonePath.placeGround)
+        .mbPhoneStyle(store.phonePath.look)
     }
 
     private func state(_ app: PhoneApp, _ s: PhoneHomeSummary?) -> GateVisibility {
@@ -167,13 +168,13 @@ private struct PhoneTile: View {
 
     var body: some View {
         let accent: MBAccent = app.mbAccent
-        let shape = RoundedRectangle(cornerRadius: MBPhoneGlass.cardRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MBAppLook.phoneHome.radii.card, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .top) {
                 MBIconView(app.mbIcon, size: MB.Icon.l + MB.Space.snug, color: accent.color)
                 Spacer(minLength: MB.Space.s)
                 if locked {
-                    MBIconView(.lock, size: MB.Icon.m, color: MB.phoneInkSoft)
+                    MBIconView(.lock, size: MB.Icon.m, color: MBAppLook.phoneHome.inkSoft)
                 } else if badge > 0 {
                     MBBadge(count: badge)
                 }
@@ -192,7 +193,7 @@ private struct PhoneTile: View {
         .frame(maxWidth: .infinity, minHeight: MBPhoneGlass.tileHeight, alignment: .leading)
         .background {
             ZStack(alignment: .topLeading) {
-                shape.fill(MBPalette.phone.surface)
+                shape.fill(MBAppLook.phoneHome.surface)
                 Circle()
                     .fill(RadialGradient(colors: [accent.color.opacity(MBPhoneGlass.tileGlow), accent.color.opacity(0)],
                                          center: .center, startRadius: 0, endRadius: MBPhoneGlass.tileHeight / 2))
@@ -200,9 +201,9 @@ private struct PhoneTile: View {
                     .offset(x: -MBPhoneGlass.tileHeight / 4, y: -MBPhoneGlass.tileHeight / 3)
             }
             .clipShape(shape)
-            .mbDrop(MBPhoneGlass.shadow, radius: MBPhoneGlass.shadowRadius, y: MBPhoneGlass.shadowDrop)
+            .mbDrop(MBAppLook.phoneHome.shadow, radius: MBPhoneGlass.shadowRadius, y: MBPhoneGlass.shadowDrop)
         }
-        .overlay { shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair) }
+        .overlay { shape.strokeBorder(MBAppLook.phoneHome.edge, lineWidth: MB.Stroke.hair) }
         .overlay {
             if rim && !locked {
                 shape.strokeBorder(accent.color, lineWidth: MB.Stroke.rim)

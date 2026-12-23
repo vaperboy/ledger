@@ -65,7 +65,7 @@ struct MBSeasonTrack: View {
                         } else {
                             RewardPicture(item: r.item, size: Self.picture * 0.8)
                         }
-                        Circle().strokeBorder(r.state == .ready ? MB.brassHi : MB.brass, lineWidth: MB.Stroke.rim)
+                        Circle().strokeBorder(MBInk(r.state == .ready ? MB.brassHi : MB.brass), lineWidth: MB.Stroke.rim)
                     }
                     .frame(width: Self.picture, height: Self.picture)
                     .saturation(dim ? 0 : 1)
@@ -75,7 +75,7 @@ struct MBSeasonTrack: View {
                     }
                     .overlay(alignment: .topTrailing) {
                         if r.state == .claimed {
-                            Circle().fill(MB.gain)
+                            Circle().fill(MBInk(MB.gain))
                                 .frame(width: 20, height: 20)
                                 .overlay { MBIconView(.check, size: 12, color: MB.gainInk) }
                         }
@@ -92,8 +92,8 @@ struct MBSeasonTrack: View {
             }
             .padding(MB.Space.s)
             .frame(width: Self.column, height: Self.cellHeight, alignment: .top)
-            .background(shape.fill(MB.well))
-            .overlay(shape.strokeBorder(r.state == .ready ? MB.brassHi : (here ? MB.brass : MB.hair), lineWidth: MB.Stroke.hair))
+            .background(shape.fill(MBInk(MB.well)))
+            .overlay(shape.strokeBorder(MBInk(r.state == .ready ? MB.brassHi : (here ? MB.brass : MB.hair)), lineWidth: MB.Stroke.hair))
             .animation(MBMotion.reward, value: r.state)
         } else {
             VStack(spacing: MB.Space.xs) {
@@ -103,7 +103,7 @@ struct MBSeasonTrack: View {
             }
             .padding(MB.Space.s)
             .frame(width: Self.column, height: Self.cellHeight, alignment: .top)
-            .background(shape.fill(MB.well.opacity(0.5)))
+            .background(shape.fill(MBInk(MB.well).opacity(0.5)))
         }
     }
 

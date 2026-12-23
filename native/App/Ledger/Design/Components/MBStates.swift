@@ -64,7 +64,7 @@ struct MBEmptyState: View {
         MBEmptyState(drawing: .brokenLink, title: title, actionTitle: retry == nil ? nil : "Try again", action: retry, kind: .error)
     }
 
-    private var tint: Color { kind == .error ? MB.loss.opacity(0.7) : palette.ink(MB.brass, accent).opacity(0.7) }
+    private var tint: Color { palette.ink(kind == .error ? MB.loss : MB.brass, accent).opacity(0.7) }
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
@@ -254,7 +254,7 @@ struct MBLockedCard<Preview: View>: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: palette.isPhone ? palette.look.radii.card : MB.Radius.card, style: .continuous)
         Button {
             MBHaptics.play(.refuse)
             MBSound.play(.refuse)
@@ -266,7 +266,7 @@ struct MBLockedCard<Preview: View>: View {
                     .saturation(0)
                     .opacity(0.3)
                     .frame(maxWidth: .infinity)
-                shape.fill((palette.isPhone ? MB.phoneSurface : MB.cardBottom).opacity(0.72))
+                shape.fill((palette.isPhone ? palette.surface : MB.cardBottom).opacity(0.72))
                 VStack(spacing: MB.Space.s) {
                     MBIconView(.lock, size: 22, color: MB.brass)
                     Text(title).mbText(.name)

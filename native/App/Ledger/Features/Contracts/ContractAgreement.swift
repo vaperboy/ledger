@@ -318,7 +318,7 @@ struct ContractAgreementScreen: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)
-        .background { (palette.isPhone ? MB.phoneGroundSecond : MB.groundDeep).ignoresSafeArea(edges: .bottom) }
+        .background { (palette.isPhone ? palette.look.raised : MB.groundDeep).ignoresSafeArea(edges: .bottom) }
     }
 
     private func pay(_ amount: Double) {

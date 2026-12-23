@@ -8,6 +8,8 @@ struct PlayerRow<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
 
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         HStack(spacing: MB.Space.m) {
@@ -60,7 +62,7 @@ struct PlayerRow<Trailing: View>: View {
                 .mbText(.name, color: MB.brassHi)
                 .padding(.horizontal, MB.Space.s)
                 .padding(.vertical, MB.Space.xxs)
-                .overlay(Capsule().strokeBorder(MB.brass, lineWidth: MB.Stroke.hair))
+                .overlay(Capsule().strokeBorder(palette.ink(MB.brass, accent), lineWidth: MB.Stroke.hair))
         } else {
             Text(identity.name).mbText(.name).fixedSize(horizontal: false, vertical: true)
         }
@@ -70,7 +72,7 @@ struct PlayerRow<Trailing: View>: View {
         ZStack(alignment: .bottomTrailing) {
             PlayerFace(identity: identity, size: Self.faceSize)
             if identity.online {
-                Circle().fill(MB.gain).frame(width: 8, height: 8)
+                Circle().fill(palette.ink(MB.gain, accent)).frame(width: 8, height: 8)
                     .mbLivePulse(true)
                     .accessibilityHidden(true)
             }

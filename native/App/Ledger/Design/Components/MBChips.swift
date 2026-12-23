@@ -5,11 +5,13 @@ private struct MBSmallText: ViewModifier {
     let weight: CGFloat
     let color: Color
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     func body(content: Content) -> some View {
         let styled = content
-            .font(MBFont.custom(size: size, weight: weight, figure: true, relativeTo: .caption2, type: type))
-            .foregroundStyle(color)
+            .font(MBFont.custom(size: size, weight: weight, figure: true, relativeTo: .caption2, type: type, family: palette.fonts.figure))
+            .foregroundStyle(palette.ink(color, accent))
         if type.isAccessibilitySize {
             styled.minimumScaleFactor(1).lineLimit(nil)
         } else {
@@ -40,7 +42,7 @@ struct MBChip: View {
     }
 
     private var phone: some View {
-        let shape = Capsule()
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.segment, style: .continuous)
         return Button(action: action) {
             HStack(spacing: MB.Space.snug) {
                 if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.ink : MB.inkSoft) }
@@ -48,8 +50,8 @@ struct MBChip: View {
             }
             .padding(.horizontal, MB.Space.l)
             .frame(minHeight: MBPhoneGlass.chipHeight)
-            .background(shape.fill(isSelected ? accent.color.opacity(MBPhoneGlass.selected) : Color.clear))
-            .overlay { if !isSelected { shape.strokeBorder(MB.phoneBorder, lineWidth: MB.Stroke.hair) } }
+            .background(shape.fill(isSelected ? palette.look.selected : Color.clear))
+            .overlay { if !isSelected { shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair) } }
         }
         .buttonStyle(MBTouchPressStyle())
         .accessibilityLabel(title)
@@ -66,16 +68,16 @@ struct MBChip: View {
             .frame(minHeight: 40)
             .background {
                 if isSelected {
-                    Capsule().fill(MB.selectedTop)
+                    Capsule().fill(MBInk(MB.selectedTop))
                 } else {
                     Capsule().fill(Color.clear).mbGlass(Capsule())
                 }
             }
             .overlay {
                 if isSelected {
-                    Capsule().strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair)
+                    Capsule().strokeBorder(MBInk(MB.selectedEdge), lineWidth: MB.Stroke.hair)
                 } else {
-                    Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair)
+                    Capsule().strokeBorder(MBEdge(MB.cardEdge), lineWidth: MB.Stroke.hair)
                 }
             }
         }
@@ -111,6 +113,8 @@ struct MBPill: View {
     var direction: Direction = .flat
     var spoken: String? = nil
     var tint: (fill: Color, ink: Color)? = nil
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private var fill: Color {
         if let tint { return tint.fill }
@@ -133,14 +137,14 @@ struct MBPill: View {
     var body: some View {
         HStack(spacing: 4) {
             if direction != .flat {
-                MBTriangle(up: direction == .up).fill(ink).frame(width: 7, height: 6)
+                MBTriangle(up: direction == .up).fill(palette.ink(ink, accent)).frame(width: 7, height: 6)
             }
             Text(text).mbSmallText(12, 800, ink)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
         .frame(minHeight: 20)
-        .background(Capsule().fill(fill))
+        .background(Capsule().fill(palette.ink(fill, accent)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken ?? text)
     }
@@ -153,6 +157,8 @@ struct MBStatusPill: View {
     var state: State = .ok
     var overPicture = false
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     private var dot: Color {
         switch state {
@@ -167,7 +173,7 @@ struct MBStatusPill: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Circle().fill(dot).frame(width: 6, height: 6)
+            Circle().fill(palette.ink(dot, accent)).frame(width: 6, height: 6)
             label
         }
         .padding(.horizontal, state == .mark ? 10 : 9)
@@ -175,14 +181,14 @@ struct MBStatusPill: View {
         .frame(minHeight: state == .mark ? 26 : 22)
         .background {
             if state == .mark {
-                Capsule().fill(MB.brassWash)
+                Capsule().fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.brassWash)
             } else if overPicture {
                 Capsule().fill(Color.clear).mbGlass(Capsule())
             } else {
-                Capsule().fill(MB.well)
+                Capsule().fill(palette.well)
             }
         }
-        .overlay(Capsule().strokeBorder(state == .mark ? MB.brassWashEdge : MB.hairStrong, lineWidth: MB.Stroke.hair))
+        .overlay(Capsule().strokeBorder(state == .mark ? (palette.isPhone ? Color.clear : MB.brassWashEdge) : palette.ink(MB.hairStrong, accent), lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state == .mark ? text : "Status: \(text)")
     }
@@ -203,12 +209,14 @@ struct MBSeal: View {
     var tone: Tone = .gold
     var feel: MBFeel? = .sealThud
     var cue: MBSoundCue? = .stamp
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         let alarm = tone == .alarm
         HStack(spacing: 6) {
             ZStack {
-                Circle().fill(alarm ? MB.alarm : MB.brassInk)
+                Circle().fill(alarm ? MB.alarm : palette.ink(MB.brassInk, accent))
                 MBIconView(.check, size: 11, color: alarm ? MB.alarmInk : MB.litBrass)
             }
             .frame(width: 18, height: 18)
@@ -217,12 +225,12 @@ struct MBSeal: View {
         .padding(.vertical, 5)
         .padding(.horizontal, 12)
         .frame(minHeight: 28)
-        .background(Capsule().fill(alarm ? MB.alarmLo : MB.litBrass))
+        .background(Capsule().fill(alarm ? MB.alarmLo : palette.ink(MB.litBrass, accent)))
         .overlay {
             if alarm { Capsule().strokeBorder(MB.alarm, lineWidth: 1.5) }
         }
         .padding(2.5)
-        .background(Capsule().fill(MB.ground.opacity(0.9)))
+        .background(Capsule().fill(palette.ground.opacity(0.9)))
         .shadow(color: Color.black.opacity(0.4), radius: 6, x: 0, y: 6)
         .onAppear {
             if let feel { MBHaptics.play(feel) }
@@ -237,6 +245,7 @@ struct MBBadge: View {
     let count: Int
     @State private var bumps = 0
     @Environment(\.mbMotion) private var motion
+    @Environment(\.mbPalette) private var palette
 
     private struct Frame {
         var scale = 1.0
@@ -253,7 +262,7 @@ struct MBBadge: View {
             .frame(minWidth: 18, minHeight: 18)
             .background(Capsule().fill(MB.badge))
             .padding(1.5)
-            .background(Capsule().fill(MB.ground))
+            .background(Capsule().fill(palette.ground))
             .keyframeAnimator(initialValue: Frame(), trigger: bumps) { view, f in
                 view.scaleEffect(f.scale).opacity(f.opacity)
             } keyframes: { _ in
