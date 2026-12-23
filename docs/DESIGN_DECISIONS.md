@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner, mini games after seeing the first mockup (https://claude.ai/artifact/6JhNTT849vyEAHDFegEbTP):
+  - Likes the idea, not sure about the form; the quality must be far higher: not a checklist, not a baby game. None of the three is approved to build yet.
+  - Wants it as a premium feature people pay for. How it is sold is still open.
+  - Other players see and hire: orders to agencies, best dishes and ads on the profile, weekly best ad and best dish (server change, applied by the owner).
+  - Built after the next TestFlight.
 - 23 Dec 2026, owner, trade mini games (replaces the idea of an ad studio in every business):
   - Every kind of company gets its own mini game. The ad studio is the game of marketing companies; every other business orders ads from an agency run by a real or fake player (goal and budget), and the list of 12 marketing switches goes away.
   - A game is there when a real job comes in, about 1 to 3 a week per business, 30 to 60 seconds; unplayed jobs go to the staff.
