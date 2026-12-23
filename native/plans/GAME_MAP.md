@@ -54,7 +54,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
 | Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). |
-| Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
+| Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; Wardrobe, who can see my profile, Settings. |
 | Settings | You | Spending confirmations, reminders and alerts, sound and motion, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Overview, Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
 

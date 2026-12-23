@@ -410,6 +410,10 @@
     "Features/Profile/ProfileLocal.swift",
     "Features/Profile/ProfileSummary.swift",
     "Features/Profile/ProfileView.swift",
+    "Features/Profile/ProfileAccountCard.swift",
+    "Features/Profile/ProfileOverviewCard.swift",
+    "Features/Profile/ProfileSettingsCard.swift",
+    "Features/Profile/ProfileSocialCard.swift",
     "Features/Profile/PlayerCardData.swift",
     "Features/Profile/OwnPlayerCard.swift",
     "Features/Profile/RenameCard.swift",
@@ -422,7 +426,8 @@
   },
   "Rankings": {
    "app": [
-    "Features/Rankings/Rankings*",
+    "Features/Rankings/Rank*",
+    "Features/Rankings/ReviewsSummary.swift",
     "Features/Rankings/RankingRecords.swift",
     "Features/Rankings/Competition*",
     "Core/Online/SupabaseBoards.swift",

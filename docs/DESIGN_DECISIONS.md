@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, decided by Claude, open to change: a player card the player bought still shows on their own Profile header; only full-screen bought backgrounds stay out of phone apps.
 - 23 Dec 2026, decided by Claude from the owner's brief, open to change: sound and haptics switches are shown in Settings as well as in Wardrobe > Settings (one shared component, one stored value). Admin opens on a new Overview instead of Prices. Inbox gets filters by kind.
 - 23 Dec 2026, owner, before the night:
   - Perfect the three open points of the code audit: business money kept in two places, the 106 engine functions only tests use, and test repairs that hide a cause.

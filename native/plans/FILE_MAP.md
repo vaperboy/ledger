@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 699, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 716, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 293.
 - Orphans (match no feature and no shared group): 0.
 
@@ -26,9 +26,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 1 |
 | Marketplace | phone app | 24 | 34 | 27 | 1 |
 | AirStay | phone app | 3 | 1 | 1 | 2 |
-| Rankings | phone app | 7 | 0 | 2 | 0 |
+| Rankings | phone app | 13 | 0 | 2 | 0 |
 | Inbox | phone app | 13 | 0 | 1 | 4 |
-| Profile | phone app | 12 | 0 | 0 | 0 |
+| Profile | phone app | 16 | 0 | 0 | 0 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 17 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 7 | 9 |
@@ -56,7 +56,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Weekly plan | system | 0 | 1 | 0 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
-| Goals, missions, level ladder, streak | system | 8 | 1 | 4 | 1 |
+| Goals, missions, level ladder, streak | system | 15 | 1 | 4 | 1 |
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 24 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
@@ -173,7 +173,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Rankings (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
-  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, RankingRecords, RankingsApp, RankingsBoardSource
+  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, RankBoardList, RankHeroView, RankNextCard, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
 - Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records
 - Server SQL tests: net_worth_company_records
 
@@ -190,7 +190,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
-  - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, ProfileBadge, ProfileLocal, ProfileSummary, ProfileView, RenameCard, UsernameChange
+  - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, ProfileAccountCard, ProfileBadge, ProfileLocal, ProfileOverviewCard, ProfileSettingsCard, ProfileSocialCard, ProfileSummary, ProfileView, RenameCard, UsernameChange
 
 ### Settings (phone app)
 - Screens and app logic:
@@ -414,7 +414,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Goals, missions, level ladder, streak (system)
 - Screens and app logic:
   - `A:Core/`: GameStore+Missions
-  - `A:Features/Goals/`: GoalsApp, GoalsFeed, GoalsLadder, GoalsRows, GoalsSummary, LevelLadder, LevelLock
+  - `A:Features/Goals/`: GoalsApp, GoalsFeed, GoalsFinishedCard, GoalsLadder, GoalsOverviewCard, GoalsPassStrip, GoalsRows, GoalsSummary, LevelLadder, LevelLock, MissionSection, StreakCard, TallyCard, WeekPlanner
 - Engine rules:
   - `E:Simulation/Resources/Content/season/`: mission_pool.json
 - Server migrations: 0032_server_wallet, 0035_store_admin, 0038_store_ladder_events, 0085_progression

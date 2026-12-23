@@ -51,6 +51,13 @@ struct PassStripSummary: Equatable {
     var nextItemID: String
 }
 
+struct GoalsCount: Equatable {
+    var done: Int
+    var total: Int
+
+    var text: String { "\(done) of \(total)" }
+}
+
 struct GoalsSummary: ScreenSummary {
     var badges: [GoalsTab: Int]
     var daily: [MissionCardSummary]
@@ -62,6 +69,22 @@ struct GoalsSummary: ScreenSummary {
     var weekDays: [Double?]
     var pass: PassStripSummary
     var nextUnlock: LockedFeatureSummary?
+
+    var today: GoalsCount { Self.claimed(daily) }
+    var thisWeek: GoalsCount { Self.claimed(weekly) }
+    var firstSteps: GoalsCount { Self.finished(ladder) }
+
+    var xpLine: String {
+        level.xpForNext == 0 ? "You reached the highest level." : "\(level.xpIntoLevel.formatted()) of \(level.xpForNext.formatted()) XP to level \(level.level + 1)"
+    }
+
+    static func claimed(_ rows: [MissionCardSummary]) -> GoalsCount {
+        GoalsCount(done: rows.filter { (m: MissionCardSummary) -> Bool in m.claimed }.count, total: rows.count)
+    }
+
+    static func finished(_ lines: [GoalLineSummary]) -> GoalsCount {
+        GoalsCount(done: lines.filter { (l: GoalLineSummary) -> Bool in l.done && l.claim == nil }.count, total: lines.count)
+    }
 
     @MainActor
     static func make(_ e: GameEngine, pass sp: SeasonPass, today: Int, premium: Bool, login: StreakModel) -> GoalsSummary {

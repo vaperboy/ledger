@@ -22,7 +22,6 @@ struct ProfileView: View {
     @State private var friends: [PlayerProfile]?
     @State private var privacy: PrivacyLevel = .everyone
     @State private var seal = 1.0
-    @State private var choosingPrivacy = false
     @State private var tab: ProfileTab
     private let session = StoreSession.shared
     private static let lastSeenKey = "ledger.profile.lastSeenLevel"
@@ -71,31 +70,19 @@ struct ProfileView: View {
     private var profilePage: some View {
         MBScroll {
             if let s = summary {
-                founder(s)
+                header(s)
                 InviteAcceptCard()
-                MBRowStack {
-                    levelRow(s)
-                    ForEach(s.card.figures) { (f: PlayerCardFigure) in
-                        MBRow(title: f.title, leading: { EmptyView() }, trailing: { Text(f.value).mbText(.rowFigure, color: MB.ink).monospacedDigit() })
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .mbCard()
-                .mbStagger(1)
-                ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
-                    .mbStagger(2)
+                ProfileOverviewCard(summary: s, plan: ent.planName, seal: seal, onLevel: { showLadder = true })
+                    .mbStagger(1)
                 ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
                     .mbStagger(2)
-                MBRowStack {
-                    wardrobeRow
-                    friendsRow
-                    groupsRow
-                    if online.isSignedIn, online.profile != nil { privacyRow }
-                }
-                .frame(maxWidth: .infinity)
-                .mbCard()
-                .mbStagger(3)
-                accountCard
+                ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
+                    .mbStagger(2)
+                ProfileSocialCard(friends: friends)
+                    .mbStagger(3)
+                ProfileSettingsCard(privacy: $privacy)
+                    .mbStagger(3)
+                ProfileAccountCard()
             }
         }
     }
@@ -132,7 +119,7 @@ struct ProfileView: View {
         }
     }
 
-    private func founder(_ s: ProfileSummary) -> some View {
+    private func header(_ s: ProfileSummary) -> some View {
         VStack(spacing: MB.Space.s) {
             PlayerBanner(summary: s.founder, rankPosition: BoardRankMemory.lastRank(.netWorth), backdrop: s.backdrop,
                          flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
@@ -146,103 +133,9 @@ struct ProfileView: View {
         }
     }
 
-    private func levelRow(_ s: ProfileSummary) -> some View {
-        Button { MBHaptics.play(.tick); showLadder = true } label: {
-            MBRow(title: "Level \(s.level.level)", subtitle: s.rank, chevron: true) {
-                MBRingGauge(value: s.level.progress, label: "Level progress", tone: .brass, size: .s28, centre: nil)
-                    .scaleEffect(seal)
-            } trailing: {
-                Text(s.xpLine).mbText(.caption, color: MB.brass)
-            }
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityLabel("Level \(s.level.level), \(s.rank). Shows every level and what it unlocks.")
-        .accessibilityIdentifier("profile-level")
-    }
-
-    private var wardrobeRow: some View {
-        Button { MBHaptics.play(.tick); store.push(.customise) } label: {
-            MBRow(title: "Wardrobe", subtitle: "Look, businesses, sounds", chevron: true) {
-                AvatarHead(look: local.avatar, size: 36)
-            } trailing: { EmptyView() }
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-customise")
-    }
-
     private func openRequestedFriends() {
         guard online.isSignedIn, store.takeFriendsRequest() else { return }
         showFriends = true
-    }
-
-    @ViewBuilder private var friendsRow: some View {
-        if online.isSignedIn {
-            NavigationLink { FriendsScreen() } label: {
-                MBRow(title: "Friends", subtitle: friends?.isEmpty == true ? "Add your first friend" : nil, chevron: true,
-                      leading: { MBIconView(.personPlus, size: 24, color: MB.brass) },
-                      trailing: {
-                          if let list = friends, !list.isEmpty { MBCountText(value: Double(list.count)).mbText(.rowFigure, color: MB.ink) }
-                      })
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("profile-add-friend")
-        } else {
-            MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconView(.personPlus, size: 24, color: MB.inkFaint) })
-        }
-    }
-
-    private var groupsRow: some View {
-        NavigationLink { PlayerGroupsScreen() } label: {
-            MBRow(title: "Player groups", subtitle: "Find a group or start your own", chevron: true,
-                  leading: { MBIconView(.team, size: 24, color: MB.brass) }, trailing: { EmptyView() })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-player-groups")
-    }
-
-    @ViewBuilder private var accountCard: some View {
-        if online.canLink || !online.isSignedIn {
-            VStack(spacing: MB.Space.s) {
-                Text(guestNote).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                if online.canLink { SignInButtons() }
-                if let problem = online.problem { Text(problem).mbText(.caption, color: MB.loss).multilineTextAlignment(.center) }
-            }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity)
-            .mbCard()
-        }
-    }
-
-    private var guestNote: String {
-        if online.offline { return "Offline. Your game stays on this device and the online world returns by itself." }
-        if online.service.createsAccountsItself { return online.pausedByPlayer ? "You are offline by choice. Go online from Settings." : "Setting up your online profile." }
-        return "Link an account to get a friend code and use the online world. Your game stays on this device."
-    }
-
-    private var privacyRow: some View {
-        Button { MBHaptics.play(.tick); choosingPrivacy = true } label: {
-            MBRow(title: "Who can see my profile", chevron: true, leading: { MBIconView(.eye, size: 24, color: MB.brass) }, trailing: {
-                Text(privacy.title).mbText(.rowFigure, color: MB.ink)
-            })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-privacy")
-        .mbSheet(isPresented: $choosingPrivacy, title: "Who can see my profile", detent: .fit) {
-            MBSegmented(selection: Binding(get: { privacy }, set: { (level: PrivacyLevel) in setPrivacy(level); choosingPrivacy = false }),
-                        items: PrivacyLevel.allCases, title: { (l: PrivacyLevel) -> String in l.title }, style: .tabs, label: "Who can see my profile")
-        }
-    }
-
-    private func setPrivacy(_ level: PrivacyLevel) {
-        let before: PrivacyLevel = privacy
-        privacy = level
-        Task {
-            if await online.update(ProfileUpdate(privacy: level)) == nil {
-                store.show("Profile is now \(level.title).", tone: "good")
-            } else {
-                privacy = before
-            }
-        }
     }
 
     private func syncOnline() async {

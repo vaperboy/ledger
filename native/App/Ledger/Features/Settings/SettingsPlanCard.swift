@@ -20,7 +20,7 @@ struct SettingsPlanCard: View {
         return layout {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Your plan").mbText(.overline, color: MB.brassHi)
-                Text(planName).mbText(.cardTitle, color: MB.inkBright)
+                Text(ent.planName).mbText(.cardTitle, color: MB.inkBright)
                 if let end = ent.plusRenews {
                     Text("Renews " + end.formatted(date: .abbreviated, time: .omitted)).mbText(.caption, color: MB.ink)
                 }
@@ -48,13 +48,6 @@ struct SettingsPlanCard: View {
 
     private var passLine: String {
         SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) ? "Season Pass premium track: open" : "Season Pass premium track: not included"
-    }
-
-    private var planName: String {
-        if ent.isPlus { return "Plus" }
-        if ent.isFounder { return "Founder" }
-        if ent.ownsPro { return "Pro" }
-        return ent.hasPass ? "Pro for a day" : "Free"
     }
 
     #if DEBUG
