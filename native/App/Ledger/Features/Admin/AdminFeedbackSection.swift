@@ -24,9 +24,10 @@ struct AdminFeedbackSection: View {
                 AdminCard {
                     VStack(spacing: 0) {
                         ForEach(Array(model.items.enumerated()), id: \.element.id) { (i: Int, item: FeedbackSummary) in
-                            if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                            if i > 0 { MBHairline() }
                             NavigationLink {
                                 FeedbackDetailScreen(model: model, summary: item, service: online.service)
+                                    .mbPhoneStyle(PhoneApp.admin.mbAccent)
                             } label: {
                                 AdminFeedbackRow(item: item)
                             }

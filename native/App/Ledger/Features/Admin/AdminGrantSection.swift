@@ -75,7 +75,7 @@ struct AdminGrantSection: View {
                         AdminCard {
                             VStack(spacing: 0) {
                                 ForEach(Array(found.enumerated()), id: \.element.id) { (i: Int, p: AdminPlayer) in
-                                    if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                                    if i > 0 { MBHairline() }
                                     Button { MBHaptics.play(.tick); player = p } label: {
                                         AdminRow(title: p.name, detail: p.code + (p.username.map { (u: String) -> String in " \u{00B7} @" + u } ?? ""), value: "\u{203A}")
                                     }

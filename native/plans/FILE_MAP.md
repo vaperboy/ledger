@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 697, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 699, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 293.
 - Orphans (match no feature and no shared group): 0.
 
@@ -30,7 +30,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Inbox | phone app | 13 | 0 | 1 | 4 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
-| Admin | phone app | 15 | 0 | 4 | 1 |
+| Admin | phone app | 17 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 7 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 70 | 237 | 0 | 11 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 5 | 3 | 1 |
@@ -209,7 +209,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminStoreSections, AdminWorldSections
+  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminStoreSections, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices
 - Server SQL tests: admin_app, admin_reset, store_admin
 - Tours: FeatureToursFeedback

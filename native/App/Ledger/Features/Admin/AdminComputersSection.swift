@@ -50,7 +50,7 @@ struct AdminComputersSection: View {
             AdminCard {
                 VStack(spacing: 0) {
                     ForEach(Array(computers.players.enumerated()), id: \.element.id) { (i: Int, p: AdminComputerPlayer) in
-                        if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                        if i > 0 { MBHairline() }
                         AdminComputerRow(model: model, player: p, pending: $pending)
                     }
                 }

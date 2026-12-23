@@ -3,7 +3,7 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
+        case overview = "Overview", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
         var id: String { rawValue }
     }
 
@@ -13,7 +13,7 @@ struct AdminApp: View {
     @State private var model = AdminModel()
     @State private var feedbackModel: AdminFeedbackModel?
     private let feedbackAccess = FeedbackAccess.shared
-    @State private var section: Section = .prices
+    @State private var section: Section = .overview
     @State private var pending: PendingAction?
 
     private let accent: MBAccent = PhoneApp.admin.mbAccent
@@ -61,9 +61,9 @@ struct AdminApp: View {
                         }
                     }
                 } else {
-                    FreePlayerSwitch()
                     if let failure = model.failure { AdminBanner(text: failure, tint: MB.loss) }
                     if let saved = model.saved { AdminBanner(text: saved, tint: MB.gain) }
+                    if section == .overview { FreePlayerSwitch() }
                     if model.console == nil {
                         if model.loading {
                             MBSkeletonCard(kind: .strip)
@@ -90,11 +90,7 @@ struct AdminApp: View {
         MBSegmented(
             selection: Binding(
                 get: { section },
-                set: { (s: Section) in
-                    withAnimation(MBMotion.resolved(.enter, motion)) { section = s }
-                    model.saved = nil
-                    model.failure = nil
-                }),
+                set: { (s: Section) in open(s) }),
             items: Section.allCases.filter { (s: Section) -> Bool in s != .feedback || feedbackAccess.canRead },
             title: { (s: Section) -> String in s.rawValue },
             style: .tabs,
@@ -103,8 +99,15 @@ struct AdminApp: View {
             badges: model.confirmations.isEmpty ? [:] : [.queue: model.confirmations.count])
     }
 
+    private func open(_ s: Section) {
+        withAnimation(MBMotion.resolved(.enter, motion)) { section = s }
+        model.saved = nil
+        model.failure = nil
+    }
+
     @ViewBuilder private var content: some View {
         switch section {
+        case .overview: AdminOverviewSection(model: model, showsFeedback: feedbackAccess.canRead, open: { (s: Section) -> Void in open(s) })
         case .launch: AdminLaunchSection(model: model, pending: $pending)
         case .prices: AdminPricesSection(model: model, pending: $pending)
         case .limits: AdminLimitsSection(model: model, pending: $pending)
@@ -162,13 +165,12 @@ struct AdminBanner: View {
 }
 
 struct AdminHeading: View {
-    @Environment(\.mbAccent) private var accent
     var title: String
     var note: String = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(title).mbText(.overline, color: accent.color)
+            Text(title).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
     }
@@ -195,15 +197,18 @@ struct AdminRow: View {
     var detail: String = ""
     var value: String = ""
     var valueTint: Color = MB.ink
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(spacing: MB.Space.m) {
+        let stacks: Bool = type.isAccessibilitySize
+        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xxs)) : AnyLayout(HStackLayout(spacing: MB.Space.m))
+        layout {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(title).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
-            Spacer(minLength: MB.Space.s)
-            if !value.isEmpty { Text(value).mbText(.rowFigure).foregroundStyle(valueTint) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !value.isEmpty { Text(value).mbText(.rowFigure, color: valueTint) }
         }
         .padding(.vertical, MB.Space.xs)
         .frame(minHeight: MB.Space.touch)
