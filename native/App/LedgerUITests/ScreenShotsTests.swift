@@ -436,7 +436,7 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
         screen("setup-3-home-empty") {
-            guard tapID("country-GB", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
+            guard tapID("country-UK", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
             guard tapEnabled("founder-start", wait: 3) else { return "Start stayed disabled on the country step" }
             return ok(has("home-start-business", wait: 40), "Home did not show the start-a-business card")
         }
