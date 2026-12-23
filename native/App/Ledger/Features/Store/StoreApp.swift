@@ -10,7 +10,7 @@ final class StoreFocus {
 
 extension View {
     func storeGround() -> some View {
-        environment(\.mbPlaceGround, .file("moment.yearend"))
+        environment(\.mbPlaceGround, .picture(.file("moment.yearend")))
             .environment(\.mbScreenBackground, MBSkinCatalog.defaultBackground)
     }
 }

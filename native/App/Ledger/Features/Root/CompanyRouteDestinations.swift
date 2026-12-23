@@ -73,6 +73,7 @@ struct CompanyRouteDestination: View {
         .environment(\.mbCompanyBackdrop, companyGround)
         .environment(\.mbTrail, route.trail)
         .environment(\.mbPhoneHome, phoneHome)
+        .environment(\.mbPlaceGround, route.homeTab == .phone ? .phone : nil)
         .mbArea(route.area)
         .mbTabLive()
         .allowsHitTesting(store.isOnTop(route))

@@ -11,7 +11,7 @@ struct PhoneAppScreen: View {
     var body: some View {
         PhoneAppContent(app: app, tab: tab)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(MB.ground.ignoresSafeArea())
+            .background(MB.phoneGround.ignoresSafeArea())
             .environment(\.mbHeaderHelp, app.helpText.map { (t: String) -> MBHeaderHelp in MBHeaderHelp(title: app.title, text: t, key: FirstRunFlags.appHelp(app.rawValue)) })
             .overlay(alignment: .top) {
                 Color.clear.frame(height: 88).allowsHitTesting(false).coachAnchor(.appHeader, enabled: store.showsApp(app))

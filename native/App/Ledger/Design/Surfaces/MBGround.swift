@@ -19,8 +19,13 @@ private struct MBScreenBackgroundKey: EnvironmentKey {
     static let defaultValue: MBSkinItem? = nil
 }
 
+enum MBPlaceGround: Equatable {
+    case picture(MBArtKey)
+    case phone
+}
+
 private struct MBPlaceGroundKey: EnvironmentKey {
-    static let defaultValue: MBArtKey? = nil
+    static let defaultValue: MBPlaceGround? = nil
 }
 
 private struct MBCompanyBackdropKey: EnvironmentKey {
@@ -33,7 +38,7 @@ extension EnvironmentValues {
         set { self[MBScreenBackgroundKey.self] = newValue }
     }
 
-    var mbPlaceGround: MBArtKey? {
+    var mbPlaceGround: MBPlaceGround? {
         get { self[MBPlaceGroundKey.self] }
         set { self[MBPlaceGroundKey.self] = newValue }
     }
@@ -54,7 +59,8 @@ struct MBGround: View {
 
     @Environment(\.mbScreenBackground) private var equippedBackground
     @Environment(\.mbCompanyBackdrop) private var companyBackdrop
-    @Environment(\.mbPlaceGround) private var placeGround
+    @Environment(\.mbPlaceGround) private var equippedPlace
+    @Environment(\.mbAccent) private var accent
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
         var rng = SeededRandom(seed: 7)
@@ -71,6 +77,8 @@ struct MBGround: View {
         }
     }
 
+
+    private var placeGround: MBPlaceGround? { background == nil ? equippedPlace : nil }
 
     private var usesCompanyBackdrop: Bool { background == nil && companyBackdrop != nil }
 
@@ -97,8 +105,11 @@ struct MBGround: View {
             let h = geo.size.height
             ZStack(alignment: .top) {
                 MB.ground
-                if let placeGround {
-                    MBArt(placeGround)
+                if placeGround == .phone {
+                    MB.phoneGround
+                    glow(accent.color.opacity(0.14), width: w * 1.7, height: w * 1.34, x: w / 2, y: MB.Space.xxl)
+                } else if case .picture(let art) = placeGround {
+                    MBArt(art)
                         .frame(width: w, height: h * 0.62)
                         .clipped()
                         .overlay {
@@ -116,7 +127,7 @@ struct MBGround: View {
                         MB.ground.opacity(MBBackgroundDim.strength(for: screenItem.id))
                     }
                 }
-                glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30)
+                if placeGround != .phone { glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30) }
                 if let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
