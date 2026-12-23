@@ -1,6 +1,19 @@
 {
   "updates": [
     {
+      "id": "newlook",
+      "fromBuild": 73,
+      "name": "A whole new look",
+      "date": "2026-12-24",
+      "features": [
+        {"title": "New Home, Group and Store", "text": "Your background fills Home and Group, your bank card is always in view, and the Store shows prizes on you before you buy.", "painting": "moment.launch", "priority": 1, "order": 1, "focus": 0.5},
+        {"title": "Make it yours, live", "text": "Edit your profile, your Home and every company, and watch the page change as you tap.", "painting": "moment.awards", "priority": 2, "order": 2, "focus": 0.45},
+        {"title": "Your city on a map", "text": "Buy land, design a building and follow the work on the site. Empty plots can be rented out.", "painting": "moment.founding", "priority": 3, "order": 3, "focus": 0.45},
+        {"title": "Every phone app has its own style", "text": "Bank, Invest, AirStay and the others each look and feel different now.", "painting": "moment.listed", "priority": 4, "order": 4, "focus": 0.6},
+        {"title": "Tax is paid in Bank", "text": "A bill comes every quarter and you have 30 days to pay it yourself. Waiting too long costs more.", "painting": "moment.levy", "priority": 5, "order": 5, "focus": 0.5}
+      ]
+    },
+    {
       "id": "contracts",
       "fromBuild": 72,
       "name": "Contracts and a new start",

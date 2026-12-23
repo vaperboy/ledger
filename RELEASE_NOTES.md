@@ -1,4 +1,15 @@
 # What's new
+- New Home, Group, Profile, Company and Store pages. Your background and bank card follow you on Home and Group, and each company has its own colours, logo and background.
+- Three live editors: change Home, your profile or a company and see it at once.
+- New navigation bar: slide your finger along it and the pages and colours follow.
+- All phone apps have their own style.
+- Build is a map of your city. Buy land, design the building, sign the contract and follow the site. Empty plots can be rented out.
+- Tax bills come every quarter in Bank, with 30 days to pay.
+- Characters have a visible neck and really wear their clothes. Hundreds of outfits, logos, plates and trophies are cut cleanly.
+- Fixed: buying or selling a business with another player moved the money twice, and outside Norway the amount was multiplied by the exchange rate.
+- Fixed: rent from tenants found through the market now counts as income, so it is taxed.
+
+# Build 72
 - New start menu when you open the game: continue, what's new, settings or a new game. It does not come back when you switch apps.
 - Land, building and other big purchases are contracts: put 20% down, sign, then pay a little every day.
 - One cash warning for your whole account, with the weeks left and what costs you most.
