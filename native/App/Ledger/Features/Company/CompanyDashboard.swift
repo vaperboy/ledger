@@ -122,6 +122,8 @@ struct CompanyDashboardSummary: ScreenSummary {
     var month: Double? = nil
     var reason: String = ""
     var chart: Chart? = nil
+    var hours: CustomerHours? = nil
+    var places: StaffingPlan.Places? = nil
 
     var today: Double? { dayProfits.last }
     var yesterday: Double? { dayProfits.count >= 2 ? dayProfits[dayProfits.count - 2] : nil }
@@ -172,7 +174,9 @@ struct CompanyDashboardSummary: ScreenSummary {
             sellsServices: !items.isEmpty && items.allSatisfy { (i: SalesItem) -> Bool in i.isService },
             month: e.businessResults(companyID: co.id)?.month.estimatedProfit,
             reason: reason(co, h, ops),
-            chart: chart(e, co, ops))
+            chart: chart(e, co, ops),
+            hours: e.customerHours(companyID: co.id),
+            places: e.staffPlaces(companyID: co.id))
     }
 
     private static let weekdays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -280,7 +284,11 @@ struct CompanyDashboard: View {
             } else {
                 month(s, cur)
                 urgent(s)
-                if let chart = s.chart { chartCard(chart, cur) }
+                if let hours = s.hours {
+                    CompanyHoursCard(hours: hours)
+                } else if let chart = s.chart {
+                    chartCard(chart, cur)
+                }
                 headline(s, cur)
                 kpis(s, cur)
                 needs(s)
@@ -453,6 +461,9 @@ struct CompanyDashboard: View {
             let hour: Int = min(23, max(0, ambient.phase.clockHour))
             let on: Int = s.staffByHour[hour]
             out.append(Tile(id: "staff", label: "On shift", value: "\(on) of \(s.staffTotal)", sub: on == 0 ? "no one at this hour" : "staff working now", tint: accent))
+        }
+        if let p = s.places, s.trading {
+            out.append(Tile(id: "places", label: "Team", value: CompanyPlaceWords.filled(p), sub: CompanyPlaceWords.open(p), tint: p.open.isEmpty ? accent : MB.caution))
         }
         return out
     }

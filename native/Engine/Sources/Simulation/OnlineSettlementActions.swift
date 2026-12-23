@@ -14,6 +14,13 @@ public extension GameEngine {
         var done: [String] = []
         update { s, d, fc in
             done = OnlineSettlements.book(&s, items, data: d, handler: { (st: inout GameState, item: OnlineSettlement, amount: Double) -> Bool in
+                if item.kind == "offer_note" {
+                    st.addMessage(from: "Offers", title: item.meta["title"].string, body: item.label, tone: item.meta["tone"].string)
+                    return true
+                }
+                if item.kind.hasPrefix("city_") {
+                    return CitySettlements.book(&st, item, amount: amount)
+                }
                 if item.kind.hasPrefix("company_") {
                     return PlayerCompanyDeals.book(&st, item, data: d, context: fc)
                 }

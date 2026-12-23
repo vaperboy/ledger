@@ -6,7 +6,7 @@ import Simulation
 
 struct StockPageSummary: ScreenSummary {
     var row: ExchangeRow?
-    var history: [Double]
+    var series: PriceSeries
     var orders: [ExchangeOpenOrder]
     var closeWord: String
     var day: Int
@@ -15,7 +15,7 @@ struct StockPageSummary: ScreenSummary {
         let row: ExchangeRow? = e.exchangeMarket.first(where: { (r: ExchangeRow) -> Bool in r.id == id })
         return StockPageSummary(
             row: row,
-            history: ExchangeBook(e.state).instruments[id]?.history ?? [],
+            series: e.priceSeries(PriceBook.exchangeKey(id)),
             orders: e.exchangeOrders.filter { (o: ExchangeOpenOrder) -> Bool in o.instrument == id },
             closeWord: MarketBoardWords.closeWord(day: e.state.day),
             day: e.state.day
@@ -27,6 +27,7 @@ struct MarketStockPage: View {
     @Environment(GameStore.self) var store
     var instrumentID: String
     @State private var ticket: MarketOrderKind?
+    @State private var range: MarketRange = .month
 
     var body: some View {
         Group {
@@ -61,9 +62,7 @@ struct MarketStockPage: View {
             MarketValueRow(label: "Last close", change: MarketFormat.percent(row.change, decimals: 2) + " on the day", trend: day, detail: nil, detailTrend: 0) {
                 MarketPriceFigure(value: row.close, currency: cur, role: .dashFigure)
             }
-            if s.history.count >= 2 {
-                MarketCandles(points: Array(s.history.suffix(30)), title: "Price chart")
-            }
+            PriceChart(series: s.series, currency: cur, title: "Price chart", range: $range)
             MarketBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: row.close,
                           lowText: MBMoneyFormat.price(row.low, cur).text, highText: MBMoneyFormat.price(row.high, cur).text,
                           rangeText: MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text,

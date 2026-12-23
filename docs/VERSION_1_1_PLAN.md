@@ -107,3 +107,16 @@ Each stage: engine and server tests, Mac compile, real screenshots compared with
 **Fake players** appear in every place other players do: map, streets, rankings, records, reviews, offers and leases, with the same pages. The terms and the App Store text keep saying that the game may include computer-controlled players. They never win anything bought with real money from a real player.
 
 **Found in the real screenshots of build 73** (being fixed on `fix74`): the Store is wider than the screen, a first launch on a cold test Mac waited over four minutes on the loading screen, company pages scroll under their buttons, one logo is blank, number gaps in Bank, and some pages still have the old look.
+
+## City foundation, state on 24 Dec
+
+Rules and server part are written and tested on branch `city11`, not joined in, not applied to a server, no screens yet. Migrations 0200 to 0204, in order, after the goods market's.
+
+Values chosen while building, open for the owner to change:
+- One game month of rent or tax is 4 real days. An empty rented place returns to the city after 30 real days.
+- Owning a lot raises rent as well as price.
+- A city is busy when real players hold 60% of it. Then the next largest city opens.
+- Fake players fill at most 30% of an area, make room as real players arrive, never buy from players and never take starter places.
+- Customer room is the floor area divided by three.
+
+Still to do: map screens, letting floors, dividing and joining, transport and customer rules, roads and parks in Admin, staff travel and job market, deliveries, opening parties, rivalry, style pictures.

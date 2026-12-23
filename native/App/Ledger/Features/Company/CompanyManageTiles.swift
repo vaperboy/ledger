@@ -48,7 +48,8 @@ struct ManageTilesSummary: ScreenSummary {
             i.target == .tab(.team)
         }
         let people: String = count == 0 ? "No staff" : count == 1 ? "1 person" : "\(count) people"
-        return ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: trouble?.title ?? people, warning: trouble != nil, target: .team)
+        let filled: String = page.places.map { (p: StaffingPlan.Places) -> String in CompanyPlaceWords.filled(p) } ?? people
+        return ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: trouble?.title ?? filled, warning: trouble != nil, target: .team)
     }
 
     private static func items(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {

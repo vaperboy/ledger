@@ -10,7 +10,7 @@ extension BuildRules {
             var b = building
             if case .usedByBusiness(let id) = b.use, s.company(id)?.status.isLive != true { b.use = .empty }
             let index = districtIndex(of: b, state: s)
-            let level = cityRentLevel(country: b.plot.country, city: b.plot.city, data: data)
+            let level = tenancyRentLevel(of: b, data: data)
             let name = "the \(b.kind.rawValue) in \(b.plot.district)"
             let full = BuildingCondition.fullUpkeepWeekly(kind: b.kind, floors: b.floors, luxury: b.luxury, tuning: property)
             let (maintained, upkeep) = BuildingCondition.weekly(b, upkeepSpend: s.cash >= full ? full : 0, tuning: property)

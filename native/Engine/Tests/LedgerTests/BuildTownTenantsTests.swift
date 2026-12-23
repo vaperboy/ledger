@@ -12,7 +12,7 @@ final class BuildTownTenantsTests: XCTestCase {
         let building = try XCTUnwrap(e.state.building(apartments))
         let city = e.data.countries[e.state.homeCountryCode]!.cities.first { $0.id == BuildTestSupport.cityID(e) }!
         let index = e.state.districtIndex(country: building.plot.country, city: building.plot.city, name: building.plot.district)
-        XCTAssertEqual(rent, TownTenants.fairRentPerUnit(building, districtIndex: index, cityRentLevel: city.rent, tuning: BuildTestSupport.rules(e).property), accuracy: 0.01)
+        XCTAssertEqual(rent, TownTenants.fairRentPerUnit(building, districtIndex: index, cityRentLevel: BuildTestSupport.rules(e).property.townRentLevel(cityRent: city.rent), tuning: BuildTestSupport.rules(e).property), accuracy: 0.01)
         guard case .rentedToTown(let start) = building.use else { return XCTFail("not rented") }
         XCTAssertEqual(start.occupancy, 0)
         BuildTestSupport.week(&e, count: 1)

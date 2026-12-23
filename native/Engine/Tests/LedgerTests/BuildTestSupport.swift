@@ -55,11 +55,46 @@ enum BuildTestSupport {
         (0..<count).map { e.hireBuilder(name: "Builder \($0)") }
     }
 
+    static func stock(_ e: inout GameEngine, _ good: GoodID, _ quantity: Int) {
+        e.update { s, data, _ in
+            let price = MarketCatalog(state: s, data: data).goodBase(good, countryCode: s.homeCountryCode) ?? 0
+            Payments.playerPays(&s, price * Double(quantity), label: "Imports")
+            s.addMarketStock(owner: s.playerOwner, good: good, quantity: quantity, unitCost: price, countryCode: s.homeCountryCode)
+        }
+    }
+
     static func stockYard(_ e: inout GameEngine, materials: [GoodID: Int]) {
         for (good, quantity) in materials.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            _ = e.buyStockFromTown(good: good, quantity: Double(quantity))
+            stock(&e, good, quantity)
         }
     }
 
     static func gapsAreEmpty(_ e: GameEngine) -> Bool { Ledger.gaps(e.state).isEmpty }
+}
+
+extension GameEngine {
+    @discardableResult
+    mutating func placeStock(good: GoodID, quantity: Double, building: AssetRef? = nil) -> Result<Double, BuildRefusal> {
+        let rules = BuildRules(state: state, data: data)
+        var result: Result<Double, BuildRefusal> = .failure(.notAStorageBuilding)
+        update { s, _, _ in
+            guard let info = rules.production.good(good), quantity > 0 else { return result = .failure(.unknownGood) }
+            var warehouse: Warehouse
+            if let building {
+                guard let store = s.storageBuilding(building) else { return }
+                warehouse = s.warehouse(of: store, tuning: rules.property)
+            } else {
+                guard info.construction else { return }
+                warehouse = s.yardWarehouse()
+            }
+            let added = warehouse.adding(StockMovement(good: good, quantity: quantity, unitCost: info.basePrice), week: s.week, catalogue: rules.production)
+            guard added.rejected < 0.000001 else { return result = .failure(.notEnoughRoom) }
+            let cost = quantity * info.basePrice
+            guard s.cash >= cost else { return result = .failure(.notEnoughCash) }
+            Payments.playerPays(&s, cost, label: "Imports")
+            s.store(added.warehouse)
+            result = .success(cost)
+        }
+        return result
+    }
 }

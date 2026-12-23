@@ -5,20 +5,19 @@ import ComputerPlayers
 import PlayerMarket
 
 enum PlayerMarketWeek {
-    static let fillerQuantityWeeks = 2
+    static let importStockWeeks = 2
 
     static func run(_ state: inout GameState, data: GameData) {
         let catalog = MarketCatalog(state: state, data: data)
         var world = state.marketWorld
         state.ensureComputerPlayers(world: &world, catalog: catalog)
         state.arriveMarketDeliveries(world: &world)
-        state.takeDownOwnGoodsListings(world: &world)
         state.expireMarketListings(world: &world)
         state.settleMarketLeases(world: &world)
         for profile in state.computerProfiles(catalog: catalog).sorted(by: { $0.id < $1.id }) {
             state.runComputerPlayer(profile, world: &world, catalog: catalog)
         }
-        state.fillMissingOffers(world: &world, catalog: catalog)
+        state.refreshImportOffers(world: &world, catalog: catalog)
         state.stockGovernmentMachineShopOnSideIDs(world: &world, catalog: catalog)
         state.marketWorld = world
     }
@@ -33,8 +32,9 @@ enum PlayerMarketWeek {
 }
 
 extension GameState {
-    mutating func takeDownOwnGoodsListings(world: inout MarketWorld) {
-        let taken = Set(world.market.listings.filter { $0.seller == playerOwner && $0.kind == .goods }.map(\.id))
+    mutating func takeDownMirroredGoodsListings(world: inout MarketWorld) {
+        let attached = Set(serverGoodsMirror.localIDs.values)
+        let taken = Set(world.market.listings.filter { $0.seller == playerOwner && $0.kind == .goods && attached.contains($0.id) }.map(\.id))
         guard !taken.isEmpty else { return }
         world.market.listings.removeAll { taken.contains($0.id) }
         var mirror = serverGoodsMirror
@@ -59,19 +59,40 @@ extension GameState {
         applyMarketOutcome(MarketOutcome(state: expired.state, effects: expired.effects), world: &world)
     }
 
-    mutating func fillMissingOffers(world: inout MarketWorld, catalog: MarketCatalog, onlyCountry: String? = nil) {
+    mutating func refreshImportOffers(world: inout MarketWorld, catalog: MarketCatalog, onlyCountry: String? = nil) {
         let today = marketToday
         let mirrored = Set(serverGoodsMirror.localIDs.values)
         expireMarketListings(world: &world)
+        let record = rest[GoodsMarket.key] ?? .null
         for code in catalog.countryCodes where onlyCountry == nil || code == onlyCountry {
-            var prices: [GoodID: Double] = [:]
-            for good in catalog.essentialGoods { prices[good] = catalog.goodBase(good, countryCode: code) }
-            let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: today, ignoring: mirrored)
-            guard !missing.isEmpty else { continue }
-            let quantities = Dictionary(uniqueKeysWithValues: missing.map { ($0, max(1, catalog.weeklyDemand($0, countryCode: code) * PlayerMarketWeek.fillerQuantityWeeks)) })
-            let filled = MissingOfferFiller.fill(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, basePrices: prices, filler: MarketFiller.owner,
-                                                 quantity: 1, quantities: quantities, today: today, ignoring: mirrored)
-            world.market = filled.state
+            var own: [GoodID: Int] = [:]
+            var offered = Set<GoodID>()
+            for index in world.market.listings.indices {
+                let listing = world.market.listings[index]
+                guard listing.kind == .goods, listing.countryCode == code, listing.isLive(on: today), let good = listing.good, !mirrored.contains(listing.id) else { continue }
+                offered.insert(good)
+                if listing.seller == MarketFiller.owner { own[good] = index }
+            }
+            for good in catalog.essentialGoods {
+                guard let base = catalog.goodBase(good, countryCode: code), let list = catalog.listPrice(good, countryCode: code) else { continue }
+                let physical = GoodsMarket.priceClass(of: good) != nil
+                let price = CentRounding.cents(physical ? GoodsMarket.importPrice(record: record, good, countryCode: code, listPrice: list) : base)
+                let quantity = max(1, catalog.weeklyDemand(good, countryCode: code) * PlayerMarketWeek.importStockWeeks)
+                if let index = own[good] {
+                    guard physical else { continue }
+                    world.market.listings[index].unitPrice = price
+                    world.market.listings[index].quantity = quantity
+                    _ = ListingActions.renewInPlace(&world.market, listingID: world.market.listings[index].id, by: MarketFiller.owner, today: today)
+                } else if physical || !offered.contains(good) {
+                    let request = ListingRequest(seller: MarketFiller.owner, kind: .goods, countryCode: code, good: good, quantity: quantity, unitPrice: price)
+                    _ = ListingActions.add(to: &world.market, request: request, today: today, basePrice: base)
+                }
+            }
         }
+    }
+
+    func importListing(of good: GoodID, countryCode: String, world: MarketWorld) -> Listing? {
+        let today = marketToday
+        return world.market.listings.first { $0.seller == MarketFiller.owner && $0.kind == .goods && $0.good == good && $0.countryCode == countryCode && $0.isLive(on: today) }
     }
 }

@@ -205,8 +205,8 @@ final class SupplierContractTests: XCTestCase {
 
     private func addProductionStock(_ e: inout GameEngine, good: GoodID, quantity: Double, unitCost: Double) {
         e.update { s, _, _ in
-            let detail: [String: JSONValue] = [StockDetail.good: .string(good.rawValue), StockDetail.quantity: .number(quantity), StockDetail.unitCost: .number(unitCost),
-                                               StockDetail.week: .number(Double(s.week)), StockDetail.warehouse: .number(Double(GameState.yardID)), StockDetail.value: .number(quantity * unitCost)]
+            let detail: [String: JSONValue] = [MarketStockDetail.good: .string(good.rawValue), MarketStockDetail.quantity: .number(quantity), MarketStockDetail.unitCost: .number(unitCost),
+                                               MarketStockDetail.week: .number(Double(s.week)), MarketStockDetail.warehouse: .number(Double(GameState.yardID)), MarketStockDetail.value: .number(quantity * unitCost)]
             _ = s.addHolding(.stockLot, owner: s.playerOwner, detail: detail)
         }
     }
@@ -296,8 +296,8 @@ final class SupplierContractTests: XCTestCase {
         let offer = try XCTUnwrap(e.supplierOffers(companyID: ids[0], good: shared).first)
         _ = try sign(&e, ids[0], (shared, offer))
         e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[0])!, data: d) }
-        XCTAssertGreaterThan(e.supplierGoods(companyID: ids[0]).first { $0.good == shared }?.onHand ?? 0, 0)
-        XCTAssertEqual(e.supplierGoods(companyID: ids[1]).first { $0.good == shared }?.onHand, 0)
+        XCTAssertGreaterThan(e.supplierGoods(companyID: ids[0]).first { $0.good == shared }.map { $0.onHand + $0.inTransit } ?? 0, 0)
+        XCTAssertEqual(e.supplierGoods(companyID: ids[1]).first { $0.good == shared }.map { $0.onHand + $0.inTransit }, 0)
     }
 
     func testABusinessWithoutAContractGetsTheCheapestSupplierAtTheNextRestock() throws {
@@ -305,7 +305,7 @@ final class SupplierContractTests: XCTestCase {
         emptyStock(&e)
         e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[0])!, data: d) }
         XCTAssertFalse(SupplierBook.contracts(e.state, companyID: ids[0]).isEmpty)
-        XCTAssertGreaterThan(e.supplierGoods(companyID: ids[0]).reduce(0) { $0 + $1.onHand }, 0)
+        XCTAssertGreaterThan(e.supplierGoods(companyID: ids[0]).reduce(0) { $0 + $1.onHand + $1.inTransit }, 0)
     }
 
     func testSuppliersOpenFromLevelOne() {
@@ -334,7 +334,8 @@ final class SupplierContractTests: XCTestCase {
         XCTAssertGreaterThan(contract.delivered, 0)
         XCTAssertGreaterThan(e.state.suppliedStockQuantity(good: good, countryCode: "UK", forBusiness: ids[1]), 0)
         XCTAssertEqual((e.state.company(ids[0])?.activity.week["rev"] ?? 0) - revenue, contract.spent, accuracy: 1.01)
-        XCTAssertEqual(e.state.cash, cash, accuracy: 1.01)
+        let imported = e.state.marketWorld.deliveries.filter { $0.forBusiness == ids[1] }.reduce(0) { $0 + $1.unitCost * Double($1.quantity) }
+        XCTAssertEqual(e.state.cash, cash - imported, accuracy: 1.01)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
