@@ -7,7 +7,6 @@ import Simulation
 
 enum BuildingSheet: Identifiable, Equatable {
     case rent, assign, upgrade, recipe
-    case line(Int)
     case sell(String)
     case move(String)
 
@@ -17,7 +16,6 @@ enum BuildingSheet: Identifiable, Equatable {
         case .assign: return "assign"
         case .upgrade: return "upgrade"
         case .recipe: return "recipe"
-        case .line(let id): return "line-\(id)"
         case .sell(let good): return "sell-\(good)"
         case .move(let good): return "move-\(good)"
         }
@@ -29,7 +27,6 @@ enum BuildingSheet: Identifiable, Equatable {
         case .assign: return "Use in a business"
         case .upgrade: return "Upgrade"
         case .recipe: return "Start a production line"
-        case .line: return "Production line"
         case .sell: return "Sell leftovers"
         case .move: return "Move stock"
         }
@@ -195,7 +192,6 @@ struct BuildingSheetContent: View {
         case .assign: AssignBusinessSheet(buildingID: buildingID)
         case .upgrade: UpgradeSheet(buildingID: buildingID)
         case .recipe: RecipeSheet(buildingID: buildingID)
-        case .line(let id): LineSheet(buildingID: buildingID, lineID: id)
         case .sell(let good): SellLeftoversSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         case .move(let good): MoveStockSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         }

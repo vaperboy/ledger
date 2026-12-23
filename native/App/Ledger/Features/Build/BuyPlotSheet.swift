@@ -8,8 +8,10 @@ struct BuyPlotSheet: View {
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
     @State private var cityID: String = ""
-    @State private var kind: BuildingKind = .house
+    @State private var kind: BuildingKind
     @State private var district: String = "Outskirts"
+
+    init(kind: BuildingKind = .house) { _kind = State(initialValue: kind) }
 
     var body: some View {
         let engine: GameEngine? = store.engine

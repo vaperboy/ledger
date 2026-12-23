@@ -6,7 +6,7 @@ import PlayerMarket
 import Simulation
 
 enum MarketCategory: String, CaseIterable, Hashable, Sendable {
-    case machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury"
+    case materials = "Materials", machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury"
 }
 
 enum MarketSort: String, CaseIterable, Hashable {
@@ -79,7 +79,8 @@ enum MarketBrowse {
     static func category(_ row: MarketListingRow) -> MarketCategory {
         switch row.kind {
         case .equipmentOrVehicle: return row.assets.first?.kind == .vehicle ? .vehicles : .machines
-        case .buildingForSale, .buildingForRent, .plot, .goods: return .places
+        case .buildingForSale, .buildingForRent, .plot: return .places
+        case .goods: return .materials
         case .wholeBusiness, .businessShare: return .businesses
         }
     }
@@ -146,6 +147,7 @@ enum MarketBrowse {
 
     static func visible(_ items: [MarketItem], category: MarketCategory?, query: String, recentOnly: Bool, onlineOnly: Bool, sort: MarketSort) -> [MarketItem] {
         var kept: [MarketItem] = MarketSearch.filter(items, query: query, category: category?.rawValue) { (i: MarketItem) -> MarketSearchEntry in i.search }
+        kept = kept.filter { (i: MarketItem) -> Bool in i.category != .materials || i.mine }
         if recentOnly { kept = kept.filter { (i: MarketItem) -> Bool in i.daysListed <= 3 } }
         if onlineOnly { kept = kept.filter { (i: MarketItem) -> Bool in i.online != false } }
         return kept.sorted { (a: MarketItem, b: MarketItem) -> Bool in

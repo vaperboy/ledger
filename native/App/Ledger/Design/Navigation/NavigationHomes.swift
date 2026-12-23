@@ -10,7 +10,7 @@ extension NavRoute {
             return .company
         case .entity, .reviewTalk, .franchises:
             return .group
-        case .plot, .buildProject, .building:
+        case .plot, .buildProject, .building, .productionPlan, .factory:
             return .build
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .contract, .app, .appTab:

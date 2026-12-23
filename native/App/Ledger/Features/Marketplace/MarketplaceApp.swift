@@ -8,11 +8,13 @@ import Simulation
 enum MarketplaceRoute: Hashable {
     case item(String)
     case inventory(String)
+    case material(String)
 
     var title: String {
         switch self {
         case .item: return "Listing"
         case .inventory: return "Your item"
+        case .material: return "Material"
         }
     }
 }
@@ -220,6 +222,8 @@ struct MarketplaceApp: View {
                 }
             case .inventory(let id):
                 InventoryItemPage(model: players, itemID: id)
+            case .material(let good):
+                MaterialPage(good: GoodID(rawValue: good), countryCode: browsedCountry)
             }
         }
         .mbScreen(title: r.title, subtitle: "Marketplace", accent: PhoneApp.marketplace.mbAccent)
@@ -347,6 +351,9 @@ struct MarketplaceApp: View {
                         .accessibilityLabel("Showing " + focus.name + ". Show all listings")
                         .accessibilityIdentifier("mk-focus")
                 }
+                if category == .materials {
+                    materialsList
+                } else {
                 HStack(spacing: MB.Space.s) {
                     Text(countLine(shown.count)).mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
@@ -364,11 +371,23 @@ struct MarketplaceApp: View {
                         }
                     }
                 }
+                }
             }
             .refreshable { await refreshAll() }
             .accessibilityIdentifier("mk-grid")
         } else {
             skeleton
+        }
+    }
+
+    private var materialsList: some View {
+        VStack(spacing: MB.Space.l) {
+            HStack {
+                Spacer(minLength: MB.Space.s)
+                MBChip(title: store.engine?.marketCountryName(browsedCountry) ?? "", icon: .globe) { sheet = .country }
+                    .accessibilityIdentifier("mk-country-chip")
+            }
+            MaterialsList(countryCode: browsedCountry, query: query, open: { (good: GoodID) in open(.material(good.rawValue)) })
         }
     }
 
