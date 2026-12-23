@@ -52,10 +52,11 @@ struct ProjectScreen: View {
     @ViewBuilder private func content(_ project: BuildProjectRead, _ overview: BuildOverview?) -> some View {
         let wanted: Int = projectID
         let extra: SiteExtra = store.summary("build.site.\(wanted)") { (e: GameEngine) -> SiteExtra in SiteExtra.make(e, projectID: wanted) } ?? SiteExtra()
-        TowerDrawing(floors: extra.floors, look: .site(progress: project.progress))
+        TowerDrawing(floors: SiteSteps.drawnFloors(project, standing: extra.floors), look: SiteSteps.look(project, standing: extra.floors))
             .overlay(alignment: .bottomTrailing) { percent(project) }
         headline(project)
-        SiteSteps(state: SiteSteps.step(permitWeeksLeft: project.permitWeeksLeft, progress: project.progress), permitWeeksLeft: project.permitWeeksLeft)
+        SiteSteps(stages: project.stages)
+        if project.wait != .none { BuildNote(text: "The dates hold only if the work does not stop again.") }
         ContractRowsCard(source: .project(projectID))
         if project.mode == .selfManaged {
             materialsCard(project)
@@ -91,6 +92,11 @@ struct ProjectScreen: View {
             BuildLine(label: "Built by", value: project.mode == .selfManaged ? "You" : (builtBy.isEmpty ? "A contractor" : builtBy))
             BuildLine(label: "Build cost", value: store.buildMoney(project.buildCost))
             if project.managerFee > 0 { BuildLine(label: "Contractor fee", value: store.buildMoney(project.managerFee)) }
+            if project.priceFixed { BuildLine(label: "Material prices", value: "Fixed in your contract") }
+            if let change = project.marketPriceChange {
+                BuildLine(label: "Market materials since you started", value: SiteSteps.priceChange(change))
+                BuildLine(label: "Town materials", value: "Same price as at the start")
+            }
             BuildLine(label: "Delayed so far", value: BuildText.weeks(project.delayedWeeks), tint: project.delayedWeeks > 0 ? MB.caution : MB.ink, ruled: false)
         }
     }
@@ -207,32 +213,61 @@ struct BuilderCrewSheet: View {
     }
 }
 
-struct SiteSteps: View {
-    static let names: [String] = ["Permit", "Building", "Handover"]
+extension BuildStageKind {
+    var title: String {
+        switch self {
+        case .permit: return "Permit"
+        case .groundWorks: return "Ground works"
+        case .frame: return "Frame"
+        case .windowsAndRoof: return "Windows and roof"
+        case .insideWork: return "Inside work"
+        case .handover: return "Handover"
+        }
+    }
+}
 
-    var state: Int
-    var permitWeeksLeft: Int
+struct SiteSteps: View {
+    var stages: [BuildStageRead]
     @Environment(\.mbPalette) private var palette
 
-    static func step(permitWeeksLeft: Int, progress: Double) -> Int {
-        if permitWeeksLeft > 0 { return 0 }
-        return progress >= 1 ? 2 : 1
+    static func drawnFloors(_ project: BuildProjectRead, standing: Int) -> Int {
+        guard project.isUpgrade else { return max(project.floors, 1) }
+        return max(standing + project.floors, 1)
     }
 
-    private func note(_ index: Int) -> String {
-        if index < state { return "Done" }
-        if index > state { return index == Self.names.count - 1 ? "Last" : "Next" }
-        return state == 0 ? BuildText.weeks(permitWeeksLeft) : "Now"
+    static func look(_ project: BuildProjectRead, standing: Int) -> TowerLook {
+        let stage: BuildStageKind = project.currentStage?.kind ?? .handover
+        let below: Int = project.isUpgrade ? standing : 0
+        let floor: Int = below + (project.currentStage?.floor ?? 1)
+        return .site(stage: stage, floor: floor, progress: project.progress)
+    }
+
+    static func priceChange(_ change: Double) -> String {
+        let points: Int = Int(saturating: (change * 100).rounded())
+        if points == 0 { return "No change" }
+        let size: String = Figures.percentPoints(Double(abs(points)), decimals: 0)
+        return points > 0 ? "Up \(size)" : "Down \(size)"
+    }
+
+    static func note(_ stage: BuildStageRead) -> String {
+        switch stage.status {
+        case .done: return "Done"
+        case .next: return "From \(GameCalendar.dateString(week: stage.startWeek))"
+        case .now:
+            if let floor = stage.floor { return "Floor \(floor) of \(stage.floors)" }
+            return "Until \(GameCalendar.dateString(week: stage.endWeek))"
+        }
     }
 
     var body: some View {
         VStack(spacing: MB.Space.xs) {
-            ForEach(Array(Self.names.enumerated()), id: \.offset) { (index: Int, name: String) in
+            ForEach(stages) { (stage: BuildStageRead) in
+                let now: Bool = stage.status == .now
                 HStack(spacing: MB.Space.m) {
-                    mark(index)
-                    Text(name).mbFace(15, index == state ? 700 : 500)
+                    mark(stage.status)
+                    Text(stage.kind.title).mbFace(15, now ? 700 : 500)
                     Spacer(minLength: MB.Space.s)
-                    Text(note(index)).mbFace(14, index == state ? 700 : 500, index == state ? MB.brass : MB.inkSoft)
+                    Text(Self.note(stage)).mbFace(14, now ? 700 : 500, now ? MB.brass : MB.inkSoft).multilineTextAlignment(.trailing)
                 }
                 .frame(minHeight: MB.Space.xxl)
                 .accessibilityElement(children: .combine)
@@ -240,12 +275,12 @@ struct SiteSteps: View {
         }
     }
 
-    private func mark(_ index: Int) -> some View {
+    private func mark(_ status: BuildStageStatus) -> some View {
         ZStack {
-            Circle().fill(index < state ? MBPrintTone.line : Color.clear)
-            Circle().strokeBorder(index == state ? palette.look.accent : MBPrintTone.lineSoft, lineWidth: MB.Stroke.rim)
-            if index < state { MBIconView(.check, size: MB.Icon.s, color: MBPrintTone.cardInk) }
-            if index == state { Circle().fill(palette.look.accent).frame(width: MB.Space.s, height: MB.Space.s) }
+            Circle().fill(status == .done ? MBPrintTone.line : Color.clear)
+            Circle().strokeBorder(status == .now ? palette.look.accent : MBPrintTone.lineSoft, lineWidth: MB.Stroke.rim)
+            if status == .done { MBIconView(.check, size: MB.Icon.s, color: MBPrintTone.cardInk) }
+            if status == .now { Circle().fill(palette.look.accent).frame(width: MB.Space.s, height: MB.Space.s) }
         }
         .frame(width: MB.Space.xl, height: MB.Space.xl)
     }

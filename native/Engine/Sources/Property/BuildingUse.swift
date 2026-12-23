@@ -1,10 +1,14 @@
 public struct TownTenancy: Codable, Equatable, Sendable {
     public var rentPerUnitMonthly: Double
     public var occupancy: Double
+    public var marketTerms: Int?
 
-    public init(rentPerUnitMonthly: Double, occupancy: Double = 0) {
+    public static let currentTerms = 2
+
+    public init(rentPerUnitMonthly: Double, occupancy: Double = 0, marketTerms: Int? = TownTenancy.currentTerms) {
         self.rentPerUnitMonthly = rentPerUnitMonthly
         self.occupancy = occupancy
+        self.marketTerms = marketTerms
     }
 }
 

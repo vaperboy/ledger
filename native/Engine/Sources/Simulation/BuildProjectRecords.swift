@@ -5,6 +5,7 @@ import Property
 public struct BuildProjectRecord: Codable, Equatable, Sendable, Identifiable {
     public var project: ConstructionProject
     public var crewIDs: [Int]
+    public var quotedPriceIndex: Double?
 
     public var id: Int { project.id }
 }

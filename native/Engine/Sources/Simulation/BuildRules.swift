@@ -24,7 +24,18 @@ struct BuildRules {
         production = Self.bundledProduction.scaled(by: scale, constructionGoodsBy: Self.propertyMoneyScale)
     }
 
-    func cityRentLevel(country: String, city: String, data: GameData) -> Double {
+    func cityRent(country: String, city: String, data: GameData) -> Double {
         data.countries[country]?.cities.first { $0.id == city }?.rent ?? 1
+    }
+
+    func cityRentLevel(country: String, city: String, data: GameData) -> Double {
+        property.townRentLevel(cityRent: cityRent(country: country, city: city, data: data))
+    }
+
+    func tenancyRentLevel(of building: Building, data: GameData) -> Double {
+        let country = building.plot.country, city = building.plot.city
+        let level = cityRentLevel(country: country, city: city, data: data)
+        guard case .rentedToTown(let tenancy) = building.use, tenancy.marketTerms == nil else { return level }
+        return max(level, cityRent(country: country, city: city, data: data))
     }
 }
