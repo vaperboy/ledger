@@ -305,30 +305,6 @@ struct BrandPhoto: View {
     }
 }
 
-struct BrandHero: View {
-    let source: ArtSource?
-    let fallbackIcon: MBIcon
-
-    var body: some View {
-        Color.clear
-            .aspectRatio(1 / 0.72, contentMode: .fit)
-            .overlay {
-                GeometryReader { geo in
-                    BrandPhoto(source: source, size: geo.size, icon: fallbackIcon, iconSize: 40)
-                }
-            }
-            .overlay {
-                LinearGradient(stops: [
-                    .init(color: MB.ground.opacity(0.10), location: 0),
-                    .init(color: .clear, location: 0.4),
-                    .init(color: MB.pictureShade, location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-                .allowsHitTesting(false)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-    }
-}
-
 enum BrandMoney {
     static func dateText(week: Int, day: Int) -> String { GameCalendar.dateString(week: week, dayOffset: day) }
 }
