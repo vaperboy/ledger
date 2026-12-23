@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 687, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 693, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 293.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 4.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -26,7 +26,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 1 |
 | Marketplace | phone app | 24 | 34 | 27 | 1 |
 | AirStay | phone app | 3 | 1 | 1 | 2 |
-| Rankings | phone app | 7 | 0 | 2 | 0 |
+| Rankings | phone app | 9 | 0 | 2 | 0 |
 | Inbox | phone app | 10 | 0 | 1 | 4 |
 | Profile | phone app | 12 | 0 | 0 | 0 |
 | Settings | phone app | 20 | 0 | 4 | 1 |
@@ -173,7 +173,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Rankings (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
-  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, RankingRecords, RankingsApp, RankingsBoardSource
+  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary
 - Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records
 - Server SQL tests: net_worth_company_records
 
@@ -595,7 +595,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**App (4)**
+- `A:Features/Rankings/`: RankBoardList, RankHeroView, RankNextCard, ReviewsSummary
 
 ## Duplicates and dead code
 

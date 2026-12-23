@@ -7,26 +7,26 @@ struct PlayerRow<Trailing: View>: View {
     var worthTint: Color? = nil
     @ViewBuilder var trailing: () -> Trailing
 
+    @Environment(\.dynamicTypeSize) private var type
+
     var body: some View {
         HStack(spacing: MB.Space.m) {
             if let rank = identity.rank {
                 Text("\(rank)").mbText(.rowFigure, color: identity.isYou ? MB.brassHi : MB.inkSoft)
                     .contentTransition(.numericText(value: Double(rank)))
-                    .frame(width: 32, alignment: .leading)
+                    .frame(minWidth: 32, alignment: .leading)
             }
             face
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                HStack(spacing: MB.Space.xs) {
-                    nameLabel
-                    if let flair { FlairMark(reward: flair, size: 18, glows: false) }
+            if type.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    words
+                    worthLabel
                 }
-                if let subline = identity.subline, !subline.isEmpty {
-                    Text(subline).mbText(.caption, color: MB.inkSoft).contentTransition(.opacity)
-                }
-            }
-            Spacer(minLength: MB.Space.s)
-            if let worth = identity.worthText {
-                Text(worth).mbText(.rowFigure, color: worthTint ?? MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                words
+                Spacer(minLength: MB.Space.s)
+                worthLabel
             }
             trailing()
         }
@@ -34,6 +34,24 @@ struct PlayerRow<Trailing: View>: View {
         .frame(minHeight: MB.Space.row)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack(spacing: MB.Space.xs) {
+                nameLabel
+                if let flair { FlairMark(reward: flair, size: 18, glows: false) }
+            }
+            if let subline = identity.subline, !subline.isEmpty {
+                Text(subline).mbText(.caption, color: MB.inkSoft).contentTransition(.opacity)
+            }
+        }
+    }
+
+    @ViewBuilder private var worthLabel: some View {
+        if let worth = identity.worthText {
+            Text(worth).mbText(.rowFigure, color: worthTint ?? MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+        }
     }
 
     @ViewBuilder private var nameLabel: some View {
