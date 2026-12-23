@@ -546,3 +546,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 23 Dec 2026, found while adding backgrounds, both also in build 71:
   - BUG five Store items (cards Forest, Burgundy and Copper, backgrounds Fog and City night) showed 15 or 35 gold while the server charges 20 or 60. The Store now shows the server's price. Test testStoreSkinsShowThePriceTheServerCharges failed on all five before the fix.
   - BUG the Store lists all cards and backgrounds, but the server only sells the six on the daily shelf and answers "That is not in the store" for the rest. No gold is taken. Needs a server change (0185, being written).
+- 23 Dec 2026, release check for build 72 done: launch, all tours, pop-ups, speed, every screen and the code tests. One code test expected a picture behind Notebook, which has a plain ground until it is removed in the next build; the test was corrected. The film recorder still writes no video.

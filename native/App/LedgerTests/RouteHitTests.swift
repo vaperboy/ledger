@@ -36,10 +36,12 @@ final class RouteHitTests: XCTestCase {
 
     func testEveryPhoneAppHasItsOwnFixedBackgroundPicture() throws {
         let art = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Resources/Content/art")
-        for name in PhoneApp.launcher.map({ "ground." + $0.rawValue }) + ["ground.home", "ground.goals", "ground.store"] {
+        let pictured = PhoneApp.launcher.filter { $0 != .desk }
+        for name in pictured.map({ "ground." + $0.rawValue }) + ["ground.home", "ground.goals", "ground.store"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: art.appendingPathComponent(name + ".webp").path), name)
         }
-        for app in PhoneApp.launcher { XCTAssertEqual(NavRoute.app(app).placeGround, .picture(.file("ground." + app.rawValue))) }
+        for app in pictured { XCTAssertEqual(NavRoute.app(app).placeGround, .picture(.file("ground." + app.rawValue))) }
+        XCTAssertEqual(NavRoute.app(.desk).placeGround, .phone)
         XCTAssertNil(NavRoute.company(1).placeGround)
     }
 
