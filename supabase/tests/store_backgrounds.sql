@@ -33,18 +33,44 @@ begin
   end if;
 end $$;
 
-do $$
-declare p uuid := (select id from cast_ids where k = 'p');
+create function pg_temp.gold(u uuid) returns int language sql as $$ select coalesce((select balance from public.gold_wallets where user_id = u), 0) $$;
+
+create function pg_temp.expect_error(q text, code text) returns void language plpgsql as $$
 begin
-  delete from private.store_cosmetics where id not in ('screen.marblelobby', 'screen.columnhall');
-  perform private.store_credit(p, 500, 'test', '');
+  execute q;
+  raise exception 'expected % but the call worked: %', code, q;
+exception when others then
+  if sqlerrm not like code || '%' then raise; end if;
+end $$;
+
+create function pg_temp.off_shelf(p_kind text, p_source text) returns text language sql as $$
+  select c.id from private.store_cosmetics c
+   where c.kind = p_kind and c.source = p_source and c.rarity <> 'legendary' and private.theme_live(c.theme)
+     and not exists (select 1 from private.store_shelf(private.era_day()) s where s.id = c.id)
+     and not exists (select 1 from private.store_shelf(private.era_day() - 1) s where s.id = c.id)
+   order by c.id limit 1
+$$;
+
+do $$
+declare p uuid := (select id from cast_ids where k = 'p'); v_kind text; v_id text; v_price int; v_before int; n int := 0;
+begin
+  perform private.store_credit(p, 5000, 'test', '');
   perform pg_temp.as_user(p);
-  perform public.store_buy('cosmetic', 'screen.marblelobby', 'bg-buy-0001');
-  if not exists (select 1 from public.cosmetic_grants where user_id = p and cosmetic_id = 'screen.marblelobby') then raise exception 'the background was not granted'; end if;
-  begin
-    perform public.store_buy('cosmetic', 'screen.columnhall', 'bg-buy-0002');
-    raise exception 'a level background was sold';
-  exception when others then
-    if sqlerrm not like 'unknown_item%' then raise; end if;
-  end;
+  foreach v_kind in array array['screenBackground', 'bankCard'] loop
+    n := n + 1;
+    v_id := pg_temp.off_shelf(v_kind, 'store');
+    if v_id is null then raise exception 'every % is on the shelf', v_kind; end if;
+    v_price := private.cosmetic_price(v_id);
+    v_before := pg_temp.gold(p);
+    perform public.store_buy('cosmetic', v_id, 'bg-buy-000' || n);
+    perform public.store_buy('cosmetic', v_id, 'bg-buy-000' || n);
+    if pg_temp.gold(p) <> v_before - v_price then raise exception '% cost % instead of %', v_id, v_before - pg_temp.gold(p), v_price; end if;
+    if (select count(*) from public.cosmetic_grants where user_id = p and cosmetic_id = v_id) <> 1 then raise exception '% was not granted once', v_id; end if;
+    perform pg_temp.expect_error(format('select public.store_buy(%L, %L, %L)', 'cosmetic', v_id, 'bg-again-000' || n), 'already_owned');
+  end loop;
+  v_before := pg_temp.gold(p);
+  perform pg_temp.expect_error(format('select public.store_buy(%L, %L, %L)', 'cosmetic', pg_temp.off_shelf('screenBackground', 'box'), 'bg-box-0001'), 'unknown_item');
+  perform pg_temp.expect_error(format('select public.store_buy(%L, %L, %L)', 'cosmetic', 'screen.columnhall', 'bg-level-0001'), 'unknown_item');
+  perform pg_temp.expect_error(format('select public.store_buy(%L, %L, %L)', 'cosmetic', pg_temp.off_shelf('outfit', 'store'), 'bg-outfit-0001'), 'unknown_item');
+  if pg_temp.gold(p) <> v_before then raise exception 'a refused purchase took gold'; end if;
 end $$;
