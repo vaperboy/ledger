@@ -36,6 +36,7 @@ enum AppRequest: Equatable {
     case marketTab(MarketUI.Tab)
     case marketEquipment(companyID: Int, equipmentID: String)
     case airStay(companyID: Int)
+    case airStayListing(String)
     case atlas(companyID: Int)
     case ventures
     case friends
@@ -47,7 +48,7 @@ enum AppRequest: Equatable {
 
     var servesCompany: Bool {
         switch self {
-        case .airStay, .bank: return true
+        case .airStay, .airStayListing, .bank: return true
         default: return false
         }
     }
@@ -1061,6 +1062,11 @@ final class GameStore {
     }
     func takeAirStayRequest() -> Int? {
         guard case .airStay(let id)? = appRequest else { return nil }
+        appRequest = nil
+        return id
+    }
+    func takeAirStayListingRequest() -> String? {
+        guard case .airStayListing(let id)? = appRequest else { return nil }
         appRequest = nil
         return id
     }

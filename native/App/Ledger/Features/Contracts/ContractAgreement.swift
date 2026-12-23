@@ -67,6 +67,13 @@ struct ContractAgreementSummary: ScreenSummary {
     var minimum = 0.0
     var remaining = 0.0
     var daysLeft = 0
+    var termDays = 0
+    var paid = ""
+    var nextDue = ""
+    var lastDay = ""
+    var signedLine = ""
+
+    var boxes: ContractDayBoxes { ContractDayBoxes(termDays: termDays, daysLeft: isSettled ? 0 : daysLeft) }
 
     var extra: ContractPayExtra { .extra(daily: daily, remaining: remaining, daysLeft: daysLeft) }
     var part: ContractPayExtra { .part(owed: owed, daily: daily, remaining: remaining, daysLeft: daysLeft) }
@@ -123,6 +130,11 @@ struct ContractAgreementSummary: ScreenSummary {
         s.minimum = status.minimumDaily
         s.remaining = status.remaining
         s.daysLeft = status.daysLeft
+        s.termDays = status.termDays
+        s.paid = cur.amount(status.paid)
+        s.nextDue = "Tomorrow, \(cur.amount(min(status.dailyPayment, status.remaining)))"
+        s.lastDay = BuildText.day(e.state.contractDay + status.daysLeft)
+        s.signedLine = "Signed \(BuildText.day(status.startDay)) with \(status.sellerName)"
         s.signature = e.state.contractSignature(contractID) ?? ""
         if s.isLate {
             let days: Int = max(1, e.state.contractDay - (record?.missedSince ?? e.state.contractDay))
@@ -168,7 +180,6 @@ private enum ContractPaymentSheet: String, Identifiable {
 }
 
 struct ContractAgreementScreen: View {
-    @Environment(\.mbPalette) private var palette
     let contractID: Int
 
     @Environment(GameStore.self) private var store
@@ -181,15 +192,13 @@ struct ContractAgreementScreen: View {
         let s: ContractAgreementSummary = store.summary("contract.\(id)") { (e: GameEngine) -> ContractAgreementSummary in
             ContractAgreementSummary.make(e, contractID: id)
         } ?? ContractAgreementSummary()
-        MBScroll(lazy: false) {
+        ContractDesk(title: "Your contract") {
             if s.found {
                 content(s)
             } else {
                 MBEmptyState.nothingYet(title: "This contract is paid off and closed.")
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { if s.found && s.isLate { lateFooter(s) } }
-        .mbScreen(title: s.found ? s.title : "Contract", subtitle: s.subtitle)
         .mbConfirm($pending)
         .mbSheet(item: $sheet, title: { (c: ContractPaymentSheet) -> String in c.title }, detent: .full) { (c: ContractPaymentSheet) in
             switch c {
@@ -201,124 +210,136 @@ struct ContractAgreementScreen: View {
     }
 
     @ViewBuilder private func content(_ s: ContractAgreementSummary) -> some View {
+        PaperTitle(title: s.subtitle, line: s.signedLine.isEmpty ? s.title : s.signedLine)
+        if !s.signature.isEmpty { signature(s) }
         head(s)
         if s.isLate {
-            ContractCard {
-                Text("Frozen until you catch up").mbText(.cardTitle)
-                ForEach(s.frozen, id: \.self) { (line: String) in
-                    Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                }
-                Text(s.keeps).mbText(.bodyStrong)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("contract-frozen")
-            ContractCard {
-                ForEach(s.afterRows) { (l: ContractRowLine) in ContractLine(line: l) }
-            }
+            late(s)
         } else {
             if s.isMortgage {
                 Button("Pay or pay off") { sheet = .loan }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("contract-loan")
-            } else if !s.isSettled {
-                payCard(s)
-            }
-            ContractCard {
-                Text("Contract").mbText(.cardTitle)
-                ForEach(s.facts) { (l: ContractRowLine) in ContractLine(line: l) }
-                if !s.signature.isEmpty {
-                    MBSignatureBox(ink: SignatureInk(encoded: s.signature), height: MB.Space.xxl * 2)
-                        .padding(MB.Space.xs)
-                        .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.paper))
-                        .mbPaperInk()
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Your signature")
-                        .accessibilityIdentifier("contract-signature")
+            } else {
+                if !s.isSettled {
+                    PaperDays(boxes: s.boxes)
+                    VStack(spacing: 0) {
+                        PaperRow(line: ContractRowLine("Next payment", s.nextDue))
+                        PaperRow(line: ContractRowLine("Paid so far", s.paid))
+                        PaperRow(line: ContractRowLine("Last day", s.lastDay))
+                    }
+                    payButtons(s)
+                    payExtra(s)
                 }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("contract-facts")
+            facts(s)
         }
+    }
+
+    private func signature(_ s: ContractAgreementSummary) -> some View {
+        PaperSignature(ink: SignatureInk(encoded: s.signature))
+            .overlay(alignment: .trailing) { PaperStamp().padding(.trailing, MB.Space.l) }
+            .accessibilityIdentifier("contract-signature")
     }
 
     private func head(_ s: ContractAgreementSummary) -> some View {
-        ContractCard {
-            HStack(spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(s.headCaption).mbText(s.isLate ? .bodyStrong : .caption, color: s.isLate ? MB.loss : MB.inkSoft)
-                    Text(s.headAmount).mbText(.displayFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(s.headNote).mbText(.bodyStrong, color: s.isLate ? MB.inkSoft : MB.tone(s.headTone))
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            if s.isLate { Text(s.headCaption).mbFace(18, 700, MB.loss, .title) }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    amount(s)
+                    Spacer(minLength: MB.Space.s)
+                    Text(s.isLate ? s.headNote : "left to pay").mbFace(16, 400, MB.ink, .title)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("contract-status")
-                Spacer(minLength: MB.Space.s)
-                MBRingGauge(value: s.share, label: "Paid", tone: s.isLate ? .loss : .brass, size: .s96,
-                            centre: Figures.percent(s.share, decimals: 0))
+                VStack(alignment: .leading, spacing: 0) {
+                    amount(s)
+                    Text(s.isLate ? s.headNote : "left to pay").mbFace(16, 400, MB.ink, .title)
+                }
             }
-            MBHairline()
-            if s.isLate {
-                ForEach(s.lateRows) { (l: ContractRowLine) in ContractLine(line: l) }
-            } else {
-                ContractTiles(figures: s.tiles)
+            if !s.isLate { Text(s.headNote).mbFace(14, 600, s.headTone == "good" ? MB.gain : MB.caution) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("contract-status")
+    }
+
+    private func amount(_ s: ContractAgreementSummary) -> some View {
+        Text(s.headAmount).mbFace(30, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+    }
+
+    @ViewBuilder private func late(_ s: ContractAgreementSummary) -> some View {
+        VStack(spacing: 0) {
+            ForEach(s.lateRows) { (l: ContractRowLine) in PaperRow(line: l) }
+        }
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Frozen until you catch up").mbFace(18, 700, MB.ink, .title)
+            ForEach(s.frozen, id: \.self) { (line: String) in
+                Text(line).mbFace(16, 400, MB.ink, .title).fixedSize(horizontal: false, vertical: true)
             }
+            Text(s.keeps).mbFace(16, 700, MB.ink, .title)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("contract-frozen")
+        VStack(spacing: 0) {
+            ForEach(s.afterRows) { (l: ContractRowLine) in PaperRow(line: l) }
+        }
+        lateButtons(s)
+    }
+
+    private func payButtons(_ s: ContractAgreementSummary) -> some View {
+        HStack(spacing: MB.Space.m) {
+            Button("Pay more a day") { sheet = .daily }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("contract-change-daily")
+            Button("Pay it off") { askInFull(s) }
+                .buttonStyle(BuildButtonStyle())
+                .disabled(!s.canPayInFull)
+                .accessibilityIdentifier("contract-pay-full")
         }
     }
 
-    private func payCard(_ s: ContractAgreementSummary) -> some View {
+    private func payExtra(_ s: ContractAgreementSummary) -> some View {
         let limits: ContractPayExtra = s.extra
         let amount: Double = extra > 0 ? limits.clamped(extra) : limits.start
-        let cur: Currency? = store.engine?.homeCurrency
-        let text: String = cur?.amount(amount) ?? ""
-        return ContractCard {
-            Text("Pay extra").mbText(.cardTitle)
-            Text(text).mbText(.displayFigure, color: MB.inkBright).frame(maxWidth: .infinity)
+        let text: String = store.engine?.homeCurrency.amount(amount) ?? ""
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Pay extra now").mbFace(18, 700, MB.ink, .title)
+            Text(text).mbFace(26, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
             MBSlider(value: Binding(get: { amount }, set: { extra = $0 }), range: limits.range, step: limits.step, label: "Pay extra")
                 .accessibilityIdentifier("contract-extra-slider")
-            HStack {
-                Text(cur?.amount(limits.lower) ?? "").mbText(.caption, color: MB.inkSoft)
-                Spacer()
-                Text(cur?.amount(limits.upper) ?? "").mbText(.caption, color: MB.inkSoft)
-            }
-            Text(limits.finishes(amount)).mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity)
+            Text(limits.finishes(amount)).mbFace(15, 500, MB.inkSoft)
                 .accessibilityIdentifier("contract-finishes")
             if !s.canPay(amount) {
-                Text(ContractRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).frame(maxWidth: .infinity)
+                Text(ContractRefusal.notEnoughCash.message).mbFace(14, 600, MB.caution)
             }
             Button("Pay \(text)") { pay(amount) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .buttonStyle(BuildButtonStyle(kind: .outline))
                 .disabled(!s.canPay(amount))
                 .accessibilityIdentifier("contract-pay-extra")
-            HStack(spacing: MB.Space.s) {
-                Button("Change daily") { sheet = .daily }
-                    .accessibilityLabel("Change daily amount")
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("contract-change-daily")
-                Button("Pay in full") { askInFull(s) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                    .disabled(!s.canPayInFull)
-                    .accessibilityIdentifier("contract-pay-full")
-            }
         }
     }
 
-    private func lateFooter(_ s: ContractAgreementSummary) -> some View {
+    private func facts(_ s: ContractAgreementSummary) -> some View {
+        VStack(spacing: 0) {
+            ForEach(s.facts) { (l: ContractRowLine) in PaperRow(line: l) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("contract-facts")
+    }
+
+    private func lateButtons(_ s: ContractAgreementSummary) -> some View {
         let text: String = store.engine?.homeCurrency.amount(s.owed) ?? ""
         return VStack(spacing: MB.Space.s) {
             if !s.canCatchUp {
-                Text(ContractRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution)
+                Text(ContractRefusal.notEnoughCash.message).mbFace(14, 600, MB.caution)
             }
             Button("Pay \(text) and unfreeze") { pay(s.owed) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .buttonStyle(BuildButtonStyle())
                 .disabled(!s.canCatchUp)
                 .accessibilityIdentifier("contract-unfreeze")
             Button("Pay part of it") { sheet = .part }
-                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .buttonStyle(BuildButtonStyle(kind: .outline))
                 .accessibilityIdentifier("contract-pay-part")
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.s)
-        .frame(maxWidth: .infinity)
-        .background { (palette.isPhone ? palette.look.raised : MB.groundDeep).ignoresSafeArea(edges: .bottom) }
     }
 
     private func pay(_ amount: Double) {

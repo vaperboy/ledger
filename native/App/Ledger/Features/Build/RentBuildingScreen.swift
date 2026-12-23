@@ -1,0 +1,137 @@
+import SwiftUI
+import GameCore
+import Countries
+import Property
+import Simulation
+
+enum RentWay: String, CaseIterable, Hashable, Sendable {
+    case homes = "Home by home"
+    case whole = "Whole building"
+}
+
+struct UnitGrid: Equatable, Sendable {
+    static let mostCells = 60
+
+    var cells: Int
+    var filled: Int
+    var each: Int
+
+    init(total: Int, taken: Int) {
+        let count: Int = max(total, 0)
+        each = max(1, (count + Self.mostCells - 1) / Self.mostCells)
+        cells = (count + each - 1) / each
+        filled = count > 0 ? min(cells, Int((Double(max(taken, 0)) / Double(count) * Double(cells)).rounded())) : 0
+    }
+}
+
+struct RentBuildingScreen: View {
+    let buildingID: Int
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.dismiss) private var dismiss
+    @State private var way: RentWay = .homes
+    @State private var rent: Double?
+    @State private var listing = false
+
+    private var ref: AssetRef { AssetRef(kind: .building, id: buildingID) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BuildHeader(title: store.engine?.buildBuilding(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
+            MBScroll {
+                if let engine = store.engine, let building = engine.buildBuilding(buildingID) {
+                    MBSegmented(selection: $way, items: RentWay.allCases, title: { (w: RentWay) -> String in w.rawValue }, style: .range, label: "Way to rent",
+                                identifier: { (w: RentWay) -> String in w == .homes ? "rent-homes" : "rent-whole" })
+                    if way == .homes {
+                        homes(engine, building)
+                    } else {
+                        whole(engine)
+                    }
+                } else {
+                    MBEmptyState.nothingYet(title: "This building is gone.")
+                }
+            }
+        }
+        .buildPage(print: true)
+        .mbSheet(isPresented: $listing, title: "Let out a place", detent: .full) {
+            TradeListingEditor(target: .place(ref), listed: {}).environment(store)
+        }
+    }
+
+    @ViewBuilder private func homes(_ engine: GameEngine, _ building: BuildBuildingRead) -> some View {
+        if building.rentable {
+            let fair: Double = max(building.fairRentPerUnit, 1)
+            let current: Double = rent ?? (building.rentPerUnit > 0 ? building.rentPerUnit : fair)
+            let forecast: RentForecastRead? = engine.rentForecast(building: ref, rentPerUnit: current)
+            let occupancy: Double = forecast?.occupancy ?? 0
+            BuildNote(text: "People in town rent one \(building.unitSingular) each. They fill up over a few weeks.")
+            units(building, occupancy: occupancy)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text(store.buildMoney(current)).mbFace(34, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("per \(building.unitSingular), a month").mbFace(15, 500, MB.inkSoft)
+                }
+                MBSlider(value: Binding(get: { current }, set: { (v: Double) in rent = v.rounded() }), range: (fair * 0.4).rounded()...(fair * 2).rounded(),
+                         step: max(1, (fair / 50).rounded()), marks: [MBSliderMark(value: fair.rounded(), label: "Fair")], label: "Rent per unit")
+                    .accessibilityIdentifier("rent-slider")
+                HStack(spacing: MB.Space.s) {
+                    Text("Cheaper, fills faster").mbFace(13, 500, MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    Text("Dearer, more stand empty").mbFace(13, 500, MB.inkSoft).multilineTextAlignment(.trailing)
+                }
+            }
+            VStack(spacing: 0) {
+                BuildLine(label: "Rent coming in", value: "\(store.buildMoney(forecast?.monthlyIncome ?? 0)) a month")
+                BuildLine(label: "Left after upkeep", value: "\(store.buildMoney((forecast?.monthlyIncome ?? 0) - BuildingScreen.monthlyCosts(weeklyUpkeep: building.weeklyUpkeep, insured: building.insured, premium: building.monthlyPremium))) a month", ruled: false)
+            }
+            Button(building.usage == .townTenants ? "Set this rent" : "Start renting") { apply(current) }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("rent-apply")
+        } else {
+            BuildNote(text: BuildRefusal.notRentable.message, color: MB.caution)
+        }
+    }
+
+    private func units(_ building: BuildBuildingRead, occupancy: Double) -> some View {
+        let total: Int = building.units
+        let grid = UnitGrid(total: total, taken: Int((Double(total) * occupancy).rounded()))
+        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.xs), count: 6)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            LazyVGrid(columns: columns, spacing: MB.Space.xs) {
+                ForEach(0..<grid.cells, id: \.self) { (index: Int) in
+                    RoundedRectangle(cornerRadius: MBLandShape.cell, style: .continuous)
+                        .fill(index < grid.filled ? palette.look.accent : Color.clear)
+                        .overlay(RoundedRectangle(cornerRadius: MBLandShape.cell, style: .continuous).strokeBorder(MBPrintTone.lineSoft, lineWidth: MB.Stroke.hair))
+                        .aspectRatio(1, contentMode: .fit)
+                }
+            }
+            Text("About \(Int((Double(total) * occupancy).rounded())) of \(building.unitCountText) let").mbFace(17, 700)
+            if grid.each > 1 { Text("Each square is \(grid.each)").mbFace(12, 500, MB.inkSoft) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(building.unitCountText), about \(Figures.percent(occupancy, decimals: 0)) let at this rent")
+    }
+
+    @ViewBuilder private func whole(_ engine: GameEngine) -> some View {
+        if let place = engine.placeLettables().first(where: { $0.ref == ref }) {
+            VStack(spacing: 0) {
+                BuildLine(label: "Listed in", value: "AirStay")
+                BuildLine(label: "Fair rent", value: "\(store.buildMoney(place.rentBand.referencePrice)) a month", tint: MB.gain, ruled: false)
+            }
+            if let block = place.block { BuildNote(text: block, color: MB.caution) }
+            Button("List the whole building") { listing = true }
+                .buttonStyle(BuildButtonStyle())
+                .disabled(place.block != nil)
+                .accessibilityIdentifier("rent-list-whole")
+        } else {
+            BuildNote(text: "This building cannot be listed now.", color: MB.caution)
+        }
+    }
+
+    private func apply(_ value: Double) {
+        let target: AssetRef = ref
+        store.buildAction("Rented to the town.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
+            e.setTownRent(building: target, rentPerUnit: value)
+        }, then: { (_: Double) in dismiss() })
+    }
+}

@@ -1,0 +1,169 @@
+import SwiftUI
+import GameCore
+import Countries
+import Property
+import Simulation
+
+struct DesignFigures: ScreenSummary {
+    var kinds: [PlotChoiceRead] = []
+    var kind: BuildingKind = .house
+    var floors: Int = 1
+    var floorsLow: Int = 1
+    var floorsHigh: Int = 1
+    var price: Double?
+    var days: Int = 0
+    var capacity: Int?
+    var unit: String?
+    var refusal: String?
+    var missing = false
+    var district: String = ""
+
+    static func make(_ e: GameEngine, plot: Int, kind asked: BuildingKind?, floors wanted: Int, luxury: Int) -> DesignFigures {
+        var s = DesignFigures()
+        let ref = AssetRef(kind: .plot, id: plot)
+        guard let land = e.buildPlot(plot) else {
+            s.missing = true
+            return s
+        }
+        s.district = land.district
+        s.kinds = PlotTrial.choices(e, plot: ref)
+        let preferred: BuildingKind = asked ?? land.intendedKind
+        let found: PlotChoiceRead? = s.kinds.first { $0.kind == preferred } ?? s.kinds.first
+        s.kind = found?.kind ?? preferred
+        s.floorsLow = found?.floorsLow ?? 1
+        s.floorsHigh = max(found?.floorsHigh ?? 1, s.floorsLow)
+        s.floors = min(max(wanted, s.floorsLow), s.floorsHigh)
+        switch e.quoteConstructionContract(plot: ref, kind: s.kind, floors: s.floors, luxury: luxury) {
+        case .success(let q):
+            s.price = q.cashPrice
+            s.days = q.buildDays ?? 0
+            s.capacity = q.capacity
+            s.unit = q.capacityUnit.map { (u) -> String in String(describing: u) }
+        case .failure:
+            if let own = e.buildQuote(plot: ref, kind: s.kind, floors: s.floors, luxury: luxury, mode: .selfManaged) {
+                s.price = own.materialCost + own.crewCost + own.permitFee
+                s.days = (own.permitWeeks + own.weeks) * 7
+            }
+        }
+        s.refusal = ContractWords.worksRefusal(e, plot: ref, kind: s.kind, floors: s.floors, luxury: luxury)
+        return s
+    }
+}
+
+struct DesignNumbers: View {
+    var room: String
+    var roomTitle: String
+    var days: Int
+    var price: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: MB.Space.s) {
+            if !room.isEmpty { figure(roomTitle, room, "design-room") }
+            figure("Ready in", BuildText.monthsText(BuildText.months(days: days)), "design-months")
+            figure("Price", price, "design-price")
+        }
+    }
+
+    private func figure(_ title: String, _ value: String, _ identifier: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).mbFace(14, 500, MB.inkSoft).lineLimit(1)
+            Text(value).mbFace(30, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct DesignFinishPicker: View {
+    @Binding var luxury: Int
+    var levels: [Int] = [1, 2, 3]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Finish").mbFace(15, 600, MB.inkSoft)
+            HStack(spacing: MB.Space.s) {
+                ForEach(levels, id: \.self) { (level: Int) in
+                    BuildChip(title: BuildText.finish(level), selected: level == luxury, identifier: "build-luxury-\(level)") { luxury = level }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct DesignCountRow: View {
+    var title: String
+    var caption: String
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).mbFace(17, 600)
+                Text(caption).mbFace(13, 500, MB.inkSoft)
+            }
+            Spacer(minLength: MB.Space.s)
+            MBStepper(value: $value, range: range, label: title)
+        }
+    }
+}
+
+struct DesignBuildingScreen: View {
+    let plotID: Int
+    @Environment(GameStore.self) private var store
+    @State private var kind: BuildingKind?
+    @State private var floors = 1.0
+    @State private var luxury = 1
+
+    var body: some View {
+        let plot: Int = plotID
+        let chosen: BuildingKind? = kind
+        let count: Int = Int(floors.rounded())
+        let finish: Int = luxury
+        let s: DesignFigures = store.summary("build.design.\(plot).\(chosen?.rawValue ?? "").\(count).\(finish)") { (e: GameEngine) -> DesignFigures in
+            DesignFigures.make(e, plot: plot, kind: chosen, floors: count, luxury: finish)
+        } ?? DesignFigures()
+        VStack(spacing: 0) {
+            BuildHeader(title: "New building", trailing: s.district)
+            MBScroll {
+                if s.missing {
+                    MBEmptyState.nothingYet(title: "This plot is no longer in your list.")
+                } else {
+                    TowerDrawing(floors: s.floors, look: .design(finish: finish))
+                    kinds(s)
+                    if s.floorsHigh > s.floorsLow {
+                        DesignCountRow(title: "Floors", caption: "\(s.floorsLow) to \(s.floorsHigh) allowed",
+                                       value: Binding(get: { Double(s.floors) }, set: { (v: Double) in floors = v }),
+                                       range: Double(s.floorsLow)...Double(s.floorsHigh))
+                    }
+                    DesignFinishPicker(luxury: $luxury)
+                    BuildNote(text: "A higher finish costs more and takes longer, and earns more rent and value.")
+                    DesignNumbers(room: s.capacity.map { BuildText.room($0, unit: s.unit) } ?? "", roomTitle: BuildText.unitTitle(s.unit),
+                                  days: s.days, price: s.price.map { store.buildMoney($0) } ?? "No price")
+                    if let why = s.refusal { BuildNote(text: why, color: MB.caution) }
+                    Button("Choose who builds it") {
+                        MBHaptics.play(.tick)
+                        store.push(.whoBuilds(.construction(plot: plotID, kind: s.kind, floors: s.floors, luxury: finish)))
+                    }
+                    .buttonStyle(BuildButtonStyle())
+                    .disabled(s.refusal != nil)
+                    .accessibilityIdentifier("build-continue")
+                }
+            }
+        }
+        .buildPage(print: true)
+    }
+
+    private func kinds(_ s: DesignFigures) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.s) {
+                ForEach(s.kinds) { (c: PlotChoiceRead) in
+                    BuildChip(title: c.kind.title, selected: c.kind == s.kind, identifier: "build-kind-\(c.kind.rawValue)") { kind = c.kind }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+}

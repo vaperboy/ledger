@@ -21,7 +21,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 
 | Tab | Opens at level | Contains |
 |---|---|---|
-| Build | 1 | Your plots, projects and buildings. Buy a plot, builder crew. Plot, project and building screens (`A:Features/Build`). |
+| Build | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. |
 | Group | 10 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Take a franchise, Buy a company (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 5 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
@@ -82,9 +82,9 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Hiring, staff, wages | Business > Team; `A:Features/Staff/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
 | Managers | Business > Manage; `A:Features/Staff/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
 | Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
-| Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Details, signature pad, payment agreement, late and frozen | From the plot sheet, Start a build, Upgrade, Add a location, founding with Buy, franchise start and Expand abroad; running contracts in Bank > Loans and on the plot, building, project and business; `A:Features/Contracts/Contract*` (not `CompanyContracts`), `A:Design/Components/MBSignaturePad.swift` | `E:Simulation/PaymentContract*`, `E:GameCore/State/PaymentContract.swift` | - | as the thing bought |
+| Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | From Buy land, Who builds it (new and extend), Add a location, founding with Buy, franchise start and Expand abroad; running contracts in Bank > Loans and on the plot, building, project and business; `A:Features/Contracts/Contract*` (not `CompanyContracts`), `A:Design/Components/MBSignaturePad.swift` | `E:Simulation/PaymentContract*`, `E:GameCore/State/PaymentContract.swift` | - | as the thing bought |
 | Decisions, events, news | Home popup, Inbox; `A:Features/Decisions/DecisionCards.swift` `A:Features/Decisions/DecisionPanel.swift` `A:Features/Decisions/DecisionPopup.swift` `A:Features/Goals/LevelLadder.swift` `A:Features/Goals/LevelLock.swift` `A:Features/Home`, `Inbox` | `E:Events` | live_feed, player_events | 1 |
-| Build: plots, construction, buildings | Build tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*` | player_holdings | 1 |
+| Build: plots, construction, buildings, letting empty land | Build tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*`, `E:Simulation` plot letting and property map | player_holdings | 1 |
 | Factories, farms, production chains, stock, warehouse | Build > building; `ProductionSection`, `StockSection` | `E:Production` | - | 16 (big trades) |
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 9 |
 | Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
@@ -92,7 +92,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Marketplace (machines, buildings, plots and whole businesses, the one place to sell a business; goods sell through Suppliers; renting out is in AirStay) | Phone > Marketplace; `A:Features/Marketplace` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
 | Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Auctions/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
-| AirStay | Phone > AirStay | `E:Businesses/PlaceMarket` | market_listings | 20 |
+| AirStay | Phone > AirStay; its rent offers are also listed in Build > Rent a place, and a whole building is let from Build > building > Rent | `E:Businesses/PlaceMarket` | market_listings | 20 |
 | Franchising | Business > Growth; Group > Take a franchise; `FranchiseBrandsView` | `E:Businesses/Franchis*` | franchise_listings, franchise_applications | 18 |
 | Joint ventures | Group; `A:Features/JointVentures/JointVenture*` | `E:Events/JointVenture*` | ventures, venture_partners, venture_votes | 19 |
 | Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Ventures/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |

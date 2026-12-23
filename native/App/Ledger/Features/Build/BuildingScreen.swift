@@ -6,17 +6,16 @@ import Production
 import Simulation
 
 enum BuildingSheet: Identifiable, Equatable {
-    case rent, assign, upgrade, recipe
+    case assign, recipe, sellBuilding
     case line(Int)
     case sell(String)
     case move(String)
 
     var id: String {
         switch self {
-        case .rent: return "rent"
         case .assign: return "assign"
-        case .upgrade: return "upgrade"
         case .recipe: return "recipe"
+        case .sellBuilding: return "sell-building"
         case .line(let id): return "line-\(id)"
         case .sell(let good): return "sell-\(good)"
         case .move(let good): return "move-\(good)"
@@ -25,14 +24,30 @@ enum BuildingSheet: Identifiable, Equatable {
 
     var title: String {
         switch self {
-        case .rent: return "Rent to the town"
         case .assign: return "Use in a business"
-        case .upgrade: return "Upgrade"
         case .recipe: return "Start a production line"
+        case .sellBuilding: return "Sell the building"
         case .line: return "Production line"
         case .sell: return "Sell leftovers"
         case .move: return "Move stock"
         }
+    }
+}
+
+struct BuildingLets: ScreenSummary {
+    var taken: Int = 0
+    var total: Int = 0
+
+    static func make(_ e: GameEngine, buildingID: Int) -> BuildingLets {
+        let ref = AssetRef(kind: .building, id: buildingID)
+        for city in e.propertyMap().cities {
+            for district in city.districts {
+                for item in district.items where item.ref == ref {
+                    return BuildingLets(taken: Int(item.unitsLet), total: Int(item.units))
+                }
+            }
+        }
+        return BuildingLets()
     }
 }
 
@@ -41,98 +56,100 @@ struct BuildingScreen: View {
     @Environment(GameStore.self) private var store
     @State private var sheet: BuildingSheet?
 
+    private var ref: AssetRef { AssetRef(kind: .building, id: buildingID) }
+    private var isFrozen: Bool { store.engine?.frozenReason(ref) != nil }
+
     var body: some View {
         let building: BuildBuildingRead? = store.engine?.buildBuilding(buildingID)
-        MBScroll {
-            if let building {
-                content(building)
-            } else {
-                MBEmptyState.nothingYet(title: "You no longer own this building.")
+        VStack(spacing: 0) {
+            BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? "Building")
+            MBScroll {
+                if let building {
+                    content(building)
+                } else {
+                    MBEmptyState.nothingYet(title: "You no longer own this building.")
+                }
             }
         }
-        .mbScreen(title: building.map { $0.kind.title } ?? "Building", subtitle: building.map { "\($0.district), \($0.cityName)" } ?? "")
+        .buildPage(print: true)
         .mbSheet(item: $sheet, title: { (s: BuildingSheet) -> String in s.title }, detent: .full) { (s: BuildingSheet) in
             BuildingSheetContent(buildingID: buildingID, sheet: s)
         }
     }
 
-    private var isFrozen: Bool { store.engine?.frozenReason(AssetRef(kind: .building, id: buildingID)) != nil }
-
-    private func content(_ building: BuildBuildingRead) -> some View {
-        VStack(spacing: MB.Space.l) {
-            overviewCard(building)
-            FrozenNotice(asset: AssetRef(kind: .building, id: buildingID))
-            ContractRowsCard(source: .asset(AssetRef(kind: .building, id: buildingID)))
-            useCard(building)
-            insuranceCard(building)
-            upgradeCard(building)
-            if building.isProduction { ProductionSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
-            if building.isStorage { StockSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
-        }
+    @ViewBuilder private func content(_ building: BuildBuildingRead) -> some View {
+        let wanted: Int = buildingID
+        let lets: BuildingLets = store.summary("build.lets.\(wanted)") { (e: GameEngine) -> BuildingLets in BuildingLets.make(e, buildingID: wanted) } ?? BuildingLets()
+        TowerDrawing(floors: building.floors, look: .lit(let: lets.taken, total: lets.total))
+        overview(building, lets)
+        FrozenNotice(asset: ref)
+        ContractRowsCard(source: .asset(ref))
+        useCard(building)
+        actions(building)
+        insuranceCard(building)
+        if building.isProduction { ProductionSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
+        if building.isStorage { StockSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
     }
 
-    private func overviewCard(_ building: BuildBuildingRead) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(store.compact(building.value)).mbText(.heroFigure, color: MB.inkBright)
-                Spacer()
-                Text("worth now").mbText(.caption, color: MB.inkSoft)
+    static func monthlyCosts(weeklyUpkeep: Double, insured: Bool, premium: Double) -> Double {
+        weeklyUpkeep * 52 / 12 + (insured ? premium : 0)
+    }
+
+    private func overview(_ building: BuildBuildingRead, _ lets: BuildingLets) -> some View {
+        let costs: Double = Self.monthlyCosts(weeklyUpkeep: building.weeklyUpkeep, insured: building.insured, premium: building.monthlyPremium)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            BuildNote(text: "\(BuildText.floors(building.floors)), \(building.unitCountText), \(building.finishText.lowercased()) finish")
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                if lets.taken > 0 { Text("\(lets.taken) of \(lets.total) let").mbFace(16, 700) }
+                Spacer(minLength: MB.Space.s)
+                Text("Condition \(building.conditionText)").mbFace(15, 500, building.condition < 25 ? MB.caution : MB.inkSoft)
             }
-            MBProgressBar(fraction: building.condition / 100, tint: building.condition < 25 ? MB.caution : MB.brass, height: 8)
-            HStack {
-                Text("Condition \(building.conditionText)").mbText(.caption, color: building.condition < 25 ? MB.caution : MB.inkSoft)
-                Spacer()
-                Text("Upkeep \(store.compact(building.weeklyUpkeep)) a week").mbText(.caption, color: MB.inkSoft)
-            }
-            Text("Upkeep is paid every week and keeps the condition up. A run-down building earns less rent and is worth less.").mbText(.micro, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
-            BuildFigureLine(label: "Size", value: "\(building.floors) \(building.floors == 1 ? "floor" : "floors") on \(Int(saturating: building.sizeM2.rounded())) m\u{00B2}")
-            BuildFigureLine(label: "Finish", value: building.luxury == 1 ? "Basic" : (building.luxury == 2 ? "Comfort" : "Luxury"))
-            BuildFigureLine(label: "Room for", value: building.unitCountText)
+            BuildLine(label: "Rent coming in", value: "\(store.buildMoney(building.monthlyRent)) a month")
+            BuildLine(label: building.insured ? "Upkeep and insurance" : "Upkeep", value: "\(store.buildMoney(costs)) a month")
+            BuildLine(label: "Left for you", value: "\(store.buildMoney(building.monthlyRent - costs)) a month")
+            BuildLine(label: "Worth now", value: store.buildMoney(building.value), ruled: false)
         }
-        .padding(MB.Space.l)
-        .mbGlassPanel(radius: MB.Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("building-overview")
     }
 
-    @ViewBuilder private func useCard(_ building: BuildBuildingRead) -> some View {
-        BuildSection(title: "Use") {
-            Text(building.usage.title).mbText(.cardTitle).accessibilityIdentifier("building-usage")
+    private func useCard(_ building: BuildBuildingRead) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(building.usage.title).mbFace(17, 700).accessibilityIdentifier("building-usage")
             switch building.usage {
             case .townTenants:
-                BuildFigureLine(label: "Rent per \(building.unitSingular)", value: "\(store.compact(building.rentPerUnit)) a month")
-                BuildFigureLine(label: "Fair rent here", value: store.compact(building.fairRentPerUnit))
-                BuildFigureLine(label: "Occupancy", value: "\(Figures.percent(building.occupancy, decimals: 0))")
-                BuildFigureLine(label: "Rent coming in", value: "\(store.compact(building.monthlyRent)) a month", tint: MB.gain)
-                Button("Change the rent") { sheet = .rent }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .disabled(isFrozen)
-                    .accessibilityIdentifier("building-change-rent")
+                BuildNote(text: "\(store.buildMoney(building.rentPerUnit)) a month per \(building.unitSingular), \(Figures.percent(building.occupancy, decimals: 0)) full")
                 Button("Stop renting") { stopRent() }
-                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("building-stop-rent")
             case .business:
-                Text("A business uses this building as its premises. Rent to the town is off while it does.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button("Change business") { sheet = .assign }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("building-assign")
+                BuildNote(text: "A business uses this building as its premises. Rent to the town is off while it does.")
                 Button("Stop using it") { release() }
-                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("building-release")
             case .empty, .livedIn, .rentedToPlayer:
-                Text("Nothing earns from this building yet. Let a business of yours work here, or rent it to the town.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button("Use in a business") { sheet = .assign }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("building-assign")
-                if building.rentable {
-                    Button("Rent to the town") { sheet = .rent }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .disabled(isFrozen)
-                        .accessibilityIdentifier("building-rent")
-                } else {
-                    Text(BuildRefusal.notRentable.message).mbText(.caption, color: MB.inkFaint)
-                }
+                BuildNote(text: "Nothing earns from this building yet.")
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func actions(_ building: BuildBuildingRead) -> some View {
+        let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)]
+        let renting: Bool = building.usage == .townTenants
+        return LazyVGrid(columns: columns, spacing: MB.Space.m) {
+            BuildTile(icon: .exchange, title: "Rent", detail: "Set price and who", main: true, identifier: renting ? "building-change-rent" : "building-rent") { openRent() }
+                .disabled(isFrozen || building.usage == .business)
+            BuildTile(icon: .storefront, title: "Use it yourself", detail: "For one business", identifier: "building-assign") { sheet = .assign }
+                .disabled(renting)
+            if let projectID = building.upgradeProjectID {
+                BuildTile(icon: .wrench, title: "Extending", detail: "See the work", identifier: "building-open-upgrade") { store.push(.buildProject(projectID)) }
+            } else {
+                BuildTile(icon: .wrench, title: "Extend", detail: "Floors or finish", identifier: "building-upgrade") { store.push(.extendBuilding(buildingID)) }
+                    .disabled(isFrozen)
+            }
+            BuildTile(icon: .tag, title: "Sell", detail: "In Marketplace", identifier: "building-sell") { sheet = .sellBuilding }
+                .disabled(isFrozen)
         }
     }
 
@@ -140,8 +157,8 @@ struct BuildingScreen: View {
         BuildSection(title: "Insurance") {
             HStack {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(building.insured ? "Insured" : "Not insured").mbText(.name)
-                    Text("\(store.compact(building.monthlyPremium)) a month. Pays for fire and storm damage, minus a deductible.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text(building.insured ? "Insured" : "Not insured").mbFace(17, 700)
+                    BuildNote(text: "\(store.buildMoney(building.monthlyPremium)) a month. Pays for fire and storm damage, minus a deductible.")
                 }
                 Spacer(minLength: MB.Space.s)
                 MBSwitch(isOn: Binding(get: { building.insured }, set: { (on: Bool) in insure(on) }), label: "Insured")
@@ -150,54 +167,76 @@ struct BuildingScreen: View {
         }
     }
 
-    @ViewBuilder private func upgradeCard(_ building: BuildBuildingRead) -> some View {
-        BuildSection(title: "Upgrade") {
-            if let projectID = building.upgradeProjectID {
-                Text("An upgrade is being built.").mbText(.body, color: MB.inkSoft)
-                Button("Open the upgrade") { store.push(.buildProject(projectID)) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("building-open-upgrade")
-            } else {
-                Text("Add floors or rooms, or raise the finish. The building is a work site while it is upgraded.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button("Upgrade") { sheet = .upgrade }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .disabled(isFrozen)
-                    .accessibilityIdentifier("building-upgrade")
-            }
-        }
+    private func openRent() {
+        store.push(.rentBuilding(buildingID))
     }
 
     private func insure(_ on: Bool) {
-        let ref: AssetRef = AssetRef(kind: .building, id: buildingID)
+        let target: AssetRef = ref
         store.buildAction(on ? "Insured." : "Insurance cancelled.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
-            e.setInsured(building: ref, insured: on)
+            e.setInsured(building: target, insured: on)
         })
     }
 
     private func stopRent() {
-        let ref: AssetRef = AssetRef(kind: .building, id: buildingID)
-        store.buildAction("No longer rented out.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.stopTownRent(building: ref) })
+        let target: AssetRef = ref
+        store.buildAction("No longer rented out.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.stopTownRent(building: target) })
     }
 
     private func release() {
-        let ref: AssetRef = AssetRef(kind: .building, id: buildingID)
-        store.buildAction("The building is empty again.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.assignBusiness(building: ref, businessID: nil) })
+        let target: AssetRef = ref
+        store.buildAction("The building is empty again.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.assignBusiness(building: target, businessID: nil) })
     }
 }
 
 struct BuildingSheetContent: View {
     let buildingID: Int
     let sheet: BuildingSheet
+    @Environment(GameStore.self) private var store
 
     var body: some View {
         switch sheet {
-        case .rent: RentSheet(buildingID: buildingID)
         case .assign: AssignBusinessSheet(buildingID: buildingID)
-        case .upgrade: UpgradeSheet(buildingID: buildingID)
         case .recipe: RecipeSheet(buildingID: buildingID)
+        case .sellBuilding: TradeListingEditor(target: .property(AssetRef(kind: .building, id: buildingID)), listed: {}).environment(store)
         case .line(let id): LineSheet(buildingID: buildingID, lineID: id)
         case .sell(let good): SellLeftoversSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         case .move(let good): MoveStockSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         }
+    }
+}
+
+struct BuildTile: View {
+    var icon: MBIcon
+    var title: String
+    var detail: String
+    var main = false
+    var identifier: String
+    var action: () -> Void
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBLandShape.printCard, style: .continuous)
+        let ink: Color = main ? MBPrintTone.cardInk : MB.ink
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                MBIconView(icon, size: MB.Icon.l, color: ink)
+                Text(title).mbFace(17, 700, ink)
+                Text(detail).mbFace(13, 500, ink)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+            .background(shape.fill(main ? MBPrintTone.card : Color.clear))
+            .overlay(shape.strokeBorder(MBPrintTone.lineSoft, lineWidth: main ? 0 : MB.Stroke.hair))
+            .opacity(enabled ? 1 : 0.45)
+            .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
     }
 }

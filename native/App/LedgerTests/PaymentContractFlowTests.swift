@@ -57,29 +57,29 @@ final class PaymentContractFlowTests: XCTestCase {
 
     func testAPlotOffersContractAndCash() throws {
         let e = try engine()
-        let s = ContractDealSummary.make(e, purchase: plot(e), pay: .contract, runner: .contractor)
+        let s = ContractDealSummary.make(e, purchase: plot(e), pay: .contract)
         XCTAssertEqual(s.title, "Build a house")
         XCTAssertEqual(s.lines.map(\.label), ["Plot", "Legal and permits", "Site preparation"])
-        XCTAssertEqual(s.pays.map(\.title), ["Contract", "Cash"])
-        XCTAssertEqual(s.payRows.map(\.label), ["Deposit today (20%)", "Then every day", "Paying over time costs"])
-        XCTAssertEqual(s.runners.map(\.title), ["Contractor", "I run it"])
-        XCTAssertEqual(s.actionTitle, "Continue to signing")
+        XCTAssertEqual(s.pays.map(\.title), ["Over 130 days", "All at once"])
+        XCTAssertEqual(s.actionTitle, "Go to signing")
         XCTAssertEqual(s.action, .sign)
         XCTAssertTrue(s.canContinue)
-        XCTAssertEqual(s.paper.heading, "Sale of land")
-        XCTAssertEqual(s.paper.rows.map(\.label), ["Contract price", "Deposit today", "Each day", "Days"])
+        XCTAssertEqual(s.paper.heading, "Contract of sale")
+        XCTAssertEqual(s.paper.rows.map(\.label), ["Price if paid at once", "Paying over time adds 4%", "Contract price"])
+        XCTAssertEqual(s.paper.signRows.map(\.label), ["You pay today", "Then each day", "For", "Money left after today"])
+        XCTAssertEqual(s.paper.clauses.map(\.lead), ["Today", "Then", "You may build", "If you pay late,"])
     }
 
     func testCashBuysWithoutASignature() throws {
         let e = try engine()
-        let s = ContractDealSummary.make(e, purchase: plot(e), pay: .cash, runner: .contractor)
+        let s = ContractDealSummary.make(e, purchase: plot(e), pay: .cash)
         XCTAssertEqual(s.action, .buyNow)
         XCTAssertTrue(s.actionTitle.hasPrefix("Buy for "))
     }
 
     func testAChoiceThatCannotWorkSaysWhy() throws {
         let e = try engine(cash: 0)
-        let s = ContractDealSummary.make(e, purchase: plot(e), pay: .contract, runner: .contractor)
+        let s = ContractDealSummary.make(e, purchase: plot(e), pay: .contract)
         XCTAssertFalse(s.canContinue)
         XCTAssertEqual(s.blocked, ContractRefusal.notEnoughCash.message)
         XCTAssertTrue(s.pays.allSatisfy { $0.blocked != nil })
@@ -125,7 +125,7 @@ final class PaymentContractFlowTests: XCTestCase {
         let purchase: ContractPurchase = .founding(FoundingOrder(tradeID: "cafe", cityID: city, size: 1, name: "Corner",
                                                                   pick: .init(listingIndex: option.index, buy: true)))
         let companies = e.state.companies.count
-        let s = ContractDealSummary.make(e, purchase: purchase, pay: .contract, runner: .contractor)
+        let s = ContractDealSummary.make(e, purchase: purchase, pay: .contract)
         XCTAssertEqual(s.pays.map(\.title), ["Seller contract", "Bank mortgage"])
         XCTAssertTrue(s.canContinue)
         XCTAssertEqual(e.state.companies.count, companies)
@@ -153,7 +153,7 @@ final class PaymentContractFlowTests: XCTestCase {
         XCTAssertEqual(s.frozen.count, 4)
         XCTAssertEqual(s.keeps, "The plot stays yours.")
         XCTAssertTrue(s.canCatchUp)
-        XCTAssertFalse(ContractDealSummary.make(e, purchase: plot(e), pay: .contract, runner: .contractor).pays.first?.blocked == nil)
+        XCTAssertFalse(ContractDealSummary.make(e, purchase: plot(e), pay: .contract).pays.first?.blocked == nil)
     }
 
     func testOneHomeIsSingular() {
