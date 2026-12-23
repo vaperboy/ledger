@@ -79,10 +79,55 @@ public enum GoodsMarket {
         static let serverSupply = "qs"
         static let imported = "im"
         static let sold = "so"
+        static let history = "h"
+        static let serverHistory = "qh"
     }
 
     static let restingIndex = 0.001
     static let restingUnits = 0.01
+    public static let weeksPerMonth = 4
+    public static let historyWeeks = 13
+    public static let balancedBand = 0.05
+    static let salesKey = "gsl"
+
+    public struct WeekSales: Equatable, Sendable {
+        public var autoUnits = 0.0
+        public var autoRevenue = 0.0
+        public var handUnits = 0.0
+        public var handRevenue = 0.0
+        public var cost = 0.0
+    }
+
+    public static func weekSales(_ s: GameState, _ good: GoodID, countryCode: String) -> WeekSales {
+        let entry = s.rest[salesKey]?[id(good, countryCode)] ?? .null
+        return WeekSales(autoUnits: entry["au"].double, autoRevenue: entry["ar"].double, handUnits: entry["mu"].double, handRevenue: entry["mr"].double, cost: entry["c"].double)
+    }
+
+    public static func recordSale(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double, revenue: Double, cost: Double, automatic: Bool) {
+        var store = s.rest[salesKey]?.object ?? [:]
+        var entry = store[id(good, countryCode)]?.object ?? [:]
+        for (field, amount) in [(automatic ? "au" : "mu", units), (automatic ? "ar" : "mr", revenue), ("c", cost)] {
+            entry[field] = .number((entry[field]?.double ?? 0) + amount)
+        }
+        store[id(good, countryCode)] = .object(entry)
+        s.rest[salesKey] = .object(store)
+    }
+
+    public static func priceHistory(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> [Double] {
+        let entry = entry(s, good, countryCode)
+        let now = price(s, good, countryCode: countryCode, listPrice: listPrice)
+        if entry[Field.serverPrice].number != nil { return entry[Field.serverHistory].array.map(\.double) + [now] }
+        return entry[Field.history].array.map { $0.double * listPrice } + [now]
+    }
+
+    private static func remember(_ entry: inout [String: JSONValue], day: Int) {
+        guard day % 7 == 0 else { return }
+        let server = entry[Field.serverPrice]?.number
+        let field = server == nil ? Field.history : Field.serverHistory
+        var values = entry[field]?.array ?? []
+        values = Array((values + [.number(server ?? entry[Field.index]?.double ?? 1)]).suffix(historyWeeks))
+        entry[field] = values.allSatisfy { abs($0.double - (server ?? 1)) <= restingIndex } && server == nil ? nil : .array(values)
+    }
 
     public static func good(_ id: GoodID) -> ProductionGood? { GoodsUse.catalogue?.good(id) }
 
@@ -170,6 +215,7 @@ public enum GoodsMarket {
     }
 
     public static func newSalesWeek(_ s: inout GameState) {
+        s.rest[salesKey] = nil
         guard var store = s.rest[key]?.object else { return }
         for name in store.keys {
             var entry = store[name]?.object ?? [:]
@@ -223,6 +269,7 @@ public enum GoodsMarket {
                 entry[today] = nil
             }
             if let imported = entry[Field.imported]?.double { entry[Field.imported] = imported * keep > restingUnits ? .number(imported * keep) : nil }
+            if entry[Field.serverPrice] != nil { remember(&entry, day: s.day) }
             store[name] = .object(entry)
             if entry[Field.serverPrice] != nil { continue }
             s.rest[key] = .object(store)
@@ -230,6 +277,7 @@ public enum GoodsMarket {
             let now = entry[Field.index]?.double ?? 1
             let next = rules.next(price: now, target: rules.target(demand: flows.demand, supply: flows.supply, priceClass: priceClass), priceClass: priceClass)
             entry[Field.index] = abs(next - 1) > restingIndex ? .number(next) : nil
+            remember(&entry, day: s.day)
             store[name] = entry.isEmpty ? nil : .object(entry)
         }
         s.rest[key] = store.isEmpty ? nil : .object(store)

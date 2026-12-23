@@ -16,7 +16,7 @@ extension GameState {
         return max(0, min(free, stockHeld(of: good) - Double(SupplierBook.promisedOwn(self, good: good))))
     }
 
-    mutating func sellOnMarket(good: GoodID, quantity: Double, countryCode: String, building: AssetRef? = nil, data: GameData) -> (units: Double, revenue: Double) {
+    mutating func sellOnMarket(good: GoodID, quantity: Double, countryCode: String, building: AssetRef? = nil, data: GameData, automatic: Bool = false) -> (units: Double, revenue: Double) {
         let amount = min(quantity, sellableUnits(of: good, countryCode: countryCode, building: building),
                          GoodsMarket.demandLeft(self, good, countryCode: countryCode, countries: data.countries))
         guard amount > 0.000001, let list = MarketCatalog(state: self, data: data).listPrice(good, countryCode: countryCode) else { return (0, 0) }
@@ -40,6 +40,7 @@ extension GameState {
         books.add("rev", revenue)
         books.add("cogs", cost)
         GoodsMarket.sold(&self, good, countryCode, units: units)
+        GoodsMarket.recordSale(&self, good, countryCode, units: units, revenue: revenue, cost: cost, automatic: automatic)
         return (units, revenue)
     }
 
@@ -51,7 +52,7 @@ extension GameState {
                 let available = sellableUnits(of: good, countryCode: code)
                 guard available > 0.000001 else { continue }
                 GoodsMarket.offered(&self, good, code, units: available)
-                _ = sellOnMarket(good: good, quantity: available, countryCode: code, data: data)
+                _ = sellOnMarket(good: good, quantity: available, countryCode: code, data: data, automatic: true)
             }
         }
     }
