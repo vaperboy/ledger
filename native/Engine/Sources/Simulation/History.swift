@@ -3,6 +3,20 @@ import GameCore
 import Finance
 import Businesses
 
+public struct HistoryChange: Equatable, Sendable {
+    public var amount: Double
+    public var share: Double?
+    public var days: Int
+
+    static func over(_ series: [Double], now: Double, days: Int) -> HistoryChange? {
+        let span = min(days, series.count - 1)
+        guard span > 0 else { return nil }
+        let before = series[series.count - 1 - span]
+        let amount = jsRound(now) - before
+        return HistoryChange(amount: amount, share: abs(before) > 1 ? amount / abs(before) : nil, days: span)
+    }
+}
+
 public struct DayHistory: Equatable, Sendable {
     public var netWorth: [Double] = []
     public var cash: [Double] = []
@@ -52,6 +66,10 @@ public struct DayHistory: Equatable, Sendable {
 public extension GameEngine {
     var dayHistory: DayHistory { DayHistory(state.rest["dayHist"] ?? .null) }
 
+    func netWorthChange(days: Int) -> HistoryChange? { HistoryChange.over(dayHistory.netWorth, now: netWorth.total, days: days) }
+
+    func companiesChange(days: Int) -> HistoryChange? { HistoryChange.over(dayHistory.companies, now: netWorth.companies, days: days) }
+
     mutating func resetHistory() {
         update { s, _, _ in s.rest["dayHist"] = nil }
         recordDay()
@@ -76,6 +94,9 @@ public extension GameEngine {
         for co in state.companies where co.status.isLive { values[co.id] = Valuation.companyValue(co, state: state, trades: data.catalog) }
         h.append(netWorth, cash: state.cash, newWeek: state.day == 0, companyValues: values)
         let json = h.json
-        update { s, _, _ in s.rest["dayHist"] = json }
+        update { s, data, _ in
+            s.rest["dayHist"] = json
+            PriceBook.record(&s, data: data)
+        }
     }
 }

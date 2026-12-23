@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Simulation
 
 enum MarketMetrics {
     static let row: CGFloat = 58
@@ -141,23 +142,27 @@ struct MarketValueRow<Figure: View>: View {
 }
 
 enum MarketRange: String, CaseIterable {
-    case month = "1M", quarter = "3M", year = "1Y", all = "All"
+    case week = "1W", month = "1M", quarter = "3M", year = "1Y"
 
-    var points: Int? {
+    var count: Int {
         switch self {
-        case .month: return 5
-        case .quarter: return 14
-        case .year: return 53
-        case .all: return nil
+        case .week: return 7
+        case .month: return 28
+        case .quarter: return 13
+        case .year: return 52
         }
     }
 
+    var daily: Bool { self == .week || self == .month }
+
+    func bars(_ series: PriceSeries) -> [PriceBar] { Array((daily ? series.daily : series.weekly).suffix(count)) }
+
     var spoken: String {
         switch self {
+        case .week: return "One week"
         case .month: return "One month"
         case .quarter: return "Three months"
         case .year: return "One year"
-        case .all: return "All"
         }
     }
 }
@@ -209,7 +214,7 @@ private struct MarketScrub: ViewModifier {
 }
 
 struct MarketCandles: View {
-    var points: [Double]
+    var bars: [PriceBar]
     var labels: [String] = []
     var pointTexts: [String] = []
     var reference: Double? = nil
@@ -224,9 +229,9 @@ struct MarketCandles: View {
 
     private var spoken: String {
         if let i = selection?.wrappedValue, pointTexts.indices.contains(i) { return pointTexts[i] }
-        guard let first = points.first, let last = points.last else { return "" }
-        if abs(last - first) < 0.5 { return "Unchanged" }
-        return last > first ? "Up over the period" : "Down over the period"
+        guard let first = bars.first, let last = bars.last else { return "" }
+        if last.close == first.open { return "Unchanged" }
+        return last.close > first.open ? "Up over the period" : "Down over the period"
     }
 
     var body: some View {
@@ -272,30 +277,32 @@ struct MarketCandles: View {
                 let y: CGFloat = size.height * CGFloat(k) / CGFloat(MarketMetrics.grid)
                 ctx.stroke(Self.level(min(max(y, 0.5), size.height - 0.5), size.width), with: .color(hair), lineWidth: 1)
             }
-            guard points.count >= 2 else { return }
-            var all: [Double] = points
-            if let reference { all.append(reference) }
-            let lo: Double = all.min() ?? 0
-            let hi: Double = all.max() ?? 1
-            let span: Double = max(hi - lo, abs(hi) * 0.002, 1)
+            guard !bars.isEmpty else { return }
+            var lo: Double = bars.map { (b: PriceBar) -> Double in b.low }.min() ?? 0
+            var hi: Double = bars.map { (b: PriceBar) -> Double in b.high }.max() ?? 1
+            if let reference { lo = min(lo, reference); hi = max(hi, reference) }
+            let span: Double = max(hi - lo, abs(hi) * 0.002, 0.0001)
             let y: (Double) -> CGFloat = { (v: Double) -> CGFloat in size.height * (0.94 - 0.88 * CGFloat((v - lo) / span)) }
-            let slot: CGFloat = size.width / CGFloat(points.count - 1)
+            let slot: CGFloat = size.width / CGFloat(max(bars.count, 7))
             let body: CGFloat = max(1.5, slot * MarketMetrics.body)
-            for i in 1..<points.count {
-                let open: Double = points[i - 1]
-                let close: Double = points[i]
-                let middle: CGFloat = slot * (CGFloat(i) - 0.5)
-                let top: CGFloat = y(max(open, close))
-                let rect = CGRect(x: middle - body / 2, y: top, width: body, height: max(y(min(open, close)) - top, 1.5))
-                ctx.fill(Path(rect), with: .color(close >= open ? up : down))
+            for (i, bar) in bars.enumerated() {
+                let colour: Color = bar.close >= bar.open ? up : down
+                let middle: CGFloat = slot * (CGFloat(i) + 0.5)
+                var wick = Path()
+                wick.move(to: CGPoint(x: middle, y: y(bar.high)))
+                wick.addLine(to: CGPoint(x: middle, y: y(bar.low)))
+                ctx.stroke(wick, with: .color(colour), lineWidth: 1)
+                let top: CGFloat = y(max(bar.open, bar.close))
+                let rect = CGRect(x: middle - body / 2, y: top, width: body, height: max(y(min(bar.open, bar.close)) - top, 1.5))
+                ctx.fill(Path(rect), with: .color(colour))
             }
             let dash = StrokeStyle(lineWidth: 1, dash: [4, 4])
             if let reference { ctx.stroke(Self.level(y(reference), size.width), with: .color(soft), style: dash) }
-            if let last = points.last {
-                ctx.stroke(Self.level(y(last), size.width), with: .color(last >= points[points.count - 2] ? up : down), style: dash)
+            if let last = bars.last {
+                ctx.stroke(Self.level(y(last.close), size.width), with: .color(last.close >= last.open ? up : down), style: dash)
             }
-            if let picked, points.indices.contains(picked) {
-                let x: CGFloat = min(max(slot * (CGFloat(picked) - 0.5), 0.5), size.width - 0.5)
+            if let picked, bars.indices.contains(picked) {
+                let x: CGFloat = min(max(slot * (CGFloat(picked) + 0.5), 0.5), size.width - 0.5)
                 var line = Path()
                 line.move(to: CGPoint(x: x, y: 0))
                 line.addLine(to: CGPoint(x: x, y: size.height))
@@ -312,18 +319,18 @@ struct MarketCandles: View {
     }
 
     private func scrub(_ x: CGFloat) {
-        guard let selection, points.count >= 2, width > 0 else { return }
-        let i: Int = min(max(Int((x / width * CGFloat(points.count - 1)).rounded(.up)), 0), points.count - 1)
+        guard let selection, !bars.isEmpty, width > 0 else { return }
+        let i: Int = min(max(Int(x / width * CGFloat(max(bars.count, 7))), 0), bars.count - 1)
         guard selection.wrappedValue != i else { return }
         MBHaptics.play(.tick)
         selection.wrappedValue = i
     }
 
     private func step(_ direction: AccessibilityAdjustmentDirection) {
-        guard let selection, !points.isEmpty else { return }
-        let now: Int = selection.wrappedValue ?? points.count - 1
+        guard let selection, !bars.isEmpty else { return }
+        let now: Int = selection.wrappedValue ?? bars.count - 1
         switch direction {
-        case .increment: selection.wrappedValue = min(now + 1, points.count - 1)
+        case .increment: selection.wrappedValue = min(now + 1, bars.count - 1)
         case .decrement: selection.wrappedValue = max(now - 1, 0)
         @unknown default: break
         }

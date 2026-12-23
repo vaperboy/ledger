@@ -26,6 +26,7 @@ struct GroupHomeSummary: ScreenSummary {
     var companies: Int
     var offers: Int
     var jobs: Int
+    var change: HistoryChange?
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupHomeSummary {
         var waiting: [Waiting] = []
@@ -42,7 +43,7 @@ struct GroupHomeSummary: ScreenSummary {
         let offers: Int = GroupDealsSummary.make(e, memberIDs: list.map { (g: GroupEntity) -> Int in g.companyID }).asks.count
         return GroupHomeSummary(waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(30)),
                                 profit: profit, staff: staff, companies: list.count, offers: offers,
-                                jobs: ProjectBoardRows.active(e).count)
+                                jobs: ProjectBoardRows.active(e).count, change: e.companiesChange(days: 30))
     }
 }
 
@@ -73,25 +74,24 @@ struct GroupHome: View {
 
     private func header(_ sum: GroupHomeSummary?) -> some View {
         let currency: Currency = engine.homeCurrency
-        let trend: [Double] = sum?.trend ?? []
-        let week: Bool = trend.count >= 8
-        let change: Double? = trend.count >= 2 ? trend[trend.count - 1] - trend[trend.count - (week ? 8 : 2)] : nil
-        let since: String = week ? "than last week" : "than yesterday"
-        let changeText: String = change.map { (v: Double) -> String in
-            abs(v) < 0.5 ? "No change" : currency.compact(abs(v)) + (v > 0 ? " more " : " less ") + since
+        let change: HistoryChange? = sum?.change
+        let changeText: String = change.map { (c: HistoryChange) -> String in
+            ChangeWords.line(currency.compact(abs(c.amount)), amount: c.amount, days: c.days)
         } ?? ""
         return HStack(alignment: .bottom, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Your group").mbText(.body, color: .white).accessibilityAddTraits(.isHeader)
-                Text(currency.amount(engine.netWorth.companies))
-                    .mbText(.dashFigure, color: .white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                if !changeText.isEmpty { Text(changeText).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true) }
+                GroupNameButton(name: engine.groupName)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(currency.amount(engine.netWorth.companies))
+                        .mbText(.dashFigure, color: .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    if !changeText.isEmpty { Text(changeText).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true) }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("group-value")
             }
             .mbPictureText()
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("group-value")
             Spacer(minLength: MB.Space.s)
             Button {
                 MBHaptics.play(.tick)
@@ -138,8 +138,10 @@ struct GroupHome: View {
     private func blocks(_ list: [GroupEntity]) -> [GroupBlock] {
         let currency: Currency = engine.homeCurrency
         return list.map { (g: GroupEntity) -> GroupBlock in
-            GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: engine.state.company(g.companyID)?.type ?? "",
-                       hue: engine.companyStyle(companyID: g.companyID).theme,
+            let style: (theme: String, badge: String) = engine.companyStyle(companyID: g.companyID)
+            return GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: engine.state.company(g.companyID)?.type ?? "",
+                       hue: style.theme, mark: style.badge, logoID: engine.companyLogoID(companyID: g.companyID),
+                       backdropID: engine.companyBackdrop(companyID: g.companyID),
                        value: g.value, valueText: currency.compact(g.value), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
     }

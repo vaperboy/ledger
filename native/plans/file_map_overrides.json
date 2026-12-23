@@ -307,6 +307,7 @@
     "Features/Market/Market*",
     "Features/Market/Exchange*",
     "Features/Market/Invest*",
+    "Features/Market/PriceChart.swift",
     "Features/Market/DataAnalystCard.swift"
    ],
    "migrations": [
@@ -451,6 +452,7 @@
     "Features/Group/CompaniesView.swift",
     "Features/Company/GivingView.swift",
     "Features/Company/CompanyManageTiles.swift",
+    "Features/Company/CompanyHours.swift",
     "Features/Company/CompanyPublic.swift"
    ],
    "tours": [
