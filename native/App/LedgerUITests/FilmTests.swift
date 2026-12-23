@@ -863,8 +863,8 @@ final class FilmTests: XCTestCase {
 
     func testF65_FounderSign() {
         launchWithoutHome(["-ui-first-launch", "-ui-slow", "4"])
-        for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-start"] {
-            if id == "country-GB" {
+        for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-UK", "founder-start"] {
+            if id == "country-UK" {
                 expect(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'country-'")).firstMatch, 20)
                 for _ in 0..<20 where !(app.buttons[id].exists && app.buttons[id].isHittable) { app.swipeUp(velocity: .slow) }
             }

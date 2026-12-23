@@ -319,11 +319,11 @@ extension FeatureToursTests {
             guard let sw = bringIn({ ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }, wait: 4) else { return .fail("no switch on the sales list: " + tabState()) }
             let before: String = sw.value
             touch(sw)
-            pause(1)
+            let refused: Bool = before == "On" && find(wait: 1.5, { $0.label.contains("Keep at least one item on sale") }) != nil
             let after: String = find(wait: 2, { $0.id == sw.id })?.value ?? before
             if before != after, let again = find(wait: 2, { $0.id == sw.id }) { touch(again); pause(1) }
             if before == after {
-                guard before == "On", onScreenText("Keep at least one item on sale") else { return .fail("the switch did not change: \(before)") }
+                guard refused else { return .fail("the switch did not change: \(before)") }
                 return .pass("the last product stays on, with the reason")
             }
             return health("sales switch")

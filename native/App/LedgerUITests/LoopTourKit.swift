@@ -20,9 +20,9 @@ struct LoopDay {
 
 class LoopTourCase: XCTestCase {
     static let freshFlags: [String] = ["-showcase", "-showcase-no-game", "-ui-no-prompts"]
-    static let founderSteps: [String] = ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-start"]
+    static let founderSteps: [String] = ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-UK", "founder-start"]
     static let foundingSteps: [String] = ["new-company-start", "new-company-review", "new-company-pay"]
-    static let fallbackSteps: [String: String] = ["country-GB": "country-NO"]
+    static let fallbackSteps: [String: String] = ["country-UK": "country-NO"]
     static let optionalSteps: Set<String> = ["terms-accept"]
     static let dismissButtons: [String] = ["moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "coach-next", "popup-close", "confirm-cancel"]
 
