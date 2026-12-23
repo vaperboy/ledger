@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Finance
 import Simulation
 import Businesses
 import Events
@@ -140,7 +141,9 @@ struct MessageDetail: View {
     let onPin: () -> Void
 
     private var link: (title: String, run: () -> Void)? {
-        guard let e = store.engine, let m = e.state.messages.first(where: { $0.id == row.id }), let target = InboxLayout.target(m, in: e.state) else { return nil }
+        guard let e = store.engine, let m = e.state.messages.first(where: { $0.id == row.id }) else { return nil }
+        if m.actionID == TaxBills.noticeAction { return ("Pay in Bank", { store.openBank(tab: .tax) }) }
+        guard let target = InboxLayout.target(m, in: e.state) else { return nil }
         guard case .app(let key) = target else { return nil }
         if key == "profile" { return ("Open your profile", { store.openProfile() }) }
         guard let phone = PhoneLink(key: key), phone.app.visibility(e) == .open else { return nil }

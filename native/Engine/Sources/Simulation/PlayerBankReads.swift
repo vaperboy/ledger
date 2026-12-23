@@ -16,8 +16,6 @@ public struct PlayerTaxPage: Equatable, Sendable {
     public var lossUsedThisYear: Double
     public var salaryThisYear: Double
     public var breakdown: PersonalFinance.TaxBreakdown
-    public var dueAtYearEnd: Double
-    public var yearEndText: String
 }
 
 public extension GameEngine {
@@ -38,11 +36,10 @@ public extension GameEngine {
 
     var playerTaxPage: PlayerTaxPage {
         let breakdown = taxEstimate()
-        let weeks = PersonalFinance.weeksToYearEnd(week: state.week)
         let country = context.homeCountry(state)
         return PlayerTaxPage(
             profitTaxRate: ProfitTax.rate(in: country), profitThisYear: state.books.profit(.year),
             lossCarriedOver: ProfitTax.carry(state).total, lossUsedThisYear: breakdown.lossUsed, salaryThisYear: state.tax.salary,
-            breakdown: breakdown, dueAtYearEnd: max(0, breakdown.total), yearEndText: GameCalendar.dateString(week: state.week + weeks))
+            breakdown: breakdown)
     }
 }

@@ -79,6 +79,8 @@ public enum TaxBills {
 
     public static func owed(_ s: GameState) -> Double { billDue(s) + max(0, record(s).accrued) }
 
+    public static func hasBill(_ s: GameState) -> Bool { billDue(s) > 0 }
+
     public static func isLate(_ s: GameState) -> Bool {
         guard let due = record(s).dueDay else { return false }
         return s.contractDay > due && billDue(s) > 0

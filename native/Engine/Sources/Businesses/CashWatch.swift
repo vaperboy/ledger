@@ -115,7 +115,7 @@ public enum CashWatch {
         let context = FinanceContext(countries: data.countries, trades: data.catalog)
         let loans = s.loans.filter { $0.balance > 1 }.reduce(0) { $0 + Banking.instalment(of: $1, state: s, context: context).total } * 12 / 52
         let income = results.values.reduce(0, +) + other
-        return Outlook(cash: s.cash, taxDue: s.tax.pending, weeklyGap: loans - income, weeklyLoans: loans, results: results)
+        return Outlook(cash: s.cash, taxDue: TaxBills.owed(s), weeklyGap: loans - income, weeklyLoans: loans, results: results)
     }
 
     static func isWarning(_ m: Message) -> Bool { m.actionID == "emg37" && m.value("data")["kind"].string == kind }
@@ -163,7 +163,8 @@ public enum CashWatch {
         var gap = 0.0
         if let o, o.weeklyGap > 0 {
             gap = o.weeklyGap
-            if o.taxDue > 0 { lines.append("\(money(o.taxDue)) of it is owed in tax.") }
+            if o.taxDue > s.cash { lines.append("You owe \(money(o.taxDue)) in tax, more than you have.") }
+            else if o.taxDue > 0 { lines.append("\(money(o.taxDue)) of it is owed in tax.") }
             lines.append("Running costs are about \(money(gap)) a week more than your income.")
             let whole = Int(o.weeksLeft.rounded(.down))
             lasts = whole < 1 ? "less than a week" : "about \(whole) week\(whole == 1 ? "" : "s")"

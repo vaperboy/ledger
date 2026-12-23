@@ -91,6 +91,30 @@ final class OneAccountCashWarningTests: XCTestCase {
         for _ in 0..<weeks { week(&e, ids, sales: [10_000, 10_000, 50_000], wages: [40_000, 60_000, 30_000]) }
     }
 
+    func testTaxNotYetPaidCountsAgainstTheCash() throws {
+        var (e, ids) = try threeCafes(seed: 87)
+        for _ in 0..<5 { week(&e, ids, sales: [10_000, 10_000, 10_000], wages: [20_000, 20_000, 20_000]) }
+        setCash(&e, 300_000)
+        let before = try XCTUnwrap(CashWatch.outlook(e.state, data: e.data))
+        XCTAssertGreaterThan(before.weeksLeft, CashWatch.recoveredAtWeeks)
+        e.update { s, _, _ in TaxBills.accrue(&s, 250_000 - TaxBills.owed(s)) }
+        let after = try XCTUnwrap(CashWatch.outlook(e.state, data: e.data))
+        XCTAssertEqual(after.taxDue, 250_000, accuracy: 1)
+        XCTAssertLessThan(after.weeksLeft, CashWatch.warnBelowWeeks)
+        week(&e, ids, sales: [10_000, 10_000, 10_000], wages: [20_000, 20_000, 20_000])
+        XCTAssertTrue(try XCTUnwrap(warnings(e).first).body.contains("owed in tax"))
+    }
+
+    func testATaxBillBiggerThanTheCashIsSaidPlainly() throws {
+        var (e, ids) = try threeCafes(seed: 88)
+        for _ in 0..<5 { week(&e, ids, sales: [10_000, 10_000, 10_000], wages: [20_000, 20_000, 20_000]) }
+        setCash(&e, 300_000)
+        e.update { s, _, _ in TaxBills.accrue(&s, 900_000 - TaxBills.owed(s)) }
+        week(&e, ids, sales: [10_000, 10_000, 10_000], wages: [20_000, 20_000, 20_000])
+        let body = try XCTUnwrap(warnings(e).first).body
+        XCTAssertTrue(body.contains("in tax, more than you have"), body)
+    }
+
     func testNoMarketingChoiceWhenNothingIsSpent() throws {
         var (e, ids) = try threeCafes(seed: 83)
         drain(&e, ids, cash: 600_000, weeks: 7)

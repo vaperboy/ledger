@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Finance
 import Businesses
 import Simulation
 
@@ -83,7 +84,9 @@ enum UpdateFeed {
             return freshMarket(e, marks: marks).count + (messages[app] ?? 0)
         case .marketplace:
             return freshListings(e, marks: marks) + (messages[app] ?? 0)
-        case .bank, .airStay, .atlas:
+        case .bank:
+            return (messages[app] ?? 0) + (TaxBills.hasBill(e.state) ? 1 : 0)
+        case .airStay, .atlas:
             return (messages[app] ?? 0)
         default:
             return 0

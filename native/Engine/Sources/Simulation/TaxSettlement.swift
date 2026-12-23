@@ -40,6 +40,12 @@ public enum TaxSettlement {
         GameCalendar.isMonthEnd(week: week, day: day) && GameCalendar.date(week: week, dayOffset: day).month % 3 == 2
     }
 
+    static func nextBillText(_ s: GameState) -> String {
+        let last = s.week * 7 + s.day + 100
+        let end = (s.week * 7 + s.day...last).first { isQuarterEnd(week: $0 / 7, day: $0 % 7) } ?? last
+        return GameCalendar.dateString(week: end / 7, dayOffset: end % 7)
+    }
+
     static func issueBill(_ s: inout GameState, context: FinanceContext) {
         TaxBills.adoptOldBalance(&s)
         var r = TaxBills.record(s)
@@ -286,13 +292,16 @@ public struct TaxAccount: Equatable, Sendable {
     public var dueDay: Int?
     public var daysLeft: Int?
     public var dueText: String
+    public var nextBillText: String
     public var penalty: Double
     public var interest: Double
     public var paidThisYear: Double
     public var estimateYear: Double
     public var state: TaxAccountState
     public var blockedReason: String?
-    public var owed: Double { accrued + billed + penalty + interest }
+    public var bill: Double { billed + penalty + interest }
+    public var owed: Double { accrued + bill }
+    public var isLate: Bool { state == .late || state == .finalNotice }
 }
 
 public extension GameEngine {
@@ -321,7 +330,7 @@ public extension GameEngine {
             status = .collected
         }
         return TaxAccount(accrued: accrued, billed: billed, dueDay: dueDay, daysLeft: dueDay.map { max(0, $0 - today) }, dueText: dueText,
-                          penalty: penalty, interest: interest, paidThisYear: TaxBills.paidThisYear(state), estimateYear: taxEstimate().annual,
+                          nextBillText: TaxSettlement.nextBillText(state), penalty: penalty, interest: interest, paidThisYear: TaxBills.paidThisYear(state), estimateYear: taxEstimate().annual,
                           state: status, blockedReason: TaxBills.blockedReason(state))
     }
 

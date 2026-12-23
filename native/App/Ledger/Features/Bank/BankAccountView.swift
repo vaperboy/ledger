@@ -93,7 +93,7 @@ struct BankAccountScreen: View {
                 .mbCard()
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("bank-figures")
-            if let title = s.nextBillTitle { nextBill(title, s) }
+            if s.taxBill > 0 { taxBill(s) } else if let title = s.nextBillTitle { nextBill(title, s) }
             BankRecentList(seeAll: { tab = .statements })
         }
     }
@@ -141,6 +141,16 @@ struct BankAccountScreen: View {
                                    MBFigureItem(label: "Investments", value: money(s.investments, s.currency))]
         if let fund = s.fundBalance { out.append(MBFigureItem(label: "Fund manager", value: money(fund, s.currency))) }
         return out
+    }
+
+    private func taxBill(_ s: BankHomeSummary) -> some View {
+        Button { tab = .tax } label: {
+            MBRow(title: "Tax bill to pay", subtitle: s.taxBillText, chevron: true, leading: { MBIconWell(icon: .document, color: s.taxBillLate ? MB.loss : MB.brass) },
+                  trailing: { MBMoney(amount: s.taxBill, currency: s.currency, role: .rowFigure, kind: .cost) })
+        }
+        .buttonStyle(MBPressStyle())
+        .mbCard()
+        .accessibilityIdentifier("bank-tax-row")
     }
 
     private func nextBill(_ title: String, _ s: BankHomeSummary) -> some View {

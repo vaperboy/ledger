@@ -61,8 +61,6 @@ struct LoanDetailSheet: View {
     @State private var step: LoanSheetStep = .overview
     @State private var shown: LoanDetailSummary?
     @State private var schedule: [LoanScheduleRow]?
-    @State private var payPart: Double = 0
-    @State private var payText: String = ""
     @State private var quote: LoanPayoffQuoteValue?
     @State private var paidOff = false
     @State private var sealed = false
@@ -199,22 +197,12 @@ struct LoanDetailSheet: View {
         }
     }
 
-    private func tile(_ title: String, _ value: Double, _ s: LoanDetailSummary, kind: MBMoneyKind, feedback: Bool, tint: Color? = nil, short: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(title).mbText(.caption)
-            MBRollingFigure(value: value, currency: s.currency, role: .cardFigure, kind: kind, tint: tint, feedback: feedback)
-            if short { MBStatusPill(text: "Short", state: .bad) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbWell()
-    }
-
     private func instalmentStep(_ s: LoanDetailSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             Text("Pay this month's instalment now").mbText(.cardTitle)
             HStack(spacing: MB.Space.s) {
-                tile("Your account", s.accountBalance, s, kind: .amount, feedback: true)
-                tile("Left to pay", s.balance, s, kind: .cost, feedback: false)
+                BankMoneyTile(title: "Your account", value: s.accountBalance, currency: s.currency, kind: .amount, feedback: true)
+                BankMoneyTile(title: "Left to pay", value: s.balance, currency: s.currency, kind: .cost)
             }
             .scaleEffect(settled ? 1 : 0.985)
             Text("\(s.currency.amount(s.instalment)) is taken today. It is not taken again at month end, and the loan keeps its schedule.").mbText(.caption)
@@ -232,42 +220,16 @@ struct LoanDetailSheet: View {
         }
     }
 
-    private var payAmount: Double { max(0, min(payPart, shown?.balance ?? 0)) }
-
-    private func setPart(_ v: Double) {
-        payPart = v
-        payText = v > 0 ? String(Int(v.rounded())) : ""
-    }
-
     private func payPartStep(_ s: LoanDetailSummary) -> some View {
-        let pay: Double = max(0, min(payPart, s.balance))
-        let short: Bool = s.accountBalance < pay
-        return VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            HStack(spacing: MB.Space.s) {
-                MBChip(title: "One instalment") { setPart(min(s.balance, s.instalment)) }
-                MBChip(title: "Half") { setPart((s.balance / 2).rounded()) }
-                MBChip(title: "All") { setPart(s.balance) }
-            }
-            MBField(text: $payText, prefix: s.currency.country.currencySymbol, message: nil, isAmount: true)
-                .accessibilityIdentifier("loan-part-amount")
-                .onChange(of: payText) { _, new in
-                    let cleaned: String = new.filter { $0.isNumber || $0 == "." }
-                    payPart = Double(cleaned) ?? 0
-                }
-            HStack(spacing: MB.Space.s) {
-                tile("You pay now", pay, s, kind: .cost, feedback: false)
-                tile("Left after", max(0, s.balance - pay), s, kind: .cost, feedback: false)
-                tile("Balance", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
-            }
-            MBConfirmButton(title: pay > 0 ? "Pay back " + s.currency.compact(pay) : "Choose an amount", doneTitle: "Paid", tone: .gold, action: repayPart).direct()
-                .disabled(pay <= 0 || short)
-            if short { Text("Not enough in your account.").mbText(.caption, color: MB.loss) }
-        }
+        BankPartPay(choices: [BankPartChoice(title: "One instalment", amount: min(s.balance, s.instalment)),
+                              BankPartChoice(title: "Half", amount: (s.balance / 2).rounded()),
+                              BankPartChoice(title: "All", amount: s.balance)],
+                    total: s.balance, accountBalance: s.accountBalance, currency: s.currency, verb: "Pay back",
+                    fieldIdentifier: "loan-part-amount", onPay: repayPart)
     }
 
-    private func repayPart() {
+    private func repayPart(_ pay: Double) {
         guard let s = shown else { return }
-        let pay: Double = payAmount
         let id: Int = loanID
         let full: Bool = pay >= s.balance - 0.5
         if store.act({ (g: inout GameEngine) -> Bool in g.repayLoan(id: id, amount: pay) }) == true {
@@ -298,7 +260,7 @@ struct LoanDetailSheet: View {
                 MBRow(title: "Total") { MBMoney(amount: q.total, currency: s.currency, role: .bigFigure, kind: .cost, countsUp: true) }
             }
             Text("There is no early repayment fee, the interest still to come is saved and the loan ends today.").mbText(.caption)
-            tile("Balance", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
+            BankMoneyTile(title: "Balance", value: s.accountBalance, currency: s.currency, kind: .amount, tint: short ? MB.loss : nil, short: short)
             MBConfirmButton(title: "Pay off " + s.currency.compact(q.total), doneTitle: "Paid off", tone: .gold, action: payOff).direct()
                 .disabled(short)
         }

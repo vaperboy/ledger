@@ -117,4 +117,20 @@ extension FeatureToursTests {
             }
         }
     }
+
+    func testT50_TaxPaidByHand() {
+        step("bank: a tax bill is paid in part and then in full, by hand") {
+            guard openPhoneApp("Bank"), tapID("bank-tab-Tax", wait: 4), has("bank-tax-due", wait: 4) else { return .fail("no Tax page: \(signature().text)") }
+            guard has("bank-tax-bill", wait: 4) else { return .fail("the bill does not show: \(signature().text)") }
+            pause(1)
+            guard tapID("bank-tax-pay-part", wait: 4, search: true), tapWhere(wait: 4, { $0.type == .button && $0.label == "Half" }) else { return .fail("no way to pay part: \(signature().text)") }
+            guard tapID("bank-tax-amount-pay", wait: 4) else { return .fail("half cannot be paid: \(signature().text)") }
+            pause(1)
+            guard has("bank-tax-bill", wait: 4) else { return .fail("paying half removed the whole bill: \(signature().text)") }
+            guard tapID("bank-tax-pay", wait: 4, search: true), tapID("confirm-go", wait: 4) else { return .fail("the rest cannot be paid: \(signature().text)") }
+            pause(2)
+            guard !has("bank-tax-bill", wait: 2) else { return .fail("the bill is still there after paying it all: \(signature().text)") }
+            return health("tax paid by hand")
+        }
+    }
 }

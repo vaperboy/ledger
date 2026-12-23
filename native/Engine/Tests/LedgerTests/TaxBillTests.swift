@@ -42,6 +42,20 @@ final class TaxBillTests: XCTestCase {
     private func notices(_ e: GameEngine) -> [Message] { e.state.messages.filter { $0.actionID == TaxBills.noticeAction } }
     private func finalNotice(_ e: GameEngine) -> Message? { e.state.messages.first { $0.status == "open" && $0.actionID == PersonalFinance.dueAction } }
 
+    func testTheAccountNamesTheDayTheNextBillComes() throws {
+        var e = try fresh()
+        let promised = e.taxAccount.nextBillText
+        e.update { s, _, ctx in TaxBills.accrue(&s, 50_000) }
+        XCTAssertFalse(TaxBills.hasBill(e.state))
+        var billedOn: String?
+        for _ in 0..<100 where billedOn == nil {
+            e.nextDay()
+            if TaxBills.hasBill(e.state) { billedOn = GameCalendar.dateString(week: e.state.week, dayOffset: e.state.day) }
+        }
+        XCTAssertEqual(billedOn, promised)
+        XCTAssertEqual(e.taxAccount.bill, TaxBills.billDue(e.state), accuracy: 1)
+    }
+
     func testAccrualOverAYearEqualsTheOldTotalsToThePenny() throws {
         var e = try fresh()
         e.update { s, _, ctx in

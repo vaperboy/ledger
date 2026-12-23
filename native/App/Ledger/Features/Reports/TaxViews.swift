@@ -17,7 +17,7 @@ enum TaxExplainer {
         if b.incomeTax > 0 || b.withheld > 0 || b.incomeDue != 0 {
             var rule: String = "\(money(b.incomeTax)) on \(money(b.taxableIncome)) of profit and salary"
             if b.lossUsed > 0 { rule += " after \(money(b.lossUsed)) of losses from earlier years" }
-            if b.withheld > 0 { rule += ", less \(money(b.withheld)) already withheld or paid in advance" }
+            if b.withheld > 0 { rule += ", less \(money(b.withheld)) already added to your tax" }
             out.append(TaxLine(id: "income", title: b.incomeDue < 0 ? "Income tax refund" : "Income tax", rule: rule + ".", amount: b.incomeDue))
         }
         if b.dividends > 0 || b.dividendTax > 0 {
