@@ -32,15 +32,15 @@ struct BuyLandSummary: ScreenSummary {
         s.offers = e.plotOffers(cityID: s.city, kind: kind).map { (o: PlotOfferRead) -> LandOffer in
             LandOffer(district: o.district, valueIndex: o.valueIndex, sizeM2: o.sizeM2, price: o.price)
         }
-        let land: LandRead = e.landRead()
-        s.countryName = land.countryName
-        s.landShare = land.share
+        let land: LandRead? = e.landRead()
+        s.countryName = land?.countryName ?? ""
+        s.landShare = land?.share ?? 0
         switch e.quotePlotContract(cityID: s.city, district: district, intendedKind: kind) {
         case .success:
             s.refusal = nil
         case .failure(let why):
             let cash: BuildRefusal? = e.buyPlotRefusal(cityID: s.city, district: district, kind: kind)
-            s.refusal = cash == .noLandLeft ? "No land of this size is on sale in \(land.countryName)" : cash?.message ?? why.message
+            s.refusal = cash == .noLandLeft ? "No land of this size is on sale in \(s.countryName)" : cash?.message ?? why.message
         }
         if let trial = PlotTrial.make(e, city: s.city, district: district, kind: kind),
            let found = PlotTrial.choices(trial.engine, plot: trial.ref).first(where: { $0.kind == kind }) {
