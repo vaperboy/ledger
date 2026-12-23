@@ -159,9 +159,7 @@ public extension GameEngine {
         }
     }
 
-    func homePrice(of item: ServerBusinessListing) -> Double {
-        CentRounding.cents(item.ask * OnlineSettlements.rate(item.currency, state, data))
-    }
+    func homePrice(of item: ServerBusinessListing) -> Double { CentRounding.cents(item.ask) }
 
     private func remoteCompanyListing(_ item: ServerBusinessListing) -> PlayerDeals.CompanyListing {
         PlayerDeals.listing(fromSnapshot: item.snapshot, id: item.id, ownerID: "", ownerName: item.sellerName, profileCode: "", linkKey: "", isFriend: false,
@@ -175,8 +173,7 @@ public extension GameEngine {
 
     internal func remoteBusinessRow(_ item: ServerBusinessListing) -> MarketListingRow? {
         guard let local = businessBook.localIDs[item.id] else { return nil }
-        let fx = OnlineSettlements.rate(item.currency, state, data)
-        let value = CentRounding.cents(item.value * fx)
+        let value = CentRounding.cents(item.value)
         let price = homePrice(of: item)
         let title = item.isWhole ? item.name : "\(item.sharePercent)% of \(item.name)"
         return MarketListingRow(id: local, kind: item.isWhole ? .wholeBusiness : .businessShare, countryCode: item.countryCode, title: title, isMine: false, sellerName: item.sellerName,
