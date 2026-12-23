@@ -95,4 +95,26 @@ extension FeatureToursTests {
             }
         }
     }
+
+    func testT49_LoanMomentEveryTime() {
+        func answer(_ prefix: String, wait: TimeInterval) -> Bool {
+            guard let h = answerInPane({ (x: Hit) -> Bool in x.type == .button && x.label.hasPrefix(prefix) }, wait: wait) else { return false }
+            return touch(h)
+        }
+        for round in 1...4 {
+            step("loan \(round): signing always shows the approved moment and the game takes taps after it") {
+                guard openPhoneApp("Bank"), tapID("bank-tab-Loans", wait: 4), tapID("bank-apply-loan", wait: 4) else { return .fail("no loan application: \(probe())") }
+                guard answer("Choose an amount", wait: 25), answer("50%", wait: 6), answer("Continue", wait: 6), answer("Use ", wait: 25) else { return .fail("the talk stopped before the papers: \(signature().text)") }
+                _ = answer("Bank statements", wait: 3)
+                guard tapWhere(wait: 6, { $0.type == .button && $0.label.hasPrefix("Sign the loan") }), let sign = bringIn({ $0.id == "confirm-go" }, wait: 4) else { return .fail("no Sign the loan: \(signature().text)") }
+                _ = tapCenter(sign)
+                guard has("moment-continue", wait: 15) else { return .fail("no approved moment: \(probe())") }
+                pause(2)
+                tapID("moment-continue", wait: 3)
+                pause(1)
+                guard goTab("Home"), homeVisible(5) else { return .fail("the game takes no taps after the moment: \(probe())") }
+                return .pass(probe())
+            }
+        }
+    }
 }

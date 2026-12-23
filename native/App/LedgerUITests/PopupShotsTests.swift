@@ -3,7 +3,7 @@ import XCTest
 final class PopupShotsTests: FeatureTourCase {
 
     override var seedFlags: [String] {
-        name.contains("testPopupsDecisions") ? ["-ui-tour-decisions"] : []
+        ["-ui-probe"] + (name.contains("testPopupsDecisions") ? ["-ui-tour-decisions"] : [])
     }
 
     private var triedPieces: Set<String> = []
@@ -154,7 +154,7 @@ final class PopupShotsTests: FeatureTourCase {
         step("popup loan-5-approved-moment") {
             guard let sign = self.bringIn({ $0.id == "confirm-go" }, wait: 3) else { return .fail("no confirm card to sign") }
             _ = self.tapCenter(sign)
-            guard self.has("moment-continue", wait: 12) else { return .fail("signing showed no approved moment: \(self.signature().text)") }
+            guard self.has("moment-continue", wait: 12) else { return .fail("signing showed no approved moment: \(self.probe()) \(self.signature().text)") }
             self.pause(3.0)
             return self.health("loan-approved-moment", title: false)
         }
@@ -232,7 +232,8 @@ final class PopupShotsTests: FeatureTourCase {
             guard openHiring() else { return .fail("no hiring screen") }
             if !self.has("hire-talk-terms", wait: 2) {
                 _ = self.tapWhere(wait: 3, { $0.type == .button && $0.id.hasPrefix("hire-role-") })
-                _ = self.tapID("hire-post-ad", wait: 3)
+                _ = self.tapEnabled("hire-post-ad", wait: 3)
+                if self.has("confirm-go", wait: 3) { self.closePopup(prefer: ["confirm-go"]) }
                 self.clearPopups()
                 var days = 0
                 while days < 5 && !(openHiring() && self.has("hire-talk-terms", wait: 2)) {

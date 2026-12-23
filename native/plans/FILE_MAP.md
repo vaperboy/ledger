@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 716, engine 857, tours 77, migrations 140, server functions 12, SQL tests 69.
-- Shared infrastructure files (design system, core, test kits; not a feature): 293.
+- Files read: app 717, engine 857, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Shared infrastructure files (design system, core, test kits; not a feature): 294.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 5 | 4 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 1 |
-| Marketplace | phone app | 24 | 34 | 27 | 1 |
+| Marketplace | phone app | 24 | 34 | 27 | 2 |
 | AirStay | phone app | 3 | 1 | 1 | 2 |
 | Rankings | phone app | 13 | 0 | 2 | 0 |
 | Inbox | phone app | 13 | 0 | 1 | 4 |
@@ -159,7 +159,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
 - Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace
 - Server SQL tests: business_sales_marketplace, desk_personas, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended
-- Tours: FeatureToursMarket
+- Tours: FeatureToursMarket, FeatureToursTests
 
 ### AirStay (phone app)
 - Screens and app logic:
@@ -551,7 +551,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - App:
   - `A:/`: LedgerApp
   - `A:Core/`: GameStore, ScreenSummary
-  - `A:Core/Diagnostics/`: MainThreadWatchdog
+  - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog
   - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql
 

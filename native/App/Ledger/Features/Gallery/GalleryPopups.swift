@@ -88,7 +88,6 @@ private struct GalleryQueueHost: View {
             .mbPopup(key: "gallery-queue-celebration", priority: .celebration, active: celebrationOpen, onClose: { celebrationOpen = false }) {
                 card(title: "Trophy won", button: "Done", id: "gallery-queue-done") { celebrationOpen = false }
             }
-            .mbPopupHost()
             .onChange(of: active) { _, on in
                 guard on else { return }
                 reportOpen = true
