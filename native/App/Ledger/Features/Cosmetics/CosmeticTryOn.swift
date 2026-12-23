@@ -23,33 +23,42 @@ enum TryOnSurface: String, CaseIterable, Hashable {
     case home = "Home", profile = "Profile", rankings = "Rankings", company = "Company", item = "Item"
 
     static func list(_ r: SeasonReward) -> [TryOnSurface] {
+        [.item] + places(r)
+    }
+
+    private static func places(_ r: SeasonReward) -> [TryOnSurface] {
         switch r.kind {
         case .backdrop: return r.fitsPlayerCard ? [.home, .profile, .rankings] : [.company]
         case .screenBackground: return [.home, .profile]
         case .richListFlair: return [.profile, .rankings]
         case .outfit, .hair, .face, .skin: return [.profile, .rankings]
         case .bankCard: return [.home]
-        default: return [.item]
+        default: return []
         }
     }
 }
 
 extension View {
-    func cosmeticTryOn(_ request: Binding<TryOnRequest?>, onShort: @escaping (Int) -> Void = { _ in }) -> some View {
+    func cosmeticTryOn(_ request: Binding<TryOnRequest?>, onShort: @escaping (Int) -> Void = { _ in }, onBox: ((BoxKind) -> Void)? = nil) -> some View {
         fullScreenCover(item: request) { (r: TryOnRequest) in
             CosmeticTryOn(request: r, close: { request.wrappedValue = nil }, onShort: { (need: Int) in
                 request.wrappedValue = nil
                 StorePurchase.afterPopup { onShort(need) }
+            }, onBox: onBox.map { (go: @escaping (BoxKind) -> Void) -> (BoxKind) -> Void in
+                { (kind: BoxKind) in
+                    request.wrappedValue = nil
+                    StorePurchase.afterPopup { go(kind) }
+                }
             })
-            .presentationBackground(MB.groundDeep)
+            .presentationBackground(MBStoreTone.navy)
         }
     }
 }
 
 struct CosmeticTryOn: View {
-    let request: TryOnRequest
     var close: () -> Void
     var onShort: (Int) -> Void
+    var onBox: ((BoxKind) -> Void)?
 
     private enum Step: Equatable { case look, confirm, busy, failed }
 
@@ -57,15 +66,16 @@ struct CosmeticTryOn: View {
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var local = ProfileLocal.shared
-    @State private var surface: TryOnSurface
+    @State private var request: TryOnRequest
+    @State private var surface: TryOnSurface = .item
     @State private var step: Step = .look
     @State private var bought = false
 
-    init(request: TryOnRequest, close: @escaping () -> Void, onShort: @escaping (Int) -> Void) {
-        self.request = request
+    init(request: TryOnRequest, close: @escaping () -> Void, onShort: @escaping (Int) -> Void, onBox: ((BoxKind) -> Void)? = nil) {
         self.close = close
         self.onShort = onShort
-        _surface = State(initialValue: TryOnSurface.list(request.reward).first ?? .item)
+        self.onBox = onBox
+        _request = State(initialValue: request)
     }
 
     private var r: SeasonReward { request.reward }
@@ -80,6 +90,26 @@ struct CosmeticTryOn: View {
     }
 
     private var dressed: AvatarLook { Wearing.look(local.avatar, wearing: r) ?? local.avatar }
+
+    private var eventKind: BoxKind? { StoreSession.shared.eventBoxes.first { $0.items.contains(r.id) }?.kind }
+
+    private var related: [GoldCosmetic] {
+        let ids: [String] = StoreSession.shared.eventBoxes.last?.items ?? []
+        let inEvent: Bool = ids.contains(r.id)
+        let pool: [GoldCosmetic] = inEvent
+            ? ids.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
+            : GoldCosmetics.everything.filter { $0.source == .store && $0.item.kind == r.kind }
+        let others: [GoldCosmetic] = pool.filter { $0.id != r.id }
+        return Array(others.prefix(8))
+    }
+
+    private func show(_ c: GoldCosmetic) {
+        MBHaptics.play(.select)
+        request = TryOnRequest(c.item, rarity: MBRarity(c.rarity))
+        step = .look
+        bought = false
+        if !TryOnSurface.list(c.item).contains(surface) { surface = .item }
+    }
 
     private var worn: Bool {
         if r.isWearable { return local.avatar == dressed }
@@ -99,7 +129,7 @@ struct CosmeticTryOn: View {
                     TryOnPage(reward: r, surface: s, look: r.isWearable ? dressed : local.avatar)
                 }
                 if surfaces.count > 1 {
-                    MBSegmented(selection: $surface, items: surfaces, title: { (s: TryOnSurface) -> String in s.rawValue }, style: .tabs, label: "Preview on",
+                    MBSegmented(selection: $surface, items: surfaces, title: { (s: TryOnSurface) -> String in s == .item ? "Try on" : s.rawValue }, style: .tabs, label: "Preview on",
                                 identifier: { (s: TryOnSurface) -> String in "tryon-surface-" + s.rawValue.lowercased() })
                         .padding(.horizontal, MB.Space.page)
                 }
@@ -124,22 +154,45 @@ struct CosmeticTryOn: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                Text(r.title).mbText(.cardTitle).lineLimit(1).minimumScaleFactor(0.8)
-                RarityTag(rarity: request.rarity)
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(r.title).storeText(.title).lineLimit(2).minimumScaleFactor(0.8)
+                Text(request.rarity.title).storeText(.body, request.rarity.color)
             }
-            Text(r.effectLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            action.frame(minHeight: 52)
+            Text(r.effectLine).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
+            action.frame(minHeight: 54)
+            if !related.isEmpty { relatedRow }
         }
-        .padding(MB.Space.l)
+        .padding(MBStoreTone.side)
         .background {
-            RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
-                .fill(MB.groundDeep.opacity(0.92))
-                .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(request.rarity.vivid.opacity(0.5), lineWidth: MB.Stroke.hair))
+            RoundedRectangle(cornerRadius: MBStoreTone.sheetRadius, style: .continuous)
+                .fill(MBStoreTone.navy.opacity(0.94))
                 .ignoresSafeArea(edges: .bottom)
         }
-        .padding(.horizontal, MB.Space.s)
+    }
+
+    private var relatedRow: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.s) {
+                relatedTile(r, rarity: request.rarity, selected: true) {}
+                ForEach(related) { (c: GoldCosmetic) in
+                    relatedTile(c.item, rarity: MBRarity(c.rarity), selected: false) { show(c) }
+                }
+            }
+            .padding(.vertical, MB.Space.xs)
+            .padding(.horizontal, MB.Space.xxs)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func relatedTile(_ reward: SeasonReward, rarity: MBRarity, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            StorePrizeArt(reward: reward, width: 72, height: 80)
+                .storeTile(edge: selected ? MBStoreTone.gold : rarity.vivid.opacity(0.4), glow: selected, radius: MBStoreTone.tileRadius)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(reward.title + ", " + rarity.title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("tryon-related-" + reward.id)
     }
 
     @ViewBuilder private var action: some View {
@@ -147,19 +200,19 @@ struct CosmeticTryOn: View {
         case .confirm:
             if let price {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("\(price) gold leaves your balance of \(StoreSession.shared.gold).").mbText(.caption, color: MB.inkSoft)
+                    Text("\(price) gold leaves your balance of \(StoreSession.shared.gold).").storeText(.note, MBStoreTone.soft)
                     HStack(spacing: MB.Space.s) {
-                        Button("Cancel") { step = .look }.buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("confirm-cancel")
-                        Button("Buy · \(price) gold") { buy(price) }.buttonStyle(MBPrimaryButtonStyle(size: .regular)).accessibilityIdentifier("confirm-go")
+                        Button("Cancel") { step = .look }.buttonStyle(MBStoreQuietButtonStyle(wide: true)).accessibilityIdentifier("confirm-cancel")
+                        Button { buy(price) } label: { StoreCoinLabel(lead: "Buy for", amount: price) }.buttonStyle(MBStoreGoldButtonStyle(wide: true)).accessibilityIdentifier("confirm-go")
                     }
                 }
             }
         case .busy:
-            Text("Buying…").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity)
+            Text("Buying…").storeText(.note, MBStoreTone.soft).frame(maxWidth: .infinity)
         case .failed:
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("The purchase did not go through. No gold was taken.").mbText(.caption, color: MB.loss)
-                Button("Try again") { step = .look }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                Text("The purchase did not go through. No gold was taken.").storeText(.note, MBStoreTone.urgent)
+                Button("Try again") { step = .look }.buttonStyle(MBStoreQuietButtonStyle())
             }
         case .look:
             look
@@ -172,23 +225,32 @@ struct CosmeticTryOn: View {
                 HStack(spacing: MB.Space.m) {
                     MBSeal(text: r.isWearable ? "Wearing" : "Equipped").mbSealLand(true)
                     Spacer(minLength: 0)
-                    Button("Done") { close() }.buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("tryon-done")
+                    Button("Done") { close() }.buttonStyle(MBStoreQuietButtonStyle()).accessibilityIdentifier("tryon-done")
                 }
             } else if equippable {
                 Button(r.isWearable ? "Wear it" : "Equip") { equip() }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(MBStoreGoldButtonStyle(wide: true))
                     .accessibilityIdentifier("tryon-equip")
             } else {
                 MBStatusPill(text: "Owned", state: .ok)
             }
         } else if let price {
-            Button("Buy · \(price) gold") { ask(price) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .frame(maxWidth: .infinity)
+            Button { ask(price) } label: { StoreCoinLabel(lead: "Buy for", amount: price) }
+                .buttonStyle(MBStoreGoldButtonStyle(wide: true))
+                .accessibilityLabel("Buy for " + StoreText.gold(price))
                 .accessibilityIdentifier("tryon-buy")
         } else {
-            Text(WardrobeSummary.how(r)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: MB.Space.s) {
+                Text(WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                if let kind = eventKind, let onBox {
+                    Button("See the box") { MBHaptics.play(.tick); onBox(kind) }
+                        .buttonStyle(MBStoreGoldButtonStyle(wide: true))
+                        .accessibilityIdentifier("tryon-box")
+                }
+            }
         }
     }
 
@@ -239,6 +301,16 @@ private struct TryOnBackground: View {
     var surface: TryOnSurface
     @ObservedObject private var season = SeasonModel.shared
 
+    private var tone: Color { MBRarity(reward.rarity ?? .rare).vivid }
+
+    private var stage: some View {
+        ZStack {
+            MBStoreTone.navy
+            RadialGradient(colors: [tone.opacity(0.45), .clear], center: .init(x: 0.5, y: 0.35), startRadius: 0, endRadius: 320)
+            MBStoreRays(color: tone, size: 760, strength: 0.35)
+        }
+    }
+
     private var screen: MBSkinItem {
         if reward.kind == .screenBackground { return MBSkinCatalog.background(reward.id) }
         return MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue])
@@ -248,6 +320,8 @@ private struct TryOnBackground: View {
         Group {
             if surface == .home {
                 EquippedBackground(trial: reward)
+            } else if surface == .item {
+                stage
             } else {
                 MBGround(background: screen)
             }
@@ -286,7 +360,7 @@ private struct TryOnPage: View {
             .padding(.vertical, MB.Space.s)
         }
         .scrollIndicators(.hidden)
-        .allowsHitTesting(surface == .item ? false : true)
+        .allowsHitTesting(surface != .item)
     }
 
     private var level: Int { store.engine?.playerLevel.level ?? 1 }
@@ -382,12 +456,22 @@ private struct TryOnPage: View {
         ghostCard(height: 96)
     }
 
-    private var item: some View {
-        CosmeticScene(reward: reward)
-            .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-            .mbRarityFrame(MBRarity(reward.rarity ?? .common))
-            .padding(.top, MB.Space.xl)
+    @ViewBuilder private var item: some View {
+        if reward.isWearable {
+            HalfBodyAvatar(look: look, width: 300)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel("Your character wearing " + reward.title)
+        } else if reward.kind == .bankCard {
+            BankCardFace(cardID: reward.id, balance: "", digits: "", width: 320)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityLabel(reward.title + " bank card")
+        } else {
+            CosmeticScene(reward: reward)
+                .aspectRatio(1, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                .mbRarityFrame(MBRarity(reward.rarity ?? .common))
+                .padding(.top, MB.Space.xl)
+        }
     }
 
     private func ghostCard(height: CGFloat) -> some View {

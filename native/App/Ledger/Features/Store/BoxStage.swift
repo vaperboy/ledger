@@ -28,7 +28,7 @@ extension View {
                 t.disablesAnimations = true
                 withTransaction(t) { request.wrappedValue = nil }
             })
-            .presentationBackground(MB.groundDeep)
+            .presentationBackground(MBStoreTone.revealGround)
         }
     }
 }
@@ -433,7 +433,7 @@ struct BoxStage: View {
         GeometryReader { (g: GeometryProxy) in
             let side: CGFloat = min(g.size.width - MB.Space.page * 2, 300)
             ZStack {
-                MB.groundDeep.ignoresSafeArea()
+                MBStoreTone.revealGround.ignoresSafeArea()
                 if !calm { MBGoldDust(layer: .far).ignoresSafeArea().allowsHitTesting(false) }
                 VStack(spacing: 0) {
                     header
@@ -510,14 +510,24 @@ struct BoxStage: View {
         let tone: Color = model.phase == .waiting ? MB.brass : MBRarity(model.best).vivid
         let square: CGFloat = min(width, side * 1.3)
         let playback: BoxFilmPlayback? = filmPlayback
+        let worn: SeasonReward? = revealed
         return ZStack {
-            TimelineView(.animation(paused: !model.moving)) { (tl: TimelineViewDefaultContext) in
-                BoxScene(kind: model.kind, frame: model.frame(at: tl.date), cinema: model.cinema, tone: tone,
-                         entry: model.multi ? nil : model.entries.first, side: side, calm: calm,
-                         arrived: { model.filmArrived() }, still: model.filmStill, fit: model.filmProfile, square: square, playback: playback, rounds: model.rounds)
+            if model.phase == .shown {
+                MBStoreRays(color: tone, size: side * 3, strength: 0.35)
+                    .frame(width: width, height: side * 1.3)
             }
-            .frame(width: width, height: side * 1.3)
-            .allowsHitTesting(false)
+            if let worn {
+                StorePrizeArt(reward: worn, width: min(width - MB.Space.xxl, 300), height: side * 1.3)
+                    .transition(.opacity)
+            } else {
+                TimelineView(.animation(paused: !model.moving)) { (tl: TimelineViewDefaultContext) in
+                    BoxScene(kind: model.kind, frame: model.frame(at: tl.date), cinema: model.cinema, tone: tone,
+                             entry: model.multi ? nil : model.entries.first, side: side, calm: calm,
+                             arrived: { model.filmArrived() }, still: model.filmStill, fit: model.filmProfile, square: square, playback: playback, rounds: model.rounds)
+                }
+                .frame(width: width, height: side * 1.3)
+                .allowsHitTesting(false)
+            }
             if model.multi, model.fanOn {
                 BoxFan(entries: model.entries, flipped: model.flipped, bestLifted: model.bestLifted, pick: $model.pick)
                     .frame(width: width, height: 220)
@@ -532,6 +542,18 @@ struct BoxStage: View {
         .accessibilityAction(named: "Skip") { model.skip() }
     }
 
+    private var revealed: SeasonReward? {
+        guard model.phase == .shown, model.single else { return nil }
+        return model.entries.first?.cosmetic?.item
+    }
+
+    private var haulTitle: some View {
+        VStack(spacing: MB.Space.xxs) {
+            Text("\(model.count) boxes opened").storeText(.title).accessibilityAddTraits(.isHeader)
+            Text("Best: " + MBRarity(model.best).title).storeText(.name, MBRarity(model.best).color)
+        }
+    }
+
     @ViewBuilder private var details: some View {
         Group {
             switch model.phase {
@@ -541,6 +563,7 @@ struct BoxStage: View {
                         if model.single, let r = model.results.first, let entry = model.entries.first {
                             single(r, entry)
                         } else {
+                            haulTitle
                             BoxHaulPanel(entry: model.entries.first { (e: HaulEntry) -> Bool in e.id == model.pick }, summary: model.summary,
                                          all: model.grouped, pieces: model.pieces, desk: model.desk)
                         }
@@ -567,12 +590,11 @@ struct BoxStage: View {
     private func single(_ r: BoxResult, _ entry: HaulEntry) -> some View {
         let rarity: MBRarity = MBRarity(r.rarity)
         return VStack(spacing: MB.Space.xs) {
-            HStack(spacing: MB.Space.xs) {
-                MBPill(text: rarity.title, tint: (fill: rarity.vivid, ink: rarity.ink))
-                if !extra(r).isEmpty { Text(extra(r)).mbText(.caption, color: MB.inkSoft) }
-            }
-            Text(entry.title).mbText(.screenTitle).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-            Text(Unlockable(r).kindLine).mbText(.caption, color: MB.inkSoft)
+            Text(rarity.title).storeText(.section, rarity.color)
+            Text(entry.title).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            Text([Unlockable(r).kindLine, extra(r)].filter { !$0.isEmpty }.joined(separator: ", "))
+                .storeText(.body, MBStoreTone.soft)
+                .multilineTextAlignment(.center)
             figure(r)
             BoxPrizeBar(item: Unlockable(r), piece: entry.item, desk: model.desk)
                 .padding(.top, MB.Space.xs)

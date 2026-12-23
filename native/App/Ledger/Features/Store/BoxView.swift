@@ -42,89 +42,181 @@ struct BoxView: View {
     @State private var working = false
     @State private var summary: BoxCounterSummary?
     @State private var scanSweep = false
+    @State private var picked: BoxKind?
+    @State private var tryOn: TryOnRequest?
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var current: BoxKind { picked ?? kind }
 
     private var paidAllowed: Bool { StoreGate.paidBoxesAllowed }
-    private var xray: Bool { kind.isPaid && !paidAllowed }
-    private var scan: XRayScan? { session.scans[kind.rawValue] }
+    private var xray: Bool { current.isPaid && !paidAllowed }
+    private var scan: XRayScan? { session.scans[current.rawValue] }
 
     private var subtitle: String {
         if xray { return "X-ray: see it, then buy it" }
-        return kind.isPaid ? "Paid with gold" : "A gift from the Season Pass"
+        return current.isPaid ? "Paid with gold" : "A gift from the Season Pass"
     }
 
     var body: some View {
-        let stock: Int = session.state.count(kind)
-        let one: BoxPlan = BoxPlan(kind: kind, count: 1, stock: stock, gold: session.available)
-        let ten: BoxPlan = BoxPlan(kind: kind, count: 10, stock: stock, gold: session.available)
-        VStack(spacing: MB.Space.m) {
-            Spacer(minLength: 0)
-            counter(stock: stock)
-            Spacer(minLength: 0)
+        let stock: Int = session.state.count(current)
+        let one: BoxPlan = BoxPlan(kind: current, count: 1, stock: stock, gold: session.available)
+        let ten: BoxPlan = BoxPlan(kind: current, count: 10, stock: stock, gold: session.available)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: MB.Space.l) {
+                    counter(stock: stock)
+                    tiers
+                    odds
+                    prizes
+                }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.vertical, MB.Space.l)
+            }
+            .scrollIndicators(.hidden)
             buttons(one: one, ten: ten, stock: stock)
+                .padding(.horizontal, MB.Space.page)
+                .padding(.vertical, MB.Space.s)
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.bottom, MB.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .mbScreen(title: kind.title, subtitle: subtitle, accent: MBAccent.store) {
+        .background(MBStoreTone.navy.ignoresSafeArea())
+        .mbScreen(title: current.title, subtitle: subtitle, accent: MBAccent.store) {
             HStack(spacing: MB.Space.s) {
                 MBRoundButton(icon: .info, label: "Odds and rules") { showInfo = true }
+                    .accessibilityIdentifier("box-info")
                 MBGoldPill(id: "boxScreen", showsPlus: false)
             }
         }
+        .cosmeticTryOn($tryOn, onShort: { (need: Int) in ask(gold: need) })
         .task {
             Analytics.shared.track(.storeView, ["screen": .text("box")])
             await session.load()
             if xray { await session.loadScans() }
             if let unseen = session.pendingOpening { present(.resume(unseen)) }
         }
-        .task(id: [stock, session.available]) {
+        .task(id: [stock, session.available, current.price]) {
             summary = BoxCounterSummary(stock: stock, gold: session.available, one: one, ten: ten, status: statusLine(stock))
         }
         .boxStage($stageRequest)
         .mbConfirm($pending)
-        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full) { LootBoxInfoSheet(kind: kind) }
+        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full) { LootBoxInfoSheet(kind: current) }
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
         }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
     }
 
+    @ViewBuilder private var tiers: some View {
+        let family: [BoxKind] = StoreOdds.family(current).filter { (k: BoxKind) -> Bool in EventBoxes.box(k) != nil || !StoreOdds.family(.eventBasic).contains(k) }
+        if family.count > 1 {
+            StoreTierPicker(kinds: family, selected: current, pick: { (k: BoxKind) in picked = k }, identifier: "box-tier-")
+        }
+    }
+
+    private var odds: some View {
+        let shares: [(rarity: BoxRarity, percent: Double)] = StoreOdds.shares(current)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            GeometryReader { (g: GeometryProxy) in
+                HStack(spacing: 0) {
+                    ForEach(0..<shares.count, id: \.self) { (i: Int) in
+                        MBRarity(shares[i].rarity).vivid.frame(width: g.size.width * CGFloat(shares[i].percent / 100))
+                    }
+                }
+            }
+            .frame(height: 12)
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
+            Text(StoreOdds.line(current))
+                .storeText(.body, MBStoreTone.soft)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("box-chances")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func items(_ rarity: BoxRarity) -> [GoldCosmetic] {
+        let ids: [String] = EventBoxes.box(current)?.items ?? []
+        return ids.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
+            .filter { $0.rarity == rarity }
+    }
+
+    @ViewBuilder private var prizes: some View {
+        if EventBoxes.box(current) != nil {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                ForEach(StoreOdds.shares(current).map { $0.rarity }.reversed(), id: \.self) { (rarity: BoxRarity) in
+                    prizeGroup(rarity)
+                }
+            }
+        } else {
+            BoxOddsTable(kind: current)
+        }
+    }
+
+    @ViewBuilder private func prizeGroup(_ rarity: BoxRarity) -> some View {
+        let percent: Double = StoreOdds.shares(current).first { $0.rarity == rarity }?.percent ?? 0
+        let list: [GoldCosmetic] = items(rarity)
+        let tone: MBRarity = MBRarity(rarity)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(tone.title + " " + StoreOdds.percentText(percent)).storeText(.section, tone.color).accessibilityAddTraits(.isHeader)
+            if list.isEmpty {
+                Text("Cosmetics and pieces of this rarity from the everyday boxes.").storeText(.note, MBStoreTone.faint)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), spacing: MBStoreTone.gap) {
+                    ForEach(list) { (c: GoldCosmetic) in prizeTile(c) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func prizeTile(_ c: GoldCosmetic) -> some View {
+        let tone: MBRarity = MBRarity(c.rarity)
+        return Button { MBHaptics.play(.tick); tryOn = TryOnRequest(c.item, rarity: tone) } label: {
+            VStack(spacing: MB.Space.s) {
+                ZStack {
+                    RadialGradient(colors: [tone.vivid.opacity(0.4), MBStoreTone.shelf], center: .center, startRadius: 0, endRadius: 110)
+                    StorePrizeArt(reward: c.item, width: 110, height: 130)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 140)
+                Text(c.item.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
+                    .padding(.horizontal, MB.Space.s)
+                    .padding(.bottom, MB.Space.s)
+            }
+            .storeTile(edge: tone.vivid.opacity(0.6))
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(c.item.title + ", " + tone.title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("box-prize-" + c.id)
+    }
+
     private func counter(stock: Int) -> some View {
-        let height: CGFloat = scan != nil && xray ? 120 : 190
+        let height: CGFloat = scan != nil && xray ? 120 : 160
         return VStack(spacing: MB.Space.m) {
             ZStack {
-                RadialGradient(colors: [MB.brassHi.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 130)
-                    .frame(width: 260, height: 200)
-                    .offset(y: -40)
-                Ellipse().fill(MB.shadowInk.opacity(0.45)).frame(width: 150, height: 18).offset(y: height / 2 + 4)
-                BoxPicture(kind: kind, size: height)
+                MBStoreRays(color: MBStoreTone.gold, size: 340, strength: 0.25)
+                BoxPicture(kind: current, size: height)
                     .overlay { if working && xray && scan == nil { sweep(height: height) } }
                     .animation(MBMotion.enter, value: height)
             }
-            .frame(height: 230)
+            .frame(height: height + MB.Space.xl)
+            .clipped()
             if xray, let scan, let entry = xrayEntry(scan.result) {
                 VStack(spacing: MB.Space.xs) {
                     LootFlipCard(entry: entry, faceUp: true, width: 110)
                         .transition(.opacity.combined(with: .offset(y: 10)))
                     RewardFacts(item: Unlockable(scan.result), rarity: scan.result.rarity)
-                    if scan.result.guaranteed { Text("A guaranteed rare.").mbText(.caption, color: MB.brass) }
+                    if scan.result.guaranteed { Text("A guaranteed rare.").storeText(.note, MBStoreTone.gold) }
                 }
             } else {
-                Text(xray ? "X-ray shows the item inside this box before you pay. It is free." : kind.blurb)
-                    .mbText(.body, color: MB.inkSoft)
+                Text(xray ? "X-ray shows the item inside this box before you pay. It is free." : current.blurb)
+                    .storeText(.body, MBStoreTone.soft)
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if kind.isPaid && stock == 0 && !xray {
-                HStack(spacing: MB.Space.xs) {
-                    MBIconView(.coin, size: 18, color: MB.brass)
-                    Text(kind.price.formatted()).mbText(.cardFigure)
-                    Text("gold").mbText(.caption, color: MB.inkSoft)
-                }
-            }
-            Text(statusLine(stock)).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).lineLimit(2)
-            if xray, let why = session.problem { Text(why).mbText(.caption, color: MB.loss).multilineTextAlignment(.center) }
+            Text(statusLine(stock)).storeText(.note, MBStoreTone.faint).multilineTextAlignment(.center)
+            if xray, let why = session.problem { Text(why).storeText(.note, MBStoreTone.urgent).multilineTextAlignment(.center) }
         }
     }
 
@@ -141,27 +233,27 @@ struct BoxView: View {
     @ViewBuilder private func buttons(one: BoxPlan, ten: BoxPlan, stock: Int) -> some View {
         if xray {
             if scan != nil {
-                MBConfirmButton(title: "Buy · \(StoreText.gold(kind.price))", doneTitle: "Bought", tone: .gold) {
-                    if session.available < kind.price { ask(gold: kind.price) } else { present(.scanned(kind)) }
+                MBConfirmButton(title: "Buy · \(StoreText.gold(current.price))", doneTitle: "Bought", tone: .gold) {
+                    if session.available < current.price { ask(gold: current.price) } else { present(.scanned(current)) }
                 }
                 .accessibilityIdentifier("box-xray-buy")
             } else {
-                Button { Task { await scanBox() } } label: { Text("X-ray the box").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                Button { Task { await scanBox() } } label: { Text("X-ray the box") }
+                    .buttonStyle(MBStoreGoldButtonStyle(wide: true))
                     .disabled(working)
                     .accessibilityIdentifier("box-xray")
             }
         } else {
             VStack(spacing: MB.Space.s) {
-                Button { tap(one) } label: { Text(primaryTitle(one, stock: stock)).frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .disabled(!kind.isPaid && stock == 0)
-                    .accessibilityHint(!kind.isPaid && stock == 0 ? "You have no Season boxes right now." : "")
+                Button { tap(one) } label: { Text(primaryTitle(one, stock: stock)) }
+                    .buttonStyle(MBStoreGoldButtonStyle(wide: true))
+                    .disabled(!current.isPaid && stock == 0)
+                    .accessibilityHint(!current.isPaid && stock == 0 ? "You have no Season boxes right now." : "")
                     .accessibilityIdentifier("box-open")
                 if !one.needsGold {
-                    Button { tap(ten) } label: { Text(tenTitle(ten)).frame(maxWidth: .infinity) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                        .disabled(!kind.isPaid && !ten.possible)
+                    Button { tap(ten) } label: { Text(tenTitle(ten)) }
+                        .buttonStyle(MBStoreQuietButtonStyle(wide: true))
+                        .disabled(!current.isPaid && !ten.possible)
                         .accessibilityIdentifier("box-open-ten")
                 }
             }
@@ -170,7 +262,7 @@ struct BoxView: View {
 
     private func primaryTitle(_ plan: BoxPlan, stock: Int) -> String {
         if plan.needsGold { return "Get gold" }
-        return stock > 0 || !kind.isPaid ? "Open box" : "Open box · \(StoreText.gold(kind.price))"
+        return stock > 0 || !current.isPaid ? "Open box" : "Open box · \(StoreText.gold(current.price))"
     }
 
     private func tenTitle(_ plan: BoxPlan) -> String {
@@ -180,12 +272,12 @@ struct BoxView: View {
     private func tap(_ plan: BoxPlan) {
         if plan.needsGold { ask(gold: plan.cost); return }
         guard plan.possible else { return }
-        guard plan.asksFirst else { present(.open(kind, count: plan.count)); return }
-        let offer: GoldOffer = GoldOffer(title: "Open \(plan.count) \(kind.title)es?",
+        guard plan.asksFirst else { present(.open(current, count: plan.count)); return }
+        let offer: GoldOffer = GoldOffer(title: "Open \(plan.count) \(current.title)es?",
                                          effect: plan.stock > 0 ? "Uses your \(plan.stock) in stock and buys \(plan.toPay) more." : "Buys and opens \(plan.count) boxes one by one now.",
-                                         price: plan.cost, icon: "art:" + BoxPicture.name(kind))
+                                         price: plan.cost, icon: "art:" + BoxPicture.name(current))
         StorePurchase.ask(offer: offer, pending: $pending, priceShown: true, onShort: { ask(gold: $0) }) {
-            StorePurchase.afterPopup { present(.open(kind, count: plan.count)) }
+            StorePurchase.afterPopup { present(.open(current, count: plan.count)) }
         }
     }
 
@@ -217,7 +309,7 @@ struct BoxView: View {
     private func statusLine(_ stock: Int) -> String {
         if xray { return scan == nil ? "\(StoreText.gold(session.available)) available." : "Buy this to scan the next one." }
         if stock > 0 { return stock == 1 ? "You have 1 box in stock." : "You have \(stock) boxes in stock." }
-        if kind.isPaid { return "\(StoreText.gold(session.available)) available." }
+        if current.isPaid { return "\(StoreText.gold(session.available)) available." }
         return "You have no Season boxes right now."
     }
 
@@ -231,7 +323,7 @@ struct BoxView: View {
     private func scanBox() async {
         guard !working else { return }
         working = true
-        await session.scan(kind)
+        await session.scan(current)
         working = false
     }
 }
