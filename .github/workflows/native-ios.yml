@@ -287,7 +287,17 @@ jobs:
           DEST="platform=iOS Simulator,id=$UDID"
           set -o pipefail
           echo "PERF_UDID=$UDID" >> "$GITHUB_ENV"
-          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests -resultBundlePath "$RUNNER_TEMP/perf.xcresult" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcodebuild build-for-testing -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/perf-build.log" 2>&1 || { grep "error:" "$RUNNER_TEMP/perf-build.log"; exit 65; }
+          CORES=$(sysctl -n hw.ncpu)
+          for N in $(seq 1 40); do
+            LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            [ "$LOAD" -lt "$CORES" ] && break
+            sleep 15
+          done
+          echo "settled after $N checks, load $LOAD on $CORES cores"
+          xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests -resultBundlePath "$RUNNER_TEMP/perf.xcresult" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
       - name: Read the metrics and the main thread log
         if: always()
         run: |

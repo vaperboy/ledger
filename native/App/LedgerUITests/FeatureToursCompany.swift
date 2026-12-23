@@ -410,6 +410,6 @@ extension FeatureToursTests {
     }
 
     func testT14_CompanyPopups() {
-        roundTrip("company manage: Your prices closes and keeps the factory page", prepare: { openCompany("Fact") && tapID("company-tab-manage") }) { tapID("manage-prices", search: true) }
+        roundTrip("company sales: a product's price sheet closes and keeps the factory page", prepare: { openCompany("Fact") && tapID("company-tab-sales") }) { tapPrefix("sales-item-") }
     }
 }

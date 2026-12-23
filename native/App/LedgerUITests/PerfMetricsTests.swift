@@ -30,8 +30,7 @@ final class PerfMetricsTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: timeout), .completed, "\(element) cannot be tapped")
     }
 
-    func testA0_Warm() {
-        XCTExpectFailure("A cold simulator can miss its first launch", options: .nonStrict())
+    func testA0_FirstStart() {
         launch(["-showcase"])
         waitForHome()
     }
