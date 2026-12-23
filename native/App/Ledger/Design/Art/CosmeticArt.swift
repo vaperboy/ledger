@@ -13,6 +13,10 @@ enum CosmeticArt {
     private static let book = Book()
     private static let none = ""
 
+    static func sampleCrop(itemID: String) -> Alignment {
+        SeasonRewards.item(itemID)?.art.hasPrefix("ground.") == true ? .top : .center
+    }
+
     static func candidates(_ category: ArtCategory, id: String, art: String) -> [String] {
         var out: [String] = [category.rawValue + "." + id]
         if !art.isEmpty {

@@ -573,3 +573,7 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 23 Dec 2026, found while adding backgrounds, both also in build 71:
   - BUG five Store items (cards Forest, Burgundy and Copper, backgrounds Fog and City night) showed 15 or 35 gold while the server charges 20 or 60. The Store now shows the server's price. Test testStoreSkinsShowThePriceTheServerCharges failed on all five before the fix.
   - BUG the Store lists all cards and backgrounds, but the server only sells the six on the daily shelf and answers "That is not in the store" for the rest. No gold is taken. Needs a server change (0185, being written).
+- 23 Dec 2026, next build, owner: the 14 place pictures are backgrounds to buy or unlock. Six in the Store (Marble lobby, Clay arches, Steel panels, Glass gallery, Lilac alcove, Skyline windows), four in boxes (Lamp nook, Honey marble, Shop street, Gold chamber), four by level (Steel warehouse 14, Blue rotunda 28, Sunset terrace 60, Column hall 83). Server files 0184 and 0185 are written and dry-run, not applied.
+  - BUG found: backgrounds and bank cards unlocked by level could not be equipped, and nothing told the player about them. Fixed with tests; the level lists and the level-up card now name them.
+  - BUG found: the wardrobe drew no picture in a background's small sample. Fixed in code, to be checked in a real screenshot.
+

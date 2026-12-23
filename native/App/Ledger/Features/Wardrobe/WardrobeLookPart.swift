@@ -15,7 +15,7 @@ struct WardrobeLookPart: View {
     @State private var pickedID: String?
 
     private var summary: SkinEquipSummary {
-        SkinEquipSummary.make(season.pass, level: store.engine?.playerLevel.level ?? 1, ownsPass: season.premiumSeason != nil)
+        SkinEquipSummary.make(season.pass, level: max(store.engine?.playerLevel.level ?? 1, AvatarModel.shared.bestLevel), ownsPass: season.premiumSeason != nil)
     }
 
     private var items: [WardrobeItem] {
@@ -87,7 +87,7 @@ struct BackgroundSample: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            MBGround(background: item)
+            MBGround(background: item, crop: CosmeticArt.sampleCrop(itemID: item.id))
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Your companies").mbText(.cardTitle, color: MB.ink)
                 Text("Text placed straight on the picture").mbText(.caption, color: MB.inkSoft)
@@ -97,6 +97,7 @@ struct BackgroundSample: View {
             }
             .padding(MB.Space.l)
         }
+        .environment(\.mbPalette, .game)
         .environment(\.mbScreenBackground, item)
         .environment(\.mbCompanyBackdrop, nil)
         .frame(height: 120)

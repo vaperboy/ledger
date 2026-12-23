@@ -14,6 +14,20 @@ enum MBBackgroundDim {
         "screen.yachtsunset": 0.75,
         "screen.velvetvault": 0.67,
         "screen.aurorapeaks": 0.77,
+        "screen.marblelobby": 0.37,
+        "screen.clayarches": 0.36,
+        "screen.steelpanels": 0.36,
+        "screen.glassgallery": 0.16,
+        "screen.lilacalcove": 0.38,
+        "screen.skylinewindows": 0.33,
+        "screen.lampnook": 0.30,
+        "screen.honeymarble": 0.29,
+        "screen.shopstreet": 0.28,
+        "screen.goldchamber": 0.00,
+        "screen.steelwarehouse": 0.00,
+        "screen.bluerotunda": 0.00,
+        "screen.sunsetterrace": 0.43,
+        "screen.columnhall": 0.00,
     ]
 
     static let unmeasured: Double = 0.85

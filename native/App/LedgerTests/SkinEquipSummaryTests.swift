@@ -16,6 +16,14 @@ final class SkinEquipSummaryTests: XCTestCase {
         XCTAssertEqual(tile?.unlockLine, "Reach level 20")
     }
 
+    func testLevelRewardsAreOwnedOnceTheLevelIsReached() {
+        let before = SkinEquipSummary.make(SeasonPass(today: 0), level: 13, ownsPass: false)
+        XCTAssertEqual(before.backgrounds.first { $0.id == "screen.steelwarehouse" }?.owned, false)
+        let after = SkinEquipSummary.make(SeasonPass(today: 0), level: 20, ownsPass: false)
+        XCTAssertEqual(after.backgrounds.first { $0.id == "screen.steelwarehouse" }?.owned, true)
+        XCTAssertEqual(after.cards.first { $0.id == "card.silver" }?.owned, true)
+    }
+
     func testEquipChangesEquippedOnly() {
         var pass = SeasonPass(today: 0)
         pass.grantOwned("card.navy")

@@ -104,6 +104,7 @@ private struct LevelRow: View {
         let reward: LevelRewards.Reward? = LevelRewards.reward(at: level)
         let outfit: GoldCosmetic? = reward?.outfit.flatMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
         let rank: PlayerRanks.Rank? = PlayerRanks.reached(atLevel: level)
+        let looks: [String] = LevelRewards.skins(at: level).map { LevelRewards.skinName($0) } + LevelRewards.cards(at: level).map { $0.name + " card" }
         return HStack(alignment: .center, spacing: MB.Space.m) {
             ZStack {
                 RoundedRectangle(cornerRadius: MBPhoneGlass.iconWellRadius, style: .continuous).fill(here ? accent.color.opacity(MBPhoneGlass.selected) : palette.well)
@@ -118,12 +119,13 @@ private struct LevelRow: View {
                     Text(u.title).mbText(.name, color: reached ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 if let outfit { Text(outfit.item.title + " outfit").mbText(.name, color: reached ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                ForEach(looks, id: \.self) { (name: String) in Text(name).mbText(.name, color: reached ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 if type.isAccessibilitySize, let reward {
                     RewardChip(item: .gold(reward.gold), text: "+\(reward.gold)", size: 22, dimmed: reached, opensPreview: false)
                 }
-                if rank == nil, unlocks.isEmpty, outfit == nil {
+                if rank == nil, unlocks.isEmpty, outfit == nil, looks.isEmpty {
                     Text(level == 1 ? "Where every game starts" : "Gold only").mbText(.caption, color: MB.inkSoft)
-                } else if let first = unlocks.first, unlocks.count == 1, rank == nil, outfit == nil {
+                } else if let first = unlocks.first, unlocks.count == 1, rank == nil, outfit == nil, looks.isEmpty {
                     Text(first.gives.prefix(1).uppercased() + first.gives.dropFirst()).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
