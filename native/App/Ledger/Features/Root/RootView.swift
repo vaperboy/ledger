@@ -175,6 +175,9 @@ struct PhoneShell: View {
     }
 
     private var barTint: Color {
+        if let id = store.path(for: store.tab).last?.companyID, let e = store.engine, let co = e.state.company(id) {
+            return CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type).accent
+        }
         guard store.tab == .phone, let look = store.phonePath.compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last else { return MB.brassHi }
         return look.barTint
     }

@@ -299,6 +299,7 @@ final class ScreenShotsTests: FeatureTourCase {
     }
 
     func tapInStrip(_ id: String, stripPrefix: String) -> Bool {
+        openManageFor(id)
         let w: CGRect = win()
         for i in 0..<6 {
             let wait: TimeInterval = i == 0 ? 2 : 0.4

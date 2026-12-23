@@ -99,6 +99,13 @@ struct CompanyDashboardSummary: ScreenSummary {
         var status: String
     }
 
+    struct Chart: Equatable, Sendable {
+        enum Kind: Equatable, Sendable { case units, profit, served }
+        var kind: Kind
+        var values: [Double]
+        var labels: [String]
+    }
+
     var status: CompanyStatus
     var verdict: String
     var dayProfits: [Double]
@@ -112,6 +119,9 @@ struct CompanyDashboardSummary: ScreenSummary {
     var offer: Offer?
     var sellers: [Seller]
     var sellsServices: Bool
+    var month: Double? = nil
+    var reason: String = ""
+    var chart: Chart? = nil
 
     var today: Double? { dayProfits.last }
     var yesterday: Double? { dayProfits.count >= 2 ? dayProfits[dayProfits.count - 2] : nil }
@@ -159,7 +169,45 @@ struct CompanyDashboardSummary: ScreenSummary {
             issues: issues(e, co, h, ops),
             offer: offer,
             sellers: sellers,
-            sellsServices: !items.isEmpty && items.allSatisfy { (i: SalesItem) -> Bool in i.isService })
+            sellsServices: !items.isEmpty && items.allSatisfy { (i: SalesItem) -> Bool in i.isService },
+            month: e.businessResults(companyID: co.id)?.month.estimatedProfit,
+            reason: reason(co, h, ops),
+            chart: chart(e, co, ops))
+    }
+
+    private static let weekdays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+    private static func reason(_ co: Company, _ h: CompanyHealth, _ ops: OperationsFigures?) -> String {
+        let closed: String = verdict(co)
+        if !closed.isEmpty { return closed }
+        let limit: String = ops?.limit.text ?? ""
+        return limit.isEmpty ? h.healthReason : limit
+    }
+
+    private static func chart(_ e: GameEngine, _ co: Company, _ ops: OperationsFigures?) -> Chart? {
+        let now: Int = e.state.week * 7 + e.state.day
+        var units: [Double] = []
+        var days: [String] = []
+        for back in stride(from: 7, through: 0, by: -1) where now - back >= 0 {
+            let stamp: Int = now - back
+            let row: JSONValue = DailyTrade.soldOn(co, week: stamp / 7, day: stamp % 7)
+            if row.isNull { continue }
+            units.append(row["u"].double)
+            days.append(weekdays[stamp % 7])
+        }
+        if units.count >= 2 && units.contains(where: { (u: Double) -> Bool in u > 0 }) {
+            return Chart(kind: .units, values: Array(units.suffix(7)), labels: Array(days.suffix(7)))
+        }
+        let profits: [Double] = Array(e.companyDayProfits(companyID: co.id).suffix(7))
+        if profits.count >= 2 {
+            return Chart(kind: .profit, values: profits, labels: profits.indices.map { (i: Int) -> String in "\(i + 1)" })
+        }
+        let weeks: [OperationsFigures.Week] = Array((ops?.weeks ?? []).suffix(8))
+        if weeks.count >= 2 {
+            return Chart(kind: .served, values: weeks.map { (w: OperationsFigures.Week) -> Double in w.served },
+                         labels: weeks.map { (w: OperationsFigures.Week) -> String in "\(w.week + 1)" })
+        }
+        return nil
     }
 
     private static func verdict(_ co: Company) -> String {
@@ -217,7 +265,9 @@ struct CompanyDashboard: View {
     var openTab: (CompanyTab) -> Void = { _ in }
     var openOps: (OpsPart) -> Void = { _ in }
 
-    private var accent: Color { MBArea.company.accent.color }
+    @Environment(\.mbAccent) private var companyAccent
+
+    private var accent: Color { companyAccent.color }
 
     var body: some View {
         let co = company
@@ -228,9 +278,11 @@ struct CompanyDashboard: View {
             if s.status == .sold || s.status == .bust {
                 verdictCard(s.verdict)
             } else {
+                month(s, cur)
+                urgent(s)
+                if let chart = s.chart { chartCard(chart, cur) }
                 headline(s, cur)
                 kpis(s, cur)
-                if s.week.count >= 2 { weekCard(s, cur) }
                 needs(s)
                 if s.status == .open { CompanyComplaints(engine: engine, company: co) }
                 if !s.sellers.isEmpty { products(s, cur) }
@@ -239,6 +291,89 @@ struct CompanyDashboard: View {
         .onChange(of: s.issues.first?.id) { (old: String?, new: String?) in
             if old != nil && new == nil && s.status == .open { MBHaptics.play(.outcomeGood) }
         }
+    }
+
+    private func month(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: MB.Space.m) {
+                    monthFigure(s, cur)
+                    Spacer(minLength: MB.Space.s)
+                    ratingWords(s, .trailing)
+                }
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    monthFigure(s, cur)
+                    ratingWords(s, .leading)
+                }
+            }
+            if !s.reason.isEmpty {
+                Text(s.reason).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func monthFigure(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("This month").mbText(.body, color: MB.inkSoft)
+            Text(s.month.map { (v: Double) -> String in shown(v, cur) } ?? "\u{2013}")
+                .mbText(.dashFigure, color: s.month.map { (v: Double) -> Color in tone(v) } ?? MB.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("company-month")
+    }
+
+    @ViewBuilder private func ratingWords(_ s: CompanyDashboardSummary, _ alignment: HorizontalAlignment) -> some View {
+        if let rating = s.rating {
+            VStack(alignment: alignment, spacing: 0) {
+                Text(Words.level(rating, scale: .quality, of: 5)).mbText(.body, color: MB.ink)
+                Text(s.reviews.countText("review")).mbText(.caption, color: MB.inkSoft)
+            }
+            .fixedSize()
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    @ViewBuilder private func urgent(_ s: CompanyDashboardSummary) -> some View {
+        if let offer = s.offer {
+            CompanyAlertCard(text: offer.title, detail: offer.detail) {
+                HStack(spacing: MB.Space.s) {
+                    Button("Take it") { MBHaptics.play(.tick); store.settleDayOffer(take: true) }
+                        .buttonStyle(CompanyAlertButtonStyle())
+                        .accessibilityIdentifier("company-offer-take")
+                    Button("Pass") { MBHaptics.play(.tick); store.settleDayOffer(take: false) }
+                        .buttonStyle(CompanyAlertButtonStyle(filled: false))
+                        .accessibilityIdentifier("company-offer-pass")
+                }
+            }
+        } else if let issue = s.issues.first {
+            CompanyAlertCard(text: issue.title, detail: issue.sub) {
+                Button(issue.action) { MBHaptics.play(.tick); run(issue.target) }
+                    .buttonStyle(CompanyAlertButtonStyle())
+                    .accessibilityIdentifier("company-needs-" + issue.id)
+            }
+        }
+    }
+
+    private func chartCard(_ chart: CompanyDashboardSummary.Chart, _ cur: Currency) -> some View {
+        let sum: Double = chart.values.reduce(0, +)
+        let title: String
+        let total: String
+        switch chart.kind {
+        case .units:
+            title = "Sold each day"
+            total = ItemPriceWords.units(sum) + " in \(chart.values.count) days"
+        case .profit:
+            title = "Profit each day"
+            total = shown(sum, cur)
+        case .served:
+            title = "Served each week"
+            total = ItemPriceWords.units(chart.values.last ?? 0) + " last week"
+        }
+        return CompanyBars(title: title, total: total, values: chart.values, labels: chart.labels, spoken: title + ", " + total)
+            .accessibilityIdentifier("company-week-profit")
     }
 
     private func tone(_ v: Double) -> Color { v > 0.5 ? MB.gain : (v < -0.5 ? MB.loss : MB.inkSoft) }
@@ -319,10 +454,6 @@ struct CompanyDashboard: View {
             let on: Int = s.staffByHour[hour]
             out.append(Tile(id: "staff", label: "On shift", value: "\(on) of \(s.staffTotal)", sub: on == 0 ? "no one at this hour" : "staff working now", tint: accent))
         }
-        if s.status == .open {
-            out.append(Tile(id: "rating", label: "Rating", value: s.rating.map { Words.level($0, scale: .quality, of: 5) } ?? "\u{2013}",
-                            sub: s.reviews == 0 ? "no reviews yet" : s.reviews.countText("review"), tint: accent))
-        }
         return out
     }
 
@@ -333,38 +464,22 @@ struct CompanyDashboard: View {
         return MBFigureList(rows: rows, identifier: "company-kpis")
     }
 
-    private func weekCard(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
-        let total: Double = s.week.reduce(0, +)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Last \(s.week.count) days").mbText(.overline, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                Text(shown(total, cur)).mbText(.rowFigure, color: tone(total)).monospacedDigit()
-            }
-            MBSparkline(points: s.week, tone: total >= 0 ? .gain : .loss, spoken: "Profit over the last \(s.week.count) days, " + signed(total, cur))
-                .frame(height: MB.Space.xxl)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityIdentifier("company-week-profit")
-    }
-
     @ViewBuilder private func needs(_ s: CompanyDashboardSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Needs you here").mbText(.overline, color: MB.inkSoft)
-            if s.issues.isEmpty && s.offer == nil {
-                HStack(spacing: MB.Space.s) {
-                    MBIconView(.check, size: MB.Icon.m, color: MB.gain)
-                    Text("Nothing waits for you.").mbText(.body, color: MB.inkSoft)
-                    Spacer(minLength: 0)
-                }
-                .mbCard()
-                .accessibilityIdentifier("company-all-clear")
-            } else {
+        let rest: [CompanyDashboardSummary.Issue] = s.offer == nil ? Array(s.issues.dropFirst()) : s.issues
+        if s.issues.isEmpty && s.offer == nil {
+            HStack(spacing: MB.Space.s) {
+                MBIconView(.check, size: MB.Icon.m, color: MB.gain)
+                Text("Nothing waits for you.").mbText(.body, color: MB.inkSoft)
+                Spacer(minLength: 0)
+            }
+            .mbCard()
+            .accessibilityIdentifier("company-all-clear")
+        } else if !rest.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Also needs you").mbText(.overline, color: MB.inkSoft)
                 VStack(spacing: 0) {
-                    if let o = s.offer { offerRow(o) }
-                    ForEach(Array(s.issues.enumerated()), id: \.element.id) { (n: Int, i: CompanyDashboardSummary.Issue) in
-                        if n > 0 || s.offer != nil { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
+                    ForEach(Array(rest.enumerated()), id: \.element.id) { (n: Int, i: CompanyDashboardSummary.Issue) in
+                        if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                         issueRow(i)
                     }
                 }
@@ -386,23 +501,6 @@ struct CompanyDashboard: View {
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("company-needs-" + i.id)
-    }
-
-    private func offerRow(_ o: CompanyDashboardSummary.Offer) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRow(title: o.title, subtitle: o.detail, leading: {
-                CompanySlot { MBIconView(.handshake, size: MB.Icon.s, color: accent) }
-            })
-            HStack(spacing: MB.Space.s) {
-                Button { MBHaptics.play(.tick); store.settleDayOffer(take: true) } label: { Text("Take it") }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("company-offer-take")
-                Button { MBHaptics.play(.tick); store.settleDayOffer(take: false) } label: { Text("Pass") }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("company-offer-pass")
-            }
-            .padding(.bottom, MB.Space.s)
-        }
     }
 
     private func products(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {

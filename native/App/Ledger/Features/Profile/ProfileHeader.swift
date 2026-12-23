@@ -2,66 +2,22 @@ import SwiftUI
 
 struct ProfileHeader: View {
     @Binding var tab: ProfileTab
-    @Environment(GameStore.self) private var store
+    var card: PlayerCardData?
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    title
-                    Spacer(minLength: MB.Space.s)
-                    editLook
-                    MBAppTools(place: "Profile")
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: MB.Space.s) {
-                        MBAppBack()
-                        Spacer(minLength: MB.Space.s)
-                        MBAppTools(place: "Profile")
-                    }
-                    HStack(spacing: MB.Space.s) {
-                        title
-                        Spacer(minLength: MB.Space.s)
-                        editLook
-                    }
-                }
+            HStack(spacing: MB.Space.s) {
+                MBAppBack()
+                MBGoldPill(id: "profile")
+                Spacer(minLength: MB.Space.s)
+                if let card { PlayerCardShareButton(data: card, label: "Share your card") }
+                MBAppTools(place: "Profile")
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.s) {
-                    tabs
-                    Spacer(minLength: MB.Space.s)
-                    MBGoldPill(id: "profile")
-                }
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    tabs
-                    MBGoldPill(id: "profile")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            tabs
         }
         .padding(.horizontal, MB.Space.stageSide)
         .padding(.top, MB.Space.snug)
         .padding(.bottom, MB.Space.s)
-    }
-
-    private var title: some View {
-        Text("Profile")
-            .mbText(.momentTitle)
-            .fixedSize()
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private var editLook: some View {
-        Button {
-            MBHaptics.play(.tick)
-            store.push(.customise)
-        } label: {
-            ProfilePill(title: "Edit look", isOn: true)
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel("Edit look, wardrobe")
-        .accessibilityIdentifier("profile-customise")
     }
 
     private var tabs: some View {

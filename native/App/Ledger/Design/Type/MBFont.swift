@@ -54,6 +54,10 @@ enum MBFont {
         return UIFontMetrics(forTextStyle: style).scaledFont(for: base, compatibleWith: traits)
     }
 
+    @MainActor static func width(_ text: String, size: CGFloat, weight: CGFloat) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: make(size: size, weight: weight, figure: false, family: .game)]).width
+    }
+
     @MainActor static func uiFont(_ role: MBTextRole, _ type: DynamicTypeSize, family: MBFontFamily = .game) -> UIFont {
         let key = "\(family.rawValue)|\(role)|\(type)"
         if let hit = cache[key] { return hit }

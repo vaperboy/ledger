@@ -39,7 +39,8 @@ extension PlayerCardData {
         if let t = p.tradesCompleted, figures.count < 3 { figures.append(PlayerCardFigure(title: "Trades", value: "\(t)")) }
         let texts: [String] = p.badges.filter { (b: String) -> Bool in b != HallOfFameBadge.name && b != SupporterBadge.name && ProfileBadge(rawValue: b) == nil }
         self.init(name: p.displayName,
-                  levelText: p.level.map { (l: Int) -> String in "Level \(l)" } ?? "",
+                  title: hidden ? "" : p.level.map { (l: Int) -> String in PlayerRanks.rank(level: l).title } ?? "",
+                  levelText: hidden ? "" : p.level.map { (l: Int) -> String in "Level \(l)" } ?? "",
                   detail: hidden ? "" : p.subline(),
                   avatar: shared?.avatar ?? AvatarLook.generated(for: p.displayName),
                   worn: hidden ? [:] : (shared?.worn ?? [:]),

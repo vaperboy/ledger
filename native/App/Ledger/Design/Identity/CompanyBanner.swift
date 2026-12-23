@@ -4,15 +4,10 @@ import Simulation
 
 struct CompanyBanner: View, Equatable {
     let identity: CompanyIdentity
-    var backdrop: SeasonReward? = nil
-    var dimmed = false
-    var nameIdentifier: String? = nil
-    var standingIdentifier: String? = nil
-    var onCustomise: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var type
 
     static func == (a: CompanyBanner, b: CompanyBanner) -> Bool {
-        a.identity == b.identity && a.backdrop?.id == b.backdrop?.id && a.dimmed == b.dimmed
+        a.identity == b.identity
     }
 
     private let crestSize: CompanyCrest.Size = .s78
@@ -27,19 +22,8 @@ struct CompanyBanner: View, Equatable {
         VStack(alignment: .leading, spacing: 0) {
             band
                 .frame(height: bandHeight)
-                .overlay(alignment: .trailing) {
-                    if let onCustomise {
-                        Button("Customise") { MBHaptics.play(.tick); onCustomise() }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                            .fixedSize()
-                            .padding(.trailing, MB.Space.m)
-                            .accessibilityHint("Name, colour, icon and banner of this business")
-                            .accessibilityIdentifier("company-customise")
-                    }
-                }
                 .overlay(alignment: .bottomLeading) {
                     CompanyCrest(art: identity.crest, mark: identity.mark, size: crestSize, label: identity.name)
-                        .opacity(dimmed ? 0.7 : 1)
                         .padding(.leading, MB.Space.l)
                         .offset(y: crestDrop)
                 }
@@ -74,34 +58,19 @@ struct CompanyBanner: View, Equatable {
     private var band: some View {
         let colours: (top: UInt32, bottom: UInt32) = identity.bandColours
         return LinearGradient(colors: [Color(hex: colours.top), Color(hex: colours.bottom)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            .overlay {
-                if let backdrop { BackdropStill(reward: backdrop, scrim: 0) }
-            }
-            .clipped()
-            .saturation(dimmed ? 0 : 1)
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder private var name: some View {
-        let text = Text(identity.name)
+    private var name: some View {
+        Text(identity.name)
             .mbText(.screenTitle, color: MB.inkBright)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
             .accessibilityAddTraits(.isHeader)
-        if let nameIdentifier {
-            text.accessibilityIdentifier(nameIdentifier)
-        } else {
-            text
-        }
     }
 
-    @ViewBuilder private var standing: some View {
-        let pill = MBStatusPill(text: identity.standing.word, state: identity.standing.pillState).fixedSize()
-        if let standingIdentifier {
-            pill.accessibilityIdentifier(standingIdentifier)
-        } else {
-            pill
-        }
+    private var standing: some View {
+        MBStatusPill(text: identity.standing.word, state: identity.standing.pillState).fixedSize()
     }
 
     @ViewBuilder private var thisWeek: some View {

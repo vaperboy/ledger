@@ -18,6 +18,7 @@ struct ProfileView: View {
     @State private var summary: ProfileSummary?
     @State private var showLadder = false
     @State private var showFriends = false
+    @State private var showCard = false
     @State private var renaming = false
     @State private var friends: [PlayerProfile]?
     @State private var privacy: PrivacyLevel = .everyone
@@ -38,6 +39,7 @@ struct ProfileView: View {
                 .levelLadderPopup(isPresented: $showLadder, engine: e)
                 .task(id: store.revision) { rebuild(e) }
                 .navigationDestination(isPresented: $showFriends) { FriendsScreen() }
+                .navigationDestination(isPresented: $showCard) { YourCardView() }
                 .onAppear { openRequestedFriends() }
                 .onChange(of: store.appRequest) { _, _ in openRequestedFriends() }
                 .onChange(of: local.avatar) { _, _ in rebuild(e) }
@@ -46,7 +48,8 @@ struct ProfileView: View {
                 .onChange(of: session.state.cabinet.items.count) { _, _ in LookSync.push(online) }
             }
         }
-        .peoplePage(title: "Profile", header: { ProfileHeader(tab: $tab) }, ground: { ProfileGround(split: tab == .profile) })
+        .peoplePage(title: "Profile", header: { ProfileHeader(tab: $tab, card: summary?.card) },
+                    ground: { ProfileGround(worn: summary?.card.worn ?? [:], showsBackdrop: tab == .profile) })
         .usernameChange(isPresented: $renaming)
         .task(id: online.isSignedIn) { await syncOnline(); await loadFriends() }
         .onChange(of: online.profile?.privacy) { _, new in if let new { privacy = new } }
@@ -61,34 +64,49 @@ struct ProfileView: View {
     private var profilePage: some View {
         MBScroll {
             if let s = summary {
-                VStack(spacing: 0) {
-                    header(s).profileRise(0)
-                    deep(s).profileRise(1)
-                }
-                .padding(.horizontal, -MB.Space.page)
+                front(s).profileRise(0).padding(.horizontal, -MB.Space.page)
             }
         }
     }
 
-    private func deep(_ s: ProfileSummary) -> some View {
-        VStack(spacing: MB.Space.l) {
-            if local.nameTaken {
-                Text("Your username is taken by another player. Tap your name to choose a new one.").mbText(.caption, color: MB.loss)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            ProfileLevelButton(summary: s, seal: seal, onOpen: { showLadder = true })
-            ProfileBento(summary: s, friends: friends)
-            InviteAcceptCard()
-            ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
-            ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
-            ProfileSettingsCard(privacy: $privacy, plan: ent.planName)
-            ProfileAccountCard()
+    private func front(_ s: ProfileSummary) -> some View {
+        ProfileFront(data: s.card, line: ProfileWords.line(level: s.level.level, title: s.rank, country: ""), onName: { renaming = true },
+                     founder: ent.showsFounderSeal, rankPosition: BoardRankMemory.lastRank(.netWorth), companies: s.companies,
+                     openCompany: { (id: Int) in store.openCompany(id) },
+                     buttons: { buttons }, rest: { rest(s) })
+    }
+
+    private var buttons: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.s) { lookButton; cardButton }
+            VStack(spacing: MB.Space.s) { lookButton; cardButton }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.bottom, MB.Space.page)
-        .background(MBAppLook.profileDeep.ground)
-        .mbPhoneStyle(.profileDeep)
+    }
+
+    private var lookButton: some View {
+        Button("Change your look") { store.push(.customise) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("profile-customise")
+    }
+
+    private var cardButton: some View {
+        Button("Your card") { showCard = true }
+            .buttonStyle(MBSecondaryButtonStyle())
+            .accessibilityIdentifier("profile-card")
+    }
+
+    @ViewBuilder private func rest(_ s: ProfileSummary) -> some View {
+        if local.nameTaken {
+            Text("Your username is taken by another player. Tap your name to choose a new one.").mbText(.caption, color: MB.loss)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+        ProfileLevelButton(summary: s, seal: seal, onOpen: { showLadder = true })
+        ProfileLinks(summary: s, friends: friends)
+        InviteAcceptCard()
+        ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
+        ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
+        ProfileSettingsCard(privacy: $privacy, plan: ent.planName)
+        ProfileAccountCard()
     }
 
     static func collectionIDs(_ e: GameEngine?) -> [String] {
@@ -123,15 +141,6 @@ struct ProfileView: View {
         }
     }
 
-    private func header(_ s: ProfileSummary) -> some View {
-        var founder: MBFounderCard.Summary = s.founder
-        founder.netWorth = nil
-        return PlayerBanner(summary: founder, rankPosition: BoardRankMemory.lastRank(.netWorth), backdrop: s.backdrop,
-                            flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
-                            supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame,
-                            onName: { renaming = true }, open: true)
-    }
-
     private func openRequestedFriends() {
         guard online.isSignedIn, store.takeFriendsRequest() else { return }
         showFriends = true
@@ -156,21 +165,5 @@ struct ProfileView: View {
     private func loadFriends() async {
         guard online.isSignedIn else { friends = []; return }
         friends = (try? await online.service.friends().friends) ?? []
-    }
-}
-
-private struct ProfileGround: View {
-    let split: Bool
-
-    var body: some View {
-        if split {
-            VStack(spacing: 0) {
-                MBAppLook.profile.ground
-                MBAppLook.profileDeep.ground
-            }
-            .ignoresSafeArea()
-        } else {
-            MBGround()
-        }
     }
 }

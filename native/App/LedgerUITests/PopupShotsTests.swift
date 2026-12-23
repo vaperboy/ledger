@@ -66,7 +66,7 @@ final class PopupShotsTests: FeatureTourCase {
     private func openAnyCompany() -> Bool {
         guard goTab("Home") else { return false }
         guard tapWhere(wait: 6, search: true, { $0.type == .button && $0.id.hasPrefix("home-company-") }) else { return false }
-        return has("company-tab-team", wait: 5)
+        return has("company-tab-dashboard", wait: 5)
     }
 
     private func openAffordablePiece() -> Bool {
