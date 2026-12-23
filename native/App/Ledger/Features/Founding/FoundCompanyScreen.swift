@@ -26,7 +26,7 @@ struct FoundCompanyScreen: View {
     @State private var showDetails = false
 
     private var key: String {
-        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, estimatesDone: estimator.done.count)
+        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown)
     }
 
     var body: some View {
@@ -51,10 +51,10 @@ struct FoundCompanyScreen: View {
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .full) {
             if let s = summary { detailsSheet(s) }
         }
-        .task(id: draft.cityID) {
+        .task(id: "\(draft.cityID)|\(draft.tradeID)") {
             guard let e = store.engine else { return }
             if draft.cityID.isEmpty { draft.cityID = e.state.player.cityID; return }
-            estimator.warm(e, cityID: draft.cityID)
+            estimator.warm(e, cityID: draft.cityID, chosen: draft.tradeID)
         }
         .task(id: key) { await rebuild() }
         .onDisappear { estimator.cancelWarm() }

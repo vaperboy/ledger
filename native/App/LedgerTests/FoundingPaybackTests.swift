@@ -8,10 +8,9 @@ import Businesses
 final class FoundingPaybackTests: XCTestCase {
     private func draft() -> NewCompanyDraft { NewCompanyDraft(tradeID: "", cityID: "city", name: "", pick: nil) }
 
-    func testEveryFinishedEstimateChangesTheRebuildKey() {
-        var keys: Set<String> = []
-        for done in 0...12 { keys.insert(FoundingRefresh.key(draft: draft(), cash: 90_000, estimatesDone: done)) }
-        XCTAssertEqual(keys.count, 13, "an estimate that finishes between multiples of four would never reach the trade cards")
+    func testTheRebuildKeyFollowsWhatTheEstimatorShows() {
+        XCTAssertEqual(FoundingRefresh.key(draft: draft(), cash: 90_000, shown: "a"), FoundingRefresh.key(draft: draft(), cash: 90_000, shown: "a"))
+        XCTAssertNotEqual(FoundingRefresh.key(draft: draft(), cash: 90_000, shown: "a"), FoundingRefresh.key(draft: draft(), cash: 90_000, shown: "b"))
     }
 
     func testEveryChoosableTradeCardShowsAPaybackOnceItsEstimateIsDone() async throws {
@@ -33,24 +32,18 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertEqual(StartText.weeks(20, 30), "20 to 30 weeks")
     }
 
-    func testWarmSplitsEveryTradeIntoALaneOnce() {
-        let ids: [String] = (0..<11).map { "t\($0)" }
-        let lanes: [[String]] = StartEstimator.split(ids, lanes: StartEstimator.lanes)
-        XCTAssertEqual(lanes.count, StartEstimator.lanes)
-        XCTAssertEqual(lanes.flatMap { $0 }.sorted(), ids.sorted())
-    }
-
-    func testWarmFillsEveryFundedTrade() async throws {
+    func testWarmComputesTheChosenTradeAndAtMostTwelve() async throws {
         let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
         let estimator = StartEstimator()
         let city: String = e.state.player.cityID
-        let funded: Int = e.startableRows(cityID: city).filter { $0.isFunded }.count
-        estimator.warm(e, cityID: city)
+        let chosen = try XCTUnwrap(e.startableRows(cityID: city).filter { $0.isFunded }.last?.tradeID)
+        estimator.warm(e, cityID: city, chosen: chosen)
         var waited = 0
-        while estimator.done.count < funded && waited < 600 {
+        while !estimator.shown.hasSuffix("true") && waited < 900 {
             try await Task.sleep(nanoseconds: 100_000_000)
             waited += 1
         }
-        XCTAssertEqual(estimator.done.count, funded)
+        XCTAssertNotNil(estimator.cached(e, chosen, city))
+        XCTAssertLessThanOrEqual(estimator.done.count, StartWarm.most)
     }
 }
