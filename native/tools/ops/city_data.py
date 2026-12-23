@@ -116,7 +116,8 @@ STYLES_BY_COUNTRY = {
 }
 
 HOUSE_PRICE, HOUSE_RENT = 30000, 1400
-LAND_PRICE, LAND_RENT_MILLE, FOREST_PRICE = 350, 35, 40
+LAND_RENT_MILLE, FOREST_LAND_SHARE = 35, 0.115
+BUILDINGS = SOURCES / "Property" / "Resources" / "buildings.json"
 
 
 def load(path):
@@ -185,12 +186,13 @@ def coprime_step(n):
 
 def rates():
     premises = load(TABLES)["PREM"]
+    land_price = int(load(BUILDINGS)["plot"]["basePricePerM2"])
     out = {}
     for use in ("office", "shop", "kitchen", "industrial", "warehouse", "hotel", "clinic", "yard", "gym"):
         out[use] = {"price": int(premises[use][2]), "rent": int(premises[use][1])}
-    out["slope"] = {"price": FOREST_PRICE, "rent": int(premises["slope"][1])}
+    out["slope"] = {"price": half_up(land_price * FOREST_LAND_SHARE), "rent": int(premises["slope"][1])}
     out["house"] = {"price": HOUSE_PRICE, "rent": HOUSE_RENT}
-    out["land"] = {"price": LAND_PRICE, "rent": LAND_RENT_MILLE}
+    out["land"] = {"price": land_price, "rent": LAND_RENT_MILLE}
     return out
 
 

@@ -38,9 +38,9 @@ insert into public.city_rates (use, price, rent) values
   ('clinic', 46000, 2900),
   ('yard', 6500, 480),
   ('gym', 26000, 1700),
-  ('slope', 40, 6),
+  ('slope', 805, 6),
   ('house', 30000, 1400),
-  ('land', 350, 35)
+  ('land', 7000, 35)
 on conflict (use) do nothing;
 
 insert into public.city_area_kinds (area, name, district, price_percent, footfall, floors_min, floors_max, step, hours) values
