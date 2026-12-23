@@ -3,12 +3,12 @@
     {
       "id": "contracts",
       "fromBuild": 72,
-      "name": "Contracts and friends",
+      "name": "Contracts and a new start",
       "features": [
         {"title": "Big purchases are now contracts", "text": "Put 20% down, draw your signature and pay a little every day. Pay extra whenever you like and finish sooner.", "painting": "moment.contract", "priority": 1, "order": 1, "focus": 0.5},
-        {"title": "Challenge a friend each week", "text": "Compare cities, set a weekly challenge and invite friends with a link or QR code.", "painting": "moment.rank", "priority": 2, "order": 2, "focus": 0.55},
+        {"title": "A new start menu", "text": "Open the game to your city, see what happened while you were away and continue with one tap.", "painting": "moment.rank", "priority": 2, "order": 2, "focus": 0.55},
         {"title": "One goal at a time", "text": "A new game now starts with one clear goal: open a business, set prices, make your first sale, hire.", "painting": "moment.founding", "priority": 3, "order": 3, "focus": 0.45},
-        {"title": "Notifications you control", "text": "Hear when something needs you or happens while you are away. Every kind has its own switch in Settings.", "painting": "moment.listed", "priority": 4, "order": 4, "focus": 0.6},
+        {"title": "One cash warning", "text": "All your businesses share one account, so you get one warning. It shows how many weeks are left and what costs you most.", "painting": "moment.listed", "priority": 4, "order": 4, "focus": 0.6},
         {"title": "Big moments look and sound new", "text": "Big events now have their own paintings, and the game has new sounds.", "painting": "moment.awards", "priority": 5, "order": 5, "focus": 0.45}
       ]
     },
@@ -18,7 +18,7 @@
       "name": "Marketplace and managers",
       "date": "2026-12-22",
       "features": [
-        {"title": "Sell your business to other players", "text": "List a whole business or a share of it in Marketplace. Real players can buy it.", "painting": "moment.acquire", "priority": 1, "order": 1, "focus": 0.32},
+        {"title": "Sell a business in Marketplace", "text": "List a whole business or a share of it and choose the price.", "painting": "moment.acquire", "priority": 1, "order": 1, "focus": 0.32},
         {"title": "One Marketplace with search", "text": "Search every listing in one place, see your own, and buy government equipment in any quantity.", "painting": "moment.tender", "priority": 2, "order": 2, "focus": 0.4},
         {"title": "Managers you can trust", "text": "They work within the authority and weekly budget you give them, and show what they did and why.", "painting": "moment.board", "priority": 3, "order": 3, "focus": 0.5},
         {"title": "A day report by money line", "text": "Tap a line to see each business and product behind it, and why.", "painting": "moment.record", "priority": 4, "order": 4, "focus": 0.55},
