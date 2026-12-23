@@ -14,6 +14,20 @@ PICTURES = {
     "screen.dawn": "backdrop.screen.dawn.tall.jpg", "screen.sand": "backdrop.screen.sand.tall.jpg",
     "screen.harbour": "backdrop.screen.harbour.tall.jpg", "screen.yachtsunset": "backdrop.screen.yachtsunset.tall.jpg",
     "screen.velvetvault": "backdrop.backdrop.ev.heist.velvetvault.jpg", "screen.aurorapeaks": "backdrop.backdrop.ev.alpine.aurorapeaks.jpg",
+    "screen.marblelobby": "ground.bank.webp",
+    "screen.clayarches": "ground.airStay.webp",
+    "screen.steelpanels": "ground.settings.webp",
+    "screen.glassgallery": "ground.atlas.webp",
+    "screen.lilacalcove": "ground.profile.webp",
+    "screen.skylinewindows": "ground.market.webp",
+    "screen.lampnook": "ground.inbox.webp",
+    "screen.honeymarble": "ground.luxury.webp",
+    "screen.shopstreet": "ground.store.webp",
+    "screen.goldchamber": "ground.admin.webp",
+    "screen.steelwarehouse": "ground.marketplace.webp",
+    "screen.bluerotunda": "ground.home.webp",
+    "screen.sunsetterrace": "ground.goals.webp",
+    "screen.columnhall": "ground.rankings.webp",
 }
 GROUND, SOFT, FAINT, WIDTH, HEIGHT, PERCENTILE, NEEDED = 0x0B0A09, 0xD6D4CE, 0xB8B6B0, 390, 844, 97, 4.5
 

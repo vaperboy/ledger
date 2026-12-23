@@ -64,7 +64,8 @@ final class LevelRewardsTests: XCTestCase {
             XCTAssertTrue(LevelRewards.isLevelOutfit(c.id) || skins.contains(c.id), "\(c.id) must be handed out by a level reward")
         }
         XCTAssertFalse(LevelRewards.outfitIDs.isEmpty)
-        XCTAssertEqual(skins, ["card.charcoal", "card.navy", "card.silver", "screen.brickloft", "screen.tradingfloor"])
+        XCTAssertEqual(skins, ["card.charcoal", "card.navy", "card.silver", "screen.brickloft", "screen.tradingfloor",
+                               "screen.steelwarehouse", "screen.bluerotunda", "screen.sunsetterrace", "screen.columnhall"])
         for id in LevelRewards.outfitIDs.union(skins) {
             XCTAssertTrue(TradeRules.isAccountBound(id), id)
             XCTAssertFalse(TradeRules.isSellable(ArtifactItem(defID: id, serial: 1)), id)
