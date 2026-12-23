@@ -156,10 +156,10 @@ struct RecapSummary: Equatable, Sendable, Identifiable {
     private static func cards(_ e: GameEngine, _ r: PeriodReport, recap: WeekRecap?, headline: Double) -> [RecapCardSummary] {
         var out: [RecapCardSummary] = []
         if r.companies.count > 1, let best = r.best {
-            out.append(RecapCardSummary(id: "best", title: "Best seller", line: best.name, figure: best.pnl.netProfit, figureKind: .change,
+            out.append(RecapCardSummary(id: "best", title: best.pnl.netProfit < 0 ? "Smallest loss" : "Best business", line: best.name, figure: best.pnl.netProfit, figureKind: .change,
                                         crest: .file("trade.\(best.tradeID)"), isRecord: false))
         } else {
-            out.append(RecapCardSummary(id: "best", title: "Best seller", line: "Your company", figure: r.group.pnl.revenue, figureKind: .amount,
+            out.append(RecapCardSummary(id: "best", title: "Sales", line: "Your company", figure: r.group.pnl.revenue, figureKind: .amount,
                                         crest: nil, isRecord: false))
         }
         if let cost = r.group.pnl.costLines.max(by: { $0.amount < $1.amount }), cost.amount > 0 {

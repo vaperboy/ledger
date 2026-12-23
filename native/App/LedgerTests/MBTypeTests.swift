@@ -35,5 +35,9 @@ final class MBTypeTests: XCTestCase {
         XCTAssertEqual(p.symbol, "£")
         XCTAssertEqual(p.digits, "717")
         XCTAssertEqual(p.spoken, "down 717 pounds")
+        let nothing = MBMoneyFormat.parts(-0.2 * gbp.rate, currency: gbp, signed: true, short: false)
+        XCTAssertEqual(nothing.sign, "")
+        XCTAssertEqual(nothing.digits, "0")
+        XCTAssertEqual(nothing.spoken, "0 pounds")
     }
 }

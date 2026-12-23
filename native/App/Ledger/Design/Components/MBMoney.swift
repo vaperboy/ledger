@@ -25,7 +25,7 @@ struct MBMoney: View {
         if let tint { return tint }
         switch kind {
         case .amount: return MB.inkBright
-        case .change: return MB.change(amount)
+        case .change: return MB.change(parts(amount).sign.isEmpty ? 0 : amount)
         case .cost: return MB.ink
         }
     }
