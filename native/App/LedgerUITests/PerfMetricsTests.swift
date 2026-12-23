@@ -27,7 +27,14 @@ final class PerfMetricsTests: XCTestCase {
 
     private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 10) {
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: element)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: timeout), .completed, "\(element) cannot be tapped")
+        guard XCTWaiter.wait(for: [ready], timeout: timeout) != .completed else { return }
+        XCTFail("\(element) cannot be tapped, exists \(element.exists), frame \(element.exists ? element.frame : .zero), screen \(app.frame), \(probe())")
+        print("SCREEN AT FAILURE\n\(app.debugDescription)")
+    }
+
+    private func probe() -> String {
+        let element = app.descendants(matching: .any)["event-probe"].firstMatch
+        return element.exists ? element.label : "no event probe on screen"
     }
 
     func testA0_FirstStart() {
@@ -260,7 +267,7 @@ final class PerfMetricsTests: XCTestCase {
     }
 
     func testPopup() {
-        launch(["-showcase", "-popupGallery"])
+        launch(["-showcase", "-popupGallery", "-ui-probe"])
         let open = app.buttons["gallery-confirm-spend"]
         XCTAssertTrue(open.waitForExistence(timeout: 30))
         clearMoments()

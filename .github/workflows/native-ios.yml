@@ -7,7 +7,7 @@ on:
         description: 'Manual job: build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
         default: 'popup'
       only:
-        description: 'proof only: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt)'
+        description: 'proof: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf: PerfMetricsTests methods to run (empty runs all)'
         default: ''
       units:
         description: 'proof only: LedgerTests classes to run, separated by spaces (empty runs every unit test and the accessibility audit)'
@@ -281,6 +281,8 @@ jobs:
         run: xcodegen generate
       - name: Run PerfMetricsTests
         working-directory: native/App
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" large)
           UDID=$(echo "$LINE" | cut -f2)
@@ -297,7 +299,9 @@ jobs:
             sleep 15
           done
           echo "settled after $N checks, load $LOAD on $CORES cores"
-          xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests -resultBundlePath "$RUNNER_TEMP/perf.xcresult" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+          TESTS=(-only-testing:LedgerUITests/PerfMetricsTests)
+          if [ -n "$ONLY" ]; then TESTS=(); for t in $ONLY; do TESTS+=("-only-testing:LedgerUITests/PerfMetricsTests/$t"); done; fi
+          xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" "${TESTS[@]}" -resultBundlePath "$RUNNER_TEMP/perf.xcresult" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
       - name: Read the metrics and the main thread log
         if: always()
         run: |
@@ -306,7 +310,7 @@ jobs:
             xcrun simctl spawn "$PERF_UDID" log show --last 100m --style compact --predicate 'subsystem == "Ledger" AND category == "Watchdog"' > watchdog.log || echo "no watchdog log"
           fi
       - name: Compare with the baseline
-        if: always()
+        if: always() && inputs.only == ''
         run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json --metrics perf-metrics.json
       - name: Upload the log
         if: always()
