@@ -405,7 +405,14 @@ final class ScreenShotsTests: FeatureTourCase {
         if !Self.firstRunAllowed {
             stopped = "the first-run walk is off: it needs SCREENS_FIRST_RUN=1, set only where the game server is unreachable, because accepting the terms creates an online account"
         }
-        screen("terms") { ok(has("terms-accept", wait: 25), "no terms screen: the terms were already accepted on this simulator") }
+        screen("start") { ok(has("start-new", wait: 40), "the start menu did not show") }
+        act {
+            if has("start-continue") { stopped = "a saved game is on this simulator and is not replaced, so the new-game walk is left out" }
+        }
+        screen("terms") {
+            guard tapID("start-new") else { return "no start-new button" }
+            return ok(has("terms-accept", wait: 15), "no terms screen after Start")
+        }
         act {
             if let field = find(wait: 2, { $0.id == "terms-name" && $0.type == .textField }), tapCenter(field) {
                 pause(0.8)
@@ -413,15 +420,9 @@ final class ScreenShotsTests: FeatureTourCase {
                 pause(0.6)
             }
         }
-        screen("terms-username") { ok(has("terms-accept"), "no terms screen") }
-        act { _ = tapEnabled("terms-accept", wait: 2) }
-        screen("start") { ok(has("start-new", wait: 15), "the start screen did not show") }
-        act {
-            if has("start-continue") { stopped = "a saved game is on this simulator and is not replaced, so the new-game walk is left out" }
-        }
         screen("setup-0-face") {
-            guard tapID("start-new") else { return "no start-new button" }
-            return ok(has("avatar-continue", wait: 8), "no face step")
+            guard tapEnabled("terms-accept", wait: 4) else { return "the terms could not be accepted" }
+            return ok(has("avatar-continue", wait: 25), "no face step")
         }
         for part in ["hair", "outfit"] {
             screen("setup-0-face-" + part) { ok(tapID("avatar-part-" + part, wait: 2), "no avatar-part-\(part) segment") }
@@ -457,11 +458,12 @@ final class ScreenShotsTests: FeatureTourCase {
             guard tapEnabled("new-company-review") else { return "Review is not enabled on the set-up step" }
             return ok(has("new-company-pay", wait: 5), "the sign step did not open")
         }
-        screen("first-home", settle: 3) {
+        let arrived: Bool = screen("first-home", settle: 3) {
             guard tapEnabled("new-company-pay") else { return "Found is not enabled" }
             if has("founding-continue", wait: 14) { _ = tapID("founding-continue", wait: 2) }
             return ok(buttonUp(prefix: "tab-", wait: 30), "the game did not start")
         }
+        XCTAssertTrue(arrived || stopped != nil, "a new player did not reach their first Home")
         act { clearPopups(8) }
         screen("home-one-company") { ok(homeVisible(8), "Home did not show") }
         screen("tutorial-company") {
