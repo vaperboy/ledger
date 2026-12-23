@@ -24,7 +24,7 @@ struct WardrobeItemArt: View {
         ZStack {
             if let r = SeasonRewards.item(s.id) { CosmeticScene(reward: r, rarity: item.rarity ?? .common) }
             else if let art = s.art { MBArt(art) }
-            else { Rectangle().fill(MB.ground) }
+            else { Rectangle().fill(MBInk(MB.ground)) }
         }
         .frame(width: wide ? 80 : 40, height: wide ? 50 : 60)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
@@ -66,7 +66,7 @@ struct WardrobeGrid: View {
             .frame(maxWidth: .infinity)
             .mbCard(radius: MB.Radius.well, lift: .flat)
             .mbRarityFrame(picked || item.worn ? nil : item.rarity, radius: MB.Radius.well)
-            .overlay(shape.strokeBorder(picked ? MB.brassHi : (item.worn ? MB.gain : Color.clear), lineWidth: 1.5))
+            .overlay(shape.strokeBorder(MBInk(picked ? MB.brassHi : (item.worn ? MB.gain : Color.clear)), lineWidth: 1.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

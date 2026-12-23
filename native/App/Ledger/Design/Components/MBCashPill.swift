@@ -18,7 +18,7 @@ struct MBCashPill: View {
         .padding(.horizontal, MB.Space.m)
         .frame(minHeight: 36)
         .mbGlass(Capsule())
-        .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: 1))
+        .overlay(Capsule().strokeBorder(MBEdge(MB.brassEdge), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Cash in your account")
         .accessibilityValue(currency.map { MBMoneyFormat.parts(amount, currency: $0, signed: false, short: false).spoken } ?? "")

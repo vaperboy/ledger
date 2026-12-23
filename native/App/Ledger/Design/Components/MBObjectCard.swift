@@ -52,7 +52,7 @@ struct MBObjectCard: View, Equatable {
             } else {
                 MBIconView(icon, size: MB.Icon.m, color: MB.brass)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(MB.well))
+                    .background(Circle().fill(MBInk(MB.well)))
                     .frame(maxWidth: .infinity, minHeight: 66)
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {

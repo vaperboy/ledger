@@ -137,8 +137,8 @@ struct MBPortrait: View {
     static func vacant(size: Size) -> some View {
         let d = size.rawValue
         return ZStack {
-            Circle().fill(MB.well)
-            Circle().strokeBorder(MB.hairStrong, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            Circle().fill(MBInk(MB.well))
+            Circle().strokeBorder(MBInk(MB.hairStrong), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             MBIconView(.personPlus, size: d * 0.4, color: MB.inkFaint)
         }
         .frame(width: d, height: d)

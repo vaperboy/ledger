@@ -563,7 +563,7 @@ struct AuctionLadder: View, Equatable {
             } else if r.isTop {
                 shape.strokeBorder(PhoneApp.marketplace.look.accent, lineWidth: 1.5)
             } else if r.isMe {
-                shape.strokeBorder(palette.isPhone ? palette.edge : MB.brassEdge, lineWidth: 1)
+                shape.strokeBorder(MBEdge(MB.brassEdge), lineWidth: 1)
             }
         }
         .transition(motion.reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))

@@ -44,7 +44,7 @@ struct WardrobeStage: View {
             }
             .frame(width: g.size.width, height: h, alignment: .bottom)
             .clipShape(frame)
-            .overlay(frame.strokeBorder(MB.ink.opacity(0.55), lineWidth: MB.Stroke.rim).allowsHitTesting(false))
+            .overlay(frame.strokeBorder(MBInk(MB.ink).opacity(0.55), lineWidth: MB.Stroke.rim).allowsHitTesting(false))
             .overlay(alignment: .topTrailing) {
                 if let flair {
                     FlairMark(reward: flair, size: 48).padding(MB.Space.m)
@@ -88,7 +88,7 @@ struct WardrobeStudio: View {
             RadialGradient(colors: [MB.brassHi.opacity(0.30), Color.clear], center: .init(x: 0.5, y: 0.95), startRadius: 0, endRadius: 200)
             VStack(spacing: 0) {
                 Spacer()
-                Rectangle().fill(MB.ink.opacity(0.08)).frame(height: 1)
+                Rectangle().fill(MBInk(MB.ink).opacity(0.08)).frame(height: 1)
                 Rectangle().fill(MB.shadowInk.opacity(0.25)).frame(height: 22)
             }
         }

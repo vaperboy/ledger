@@ -31,7 +31,7 @@ private struct MBCardModifier: ViewModifier {
         if palette.isPhone {
             shape.strokeBorder(palette.look.bordered ? palette.look.edge : Color.clear, lineWidth: MB.Stroke.hair)
         } else if paper {
-            shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair)
+            shape.strokeBorder(MBInk(MB.cardHair), lineWidth: MB.Stroke.hair)
         } else {
             shape.strokeBorder(MBCardGlass.rim, lineWidth: MB.Stroke.hair)
         }

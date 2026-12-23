@@ -10,8 +10,12 @@ extension EnvironmentValues {
 }
 
 private struct MBPaperInkModifier: ViewModifier {
+    @Environment(\.mbPalette) private var palette
+
     func body(content: Content) -> some View {
         content
+            .foregroundStyle(palette.isPhone ? AnyShapeStyle(MB.ink) : AnyShapeStyle(.foreground))
+            .environment(\.mbPalette, .game)
             .environment(\.colorScheme, .light)
             .environment(\.mbPaper, true)
     }

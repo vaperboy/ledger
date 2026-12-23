@@ -89,7 +89,7 @@ struct WardrobeBusinessPart: View {
                             Text(c.name).mbText(.caption, color: c.id == co.id ? MB.brassInk : MB.ink).lineLimit(1)
                                 .padding(.horizontal, MB.Space.m)
                                 .frame(minHeight: MB.Space.touch)
-                                .background(Capsule().fill(c.id == co.id ? MB.brass : MB.well))
+                                .background(Capsule().fill(MBInk(c.id == co.id ? MB.brass : MB.well)))
                         }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("wardrobe-business-\(c.id)")
@@ -114,7 +114,7 @@ struct WardrobeBusinessPart: View {
         .padding(MB.Space.l)
         .background {
             ZStack {
-                shape.fill(MB.well)
+                shape.fill(MBInk(MB.well))
                 if let banner { BackdropFill(reward: banner, scrim: 0.12) }
                 LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.1), location: 0), .init(color: MB.shadowInk.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
             }
@@ -275,7 +275,7 @@ struct CompanyCardShare: Transferable, @unchecked Sendable {
         let page = CompanyCardView(name: name, def: nil, logoID: logoID, backdrop: backdrop, tradeID: tradeID, still: true)
             .frame(width: 360)
             .padding(MB.Space.l)
-            .background(MB.ground)
+            .background(MBInk(MB.ground))
             .environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: page)
         renderer.scale = 3

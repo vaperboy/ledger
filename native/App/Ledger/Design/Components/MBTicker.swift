@@ -39,9 +39,9 @@ struct MBTicker: View {
         }
         .frame(height: 32)
         .frame(maxWidth: .infinity)
-        .background(MB.chromeTop)
-        .overlay(alignment: .top) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
-        .overlay(alignment: .bottom) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+        .background(MBInk(MB.chromeTop))
+        .overlay(alignment: .top) { Rectangle().fill(MBInk(MB.hair)).frame(height: MB.Stroke.hair) }
+        .overlay(alignment: .bottom) { Rectangle().fill(MBInk(MB.hair)).frame(height: MB.Stroke.hair) }
         .mask {
             HStack(spacing: 0) {
                 LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 24)
@@ -80,7 +80,7 @@ struct MBTicker: View {
     @ViewBuilder private func cell(_ item: MBTickerItem) -> some View {
         HStack(spacing: MB.Space.xs) {
             if let headline = item.headline {
-                Circle().fill(MB.info).frame(width: 6, height: 6)
+                Circle().fill(MBInk(MB.info)).frame(width: 6, height: 6)
                 Text(headline).mbText(.micro, color: MB.inkSoft).lineLimit(1)
             } else {
                 Text(item.label).mbText(.micro, color: MB.inkSoft)

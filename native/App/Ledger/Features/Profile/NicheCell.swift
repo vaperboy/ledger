@@ -102,7 +102,7 @@ struct NicheCell: View {
             .padding(.horizontal, MB.Space.s)
             .frame(height: 18)
             .background(Capsule().fill(MBInk(MB.well)))
-            .overlay(Capsule().strokeBorder(palette.isPhone ? palette.edge : MB.brassEdge, lineWidth: MB.Stroke.hair))
+            .overlay(Capsule().strokeBorder(MBEdge(MB.brassEdge), lineWidth: MB.Stroke.hair))
     }
 
     @ViewBuilder private var art: some View {

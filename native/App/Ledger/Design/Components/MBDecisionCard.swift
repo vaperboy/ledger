@@ -71,7 +71,7 @@ struct MBDecisionCard: View {
         .mbCard()
         .overlay {
             if summary.look.goldEdge || summary.isStrategic {
-                RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair)
+                RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MBEdge(MB.brassEdge), lineWidth: MB.Stroke.hair)
             }
         }
         .accessibilityElement(children: .contain)

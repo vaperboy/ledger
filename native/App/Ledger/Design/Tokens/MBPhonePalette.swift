@@ -59,7 +59,9 @@ struct MBPalette: Equatable, Sendable {
         if color == MB.gainInk || color == MB.lossInk || color == MB.cautionInk { return look.ground }
         if color == MB.well { return look.well }
         if color == MB.hair || color == MB.hairFaint || color == MB.cardHair { return look.hair }
-        if color == MB.hairStrong { return look.edge }
+        if color == MB.hairStrong || color == MB.brassWashEdge || color == MB.selectedEdge { return look.edge }
+        if color == MB.selectedTop || color == MB.brassWash { return look.selected }
+        if color == MB.chromeTop || color == MB.pillTop { return look.raised }
         if color == MB.ground || color == MB.groundDeep { return look.ground }
         if color == MB.cardTop || color == MB.cardBottom || color == MB.cardFill { return look.surface }
         return color
@@ -82,6 +84,16 @@ struct MBInk: ShapeStyle {
 
     func resolve(in environment: EnvironmentValues) -> Color {
         environment.mbPalette.ink(color, environment.mbAccent)
+    }
+}
+
+struct MBEdge: ShapeStyle {
+    let game: LinearGradient
+
+    init(_ game: LinearGradient) { self.game = game }
+
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        environment.mbPalette.isPhone ? AnyShapeStyle(environment.mbPalette.edge) : AnyShapeStyle(game)
     }
 }
 

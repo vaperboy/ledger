@@ -187,7 +187,7 @@ struct MBStepper: View {
                 shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair)
             } else {
                 Circle().fill(Color.clear).mbGlass(Circle())
-                Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
+                Circle().strokeBorder(MBInk(MB.hairStrong), lineWidth: MB.Stroke.hair)
             }
             MBIconView(icon, size: 14, color: MB.ink)
         }

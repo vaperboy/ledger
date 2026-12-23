@@ -68,16 +68,16 @@ struct MBChip: View {
             .frame(minHeight: 40)
             .background {
                 if isSelected {
-                    Capsule().fill(MB.selectedTop)
+                    Capsule().fill(MBInk(MB.selectedTop))
                 } else {
                     Capsule().fill(Color.clear).mbGlass(Capsule())
                 }
             }
             .overlay {
                 if isSelected {
-                    Capsule().strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair)
+                    Capsule().strokeBorder(MBInk(MB.selectedEdge), lineWidth: MB.Stroke.hair)
                 } else {
-                    Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair)
+                    Capsule().strokeBorder(MBEdge(MB.cardEdge), lineWidth: MB.Stroke.hair)
                 }
             }
         }

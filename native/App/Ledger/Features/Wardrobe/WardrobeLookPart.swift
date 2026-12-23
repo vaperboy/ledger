@@ -101,6 +101,6 @@ struct BackgroundSample: View {
         .environment(\.mbCompanyBackdrop, nil)
         .frame(height: 120)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MBInk(MB.cardHair), lineWidth: MB.Stroke.hair))
     }
 }

@@ -128,7 +128,7 @@ struct PlayerBanner: View {
                     .clipShape(Circle())
                     .overlay { if let levelProgress { ring(levelProgress) } }
             } else {
-                Circle().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair)
+                Circle().strokeBorder(MBInk(MB.hair), lineWidth: MB.Stroke.hair)
             }
         }
         .frame(width: avatarSize, height: avatarSize)

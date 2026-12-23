@@ -130,7 +130,7 @@ struct LevelLadderView: View {
         .padding(notable || current ? MB.Space.m : MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbGlass(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous), tint: current ? MB.chromeTop : nil)
-        .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(current ? MB.brass : Color.clear, lineWidth: 1.5))
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MBInk(current ? MB.brass : Color.clear), lineWidth: 1.5))
         .opacity(reached && !current ? 0.75 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("level-rung-\(level)")

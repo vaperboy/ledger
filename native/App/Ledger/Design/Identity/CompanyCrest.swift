@@ -35,7 +35,7 @@ struct CompanyCrest: View {
             }
         }
         .padding(2)
-        .background(Circle().fill(MB.ground.opacity(0.8)))
+        .background(Circle().fill(MBInk(MB.ground).opacity(0.8)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isImage)
@@ -45,7 +45,7 @@ struct CompanyCrest: View {
         ZStack {
             Circle().fill(MB.portraitWell)
             picture
-            Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.rim)
+            Circle().strokeBorder(MBInk(MB.brass), lineWidth: MB.Stroke.rim)
         }
         .frame(width: diameter, height: diameter)
     }
@@ -54,7 +54,7 @@ struct CompanyCrest: View {
         var round: EmblemSpec = spec
         round.shape = .round
         return EmblemView(spec: round, size: diameter)
-            .overlay(Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.rim))
+            .overlay(Circle().strokeBorder(MBInk(MB.brass), lineWidth: MB.Stroke.rim))
     }
 
     private var inner: CGFloat { diameter * (isPhoto ? 0.88 : 0.74) }

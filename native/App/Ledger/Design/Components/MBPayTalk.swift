@@ -39,14 +39,14 @@ struct MBPayTalk: View {
             GeometryReader { geo in
                 let usable = max(geo.size.width - disc, 1)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well).frame(height: 6)
-                        .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+                    Capsule().fill(MBInk(MB.well)).frame(height: 6)
+                        .overlay(Capsule().strokeBorder(MBInk(MB.hair), lineWidth: MB.Stroke.hair))
                     ForEach(track.marks, id: \.label) { (mark: MBPayTrackModel.Mark) in
-                        Rectangle().fill(MB.inkFaint).frame(width: 1, height: 12)
+                        Rectangle().fill(MBInk(MB.inkFaint)).frame(width: 1, height: 12)
                             .offset(x: usable * fraction(mark.value) + disc / 2)
                     }
-                    Circle().fill(MB.ground).frame(width: disc, height: disc)
-                        .overlay(Circle().strokeBorder(MB.brass, lineWidth: 2))
+                    Circle().fill(MBInk(MB.ground)).frame(width: disc, height: disc)
+                        .overlay(Circle().strokeBorder(MBInk(MB.brass), lineWidth: 2))
                         .offset(x: usable * fraction(offer))
                 }
                 .frame(height: disc)

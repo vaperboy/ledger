@@ -291,7 +291,7 @@ private struct OutlineBody: View {
         .overlay {
             if outlined, paper || kind == .main {
                 Capsule()
-                    .strokeBorder(isEnabled ? kind.outline : MB.hairStrong, lineWidth: kind.outlineWidth)
+                    .strokeBorder(MBInk(isEnabled ? kind.outline : MB.hairStrong), lineWidth: kind.outlineWidth)
                     .mbBreathe(opacity: 0.85...1.0, enabled: breathes && !pressed && isEnabled)
                     .allowsHitTesting(false)
             }
@@ -448,7 +448,7 @@ struct MBRoundButton: View {
             ZStack {
                 if lit {
                     Circle().fill(MB.buttonTint)
-                    Circle().strokeBorder(MB.brass, lineWidth: 1.5)
+                    Circle().strokeBorder(MBInk(MB.brass), lineWidth: 1.5)
                 } else {
                     MBButtonGlassSurface(shape: Circle(), tint: MBGlassTint.color(for: wallpaper?.id))
                 }

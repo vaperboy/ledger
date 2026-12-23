@@ -78,7 +78,7 @@ private struct MBHeaderHelpButton: View {
         .overlay {
             if !seen {
                 Circle()
-                    .strokeBorder(MB.brassHi, lineWidth: 1.5)
+                    .strokeBorder(MBInk(MB.brassHi), lineWidth: 1.5)
                     .opacity(dim ? 0.4 : 1)
                     .allowsHitTesting(false)
                     .onAppear {

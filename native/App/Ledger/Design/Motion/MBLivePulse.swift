@@ -20,12 +20,12 @@ struct MBLivePulse: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(MB.brassWash.opacity(wash))
+            .background(MBInk(MB.brassWash).opacity(wash))
             .overlay(alignment: .top) {
-                Rectangle().fill(MB.brassHi).frame(height: 1).opacity(edge).allowsHitTesting(false)
+                Rectangle().fill(MBInk(MB.brassHi)).frame(height: 1).opacity(edge).allowsHitTesting(false)
             }
             .overlay(alignment: .bottom) {
-                Rectangle().fill(MB.brassHi).frame(height: 1).opacity(edge).allowsHitTesting(false)
+                Rectangle().fill(MBInk(MB.brassHi)).frame(height: 1).opacity(edge).allowsHitTesting(false)
             }
             .onChange(of: active) { _, now in
                 if now && !scrolling { play() }
