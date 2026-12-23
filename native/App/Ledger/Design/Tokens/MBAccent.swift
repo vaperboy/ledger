@@ -53,7 +53,7 @@ extension PhoneApp {
         case .rankings: return MBAccent(0xEAC66D, 0x071417, 0xB8962E)
         case .inbox: return MBAccent(0xE9BFA5, 0x071417, 0xA8743E)
         case .profile: return MBAccent(0xB9A4DC, 0x071417, 0x6A4FA0)
-        case .goals: return .brass
+        case .goals: return MBAccent(0xE6C78B, 0x071417, 0xA8873E)
         case .settings: return MBAccent(0xB5BEC4, 0x071417, 0x5E6A72)
         case .admin: return MBAccent(0xEBC477, 0x071417, 0xA87A1E)
         }
