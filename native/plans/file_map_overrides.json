@@ -414,7 +414,6 @@
     "Features/Profile/ProfileAccountCard.swift",
     "Features/Profile/ProfileOverviewCard.swift",
     "Features/Profile/ProfileSettingsCard.swift",
-    "Features/Profile/ProfileSocialCard.swift",
     "Features/Profile/PlayerCardData.swift",
     "Features/Profile/OwnPlayerCard.swift",
     "Features/Profile/RenameCard.swift",
