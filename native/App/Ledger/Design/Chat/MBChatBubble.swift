@@ -63,18 +63,10 @@ struct MBChatBubble: View {
         }
         .padding(.leading, 30)
         .overlay(alignment: .bottomLeading) {
-            if showsBadge { badge }
+            if showsBadge { initialBadge }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(message.sender?.name ?? "Them") says: \(message.text)")
-    }
-
-    @ViewBuilder private var badge: some View {
-        if message.sender?.isManager == true {
-            MBPortrait(manager: message.sender?.managerMood ?? .happy, lively: false, size: .xs)
-        } else {
-            initialBadge
-        }
     }
 
     private var initialBadge: some View {

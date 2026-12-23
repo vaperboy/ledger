@@ -31,13 +31,14 @@ struct MBDecisionCard: View {
                     .padding(.top, -MB.Space.l)
             }
             HStack(spacing: MB.Space.m) {
-                MBPortrait(manager: summary.mood, size: .m)
+                senderMark
+                    .frame(width: MBPortrait.Size.m.rawValue, height: MBPortrait.Size.m.rawValue)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.sender).mbText(.name, color: MB.ink)
                     if !summary.role.isEmpty { Text(summary.role).mbText(.caption, color: MB.inkSoft) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if let lead = summary.look.lead { leadView(lead) }
+                if summary.hasSenderArt, let lead = summary.look.lead { leadView(lead) }
             }
             if let caption = summary.look.caption {
                 Text(caption).mbText(.micro, color: MB.inkFaint)
@@ -109,6 +110,12 @@ struct MBDecisionCard: View {
         .accessibilityIdentifier("home-decision-option-\(o.id)")
     }
 
+    private var senderMark: some View {
+        SenderMark(face: summary.face, crest: summary.crest, name: summary.sender) {
+            leadView(summary.look.lead ?? .glyph(MBEventFamily.decision.glyph))
+        }
+    }
+
     @ViewBuilder
     private func leadView(_ lead: MBEventLead) -> some View {
         switch lead {
@@ -132,12 +139,14 @@ struct MBDecisionCard: View {
     }
 
     private var headerLabel: String {
-        "Decision from " + summary.sender + ", " + summary.mood.word + (summary.role.isEmpty ? "" : ", " + summary.role)
+        "Decision from " + summary.sender + (summary.role.isEmpty ? "" : ", " + summary.role)
     }
 
     private func folded(_ line: ResolvedLine) -> some View {
         HStack(spacing: MB.Space.m) {
-            MBPortrait(manager: line.mood, size: .s)
+            MBIconView(MBEventFamily.decision.glyph, size: MB.Icon.m, color: line.good ? MB.gain : MB.caution)
+                .frame(width: MBPortrait.Size.s.rawValue, height: MBPortrait.Size.s.rawValue)
+                .mbWell(radius: MBPortrait.Size.s.rawValue / 2)
             Text(line.text).mbText(.caption, color: MB.ink).lineLimit(2)
             Spacer(minLength: MB.Space.s)
             if let amount = line.amount {

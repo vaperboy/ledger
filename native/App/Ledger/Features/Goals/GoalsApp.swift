@@ -30,7 +30,7 @@ struct GoalsContent: View {
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var login = StreakModel.shared
     @State private var summary: GoalsSummary?
-    @State private var tab: GoalsTab = .daily
+    @DayKept("goals") private var tab: GoalsTab = .daily
     @State private var focus: String?
     @State private var flash: String?
     @State private var folded: [String: FoldedClaim] = [:]

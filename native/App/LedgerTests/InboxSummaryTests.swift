@@ -23,16 +23,16 @@ final class InboxSummaryTests: XCTestCase {
         InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: 40, pinned: pinned)
     }
 
-    func testDecisionRowComesFromManager() throws {
+    func testDecisionRowNamesItsSender() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]
         e.update { s, _, _ in s.messages = messages }
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 901 })
-        XCTAssertEqual(row.sender, MBManager.name)
-        XCTAssertNotNil(row.manager)
+        XCTAssertEqual(row.sender, "Maria Lopez, shop manager")
+        XCTAssertNil(row.crest)
     }
 
-    func testBusinessMessageComesFromManager() throws {
+    func testBusinessMessageNamesItsSender() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let company = try XCTUnwrap(e.state.companies.first)
         var note = question(id: 904)
@@ -43,8 +43,7 @@ final class InboxSummaryTests: XCTestCase {
         let messages: [Message] = [note]
         e.update { s, _, _ in s.messages = messages }
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 904 })
-        XCTAssertEqual(row.sender, MBManager.name)
-        XCTAssertEqual(row.onBehalf, "Ava Brown")
+        XCTAssertEqual(row.sender, "Ava Brown, \(company.name)")
         XCTAssertTrue(row.answers.isEmpty)
     }
 

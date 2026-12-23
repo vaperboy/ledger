@@ -39,11 +39,6 @@ extension GameStore {
         }
     }
 
-    func openDecision(_ item: DecisionPopupItem) {
-        decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == item }
-        decisionQueue.insert(item, at: 0)
-    }
-
     func postponeDecision(_ item: DecisionPopupItem) {
         decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == item }
     }

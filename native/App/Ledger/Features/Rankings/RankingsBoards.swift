@@ -17,7 +17,7 @@ struct RankingsBoards: View {
     @Environment(\.mbMotion) private var motion
     @Environment(PhoneTabSelection.self) private var selection
 
-    @State private var kind: LeaderboardKind = .netWorth
+    @DayKept("rankings.kind") private var kind: LeaderboardKind = .netWorth
     @State private var others: [LeaderboardSubmission] = []
     @State private var loaded = false
     @State private var realCount: Int?

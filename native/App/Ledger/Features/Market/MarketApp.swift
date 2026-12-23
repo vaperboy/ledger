@@ -9,7 +9,7 @@ struct MarketApp: View {
 
     @Environment(GameStore.self) var store
     @Environment(MBEventCenter.self) private var events
-    @State private var tab: MarketUI.Tab = .overview
+    @DayKept("invest") private var tab: MarketUI.Tab = .overview
     @State private var route: MarketRoute?
     @State private var ticker = MarketTickerSummary(items: [])
     @State private var headlines: [MBEvent] = []

@@ -505,12 +505,10 @@ enum GalleryCatalog {
             GallerySection(id: "decisions", title: "Decisions", entries: [
                 decisionCard("gallery-decision-card", "Decision card", "A question waiting for a reply.", .asked),
                 decisionCard("gallery-decision-good", "Decision folded: good", "The card folds into a green line.",
-                             .resolved(ResolvedLine(good: true, text: "Two regulars start on Saturday.", amount: -120, currencyCode: "GBP", link: nil, mood: .celebrating))),
+                             .resolved(ResolvedLine(good: true, text: "Two regulars start on Saturday.", amount: -120, currencyCode: "GBP", link: nil))),
                 decisionCard("gallery-decision-bad", "Decision folded: bad", "The card folds into a red line.",
-                             .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil, mood: .worried))),
+                             .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil))),
                 chat("gallery-decision-chat", "Decision chat", "The decision as a chat with the asker.", MBTalkSamples.decision),
-                GalleryEntry(id: "gallery-manager", title: "Manager", note: "The manager happy, worried and celebrating.", changesGame: false,
-                             run: { s, ent in GalleryViewPresenter.present(GalleryManagerHost(), store: s, ent: ent) }),
             ]),
             GallerySection(id: "inbox", title: "Inbox", entries: [screen("app:inbox").withID("gallery-inbox-open")]),
             GallerySection(id: "home", title: "Home", entries: [
@@ -570,33 +568,12 @@ private struct GalleryChatHost: View {
     }
 }
 
-private struct GalleryManagerHost: View {
-    @State private var mood: MBManagerMood = .happy
-
-    private func name(_ m: MBManagerMood) -> String {
-        switch m {
-        case .happy: return "Happy"
-        case .worried: return "Worried"
-        case .celebrating: return "Celebrating"
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: MB.Space.xl) {
-            MBManagerFigure(mood: mood, size: 200)
-            MBSegmented(selection: $mood, items: MBManagerMood.allCases, title: { (m: MBManagerMood) -> String in name(m) }, style: .tabs, label: "Mood")
-        }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(MB.cardBottom)
-    }
-}
 
 private struct GalleryDecisionHost: View {
     let state: DecisionCardState
 
     private static let summary = DecisionCardSummary(
-        id: 1, sender: MBManager.name, role: "Corner Shop", mood: .happy, companyID: 0,
+        id: 1, sender: "Maria Lopez", role: "Corner Shop", companyID: 0,
         question: "The freezer broke down. Repair it for 400 or replace it for 2,100?",
         options: [DecisionOptionSummary(id: 0, title: "Repair it", effect: "Costs 400", holds: false),
                   DecisionOptionSummary(id: 1, title: "Replace it", effect: "Costs 2,100", holds: false)],

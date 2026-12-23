@@ -91,11 +91,11 @@ extension FeatureToursTests {
             let tall: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.frame.height > 80 }
             return tall.isEmpty ? .pass() : .fail("answer cards taller than 80 points: \(tall.count)")
         }
-        step("home: no Recent heading and the day result stays after a day has been played") {
+        step("home: no Recent heading after a day has been played") {
             _ = advanceDays(1)
             guard goTab("Home") else { return .fail("no Home") }
             if find(wait: 2, { $0.label == "Recent" }) != nil { return .fail("the Recent heading is still on Home") }
-            return bringIn({ $0.id == "day-manager" || $0.id == "day-today" || $0.id == "day-result" }, wait: 4, search: true) != nil ? .pass() : .fail("no day result card on Home: \(signature().text)")
+            return .pass()
         }
         let entity: String = groupEntity()
         step("group business page: the Overview shows the info list, no Brand card") {

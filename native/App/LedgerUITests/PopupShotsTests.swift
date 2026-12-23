@@ -88,7 +88,7 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     func testPopupsDays() {
-        popupStep("day-result") { self.playDay() && self.find(wait: 6, { $0.id == "report-continue" || $0.id == "day-result" || $0.id == "popup-card" }) != nil }
+        popupStep("day-result") { self.playDay() && self.find(wait: 6, { $0.id == "report-continue" || $0.id == "popup-card" }) != nil }
         step("popup week-report") {
             var days = 0
             var found = false

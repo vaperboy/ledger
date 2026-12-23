@@ -63,12 +63,14 @@ final class DayTurnTests: XCTestCase {
         if end != seen.last { seen.append(end) }
         XCTAssertEqual(seen, [start, start + 1])
         XCTAssertEqual(NextDayBarSummary.make(e, hold: nil).day, min(7, e.state.day + 1))
-        s.dayResult.settle(on: e)
-        XCTAssertEqual(s.dayResult.day, e.state.day == 0 ? 7 : e.state.day)
-        XCTAssertEqual(s.dayResult.dateText, { () -> String in
-            let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day - 1)
-            return "\(d.day) \(GameCalendar.monthNames[d.month])"
-        }())
+    }
+
+    func testTheCoverPicksTheFilmBySeason() {
+        XCTAssertEqual(DayCoverSeason.of(month: 0).filmName, "next-day-winter")
+        XCTAssertEqual(DayCoverSeason.of(month: 3).filmName, "next-day-spring")
+        XCTAssertEqual(DayCoverSeason.of(month: 6).filmName, "next-day-summer")
+        XCTAssertEqual(DayCoverSeason.of(month: 9).filmName, "next-day-autumn")
+        XCTAssertEqual(DayCoverSeason.of(month: 11).filmName, "next-day-winter")
     }
 
     func testAMomentWaitsUntilTheDayReportIsClosed() async throws {

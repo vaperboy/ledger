@@ -16,7 +16,7 @@ private struct InboxKey: Hashable {
 
 struct InboxView: View {
     @Environment(GameStore.self) var store
-    @State private var tab: InboxFilter = .all
+    @DayKept("inbox") private var tab: InboxFilter = .all
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var kind: InboxKind? = nil

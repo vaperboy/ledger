@@ -6,6 +6,12 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 23 Dec 2026, owner approved all 14 land, building and contract mockups (https://claude.ai/artifact/FRbNXPsyLEr2i9pmpqTNt5):
+  - Build opens on a map of the city with everything owned standing in its district, and the same as a list.
+  - Buying land is a green survey map, building is a blue blueprint, and every big purchase uses one paper contract with a drawn signature, a stamp and a box per day paid.
+  - Empty plots can be let through AirStay: parking 4% of the plot's value a year, storage yard 3.5%, grazing on farm land only. No building while let, 4 weeks to end it.
+  - Places to rent are listed inside Build too, in the map style, from the same AirStay list.
+  - Mira and the Home day card are deleted. Tabs remember where the player was until Next day.
 - 23 Dec 2026, owner approved the first pages of all 11 phone apps, each as if made by its own developers ("they are all amazing"): https://claude.ai/artifact/GW41pcuAYcQN8t8ezLerCf. Bank navy and white, Insurance light blue, Invest black trading screen, Luxury fashion magazine, Marketplace in the old TechPro look, AirStay white and coral, Rankings yellow sports table, Inbox white messages, Profile lilac, Settings like the iPhone's own, Admin control room. This replaces the one shared dark look in docs/PHONE_APPS_BRIEF.md. The main bar stays on every screen. Only real features and real numbers are shown.
 - 23 Dec 2026, owner: the 14 OpenArt background pictures become backgrounds players can buy or unlock. They no longer sit behind the phone apps.
 - 23 Dec 2026, owner: the next build and the goods market are backed up on the GitHub branch claude/next-build, which is deleted once both are merged.

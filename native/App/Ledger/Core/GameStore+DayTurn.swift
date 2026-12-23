@@ -73,7 +73,6 @@ extension GameStore {
         isDayTurning = true
         dayTurn.reset()
         dayTurn.set(.dusk)
-        dayResult.begin()
         if let e = engine { dayCover = DayCover.make(e) }
         events.hold()
         ambient?.dayTurnBegan()
@@ -118,7 +117,6 @@ extension GameStore {
             let hold: Double = reduced ? DayCoverTiming.reduced : DayCoverTiming.minimum
             await MBMotion.sleep(max(0, hold - MBMotion.elapsed(Date(), since: cover.started)))
         }
-        dayResult.skip()
         guard !Task.isCancelled else { return }
         dayTurn.set(.dawn)
         ambient?.dawn()
@@ -138,7 +136,6 @@ extension GameStore {
         turnPayload = nil
         pendingHome = nil
         idleWork = []
-        dayResult.skip()
         events.endHold()
         dayTurn.set(.idle)
         isAdvancing = false
@@ -172,12 +169,12 @@ extension GameStore {
         guard dayTurn.canSkip else { return }
         dayTurn.markSkipped()
         turnTask?.cancel()
-        dayResult.skip()
         events.releaseCards()
         finishDayTurn()
     }
 
     func finishDayTurn() {
+        forgetPageHistory()
         dayCover = nil
         dayTurn.set(.idle)
         isAdvancing = false

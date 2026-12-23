@@ -316,18 +316,6 @@ struct StartCompanyCard: View {
     }
 }
 
-struct HomeResultSection: View {
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            if store.dayResult.hasResult {
-                DayResultCard(player: store.dayResult, offer: store.shownDecision == .offer ? nil : store.engine?.dayOffer, onOpenOffer: { store.openDecision(.offer) })
-            }
-        }
-    }
-}
-
 struct AllCompaniesList: View {
     let companies: [CompanyCardSummary]
     let canStart: Bool

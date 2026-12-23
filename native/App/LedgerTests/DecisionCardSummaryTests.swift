@@ -47,30 +47,13 @@ final class DecisionCardSummaryTests: XCTestCase {
         XCTAssertTrue(s.options.allSatisfy { $0.effect.hasPrefix("About ") && !$0.holds })
     }
 
-    func testManagerBringsEveryDecision() throws {
+    func testTheCardNamesWhoSentIt() throws {
         let e = try GameEngine.showcase(wealthy: false)
-        let s = DecisionCardSummary.make(message(), in: e)
-        XCTAssertEqual(s.sender, MBManager.name)
-        XCTAssertEqual(s.role, MBManager.role)
-    }
-
-    func testMoodFollowsTone() {
-        var m = message()
-        XCTAssertEqual(m.managerMood, .happy)
-        m.tone = "bad"
-        XCTAssertEqual(m.managerMood, .worried)
-        m.tone = "good"
-        XCTAssertEqual(m.managerMood, .celebrating)
-        m.isAlert = true
-        XCTAssertEqual(m.managerMood, .worried)
-    }
-
-    func testDayMood() {
-        XCTAssertEqual(MBManagerMood.forDay(net: -5, average: 10, cashLow: false, bestDay: false), .worried)
-        XCTAssertEqual(MBManagerMood.forDay(net: 50, average: 10, cashLow: true, bestDay: true), .worried)
-        XCTAssertEqual(MBManagerMood.forDay(net: 50, average: 10, cashLow: false, bestDay: false), .celebrating)
-        XCTAssertEqual(MBManagerMood.forDay(net: 10, average: 10, cashLow: false, bestDay: true), .celebrating)
-        XCTAssertEqual(MBManagerMood.forDay(net: 10, average: 10, cashLow: false, bestDay: false), .happy)
+        let s = DecisionCardSummary.make(message(from: "Ava Brown, shop manager"), in: e)
+        XCTAssertEqual(s.sender, "Ava Brown")
+        XCTAssertEqual(s.role, "shop manager")
+        XCTAssertNil(s.face)
+        XCTAssertNil(s.crest)
     }
 
     func testCompanyNamedOnce() throws {
@@ -80,7 +63,7 @@ final class DecisionCardSummaryTests: XCTestCase {
         m.companyID = company.id
         m.title = "Cut prices at the shop from \(company.name)?"
         let s = DecisionCardSummary.make(m, in: e)
-        XCTAssertEqual(s.sender, MBManager.name)
+        XCTAssertEqual(s.sender, "Ava Brown")
         XCTAssertEqual(s.role, company.name)
         XCTAssertFalse(s.question.contains("from \(company.name)"))
     }
