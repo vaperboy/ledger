@@ -558,7 +558,6 @@
     "ScreenShots*.swift",
     "PerfMetricsTests.swift",
     "LazyPagesTests.swift",
-    "TabKeepsPlaceTests.swift",
     "DeviceCheckTour.swift",
     "FeatureToursCoach.swift",
     "TourCase.swift",

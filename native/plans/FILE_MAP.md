@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 13, systems 41, screens 0).
 - Features with no files: 0.
-- Files read: app 686, engine 856, tours 77, migrations 140, server functions 12, SQL tests 69.
+- Files read: app 686, engine 856, tours 76, migrations 140, server functions 12, SQL tests 69.
 - Shared infrastructure files (design system, core, test kits; not a feature): 292.
 - Orphans (match no feature and no shared group): 43.
 
@@ -583,7 +583,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:GameCore/State/`: ActivityFigures, BusinessPremises, Company, GameState+EquipmentHoldings, GameState+Holdings, GameState+Locations, GameState+MachineRecords, GameState+Premises, GameState+PremisesWrites, GameState+StaffContracts, GameState, LegacyHoldings, NetWorth, PeriodTotals, PlayerBills+Standing, PlayerBills, PlayerBooks, Receivable, Records, Rewards, SaveKeys, Staff
 
 ### Screenshot, perf and tour suites
-- Server and tours: AccessibilityAuditTests.swift, DeviceCheckTour.swift, Feature*.swift, FeatureToursBuild.swift, FeatureToursCoach.swift, FeatureToursFlows.swift, FeatureToursKit.swift, FeatureToursTests.swift, FeatureToursUx.swift, FeatureToursWorld.swift, FilmTests*.swift, LazyPagesTests.swift, LoopTourKit.swift, PerfMetricsTests.swift, PopupShotsTests.swift, ProjectsFilmTests.swift, ScreenShots*.swift, TabKeepsPlaceTests.swift, TourCase.swift
+- Server and tours: AccessibilityAuditTests.swift, DeviceCheckTour.swift, Feature*.swift, FeatureToursBuild.swift, FeatureToursCoach.swift, FeatureToursFlows.swift, FeatureToursKit.swift, FeatureToursTests.swift, FeatureToursUx.swift, FeatureToursWorld.swift, FilmTests*.swift, LazyPagesTests.swift, LoopTourKit.swift, PerfMetricsTests.swift, PopupShotsTests.swift, ProjectsFilmTests.swift, ScreenShots*.swift, TourCase.swift
 
 ### Test hooks
 - App:
