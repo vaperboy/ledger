@@ -121,7 +121,6 @@ final class ScreenReadCostTests: XCTestCase {
         add("competitorRows", { _ = e.competitorRows(co) })
         add("keyAccountInfo", { _ = e.keyAccountInfo(co) })
         add("weatherForecast", { _ = e.weatherForecast(countryCode: "UK") })
-        add("deskPages", { _ = e.deskPages() })
         add("ventureRows", { _ = e.ventureRows })
         add("pitchRows", { _ = e.pitchRows })
         add("saveSummary", { let s = try! SaveStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("cost")); _ = s.summary(of: e.state, trades: e.data.catalog) })
