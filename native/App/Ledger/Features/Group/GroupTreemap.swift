@@ -6,6 +6,9 @@ struct GroupBlock: Equatable, Identifiable {
     var name: String
     var tradeID: String
     var hue: String
+    var mark: String = ""
+    var logoID: String = ""
+    var backdropID: String = ""
     var value: Double
     var valueText: String
     var profit: Double
@@ -54,30 +57,21 @@ struct GroupTreemap: View {
     private func tile(_ b: GroupBlock, size: CGSize?) -> some View {
         let tall: Bool = size.map { $0.height >= 112 } ?? true
         let big: Bool = size.map { $0.height >= 150 && $0.width >= 130 } ?? false
+        let colours: CompanyLook = CompanyLook.of(hue: b.hue, tradeID: b.tradeID)
         return Button {
             MBHaptics.play(.tick)
             open(b)
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(b.name)
-                    .mbText(.name, color: TradeTint.ink)
-                    .lineLimit(size == nil ? nil : (tall ? 2 : 1))
-                    .minimumScaleFactor(0.75)
-                Text(b.valueText).mbText(.cardFigure, color: TradeTint.ink).lineLimit(1).minimumScaleFactor(0.6)
-                Text(b.profitText)
-                    .mbText(.caption, color: b.profit < -0.5 ? TradeTint.loss : TradeTint.gain)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                words(b, colours: colours, tall: tall, flexible: size == nil)
                 if big {
                     Spacer(minLength: MB.Space.xs)
-                    MBArt(EmpireArt.trade(b.tradeID), contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: 90, alignment: .leading)
-                        .accessibilityHidden(true)
+                    LogoTile(logoID: b.logoID, tradeID: b.tradeID, hue: b.hue, mark: b.mark, size: 48)
                 }
             }
             .padding(MB.Space.s)
             .frame(maxWidth: .infinity, maxHeight: size == nil ? nil : .infinity, alignment: .topLeading)
-            .background(TradeTint.of(b.tradeID, hue: b.hue))
+            .background { ground(b, colours: colours, big: big) }
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
             .contentShape(Rectangle())
         }
@@ -86,6 +80,32 @@ struct GroupTreemap: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("\(b.name), worth \(b.valueText), \(b.profitText) this month")
         .accessibilityIdentifier("group-entity-\(b.entityID)")
+    }
+
+    private func words(_ b: GroupBlock, colours: CompanyLook, tall: Bool, flexible: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(b.name)
+                .mbText(.name, color: colours.ink)
+                .lineLimit(flexible ? nil : (tall ? 2 : 1))
+                .minimumScaleFactor(0.75)
+            Text(b.valueText).mbText(.cardFigure, color: colours.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(b.profitText)
+                .mbText(.caption, color: b.profit < -0.5 ? colours.loss : colours.gain)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+    }
+
+    private func ground(_ b: GroupBlock, colours: CompanyLook, big: Bool) -> some View {
+        let foot: Double = big ? 0.4 : 0.86
+        return colours.bottom
+            .overlay { CompanyBackdrop(backdropID: b.backdropID, tradeID: b.tradeID) }
+            .overlay {
+                LinearGradient(stops: [.init(color: colours.bottom.opacity(0.9), location: 0), .init(color: colours.bottom.opacity(0.86), location: 0.62),
+                                       .init(color: colours.bottom.opacity(foot), location: 1)], startPoint: .top, endPoint: .bottom)
+            }
+            .clipped()
+            .accessibilityHidden(true)
     }
 
     private func rest(_ t: TreemapTile) -> some View {

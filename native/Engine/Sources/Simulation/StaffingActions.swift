@@ -4,6 +4,7 @@ import Businesses
 
 public extension GameEngine {
     func staffingPlan(companyID: Int) -> [StaffingPlan.Row] { StaffingPlan.plan(state, companyID: companyID, data: data) }
+    func staffPlaces(companyID: Int) -> StaffingPlan.Places? { StaffingPlan.places(staffingPlan(companyID: companyID)) }
 
     @discardableResult
     mutating func setHeadcountTarget(companyID: Int, role: String, target: Int, seasonal: Bool = false) -> Bool {
