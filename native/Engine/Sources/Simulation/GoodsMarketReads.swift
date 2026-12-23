@@ -39,6 +39,7 @@ public struct GoodsPageRead: Equatable, Sendable {
     public var row: GoodsRowRead
     public var history: [Double]
     public var sellers: [GoodsSellerRead]
+    public var recipeID: String?
 }
 
 public struct BuildNeedRead: Equatable, Sendable, Identifiable {
@@ -150,11 +151,11 @@ public struct FactoryLineRead: Equatable, Sendable {
 }
 
 extension GameState {
-    func goodsForSale(_ good: GoodID, countryCode: String) -> [Listing] {
+    func goodsForSale(countryCode: String) -> [Listing] {
         let today = marketToday
         let mirrored = Set(serverGoodsMirror.localIDs.values)
         return marketWorld.market.listings.filter {
-            $0.kind == .goods && $0.good == good && $0.countryCode == countryCode && $0.seller != playerOwner && $0.seller != MarketFiller.owner
+            $0.kind == .goods && $0.countryCode == countryCode && $0.seller != playerOwner && $0.seller != MarketFiller.owner
                 && $0.isLive(on: today) && $0.unitPrice > 0 && $0.quantity > 0 && !mirrored.contains($0.id)
         }.sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
     }
@@ -163,7 +164,18 @@ extension GameState {
 public extension GameEngine {
     func goodsRow(_ good: GoodID, countryCode: String? = nil) -> GoodsRowRead? {
         let code = countryCode ?? state.homeCountryCode
-        guard let info = GoodsMarket.good(good), GoodsMarket.priceClass(of: good) != nil, let list = MarketCatalog(state: state, data: data).listPrice(good, countryCode: code) else { return nil }
+        return goodsRow(good, code: code, catalog: MarketCatalog(state: state, data: data), listings: state.goodsForSale(countryCode: code))
+    }
+
+    func goodsRows(countryCode: String? = nil) -> [GoodsRowRead] {
+        let code = countryCode ?? state.homeCountryCode
+        let catalog = MarketCatalog(state: state, data: data)
+        let listings = state.goodsForSale(countryCode: code)
+        return catalog.production.goods.compactMap { goodsRow($0.id, code: code, catalog: catalog, listings: listings) }.sorted { $0.name < $1.name }
+    }
+
+    private func goodsRow(_ good: GoodID, code: String, catalog: MarketCatalog, listings: [Listing]) -> GoodsRowRead? {
+        guard let info = catalog.production.good(good), GoodsMarket.priceClass(of: good) != nil, let list = catalog.listPrice(good, countryCode: code) else { return nil }
         let price = CentRounding.cents(GoodsMarket.price(state, good, countryCode: code, listPrice: list))
         let flows = GoodsMarket.flows(state, good, countryCode: code, countries: data.countries)
         let series = GoodsMarket.priceHistory(state, good, countryCode: code, listPrice: list)
@@ -171,26 +183,25 @@ public extension GameEngine {
         let ratio = list > 0 ? price / list : 1
         return GoodsRowRead(good: good, countryCode: code, name: info.name, unit: info.unit, price: price,
                             monthChange: month.flatMap { $0 > 0 ? price / $0 - 1 : nil },
-                            forSale: state.goodsForSale(good, countryCode: code).reduce(0) { $0 + $1.quantity }, wanted: flows.demand, made: flows.supply,
+                            forSale: listings.filter { $0.good == good }.reduce(0) { $0 + $1.quantity }, wanted: flows.demand, made: flows.supply,
                             level: ratio > 1 + GoodsMarket.balancedBand ? .scarce : ratio < 1 - GoodsMarket.balancedBand ? .plenty : .balanced)
     }
 
-    func goodsRows(countryCode: String? = nil) -> [GoodsRowRead] {
-        BuildRules(state: state, data: data).production.goods.compactMap { goodsRow($0.id, countryCode: countryCode) }.sorted { $0.name < $1.name }
-    }
-
     func goodsPage(_ good: GoodID, countryCode: String? = nil) -> GoodsPageRead? {
-        guard let row = goodsRow(good, countryCode: countryCode), let list = MarketCatalog(state: state, data: data).listPrice(good, countryCode: row.countryCode) else { return nil }
+        let code = countryCode ?? state.homeCountryCode
         let catalog = MarketCatalog(state: state, data: data)
-        var sellers = state.goodsForSale(good, countryCode: row.countryCode).map {
+        let listings = state.goodsForSale(countryCode: code)
+        guard let row = goodsRow(good, code: code, catalog: catalog, listings: listings), let list = catalog.listPrice(good, countryCode: code) else { return nil }
+        var sellers = listings.filter { $0.good == good }.map {
             GoodsSellerRead(listingID: $0.id, name: state.supplierSellerName($0.seller, catalog: catalog), isPlayer: state.sellerKind($0.seller) == .player,
                             available: $0.quantity, unitPrice: $0.unitPrice, days: DeliveryPlanner.domesticDays)
         }
-        if let quote = importQuote(good, quantity: 1, countryCode: row.countryCode) {
+        if let quote = importQuote(good, quantity: 1, countryCode: code) {
             sellers.append(GoodsSellerRead(listingID: nil, name: "Government import", isPlayer: false, available: nil, unitPrice: quote.unitPrice, days: quote.days))
         }
-        let history = GoodsMarket.priceHistory(state, good, countryCode: row.countryCode, listPrice: list)
-        return GoodsPageRead(row: row, history: Array(history.dropLast()) + [row.price], sellers: sellers)
+        let history = GoodsMarket.priceHistory(state, good, countryCode: code, listPrice: list)
+        let recipe = catalog.production.recipes.first { !$0.isExternal && $0.outputs.first?.good == good }
+        return GoodsPageRead(row: row, history: Array(history.dropLast()) + [row.price], sellers: sellers, recipeID: recipe?.id)
     }
 
     func buildNeeds() -> [BuildNeedRead] {
