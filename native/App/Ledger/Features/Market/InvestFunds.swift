@@ -14,7 +14,7 @@ struct InvestOffersSection: View {
                 Text("Stake on offer").mbText(.cardTitle, color: MB.ink)
                 BigMeetingOfferBlock(offer: o)
             }
-            MBCardSection(title: "Funds open this year", trailing: {
+            MarketSection(title: "Funds open this year", trailing: {
                 if !summary.offers.isEmpty { Text("\(summary.offers.count)").mbText(.caption, color: MB.inkSoft) }
             }) {
                 if summary.offers.isEmpty {

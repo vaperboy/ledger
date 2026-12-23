@@ -4,6 +4,7 @@ import GameCore
 struct TalkScreen: View {
     let branch: TalkBranch
     var live: MBTalk? = nil
+    var sheet: MBAppLook? = nil
 
     @Environment(GameStore.self) private var store
     @State private var model: TalkModel
@@ -12,9 +13,10 @@ struct TalkScreen: View {
     private let talkID: String
 
     init(talk: MBTalk, terms: [TalkTerm] = [], patience: TalkPatience? = nil, sendTitle: String = "Send offer",
-         branch: TalkBranch = TalkBranch(), live: MBTalk? = nil) {
+         branch: TalkBranch = TalkBranch(), live: MBTalk? = nil, sheet: MBAppLook? = nil) {
         self.branch = branch
         self.live = live
+        self.sheet = sheet
         talkID = talk.id
         _model = State(initialValue: TalkModel(talk: talk, terms: terms, patience: patience, sendTitle: sendTitle))
     }
@@ -38,6 +40,7 @@ struct TalkScreen: View {
         .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
             if abs(h - areaHeight) > 0.5 { areaHeight = h }
         }
+        .modifier(TalkSheet(look: sheet))
         .mbScreen(title: model.party.name, subtitle: model.party.role)
         .mbBack(branch.onBack)
         .accessibilityElement(children: .contain)
@@ -75,5 +78,23 @@ struct TalkScreen: View {
     private func sendText(_ line: String) {
         model.say(line)
         branch.sendText?(line)
+    }
+}
+
+private struct TalkSheet: ViewModifier {
+    let look: MBAppLook?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let look {
+            content
+                .background {
+                    UnevenRoundedRectangle(topLeadingRadius: look.radii.card, topTrailingRadius: look.radii.card, style: .continuous)
+                        .fill(look.ground)
+                        .ignoresSafeArea(edges: .bottom)
+                }
+                .mbPhoneStyle(look)
+        } else {
+            content
+        }
     }
 }

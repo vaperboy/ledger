@@ -65,33 +65,35 @@ struct LoanApplyRequest: Hashable {
 struct BankLoansTab: View {
     @Environment(GameStore.self) var store
 
+    var active: Bool
     @State private var openLoan: LoanSheetItem?
     @Binding var applying: LoanApplyRequest?
 
     var body: some View {
-        Group {
-            if let s = store.summary("bank.loans", { (e: GameEngine) -> BankLoansSummary in BankLoansSummary.make(e) }) {
-                VStack(spacing: MB.Space.l) {
-                    if let debt = s.debt { BankDebtNotice(summary: debt) }
-                    owed(s)
-                    if s.loans.isEmpty && s.contracts.isEmpty {
-                        MBEmptyState(drawing: .emptyLoans, title: "You owe nothing. Every loan you take shows here with what is left to pay.")
-                            .frame(maxWidth: .infinity)
-                            .mbCard()
-                            .accessibilityIdentifier("empty-loans")
-                    } else {
-                        runningCard(s)
-                    }
-                    offersCard(s)
-                    Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("bank-apply-loan")
-                }
-            }
+        let s: BankLoansSummary? = store.summary("bank.loans", { (e: GameEngine) -> BankLoansSummary in BankLoansSummary.make(e) })
+        BankPage(active: active) {
+            if let s { owed(s) }
+        } sheet: {
+            if let s { sheet(s) }
         }
         .mbSheet(item: $openLoan, title: { _ in "Loan" }, detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
         .onAppear { openWithAmount() }
         .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
+    }
+
+    @ViewBuilder private func sheet(_ s: BankLoansSummary) -> some View {
+        if let debt = s.debt { BankDebtNotice(summary: debt) }
+        if s.loans.isEmpty && s.contracts.isEmpty {
+            MBEmptyState(drawing: .emptyLoans, title: "You owe nothing. Every loan you take shows here with what is left to pay.")
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("empty-loans")
+        } else {
+            running(s)
+        }
+        offers(s)
+        Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("bank-apply-loan")
     }
 
     private func open(_ loanID: Int) {
@@ -108,32 +110,29 @@ struct BankLoansTab: View {
         applying = LoanApplyRequest(prefill: amount)
     }
 
-    private func owed(_ s: BankLoansSummary) -> some View {
+    @ViewBuilder private func owed(_ s: BankLoansSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .top, spacing: MB.Space.s) {
-                MBHeadline(label: "You owe") {
-                    if s.owed > 0 {
-                        MBMoney(amount: s.owed, currency: s.currency, role: .dashFigure, kind: .cost, countsUp: true)
-                    } else {
-                        Text("Nothing").mbText(.dashFigure)
-                    }
-                }
-                if s.missed > 0 { MBStatusPill(text: "\(s.missed) missed", state: .bad) }
-            }
-            Text("Credit: \(s.creditWord.lowercased()). \(s.bankRateText)." + (s.owed > 0 ? " \(s.currency.compact(s.monthly)) a month." : ""))
-                .mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-            if s.missed > 0 {
-                Text("Pay it before the next week: a missed payment adds a penalty and hurts your credit.")
-                    .mbText(.caption, color: MB.loss)
-                    .fixedSize(horizontal: false, vertical: true)
+            Text("You owe").mbText(.body, color: MB.inkSoft)
+            if s.owed > 0 {
+                BankBigFigure(amount: s.owed, currency: s.currency)
+            } else {
+                Text("Nothing").mbText(.dashFigure)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        if s.missed > 0 { MBStatusPill(text: "\(s.missed) missed", state: .bad) }
+        Text("Credit: \(s.creditWord.lowercased()). \(s.bankRateText)." + (s.owed > 0 ? " \(s.currency.compact(s.monthly)) a month." : ""))
+            .mbText(.caption, color: MB.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+        if s.missed > 0 {
+            Text("Pay it before the next week: a missed payment adds a penalty and hurts your credit.")
+                .mbText(.caption, color: MB.loss)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
-    private func runningCard(_ s: BankLoansSummary) -> some View {
-        MBCardSection(title: "Running", trailing: {
+    private func running(_ s: BankLoansSummary) -> some View {
+        BankSection(title: "Running", trailing: {
             Text("\(s.loans.count + s.contracts.count)").mbText(.caption, color: MB.inkSoft)
         }) {
             MBRowStack(inset: 0) {
@@ -168,8 +167,8 @@ struct BankLoansTab: View {
         .accessibilityIdentifier("contract-row-\(r.id)")
     }
 
-    private func offersCard(_ s: BankLoansSummary) -> some View {
-        MBCardSection("What the bank offers") {
+    private func offers(_ s: BankLoansSummary) -> some View {
+        BankSection("What the bank offers") {
             if let reason = s.offers.pausedReason {
                 Text(reason).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
             } else {

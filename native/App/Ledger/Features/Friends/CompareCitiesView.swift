@@ -26,7 +26,7 @@ struct CompareCitiesView: View {
                 MBSkeletonCard(kind: .hero)
             }
         }
-        .mbAppPage(title: "Compare") { PeopleHeader(title: "Compare", subtitle: friend.displayName) }
+        .peoplePage(title: "Compare") { PeopleHeader(title: "Compare", subtitle: friend.displayName) }
         .task(id: friend.id) { await load() }
     }
 

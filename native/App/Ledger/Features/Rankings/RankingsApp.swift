@@ -13,7 +13,7 @@ struct RankingsApp: View {
             if store.engine != nil { RankingsBoards() } else { Color.clear }
         }
         .accessibilityIdentifier("rankings-app")
-        .mbAppPage(title: "Rankings") { RankHeader() }
+        .peoplePage(title: "Rankings") { RankHeader() }
     }
 }
 

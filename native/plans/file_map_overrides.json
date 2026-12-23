@@ -52,6 +52,7 @@
   "AirStay": {
    "app": [
     "Features/AirStay/AirStayApp.swift",
+    "Features/AirStay/AirStayChrome.swift",
     "Features/AirStay/MoneyPeopleActions.swift",
     "Features/AirStay/AirStayLettings.swift"
    ],

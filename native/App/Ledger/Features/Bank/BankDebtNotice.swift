@@ -27,8 +27,9 @@ struct BankWarningCard: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .mbCard(lift: .flat)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(identifier)
+        .mbPhoneStyle(.bankNotice)
     }
 }

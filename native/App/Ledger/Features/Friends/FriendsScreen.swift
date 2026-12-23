@@ -45,7 +45,7 @@ struct FriendsScreen: View {
         MBScroll {
             if online.needsApple { AppleGateCard(feature: "friends") } else if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
         }
-        .mbAppPage(title: "Friends") { PeopleHeader(title: "Friends", subtitle: "Requests, search and your friends") }
+        .peoplePage(title: "Friends") { PeopleHeader(title: "Friends", subtitle: "Requests, search and your friends") }
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
         .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
         .overlay { flightLayer }

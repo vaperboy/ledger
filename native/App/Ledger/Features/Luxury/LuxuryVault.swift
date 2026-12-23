@@ -50,13 +50,17 @@ struct LuxuryVaultSummary: ScreenSummary {
 struct LuxuryVaultTab: View {
     @Environment(GameStore.self) var store
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbTabTopTap) private var topTap
+    @State private var position = ScrollPosition(edge: .top)
+    var top: CGFloat
     var onInspect: (Int) -> Void
     var onShowroom: () -> Void
     @State private var arrivals: Set<Int> = []
 
     var body: some View {
         if let e = store.engine, let s = store.summary("luxury.vault", { (e: GameEngine) -> LuxuryVaultSummary in LuxuryVaultSummary.make(e) }) {
-            MBScroll {
+            ScrollView {
+                LazyVStack(spacing: MB.Space.xl) {
                 header(s, e.homeCurrency)
                 if s.pieces.isEmpty {
                     MBEmptyState(drawing: .emptyVault, title: "What you buy in the showroom is kept here.",
@@ -69,7 +73,9 @@ struct LuxuryVaultTab: View {
                         MBFigureItem(label: "Upkeep a month", value: e.homeCurrency.compact(s.upkeep)),
                         MBFigureItem(label: "Earned a month", value: e.homeCurrency.compact(s.earned), tint: s.earned > 0 ? MB.gain : MB.ink)
                     ])
-                    .mbCard()
+                    .padding(.vertical, MB.Space.l)
+                    .overlay(alignment: .top) { MBHairline() }
+                    .overlay(alignment: .bottom) { MBHairline() }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("luxury-vault-figures")
                     piece(s.pieces[0]) { plate(s.pieces[0], e.homeCurrency) }
@@ -77,20 +83,32 @@ struct LuxuryVaultTab: View {
                         pair(row, s, e.homeCurrency)
                     }
                 }
+                }
+                .padding(.horizontal, MB.Space.xl)
+                .padding(.top, top + MB.Space.l)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
+            .scrollPosition($position)
+            .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
+            .onChange(of: topTap) { _, _ in withAnimation(MBMotion.enter) { position.scrollTo(edge: .top) } }
             .animation(MBMotion.exit, value: s.pieces.map { $0.id })
             .onAppear { arrivals = LuxuryVaultSeen.arrivals(s.pieces.map { $0.id }) }
         }
     }
 
     private func header(_ s: LuxuryVaultSummary, _ currency: Currency) -> some View {
-        var change: MBHeadlineChange? = nil
-        if s.count > 0 {
-            change = MBHeadlineChange(text: currency.change(s.change, compact: true) + " on what you paid", trend: s.change)
-        }
-        return MBHeadline(label: "Your collection", change: change) {
+        VStack(spacing: MB.Space.s) {
+            Text("Your collection").mbText(.overline, color: MB.brass)
             MBMoney(amount: s.worth, currency: currency, role: .dashFigure, countsUp: true)
+            if s.count > 0 {
+                Text(currency.change(s.change, compact: true) + " on what you paid").mbText(.caption, color: MB.change(s.change))
+            }
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("luxury-vault-worth")
     }
 
@@ -221,16 +239,15 @@ struct LuxuryInspectSheet: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 photo(s)
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text(s.category).mbText(.caption, color: MB.inkSoft)
-                        Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        LuxuryPieceTitle(category: s.category, name: s.name)
                         Text(s.useLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                     MBFigureGrid(items: [
                         MBFigureItem(label: "Value now", value: e.homeCurrency.compact(s.piece.value), tint: MB.brass),
                         MBFigureItem(label: "Value change", value: LuxuryFacts.percent(s.piece.gain), tint: MB.change(s.piece.value - s.piece.paid))
                     ], columns: 2)
-                    MBCardSection("Details") {
+                    LuxuryRuled(title: "Details") {
                         MBRowStack(inset: 0) {
                             ForEach(s.facts) { (f: LuxuryInspectSummary.Fact) in
                                 MBRow(title: f.label) { Text(f.value).mbText(.body).multilineTextAlignment(.trailing) }

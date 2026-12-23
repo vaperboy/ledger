@@ -130,7 +130,7 @@ struct InboxView: View {
             .mbSheet(isPresented: sheetShown, title: sheetTitle, detent: detailDetent) { sheetContent }
             .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(summary) }
             .mbConfirm($pending)
-            .mbAppPage(title: PhoneApp.inbox.title) { header }
+            .peoplePage(title: PhoneApp.inbox.title) { header }
     }
 
     private var sheetShown: Binding<Bool> {

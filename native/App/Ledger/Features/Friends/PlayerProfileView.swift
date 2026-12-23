@@ -46,7 +46,7 @@ struct PlayerProfileView: View {
                 MBSkeletonCard(kind: .hero)
             }
         }
-        .mbAppPage(title: profile?.displayName ?? fallback?.displayName ?? "Player") {
+        .peoplePage(title: profile?.displayName ?? fallback?.displayName ?? "Player") {
             PeopleHeader(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "")
         }
         .task(id: playerID) {
@@ -339,7 +339,7 @@ struct FriendCompaniesView: View {
                 OnlineCompanyList(companies: player.companies ?? [])
             }
         }
-        .mbAppPage(title: player.displayName) { PeopleHeader(title: player.displayName, subtitle: "Companies") }
+        .peoplePage(title: player.displayName) { PeopleHeader(title: player.displayName, subtitle: "Companies") }
     }
 }
 

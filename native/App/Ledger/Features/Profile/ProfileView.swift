@@ -50,7 +50,7 @@ struct ProfileView: View {
                 .onChange(of: session.state.cabinet.items.count) { _, _ in LookSync.push(online) }
             }
         }
-        .mbAppPage(title: "Profile", header: { ProfileHeader(tab: $tab) }, ground: { ProfileGround(split: tab == .profile) })
+        .peoplePage(title: "Profile", header: { ProfileHeader(tab: $tab) }, ground: { ProfileGround(split: tab == .profile) })
         .usernameChange(isPresented: $renaming)
         .task(id: online.isSignedIn) { await syncOnline(); await loadFriends() }
         .onChange(of: online.profile?.privacy) { _, new in if let new { privacy = new } }

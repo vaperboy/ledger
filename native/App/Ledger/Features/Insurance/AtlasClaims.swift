@@ -24,9 +24,8 @@ struct AtlasClaimsPage: View {
         let count = summary.claims.count
         let open = summary.openClaims.count
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBHeadline(label: "Paid to you this year") {
-                MBMoney(amount: summary.paidThisYear, currency: currency, role: .dashFigure, countsUp: true)
-            }
+            AtlasTitle(text: currency.amount(summary.paidThisYear), size: AtlasMetrics.headline)
+            Text("Paid to you this year").mbText(.body, color: MB.inkSoft)
             if count > 0 {
                 Text("\(count) \(count == 1 ? "claim" : "claims"), \(open) still open").mbText(.caption, color: MB.inkSoft)
             }
@@ -37,18 +36,23 @@ struct AtlasClaimsPage: View {
     }
 
     private func open(_ c: InsuranceClaim) -> some View {
-        MBCardSection(title: c.title + ", " + c.place, trailing: { MBStatusPill(text: "Open", state: .ok) }) {
-            Text("Damage \(currency.compact(c.damage)), you pay \(currency.compact(c.yourPart)).")
-                .mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-            if c.reducedByInsurer {
-                note("The insurer is paying only part of this claim.")
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            AtlasClaimCard(claim: c, today: summary.today, currency: currency)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Damage \(currency.compact(c.damage)), you pay \(currency.compact(c.yourPart)).")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                if c.reducedByInsurer {
+                    note("The insurer is paying only part of this claim.")
+                }
+                if c.advanced > 0 {
+                    note("\(currency.compact(c.advanced)) was paid early to keep your account above zero.")
+                }
+                MBStepTrack(steps: steps(c))
+                    .padding(.top, MB.Space.xs)
             }
-            if c.advanced > 0 {
-                note("\(currency.compact(c.advanced)) was paid early to keep your account above zero.")
-            }
-            MBStepTrack(steps: steps(c))
-                .padding(.top, MB.Space.xs)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("atlas-claim-\(c.id)")
@@ -69,13 +73,14 @@ struct AtlasClaimsPage: View {
     }
 
     private var earlier: some View {
-        MBCardSection("Earlier claims") {
-            MBRowStack {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            AtlasTitle(text: "Earlier claims", size: AtlasMetrics.heading)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
                 ForEach(summary.paidClaims) { (c: InsuranceClaim) in
-                    MBRow(title: c.title,
-                          subtitle: "\(c.place) \u{00B7} Paid \(AtlasSummary.dayText(c.paidDay ?? c.due))" + (c.reducedByInsurer ? ", only part of it" : ""),
-                          leading: { MBIconWell(icon: .shield, color: MB.ink) },
-                          trailing: { Text(currency.compact(c.approved)).mbText(.rowFigure) })
+                    AtlasRow(icon: AtlasRow.icon(c.product), filled: false, title: c.title,
+                             detail: "\(c.place) \u{00B7} Paid \(AtlasSummary.dayText(c.paidDay ?? c.due))" + (c.reducedByInsurer ? ", only part of it" : ""),
+                             trailing: currency.compact(c.approved), trailingNote: nil)
                 }
             }
         }

@@ -170,7 +170,7 @@ struct NewsView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("news-app")
-            .mbAppPage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
+            .peoplePage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .fit) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
@@ -348,7 +348,7 @@ struct NewsPaperPage: View {
                     }
                 }
             }
-            .mbAppPage(title: s.paperName) {
+            .peoplePage(title: s.paperName) {
                 InboxTitleBar(title: s.paperName) { EmptyView() }
                     .padding(.vertical, MB.Space.snug)
             }

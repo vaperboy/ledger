@@ -2,11 +2,20 @@ import SwiftUI
 
 struct SettingsPlanCard: View {
     @Environment(Entitlements.self) private var ent
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            card
+            SettingsGroup(title: "Your plan", inset: 0) {
+                SettingsRow(title: ent.planName) { action }
+                Text(passLine).mbText(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, MB.Space.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("settings-pass-line")
+                if let end = ent.plusRenews {
+                    SettingsRow(title: "Renews") { Text(end.formatted(date: .abbreviated, time: .omitted)).mbText(.body, color: MB.inkSoft) }
+                }
+            }
             #if DEBUG
             Button("Debug plan: " + ent.debugMode.rawValue) { cycleDebugPlan() }
                 .buttonStyle(MBQuietButtonStyle())
@@ -14,35 +23,13 @@ struct SettingsPlanCard: View {
         }
     }
 
-    private var card: some View {
-        let stacks: Bool = type.isAccessibilitySize
-        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.m))
-        return layout {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Your plan").mbText(.overline, color: MB.brassHi)
-                Text(ent.planName).mbText(.cardTitle, color: MB.inkBright)
-                if let end = ent.plusRenews {
-                    Text("Renews " + end.formatted(date: .abbreviated, time: .omitted)).mbText(.caption, color: MB.ink)
-                }
-                Text(passLine).mbText(.caption, color: MB.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("settings-pass-line")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            action
-        }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
-        .mbFeatureCard()
-    }
-
     @ViewBuilder private var action: some View {
         if ent.isPlus {
             Button("Manage") { Task { await ent.manageSubscription() } }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: true))
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
         } else {
             Button("See plans") { ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: true))
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
         }
     }
 

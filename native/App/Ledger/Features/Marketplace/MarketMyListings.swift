@@ -69,7 +69,7 @@ struct MarketMyListings: View {
     private func onTheWay(_ rows: [MarketDeliveryRow]) -> some View {
         let next: Int = rows.map { (d: MarketDeliveryRow) -> Int in d.daysLeft }.min() ?? 0
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBHeadline(label: "On the way to you") { Text("\(rows.count)").mbText(.dashFigure) }
+            MarketHeadline(label: "On the way to you", figure: rows.count == 1 ? "1 delivery" : "\(rows.count) deliveries")
             Text(next <= 1 ? "Next one arrives tomorrow" : "Next one arrives in \(next) days").mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,7 +101,11 @@ struct MarketMyListings: View {
                     ForEach(items) { (item: MarketItem) in
                         Button { open(item) } label: {
                             MBRow(title: item.title, subtitle: item.daysLeft > 0 ? TradeWords.daysLeft(item.daysLeft) : item.chip, chevron: true,
-                                  leading: { MBIconWell(icon: MarketCard.icon(item.category)) }) {
+                                  leading: {
+                                      ArtImage(source: item.photo, size: CGSize(width: 56, height: 44), shape: .rounded(0.22)) {
+                                          MBIconWell(icon: MarketCard.icon(item.category))
+                                      }
+                                  }) {
                                 Text(store.unitPrice(item.amount)).mbText(.rowFigure)
                             }
                         }
@@ -158,11 +162,11 @@ struct MarketMineListing: View {
         let state = standing(row, each)
         let count: Int = max(1, item.groupIDs.count)
         return MBScroll {
-            BrandHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
+            MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
                 .overlay(alignment: .topLeading) { MBPhotoTag(text: "Your listing").padding(MB.Space.m) }
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(row.title).mbText(.screenTitle).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                    Text(row.title).marketSerif(28).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     Text("Listed \(item.daysListed == 0 ? "today" : "\(item.daysListed) days ago") \u{00B7} " + TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: MB.inkSoft)
                 }
                 if canReprice {

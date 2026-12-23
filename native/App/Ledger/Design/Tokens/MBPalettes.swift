@@ -43,3 +43,15 @@ extension BoxKind {
         }
     }
 }
+
+enum MBSettingsTint {
+    static let notifications = Color(hex: 0xD93A30)
+    static let sounds = Color(hex: 0xD6336C)
+    static let vibration = Color(hex: 0x5B50D6)
+    static let motion = Color(hex: 0x2563C9)
+    static let spending = Color(hex: 0x5F6570)
+    static let privacy = Color(hex: 0x2A7F62)
+    static let news = Color(hex: 0xB26A00)
+    static let help = Color(hex: 0x0B7285)
+    static let on = Color(hex: 0x1F8A3E)
+}

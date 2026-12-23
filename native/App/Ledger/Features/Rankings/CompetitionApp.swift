@@ -12,7 +12,7 @@ struct CompetitionApp: View {
             if store.engine != nil { CompetitionReviews() } else { Color.clear }
         }
         .accessibilityIdentifier("competition-app")
-        .mbAppPage(title: "Rankings") { RankHeader() }
+        .peoplePage(title: "Rankings") { RankHeader() }
     }
 
     static func reviewCompanies(_ e: GameEngine) -> [Company] {

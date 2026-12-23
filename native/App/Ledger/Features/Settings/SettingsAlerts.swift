@@ -7,33 +7,32 @@ struct SettingsAlerts: View {
     @State private var pushOn: Set<PushCategory> = Set(PushAlerts.enabledCategories)
 
     var body: some View {
-        VStack(spacing: MB.Space.gutter) {
-            MBCardSection("Notifications") {
-                MBRowStack(inset: 0) {
-                    fact("Quiet hours", SettingsAlertSection.quietHours)
-                    fact("Most alerts a day", "\(PushPlanner.dailyCap)")
-                }
-                Text("Alerts need notifications allowed for Ledger in iOS Settings.")
-                    .mbText(.caption, color: MB.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: MB.Space.xl) {
+            SettingsGroup(inset: 0) {
+                fact("Quiet hours", SettingsAlertSection.quietHours)
+                fact("Most alerts a day", "\(PushPlanner.dailyCap)")
             }
+            Text("Alerts need notifications allowed for Ledger in iOS Settings.")
+                .mbText(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, MB.Space.l)
             ForEach(SettingsAlertSection.allCases) { (section: SettingsAlertSection) in
-                MBCardSection(section.rawValue) {
-                    MBRowStack(inset: 0) {
-                        ForEach(section.categories) { (c: PushCategory) in row(c) }
-                    }
+                SettingsGroup(title: section.rawValue, inset: 0) {
+                    ForEach(section.categories) { (c: PushCategory) in row(c) }
                 }
             }
         }
     }
 
     private func fact(_ title: String, _ value: String) -> some View {
-        MBRow(title: title, trailing: { Text(value).mbText(.rowFigure, color: MB.ink) })
+        SettingsRow(title: title) { Text(value).mbText(.body, color: MB.inkSoft) }
+            .accessibilityElement(children: .combine)
     }
 
     private func row(_ c: PushCategory) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: c.title, subtitle: c.detail) { MBSwitch(isOn: binding(c), label: c.title) }
+            SettingsRow(title: c.title, detail: c.detail) { SettingsSwitch(isOn: binding(c), label: c.title) }
             if c == .daily && pushOn.contains(c) { reminderHours }
         }
     }

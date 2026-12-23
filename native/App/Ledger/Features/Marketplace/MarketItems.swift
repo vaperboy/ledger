@@ -47,11 +47,17 @@ struct MarketItem: Equatable, Identifiable, Sendable {
         return parts.joined(separator: ", ")
     }
 
+    var off: Int {
+        if mine || listingKind == .businessShare { return 0 }
+        let below: Int = MarketBrowse.percentBelow(price: amount, usual: usual)
+        return below >= 5 ? below : 0
+    }
+
     var tag: String? {
         if mine { return "Your listing" }
         if listingKind == .businessShare { return "Share" }
-        let below: Int = MarketBrowse.percentBelow(price: amount, usual: usual)
-        return below >= 5 ? Figures.percentPoints(Double(below), decimals: 0) + " below usual" : nil
+        let below: Int = off
+        return below > 0 ? Figures.percentPoints(Double(below), decimals: 0) + " below usual" : nil
     }
 
     var search: MarketSearchEntry { MarketSearchEntry(name: title, seller: seller, category: category.rawValue, kind: kind) }
@@ -109,6 +115,10 @@ enum MarketBrowse {
 
     static func percentBelow(price: Double, usual: Double) -> Int {
         usual > 0 && price < usual ? Int(((1 - price / usual) * 100).rounded()) : 0
+    }
+
+    static func deals(_ items: [MarketItem], limit: Int) -> [MarketItem] {
+        Array(items.filter { (i: MarketItem) -> Bool in i.off > 0 }.sorted { (a: MarketItem, b: MarketItem) -> Bool in a.off != b.off ? a.off > b.off : a.title < b.title }.prefix(limit))
     }
 
     static func standing(price: Double, usual: Double) -> String {
