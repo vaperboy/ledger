@@ -9,7 +9,6 @@ struct ResolvedLine: Equatable, Sendable {
     var amount: Double?
     var currencyCode: String
     var link: NavRoute?
-    var mood: MBManagerMood
 }
 
 enum DecisionCardState: Equatable {
@@ -27,15 +26,15 @@ struct DecisionOptionSummary: Equatable, Sendable, Identifiable {
 
 extension Message {
     var isManagerDecision: Bool { isOwnerAddressed && !options.isEmpty && doc == nil }
-    var isFromManager: Bool { isManagerDecision || companyID != 0 }
-    var managerMood: MBManagerMood { isAlert ? .worried : MBManagerMood.forTone(MBEvent.Tone(store: tone)) }
+    var senderName: String { from.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? "" }
 }
 
 struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var id: Int
     var sender: String
     var role: String
-    var mood: MBManagerMood
+    var face: MBArtKey? = nil
+    var crest: MBArtKey? = nil
     var companyID: Int
     var question: String
     var options: [DecisionOptionSummary]
@@ -43,6 +42,8 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var isStrategic: Bool
     var look: MBDecisionLook
     var facts: String = ""
+
+    var hasSenderArt: Bool { face != nil || crest != nil }
 
     @MainActor
     static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
@@ -54,9 +55,12 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
                 DecisionOptionSummary(id: i, title: o.title, effect: o.consequence, holds: o.holds, refusal: e.refusal(messageID: m.id, option: i))
             }
         }
+        let name: String = m.senderName
+        let sender: String = name.isEmpty ? company : name
+        let title: String = m.from.split(separator: ",").dropFirst().joined(separator: ",").trimmingCharacters(in: .whitespaces)
         return DecisionCardSummary(
-            id: m.id, sender: MBManager.name, role: company.isEmpty ? MBManager.role : company,
-            mood: m.managerMood, companyID: m.companyID,
+            id: m.id, sender: sender, role: company.isEmpty ? title : (sender == company ? "" : company),
+            face: m.inboxFace(e).map { MBArtKey.face($0) }, crest: m.senderCrest(e), companyID: m.companyID,
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
             options: options, waiting: e.pendingDecisionCount,
             isStrategic: m.sev >= 3 && m.kind == "decision",

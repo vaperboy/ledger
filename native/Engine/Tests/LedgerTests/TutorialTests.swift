@@ -43,7 +43,6 @@ final class TutorialTests: XCTestCase {
             case .equipment: e.tutorialSaw(.equipment)
             case .suppliers: e.tutorialSaw(.suppliers)
             case .nextDay: e.nextDay()
-            case .readResult: e.tutorialSaw(.result)
             }
             XCTAssertNotEqual(e.tutorialStep, step, "\(trade): \(step) did not complete")
         }
@@ -51,8 +50,8 @@ final class TutorialTests: XCTestCase {
     }
 
     func testStepsTeachTheLoopInOrder() {
-        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .hire, .equipment, .suppliers, .nextDay, .readResult])
-        XCTAssertEqual(Tutorial.stepCount, 9)
+        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .hire, .equipment, .suppliers, .nextDay])
+        XCTAssertEqual(Tutorial.stepCount, 8)
     }
 
     func testFreshGameStartsOnPricingAndOtherStartsHaveNone() throws {
@@ -70,7 +69,7 @@ final class TutorialTests: XCTestCase {
             let shown: [TutorialStep] = try walk(&e, trade: trade)
             XCTAssertTrue(e.tutorialComplete, trade)
             XCTAssertEqual(shown.first, .setPrice, trade)
-            XCTAssertTrue(shown.contains(.nextDay) && shown.last == .readResult, "\(trade): \(shown)")
+            XCTAssertTrue(shown.last == .nextDay, "\(trade): \(shown)")
             for step in TutorialStep.allCases where !shown.contains(step) && !step.isFounding {
                 XCTAssertTrue(e.tutorialCannotBeDoneReason(step, trade: trade), "\(trade) skipped \(step)")
             }
@@ -79,7 +78,7 @@ final class TutorialTests: XCTestCase {
 
     func testCafeShowsEveryStepOfAnOpenCompany() throws {
         var e = try fresh()
-        XCTAssertEqual(try walk(&e, trade: "cafe"), [.setPrice, .hire, .equipment, .suppliers, .nextDay, .readResult])
+        XCTAssertEqual(try walk(&e, trade: "cafe"), [.setPrice, .hire, .equipment, .suppliers, .nextDay])
         XCTAssertTrue(e.tutorialComplete)
     }
 
@@ -101,7 +100,7 @@ final class TutorialTests: XCTestCase {
         var e = try fresh()
         e.tutorialSaw(.hiring)
         e.tutorialSaw(.equipment)
-        e.tutorialSaw(.result)
+        e.tutorialSaw(.suppliers)
         XCTAssertEqual(e.tutorialStep, .setPrice)
         e.nextDay()
         XCTAssertEqual(e.tutorialStep, .setPrice, "a day played never stands in for pricing")
@@ -113,11 +112,9 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(e.tutorialStep, .hire)
     }
 
-    func testNextDayLeadsToReadingTheResult() throws {
+    func testNextDayEndsTheTutorial() throws {
         var e = try at(.nextDay)
         e.nextDay()
-        XCTAssertEqual(e.tutorialStep, .readResult)
-        e.tutorialSaw(.result)
         XCTAssertTrue(e.tutorialComplete)
     }
 
@@ -131,10 +128,14 @@ final class TutorialTests: XCTestCase {
 
     func testOldSavesResumeOnTheNearestStep() throws {
         var e = try fresh()
-        let old: [(String, TutorialStep)] = [("pickSupplier", .setPrice), ("openCompany", .setPrice), ("openInbox", .readResult), ("readInbox", .readResult), ("claimGoal", .readResult), ("buyStock", .hire)]
+        let old: [(String, TutorialStep)] = [("pickSupplier", .setPrice), ("openCompany", .setPrice), ("buyStock", .hire)]
         for (raw, step) in old {
             e.update { s, _, _ in s.rest[Tutorial.key] = .object(["step": .string(raw)]) }
             XCTAssertEqual(e.tutorialStep, step, raw)
+        }
+        for raw in ["readResult", "openInbox", "readInbox", "claimGoal"] {
+            e.update { s, _, _ in s.rest[Tutorial.key] = .object(["step": .string(raw)]) }
+            XCTAssertTrue(e.tutorialComplete, raw)
         }
     }
 
@@ -220,7 +221,7 @@ final class TutorialTests: XCTestCase {
         }
     }
 
-    func testTheWholeFirstRunWalksFromChoosingATradeToReadingTheResult() throws {
+    func testTheWholeFirstRunWalksFromChoosingATradeToPlayingADay() throws {
         var e = try firstRun()
         var shown: [TutorialStep] = []
         e.tutorialSaw(.tradeList)
@@ -228,7 +229,7 @@ final class TutorialTests: XCTestCase {
         try found(&e)
         shown = try walk(&e, trade: "cafe")
         XCTAssertEqual(shown.first, .setPrice)
-        XCTAssertEqual(shown.last, .readResult)
+        XCTAssertEqual(shown.last, .nextDay)
         XCTAssertTrue(shown.contains(.suppliers) && shown.contains(.nextDay))
         XCTAssertTrue(e.tutorialComplete)
     }
@@ -254,7 +255,7 @@ final class TutorialTests: XCTestCase {
 
     func testSuppliersStepWaitsForTheSupplierList() throws {
         var e = try at(.suppliers)
-        e.tutorialSaw(.result)
+        e.tutorialSaw(.hiring)
         XCTAssertEqual(e.tutorialStep, .suppliers)
         e.nextDay()
         XCTAssertEqual(e.tutorialStep, .suppliers)
@@ -263,7 +264,7 @@ final class TutorialTests: XCTestCase {
     }
 
     func testOldSavesInTheirOwnStepsKeepThem() throws {
-        for step in [TutorialStep.setPrice, .hire, .equipment, .nextDay, .readResult] {
+        for step in [TutorialStep.setPrice, .hire, .equipment, .nextDay] {
             var e = try fresh()
             e.update { s, _, _ in s.rest[Tutorial.key] = .object(["step": .string(step.rawValue)]) }
             e.settleTutorial()

@@ -11,7 +11,7 @@ enum FirstRunFlags {
 }
 
 enum CoachStop: Hashable {
-    case nextDay, homeCompany, dayResult
+    case nextDay, homeCompany
     case startBusiness, tradeList, foundContinue, foundReview, foundPay
     case supplierList
     case firstItemRow, itemPrice
@@ -146,12 +146,6 @@ enum CoachTours {
                 CoachMark(stop: .nextDay, text: "Play the day: tap Next day."),
                 CoachMark(stop: home, text: "Go Home to play the day."),
                 CoachMark(stop: .back, text: "Go back Home to play the day."),
-            ]
-        case .readResult:
-            return [
-                CoachMark(stop: .dayResult, text: "Your day: customers served and cash made."),
-                CoachMark(stop: home, text: "Go Home to see how your day went."),
-                CoachMark(stop: .back, text: "Go back Home to see how your day went."),
             ]
         }
     }

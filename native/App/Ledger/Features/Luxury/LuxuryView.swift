@@ -5,10 +5,10 @@ import Simulation
 import Countries
 
 struct LuxuryView: View {
-    enum Tab: Hashable { case showroom, vault }
+    enum Tab: String, Hashable { case showroom, vault }
 
     @Environment(GameStore.self) var store
-    @State private var tab: Tab = .showroom
+    @DayKept("luxury") private var tab: Tab = .showroom
     @State private var itemSheet: LuxuryID? = nil
     @State private var inspected: LuxuryPieceID? = nil
     @State private var bought = false

@@ -33,7 +33,7 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 - Top bar: avatar (opens Profile), gold pill (when Store is open), bell (opens Inbox, with unread badge).
 - Balance card: net worth; tap opens Profile > Records.
 - Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: the screens (tabs Day, Week, Season, Ladder) open from this button, the first-steps card and the "season" link.
-- Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet, day result section.
+- Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet.
 - Next day (round button and bar), decisions popup, weekly report, day report.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 

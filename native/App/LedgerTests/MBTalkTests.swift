@@ -28,18 +28,6 @@ final class MBTalkTests: XCTestCase {
         XCTAssertEqual(options.map { $0.role }, [.refusal, .positive])
     }
 
-    func testManagerReactsToAnswer() {
-        XCTAssertEqual(MBManagerMood.forAnswer(good: true, cash: 90), .celebrating)
-        XCTAssertEqual(MBManagerMood.forAnswer(good: true, cash: 0), .happy)
-        XCTAssertEqual(MBManagerMood.forAnswer(good: false, cash: -90), .worried)
-        XCTAssertEqual(MBManagerMood.forAnswer(good: false, cash: 90), .worried)
-    }
-
-    func testBadEffectWorriesManager() {
-        XCTAssertEqual(MBManagerMood.forEffect(good: false, day: .celebrating), .worried)
-        XCTAssertEqual(MBManagerMood.forEffect(good: true, day: .celebrating), .celebrating)
-    }
-
     func testArchiveRoundTrip() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

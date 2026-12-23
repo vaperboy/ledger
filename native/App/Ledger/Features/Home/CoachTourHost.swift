@@ -82,7 +82,6 @@ private struct CoachTourLayer: View {
 
     private func guidePrimary(_ step: TutorialStep?, _ mark: CoachMark) -> MBSpotlightStep? {
         switch step {
-        case .readResult?: return MBSpotlightStep(title: "Got it", action: { store.tutorialSaw(.result) })
         case .suppliers? where mark.stop == .supplierList: return MBSpotlightStep(title: "Got it", action: { store.tutorialSaw(.suppliers) })
         default: return nil
         }

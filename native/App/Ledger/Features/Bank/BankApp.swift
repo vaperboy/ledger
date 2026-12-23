@@ -28,7 +28,7 @@ enum BankGlyph {
 
 struct BankApp: View {
     @Environment(GameStore.self) var store
-    @State private var tab: BankTab = .account
+    @DayKept("bank") private var tab: BankTab = .account
 
     var body: some View {
         BankAccountScreen(tab: $tab)

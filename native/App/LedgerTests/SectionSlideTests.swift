@@ -82,4 +82,10 @@ final class SectionSlideTests: XCTestCase {
         }
         XCTAssertEqual(offenders, [])
     }
+
+    func testTabOrderSlidesTowardTheTabsPosition() {
+        XCTAssertLessThan(MBTabOrder.shift(of: .build, current: .company), 0)
+        XCTAssertGreaterThan(MBTabOrder.shift(of: .custom, current: .company), 0)
+        XCTAssertEqual(MBTabOrder.shift(of: .company, current: .company), 0)
+    }
 }

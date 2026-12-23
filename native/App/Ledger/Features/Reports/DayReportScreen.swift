@@ -8,7 +8,7 @@ struct DayReportSummary: Equatable, Sendable, Identifiable {
     var report: DayReport
 
     static func make(_ r: DayResult) -> DayReportSummary {
-        DayReportSummary(id: DayResultBrief.key(r.engine), report: r.report)
+        DayReportSummary(id: GameStore.saveID(r.engine.state) + ".\(r.engine.state.week).\(r.engine.state.day)", report: r.report)
     }
 }
 

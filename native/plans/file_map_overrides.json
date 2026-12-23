@@ -253,6 +253,7 @@
     "Core/UnlockPrompt.swift",
     "Core/DayCompute.swift",
     "Core/GameStore+DayTurn.swift",
+    "Core/DayMemory.swift",
     "Features/Reports/BusinessResultsSummary.swift",
     "Features/Reports/BusinessResultsView.swift",
     "Features/Decisions/DecisionCards.swift",

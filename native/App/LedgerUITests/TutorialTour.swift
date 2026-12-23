@@ -70,11 +70,12 @@ final class TutorialTour: LoopTourCase {
         let nextDay: XCUIElement = app.buttons["next-day"]
         guard waitFor("next day: the button is ready", within: Self.patience, { nextDay.exists && nextDay.isEnabled }) != nil else { return false }
         nextDay.tap()
-        let card: XCUIElement = element("day-result")
-        waitFor("next day: the result shows", within: LoopBudget.result) { card.exists }
-        return waitFor("next day: the result closes", within: LoopBudget.resultGone) {
+        let report: XCUIElement = app.buttons["report-continue"]
+        waitFor("next day: the report shows", within: LoopBudget.result) { report.exists }
+        return waitFor("next day: the report closes", within: LoopBudget.resultGone) {
             if element("day-event-skip").exists { app.buttons["day-event-skip"].tap() }
-            return !card.exists
+            if report.exists { report.tap() }
+            return !report.exists
         } != nil
     }
 
@@ -117,10 +118,7 @@ final class TutorialTour: LoopTourCase {
 
         let sale: XCUIElement = app.buttons["moment-continue"]
         for _ in 0..<4 where sale.waitForExistence(timeout: 6) { sale.tap() }
-        guard guide("result", says: "your day"), covered("result", element("day-today").exists ? element("day-today") : element("day-result")), press("coach-next") else { return }
         let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil
         record(finished, "done: every step was shown and completed at level 1", finished ? "no bubble left" : "bubble reads '\(bubble())'")
-        let today: XCUIElement = element("day-today")
-        record(today.exists, "done: the day's result stays on Home", today.exists ? (customersFigure(today) ?? "") : "no day-today card")
     }
 }

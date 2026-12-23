@@ -278,29 +278,6 @@ class LoopTourCase: XCTestCase {
         return taken
     }
 
-    func resultLooksAlive(_ card: XCUIElement) -> Bool {
-        var frames: [Data] = []
-        for _ in 0..<3 {
-            guard card.exists else { break }
-            frames.append(card.screenshot().pngRepresentation)
-            Thread.sleep(forTimeInterval: 0.15)
-        }
-        return Set(frames).count > 1
-    }
-
-    func dropRevealed(card: XCUIElement, baseHeight: CGFloat) -> Bool {
-        if element("day-event-take").exists { return true }
-        guard card.exists else { return false }
-        let marked: NSPredicate = NSPredicate(format: "identifier BEGINSWITH 'day-drop' OR label BEGINSWITH 'Box,' OR label ENDSWITH ' gold'")
-        if card.descendants(matching: .any).matching(marked).firstMatch.exists { return true }
-        return card.frame.height > baseHeight + 24
-    }
-
-    func customersFigure(_ card: XCUIElement) -> String? {
-        let figure: XCUIElement = card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Customers'")).firstMatch
-        return figure.exists ? figure.label : nil
-    }
-
     func playDay(_ number: Int) -> LoopDay? {
         let label: String = "day \(number)"
         record(homeHoldsNoDecision(), "\(label): no decision card on Home", "a decision card is on Home")

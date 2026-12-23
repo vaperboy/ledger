@@ -670,7 +670,9 @@ struct RewardRevealCard: View {
         let items: [Unlockable] = reveal.items
         let at: Int = min(max(0, index), max(0, items.count - 1))
         VStack(spacing: MB.Space.m) {
-            MBPortrait(manager: .celebrating, size: .l)
+            MBIconView(MBEventFamily.reward.glyph, size: MB.Icon.l, color: MB.brass)
+                .frame(width: MBPortrait.Size.l.rawValue, height: MBPortrait.Size.l.rawValue)
+                .mbWell(radius: MBPortrait.Size.l.rawValue / 2)
                 .scaleEffect(!isClaim || landed || reduceMotion ? 1 : 0.5)
                 .opacity(!isClaim || landed ? 1 : 0)
             if items.count > 1 {

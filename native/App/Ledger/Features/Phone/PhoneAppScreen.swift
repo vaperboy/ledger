@@ -37,7 +37,7 @@ struct PhoneAppContent: View {
         case .luxury:
             LuxuryView()
         case .marketplace, .rankings, .inbox:
-            PhoneTabHost(app: app, tab: tab)
+            PhoneTabHost(app: app, tab: tab, memory: store.dayMemory)
         case .airStay:
             AirStayApp()
         case .goals:
@@ -45,7 +45,7 @@ struct PhoneAppContent: View {
         case .settings:
             SettingsView()
         case .profile:
-            ProfileView(start: store.appRequest == .stats ? .stats : .profile)
+            ProfileView()
         case .admin:
             AdminApp()
         }

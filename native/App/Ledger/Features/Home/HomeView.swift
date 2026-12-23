@@ -16,7 +16,7 @@ struct HomeScreen: View {
     @State private var showAll = false
     @State private var scrolled = false
     @State private var headerDepth: CGFloat = 0
-    @State private var range: HomeProfitRange = .month
+    @DayKept("home.range") private var range: HomeProfitRange = .month
     @State private var greeting: String = HomeTopBar.greeting(at: Date())
 
     private var cardSkin: MBBankCardSkin { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]) }
@@ -39,7 +39,6 @@ struct HomeScreen: View {
                     if let steps = summary.firstSteps {
                         if let goal = steps.goal {
                             HomeFirstGoalCard(summary: steps, line: goal)
-                            HomeResultSection()
                         }
                         if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
                     }
@@ -53,7 +52,6 @@ struct HomeScreen: View {
                     if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
                     if let steps = summary.firstSteps, steps.goal != nil, !steps.asksForFirstBusiness { HomeProfitCard(summary: summary.profit, range: $range) }
                     HomeOfferCard()
-                    if summary.firstSteps?.goal == nil { HomeResultSection() }
                 }
             }
         }
@@ -97,7 +95,6 @@ struct HomeScreen: View {
 
     private func refresh() {
         guard !store.isDayTurning, let e = store.engine else { return }
-        store.dayResult.settle(on: e)
         NextDayFilmPool.warm(DayCover.make(e).season)
         let local: HomeLocal = HomeLocal.current(e)
         let cards: [MBEvent] = store.events.cards

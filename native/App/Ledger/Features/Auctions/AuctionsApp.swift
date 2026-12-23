@@ -72,11 +72,11 @@ struct AuctionsCashPill: View {
 }
 
 struct AuctionsApp: View {
-    enum Part: Hashable { case live, mine }
+    enum Part: String, Hashable { case live, mine }
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     private let session = StoreSession.shared
-    @State private var tab: Part = .live
+    @DayKept("auctions") private var tab: Part = .live
     @State private var rarity: BoxRarity?
     @State private var listing: ArtifactItem?
     @State private var opened: OpenAuction?

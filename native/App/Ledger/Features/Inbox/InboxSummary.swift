@@ -53,7 +53,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var outcome: String
     var consequence: String
     var face: MBArtKey?
-    var manager: MBManagerMood?
+    var crest: MBArtKey?
     var glyph: MBIcon
     var tone: MBEvent.Tone
     var isOpen: Bool
@@ -65,7 +65,6 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var handledBy: String
     var hasReport: Bool
     var hasDocument: Bool
-    var onBehalf: String
     var isDecision: Bool
     var isDue: Bool
     var fullTitle: String
@@ -101,11 +100,6 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         return .newspaper
     }
 
-    static func speaker(_ from: String) -> String {
-        let name: String = from.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
-        return name == MBManager.name ? "" : name
-    }
-
     @MainActor
     static func make(_ m: Message, in e: GameEngine, pinned: Bool) -> InboxRowSummary {
         let open: Bool = m.status == "open"
@@ -130,7 +124,6 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         let age: Int = e.state.week - m.week
         let consequence: String = (open || outcome.isEmpty) ? body : outcome
         let isDue: Bool = m.actionID == PersonalFinance.dueAction
-        let fromManager: Bool = m.isFromManager
         var answers: [InboxAnswer] = []
         if isDue && open && decision {
             answers = m.options.indices.map { (i: Int) -> InboxAnswer in InboxAnswer(index: i, title: text(m.options[i]["l"].string)) }
@@ -154,11 +147,11 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         default: tone = .neutral
         }
         return InboxRowSummary(
-            id: m.id, title: title, sender: fromManager ? MBManager.name : m.from, age: ageText,
-            body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, manager: fromManager ? m.managerMood : nil, glyph: category(m),
+            id: m.id, title: title, sender: m.from, age: ageText,
+            body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, crest: m.senderCrest(e), glyph: category(m),
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
             weeksLeft: left, handledBy: handler, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
-            onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
+            isDecision: decision,
             isDue: isDue, fullTitle: name, caption: caption, date: dateText, when: when, answers: answers,
             groupKey: groupLabel, groupLabel: groupLabel)
     }

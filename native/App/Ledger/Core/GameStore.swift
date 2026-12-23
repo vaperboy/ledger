@@ -104,7 +104,6 @@ final class GameStore {
     @ObservationIgnored var dayClock: DayClock?
     private(set) var revision: Int = 0
     let dayTurn = MBDayTurn()
-    let dayResult = DayResultPlayer()
     @ObservationIgnored var ambient: MBAmbient?
     @ObservationIgnored var motion: MBMotionContext?
     @ObservationIgnored var turnPayload: DayTurnPayload?
@@ -180,6 +179,8 @@ final class GameStore {
     private(set) var stacks: [AppTab: [NavRoute]] = [:]
     private(set) var rootTokens: [AppTab: Int] = [:]
     private(set) var topTaps: [AppTab: Int] = [:]
+    var dayMemory: [String: String] = [:]
+    @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
     private(set) var appRequest: AppRequest?
     private(set) var loadProblem: String?
     private(set) var isLoadingSave: Bool = false
@@ -557,7 +558,9 @@ final class GameStore {
     func applyDay(_ r: DayResult) {
         let span = Perf.begin(.dayApply)
         defer { Perf.end(.dayApply, span) }
+        let wasTutorial: Bool = tutorialActive
         engine = r.engine
+        if wasTutorial { noteTutorialDone() }
         SeasonModel.shared.observe(r.engine.state)
         StoreSession.shared.receiveLevel(r.engine.playerLevel.level)
         drainJournal(.day, netWorthBefore: r.nwBefore ?? 0)
@@ -922,8 +925,16 @@ final class GameStore {
         if appRequest != nil { appRequest = nil }
     }
 
+    private func keepAppPage(_ stack: [NavRoute]) {
+        guard let start = stack.firstIndex(where: { $0.phoneApp != nil }), let app = stack[start].phoneApp else { return }
+        let pages: [NavRoute] = Array(stack[start...])
+        appPages[app] = pages.count > 1 ? pages : nil
+    }
+
     func goPhoneHome() {
         guard tabLockReason(.phone) == nil else { return }
+        keepAppPage(path(for: .phone))
+        if tab != .phone { keepAppPage(path(for: tab)) }
         if tab != .phone {
             var quiet = Transaction()
             quiet.disablesAnimations = true
@@ -951,7 +962,12 @@ final class GameStore {
         if pushIsRepeat(target) { return }
         if app == .settings { FeedbackScreenMemory.shared.remember() }
         appRequest = request
-        push(target, hereWhenLocked: forCompany)
+        if tab == nil, request == nil, self.tab == .phone, phonePath.isEmpty, let kept = appPages[app] {
+            lastPush = LastPush(route: target, at: Date())
+            setStack(.phone, kept)
+        } else {
+            push(target, hereWhenLocked: forCompany)
+        }
     }
 
     func appOpen(_ app: PhoneApp) -> Bool { engine.map { (e: GameEngine) -> Bool in app.isOpen(e) } ?? true }
@@ -1074,8 +1090,25 @@ final class GameStore {
         appRequest = nil
         return id
     }
+    func forgetPageHistory() {
+        var quiet = Transaction()
+        quiet.disablesAnimations = true
+        withTransaction(quiet) {
+            for t in AppTab.allCases {
+                if !path(for: t).isEmpty { stacks[t] = [] }
+                if t != .company { rootTokens[t] = rootToken(t) + 1 }
+                topTaps[t] = topTap(t) + 1
+            }
+            dayMemory = [:]
+            appPages = [:]
+            appRequest = nil
+        }
+    }
+
     private func resetNavigation() {
         keptSummaries = [:]
+        dayMemory = [:]
+        appPages = [:]
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
         reportSheet = nil; dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
