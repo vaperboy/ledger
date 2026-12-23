@@ -665,7 +665,7 @@ extension FeatureToursTests {
             return h
         }
         step("invest: the fund manager opens on Invest's background") {
-            guard openPhoneApp("Invest"), tapID("market-tab-invest", wait: 3), tapID("invest-fund-manager", wait: 4, search: true) else { return .skip("no fund manager card") }
+            guard openPhoneApp("Invest"), tapID("market-tab-Invest", wait: 3), tapID("invest-fund-manager", wait: 4, search: true) else { return .skip("no fund manager card") }
             attachSettledScreen("inside-invest-fund-manager")
             return health("fund manager")
         }
