@@ -50,7 +50,7 @@ struct CompanyIdentity: Equatable, Sendable, Identifiable {
             city: e.cityName(co),
             ownerName: ownerName,
             foundedWeek: co.foundedWeek,
-            standing: CompanyStanding(health: co.status == .setup ? BusinessHealth.setup : e.companyHealth(co).health, weekProfit: profit),
+            standing: CompanyStanding(health: co.status == .setup ? BusinessHealth.setup : e.companyHealth(co).health),
             weekProfit: profit,
             weekProfitText: profit.map { (v: Double) -> String in MBMoneyFormat.parts(v, currency: currency, signed: true, short: true).text })
     }

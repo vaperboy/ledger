@@ -35,6 +35,7 @@ public struct CompanyHealth: Equatable, Sendable {
     public var demandCoverage = 0.0
     public var rating = 0.0
     public var health = BusinessHealth.fresh
+    public var healthReason = ""
     public var weeklyCost = 0.0
     public var weeksOfCash = 0.0
     public var runwayWeeks: Double?
@@ -80,7 +81,9 @@ public extension GameEngine {
             h.bottleneck = weakestLink(co, bd)
             h.limitedBy = salesLimit(co).name
         }
-        h.health = BusinessHealth.reading(isOpen: co.status == .open, months: hist.count, profit: h.profitTTM, cash: state.cash, weeklyCost: weeklyCost(co), growth: h.revenueGrowth)
+        let reading = BusinessHealth.reading(isOpen: co.status == .open, months: hist.count, periods: CashWatch.recentResults(state, company: co), year: CashWatch.yearResults(co))
+        h.health = reading.health
+        h.healthReason = reading.reason
         return h
     }
 

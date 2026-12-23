@@ -10,12 +10,8 @@ struct CompanyStanding: Equatable, Sendable {
         self.shown = shown
     }
 
-    init(health: BusinessHealth, weekProfit: Double? = nil) {
-        if health.tone == .good, let weekProfit, weekProfit < 0 {
-            self.init(shown: .tight)
-        } else {
-            self.init(shown: health)
-        }
+    init(health: BusinessHealth) {
+        self.init(shown: health)
     }
 
     var isKnown: Bool { shown != nil }
