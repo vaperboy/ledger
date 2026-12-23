@@ -181,13 +181,12 @@ extension FeatureToursTests {
             while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
             return has("back-button", wait: 3) && onScreenText("Hire") ? .pass(n > 0 ? "asked first" : "posted at once") : .fail("posting left the hiring screen: \(signature().text)")
         }
-        step("hire: an applicant arrives within a few days of the ad") {
-            if openHiring() && has("hire-talk-terms", wait: 2) { return .pass("already waiting") }
-            let played: Int = advanceDays(4) { openHiring() && has("hire-talk-terms", wait: 2) }
-            return (openHiring() && has("hire-talk-terms", wait: 2)) ? .pass("after \(played) day(s)") : .waiting("no applicant after \(played) day(s)")
+        step("hire: the agency brings people to talk to at once") {
+            guard openHiring() else { return .skip("hiring screen not reachable") }
+            return engageAgency() ? .pass() : .fail("the agency brought nobody: \(signature().text)")
         }
         step("hire: the talk offers the going rate, Change the terms and Walk away, and the terms go there and back") {
-            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
+            guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
             guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             var problems: [String] = []
             if bringIn(answerCard("The going rate"), wait: 4) != nil {
@@ -203,7 +202,7 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("hire: Offer the going rate with a tap and the talk answers") {
-            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
+            guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
             guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The going rate")) else { return .fail("no going-rate answer") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0

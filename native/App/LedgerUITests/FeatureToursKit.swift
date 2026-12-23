@@ -637,6 +637,14 @@ class FeatureTourCase: XCTestCase {
         return .pass(h.id.hasSuffix("-blocked") ? "shown, blocked with its reason" : "")
     }
 
+    func engageAgency() -> Bool {
+        if has("hire-talk-terms", wait: 2) { return true }
+        guard tapWhere(wait: 3, { $0.type == .button && $0.id.hasPrefix("hire-role-") }) else { return false }
+        guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), tapEnabled("hire-engage-agency", wait: 3) else { return false }
+        if has("confirm-go", wait: 3) { closePopup(prefer: ["confirm-go"]) }
+        return has("hire-talk-terms", wait: 6)
+    }
+
     func keyboardGone(_ wait: TimeInterval) -> Bool {
         let end: Date = Date().addingTimeInterval(wait)
         repeat {

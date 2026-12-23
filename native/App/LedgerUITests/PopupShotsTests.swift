@@ -230,19 +230,8 @@ final class PopupShotsTests: FeatureTourCase {
         step("popup hire-applicant-terms") {
             self.clearPopups()
             guard openHiring() else { return .fail("no hiring screen") }
-            if !self.has("hire-talk-terms", wait: 2) {
-                _ = self.tapWhere(wait: 3, { $0.type == .button && $0.id.hasPrefix("hire-role-") })
-                _ = self.tapEnabled("hire-post-ad", wait: 3)
-                if self.has("confirm-go", wait: 3) { self.closePopup(prefer: ["confirm-go"]) }
-                self.clearPopups()
-                var days = 0
-                while days < 5 && !(openHiring() && self.has("hire-talk-terms", wait: 2)) {
-                    guard self.playDayToReport() else { break }
-                    days += 1
-                    self.clearPopups()
-                }
-            }
-            guard openHiring(), self.tapID("hire-talk-terms", wait: 4) else { return .fail("no applicant to talk to: \(self.signature().text)") }
+            guard self.engageAgency() else { return .fail("the agency brought nobody: \(self.signature().text)") }
+            guard self.tapID("hire-talk-terms", wait: 4, search: true) else { return .fail("no applicant to talk to: \(self.signature().text)") }
             guard self.find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk shows no answers") }
             self.pause(1.0)
             return self.health("hire-applicant-terms", title: false)
