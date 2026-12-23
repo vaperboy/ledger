@@ -93,10 +93,88 @@ struct LuxuryHeroPlate: View {
     }
 }
 
+struct LuxuryCover: View {
+    var source: ArtSource?
+    var title: String
+    var line: String
+    var price: String
+    var tag: String?
+    var height: CGFloat
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var unveiled = false
+
+    private var settled: Bool { unveiled || reduceMotion }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let tag { LuxuryTag(text: tag) }
+            Text(title)
+                .font(MBFont.custom(size: 42, weight: 400, figure: false, relativeTo: .largeTitle, type: type, family: .bodoni))
+                .foregroundStyle(palette.look.ink)
+            Text(line).mbText(.caption)
+            foot
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(MB.Space.xl)
+        .padding(.top, MB.Space.stageFoot * 4)
+        .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
+        .opacity(settled ? 1 : 0)
+        .background { picture }
+        .clipped()
+        .contentShape(Rectangle())
+        .onAppear {
+            guard !unveiled else { return }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.sweep)) { unveiled = true }
+        }
+    }
+
+    private var foot: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.l) {
+                Text(price).mbText(.heroFigure).fixedSize()
+                Spacer(minLength: MB.Space.s)
+                call.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                Text(price).mbText(.heroFigure)
+                call
+            }
+        }
+    }
+
+    private var call: some View {
+        Text("View the piece").mbText(.body, color: MB.brass)
+            .padding(.horizontal, MB.Space.xl)
+            .frame(minHeight: MB.Space.touch)
+            .overlay { Rectangle().strokeBorder(accent.color, lineWidth: MB.Stroke.hair) }
+    }
+
+    private var picture: some View {
+        GeometryReader { (g: GeometryProxy) in
+            BrandPhoto(source: source, size: g.size, icon: .diamond, iconSize: 40)
+                .scaleEffect(settled ? 1 : 1.08)
+        }
+        .overlay {
+            LinearGradient(stops: [
+                .init(color: palette.look.ground.opacity(0.62), location: 0),
+                .init(color: palette.look.ground.opacity(0), location: 0.3),
+                .init(color: palette.look.ground.opacity(0), location: 0.46),
+                .init(color: palette.look.ground.opacity(0.78), location: 0.72),
+                .init(color: palette.look.ground, location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            .allowsHitTesting(false)
+        }
+    }
+}
+
 struct LuxuryPhotoHeader: View {
     var source: ArtSource?
 
-    static let height: CGFloat = 260
+    static let height: CGFloat = 320
 
     var body: some View {
         Color.clear
@@ -121,7 +199,7 @@ struct LuxuryTag: View {
         Text(text).mbText(.caption, color: accent.color)
             .padding(.horizontal, MB.Space.m)
             .padding(.vertical, MB.Space.snug)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(palette.look.ground.opacity(0.88)))
+            .background(RoundedRectangle(cornerRadius: palette.look.radii.card, style: .continuous).fill(palette.look.ground.opacity(0.88)))
     }
 }
 
@@ -133,8 +211,9 @@ struct LuxuryTile: View {
     var tag: String?
     var isNew = false
     @Environment(\.mbAccent) private var accent
+    @Environment(\.mbPalette) private var palette
 
-    static let photoHeight: CGFloat = 156
+    static let photoHeight: CGFloat = 168
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -146,7 +225,7 @@ struct LuxuryTile: View {
                         BrandPhoto(source: source, size: g.size, icon: .diamond)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
                 .overlay(alignment: .topLeading) { if let tag { LuxuryTag(text: tag).padding(MB.Space.s) } }
                 .overlay(alignment: .topTrailing) { if isNew { MBNewDot().padding(MB.Space.s) } }
                 .padding(.bottom, MB.Space.snug)
@@ -160,5 +239,37 @@ struct LuxuryTile: View {
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
+    }
+}
+
+struct LuxuryRuled<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(title).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+            MBHairline()
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct LuxuryPieceTitle: View {
+    let category: String
+    let name: String
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(category).mbText(.overline, color: MB.brass)
+            Text(name)
+                .font(MBFont.custom(size: 32, weight: 400, figure: false, relativeTo: .largeTitle, type: type, family: .bodoni))
+                .foregroundStyle(palette.look.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }

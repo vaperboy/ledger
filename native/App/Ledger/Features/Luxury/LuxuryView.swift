@@ -12,21 +12,24 @@ struct LuxuryView: View {
     @State private var itemSheet: LuxuryID? = nil
     @State private var inspected: LuxuryPieceID? = nil
     @State private var bought = false
-
-    private var accent: MBAccent { PhoneApp.luxury.look.accentPair }
+    @State private var passedCover = false
+    @State private var headerHeight: CGFloat = MB.Space.touch * 2
 
     var body: some View {
-        Group {
-            if store.engine != nil { pages }
+        GeometryReader { (geo: GeometryProxy) in
+            let top: CGFloat = geo.safeAreaInsets.top
+            ZStack(alignment: .top) {
+                if store.engine != nil {
+                    pages(top: top + headerHeight)
+                        .ignoresSafeArea(edges: .top)
+                }
+                header
+                    .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+                        if abs(h - headerHeight) > 0.5 { headerHeight = h }
+                    }
+            }
         }
-        .mbScreen(title: PhoneApp.luxury.title, accent: accent, pinned: {
-            MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
-                        style: .tabs, label: "Luxury",
-                        identifier: { (t: Tab) -> String in t == .showroom ? "luxury-tab-showroom" : "luxury-tab-vault" })
-                .mbReceiptTarget("luxury-tab-vault")
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.s)
-        }, trailing: { EmptyView() })
+        .mbAppPage()
         .mbSheet(item: $itemSheet, detent: .full, bleed: true) { (s: LuxuryID) in
             LuxuryItemSheet(itemID: s.id, onBought: { bought = true })
         }
@@ -39,16 +42,45 @@ struct LuxuryView: View {
                 itemSheet = nil
             } else {
                 bought = false
-                withAnimation(MBMotion.tabContent) { tab = .vault }
+                show(.vault)
             }
         }
     }
 
-    private var pages: some View {
+    private var header: some View {
+        LuxuryHeader(title: tab == .showroom ? "MAISON" : "VAULT", solid: tab == .vault || passedCover) {
+            if tab == .showroom {
+                Button { show(.vault) } label: { switchLabel("Vault") }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier("luxury-tab-vault")
+                    .mbReceiptTarget("luxury-tab-vault")
+            } else {
+                Button { show(.showroom) } label: { switchLabel("Showroom") }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier("luxury-tab-showroom")
+            }
+        }
+    }
+
+    private func switchLabel(_ text: String) -> some View {
+        Text(text).mbText(.body, color: MB.ink)
+            .mbOneLine()
+            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+    }
+
+    private func show(_ next: Tab) {
+        MBSound.play(.select)
+        withAnimation(MBMotion.tabContent) { tab = next }
+    }
+
+    private func pages(top: CGFloat) -> some View {
         MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
             switch t {
-            case .showroom: LuxuryShowroom { itemSheet = LuxuryID(id: $0) }
-            case .vault: LuxuryVaultTab(onInspect: { inspected = LuxuryPieceID(id: $0) }, onShowroom: { withAnimation(MBMotion.tabContent) { tab = .showroom } })
+            case .showroom:
+                LuxuryShowroom(top: top, onPassed: { (v: Bool) in passedCover = v }, onOpen: { (id: String) in itemSheet = LuxuryID(id: id) })
+            case .vault:
+                LuxuryVaultTab(top: top, onInspect: { (id: Int) in inspected = LuxuryPieceID(id: id) }, onShowroom: { show(.showroom) })
             }
         }
     }
@@ -56,6 +88,48 @@ struct LuxuryView: View {
 
 struct LuxuryID: Identifiable { let id: String }
 struct LuxuryPieceID: Identifiable { let id: Int }
+
+struct LuxuryHeader<Switch: View>: View {
+    let title: String
+    let solid: Bool
+    @ViewBuilder var switcher: () -> Switch
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Text(title)
+                    .font(MBFont.custom(size: 24, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
+                    .tracking(MB.Space.snug)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .foregroundStyle(palette.look.ink)
+                    .padding(.horizontal, MB.Space.touch * 2)
+                    .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
+                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: MB.Space.s) {
+                    MBAppBack()
+                    Spacer(minLength: 0)
+                    switcher()
+                }
+            }
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                MBAppTools(place: "Luxury")
+            }
+        }
+        .padding(.horizontal, MB.Space.l)
+        .frame(maxWidth: .infinity)
+        .background {
+            palette.look.ground
+                .opacity(solid ? 1 : 0)
+                .ignoresSafeArea(edges: .top)
+                .animation(MBMotion.fade, value: solid)
+                .allowsHitTesting(solid)
+        }
+    }
+}
 
 enum LuxuryFacts {
     static func categoryName(_ it: Luxury.Item) -> String { Luxury.categories.first { $0.id == it.category }?.name ?? it.category }

@@ -76,12 +76,9 @@ struct LuxuryItemSheet: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 LuxuryPhotoHeader(source: s.photo)
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text(s.category).mbText(.caption, color: MB.inkSoft)
-                        Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
-                    }
+                    LuxuryPieceTitle(category: s.category, name: s.name)
                     MBFigureGrid(items: figures(s, e))
-                    MBCardSection("About") {
+                    LuxuryRuled(title: "About") {
                         MBRowStack(inset: 0) {
                             ForEach(s.specs.filter { $0.label != "Category" }) { (spec: LuxuryItemSummary.Spec) in
                                 MBRow(title: spec.label) { Text(spec.value).mbText(.body).multilineTextAlignment(.trailing) }
