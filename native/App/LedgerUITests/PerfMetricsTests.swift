@@ -19,10 +19,21 @@ final class PerfMetricsTests: XCTestCase {
         XCTOSSignpostMetric(subsystem: "Ledger", category: "Perf", name: name)
     }
 
-    private func launch(_ arguments: [String]) {
+    private func launch(_ arguments: [String], calm: Bool = true) {
         app = XCUIApplication()
-        app.launchArguments = arguments + ["-ui-no-tracking", "-ui-watchdog"]
+        app.launchArguments = arguments + ["-ui-no-tracking", "-ui-watchdog"] + (calm ? ["-ui-calm"] : [])
         app.launch()
+    }
+
+    private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 10) {
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: timeout), .completed, "\(element) cannot be tapped")
+    }
+
+    func testA0_Warm() {
+        XCTExpectFailure("A cold simulator can miss its first launch", options: .nonStrict())
+        launch(["-showcase"])
+        waitForHome()
     }
 
     private func waitForHome() {
@@ -78,7 +89,7 @@ final class PerfMetricsTests: XCTestCase {
     }
 
     func testMomentAnswers() {
-        launch(["-showcase", "-ui-coach-off", "-ui-no-prompts", "-ui-event", "celebration.rank", "-ui-event-delay", "1"])
+        launch(["-showcase", "-ui-coach-off", "-ui-no-prompts", "-ui-event", "celebration.rank", "-ui-event-delay", "1"], calm: false)
         let go = app.buttons["moment-continue"]
         XCTAssertTrue(go.waitForExistence(timeout: 60))
         for _ in 0..<3 { XCTAssertTrue(answers(go, within: 5), "Continue is not there") }
@@ -257,13 +268,15 @@ final class PerfMetricsTests: XCTestCase {
         measure(metrics: [signpost("PopupShow")], options: options()) {
             open.tap()
             let cancel = app.buttons["confirm-cancel"]
-            XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+            waitUntilHittable(cancel)
             cancel.tap()
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 10), "the pop-up did not close")
+            waitUntilHittable(open)
         }
     }
 
     func testLaunch() {
-        launch(["-seedSave"])
+        launch(["-seedSave"], calm: false)
         measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true), signpost("Launch")], options: options()) {
             app.launch()
         }
