@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 774, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
-- Shared infrastructure files (design system, core, test kits; not a feature): 315.
+- Files read: app 775, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
+- Shared infrastructure files (design system, core, test kits; not a feature): 316.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -553,7 +553,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - App:
   - `A:/`: LedgerApp
   - `A:Core/`: GameStore, ScreenSummary
-  - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog
+  - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
   - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql
 

@@ -58,6 +58,7 @@ struct RootView: View {
         .overlay(alignment: .bottom) { MBToastHost() }
         .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
+        .overlay(alignment: .bottomLeading) { if NavMeter.isOn { NavMeterProbe() } }
         #if DEBUG
         .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
         #endif
@@ -235,6 +236,7 @@ struct TabDock: View {
         } else {
             MBHaptics.play(.select)
             MBSound.play(.select)
+            NavMeter.begin("tab")
             travel.go(to: tab, animated: slides)
         }
     }

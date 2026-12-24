@@ -377,6 +377,7 @@ struct CompanyDetailView: View {
 
     private func show(_ t: CompanyTab) {
         guard store.engine?.state.company(companyID) != nil else { return }
+        if t != segment { NavMeter.begin("section") }
         withAnimation(MBMotion.enter) { segment = t }
     }
 
