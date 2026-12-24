@@ -42,14 +42,35 @@ public enum EnergyModel {
         r.capacityMWh = mw * 168 * tw * src.cf * r.season
         let raw = mw * 168 * tw * src.cf * r.season * (0.75 + 0.25 * cond) * (0.8 + 0.2 * r.crew) * capacityModifier * (1 + noise * 0.08)
         r.outputMWh = min(raw, r.capacityMWh)
-        let idx = inflationIndex
-        let spot = 650 * economyPower * idx
-        let fixed = 650 * 1.0 * idx
-        let share = hedgeShare[min(2, max(0, hedge))]
-        r.price = spot * (1 - share) + fixed * 0.95 * share
+        r.price = powerPrice(hedge: hedge, economyPower: economyPower, inflationIndex: inflationIndex)
         r.revenue = r.outputMWh * r.price * demandModifier
         r.runningCost = mw * 14e6 * opexRate / 52 * (1 + (1 - cond) * 0.6)
         return r
+    }
+
+    public static func powerPrice(hedge: Int, economyPower: Double, inflationIndex: Double) -> Double {
+        let spot = 650 * economyPower * inflationIndex
+        let fixed = 650 * 1.0 * inflationIndex
+        let share = hedgeShare[min(2, max(0, hedge))]
+        return spot * (1 - share) + fixed * 0.95 * share
+    }
+
+    public static let explorationOddsByRisk: [Double] = [0.14, 0.2, 0.28]
+
+    public static func explorationOdds(_ co: Company) -> Double {
+        let risk = co.value(CompanyKey.knobs)["risk"].isNull ? 1 : co.value(CompanyKey.knobs)["risk"].int
+        return explorationOddsByRisk[min(2, max(0, risk))]
+    }
+
+    public static func weeksUntilDepleted(reserves: Double, initialRate: Double, age: Int, plateau: Double) -> Int? {
+        var left = reserves, week = age, passed = 0
+        while left >= 10 {
+            if passed >= 5200 { return nil }
+            week += 1
+            passed += 1
+            left -= min(fieldWeek(reserves: left, initialRate: initialRate, age: week, plateau: plateau, capacityModifier: 1, crew: 1, noise: 0, bookValue: 0).barrels, left)
+        }
+        return passed
     }
 
     static func afterBuy(_ s: inout GameState, _ i: Int, _ bd: Trade, equipmentID: String, quantity: Double) {
@@ -217,8 +238,7 @@ public enum EnergyModel {
         let before = s.cash
         Payments.companyPays(&s, companyID: id, amount: c, category: "oth", label: "Exploration well")
         let spent = before - s.cash
-        let risk = co.value(CompanyKey.knobs)["risk"].isNull ? 1 : co.value(CompanyKey.knobs)["risk"].int
-        let ok = s.random.chance([0.14, 0.2, 0.28][min(2, max(0, risk))])
+        let ok = s.random.chance(explorationOdds(co))
         var fm = s.companies[i].value(CompanyKey.tradeModel)
         fm["expl"] = .number(fm["expl"].double + spent)
         var fields = fm["fields"].array
@@ -332,18 +352,20 @@ public enum EnergyModel {
         }
     }
 
-    public struct PlantSummary: Equatable {
+    public struct PlantSummary: Equatable, Sendable {
         public var megawatts: Double, building: Double, weeksToReady: Int?
         public var outputMWh: Double, averagePrice: Double, source: String
+        public var season: Double
     }
     public static func plant(_ co: Company) -> PlantSummary {
         let fm = co.value(CompanyKey.tradeModel), lw = co.lastWeek
         let units = lw.units
         return PlantSummary(megawatts: fm["mw"].double, building: fm["inb"].double, weeksToReady: fm["readyIn"].isNull ? nil : fm["readyIn"].int,
-                            outputMWh: units, averagePrice: units > 0 ? lw.revenue / units : 0, source: source(of: co).name)
+                            outputMWh: units, averagePrice: units > 0 ? lw.revenue / units : 0, source: source(of: co).name,
+                            season: fm["season"].isNull ? 1 : fm["season"].double)
     }
 
-    public struct FieldInfo: Identifiable, Equatable {
+    public struct FieldInfo: Identifiable, Equatable, Sendable {
         public var id: Int
         public var name: String
         public var state: String
@@ -351,12 +373,14 @@ public enum EnergyModel {
         public var weeksToProduction: Int
         public var bookValue: Double
         public var weeklyBarrels: Double
+        public var weeksLeft: Int?
     }
     public static func fields(_ co: Company) -> [FieldInfo] {
         co.value(CompanyKey.tradeModel)["fields"].array.map {
             FieldInfo(id: $0["id"].int, name: $0["name"].string, state: $0["st"].string, millionBarrelsLeft: $0["res"].double / 1000,
                       weeksToProduction: $0["wl"].int, bookValue: $0["bv"].double,
-                      weeklyBarrels: $0["st"].string == "prod" ? $0["q0"].double * exp(-0.0028 * max(0, $0["age"].double - $0["plat"].double)) : 0)
+                      weeklyBarrels: $0["st"].string == "prod" ? $0["q0"].double * exp(-0.0028 * max(0, $0["age"].double - $0["plat"].double)) : 0,
+                      weeksLeft: $0["st"].string == "prod" ? weeksUntilDepleted(reserves: $0["res"].double, initialRate: $0["q0"].double, age: $0["age"].int, plateau: $0["plat"].double) : nil)
         }
     }
 }

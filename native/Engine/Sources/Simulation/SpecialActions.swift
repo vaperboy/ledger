@@ -42,6 +42,16 @@ public extension GameEngine {
     func salmonCohorts(companyID: Int) -> [SalmonModel.FishCohort] { state.company(companyID).map { SalmonModel.cohorts($0) } ?? [] }
     func salmonPricePerKilo() -> Double { SalmonModel.spotPerKilo(economy: state.economy.salmon) }
 
+    func energyPriceHistory(_ id: String) -> [Double] { EnergyMarket.history(state, id: id) }
+    func powerPrice(hedge: Int) -> Double { EnergyModel.powerPrice(hedge: hedge, economyPower: state.economy.power, inflationIndex: state.economy.inflationIndex) }
+    func oilPricePerBarrel(contracts: Bool) -> Double { EnergyModel.oilPrice(contracts: contracts, economyOil: state.economy.oil, inflationIndex: state.economy.inflationIndex) }
+    func explorationOdds(companyID: Int) -> Double { state.company(companyID).map { EnergyModel.explorationOdds($0) } ?? 0 }
+    func companyProfitTax(companyID: Int) -> Double {
+        state.company(companyID).map { data.countries.resolve($0.countryCode, orHome: state.homeCountryCode).profitTax } ?? 0
+    }
+    func salmonWeeksToRipe(companyID: Int) -> [Int?] { state.company(companyID).map { SalmonModel.weeksToRipe(state, $0, data: data) } ?? [] }
+    func salmonStockingCost(companyID: Int) -> Double { state.company(companyID).map { SalmonModel.stockingCost(state, $0, data: data) } ?? 0 }
+
     mutating func setSalmonAutomation(companyID: Int, stocking: Bool, harvesting: Bool) {
         update { s, _, _ in
             guard let i = s.companyIndex(companyID) else { return }
