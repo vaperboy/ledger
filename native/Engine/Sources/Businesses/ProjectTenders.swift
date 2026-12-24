@@ -242,7 +242,10 @@ public enum ProjectTenders {
         }
     }
 
-    static func ordinal(_ n: Int) -> String { "\(n)" + (n == 1 ? "st" : n == 2 ? "nd" : n == 3 ? "rd" : "th") }
+    public static func ordinal(_ n: Int) -> String {
+        let teens: Bool = (11...13).contains(n % 100)
+        return "\(n)" + (teens ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th")
+    }
 
     static func startJob(_ s: inout GameState, _ t: Tender, _ co: Company, priceFactor pf: Double, higherQuality: Bool = false, data: GameData) {
         if t.isVolume { VolumeTenders.startContract(&s, t, co, priceFactor: pf, higherQuality: higherQuality); return }

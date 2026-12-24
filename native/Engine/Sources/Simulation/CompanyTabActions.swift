@@ -69,6 +69,16 @@ public extension GameEngine {
     func layoffPreview(companyID: Int, count: Int) -> (names: [String], savesPerMonth: Double, severance: Double) {
         StaffProfile.layoffPreview(state, companyID: companyID, count: count, data: data)
     }
+    func layoffEffect(companyID: Int, count: Int) -> StaffProfile.LayoffEffect {
+        var r = StaffProfile.layoffEffect(state, companyID: companyID, count: count, data: data)
+        guard let co = state.company(companyID) else { return r }
+        let gone = Set(r.people.map(\.id))
+        let staff = state.staff(of: co)
+        r.placesShort = staffingPlan(companyID: companyID)
+            .filter { !$0.seasonal && $0.role != StaffingPlan.managerRole }
+            .reduce(0) { sum, row in sum + max(0, row.target - row.filled + staff.filter { $0.role == row.role && gone.contains($0.id) }.count) }
+        return r
+    }
 
     @discardableResult
     mutating func sendOnCourse(companyID: Int, staffID: Int?, courseID: String) -> StaffProfile.CourseResult {

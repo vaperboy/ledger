@@ -54,13 +54,27 @@ public enum SoftwareProducts {
 
     public static func canBuild(_ co: Company) -> Bool { co.status == .open && co.type == "webdev" }
 
+    public static func weeklyProgress(speed: Double, quality q: Double) -> Double { speed / 30 * (0.7 + q * 0.6) }
+
+    public static func weeksLeft(progress: Double, coders: Int, selfHours: Double, quality: Double) -> Int? {
+        let perWeek = weeklyProgress(speed: Double(coders) + selfHours / 40 * 0.7, quality: quality)
+        guard perWeek > 0, progress < 1 else { return nil }
+        var built = progress
+        var weeks = 0
+        while built < 1 && weeks < 10_000 {
+            built = min(1, built + perWeek)
+            weeks += 1
+        }
+        return weeks
+    }
+
     public static func step(_ sw: inout JSONValue, name: String, quality q: Double, trust tr: inout Double, burn: Double, ownerFactor: Double = 1,
                             random r: inout DeterministicRandom, scale: (Double) -> Double) -> (revenue: Double, notes: [(text: String, news: Bool)]) {
         var notes: [(String, Bool)] = []
         let speed = sw["devs"].double + sw["selfH"].double / 40 * 0.7 * ownerFactor
         var phase = sw["phase"].string
         if phase != "live" {
-            sw["prog"] = .number(min(1, sw["prog"].double + speed / 30 * (0.7 + q * 0.6)))
+            sw["prog"] = .number(min(1, sw["prog"].double + weeklyProgress(speed: speed, quality: q)))
             if phase == "build", sw["prog"].double >= 0.5 { phase = "beta"; notes.append(("\(name) is ready to test. Your companies can try it from the equipment shop.", false)) }
             if sw["prog"].double >= 1 { phase = "live"; notes.append(("\(name) is published and on sale.", false)); notes.append(("\(name) launches its new software.", true)) }
             sw["phase"] = .string(phase)

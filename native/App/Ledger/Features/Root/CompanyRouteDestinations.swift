@@ -128,7 +128,7 @@ struct CompanyPage: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             if let tab = CompanyDetailView.tab(for: section, co, e) {
                 CompanyDetailView(companyID: companyID, initial: tab, part: part ?? CompanyDetailView.landing(section))
-            } else if section == .growth || section == .suppliers || CompanyDetailView.availableSections(co, e).contains(section) {
+            } else if section == .growth || section == .suppliers || section == .software || CompanyDetailView.availableSections(co, e).contains(section) {
                 CompanySectionScreen(companyID: companyID, section: section)
             } else {
                 CompanyDetailView(companyID: companyID)

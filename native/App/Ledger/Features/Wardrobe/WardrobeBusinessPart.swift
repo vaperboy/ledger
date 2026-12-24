@@ -135,7 +135,7 @@ struct CompanyLookHub<Top: View>: View {
 
     @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
         let look: BusinessLook = BusinessLook.of(e, co)
-        CompanyLookPicture(backdropID: look.banner, tradeID: co.type, hue: look.hue, height: 200)
+        CompanyHeroPicture(company: co, look: look)
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text("Make it yours").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             Text("Everything you change here is seen by every player.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -186,7 +186,8 @@ struct CompanyLookHub<Top: View>: View {
     private func show(_ place: CompanyShowPlace) {
         route = nil
         let s: GameStore = store
-        Task { @MainActor in place.open(in: s) }
+        let id: Int = companyID
+        Task { @MainActor in place.open(in: s, companyID: id) }
     }
 }
 

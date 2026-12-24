@@ -26,16 +26,7 @@ struct ClubSummary {
         store.memo("club-\(company.id)") { (e: GameEngine) -> ClubSummary? in make(engine: e, company: company) } ?? nil
     }
 
-    static func ordinal(_ n: Int) -> String {
-        let tens: Int = n % 100
-        if tens >= 11 && tens <= 13 { return "\(n)th" }
-        switch n % 10 {
-        case 1: return "\(n)st"
-        case 2: return "\(n)nd"
-        case 3: return "\(n)rd"
-        default: return "\(n)th"
-        }
-    }
+    static func ordinal(_ n: Int) -> String { ProjectTenders.ordinal(n) }
 
     static func place(_ n: Int) -> String {
         let words: [String] = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"]
