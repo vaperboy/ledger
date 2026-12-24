@@ -822,6 +822,16 @@ final class HomesTests: XCTestCase {
         XCTAssertNil(e.homeKey(cityPlaceID: "place-2"))
     }
 
+    func testEveryCarInTheGarageHasAShadowOnTheFloor() throws {
+        for style in CarStyle.allCases {
+            for box in HomeArt.placeInGarage([style, style]) {
+                XCTAssertEqual(box.shadow.count, 4, style.rawValue)
+                XCTAssertGreaterThan(box.shadowBlur, 0)
+                XCTAssertTrue(box.shadow.allSatisfy { $0[0] > 0 && $0[0] < 1 && $0[1] > 0 && $0[1] < 1 }, style.rawValue)
+            }
+        }
+    }
+
     private func garageHome(_ e: inout GameEngine) throws -> Home {
         for classID in HomeClassID.allCases {
             let o = try offer(e, classID)
