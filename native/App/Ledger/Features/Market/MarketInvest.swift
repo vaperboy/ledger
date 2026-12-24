@@ -71,7 +71,6 @@ struct InvestSummary: ScreenSummary {
     var day: Int
     var weekChange: Double
     var cash: Double
-    var todayChange: Double
     var starter: MarketUI.Asset?
 
     var sellable: [MarketUI.Position] { InvestFigures.sellable(positions) }
@@ -97,7 +96,6 @@ struct InvestSummary: ScreenSummary {
                              fundManagerMandate: e.fundManager.map { "\($0.mandate.title) mandate" } ?? "", bigMeetingOffer: stake, offers: offers,
                              historyWeeks: InvestChart.weeks(e.state), week: e.state.week, day: e.state.day,
                              weekChange: p.weekMove ?? 0, cash: MarketData.owners(e).first?.cash ?? 0,
-                             todayChange: p.pnlToday,
                              starter: p.positions.isEmpty ? MarketData.assets(e).first { (a: MarketUI.Asset) -> Bool in a.kind == .indexFund } : nil)
     }
 }
@@ -195,10 +193,10 @@ struct MarketInvestPage: View {
         var change: String? = nil
         var detail: String? = nil
         if at == nil {
-            change = InvestFigures.weekShare(change: s.todayChange, value: s.value).map { (share: Double) -> String in MarketFormat.percent(share) + " today" }
+            change = InvestFigures.weekShare(change: s.weekChange, value: s.value).map { (share: Double) -> String in MarketFormat.percent(share) + " this week" }
             detail = s.pnlShare.map { (share: Double) -> String in cur.change(s.pnl, compact: false) + " (" + MarketFormat.percent(share) + ") since bought" }
         }
-        return MarketValueRow(label: at.map { (i: Int) -> String in dates[i] } ?? "Portfolio", change: change, trend: s.todayChange, detail: detail, detailTrend: s.pnl) {
+        return MarketValueRow(label: at.map { (i: Int) -> String in dates[i] } ?? "Portfolio", change: change, trend: s.weekChange, detail: detail, detailTrend: s.pnl) {
             ZStack(alignment: .leading) {
                 MBMoney(amount: s.value, currency: cur, role: .dashFigure, countsUp: true).opacity(at == nil ? 1 : 0)
                 if let at { MBMoney(amount: part.values[at], currency: cur, role: .dashFigure) }
