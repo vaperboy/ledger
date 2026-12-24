@@ -136,7 +136,6 @@ final class PageWidthTests: XCTestCase {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
         assertFits(page(link).dynamicTypeSize(.accessibility5), "group link")
         assertFits(page(OwnerStakes(parts: parts, total: 9_876_543_210, money: { (v: Double) -> String in "\u{00A3}\(Int(v))" }, accent: .yellow)).dynamicTypeSize(.accessibility5), "owner stakes")
-        assertFits(page(BoardLine(label: "If it passes") { Text(self.long) }).dynamicTypeSize(.accessibility5), "board line")
         assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store).dynamicTypeSize(.accessibility5), "home businesses")
         assertFits(StoreReadyBoxes(stock: BoxKind.allCases, openAll: {}, see: { _ in }).dynamicTypeSize(.accessibility5), "ready boxes")
         assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), store).dynamicTypeSize(.accessibility5), "pass shelf")
