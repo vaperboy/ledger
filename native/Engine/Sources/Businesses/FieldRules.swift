@@ -18,6 +18,11 @@ public enum FieldRules {
         public var restedWeeks: Int?
         public var workedWeeks = 0
         public var resting: Bool { restedWeeks != nil }
+        public init(quality: Double = 1.0, restedWeeks: Int? = nil, workedWeeks: Int = 0) {
+            self.quality = quality
+            self.restedWeeks = restedWeeks
+            self.workedWeeks = workedWeeks
+        }
     }
 
     public static func soil(_ s: GameState, lineID: Int) -> Soil {
