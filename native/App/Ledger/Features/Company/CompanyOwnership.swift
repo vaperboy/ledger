@@ -61,10 +61,8 @@ struct CompanyOwnershipSection: View {
         let s = store.summary("ownership.\(id)") { OwnershipSummary.make($0, companyID: id) } ?? OwnershipSummary.make(engine, companyID: id)
         let live = s.holders.filter { !gone.contains($0.name) }
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            if s.holders.isEmpty {
-                MBEmptyState.nothingYet(title: "You are the only owner.")
-            } else {
-                summaryCard(s)
+            summaryCard(s)
+            if !live.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(live) { h in
                         holderRow(h, cur: cur)
@@ -72,7 +70,6 @@ struct CompanyOwnershipSection: View {
                     }
                 }
                 .animation(MBMotion.exit, value: live.map { $0.name })
-                .padding(.horizontal, MB.Space.l)
                 .mbCard()
             }
         }
@@ -80,26 +77,28 @@ struct CompanyOwnershipSection: View {
     }
 
     private func summaryCard(_ s: OwnershipSummary) -> some View {
-        let bought = s.holders.filter { gone.contains($0.name) }.reduce(0) { $0 + $1.percent }
-        let youPercent = s.youPercent + bought
-        let merged = s.segments.filter { !gone.contains($0.id) }.map { seg in
-            seg.isYou ? OwnershipBar.Segment(id: "you", label: "You", percent: youPercent, isYou: true) : seg
+        let bought: Double = s.holders.filter { gone.contains($0.name) }.reduce(0) { $0 + $1.percent }
+        let youPercent: Double = s.youPercent + bought
+        var parts: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: youPercent)]
+        parts += s.holders.filter { !gone.contains($0.name) }.map { (h: OwnershipSummary.HolderLine) -> OwnerPart in
+            OwnerPart(id: h.name, name: h.name, percent: h.percent)
         }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("You own").mbText(.cardTitle, color: MB.ink)
-            Text("\(Figures.percentPoints(youPercent, decimals: 0))")
-                .mbText(.bigFigure, color: MB.inkBright)
-                .monospacedDigit()
-                .contentTransition(.numericText())
+            Text("\(company.name) \u{00B7} 100 squares, 100%").mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            OwnerSquares(parts: parts, accent: MB.brass, highlight: highlight)
                 .animation(MBMotion.roll.delay(MBMotion.long), value: youPercent)
-            OwnershipBar(segments: merged, highlight: highlight)
-            Text(s.power).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 0) {
-                MBRow(title: "Your votes") { Text(s.votes).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
-                MBHairline()
-                MBRow(title: "Other owners") { Text(s.otherOwners).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
-                MBHairline()
-                MBRow(title: "Board seats") { Text("\(s.boardSeats)").mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
+            if s.holders.isEmpty {
+                Text("You are the only owner.").mbText(.caption, color: MB.inkSoft)
+                    .accessibilityIdentifier("empty-owners")
+            } else {
+                Text(s.power).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 0) {
+                    MBRow(title: "Your votes") { Text(s.votes).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
+                    MBHairline()
+                    MBRow(title: "Other owners") { Text(s.otherOwners).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
+                    MBHairline()
+                    MBRow(title: "Board seats") { Text("\(s.boardSeats)").mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
+                }
             }
         }
         .mbCard()

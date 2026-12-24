@@ -115,11 +115,6 @@ private struct CrewRow: View {
     let crew: GroupCrewSummary.Crew
     @Environment(GameStore.self) private var store
 
-    private static let limit = 40
-
-    private var shownStaff: Int { min(crew.staff, Self.limit) }
-    private var shownEmpty: Int { min(crew.empty, 8) }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.s) {
@@ -138,6 +133,24 @@ private struct CrewRow: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("group-who-\(crew.id)")
+            PeopleDots(staff: crew.staff, empty: crew.empty)
+        }
+        .padding(.bottom, MB.Space.s)
+        .overlay(alignment: .bottom) { MBHairline() }
+    }
+}
+
+struct PeopleDots: View {
+    let staff: Int
+    let empty: Int
+
+    private static let limit = 40
+
+    private var shownStaff: Int { min(staff, Self.limit) }
+    private var shownEmpty: Int { min(empty, 8) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 12, maximum: 12), spacing: MB.Space.xs)], alignment: .leading, spacing: MB.Space.xs) {
                 ForEach(0..<(shownStaff + shownEmpty), id: \.self) { (n: Int) in
                     if n < shownStaff {
@@ -148,11 +161,9 @@ private struct CrewRow: View {
                 }
             }
             .accessibilityHidden(true)
-            if crew.staff > Self.limit {
-                Text("and \(crew.staff - Self.limit) more people").mbText(.micro, color: MB.inkSoft)
+            if staff > Self.limit {
+                Text("and \(staff - Self.limit) more people").mbText(.micro, color: MB.inkSoft)
             }
         }
-        .padding(.bottom, MB.Space.s)
-        .overlay(alignment: .bottom) { MBHairline() }
     }
 }

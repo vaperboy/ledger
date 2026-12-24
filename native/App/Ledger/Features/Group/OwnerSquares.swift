@@ -10,6 +10,7 @@ struct OwnerPart: Equatable, Identifiable {
 struct OwnerSquares: View {
     let parts: [OwnerPart]
     let accent: Color
+    var highlight: String? = nil
 
     static func counts(_ percents: [Double]) -> [Int] {
         var out: [Int] = []
@@ -29,7 +30,8 @@ struct OwnerSquares: View {
     private var cells: [Color] {
         var out: [Color] = []
         for (n, count) in Self.counts(parts.map { $0.percent }).enumerated() {
-            out += Array(repeating: colour(n), count: count)
+            let lit: Bool = highlight == nil || (parts.indices.contains(n) && parts[n].id == highlight)
+            out += Array(repeating: lit ? colour(n) : colour(n).opacity(0.3), count: count)
         }
         if out.count < 100 { out += Array(repeating: MB.hair, count: 100 - out.count) }
         return out
@@ -50,6 +52,7 @@ struct OwnerSquares: View {
                 }
             }
             .frame(maxWidth: 164)
+            .animation(MBMotion.gauge, value: highlight)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 ForEach(Array(parts.enumerated()), id: \.element.id) { (n: Int, p: OwnerPart) in
