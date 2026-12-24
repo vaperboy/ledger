@@ -21,6 +21,13 @@ public enum CityFootfall {
         var people: Double
         var passing: Double
         var index: [String: Int]
+        var map: CityNeighbourhood
+    }
+
+    struct Live {
+        var town: Town
+        var read: CityMapRead
+        var prices: [String: Double]
     }
 
     static func town(_ found: CityMapRead) -> Town {
@@ -37,7 +44,7 @@ public enum CityFootfall {
             count += 1
         }
         let index = Dictionary(read.places.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
-        return Town(read: read, people: people / max(1, count), passing: passing / max(1, count), index: index)
+        return Town(read: read, people: people / max(1, count), passing: passing / max(1, count), index: index, map: map)
     }
 
     public static func factor(_ inputs: CityCustomerInputs, trade: String?, price: Double, people: Double, passing: Double) -> Double {
@@ -90,36 +97,44 @@ extension GameState {
             }
         }
         guard !wanted.isEmpty else { return }
-        var towns: [String: (town: CityFootfall.Town, read: CityMapRead, map: CityNeighbourhood, prices: [String: Double])] = [:]
+        var towns: [String: CityFootfall.Live] = [:]
         let world = World(state: self, data: data)
         for (index, placeID) in wanted {
             let parts = placeID.split(separator: ".").map(String.init)
             guard parts.count > 2 else { continue }
             let key = parts[0] + "." + parts[1]
-            if towns[key] == nil {
-                guard let base = CityTownCache.shared.town(key, make: {
-                    engine.cityBaseRead(cityID: parts[1], countryCode: parts[0]).map(CityFootfall.town)
-                }) else { continue }
-                var read = base.read
-                var prices: [String: Double] = [:]
-                var holders: [String: CityHolder] = [:]
-                for (place, trade) in cityNeighbours(key) {
-                    holders[place] = CityHolder(placeID: place, name: "", mine: false, tenure: .lease, trade: trade)
-                }
-                for holder in localCityHolders() {
-                    holders[holder.placeID] = holder
-                    if let company = self.companies.first(where: { "own.\($0.id)" == holder.companyKey }) { prices[holder.placeID] = Pricing.priceIndex(company, world) }
-                }
-                for (place, holder) in holders {
-                    if let at = base.index[place] { read.places[at].holder = holder }
-                }
-                towns[key] = (base, read, read.neighbourhood(), prices)
-            }
-            guard let held = towns[key], let inputs = held.read.customerInputs(for: placeID, priceLevels: held.prices, in: held.map) else { continue }
+            if towns[key] == nil { towns[key] = liveCityTown(country: parts[0], city: parts[1], engine: engine, world: world) }
+            guard let held = towns[key], let inputs = held.read.customerInputs(for: placeID, priceLevels: held.prices, in: held.town.map) else { continue }
             let company = self.companies[index]
             let found = CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)
             self.companies[index].set(CompanyKey.cityFootfall, .number((found * 1000).rounded() / 1000))
         }
+    }
+
+    func liveCityTown(country: String, city: String, placeID: String? = nil, engine: GameEngine, world: World) -> CityFootfall.Live? {
+        let key = country + "." + city
+        guard var base = CityTownCache.shared.town(key, make: {
+            engine.cityBaseRead(cityID: city, countryCode: country).map(CityFootfall.town)
+        }) else { return nil }
+        if let placeID, base.index[placeID] == nil, let profile = engine.cityProfile(cityID: city, countryCode: country),
+           let place = CityLayout.place(id: placeID, city: profile),
+           let wider = engine.cityMap(cityID: city, countryCode: country, openBlocks: [place.area: place.block + 1]) {
+            base = CityFootfall.town(wider)
+        }
+        var read = base.read
+        var prices: [String: Double] = [:]
+        var holders: [String: CityHolder] = [:]
+        for (place, trade) in cityNeighbours(key) {
+            holders[place] = CityHolder(placeID: place, name: "", mine: false, tenure: .lease, trade: trade)
+        }
+        for holder in localCityHolders() {
+            holders[holder.placeID] = holder
+            if let company = companies.first(where: { "own.\($0.id)" == holder.companyKey }) { prices[holder.placeID] = Pricing.priceIndex(company, world) }
+        }
+        for (place, holder) in holders {
+            if let at = base.index[place] { read.places[at].holder = holder }
+        }
+        return CityFootfall.Live(town: base, read: read, prices: prices)
     }
 
     public func cityNeighbours(_ key: String) -> [String: String] {
