@@ -22,7 +22,7 @@ end $$;
 
 create function pg_temp.free(p_area int, p_skip int default 0, p_kind text default null) returns text language sql as $$
   select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and (p_kind is null or p.kind = p_kind)
-     and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block, p.lot offset p_skip limit 1;
+     and not p.starter and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block, p.lot offset p_skip limit 1;
 $$;
 
 create function pg_temp.lease(place text, k uuid default gen_random_uuid()) returns jsonb language sql as $$
@@ -286,7 +286,7 @@ begin
   for i in 0 .. 5 loop
     perform private.city_open('NO', 'oslo', i);
   end loop;
-  for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not exists (select 1 from public.city_holds h where h.place_id = p.id)
+  for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not p.starter and not exists (select 1 from public.city_holds h where h.place_id = p.id)
                 order by private.city_hash(p.id) loop
     exit when private.city_occupancy('NO', 'oslo') >= 60;
     insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (spot.id, boss, 'own', 'city', now() + interval '4 days', now());
