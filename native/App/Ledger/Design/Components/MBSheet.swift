@@ -338,3 +338,24 @@ extension View {
         preference(key: MBSheetLockKey.self, value: locked)
     }
 }
+
+struct MBTaskPage<Content: View>: View {
+    var title: String
+    var subtitle: String = ""
+    @ViewBuilder var content: Content
+    @State private var named = ""
+    @State private var footerHeight: CGFloat = 0
+
+    var body: some View {
+        MBScroll(lazy: false) {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, footerHeight + MB.Space.xl)
+        }
+        .onPreferenceChange(MBSheetTitleKey.self) { named = $0 }
+        .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in
+            if let f { f.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { footerHeight = $0 } }
+        }
+        .mbScreen(title: named.isEmpty ? title : named, subtitle: subtitle)
+    }
+}
