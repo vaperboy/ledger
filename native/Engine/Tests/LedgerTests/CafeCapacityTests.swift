@@ -169,7 +169,8 @@ final class RatioTradeCapacityTests: XCTestCase {
             let co = try XCTUnwrap(e.state.company(id))
             let bd = try XCTUnwrap(e.data.catalog[trade])
             let r = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
-            XCTAssertEqual(r.capacity, 0, accuracy: 0.001, trade)
+            let part = try XCTUnwrap(r.parts.first { $0.key == "role:\(role)" }, trade)
+            XCTAssertEqual(part.capacity, part.ownerFTE * part.capacityPerUnit, accuracy: 0.001, "\(trade): only the owner stands in")
         }
     }
 }

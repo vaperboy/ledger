@@ -94,7 +94,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "FootballModel.swift": ["4294967296": "hash arithmetic", "2654435761": "hash arithmetic", "100000": "rounding step", "2000": "club value threshold in USD millions (converted by rate)", "1000": "hash buckets (the caretaker wage is scaled by the wage level)"],
         "RentalModel.swift": ["2654435761": "hash arithmetic", "4000": "square metres per commercial building (quantity)"],
         "FinanceModel.swift": ["30000": "policies (count)", "1000": "policies per noise step (count)"],
-        "ProjectModel.swift": ["1500": "hour value at the reference level, multiplied by the wage level in use (differential-tested)", "1650": "hour value (same)", "1700": "hour value (same)", "2000": "job size class / hour value (hours, same)", "5000": "job size class (hours)", "1000": "job size class (hours) / default hour value"],
+        "ProjectModel.swift": ["1500": "hour value at the reference level, multiplied by the wage level in use (differential-tested)", "1650": "hour value (same)", "1700": "hour value (same)", "2000": "job size class / hour value (hours, same)", "5000": "job size class (hours)", "1000": "job size class (hours) / default hour value", "2300": "solar hour value at the reference level, multiplied by the wage level in use"],
         "MonetisationCosmetics.swift": ["9999": "upper clamp of a parsed count, not money"],
         "OpeningChecklist.swift": ["300000": "fallback vehicle price at the reference level, multiplied by the inflation index"],
         "SetupFunding.swift": ["1000": "rounding step of a loan amount already in the company's currency"],

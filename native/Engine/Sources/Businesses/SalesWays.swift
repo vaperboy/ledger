@@ -157,7 +157,7 @@ public enum SalesChannel: String, CaseIterable, Equatable, Sendable {
 
     public var title: String { self == .consumers ? "Private customers" : "Business customers" }
 
-    public static let businessSuppliers: Set<String> = ["bakery", "brewery", "carclean", "carrepair", "cleaning", "courier", "electrician", "factory", "farm", "fuelstation", "furniture", "handy", "hardware", "laundry", "mktg", "oilgas", "plumber", "power", "salmon", "security", "staffing", "trucking", "vineyard", "webdev", "wh3pl", "wholesale", "butcher", "florist", "moving", "printer", "recycling", "solar"]
+    public static let businessSuppliers: Set<String> = ["bakery", "brewery", "carclean", "carrepair", "cleaning", "courier", "electrician", "factory", "farm", "fuelstation", "furniture", "handy", "hardware", "laundry", "mktg", "oilgas", "plumber", "power", "salmon", "security", "staffing", "trucking", "vineyard", "webdev", "wh3pl", "wholesale", "butcher", "florist", "printer", "recycling"]
 
     public static let shopfrontTrades: Set<String> = ["bakery", "carclean", "handy", "carrepair", "hardware", "fuelstation", "butcher", "florist"]
 

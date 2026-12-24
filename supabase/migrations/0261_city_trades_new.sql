@@ -2,7 +2,7 @@ insert into public.city_trades (trade, use, name, m2) values
   ('pharmacy', 'shop', 'Pharmacy', 130),
   ('optician', 'shop', 'Optician', 90),
   ('vet', 'clinic', 'Veterinary clinic', 140),
-  ('nursery', 'clinic', 'Nursery', 300),
+  ('nursery', 'clinic', 'Nursery', 180),
   ('carehome', 'hotel', 'Care home', 1200),
   ('florist', 'shop', 'Florist', 55),
   ('butcher', 'shop', 'Butcher and fishmonger', 75),
