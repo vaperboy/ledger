@@ -102,8 +102,11 @@ struct BoardReviews: View {
                 if showsEmpty || !s.rows.isEmpty { Text("Quarterly review").mbText(.cardTitle, color: MB.ink) }
                 if s.rows.isEmpty {
                     if showsEmpty {
-                    MBEmptyState(drawing: .emptyBoardroom, title: s.coOwners == 0 ? "Nobody runs it but you. A board forms when you sell shares."
-                                                                                                  : "Nobody runs it but you and your \(s.coOwners == 1 ? "co-owner" : "co-owners"). Hire a manager and they report here.")
+                    Text(s.coOwners == 0 ? "Nobody runs it but you. A board forms when you sell shares."
+                                         : "Nobody runs it but you and your \(s.coOwners == 1 ? "co-owner" : "co-owners"). Hire a manager and they report here.")
+                        .mbText(.body, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .mbCard()
                         .accessibilityIdentifier("empty-boardroom")
                     }
@@ -394,7 +397,7 @@ struct BoardMeetingScreen: View {
         let company: Company? = store.engine?.state.company(d.companyID)
         let cost: String = d.cost > 0 ? (company.flatMap { (c: Company) -> String? in store.engine?.currency(for: c).amount(d.cost) } ?? "") : ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(d.title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(d.title).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             Text(d.effect).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             if !d.reason.isEmpty {
                 Text(d.advisor + ": " + d.reason).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -414,15 +417,15 @@ struct BoardMeetingScreen: View {
                     MBHaptics.play(.tick)
                     withAnimation(MBMotion.enter) { flow.advance() }
                 }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("board-next")
             } else {
                 HStack(spacing: MB.Space.s) {
                     Button("Vote no") { cast(false, flow) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("board-vote-no")
                     Button("Vote yes") { cast(true, flow) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("board-vote-yes")
                 }
             }
@@ -437,7 +440,7 @@ struct BoardMeetingScreen: View {
                 .mbText(.pageTitle, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Close") { dismiss() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("board-close")
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -178,8 +178,7 @@ struct GroupGrowScreen: View {
     var entity: GroupEntity
 
     var body: some View {
-        MBScroll { EntityExpansionView(companyID: entity.companyID) }
-            .mbScreen(title: "Grow", subtitle: entity.name, showsBack: true)
+        LookPage(title: "Grow", detail: entity.name) { EntityExpansionView(companyID: entity.companyID) }
     }
 }
 
