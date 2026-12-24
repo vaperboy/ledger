@@ -46,6 +46,7 @@ public struct CityPlaceRead: Equatable, Sendable, Identifiable {
     public var monthlyLandTax: Int
     public var landValue: Int
     public var buildingValue: Int
+    public var offer: CityOffer? = nil
 
     public var customerCapacity: Int { place.customerCapacity }
     public var style: String { holder?.style ?? place.style }
@@ -141,11 +142,12 @@ public extension GameEngine {
         placed.settleCityPlaces(data: data)
         var byPlace = Dictionary(placed.localCityHolders().map { ($0.placeID, $0) }, uniquingKeysWith: { first, _ in first })
         for holder in holders { byPlace[holder.placeID] = holder }
+        let offers = placed.cityOfferPlaces(profile, taken: Set(byPlace.keys), data: data)
 
         var blocks: [CityArea: Int] = [:]
         for area in CityArea.allCases {
             var open = max(openBlocks[area] ?? 0, CityLayout.initialBlocks(profile, area))
-            for id in byPlace.keys {
+            for id in Array(byPlace.keys) + Array(offers.keys) {
                 if let place = CityLayout.place(id: id, city: profile), place.area == area { open = max(open, place.block + 1) }
             }
             blocks[area] = open
@@ -156,19 +158,20 @@ public extension GameEngine {
         for area in CityArea.allCases {
             let places = CityLayout.places(profile, area, blocks: 0..<(blocks[area] ?? 0))
             let held = places.filter { byPlace[$0.id]?.mine == true }.count
-            let taken = places.filter { byPlace[$0.id] != nil }.count
+            let taken = places.filter { byPlace[$0.id] != nil || offers[$0.id] != nil }.count
             for place in places {
                 let holder = byPlace[place.id]
                 let mine = holder?.mine == true
                 reads.append(CityPlaceRead(
                     place: place,
-                    status: holder == nil ? .free : mine ? .mine : .taken,
+                    status: mine ? .mine : holder == nil && offers[place.id] == nil ? .free : .taken,
                     holder: holder,
                     price: CityHoldingRules.askingPrice(place, heldAlready: held, open: places.count),
                     monthlyRent: CityHoldingRules.askingRent(place, heldAlready: held, open: places.count),
                     monthlyLandTax: CityHoldingRules.monthlyLandTax(value: place.basePrice, held: mine ? held : held + 1, open: places.count, areaTaxPercent: taxPercent[area] ?? 100),
                     landValue: place.landValue(in: profile),
-                    buildingValue: place.buildingValue(in: profile)))
+                    buildingValue: place.buildingValue(in: profile),
+                    offer: offers[place.id]))
             }
             areas.append(CityAreaRead(
                 area: area, name: area.name(), openBlocks: blocks[area] ?? 0, places: places.count, free: places.count - taken, mine: held,

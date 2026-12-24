@@ -46,6 +46,7 @@ extension GameState {
               premisesCandidates(offer: offer, data: data).contains(where: { $0.companyID == companyID }),
               let live = marketWorld.market.listing(offer.listingID), live.unitPrice == offer.price else { return bad }
         if cash < offer.price { return PlaceMarket.RentOutcome(result: .notEnoughCash, reference: "") }
+        let spot = cityOfferPlace(offerID: offer.id, cityID: offer.cityID, data: data)
         let backup = self
         var world = marketWorld
         let catalog = MarketCatalog(state: self, data: data)
@@ -61,6 +62,7 @@ extension GameState {
             self = backup
             return bad
         }
+        if let spot { setBuildingDetail(building, BuildingDetail.cityPlace, .string(spot)) }
         let id = makeID()
         let reference = Receipts.reference(prefix: "AS", year: GameCalendar.year(week: week), id: id)
         let payer = companies[companyIndex(companyID) ?? 0].name
