@@ -316,7 +316,9 @@ struct CompanyDetailView: View {
     private func tiles(_ co: Company, _ e: GameEngine) -> some View {
         let id: Int = co.id
         let summary: ManageTilesSummary = store.summary("manageTiles.\(id)") { (engine: GameEngine) -> ManageTilesSummary in
-            ManageTilesSummary.make(engine, companyID: id)
+            ManageTilesSummary.make(engine, companyID: id, page: store.summary("coDashboard\(id)") { (held: GameEngine) -> CompanyDashboardSummary in
+                CompanyDashboardSummary.make(held, companyID: id, team: store.teamOverviewNow)
+            })
         } ?? ManageTilesSummary.make(e, companyID: id)
         let shown: [ManageTile] = summary.tiles.filter { (t: ManageTile) -> Bool in
             t.target != .marketing || store.levelOpen(.marketing) || store.featureVisibility(.marketing).lockText != nil

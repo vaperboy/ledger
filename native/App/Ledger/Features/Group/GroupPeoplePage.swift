@@ -30,8 +30,8 @@ struct GroupCrewSummary: ScreenSummary {
 
     var emptyPlaces: Int { crews.reduce(0) { $0 + $1.empty } }
 
-    @MainActor static func make(_ e: GameEngine) -> GroupCrewSummary {
-        let ov: TeamOverview = e.teamOverview()
+    @MainActor static func make(_ e: GameEngine, team: TeamOverview? = nil) -> GroupCrewSummary {
+        let ov: TeamOverview = team ?? e.teamOverview()
         let cur: Currency = e.homeCurrency
         var open: [Int: Int] = [:]
         for v in ov.vacancies { if let id = v.companyID { open[id, default: 0] += 1 } }
@@ -75,7 +75,7 @@ struct GroupCrewSummary: ScreenSummary {
 struct GroupPeoplePage: View {
     @Environment(GameStore.self) var store
     var body: some View {
-        let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e) }
+        let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e, team: store.teamOverviewNow) }
         LookPage(title: "People") {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if let sum {

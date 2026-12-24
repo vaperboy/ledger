@@ -128,7 +128,7 @@ struct CompanyDashboardSummary: ScreenSummary {
     var week: [Double] { Array(dayProfits.suffix(7)) }
     var trading: Bool { status == .open || status == .closed }
 
-    static func make(_ e: GameEngine, companyID: Int) -> CompanyDashboardSummary {
+    static func make(_ e: GameEngine, companyID: Int, team: TeamOverview? = nil) -> CompanyDashboardSummary {
         guard let co = e.state.company(companyID) else {
             return CompanyDashboardSummary(status: .bust, verdict: "", dayProfits: [], live: nil, stockDays: nil, staffByHour: [], staffTotal: 0, rating: nil,
                                            reviews: 0, issues: [], offer: nil, sellers: [], sellsServices: false)
@@ -235,7 +235,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         }
         let asks = e.state.messages.filter { $0.companyID == co.id && $0.status == "open" }.sorted { $0.week > $1.week }
         let people = e.state.staff(of: co).filter { !$0.value("flag").isNull || $0.noticeWeeks > 0 || $0.sickUntilWeek != nil }.count
-        let matters = e.teamOverview().issues.filter { $0.companyID == co.id && $0.needsOwner && [.tired, .managerLeaving, .managerWeak].contains($0.kind) }
+        let matters = (team ?? e.teamOverview()).issues.filter { $0.companyID == co.id && $0.needsOwner && [.tired, .managerLeaving, .managerWeak].contains($0.kind) }
         let runner: CompanyRunner.Reading = CompanyRunner.of(co, e)
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = co.int("supCut") > 0
@@ -271,7 +271,7 @@ struct CompanyDashboard: View {
 
     var body: some View {
         let co = company
-        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: co.id) }
+        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: co.id, team: store.teamOverviewNow) }
             ?? CompanyDashboardSummary.make(engine, companyID: co.id)
         let cur: Currency = engine.currency(for: co)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {

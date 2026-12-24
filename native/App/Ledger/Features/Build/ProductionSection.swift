@@ -100,7 +100,7 @@ struct LineSheet: View {
 
     var body: some View {
         let engine: GameEngine? = store.engine
-        let line: BuildLineRead? = engine?.buildBuilding(buildingID)?.lines.first { (l: BuildLineRead) -> Bool in l.id == lineID }
+        let line: BuildLineRead? = store.buildBuildingNow(buildingID)?.lines.first { (l: BuildLineRead) -> Bool in l.id == lineID }
         let workers: [ProductionWorkerRead] = engine?.productionWorkers(line: lineID) ?? []
         if let line {
             let cash: Double = engine?.state.cash ?? 0

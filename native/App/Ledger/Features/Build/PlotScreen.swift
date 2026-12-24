@@ -54,7 +54,7 @@ struct PlotScreen: View {
     private var ref: AssetRef { AssetRef(kind: .plot, id: plotID) }
 
     var body: some View {
-        let plot: BuildPlotRead? = store.engine?.buildPlot(plotID)
+        let plot: BuildPlotRead? = store.buildPlotNow(plotID)
         MBScroll {
             if let plot {
                 content(plot)

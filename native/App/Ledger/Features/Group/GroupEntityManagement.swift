@@ -62,7 +62,7 @@ struct GroupEntityManagement: View {
     }
 
     @ViewBuilder private func crewDots(_ co: Company) -> some View {
-        let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e) }
+        let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e, team: store.teamOverviewNow) }
         if let crew = sum?.crews.first(where: { (c: GroupCrewSummary.Crew) -> Bool in c.id == co.id }) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(crew.empty > 0 ? "\(crew.staff) of \(crew.staff + crew.empty) places filled" : "\(crew.staff) on the team")
