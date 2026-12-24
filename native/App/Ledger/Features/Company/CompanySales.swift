@@ -74,13 +74,11 @@ struct SalesSummary: ScreenSummary {
 enum SalesSheet: Identifiable, Equatable {
     case newItem(Bool)
     case price(String)
-    case marketing
 
     var id: String {
         switch self {
         case .newItem(let s): return "new\(s)"
         case .price(let i): return "price" + i
-        case .marketing: return "marketing"
         }
     }
 
@@ -88,7 +86,6 @@ enum SalesSheet: Identifiable, Equatable {
         switch self {
         case .newItem(let s): return s ? "Add a service" : "Add a product"
         case .price: return ""
-        case .marketing: return "Marketing"
         }
     }
 }
@@ -109,15 +106,13 @@ struct CompanySales: View {
             salesCard(s, cur)
             productsArea(s, cur)
             shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
-                        trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { sheet = .marketing }
+                        trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { store.openCompany(company.id, section: .marketing) }
             if s.supportsAddons {
                 shortcutRow("Sale add-ons", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }
         }
         .mbSheet(item: $sheet, title: { (p: SalesSheet) -> String in p.title }, detent: .full) { (p: SalesSheet) in
             switch p {
-            case .marketing:
-                MarketingSheet(companyID: company.id)
             case .newItem(let service):
                 NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
                              onHireAdvisor: { sheet = nil; showHire = true },

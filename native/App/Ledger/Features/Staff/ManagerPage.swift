@@ -22,7 +22,7 @@ struct ManagerSheetSummary: ScreenSummary {
     var fee: Double
 }
 
-struct ManagerSheet: View {
+struct ManagerPage: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -30,28 +30,50 @@ struct ManagerSheet: View {
     @State private var page: Page = .main
 
     @State private var talkRequest: HireRequest?
+    @State private var explained: Int?
 
     enum Page: Equatable { case main, talk, did, free, pay, staffing, candidate(Int), hireTalk(Int) }
 
     var body: some View {
         Group {
             switch page {
-            case .main: mainPage
-            case .talk: deskPage { desk, co, cur in talk(desk, co, cur) }
-            case .did: deskPage { desk, _, cur in did(desk, cur) }
-            case .free: deskPage { desk, co, cur in free(desk, co, cur) }
-            case .pay: payPage
-            case .staffing: subpage { StaffingPlanView(companyID: companyID) }
-            case .candidate(let id): candidatePage(id)
-            case .hireTalk(let id): hireTalkPage(id)
+            case .pay: payPage.padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
+            case .hireTalk(let id): hireTalkPage(id).padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
+            default:
+                MBScroll(lazy: false) {
+                    scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, MB.Space.xl)
+                }
+                .mbScreen(title: title, subtitle: summary?.companyName ?? "")
+                .mbBack(page == .main ? nil : { page = .main })
             }
         }
+        .modifier(CompanyColours(companyID: companyID))
         .environment(\.openHire, { (r: HireRequest) -> Void in
             talkRequest = r
             page = .hireTalk(r.personID)
         })
         .animation(MBMotion.fade, value: page)
-        .mbSheetTitle("Manager")
+    }
+
+    @ViewBuilder private var scrolled: some View {
+        switch page {
+        case .talk: deskPage { desk, co, cur in talk(desk, co, cur) }
+        case .did: deskPage { desk, _, cur in did(desk, cur) }
+        case .free: deskPage { desk, co, cur in free(desk, co, cur) }
+        case .staffing: StaffingPlanView(companyID: companyID)
+        case .candidate(let id): candidatePage(id)
+        default: mainPage
+        }
+    }
+
+    private var title: String {
+        switch page {
+        case .talk: return summary?.firstName ?? "Manager"
+        case .did: return "What \(summary?.firstName ?? "they") did"
+        case .free: return "How free \(summary?.firstName ?? "they") is"
+        case .staffing: return "Staffing plan"
+        default: return "Manager"
+        }
     }
 
     private var summary: ManagerSheetSummary? {
@@ -124,27 +146,44 @@ struct ManagerSheet: View {
                 SuccessorSection(engine: e, company: co)
             }
         }
-        Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("manager-headline")
-        if !desk.managerLine.isEmpty {
-            Text("\u{201C}\(desk.managerLine)\u{201D}").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("manager-line")
+        VStack(spacing: MB.Space.xs) {
+            Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.cardTitle).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("manager-headline")
+            if !desk.managerLine.isEmpty {
+                Text("\u{201C}\(desk.managerLine)\u{201D}").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("manager-line")
+            }
         }
-        if !desk.asks.isEmpty {
-            Button("Answer \(s.firstName)") { page = .talk }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("manager-answer")
-        }
+        .frame(maxWidth: .infinity)
+        week(desk, cur)
         MBRowStack(inset: 0) {
+            if !desk.asks.isEmpty {
+                row("Answer \(s.firstName)", desk.asks.count.countText("question"), id: "manager-answer") { page = .talk }
+            }
             row("What \(s.firstName) did", desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
             row("How free \(s.firstName) is", desk.authority.title, id: "manager-free") { page = .free }
+            row("Pay and bonus", cur.compact(s.wage) + " a month", id: "manager-pay-talk") { page = .pay }
         }
-        VStack(spacing: MB.Space.s) {
-            Button("Pay and bonus") { page = .pay }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .accessibilityIdentifier("manager-pay-talk")
-            replaceControl(s, co, cur)
+        replaceControl(s, co, cur)
+    }
+
+    private func week(_ desk: ManagerDesk, _ cur: Currency) -> some View {
+        HStack(alignment: .top, spacing: MB.Space.xl) {
+            if let profit = desk.targets.first(where: { $0.id == "profit" }) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(cur.amount(profit.now)).mbText(.cardFigure, color: profit.now < 0 ? MB.loss : MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text("profit a week").mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(Words.level(desk.mood, scale: .mood)).mbText(.cardFigure).lineLimit(1).minimumScaleFactor(0.6)
+                Text("likes the job").mbText(.caption, color: MB.inkSoft)
+            }
         }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     static func headline(onTrack: Bool, questions: Int) -> String {
@@ -166,9 +205,7 @@ struct ManagerSheet: View {
 
     @ViewBuilder private func deskPage<Content: View>(@ViewBuilder _ content: @escaping (ManagerDesk, Company, Currency) -> Content) -> some View {
         if let s = summary, let desk = s.desk, let e = store.engine, let co = e.state.company(companyID) {
-            subpage {
-                VStack(alignment: .leading, spacing: MB.Space.l) { content(desk, co, e.currency(for: co)) }
-            }
+            VStack(alignment: .leading, spacing: MB.Space.l) { content(desk, co, e.currency(for: co)) }
         } else {
             Color.clear.frame(width: 0, height: 0).onAppear { page = .main }
         }
@@ -177,29 +214,30 @@ struct ManagerSheet: View {
     @ViewBuilder private func talk(_ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {
         if let a = desk.asks.first {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                HStack(alignment: .top, spacing: MB.Space.m) {
-                    SeatPortrait(personID: summary?.managerID, face: summary?.face, mood: desk.mood, size: .m)
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text(a.title).mbText(.name)
-                        Text(a.reason).mbText(.body, color: MB.inkSoft)
+                SeatPortrait(personID: summary?.managerID, face: summary?.face, mood: desk.mood, size: .l)
+                    .frame(maxWidth: .infinity)
+                bubble(a.title)
+                if explained == a.id { bubble(a.reason) }
+                VStack(spacing: MB.Space.s) {
+                    Button("Approve") { answer(a.id, 0) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("manager-ask-approve-\(a.id)")
+                    if let weekly = store.engine?.managerWeeklyLimit(toAllow: a.id, companyID: co.id) {
+                        Button("Yes, and decide up to \(cur.compact(weekly)) a week yourself") { allow(a.id, co.id, weekly, cur) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("manager-ask-allow-\(a.id)")
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(MB.Space.l)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+                    if explained != a.id && !a.reason.isEmpty {
+                        Button("Why now?") { withAnimation(MBMotion.enter) { explained = a.id } }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("manager-ask-why-\(a.id)")
+                    }
+                    Button("Not now") { answer(a.id, 1) }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("manager-ask-decline-\(a.id)")
                 }
-                .accessibilityElement(children: .combine)
-                Button("Approve") { answer(a.id, 0) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("manager-ask-approve-\(a.id)")
-                if let weekly = store.engine?.managerWeeklyLimit(toAllow: a.id, companyID: co.id) {
-                    Button("Yes, and decide up to \(cur.compact(weekly)) a week yourself") { allow(a.id, co.id, weekly, cur) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("manager-ask-allow-\(a.id)")
-                }
-                Button("Not now") { answer(a.id, 1) }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("manager-ask-decline-\(a.id)")
+                .frame(maxWidth: .infinity)
+                .padding(.top, MB.Space.l)
                 if desk.asks.count > 1 { Text("\(desk.asks.count - 1) more after this").mbText(.caption, color: MB.inkSoft) }
             }
             .id(a.id)
@@ -207,6 +245,14 @@ struct ManagerSheet: View {
         } else {
             Text("That is all for now.").mbText(.body, color: MB.inkSoft)
         }
+    }
+
+    private func bubble(_ text: String) -> some View {
+        Text(text).mbText(.body)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(MB.Space.l)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+            .padding(.trailing, MB.Space.xl)
     }
 
     private func answer(_ messageID: Int, _ option: Int) {
@@ -248,20 +294,15 @@ struct ManagerSheet: View {
     }
 
     private func header(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ cur: Currency) -> some View {
-        HStack(spacing: MB.Space.m) {
-            SeatPortrait(personID: s.managerID, face: s.face, mood: desk.mood, size: .m)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(s.managerName).mbText(.screenTitle)
-                HStack(spacing: MB.Space.xs) {
-                    Text(s.role + " \u{00B7}").mbText(.caption)
-                    MBMoney(amount: s.wage, currency: cur, role: .smallFigure, kind: .cost)
-                    Text("a month").mbText(.caption)
-                }
-                Text("Skill \(Words.level(desk.skill, scale: .quality).lowercased()) \u{00B7} Mood \(Words.level(desk.mood, scale: .mood).lowercased())").mbText(.caption, color: MB.inkSoft)
-                if s.wrongType { Text("Not the ideal type for this trade.").mbText(.caption, color: MB.caution) }
-            }
-            Spacer(minLength: 0)
+        VStack(spacing: MB.Space.xs) {
+            SeatPortrait(personID: s.managerID, face: s.face, mood: desk.mood, size: .hero)
+            Text(s.managerName).mbText(.screenTitle).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Text("\(s.role) at \(s.companyName)").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Skill \(Words.level(desk.skill, scale: .quality).lowercased())").mbText(.caption, color: MB.inkSoft)
+            if s.wrongType { Text("Not the ideal type for this trade.").mbText(.caption, color: MB.caution) }
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("manager-header")
     }
@@ -527,9 +568,7 @@ struct ManagerSheet: View {
     @ViewBuilder private func candidatePage(_ id: Int) -> some View {
         if let e = store.engine, let co = e.state.company(companyID), let p = e.state.people[id], let s = summary {
             let facts = candidateFacts(e, p, s, companyID)
-            subpage {
-                ManagerCandidateDetail(person: p, companyID: companyID, currency: e.currency(for: co), role: facts.role, presents: facts.presents, ask: facts.ask, request: facts.request)
-            }
+            ManagerCandidateDetail(person: p, companyID: companyID, currency: e.currency(for: co), role: facts.role, presents: facts.presents, ask: facts.ask, request: facts.request)
         } else {
             Color.clear.frame(width: 0, height: 0).onAppear { page = .main }
         }
