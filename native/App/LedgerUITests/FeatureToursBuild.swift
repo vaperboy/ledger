@@ -3,7 +3,7 @@ import XCTest
 extension FeatureToursTests {
 
     private func openBuildTab() -> Bool {
-        guard goTab("Build") else { return false }
+        guard goTab("Map") else { return false }
         return find(wait: 6, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil
     }
 
@@ -77,7 +77,7 @@ extension FeatureToursTests {
 
     func testT26_BuildEmpty() {
         step("build: a new player is told what a plot is and can buy one") {
-            guard goTab("Build") else { return .fail("no Build tab") }
+            guard goTab("Map") else { return .fail("no Map tab") }
             guard find(wait: 6, { (h: Hit) -> Bool in h.id == "build-empty" }) != nil else { return .fail("no empty state on the Build tab: " + signature().text) }
             guard tapID("build-buy-plot", wait: 3), find(wait: 6, { (h: Hit) -> Bool in h.id == "plot-continue" }) != nil else { return .fail("Buy land did not open") }
             return health("buy land", clip: false)

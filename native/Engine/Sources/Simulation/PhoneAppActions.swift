@@ -28,16 +28,8 @@ public struct InsuranceOutcome: Equatable, Sendable {
 public extension GameEngine {
 
     func placeOffers() -> [PlaceMarket.Offer] { state.premisesOffers(data: data) }
-    func placeDirectory() -> [PlaceMarket.Offer] { state.premisesDirectory(data: data) }
     func placeCandidates(for offer: PlaceMarket.Offer) -> [PlaceMarket.Candidate] { state.premisesCandidates(offer: offer, data: data) }
     func rentedPlaces() -> [PlaceMarket.Rented] { PlaceMarket.rented(state, data: data) }
-
-    @discardableResult
-    mutating func takePlace(companyID: Int, offer: PlaceMarket.Offer, buy: Bool, receiptCompanyID: Int) -> PlaceMarket.RentOutcome {
-        var r = PlaceMarket.RentOutcome(result: .bad, reference: "")
-        update { s, d, _ in r = s.takePremises(companyID: companyID, offer: offer, buy: buy, receiptCompanyID: receiptCompanyID, data: d) }
-        return r
-    }
 
     @discardableResult
     mutating func reassignPlace(from: Int, to: Int) -> PlaceMarket.MoveResult {

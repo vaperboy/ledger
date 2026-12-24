@@ -111,4 +111,37 @@ final class CityMapDealTests: XCTestCase {
         XCTAssertEqual(game.engine.state.cityPlaceID(of: offer.listing.building), rental.0)
         XCTAssertEqual(try map(game.engine, game.city).place(rental.0)?.status, .mine)
     }
+
+    func testAPlotCanBeBoughtOnAPaymentContract() throws {
+        var game = try cafe()
+        let plot = try XCTUnwrap(try map(game.engine, game.city).places.first { $0.status == .free && $0.place.kind == .emptyPlot })
+        game.engine.update { s, _, _ in s.cash += Double(plot.price) }
+        let quote = try game.engine.quoteCityPlaceContract(placeID: plot.id, cityID: game.city, countryCode: game.country, price: plot.price).get()
+        XCTAssertNil(quote.signBlock, "\(String(describing: quote.signBlock))")
+        XCTAssertEqual(quote.cashPrice, Double(plot.price), accuracy: 2)
+        let cash = game.engine.state.cash
+        let id = try game.engine.signCityPlaceContract(placeID: plot.id, cityID: game.city, countryCode: game.country, price: plot.price).get()
+        XCTAssertLessThan(cash - game.engine.state.cash, Double(plot.price) * 0.5)
+        XCTAssertNotNil(game.engine.contractStatus(id))
+        let record = try XCTUnwrap(game.engine.state.cityRecord(placeID: plot.id))
+        XCTAssertTrue(game.engine.state.isUnderContract(record.ref))
+        XCTAssertFalse(game.engine.releaseCityDeed(placeID: plot.id))
+        XCTAssertEqual(try map(game.engine, game.city).place(plot.id)?.status, .mine)
+        XCTAssertThrowsError(try game.engine.signCityPlaceContract(placeID: plot.id, cityID: game.city, countryCode: game.country, price: plot.price).get())
+    }
+
+    func testLeavingARentedPlaceReturnsTheDepositOnce() throws {
+        var game = try cafe()
+        let shop = try freeShop(try map(game.engine, game.city))
+        game.engine.update { s, _, _ in s.cash += Double(shop.monthlyRent) * 200 }
+        let ref = try XCTUnwrap(game.engine.takeCityPlace(placeID: shop.id, companyID: game.company, cityID: game.city, countryCode: game.country, amount: shop.monthlyRent, buy: false, keepOtherPlaces: true).ref)
+        let deposit = game.engine.state.holdings.record(ref)?.detail[BuildingDetail.deposit]?.double ?? 0
+        XCTAssertGreaterThan(deposit, 0)
+        let cash = game.engine.state.cash
+        game.engine.leaveRentedPlace(ref, companyID: game.company)
+        game.engine.leaveRentedPlace(ref, companyID: game.company)
+        XCTAssertEqual(game.engine.state.cash, cash + deposit, accuracy: 1)
+        XCTAssertNil(game.engine.state.lease(on: ref))
+        XCTAssertEqual(try map(game.engine, game.city).place(shop.id)?.status, .free)
+    }
 }

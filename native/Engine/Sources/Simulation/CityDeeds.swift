@@ -69,7 +69,7 @@ extension GameState {
         cityRecords().compactMap { record in
             guard let id = record.detail[BuildingDetail.cityPlace]?.string else { return nil }
             return CityHolder(placeID: id, name: player.name, mine: true, tenure: record.owner == playerOwner ? .own : .lease,
-                              companyKey: record.usedBy.map { "own.\($0)" })
+                              companyKey: record.usedBy.map { "own.\($0)" }, trade: record.usedBy.flatMap { company($0)?.type })
         }
     }
 

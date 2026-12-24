@@ -33,6 +33,18 @@ public struct CityHolder: Codable, Equatable, Sendable {
     }
 }
 
+public struct CityTownState: Equatable, Sendable {
+    public var holders: [CityHolder]
+    public var openBlocks: [CityArea: Int]
+    public var taxPercent: [CityArea: Int]
+
+    public init(holders: [CityHolder] = [], openBlocks: [CityArea: Int] = [:], taxPercent: [CityArea: Int] = [:]) {
+        self.holders = holders
+        self.openBlocks = openBlocks
+        self.taxPercent = taxPercent
+    }
+}
+
 public enum CityPlaceStatus: String, Codable, Sendable {
     case free, mine, taken
 }

@@ -100,6 +100,12 @@ extension GameState {
 }
 
 public extension GameEngine {
+    func cityPlace(of ref: AssetRef) -> CityPlace? {
+        guard let record = state.holdings.record(ref), let id = record.detail[BuildingDetail.cityPlace]?.string,
+              let profile = state.cityProfile(of: record, data: data) else { return nil }
+        return CityLayout.place(id: id, city: profile)
+    }
+
     func cityPlace(_ placeID: String, need: CityPlaceNeed) -> (profile: CityProfile, place: CityPlace)? {
         guard let profile = cityProfile(cityID: need.cityID, countryCode: need.countryCode),
               let place = CityLayout.place(id: placeID, city: profile) else { return nil }
@@ -162,7 +168,47 @@ public extension GameEngine {
     }
 }
 
+public extension GameEngine {
+    func quoteCityPlaceContract(placeID: String, cityID: String, countryCode: String, price: Int) -> Result<ContractQuote, ContractRefusal> {
+        cityContractDraft(placeID: placeID, cityID: cityID, countryCode: countryCode, price: price).map { quote($0.contract) }
+    }
+
+    @discardableResult
+    mutating func signCityPlaceContract(placeID: String, cityID: String, countryCode: String, price: Int) -> Result<Int, ContractRefusal> {
+        settleCity()
+        switch cityContractDraft(placeID: placeID, cityID: cityID, countryCode: countryCode, price: price) {
+        case .failure(let why): return .failure(why)
+        case .success((var trial, let contract)):
+            if let why = signBlock(contract) { return .failure(why) }
+            ContractPayments.payDeposit(&trial, contract: contract)
+            trial.storeContract(contract)
+            commit(trial)
+            return .success(contract.id)
+        }
+    }
+}
+
 extension GameEngine {
+    private func cityContractDraft(placeID: String, cityID: String, countryCode: String, price: Int) -> Result<(state: GameState, contract: PaymentContract), ContractRefusal> {
+        let need = CityPlaceNeed(cityID: cityID, countryCode: countryCode)
+        guard price > 0, let found = cityPlace(placeID, need: need), found.place.isLandOnly || found.place.kind == .house else {
+            return .failure(.refused("This place cannot be bought on a contract."))
+        }
+        var trial = state
+        trial.settleCityPlaces(data: data)
+        guard trial.cityRecord(placeID: placeID) == nil else { return .failure(.refused("This place has just been taken.")) }
+        let id = trial.makeID()
+        let deed = CityDeed(placeID: placeID, countryCode: countryCode, cityID: cityID, tenure: .own, price: price)
+        guard let ref = trial.addCityHolding(deed, place: found.place, data: data) else { return .failure(.refused("This place cannot be bought on a contract.")) }
+        trial.addLandUsed(country: countryCode, m2: Double(found.place.landM2))
+        let house = !found.place.isLandOnly
+        let lines = Self.split(Double(price), [("legal", "Legal work and permits", PaymentContractTuning.plotLegalShare)], rest: house ? ("property", "House") : ("land", "Land"))
+        let cityName = data.countries[countryCode]?.city(cityID)?.name ?? cityID
+        let contract = PaymentContract(id: id, subject: .plot, title: found.place.address, sellerName: "\(cityName) Land Office", lines: lines,
+                                       startDay: trial.contractDay, assets: [ref])
+        return .success((trial, contract))
+    }
+
     mutating func leaseCityPlace(_ place: CityPlace, profile: CityProfile, companyID: Int, amount: Int, buy: Bool, keepOtherPlaces: Bool) -> CityDealResult {
         var result = CityDealResult.refused
         update { s, d, _ in
@@ -200,9 +246,14 @@ extension GameEngine {
 extension GameState {
     func cityListing(_ place: CityPlace, profile: CityProfile, companyID: Int, amount: Double, buying: Bool, data: GameData) -> (listing: CompanySetup.Listing, record: HoldingRecord)? {
         guard let company = company(companyID), let trade = data.catalog[company.type], let use = PremisesExtras.wantedPlaceKind(trade),
-              place.uses.contains(use), let premises = data.catalog.tables.premises[use] else { return nil }
+              place.uses.contains(use) else { return nil }
+        return cityListing(place, profile: profile, use: use, amount: amount, buying: buying, data: data)
+    }
+
+    func cityListing(_ place: CityPlace, profile: CityProfile, use: String, amount: Double, buying: Bool, data: GameData) -> (listing: CompanySetup.Listing, record: HoldingRecord)? {
+        guard let premises = data.catalog.tables.premises[use],
+              let city = data.countries.city(profile.cityID, preferring: profile.countryCode)?.city else { return nil }
         let world = World(state: self, data: data)
-        guard let city = world.city(company) else { return nil }
         let size = Double(place.usableM2)
         let unit = buying
             ? premises.pricePerM2 * pow(city.rent, 0.9) * size * world.economy.housing

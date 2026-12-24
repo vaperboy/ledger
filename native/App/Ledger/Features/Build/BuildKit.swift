@@ -233,7 +233,7 @@ extension View {
 struct BuildHeader: View {
     var title: String
     var trailing: String = ""
-    var place: String = "Build"
+    var place: String = "Map"
 
     var body: some View {
         HStack(spacing: MB.Space.xs) {

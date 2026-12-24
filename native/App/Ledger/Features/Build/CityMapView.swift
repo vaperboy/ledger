@@ -4,7 +4,7 @@ import Countries
 import Property
 import Simulation
 
-struct CityPlaceChoice: Equatable, Sendable {
+struct CityPlaceChoice: Hashable, Sendable {
     var placeID: String
     var countryCode: String
     var cityID: String

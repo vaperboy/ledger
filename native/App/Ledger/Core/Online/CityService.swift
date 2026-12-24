@@ -74,6 +74,16 @@ struct CityRecordsRead: Decodable, Equatable, Sendable {
     var busiestStreet: Street?
 }
 
+struct CityMineRead: Decodable, Sendable {
+    struct Hold: Decodable, Sendable {
+        var placeID: String
+        var tenure: String
+        var source: String
+    }
+
+    var holds: [Hold]
+}
+
 struct CityRegisterRead: Decodable, Sendable {
     var placements: [CityPlacement]?
 }
@@ -83,6 +93,8 @@ protocol CityService: Sendable {
     func cityRecords(country: String, city: String) async throws -> CityRecordsRead
     func cityRegister(companies: [String]) async throws -> CityRegisterRead
     func cityLink(place: String, kind: String, item: Int) async throws
+    func cityMine() async throws -> CityMineRead
+    func cityAsk(place: String, price: Int?) async throws
 }
 
 extension CityService {
@@ -90,6 +102,8 @@ extension CityService {
     func cityRecords(country: String, city: String) async throws -> CityRecordsRead { throw OnlineError.offline }
     func cityRegister(companies: [String]) async throws -> CityRegisterRead { throw OnlineError.offline }
     func cityLink(place: String, kind: String, item: Int) async throws { throw OnlineError.offline }
+    func cityMine() async throws -> CityMineRead { throw OnlineError.offline }
+    func cityAsk(place: String, price: Int?) async throws { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService {
@@ -107,5 +121,15 @@ extension SupabaseOnlineService {
 
     func cityLink(place: String, kind: String, item: Int) async throws {
         _ = try await rpcData("city_link", ["p_place": place, "p_kind": kind, "p_item_id": item])
+    }
+
+    func cityMine() async throws -> CityMineRead {
+        try decode(CityMineRead.self, try await rpcData("city_mine"))
+    }
+
+    func cityAsk(place: String, price: Int?) async throws {
+        var args: [String: Any] = ["p_place": place]
+        if let price { args["p_price"] = price }
+        _ = try await rpcData("city_ask", args)
     }
 }

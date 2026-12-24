@@ -4,7 +4,6 @@ import Businesses
 import Countries
 import Property
 import Simulation
-import OnlineLogic
 
 struct CityPlacePanel: View {
     var summary: CityMapSummary
@@ -14,6 +13,7 @@ struct CityPlacePanel: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var sending = false
+    @State private var letting = false
 
     private var currency: Currency { summary.currency }
     private var countryCode: String { summary.read?.countryCode ?? "" }
@@ -32,6 +32,13 @@ struct CityPlacePanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-place")
+        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .full) { lettingSheet }
+    }
+
+    @ViewBuilder private var lettingSheet: some View {
+        if let ref = store.engine?.state.cityRecord(placeID: place.id)?.ref {
+            TradeListingEditor(target: .place(ref), listed: { letting = false })
+        }
     }
 
     private var title: some View {
@@ -84,7 +91,7 @@ struct CityPlacePanel: View {
         } else if place.status == .free {
             free
         } else if let ask = place.holder?.askPrice {
-            Button("Buy for \(currency.amount(Double(ask)))") { send("city_buy", company: nil, atMost: ask) }
+            Button("Buy for \(currency.amount(Double(ask)))") { deal(.buy, price: ask) }
                 .buttonStyle(BuildButtonStyle())
                 .disabled(sending || !summary.shared)
                 .accessibilityIdentifier("city-buy-player")
@@ -96,8 +103,7 @@ struct CityPlacePanel: View {
     @ViewBuilder private var chooser: some View {
         if place.status == .free {
             Button("Choose this place") {
-                choose?(CityPlaceChoice(placeID: place.id, countryCode: countryCode, cityID: cityID, address: place.place.address,
-                                        monthlyRent: place.monthlyRent, price: place.price))
+                choose?(choice(price: place.price))
             }
             .buttonStyle(BuildButtonStyle())
             .accessibilityIdentifier("city-choose")
@@ -116,9 +122,23 @@ struct CityPlacePanel: View {
             Button("Open the property") { store.push(ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
                 .accessibilityIdentifier("city-open-property")
+            if canLet(ref) {
+                Button("Let it out in AirStay") { letting = true }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("city-let")
+            }
+            if place.holder?.askPrice != nil {
+                Button("Stop selling") { stopSelling(ref) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("city-stop-selling")
+            }
         } else {
             BuildNote(text: "This place is held in your name online.")
         }
+    }
+
+    private func canLet(_ ref: AssetRef) -> Bool {
+        store.engine?.placeLettables().contains { (p: PlaceLettable) -> Bool in p.ref == ref && p.block == nil } ?? false
     }
 
     @ViewBuilder private var free: some View {
@@ -126,12 +146,11 @@ struct CityPlacePanel: View {
             e.cityProfile(cityID: cityID, countryCode: countryCode).map { e.cityCompanies(for: place.place, in: $0) }
         } ?? []
         if place.place.floorM2 == 0 || place.place.kind == .house {
-            Button("Buy for \(currency.amount(Double(place.price)))") { buy() }
+            Button("Buy for \(currency.amount(Double(place.price)))") { store.push(.contractDeal(.cityPlace(choice(price: place.price), shared: summary.shared))) }
                 .buttonStyle(BuildButtonStyle())
-                .disabled(sending)
                 .accessibilityIdentifier("city-buy")
         }
-        ForEach(companies) { (company: Company) in deal(company) }
+        ForEach(companies) { (company: Company) in offer(company) }
         if companies.isEmpty && place.place.floorM2 > 0 {
             BuildNote(text: "No business of yours in this city can use this place. It suits: \(place.place.uses.joined(separator: ", ")).")
             Button("Start a business") { store.push(.newCompany) }
@@ -140,17 +159,17 @@ struct CityPlacePanel: View {
         }
     }
 
-    @ViewBuilder private func deal(_ company: Company) -> some View {
+    @ViewBuilder private func offer(_ company: Company) -> some View {
         let terms: CityDealTerms? = store.engine?.cityDealTerms(placeID: place.id, companyID: company.id, cityID: cityID, countryCode: countryCode,
                                                                rent: place.monthlyRent, price: place.price)
         if let terms {
-            Button("Rent for \(company.name), \(currency.amount(terms.monthlyRent)) a month") { rent(company.id, buy: false) }
+            Button("Rent for \(company.name), \(currency.amount(terms.monthlyRent)) a month") { deal(.rent(company: company.id, replacing: false), price: place.price) }
                 .buttonStyle(BuildButtonStyle())
                 .disabled(sending)
                 .accessibilityIdentifier("city-rent-\(company.id)")
             BuildNote(text: "\(currency.amount(terms.toRent)) now for the deposit and fit-out.")
             if place.place.floorM2 > 0 {
-                Button("Buy for \(company.name), \(currency.amount(terms.price))") { rent(company.id, buy: true) }
+                Button("Buy for \(company.name), \(currency.amount(terms.price))") { deal(.buyFor(company: company.id), price: place.price) }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .disabled(sending)
                     .accessibilityIdentifier("city-buy-\(company.id)")
@@ -159,77 +178,32 @@ struct CityPlacePanel: View {
         }
     }
 
-    private func buy() {
-        if summary.shared {
-            send("city_buy", company: nil, atMost: place.price)
-            return
-        }
-        let id = place.id, price = place.price, city = cityID, code = countryCode
-        report(store.act { (e: inout GameEngine) -> CityDealResult in e.buyCityPlace(placeID: id, cityID: city, countryCode: code, price: price) })
+    private func choice(price: Int) -> CityPlaceChoice {
+        CityPlaceChoice(placeID: place.id, countryCode: countryCode, cityID: cityID, address: place.place.address,
+                        monthlyRent: place.monthlyRent, price: price)
     }
 
-    private func rent(_ company: Int, buy: Bool) {
-        if summary.shared {
-            send(buy ? "city_buy" : "city_lease", company: company, atMost: buy ? place.price : nil)
-            return
-        }
-        let id = place.id, amount = buy ? place.price : place.monthlyRent, city = cityID, code = countryCode
-        report(store.act { (e: inout GameEngine) -> CityDealResult in
-            e.takeCityPlace(placeID: id, companyID: company, cityID: city, countryCode: code, amount: amount, buy: buy, keepOtherPlaces: true)
-        })
-    }
-
-    private func report(_ result: CityDealResult?) {
-        switch result {
-        case .done?:
-            MBHaptics.play(.success)
-            store.show("\(place.place.address) is yours.", tone: "good")
-        case .notEnoughCash?: store.show("You do not have enough money for this.", tone: "warn")
-        case .taken?: store.show("This place has just been taken.", tone: "warn")
-        case .unsuitable?: store.show("This business cannot use this place.", tone: "warn")
-        case .refused?: store.show("This deal cannot be made right now.", tone: "warn")
-        case nil: break
-        }
-    }
-
-    static func refusal(_ error: Error) -> String {
-        guard case OnlineError.rejected(let why) = error else { return error.localizedDescription }
-        switch why {
-        case _ where why.contains("place_taken"): return "This place has just been taken."
-        case _ where why.contains("price_changed"): return "The price has changed. Look again."
-        case _ where why.contains("insufficient_funds"): return "You do not have enough money for this."
-        case _ where why.contains("unsuitable_place"): return "This business cannot use this place."
-        case _ where why.contains("company_full"): return "This business already has all the places it can."
-        case _ where why.contains("in_grace"): return "New players cannot make a purchase this large yet."
-        default: return "The city did not accept this."
-        }
-    }
-
-    private func send(_ op: String, company: Int?, atMost: Int?) {
+    private func deal(_ order: CityDealOrder, price: Int) {
         guard !sending else { return }
         sending = true
-        var args: [String: JSONScalar] = ["place": .string(place.id)]
-        if let atMost { args["atMost"] = .number(Double(atMost)) }
-        if op == "city_lease", let company { args["company"] = .string("own.\(company)") }
-        let deed = CityDeed(placeID: place.id, countryCode: countryCode, cityID: cityID, tenure: op == "city_lease" ? .lease : .own,
-                            price: atMost ?? 0, companyID: company)
-        let key = CityKey(countryCode: countryCode, cityID: cityID)
+        let picked: CityPlaceChoice = choice(price: price)
         Task { @MainActor in
             defer { sending = false }
-            await CityShared.shared.register(store)
-            do {
-                _ = try await OnlineBackend.shared.runOnce(key: RequestKey.make(), op: op, args: args, device: DeviceIdentity.current)
-            } catch {
-                store.show(Self.refusal(error), tone: "warn")
-                await CityShared.shared.load(key)
-                return
+            switch await store.cityDeal(order, at: picked, online: online) {
+            case .done:
+                MBHaptics.play(.success)
+                store.show("\(picked.address) is yours.", tone: "good")
+            case .refused(let why): store.show(why, tone: "warn")
             }
-            let ref: AssetRef? = store.act { (e: inout GameEngine) -> AssetRef? in e.adoptCityDeed(deed) } ?? nil
-            if let ref { try? await OnlineBackend.shared.cityLink(place: deed.placeID, kind: ref.kind == .plot ? "plot" : "building", item: ref.id) }
-            await online?.syncMarketMoney(store: store)
-            await CityShared.shared.load(key)
-            MBHaptics.play(.success)
-            store.show("\(place.place.address) is yours.", tone: "good")
+        }
+    }
+
+    private func stopSelling(_ ref: AssetRef) {
+        guard !sending else { return }
+        sending = true
+        Task { @MainActor in
+            defer { sending = false }
+            if let why = await store.cityAsk(ref, price: nil) { store.show(why, tone: "warn") }
         }
     }
 }

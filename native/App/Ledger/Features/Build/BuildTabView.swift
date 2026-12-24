@@ -120,7 +120,7 @@ struct BuildTopControls: View {
             .accessibilityIdentifier("build-city")
             Spacer(minLength: MB.Space.s)
             HStack(spacing: 0) {
-                MBAppTools(place: "Build")
+                MBAppTools(place: "Map")
                 if showsList {
                     Button(action: showList) {
                         MBIconView(.list, size: MB.Icon.l, color: MB.ink)
@@ -328,7 +328,7 @@ struct BuildPropertyList: View {
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
-            MBAppTools(place: "Build")
+            MBAppTools(place: "Map")
             Button(action: showMap) {
                 MBIconView(.pin, size: MB.Icon.l, color: MB.ink)
                     .frame(width: MB.Space.touch, height: MB.Space.touch)

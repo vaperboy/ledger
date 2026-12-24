@@ -175,7 +175,7 @@ struct TradeListingEditor: View {
                 TradeFigure(label: "Sales fee \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
             }
             TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.unitPrice(total - fee), tint: MB.gain)
-            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from Build")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
+            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from the Map")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -216,6 +216,15 @@ struct TradeListingEditor: View {
                 popupClose?()
                 listed()
             })
+            return
+        }
+        if case .property(let ref) = chosen, await store.citySellsDirectly(ref) {
+            refusal = await store.cityAsk(ref, price: Int(each.rounded()))
+            if refusal == nil {
+                store.show("Listed.", tone: "n")
+                popupClose?()
+                listed()
+            }
             return
         }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in
