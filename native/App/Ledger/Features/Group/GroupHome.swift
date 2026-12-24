@@ -253,17 +253,22 @@ struct GroupLinkRow: View {
     let look: PlayerLook
     let identifier: String
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        Button {
+        let words: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xxs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return Button {
             MBHaptics.play(.tick)
             action()
         } label: {
             HStack(spacing: MB.Space.s) {
                 if let icon { MBIconView(icon, size: MB.Icon.m, color: look.ink).frame(width: 24) }
-                Text(title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
-                Spacer(minLength: MB.Space.s)
-                Text(detail).mbText(.body, color: look.soft).multilineTextAlignment(.trailing)
+                words {
+                    Text(title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
+                    if !type.isAccessibilitySize { Spacer(minLength: MB.Space.s) }
+                    Text(detail).mbText(.body, color: look.soft).multilineTextAlignment(type.isAccessibilitySize ? .leading : .trailing)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 MBIconView(.chevron, size: 14, color: look.soft)
             }
             .frame(maxWidth: .infinity, minHeight: 46)

@@ -315,6 +315,7 @@ struct HomeCompaniesSection: View, Equatable {
     var groupName: String = ""
     let showAll: () -> Void
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
 
     nonisolated static func == (a: HomeCompaniesSection, b: HomeCompaniesSection) -> Bool {
         a.rows == b.rows && a.total == b.total && a.canStart == b.canStart && a.look == b.look && a.flashes == b.flashes && a.groupName == b.groupName
@@ -369,7 +370,7 @@ struct HomeCompaniesSection: View, Equatable {
                 Text("Start a business").mbText(.caption, color: look.ink).multilineTextAlignment(.center)
             }
             .padding(MB.Space.s)
-            .frame(width: 110)
+            .frame(width: type.isAccessibilitySize ? 200 : 110)
             .frame(minHeight: 180, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .contentShape(Rectangle())

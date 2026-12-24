@@ -207,7 +207,7 @@ private struct TabGround: View {
     let travel: TabTravel
 
     var body: some View {
-        travel.blendedShades.ground.color.ignoresSafeArea()
+        travel.blendedShades.behind.color.ignoresSafeArea()
     }
 }
 
