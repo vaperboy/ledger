@@ -245,7 +245,9 @@ jobs:
           PY
           supabase migration repair --status applied $early
       - run: supabase db push --yes
-      - run: supabase functions deploy invite --no-verify-jwt
+      - name: Deploy the invite link only when its page is online
+        run: |
+          if curl -sSfL -o /dev/null https://ledger.vitoma.no/invite.html; then supabase functions deploy invite --no-verify-jwt; else echo "::warning::invite.html is not online, the invite function was left as it is"; fi
       - run: supabase functions deploy send-push --no-verify-jwt
       - run: supabase functions deploy admob-ssv --no-verify-jwt
       - run: supabase functions deploy store-purchase --no-verify-jwt

@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner: buildings are not photo-realistic but stylised-realistic like Cities: Skylines 2. The style and height a player picks, and the company type, decide the building picture, in the build screen, on the building page and on the map. Pictures are made as large sprite posters per style with all heights in one picture. Replaces the photo look for buildings; rooms, cars and products stay realistic.
 - 24 Dec 2026, owner, permissions for working alone:
   - Live server: Claude may apply migrations and deploy functions with the Supabase migrate job, only after a database backup and passing server tests, and only to add or update features. Never a world reset, never deleting accounts.
   - Release: merge, upload to TestFlight, and submit to Apple when a build passes every check. After approval it waits for the owner to release it.
