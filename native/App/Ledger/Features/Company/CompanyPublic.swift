@@ -37,7 +37,7 @@ struct PublicCompanyPage: View {
 
     var body: some View {
         let co: Company? = store.engine?.state.company(companyID)
-        LookPage(title: co?.name ?? "Share") {
+        LookPage(title: "", sky: 150) {
             if let e = store.engine, let co {
                 content(e, co)
             } else {
@@ -64,9 +64,9 @@ struct PublicCompanyPage: View {
                 price(row, history: s.history, days: s.days, cur)
             }
             OwnershipBar(segments: [
-                OwnershipBar.Segment(id: "you", label: "You", percent: co.ownership, isYou: true),
-                OwnershipBar.Segment(id: "public", label: "Public", percent: outside, isYou: false),
-            ])
+                OwnershipBar.Segment(id: "you", label: "You", percent: co.ownership, isYou: true, text: "You \(Figures.percentPoints(co.ownership, decimals: 0))"),
+                OwnershipBar.Segment(id: "public", label: "Public", percent: outside, isYou: false, text: "Public \(Figures.percentPoints(outside, decimals: 0))"),
+            ], labelled: true)
             Text(co.ownership > PublicRules.controlAbove ? "You keep control." : "Control is shared.").mbText(.caption, color: MB.inkSoft)
             MBRowStack {
                 Button { MBHaptics.play(.tick); policyOpen = true } label: {
