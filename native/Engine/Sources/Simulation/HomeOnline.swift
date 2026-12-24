@@ -221,6 +221,22 @@ public extension GameEngine {
     }
 }
 
+public struct HomeRentOffer: Equatable, Sendable {
+    public var buildingID: Int
+    public var design: String
+    public var countryCode: String
+    public var monthlyRent: Double
+}
+
+public extension GameEngine {
+    func homeRentOffers() -> [HomeRentOffer] {
+        homes().compactMap { home in
+            guard !home.designID.isEmpty, let id = home.buildingRef?.id, case .offered(let rent, _) = home.letting else { return nil }
+            return HomeRentOffer(buildingID: id, design: home.designID, countryCode: home.countryCode, monthlyRent: rent)
+        }
+    }
+}
+
 enum HomeSettlements {
     static func book(_ s: inout GameState, _ item: OnlineSettlement, data: GameData) -> Bool {
         let price: Double = max(0, item.meta["price"].double)

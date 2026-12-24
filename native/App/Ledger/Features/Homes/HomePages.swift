@@ -41,11 +41,12 @@ struct HomeOfferSummary: ScreenSummary {
         let cur: Currency = e.homeCurrency
         guard let o = e.homeOffer(id) else { return HomeOfferSummary(offer: nil, currencyCode: cur.country.currencyCode) }
         let quote = e.quoteHomeContract(offerID: id)
+        let design: HomeDesign = HomeCatalog.design(countryCode: o.countryCode, o.classID)
         return HomeOfferSummary(offer: HomeOfferRead(title: o.title, district: o.district, countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier,
-            figures: [["Price", cur.compact(o.price)], ["Average for this size", cur.compact(o.averagePrice)], ["Average rent a month", cur.compact(o.averageRent)],
-                      ["Running costs a week", cur.compact(o.weeklyCost)], ["Size", "\(Int(o.area)) m\u{00B2}"],
+            figures: [["Home", design.title], ["Price", cur.compact(o.price)], ["Average for this size", cur.compact(o.averagePrice)], ["Average rent a month", cur.compact(o.averageRent)],
+                      ["Running costs a week", cur.compact(o.weeklyCost)], ["Size", "\(Int(o.area)) m\u{00B2}"], ["Floors", "\(design.floors)"], ["Plot", "\(Int(o.plotArea)) m\u{00B2}"],
                       ["Parking", "\(o.garageSpaces) garage, \(o.driveSpaces) drive"]],
-            rooms: HomeCatalog.homeClass(o.classID).rooms.map(\.title).joined(separator: ", "),
+            rooms: design.rooms.map(\.title).joined(separator: ", "),
             buy: "Buy for " + cur.compact(o.price), canContract: quote != nil), currencyCode: cur.country.currencyCode)
     }
 }
@@ -212,7 +213,10 @@ struct HomePage: View {
         if !read.cars.isEmpty {
             VStack(spacing: 0) {
                 ForEach(read.cars) { (car: HomeCar) in
-                    MBRow(title: car.title) { Text(car.onDrive ? "On the drive" : "In the garage").mbText(.caption, color: MB.inkSoft) }
+                    HStack(spacing: MB.Space.s) {
+                        HomeCarPicture(style: car.style, onDrive: car.onDrive)
+                        MBRow(title: car.title) { Text(car.onDrive ? "On the drive" : "In the garage").mbText(.caption, color: MB.inkSoft) }
+                    }
                     MBHairline()
                 }
             }
@@ -265,6 +269,7 @@ struct HomePage: View {
         case .success?:
             problem = nil
             MBHaptics.play(.outcomeGood)
+            if online.isSignedIn { Task { await HomeRentals.sync(store: store, service: online.service) } }
         case .failure(let refusal)?:
             problem = refusal.message
         case nil:

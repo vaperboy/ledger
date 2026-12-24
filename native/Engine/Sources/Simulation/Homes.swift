@@ -170,6 +170,7 @@ public extension GameEngine {
     private func home(building b: Building, record: HomesRecord) -> Home {
         let key = HomeKey.building(b.id)
         let c = HomeCatalog.homeClass(state.homeClassID(of: b))
+        let design = HomeCatalog.design(countryCode: b.plot.country, c.id)
         let mansion = b.kind == .mansion && state.holdings.record(b.assetRef)?.detail[HomeDetail.homeClass] == nil
         let title = state.holdings.record(b.assetRef)?.detail[HomeDetail.title]?.string ?? "\(mansion ? "Mansion" : "House") in \(b.plot.district)"
         let paid = state.holdings.record(b.assetRef)?.detail[HomeDetail.paid]?.double ?? b.plot.price + b.buildCost
@@ -179,10 +180,10 @@ public extension GameEngine {
         } else if let offer = rentOffer(b.assetRef) {
             letting = .offered(monthlyRent: offer.monthlyRent, listingID: offer.listingID)
         }
-        return Home(id: key, classID: c.id, className: mansion ? "Mansion" : c.title, tier: c.tier, title: title, countryCode: b.plot.country, cityID: b.plot.city,
-                    cityName: cityName(b.plot.country, b.plot.city), district: b.plot.district, area: mansion ? 500 : c.livingArea, value: state.buildingValue(b.assetRef), paid: paid,
-                    designID: HomeCatalog.design(countryCode: b.plot.country, c.id).id, isLuxury: false, luxuryItemID: "", isMain: record.main == key, driveSpaces: HomeArt.driveSpaces(countryCode: b.plot.country, tier: c.tier), garageSpaces: mansion ? 6 : c.garageSpaces,
-                    rooms: mansion ? HomeRoomID.allCases : c.rooms, letting: letting)
+        return Home(id: key, classID: c.id, className: mansion ? "Mansion" : design.title, tier: c.tier, title: title, countryCode: b.plot.country, cityID: b.plot.city,
+                    cityName: cityName(b.plot.country, b.plot.city), district: b.plot.district, area: mansion ? 500 : design.area, value: state.buildingValue(b.assetRef), paid: paid,
+                    designID: design.id, isLuxury: false, luxuryItemID: "", isMain: record.main == key, driveSpaces: HomeArt.driveSpaces(countryCode: b.plot.country, tier: c.tier), garageSpaces: mansion ? 6 : design.garageSpaces,
+                    rooms: mansion ? HomeRoomID.allCases : design.rooms, letting: letting)
     }
 
     private func home(luxury piece: Luxury.Piece, record: HomesRecord) -> Home {

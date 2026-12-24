@@ -3,7 +3,7 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case overview = "Overview", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
+        case overview = "Overview", usage = "Usage", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
         var id: String { rawValue }
     }
 
@@ -159,6 +159,7 @@ struct AdminApp: View {
         case .computers: AdminComputersSection(model: model, pending: $pending)
         case .world: EmptyView()
         case .log: AdminLogSection(model: model)
+        case .usage: AdminUsageSection(model: model)
         }
     }
 }

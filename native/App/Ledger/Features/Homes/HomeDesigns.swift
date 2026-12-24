@@ -17,11 +17,10 @@ struct HomeDesignsSummary: ScreenSummary {
 
     static func make(_ e: GameEngine) -> HomeDesignsSummary {
         let country: String = e.homeCountry.code
-        let rows: [HomeDesignRow] = HomeCatalog.classes.map { (c: HomeClass) -> HomeDesignRow in
-            let design: HomeDesign = HomeCatalog.design(countryCode: country, c.id)
-            let line: String = "\(Int(design.area)) m\u{00B2} \u{00B7} " + HomeWords.spaces(design.parking) + " \u{00B7} " + (design.buildingKind == .mansion ? "Mansion plot" : "House plot")
-            return HomeDesignRow(id: c.id, design: design.id, title: c.title, line: line, cost: e.homeCurrency.compact(e.homeBuildCost(c.id, countryCode: country)),
-                                 plot: design.buildingKind)
+        let designs: [HomeDesign] = HomeCatalog.classes.map { HomeCatalog.design(countryCode: country, $0.id) }.sorted { $0.baseCost < $1.baseCost }
+        let rows: [HomeDesignRow] = designs.map { (d: HomeDesign) -> HomeDesignRow in
+            HomeDesignRow(id: d.classID, design: d.id, title: d.title, line: HomeWords.facts(d) + " \u{00B7} " + (d.buildingKind == .mansion ? "Mansion plot" : "House plot"), cost: e.homeCurrency.compact(e.homeBuildCost(d.classID, countryCode: country)),
+                          plot: d.buildingKind)
         }
         return HomeDesignsSummary(rows: rows)
     }
@@ -68,7 +67,8 @@ struct HomeDesignBuild: View {
         let quote = store.engine?.quoteHomeBuild(plot: plot, classID: design.classID)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HomePhoto(source: HomePictures.photo(design: design.id), ratio: 1.6, fills: true)
-            Text(HomeCatalog.homeClass(design.classID).title).mbText(.name, color: MB.ink)
+            Text(design.title).mbText(.name, color: MB.ink)
+            Text(HomeWords.facts(design)).mbText(.caption, color: MB.inkSoft)
             if case .success(let q)? = quote {
                 HomeFigure(label: "Building cost", value: store.buildMoney(q.cashPrice))
                 HomeFigure(label: "To pay now", value: store.buildMoney(q.deposit))

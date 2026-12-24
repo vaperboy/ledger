@@ -124,7 +124,7 @@ extension GameEngine {
             let design = HomeCatalog.design(countryCode: land.country, classID)
             guard land.sizeM2 >= design.minPlot else { return .failure(.build(.plotTooSmall)) }
             let spec = rules.property.spec(for: design.buildingKind)
-            let floors = min(max(HomeCatalog.homeClass(classID).floors, spec.floorsMin), spec.floorsMax)
+            let floors = min(max(design.floors, spec.floorsMin), spec.floorsMax)
             let cost = homeBuildCost(classID, countryCode: land.country)
             candidate = rules.buildCandidate(&trial, plotRef: plot, kind: design.buildingKind, floors: floors, luxury: 1, mode: .projectManager).map { $0.priced(at: cost, homeClass: classID.rawValue) }
         }

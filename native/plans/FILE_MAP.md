@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 63 (tabs 5, phone apps 12, systems 46, screens 0).
 - Features with no files: 1.
-- Files read: app 809, engine 906, tours 78, migrations 161, server functions 12, SQL tests 88.
+- Files read: app 810, engine 907, tours 78, migrations 163, server functions 12, SQL tests 90.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
-- Orphans (match no feature and no shared group): 5.
+- Orphans (match no feature and no shared group): 6.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -24,14 +24,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 29 | 33 | 28 | 3 |
+| Marketplace | phone app | 29 | 33 | 29 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Homes | phone app | 0 | 0 | 0 | 0 |
 | Rankings | phone app | 14 | 0 | 4 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 19 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
-| Admin | phone app | 17 | 0 | 4 | 1 |
+| Admin | phone app | 18 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 17 | 256 | 9 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 75 | 254 | 0 | 9 |
 | Set prices and marketing | system | 0 | 3 | 0 | 0 |
@@ -69,13 +69,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Friends, player groups | system | 22 | 12 | 9 | 3 |
 | Selling a company | system | 2 | 1 | 4 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
-| Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 0 | 1 | 0 |
+| Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 2 | 0 |
 | Cloud backups, the one saved game | system | 1 | 9 | 5 | 0 |
 | Account, delete account, export | system | 5 | 1 | 11 | 0 |
 | Sign in with Apple at first launch, device check | system | 1 | 0 | 5 | 1 |
 | Full-screen states: No connection, Update required, Back soon | system | 2 | 0 | 1 | 0 |
 | Crash and hang reports (MetricKit), Admin > Launch | system | 1 | 0 | 1 | 0 |
-| Game analytics (our own server) and timing reports | system | 3 | 0 | 1 | 0 |
+| Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
 | Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
 | World: elections, president | system | 12 | 0 | 3 | 0 |
 
@@ -162,7 +162,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
-- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money
+- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0250_homes
 - Server SQL tests: business_sales_marketplace, desk_personas, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
 - Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
 
@@ -218,7 +218,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminStoreSections, AdminWorldSections
+  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminStoreSections, AdminUsageSection, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices
 - Server SQL tests: admin_app, admin_reset, store_admin
 - Tours: FeatureToursFeedback
@@ -526,9 +526,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 (system)
 - Screens and app logic:
   - `A:Core/`: PushPlan
-- Server migrations: 0180_push_categories
-- Server SQL tests: push_categories
-- Server names in GAME_MAP found in no migration: edge, function, in, push, types
+- Engine rules:
+  - `E:Simulation/`: AwayNotices
+- Server migrations: 0180_push_categories, 0270_new_feature_pushes
+- Server SQL tests: new_feature_pushes, push_categories
+- Server names in GAME_MAP found in no migration: and, edge, function, in, push, types
 
 ### Cloud backups, the one saved game (system)
 - Screens and app logic:
@@ -569,8 +571,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Analytics, PerfSignposts
   - `A:Core/Diagnostics/`: Analytics
-- Server migrations: 0177_analytics
+- Server migrations: 0177_analytics, 0271_feature_usage
 - Server SQL tests: analytics
+- Server names in GAME_MAP found in no migration: and, and
 
 ### Ads (rewarded, one a week) (system)
 - Screens and app logic:
@@ -646,8 +649,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 **Server migrations (2)**
 - `S:./`: 0195_goods_prices_match_the_game.sql, 0205_market_item_prices.sql
 
-**Server SQL tests (3)**
-- `supabase/tests/./`: goods_prices_match_the_game.sql, market_item_prices.sql, market_trades_move_prices.sql
+**Server SQL tests (4)**
+- `supabase/tests/./`: feature_usage.sql, goods_prices_match_the_game.sql, market_item_prices.sql, market_trades_move_prices.sql
 
 ## Duplicates and dead code
 

@@ -370,6 +370,7 @@ struct AirStayApp: View {
     @Environment(OnlineSession.self) private var online
 
     @State private var homeRows: [HomeListingRow] = []
+    @State private var homeRentals: [HomeRentRow] = []
     @State private var openedHome: String?
 
     private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented", lettings = "Let out" }
@@ -403,7 +404,9 @@ struct AirStayApp: View {
             }
             .task(id: store.engine?.state.week ?? 0) {
                 guard online.isSignedIn, let country = store.engine?.homeCountry.code else { return }
+                await HomeRentals.sync(store: store, service: online.service)
                 homeRows = await HomeSales.forSale(country: country, service: online.service)
+                homeRentals = (try? await online.service.browseHomeRentals(country: country)) ?? []
             }
             .mbConfirm($pending)
             .mbSheet(item: $moving, title: { _ in "Move this rent" }, detent: .fit) { (m: StayPick) in moveSheet(m.id) }
@@ -528,13 +531,37 @@ struct AirStayApp: View {
         return q.isEmpty ? homeRows : homeRows.filter { ($0.title + " " + $0.city).lowercased().contains(q) }
     }
 
+    private var shownRentals: [HomeRentRow] {
+        guard focusCompany == 0, category == nil || category == .homes else { return [] }
+        let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q.isEmpty ? homeRentals : homeRentals.filter { rentalTitle($0).lowercased().contains(q) }
+    }
+
+    private func rentalTitle(_ l: HomeRentRow) -> String { HomeCatalog.designs.first { $0.id == l.design }?.title ?? "Home" }
+
+    private func rentalCard(_ l: HomeRentRow) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            AirStayPhoto(source: HomePictures.photo(design: l.design ?? ""))
+                .padding(.bottom, MB.Space.s)
+            Text(rentalTitle(l)).stayType(16, 700).multilineTextAlignment(.leading)
+            Text("Let by \(l.sellerName ?? "a player")").stayType(14, 400, MB.inkSoft)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                Text(store.engine?.homeCurrency.compact(l.unitPrice) ?? "").stayType(15, 700)
+                Text(StayWords.priceUnit(sale: false)).stayType(15, 400)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stay-rental-\(l.id)")
+    }
+
     private func homeCard(_ l: HomeListingRow) -> some View {
         Button { openedHome = l.id } label: {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 AirStayPhoto(source: HomePictures.photo(design: l.package.design))
                     .padding(.bottom, MB.Space.s)
                 Text(l.title).stayType(16, 700).multilineTextAlignment(.leading)
-                Text("\(HomeCatalog.homeClass(l.package.classID).title) in \(l.package.district)").stayType(14, 400, MB.inkSoft)
+                Text("\(HomeCatalog.design(countryCode: l.countryCode, l.package.classID).title) in \(l.package.district)").stayType(14, 400, MB.inkSoft)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
                     Text(store.engine?.homeCurrency.compact(l.price) ?? "").stayType(15, 700)
                     Text(StayWords.priceUnit(sale: true)).stayType(15, 400)
@@ -554,7 +581,7 @@ struct AirStayApp: View {
                 MBChip(title: "Places for " + name, icon: .close, isSelected: true) { focusCompany = 0 }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if s.offers.isEmpty && shownHomes.isEmpty {
+            if s.offers.isEmpty && shownHomes.isEmpty && shownRentals.isEmpty {
                 MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty && s.chosen == nil ? nil : "Show all places",
                              action: query.isEmpty && s.chosen == nil ? nil : {
                                  query = ""
@@ -564,6 +591,7 @@ struct AirStayApp: View {
                 LazyVStack(spacing: MB.Space.l) {
                     ForEach(s.offers) { (c: StayCard) in stayCard(c) }
                     ForEach(shownHomes) { (l: HomeListingRow) in homeCard(l) }
+                    ForEach(shownRentals) { (l: HomeRentRow) in rentalCard(l) }
                 }
             }
         }
