@@ -27,6 +27,11 @@ struct EntityOverviewSummary: ScreenSummary {
 
     func yourPart(of value: Double) -> Double { value * ownership / 100 }
 
+    static func asking(_ d: ManagerModel.BoardDecision) -> String {
+        guard d.kind == "space" || d.kind == "eq", let name = d.advisor.split(separator: " ").first else { return d.title }
+        return name.trimmingCharacters(in: .punctuationCharacters) + " wants to " + d.title.prefix(1).lowercased() + d.title.dropFirst()
+    }
+
     @MainActor static func make(_ e: GameEngine, entity: GroupEntity) -> EntityOverviewSummary {
         let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
         var staff: Int = 0
@@ -66,7 +71,7 @@ struct EntityOverviewSummary: ScreenSummary {
         }
         return EntityOverviewSummary(place: place, picture: picture, crest: crest, ownership: ownership, profit: profit, revenue: revenue,
                                      staff: staff, isOpen: open > 0, openText: openText, franchised: franchised, waiting: waiting,
-                                     question: first?.title ?? "", currency: e.homeCurrency)
+                                     question: first.map { (d: ManagerModel.BoardDecision) -> String in asking(d) } ?? "", currency: e.homeCurrency)
     }
 }
 

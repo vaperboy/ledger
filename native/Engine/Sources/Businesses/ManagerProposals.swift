@@ -22,6 +22,22 @@ extension ManagerModel {
         }
     }
 
+    static let salesKeptFromDemand = 0.8
+
+    static func ticket(_ co: Company, _ bd: Trade) -> Double { co.lastWeek.units > 0 ? co.lastWeek.revenue / co.lastWeek.units : bd.ticket }
+
+    static func unmetSales(_ co: Company, _ bd: Trade, units: Double) -> Double { ticket(co, bd) * units * salesKeptFromDemand }
+
+    static func spaceExtension(_ s: GameState, _ co: Company, data: GameData) -> (squareMetres: Double, cost: Double, monthlyRent: Double)? {
+        let w = World(state: s, data: data)
+        let prem = s.premises(of: co)
+        guard let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return nil }
+        let add = jsRound(prem.squareMetres * 0.25)
+        if prem.owned { return (add, add * P.pricePerM2 * city.rent, 0) }
+        let rent = P.rentPerM2Year * city.rent * prem.squareMetres * 0.25 / 12 * w.inflationIndex
+        return (add, rent * 0.5, rent)
+    }
+
     public static func dutyKept(_ co: Company, _ k: String) -> Bool { co.value("duty56")[k].isNull || co.value("duty56")[k].double != 0 }
     public static func setManagerDuty(_ s: inout GameState, companyID: Int, duty: String, manager: Bool) {
         guard let i = s.companyIndex(companyID) else { return }
@@ -47,7 +63,8 @@ extension ManagerModel {
         }
     }
 
-    static func buyForProposal(_ s: inout GameState, _ ci: Int, _ dp: Proposal, _ n: Person, data: GameData) {
+    @discardableResult
+    static func buyForProposal(_ s: inout GameState, _ ci: Int, _ dp: Proposal, _ n: Person, data: GameData) -> Bool {
         let co = s.companies[ci]
         let w = World(state: s, data: data)
         let reason = demandReason(co)
@@ -63,26 +80,30 @@ extension ManagerModel {
                 var f = s.companies[ci].value(CompanyKey.flags); f["cashAsk"] = .number(Double(s.week)); s.companies[ci].set(CompanyKey.flags, f)
                 s.addMessage(kind: "info", from: n.name, title: "Could not buy equipment", body: "I could not buy the equipment for \(co.name): you do not have enough cash. I will wait.", companyID: co.id, tone: "bad", status: "done")
             }
+            return r
         case "veh":
             if CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data) {
                 s.note("\(n.name) bought a vehicle for \(co.name).", tone: "n", companyID: co.id)
                 recordAction(&s, companyIndex: ci, kind: "equipment", title: "Added a vehicle", amount: dp.cost, reason: reason)
+                return true
             }
         case "space":
             let prem = s.premises(of: co)
-            guard let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }
-            if let building = prem.building, s.isFrozen(building) { return }
-            let add = jsRound(prem.squareMetres * 0.25)
+            guard let extra = spaceExtension(s, co, data: data) else { return false }
+            if let building = prem.building, s.isFrozen(building) { return false }
+            let add = extra.squareMetres
             s.setPremisesSquareMetres(prem.squareMetres + add, ofBusiness: co.id)
             if prem.owned {
-                let dv = add * P.pricePerM2 * city.rent
+                let dv = extra.cost
                 Payments.companyPays(&s, companyID: co.id, amount: dv, category: nil, label: "Extension of the premises")
                 s.setPremisesValue(prem.value + dv, ofBusiness: co.id)
             } else { Payments.companyPays(&s, companyID: co.id, amount: dp.cost * 0.5, category: "oth", label: "Fit-out of the extra space") }
             s.note("\(n.name) expanded the premises of \(co.name) by \(Int(add)) m2.", tone: "n", companyID: co.id)
             recordAction(&s, companyIndex: ci, kind: "equipment", title: "Took \(Int(add)) m2 more space", amount: dp.cost, reason: reason)
+            return true
         default: break
         }
+        return false
     }
 
     public struct ManagerProposal: Equatable, Sendable {
@@ -104,7 +125,6 @@ extension ManagerModel {
         let lw = co.lastWeek
         let units = lw.units, rev = lw.revenue, util = lw.utilization
         let D = lw.demand, cap = lw.capacity
-        let tk = units > 0 ? rev / units : bd.ticket
         let cur = w.currency(co)
         var out: [ManagerProposal] = []
         if util > 0.85 && PriceMoves.canStep(co, bd, up: true) { out.append(ManagerProposal(kind: "price_up", title: "Raise prices one step", why: "We are nearly fully booked, so a higher price costs us few customers.", role: "", id: "", addedCost: 0, addedRevenue: rev * (PriceMoves.stepUpFactor * 0.97 - 1), once: 0)) }
@@ -122,7 +142,7 @@ extension ManagerModel {
             out.append(ManagerProposal(kind: "cut", title: "Let one person go", why: "We have more people than work right now.", role: "", id: "", addedCost: -weak.monthlyWage * 1.14 * 12 / 52, addedRevenue: -rev * 0.04, once: 0))
         }
         if util > 0.9, let p = bottleneckProposal(s, co, bd, data: data), p.kind == "eq", let e = bd.equipment.first(where: { $0.id == p.id }) {
-            out.append(ManagerProposal(kind: "eq", title: "Buy \(e.name)", why: "It is our bottleneck right now.", role: "", id: p.id, addedCost: 0, addedRevenue: tk * max(1, D - cap) * 0.8, once: p.cost))
+            out.append(ManagerProposal(kind: "eq", title: "Buy \(e.name)", why: "It is our bottleneck right now.", role: "", id: p.id, addedCost: 0, addedRevenue: unmetSales(co, bd, units: max(1, D - cap)), once: p.cost))
         }
         let dir = OwnerMeetings.directive(co)
         var scored: [(ManagerProposal, Double)] = out.map { x in
