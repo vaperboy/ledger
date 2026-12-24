@@ -91,19 +91,16 @@ extension ScreenShotsTests {
         var season = false
         screen("app-goals") {
             appOpen = goTab("Home") && tapID("home-goals", wait: 3) && has("goals-app", wait: 3)
-            _ = appOpen && tapID("goals-tab-Day", wait: 3)
+            _ = appOpen && tapID("goals-tab-Missions", wait: 3)
             return ok(appOpen, "the Goals button on Home did not open Goals")
         }
-        for tab in ["Week", "Season", "Ladder"] {
-            screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }
-        }
         screen("app-season") {
-            season = has("goals-app", wait: 1) && (tapID("goals-pass", wait: 1) || tapLabel("Season pass", wait: 2))
-            return ok(season, "no season pass strip on the Goals screen")
+            season = has("goals-app", wait: 1) && tapID("goals-tab-Pass", wait: 2)
+            return ok(season, "no Battle Pass tab on the Goals screen")
         }
-        screen("season-collection") { when(season, off: "the Season pass did not open", "no Collection tab") { seekID("season-tab-Collection") } }
+        screen("season-collection") { when(season, off: "the Battle Pass did not open", "no Collection tab") { seekID("season-tab-Collection") } }
         screen("season-claimed", settle: 2) {
-            guard season else { return "the Season pass did not open" }
+            guard season else { return "the Battle Pass did not open" }
             guard seekID("season-tab-Track") else { return "no Track tab" }
             return ok(seekLabelPrefix("Claim "), "no reward ready to claim in this game")
         }

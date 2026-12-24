@@ -66,6 +66,7 @@ struct WorkerProfileSummary: ScreenSummary {
     var onNotice = false
     var currencyCode = ""
     var monthlyWage = 0.0
+    var cityPay: Double?
     var payLine = ""
     var requestTopic: String?
     var expected = 0.0
@@ -121,6 +122,7 @@ struct WorkerProfileSummary: ScreenSummary {
         r.onNotice = (s?.noticeWeeks ?? 0) > 0
         r.currencyCode = String(describing: cur.country.id)
         r.monthlyWage = p.monthlyWage
+        r.cityPay = e.staffCityPay(companyID: companyID, staffID: employeeID)
         r.payLine = "\(basis) \u{00B7} \(Int(saturating: p.hoursPerWeek.rounded())) h a week \u{00B7} \(contract)"
         r.requestTopic = talk.flatMap { $0.isRequest ? $0.proposal.topic.title.lowercased() : nil }
         r.expected = min(max(p.expectedPerformance / 100, 0), 1)
@@ -157,6 +159,14 @@ struct WorkerProfileSummary: ScreenSummary {
         r.contractRows = contractRows(p, s)
         if let s { r.recordRows = recordRows(s, p, cur, week: week, extras: r.extras) }
         return r
+    }
+
+    static func payGap(_ pay: Double, city: Double) -> String {
+        guard city > 0 else { return "" }
+        let percent: Int = Int(((pay / city - 1) * 100).rounded())
+        if percent == 0 { return "At the city average" }
+        let size: String = Figures.percentPoints(Double(abs(percent)), decimals: 0)
+        return size + (percent < 0 ? " below the city" : " above the city")
     }
 
     private static func cap(_ t: String) -> String { String(t.prefix(1).uppercased() + t.dropFirst()) }
@@ -214,8 +224,8 @@ struct WorkerProfileSheet: View {
 
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
 
-    private func discuss() {
-        let topic: ContractTalk.Topic? = store.engine?.contractTalk(personID: employeeID)?.proposal.topic
+    private func discuss(_ chosen: ContractTalk.Topic?) {
+        let topic: ContractTalk.Topic? = chosen ?? store.engine?.contractTalk(personID: employeeID)?.proposal.topic
         dismiss()
         store.push(.contractTalk(companyID, employeeID, topic))
     }
@@ -228,7 +238,7 @@ struct WorkerProfileSheet: View {
         ZStack {
             switch step {
             case .profile:
-                WorkerProfileBody(companyID: companyID, employeeID: employeeID, inlineActions: true, onDiscuss: discuss, onGone: dismiss, onStep: go)
+                WorkerProfileBody(companyID: companyID, employeeID: employeeID, onDiscuss: { discuss(nil) }, onRaise: { discuss(.payRise) }, onGone: dismiss, onStep: go)
                     .transition(.opacity)
             case .course:
                 stepPage { WorkerCourseStep(companyID: companyID, employeeID: employeeID, back: { go(.profile) }) }
@@ -333,7 +343,7 @@ struct WorkerActionBar: View {
     var companyID: Int
     var employeeID: Int
     var onDiscuss: () -> Void
-    var onGone: () -> Void
+    var onRaise: () -> Void
     var onStep: (WorkerProfileSheet.Step) -> Void = { _ in }
 
     var body: some View {
@@ -344,6 +354,8 @@ struct WorkerActionBar: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("worker-discuss")
                 WrapRow(spacing: MB.Space.s) {
+                    MBChip(title: "Raise") { onRaise() }
+                        .accessibilityIdentifier("worker-raise")
                     MBChip(title: "Written warning") { warn(s.firstName) }
                     if s.canTalk { MBChip(title: "Talk to them") { talk() } }
                     if !s.courses.isEmpty { MBChip(title: "Course") { onStep(.course) } }
@@ -374,8 +386,8 @@ struct WorkerProfileBody: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var employeeID: Int
-    var inlineActions: Bool = true
     var onDiscuss: () -> Void
+    var onRaise: () -> Void
     var onGone: () -> Void
     var onStep: (WorkerProfileSheet.Step) -> Void = { _ in }
     @State private var showDetails = false
@@ -396,18 +408,24 @@ struct WorkerProfileBody: View {
     }
 
     private func content(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
-        VStack(spacing: MB.Space.m) {
+        VStack(spacing: MB.Space.l) {
             face(s)
-            payCard(s, cur)
-            if let topic = s.requestTopic { requestCard(s, topic) }
-            if inlineActions {
-                WorkerActionBar(companyID: companyID, employeeID: employeeID, onDiscuss: onDiscuss, onGone: onGone, onStep: onStep)
-            }
+            pay(s, cur)
+            if let topic = s.requestTopic { request(s, topic) }
+            WorkerActionBar(companyID: companyID, employeeID: employeeID, onDiscuss: onDiscuss, onRaise: onRaise, onStep: onStep)
+            MBHairline()
             expectation(s)
-            if !s.openPromises.isEmpty || !s.brokenPromises.isEmpty { promises(s) }
+            if !s.openPromises.isEmpty || !s.brokenPromises.isEmpty {
+                MBHairline()
+                promises(s)
+            }
+            MBHairline()
             reasons(s)
+            MBHairline()
             work(s)
+            MBHairline()
             details(s)
+            MBHairline()
             letGo(s, cur)
         }
     }
@@ -427,19 +445,32 @@ struct WorkerProfileBody: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func payCard(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
+    private func pay(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                MBRollingFigure(value: s.monthlyWage, currency: cur, role: .cardFigure, kind: .cost, feedback: false)
-                Text("a month").mbText(.caption, color: MB.inkSoft)
+            HStack(alignment: .top, spacing: MB.Space.l) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    MBRollingFigure(value: s.monthlyWage, currency: cur, role: .cardFigure, kind: .cost, feedback: false)
+                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+                if let city = s.cityPay {
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        MBMoney(amount: city, currency: cur, role: .rowFigure, kind: .cost)
+                        Text("City average").mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("worker-pay")
+            if let city = s.cityPay {
+                Text(WorkerProfileSummary.payGap(s.monthlyWage, city: city)).mbText(.caption, color: s.monthlyWage < city * 0.95 ? MB.caution : MB.inkSoft)
             }
             Text(s.payLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
-    private func requestCard(_ s: WorkerProfileSummary, _ topic: String) -> some View {
+    private func request(_ s: WorkerProfileSummary, _ topic: String) -> some View {
         HStack(spacing: MB.Space.m) {
             MBIconView(.question, size: MB.Icon.m, color: MB.brass)
             Text("\(s.firstName) has asked about \(topic)").mbText(.name).fixedSize(horizontal: false, vertical: true)
@@ -447,10 +478,6 @@ struct WorkerProfileBody: View {
             MBChip(title: "Answer", icon: nil, isSelected: false) { onDiscuss() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .overlay {
-            RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair)
-        }
     }
 
     private func expectation(_ s: WorkerProfileSummary) -> some View {
@@ -463,7 +490,6 @@ struct WorkerProfileBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func promises(_ s: WorkerProfileSummary) -> some View {
@@ -486,7 +512,6 @@ struct WorkerProfileBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func reasons(_ s: WorkerProfileSummary) -> some View {
@@ -501,7 +526,6 @@ struct WorkerProfileBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func reason(_ text: String, good: Bool) -> some View {
@@ -521,7 +545,6 @@ struct WorkerProfileBody: View {
             if s.learned { Text("Has learned new things here.").mbText(.caption, color: MB.inkSoft) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func details(_ s: WorkerProfileSummary) -> some View {
@@ -552,7 +575,6 @@ struct WorkerProfileBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
     }
 
     private func letGo(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {

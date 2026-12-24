@@ -352,17 +352,10 @@ final class PlaytestToursTests: XCTestCase {
         ex(!e.reports(.week).isEmpty, "weekly reports exist after 60 weeks", sev: 1)
         ex(!e.reports(.month).isEmpty, "monthly reports exist after 60 weeks", sev: 1)
         ex(!e.reports(.year).isEmpty, "a yearly report exists after 60 weeks", sev: 1)
-        for k in ReportKind.allCases {
-            if let r = e.latestReport(k) {
-                let d = e.reportDigest(r)
-                ex(!"\(d)".isEmpty, "\(k) digest builds")
-            }
-        }
         var fresh: [Message] = []
         for _ in 0..<7 { fresh += e.nextDay().newMessages }
         let dd = e.dailyDigest(fresh: fresh)
         _ = dd
-        if let p = e.pendingReportPrompt() { e.dismissReportPrompt(p); ex(e.pendingReportPrompt()?.id != p.id, "dismissing a report prompt removes it") }
     }
 
     func testInvestments() throws {

@@ -39,6 +39,11 @@ jobs:
           python3 native/tools/ci/test_design_guard.py
           python3 native/tools/test_perf_compare.py
           python3 native/tools/ci/design-guard.py
+      - name: "Keep guard: no rule, feature, picture, file or test leaves without an entry in REMOVALS.md"
+        run: |
+          python3 native/tools/ci/test_keep_guard.py
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          python3 native/tools/ci/keep-guard.py origin/main
       - name: "File map: native/plans/FILE_MAP.md matches the code"
         run: python3 native/tools/ops/file_map.py --check
 

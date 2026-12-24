@@ -37,6 +37,7 @@ enum AppRequest: Equatable {
     case marketEquipment(companyID: Int, equipmentID: String)
     case airStay(companyID: Int)
     case airStayListing(String)
+    case airStayLetting(Int)
     case atlas(companyID: Int)
     case ventures
     case friends
@@ -48,7 +49,7 @@ enum AppRequest: Equatable {
 
     var servesCompany: Bool {
         switch self {
-        case .airStay, .airStayListing, .bank: return true
+        case .airStay, .airStayListing, .airStayLetting, .bank: return true
         default: return false
         }
     }
@@ -96,7 +97,6 @@ final class GameStore {
 
     var isAdvancing = false
     var isDayTurning = false
-    var recap: RecapSummary?
     var dayReport: DayReportSummary?
     var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
@@ -112,7 +112,6 @@ final class GameStore {
     @ObservationIgnored var pendingHome: HomeSummary?
     @ObservationIgnored var turnTask: Task<Void, Never>?
     @ObservationIgnored var premiumOpen: Bool = false
-    private(set) var reportSheet: ReportDigest?
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
         if path(for: self.tab).last == .app(.goals) { appRequest = request; return }
@@ -122,7 +121,7 @@ final class GameStore {
     func openClaimableGoals() {
         guard let t = GoalsFeed.claimTarget(missions: missionsReady, claims: openGoalClaims) else {
             let climbing: Bool = engine.map { (e: GameEngine) -> Bool in PlayerGoals.currentLadderGoal(e.state) != nil } ?? false
-            openGoals(tab: climbing ? .ladder : nil)
+            openGoals(tab: climbing ? .missions : nil)
             return
         }
         openGoals(tab: t.tab, focus: t.focus)
@@ -308,11 +307,10 @@ final class GameStore {
         if var e = engine {
             _ = e.takeCelebrations()
             _ = e.takeJournal()
-            if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) }
             engine = e
         }
         events.resetAll()
-        rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; dayChip = nil; decisionQueue = []
+        rewardReveal = nil; rewardQueue = []; dailySheet = nil; dayChip = nil; decisionQueue = []
     }
 
     func debugCelebrate(_ c: Celebration) { postCelebrations([c]) }
@@ -573,7 +571,6 @@ final class GameStore {
         postCelebrations(r.celebrations)
         postWeatherWarnings()
         refreshCashStage(posting: true)
-        let weekClosed: Bool = r.outcome.completedWeek
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
             AssociationStore.shared.syncMembers(self)
@@ -590,32 +587,16 @@ final class GameStore {
             postCelebrations(taken)
         }
         postUnlocks()
-        if recap == nil, !isDayTurning, let d = e.pendingReportDigest() {
-            recap = RecapSummary.make(e, digest: d)
-            events.setCovered(true)
-        }
     }
 
-    func finishRecap(ads: AdCoordinator) {
-        guard let r = recap else { return }
-        if !r.isReplay {
-            let week: Int = engine?.state.week ?? 0
-            let m4: Bool = engine.map { (e: GameEngine) -> Bool in PlayerGoals.ladder(e.state)?.first(where: { (g: PlayerGoals.LadderGoal) -> Bool in g.id == "M4" })?.done ?? true } ?? true
-            act { e -> Bool in
-                if let p = e.pendingReportPrompt() { e.dismissReportPrompt(p) }
-                return true
-            }
-            if r.kind == .week {
-                notificationsWaiting = true
-                ratingWaiting = r.headline > 0
-                let serious: Bool = engine?.hasOpenSeriousEvent == true
-                Task { await ads.weekReportContinued(reportWeek: week, m4Done: m4, seriousEventOpen: serious) }
-            }
-        }
-        recap = nil
-        events.setCovered(false)
-        postSeriousEvents()
-        requestRatingIfDue()
+    func weekClosed(ads: AdCoordinator?) {
+        guard let e = engine, let week = e.latestReport(.week) else { return }
+        notificationsWaiting = true
+        ratingWaiting = week.group.pnl.netProfit > 0
+        let m4: Bool = PlayerGoals.ladder(e.state)?.first(where: { (g: PlayerGoals.LadderGoal) -> Bool in g.id == "M4" })?.done ?? true
+        let serious: Bool = e.hasOpenSeriousEvent
+        let number: Int = e.state.week
+        Task { await ads?.weekReportContinued(reportWeek: number, m4Done: m4, seriousEventOpen: serious) }
     }
 
     @ObservationIgnored private var ratingWaiting = false
@@ -989,6 +970,16 @@ final class GameStore {
         if tab != .custom { switchTab(.custom) }
     }
 
+    func showOnMap(offerID: String) {
+        if tab != .build, let reason = tabLockReason(.build) { MBHaptics.play(.refuse); tellTabLocked(.build, reason: reason); return }
+        mapFocus = offerID
+        if !path(for: .build).isEmpty {
+            clearStack(.build)
+            rootTokens[.build] = rootToken(.build) + 1
+        }
+        if tab != .build { switchTab(.build) }
+    }
+
     func openStoreGold() {
         StoreFocus.shared.target = "store-gold"
         openStore()
@@ -1003,6 +994,7 @@ final class GameStore {
     }
 
     var pendingLoanApply: Double?
+    var mapFocus: String?
 
     func openMarket(companyID: Int? = nil) {
         openApp(.market, request: .market(companyID: companyID ?? 0))
@@ -1091,6 +1083,11 @@ final class GameStore {
         appRequest = nil
         return id
     }
+    func takeAirStayLettingRequest() -> Int? {
+        guard case .airStayLetting(let id)? = appRequest else { return nil }
+        appRequest = nil
+        return id
+    }
     func takeStatsRequest() -> Bool {
         guard case .stats? = appRequest else { return false }
         appRequest = nil
@@ -1123,7 +1120,7 @@ final class GameStore {
         tab = .company
         for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
         rootTokens = [:]; appRequest = nil
-        reportSheet = nil; dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
+        dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

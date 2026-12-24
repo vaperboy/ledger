@@ -81,12 +81,6 @@ public enum PlayerGoals {
 
     public static func currentLadderGoal(_ s: GameState) -> LadderGoal? { ladder(s)?.first { !$0.done && $0.id != "M10" } }
 
-    public static func ladderPastTense(_ s: GameState, firstWeek: Int, lastWeek: Int) -> String? {
-        guard let d = s.rest["ldr"]?["done"] else { return nil }
-        let hit = ladderList.filter { !d[$0.id].isNull && d[$0.id]["skip"].int == 0 && d[$0.id]["w"].int >= firstWeek && d[$0.id]["w"].int <= lastWeek }
-        return hit.first?.past
-    }
-
     @discardableResult
     public static func ladderSweep(_ s: inout GameState, currency cur: Currency) -> [String] {
         guard s.rest["ldr"] != nil else { return [] }

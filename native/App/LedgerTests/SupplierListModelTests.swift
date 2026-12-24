@@ -56,3 +56,18 @@ final class SupplierListModelTests: XCTestCase {
         }
     }
 }
+
+final class SupplierNeedOrderTests: XCTestCase {
+    func testTheHeadlineNamesTheOneMissingGood() {
+        XCTAssertEqual(SupplierListModel.headline([]), "Every need has a supplier.")
+        XCTAssertEqual(SupplierListModel.headline(["Cakes"]), "Cakes needs a supplier")
+        XCTAssertEqual(SupplierListModel.headline(["Cakes", "Milk"]), "2 needs have no supplier")
+    }
+
+    func testAPriceIsComparedWithTheAverage() {
+        XCTAssertEqual(SupplierListModel.comparison(9, average: 10), "10% below average")
+        XCTAssertEqual(SupplierListModel.comparison(11, average: 10), "10% above average")
+        XCTAssertEqual(SupplierListModel.comparison(10, average: 10), "Average price")
+        XCTAssertNil(SupplierListModel.comparison(10, average: nil))
+    }
+}

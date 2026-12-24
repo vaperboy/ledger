@@ -175,6 +175,24 @@ extension ManagerModel {
                      ignore: IgnoreOutcome(.choice(1), line: "\(n.name) left it, as you gave no answer."))
     }
 
+    static let spendingAsks: Set<String> = ["eq", "veh", "space", "fill"]
+
+    public static func weeklyLimit(toAllow messageID: Int, _ s: GameState, companyID: Int, data: GameData) -> Double? {
+        guard let co = s.company(companyID), co.managerID != nil, authority(of: co) != .fullTrust,
+              let m = s.messages.first(where: { $0.id == messageID }), m.companyID == companyID, m.status == "open", m.actionID == "prop",
+              spendingAsks.contains(m.value("data")["t"].string) else { return nil }
+        let cost = m.value("data")["cost"].double
+        guard cost > 0 else { return nil }
+        let step = budgetStep(co, s, data: data)
+        return max(weeklyBudget(of: co, s, data: data), (cost / step).rounded(.up) * step)
+    }
+
+    public static func allow(_ s: inout GameState, companyID: Int, weekly: Double, data: GameData) {
+        guard let co = s.company(companyID), co.managerID != nil else { return }
+        setAuthority(&s, companyID: companyID, authority: max(authority(of: co), .withinBudget))
+        setWeeklyBudget(&s, companyID: companyID, amount: weekly, data: data)
+    }
+
     public struct Ask: Equatable, Identifiable, Sendable {
         public var id: Int
         public var title: String

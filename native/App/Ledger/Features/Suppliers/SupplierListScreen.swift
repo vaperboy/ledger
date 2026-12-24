@@ -17,26 +17,39 @@ struct SupplierListScreen: View {
     var need: SupplierNeedRoute
     @State private var opened: SupplierProfileRoute?
     @State private var pending: PendingAction?
+    @State private var sort: SupplierSort = .price
 
     var body: some View {
         let good = GoodID(rawValue: need.good)
         if let e = store.engine, let co = e.state.company(companyID) {
             let cur: Currency = e.currency(for: co)
             let row: SupplierGoodRow? = e.supplierGoods(companyID: companyID).first { (r: SupplierGoodRow) -> Bool in r.good == good }
-            let models: [SupplierRowModel] = SupplierListModel.rows(offers: e.supplierOffers(companyID: companyID, good: good), current: row?.contracts.first, cur: cur)
+            let offers: [SupplierOffer] = e.supplierOffers(companyID: companyID, good: good)
+            let contracts: [SupplierContractRow] = row?.contracts ?? []
+            let current: SupplierContractRow? = contracts.first
+            let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: offers, current: current, cur: cur), by: sort, offers: offers)
             MBScroll {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text(row?.name ?? need.good).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("suppliers-need-title")
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    header(row?.name ?? need.good, offers: offers, cur: cur)
+                    ForEach(contracts) { (c: SupplierContractRow) in contract(c) }
+                    if let row, row.ownStock > 0, current?.isOwn != true {
+                        Button("Use my own") { useOwn() }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                            .fixedSize()
+                            .accessibilityIdentifier("suppliers-own-\(need.good)")
+                    }
                     if models.isEmpty {
                         MBEmptyState.nothingYet(title: "Nobody is selling this right now.")
                             .accessibilityIdentifier("suppliers-empty")
                     } else {
-                        VStack(spacing: MB.Space.s) {
-                            ForEach(Array(models.enumerated()), id: \.element.id) { (i: Int, m: SupplierRowModel) in
-                                card(m, good: good, name: row?.name ?? need.good).mbStagger(i)
+                        MBSegmented(selection: $sort, items: SupplierSort.allCases, title: \.title, label: "Sort suppliers", identifier: { "suppliers-sort-\($0.title)" })
+                        LazyVStack(spacing: 0) {
+                            ForEach(models) { (m: SupplierRowModel) in
+                                line(m, good: good, name: row?.name ?? need.good)
+                                if m.id != models.last?.id { MBHairline() }
                             }
                         }
+                        .animation(MBMotion.enter, value: sort)
                     }
                 }
                 .padding(.horizontal, MB.Space.page)
@@ -53,33 +66,70 @@ struct SupplierListScreen: View {
         }
     }
 
-    private func card(_ m: SupplierRowModel, good: GoodID, name: String) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button { opened = SupplierProfileRoute(good: need.good, sellerID: m.id) } label: { info(m, good: good, name: name) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("supplier-row-\(m.id)")
-            action(m)
+    private func header(_ name: String, offers: [SupplierOffer], cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(name).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("suppliers-need-title")
+            if let average = GameEngine.averageSupplierPrice(offers), let pack = offers.first {
+                Text("Average price \(SupplierWords.perPack(average, packUnits: pack.packUnits, packName: pack.packName, cur))")
+                    .mbText(.caption, color: MB.inkSoft)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .opacity(m.isFull && !m.isCurrent ? 0.6 : 1)
     }
 
-    private func info(_ m: SupplierRowModel, good: GoodID, name: String) -> some View {
-        HStack(spacing: MB.Space.m) {
-            logo(m, good: good, name: name)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(m.name).mbText(.name, color: MB.ink).lineLimit(2)
-                HStack(spacing: MB.Space.s) {
-                    MBStarRow(rating: m.stars, size: 12, animated: false)
-                    if let tag = m.tag { Text(tag).mbText(.micro, color: MB.inkSoft) }
-                }
-                Text(m.priceText).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+    private func contract(_ c: SupplierContractRow) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(c.isOwn ? "Your own production supplies this" : "\(c.sellerName) supplies \(c.unitsPerWeek) a week, paid when ordered")
+                .mbText(.caption, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(c.coverage >= 1 ? "Covers the whole weekly need" : "Covers \(Figures.percent(c.coverage, decimals: 0)) of the weekly need")
+                .mbText(.caption, color: MB.inkSoft)
+            if c.isOwn { Text("At cost").mbText(.caption, color: MB.inkSoft) }
+            if c.groupRate > 0 {
+                Text("Group discount \(Figures.percent(c.groupRate, decimals: 0))").mbText(.caption, color: MB.gain)
             }
-            Spacer(minLength: MB.Space.s)
-            MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            if let weeks = c.noticeWeeksLeft {
+                MBStatusPill(text: SupplierListModel.noticeLine(weeks: weeks), state: .tight)
+                    .accessibilityIdentifier("suppliers-notice-\(c.id)")
+            } else {
+                Button("Cancel contract") { confirmCancel(c.sellerName) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .fixedSize()
+                    .accessibilityIdentifier("supplier-cancel-\(c.sellerID ?? "own")")
+            }
         }
-        .contentShape(Rectangle())
+    }
+
+    private func line(_ m: SupplierRowModel, good: GoodID, name: String) -> some View {
+        Button { opened = SupplierProfileRoute(good: need.good, sellerID: m.id) } label: {
+            HStack(spacing: MB.Space.m) {
+                logo(m, good: good, name: name)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(m.name).mbText(.name, color: MB.ink).lineLimit(2)
+                    Text(detail(m)).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                }
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(m.priceText).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                    if let c = m.comparison { Text(c).mbText(.micro, color: MB.inkSoft) }
+                    if m.isCurrent { MBStatusPill(text: "Yours", state: .ok) } else if m.isFull { MBStatusPill(text: "Full", state: .closed) }
+                }
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(.vertical, MB.Space.m)
+            .frame(minHeight: MB.Space.row)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .opacity(m.isFull && !m.isCurrent ? 0.6 : 1)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("supplier-row-\(m.id)")
+    }
+
+    private func detail(_ m: SupplierRowModel) -> String {
+        let reliability: String = SupplierListModel.reliabilityText(m.reliability)
+        let delivery: String? = m.isService ? nil : m.deliveryDays == 1 ? "1 day" : "\(m.deliveryDays) days"
+        return [m.tag, reliability, delivery].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
     @ViewBuilder private func logo(_ m: SupplierRowModel, good: GoodID, name: String) -> some View {
@@ -92,50 +142,17 @@ struct SupplierListScreen: View {
         }
     }
 
-    @ViewBuilder private func action(_ m: SupplierRowModel) -> some View {
-        if m.isCurrent {
-            HStack(spacing: MB.Space.s) {
-                if let weeks = m.noticeWeeksLeft {
-                    MBStatusPill(text: SupplierListModel.noticeLine(weeks: weeks), state: .tight)
-                } else {
-                    MBStatusPill(text: SupplierListModel.currentLabel(onNotice: false), state: .ok)
-                    Spacer(minLength: MB.Space.s)
-                    Button("Cancel contract") { confirmCancel(m) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                        .fixedSize()
-                        .accessibilityIdentifier("supplier-cancel-\(m.id)")
-                }
-            }
-        } else {
-            HStack {
-                if m.isFull { MBStatusPill(text: "Full", state: .closed) }
-                Spacer(minLength: MB.Space.s)
-                Button("Sign contract") { sign(m) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .fixedSize()
-                    .disabled(m.isFull)
-                    .accessibilityIdentifier("supplier-sign-\(m.id)")
-            }
-        }
-    }
-
-    private func sign(_ m: SupplierRowModel) {
+    private func useOwn() {
         let id: Int = companyID
         let good = GoodID(rawValue: need.good)
-        let seller: String = m.id
-        let result: SupplierChoice? = store.act { (e: inout GameEngine) -> SupplierChoice in e.supplierChoose(companyID: id, good: good, sellerID: seller) }
-        if case .refused(let why)? = result {
-            MBHaptics.play(.refuse)
-            store.show(why, tone: "warn")
-        } else {
-            store.show("\(m.name) is now your supplier.", tone: "good")
-        }
+        let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierSetOwn(companyID: id, good: good) }
+        if case .refused(let why)? = result { store.show(why, tone: "warn") } else { store.show("Your own production now supplies this.", tone: "good") }
     }
 
-    private func confirmCancel(_ m: SupplierRowModel) {
+    private func confirmCancel(_ seller: String) {
         let id: Int = companyID
         let good = GoodID(rawValue: need.good)
-        pending = PendingAction(title: "Cancel this contract?", message: "\(m.name) keeps supplying for one more week. Nothing else is charged.", button: "Cancel contract", destructive: true) {
+        pending = PendingAction(title: "Cancel this contract?", message: "\(seller) keeps supplying for one more week. Nothing else is charged.", button: "Cancel contract", destructive: true) {
             let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierCancel(companyID: id, good: good) }
             if case .refused(let why)? = result { store.show(why, tone: "warn") }
         }

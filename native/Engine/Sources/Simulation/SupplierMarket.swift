@@ -188,6 +188,7 @@ enum SupplierRestock {
         s.ensureComputerPlayers(world: &world, catalog: catalog)
         var budget = startingBudget
         var spent = 0.0
+        var failed: [(contract: SupplierContract, missing: Int)] = []
         let needs = s.supplierNeeds(of: co, data: data)
         let incoming = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
         for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
@@ -248,13 +249,19 @@ enum SupplierRestock {
                     }
                     if got == nil && blockedByBudget { markServed(&s, co.id, contract); continue }
                 }
-                guard let got else { noteMiss(&s, contract); fail(&s, co, contract); continue }
+                guard let got else {
+                    noteMiss(&s, contract)
+                    fail(&s, co, contract)
+                    if openingTargets == nil { failed.append((contract, amount)) }
+                    continue
+                }
                 spent += contract.isOwn ? got.unitPrice * Double(got.units) : got.paid
                 record(&s, co.id, contract, got)
                 missing -= got.units
             }
         }
         s.marketWorld = world
+        for miss in failed { SupplierFailure.ask(&s, data: data, company: co, contract: miss.contract, missing: miss.missing) }
         return spent
     }
 
@@ -283,7 +290,7 @@ enum SupplierRestock {
     static func noteMiss(_ s: inout GameState, _ c: SupplierContract) {
         guard let id = c.sellerID else { return }
         let week = s.week
-        SupplierBook.updateStanding(&s, sellerID: id) { $0.weeksMissed += 1; $0.lastMissWeek = week }
+        SupplierBook.updateStanding(&s, sellerID: id) { $0.weeksMissed += 1; $0.lastMissWeek = week; $0.record(week: week, onTime: false) }
     }
 
     static func noteDelivery(_ s: inout GameState, _ c: SupplierContract, units: Int) {
@@ -292,6 +299,7 @@ enum SupplierRestock {
         let clients = SupplierBook.clients(s, sellerID: id)
         SupplierBook.updateStanding(&s, sellerID: id) {
             $0.weeksDelivered += 1
+            $0.record(week: week, onTime: true)
             $0.unitsDelivered += units
             if $0.firstClientWeek == 0 { $0.firstClientWeek = week }
             if c.unitsPerWeek > $0.biggestOrder { $0.biggestOrder = c.unitsPerWeek; $0.biggestOrderWeek = week; $0.biggestOrderClientID = c.companyID }
