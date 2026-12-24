@@ -1,3 +1,4 @@
+import Countries
 import SwiftUI
 import GameCore
 import Property
@@ -20,6 +21,9 @@ struct ProductionSection: View {
                 Text("No production line yet. A line turns inputs into goods using a machine and workers.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(building.lines) { (line: BuildLineRead) in
+                if let flow = store.memo("flow.\(line.id)", { (e: GameEngine) -> ProductionFlow? in e.productionFlow(line: line.id) }) ?? nil {
+                    FactoryFlow(flow: flow, worth: store.compact(flow.outputPerWeek * flow.townPrice))
+                }
                 Button {
                     MBHaptics.play(.tick)
                     open(.line(line.id))
@@ -51,6 +55,72 @@ struct ProductionSection: View {
                 .disabled(!hasBusiness)
                 .accessibilityIdentifier("building-start-line")
         }
+    }
+}
+
+private struct FactoryFlow: View {
+    var flow: ProductionFlow
+    var worth: String
+
+    private func title(_ kind: ProductionStep.Kind) -> String {
+        switch kind {
+        case .inputs: return flow.inputNames.first ?? "Inputs"
+        case .workers: return "Workers"
+        case .machines: return "Machines"
+        case .storage: return "Storage"
+        }
+    }
+
+    private func figure(_ step: ProductionStep) -> String {
+        switch step.kind {
+        case .inputs: return step.have.buildQuantity
+        case .workers: return "\(Int(saturating: step.have))/\(Int(saturating: step.need))"
+        case .machines: return "\(Int(saturating: step.have))"
+        case .storage: return Figures.percent(step.need > 0 ? min(1, max(0, 1 - step.have / step.need)) : 0, decimals: 0) + " full"
+        }
+    }
+
+    private var headline: String {
+        switch flow.slowest {
+        case .inputs?: return "\(title(.inputs)) holds everything back"
+        case .workers?: return "Workers hold everything back"
+        case .machines?: return "The machine holds everything back"
+        case .storage?: return "Storage holds everything back"
+        case nil: return "Nothing to make yet"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(headline).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: MB.Space.xxs) {
+                ForEach(flow.steps) { (step: ProductionStep) in
+                    node(figure(step), title(step.kind), slow: step.kind == flow.slowest)
+                    MBIconView(.arrowRight, size: MB.Icon.s, color: MB.inkFaint).padding(.top, MB.Space.xs)
+                }
+                node(flow.outputPerWeek.buildQuantity, flow.outputName, slow: false)
+            }
+            Text("\(flow.outputPerWeek.buildQuantity) \(flow.outputUnit.title) a week, \(worth) to the town \u{00B7} \(flow.outputStock.buildQuantity) in stock")
+                .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            if let weeks = flow.inputWeeks {
+                Text("\(title(.inputs)) lasts \(Figures.counted(Int(saturating: weeks.rounded(.down)), "week", "weeks"))")
+                    .mbText(.caption, color: weeks < 1 ? MB.caution : MB.inkSoft)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("factory-flow")
+    }
+
+    private func node(_ figure: String, _ label: String, slow: Bool) -> some View {
+        VStack(spacing: MB.Space.xxs) {
+            Text(figure).mbText(.rowFigure, color: slow ? MB.caution : MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).mbText(.micro, color: slow ? MB.caution : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+            Capsule().fill(slow ? MB.caution : MB.hair).frame(height: 3)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityValue(slow ? "Slowest step" : "")
     }
 }
 

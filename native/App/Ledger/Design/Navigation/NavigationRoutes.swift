@@ -46,6 +46,7 @@ enum NavRoute: Hashable {
     case whoBuilds(ContractPurchase)
     case rentBuilding(Int)
     case rentPlaces
+    case moneyTrouble
 
     var key: String {
         switch self {
@@ -82,6 +83,7 @@ enum NavRoute: Hashable {
         case .whoBuilds: return "build.whoBuilds"
         case .rentBuilding(let id): return "build.rentBuilding.\(id)"
         case .rentPlaces: return "build.rentPlaces"
+        case .moneyTrouble: return "money.trouble"
         case .abroad(let id): return "abroad.\(id)"
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"

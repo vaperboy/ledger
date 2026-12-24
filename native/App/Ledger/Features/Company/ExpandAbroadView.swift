@@ -70,6 +70,7 @@ struct AbroadOptionsView: View {
     var companyID: Int
     @State private var chosen: String?
     @State private var showsInfo = false
+    @State private var compared: [String: AbroadComparison] = [:]
 
     init(companyID: Int, country: String? = nil) {
         self.companyID = companyID
@@ -169,9 +170,63 @@ struct AbroadOptionsView: View {
         .accessibilityIdentifier("abroad-country-\(o.code)")
     }
 
+    private func compare(_ code: String) async {
+        guard compared[code] == nil, let trial = store.engine?.abroadTrial(companyID: companyID, countryCode: code) else { return }
+        let result: AbroadComparison = await Task.detached(priority: .userInitiated) { trial.run() }.value
+        guard !Task.isCancelled else { return }
+        withAnimation(MBMotion.fade) { compared[code] = result }
+    }
+
+    private func earnings(_ c: AbroadComparison?, _ cur: Currency, _ name: String) -> (String, String) {
+        guard let c else { return ("Working out what it earns", "Trial runs at home and in \(name)") }
+        func weekly(_ v: Double, _ place: String) -> String { "\(v < 0 ? "loses" : "makes") \(cur.compact(abs(v))) a week \(place)" }
+        let detail: String = "Left to run itself it " + weekly(c.weeklyThere, "there") + " and " + weekly(c.weeklyHome, "at home")
+        let gap: Double = c.weeklyThere - c.weeklyHome
+        if abs(gap) <= max(1, abs(c.weeklyHome) * 0.02) { return ("About the same as at home", detail) }
+        return ("\(cur.compact(abs(gap))) a week \(gap > 0 ? "better" : "worse") than at home", detail)
+    }
+
+    @ViewBuilder private func facts(_ f: AbroadFacts, _ cur: Currency, _ name: String, _ code: String) -> some View {
+        let words: (String, String) = earnings(compared[code], cur, name)
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(words.0).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(words.1).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        MBRow(title: "Profit tax", subtitle: "Home rate, on all your profit", leading: { EmptyView() }, trailing: {
+            Text(Figures.percent(f.profitTax, decimals: 0)).mbText(.rowFigure, color: MB.ink)
+        })
+        MBRow(title: "Average pay a month", subtitle: "At home \(cur.compact(f.payHome))", leading: { EmptyView() }, trailing: {
+            Text(cur.compact(f.payThere)).mbText(.rowFigure, color: MB.ink)
+        })
+        MBRow(title: "Currency", subtitle: f.currencyCode == f.homeCurrencyCode ? "Same as at home" : "Money moves with the exchange rate", leading: { EmptyView() }, trailing: {
+            Text(f.currencyCode).mbText(.rowFigure, color: MB.ink)
+        })
+        ForEach(f.requirements) { (r: AbroadRequirement) in requirement(r, cur) }
+    }
+
+    private func requirement(_ r: AbroadRequirement, _ cur: Currency) -> some View {
+        let title: String
+        let detail: String
+        switch r.kind {
+        case .reputation:
+            title = "Good name at home"
+            detail = "\(Int(saturating: r.have.rounded())) of \(Int(saturating: r.need)) needed"
+        case .money:
+            title = "Money to start"
+            detail = "\(cur.compact(r.need)) needed"
+        case .desk:
+            title = "A desk at head office"
+            detail = "Opens faster and avoids late fines"
+        }
+        return MBRow(title: title, subtitle: detail, leading: { MBIconView(r.met ? .check : .warning, size: MB.Icon.m, color: r.met ? MB.gain : MB.caution) }, trailing: {
+            Text(r.met ? "Ready" : "Missing").mbText(.caption, color: r.met ? MB.gain : MB.caution)
+        })
+    }
+
     private func detail(_ s: AbroadSummary, _ e: GameEngine, _ o: AbroadSummary.OptionLine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Open in \(o.name)").mbText(.cardTitle, color: MB.ink)
+            if let f = e.abroadFacts(companyID: companyID, countryCode: o.code) { facts(f, e.homeCurrency, o.name, o.code) }
             MBRow(title: "Registration about \(Figures.counted(o.weeks, "week", "weeks"))",
                   subtitle: o.hasDesk ? "Your head-office desk there speeds registration up." : "Slower without a head-office desk there.") {
                 MBIconView(.hourglass, size: 20, color: MB.inkSoft)
@@ -194,5 +249,6 @@ struct AbroadOptionsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
+        .task(id: o.code) { await compare(o.code) }
     }
 }

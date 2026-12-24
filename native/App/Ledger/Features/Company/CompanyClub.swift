@@ -10,10 +10,13 @@ typealias ClubOffer = (id: Int, name: String, weekly: Double, years: Int)
 struct ClubSummary {
     let club: FootballModel.Summary
     let window: (name: String?, weeksToOpen: Int)
+    let next: FootballModel.Fixture?
+    let last: FootballModel.Played?
 
     static func make(engine: GameEngine, company: Company) -> ClubSummary? {
         guard let club = engine.clubSummary(companyID: company.id) else { return nil }
-        return ClubSummary(club: club, window: engine.transferWindow(companyID: company.id))
+        return ClubSummary(club: club, window: engine.transferWindow(companyID: company.id),
+                           next: engine.clubNextFixture(companyID: company.id), last: engine.clubLastMatch(companyID: company.id))
     }
 }
 
@@ -33,8 +36,10 @@ struct CompanyClub: View {
         let cur = engine.currency(for: company)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let summary {
-                league(summary.club)
+                match(summary)
+                standing(summary.club)
                 clubFigures(summary.club, cur)
+                tickets(summary.club)
                 links(summary, cur)
             } else {
                 Text("This club has no league data yet.").mbText(.caption, color: MB.inkFaint)
@@ -49,34 +54,55 @@ struct CompanyClub: View {
         }
     }
 
-    private func league(_ c: FootballModel.Summary) -> some View {
-        let pos: String = c.position > 0 ? ordinal(c.position) + " of \(c.clubs)" : "–"
+    private func match(_ s: ClubSummary) -> some View {
+        let c: FootballModel.Summary = s.club
         let tier: String = c.division == 1 ? "Top flight" : "Second tier"
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack {
-                Text("\(c.leagueName) · season \(c.season)").mbText(.cardTitle, color: MB.ink)
-                Spacer()
-                Text(tier).mbText(.caption, color: MB.inkFaint)
+        let title: String
+        let line: String
+        if let next = s.next {
+            title = next.home ? "\(company.name) against \(next.opponent)" : "\(next.opponent) against \(company.name)"
+            let when: String = next.weeksAway == 0 ? "This week" : next.weeksAway == 1 ? "Next week" : "In \(next.weeksAway) weeks"
+            line = "\(when) \(next.home ? "at home" : "away") \u{00B7} they are \(ordinal(next.opponentPosition))"
+        } else {
+            title = "No match scheduled"
+            line = "The season is over"
+        }
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("\(c.leagueName) \u{00B7} season \(c.season) \u{00B7} \(tier)").mbText(.overline, color: MB.inkSoft)
+            Text(title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(line).mbText(.caption, color: MB.inkSoft)
+            if let last = s.last {
+                let word: String = last.result == "W" ? "Won" : last.result == "L" ? "Lost" : "Drew"
+                Text("\(word) \(last.home ? "at home" : "away") against \(last.opponent)").mbText(.caption, color: MB.inkSoft)
             }
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
-                Text(pos).mbText(.bigFigure, color: MB.ink)
-                Spacer()
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text("\(c.points) points").mbText(.name, color: MB.ink)
-                    Text("\(c.played) played").mbText(.caption, color: MB.inkFaint)
-                }
-            }
-            if c.form.isEmpty {
-                Text("Season not started").mbText(.caption, color: MB.inkFaint)
-            } else {
+            if !c.form.isEmpty {
                 HStack(spacing: MB.Space.m) {
                     ForEach(Array(c.form.suffix(5).enumerated()), id: \.offset) { n, r in ClubFormPip(result: r, index: n) }
-                    Spacer()
                 }
+                .padding(.top, MB.Space.s)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .accessibilityIdentifier("club-match")
+    }
+
+    private func standing(_ c: FootballModel.Summary) -> some View {
+        let mine: Int = c.table.firstIndex { $0.isYours } ?? 0
+        let start: Int = max(0, min(mine - 2, c.table.count - 4))
+        let near: [FootballModel.TableRow] = Array(c.table.dropFirst(start).prefix(4))
+        return VStack(spacing: 0) {
+            ForEach(near) { (r: FootballModel.TableRow) in
+                HStack(spacing: MB.Space.m) {
+                    Text("\(r.position)").mbText(.rowFigure, color: MB.inkSoft).frame(width: 28, alignment: .leading)
+                    Text(r.name).mbText(.body, color: r.isYours ? MB.brass : MB.ink).lineLimit(1)
+                    Spacer(minLength: MB.Space.s)
+                    Text("\(r.points)").mbText(.rowFigure, color: MB.ink)
+                }
+                .frame(minHeight: MB.Space.row * 0.75)
+                .accessibilityElement(children: .combine)
+                MBHairline()
+            }
+        }
     }
 
     private func clubFigures(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
@@ -84,26 +110,41 @@ struct CompanyClub: View {
         let gate: String = cur.compact(c.weekly["match"] ?? 0)
         return MBFigureList(rows: [
             MBFigureItem(label: "Stadium", value: c.fill > 0 ? "\(Figures.percent(fill, decimals: 0)) full" : "No match yet", note: c.fill > 0 ? "Last home gate \(gate)" : ""),
+            MBFigureItem(label: "Goes to wages", value: Figures.percent(c.wageShare, decimals: 0)),
             MBFigureItem(label: "Squad", value: FootballModel.wordForStrength(c.squadStrength))
         ], identifier: "club-figures")
+    }
+
+    private func tickets(_ c: FootballModel.Summary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Ticket price").mbText(.overline, color: MB.inkSoft)
+            MBSegmented(selection: ticketBinding(c), items: [-1, 0, 1], title: { ["Low", "Normal", "High"][$0 + 1] }, style: .tabs, label: "Ticket prices")
+        }
     }
 
     private func links(_ s: ClubSummary, _ cur: Currency) -> some View {
         let c = s.club
         let sponsorIncome: Double = c.sponsors.reduce(0) { $0 + $1.weekly }
+        let waiting: Bool = c.offers.contains { (entry: (key: String, value: [ClubOffer])) -> Bool in
+            !entry.value.isEmpty && !c.sponsors.contains { $0.slot == entry.key }
+        }
         let windowText: String = s.window.name.map { $0 == "summer" ? "Summer window open" : "Winter window open" } ?? "Opens in \(s.window.weeksToOpen) wk"
-        let pos: String = c.position > 0 ? "\(c.position) of \(c.clubs)" : "–"
-        let items: [(Part, MBIcon, String)] = [
-            (.budget, .coinOut, "Wages \(Figures.percent(c.wageShare, decimals: 0))"),
-            (.people, .team, "Squad " + FootballModel.wordForStrength(c.squadStrength)),
-            (.transfers, .personPlus, windowText),
-            (.sponsors, .signature, sponsorIncome > 0 ? cur.compact(sponsorIncome) + " a week" : "No income"),
-            (.table, .stats, pos),
+        let pos: String = c.position > 0 ? "\(c.position) of \(c.clubs)" : "\u{2013}"
+        let items: [(Part, String)] = [
+            (.sponsors, waiting ? "A sponsor wants to talk" : sponsorIncome > 0 ? cur.compact(sponsorIncome) + " a week" : "No income"),
+            (.budget, "Wages \(Figures.percent(c.wageShare, decimals: 0))"),
+            (.people, "Manager and assistant"),
+            (.transfers, windowText),
+            (.table, pos),
         ]
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
+        return VStack(spacing: 0) {
             ForEach(items, id: \.0) { item in
-                MBObjectCard(picture: nil, icon: item.1, name: item.0.rawValue, detail: item.2, gauge: nil, statusText: nil, statusState: nil,
-                             action: { part = item.0 })
+                Button { MBHaptics.play(.tick); part = item.0 } label: {
+                    MBRow(title: item.0.rawValue, subtitle: item.1, chevron: true, leading: { EmptyView() }, trailing: { EmptyView() })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("club-" + item.0.rawValue.lowercased())
+                MBHairline()
             }
         }
     }

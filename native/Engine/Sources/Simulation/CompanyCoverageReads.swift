@@ -6,6 +6,13 @@ import Businesses
 import Events
 import Property
 
+public struct CoverOption: Equatable, Sendable, Identifiable {
+    public var level: CoverLevel
+    public var amount: Double
+    public var weeklyPremium: Double
+    public var id: Int { level.rawValue }
+}
+
 public struct InsurancePolicyRow: Equatable, Sendable, Identifiable {
     public var id: String
     public var name: String
@@ -16,6 +23,11 @@ public struct InsurancePolicyRow: Equatable, Sendable, Identifiable {
     public var sinceDay: Int?
     public var renewalDay: Int?
     public var number: String
+    public var ownShare: Double
+    public var level: CoverLevel
+    public var options: [CoverOption]
+    public var isBlocked: Bool
+    public var isUnderInsured: Bool
 }
 
 public struct BuildingCoverRow: Equatable, Sendable, Identifiable {
@@ -46,6 +58,8 @@ public struct CoverageOverview: Equatable, Sendable {
     public var activeCount: Int { policies.filter { $0.isOn }.count }
     public var weeklyPremiums: Double { policies.filter { $0.isOn }.reduce(0) { $0 + $1.weeklyPremium } }
     public var lawMonthly: Double { lawFirm?.monthlyFee ?? 0 }
+    public var alarmsFitted: Bool
+    public var alarmsCost: Double
 }
 
 public extension GameEngine {
@@ -79,7 +93,8 @@ public extension GameEngine {
             let j = Advisers.current(co, kind)
             return j.isNull ? nil : adviserOption(j, kind: kind, current: j)
         }
-        return CoverageOverview(insurer: current(.insurer), lawFirm: current(.law), policies: CoverPricing.policies(co, w, data: data, marketing: marketing))
+        return CoverageOverview(insurer: current(.insurer), lawFirm: current(.law), policies: CoverPricing.policies(co, w, data: data, marketing: marketing),
+                                alarmsFitted: Cover.alarmsFitted(co), alarmsCost: Cover.fitAlarmsCost(co, w.currency(co)))
     }
 
     var today: Int { Claims.today(state) }
@@ -105,28 +120,25 @@ public extension GameEngine {
 
 enum CoverPricing {
     static func policies(_ co: Company, _ w: World, data: GameData, marketing: MarketingTables) -> [InsurancePolicyRow] {
-        let on = co.value(CompanyKey.insurance)
-        let repriced = co.value(CompanyKey.flags)["premUntil"].double > Double(w.state.week) ? 1 + co.value(CompanyKey.flags)["premUp"].double : 1
-        var policies = marketing.insuranceProducts.sorted { $0.key < $1.key }.compactMap { (k, p) -> InsurancePolicyRow? in
-            guard p.count > 3 else { return nil }
-            return row(co, w, id: k, name: p[0].string, blurb: p[2].string, isOn: on[k].bool,
-                       premium: CompanyCosts.insurancePremium(co, product: k, rate: p[3].double, w) * repriced)
-        }
-        let holdsStock: Bool = data.catalog[co.type].map { $0.hasTrait("stock") } ?? false
-        if holdsStock || co.inventory > 0 || StockInsurance.isInsured(co) {
-            let premium: Double = StockInsurance.isInsured(co) ? StockInsurance.weeklyPremium(co) : StockInsurance.estimatedWeeklyPremium(co)
-            policies.append(row(co, w, id: StockInsurance.product, name: "Stock", blurb: "Pays for stock lost to fire, water damage, theft or damage in transit, less an excess. About 1.2% of the stock held a year.",
-                                isOn: StockInsurance.isInsured(co), premium: premium))
-        }
-        return policies
+        CoverKind.allCases.filter { Cover.offered($0, co, w.state, data: data) }.map { row(co, w, $0, marketing: marketing) }
     }
 
-    private static func row(_ co: Company, _ w: World, id: String, name: String, blurb: String, isOn: Bool, premium: Double) -> InsurancePolicyRow {
-        let record = co.value("polNo")[id]
+    private static func row(_ co: Company, _ w: World, _ kind: CoverKind, marketing: MarketingTables) -> InsurancePolicyRow {
+        let isOn = Cover.isOn(co, kind)
+        let record = Cover.record(co, kind)
+        let rate = marketing.coverRate(kind)
+        let factor = Cover.surcharge(co, week: w.state.week)
+        let amount = Cover.insuredAmount(co, kind, w)
+        let options = CoverLevel.allCases.map { level -> CoverOption in
+            let covered = Cover.amount(co, kind, level: level, w)
+            return CoverOption(level: level, amount: covered, weeklyPremium: jsRound(Cover.weeklyPrice(co, kind, amount: covered, rate: rate, w) * factor))
+        }
         let since: Int? = isOn && !record["w"].isNull ? record["w"].int * 7 + record["d"].int : nil
         let renewal: Int? = isOn && !record["r"].isNull ? record["r"].int : nil
-        return InsurancePolicyRow(id: id, name: name, blurb: blurb, isOn: isOn, weeklyPremium: premium,
-                                  insuredAmount: CoverLimits.insuredAmount(co, product: id, w), sinceDay: since, renewalDay: renewal,
-                                  number: isOn ? record["no"].string : "")
+        return InsurancePolicyRow(id: kind.rawValue, name: marketing.coverName(kind), blurb: marketing.coverBlurb(kind), isOn: isOn,
+                                  weeklyPremium: jsRound(Cover.price(co, kind, rate: rate, w) * factor), insuredAmount: amount, sinceDay: since, renewalDay: renewal,
+                                  number: isOn ? record["no"].string : "", ownShare: Cover.ownShare(amount, w.currency(co)), level: Cover.level(co, kind), options: options,
+                                  isBlocked: Cover.openMatter(w.state, companyID: co.id, kind),
+                                  isUnderInsured: isOn && amount < Cover.fullValue(co, kind, w) * 0.9)
     }
 }

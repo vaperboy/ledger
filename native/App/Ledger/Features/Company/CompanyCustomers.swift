@@ -25,6 +25,7 @@ struct CustomersSummary: ScreenSummary {
     var accountsAllowed: Bool
     var accountLimit: Int
     var accounts: [Account]
+    var lost: LostCustomers
 
     static func make(_ e: GameEngine, company co: Company) -> CustomersSummary {
         let companyID: Int = co.id
@@ -38,7 +39,8 @@ struct CustomersSummary: ScreenSummary {
             },
             accountsAllowed: info.allowed,
             accountLimit: info.limit,
-            accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0)) })
+            accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0)) },
+            lost: e.lostCustomers(companyID: companyID))
     }
 }
 
@@ -51,12 +53,12 @@ struct CompanyCustomers: View {
         let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
-                CompanyPerformance(figures: s.performance)
                 CustomerRatingCard(review: s.review, reputationWord: s.reputationWord)
-                if let mix = s.mix {
-                    WhoBuysCard(mix: mix)
-                    CustomerSalesCard(mix: mix, currency: engine.currency(for: company))
-                }
+                if let mix = s.mix { WhoBuysCard(mix: mix) }
+                WhyTheyLeftSection(lost: s.lost)
+                CompanyComplaints(engine: engine, company: company)
+                CompanyPerformance(figures: s.performance)
+                if let mix = s.mix { CustomerSalesCard(mix: mix, currency: engine.currency(for: company)) }
                 if s.accountsAllowed || !s.accounts.isEmpty { KeyAccountsSection(engine: engine, company: company, summary: s) }
             }
             CompanyContracts(engine: engine, company: company)
@@ -75,7 +77,7 @@ private struct CustomerRatingCard: View {
         let neutral: Double = Double(h.count > 2 ? h[2] : 0) / total
         let unhappy: Double = Double(h.count > 1 ? h[0] + h[1] : 0) / total
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Customer rating").mbText(.overline, color: MB.inkSoft)
+            Text("Rating").mbText(.overline, color: MB.inkSoft)
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
                 Text(review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "\u{2013}").mbText(.bigFigure, color: MB.inkBright)
                 StarRow(rating: review.enough ? review.rating : 0)
@@ -106,7 +108,6 @@ private struct CustomerRatingCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
         .accessibilityElement(children: .combine)
     }
 
@@ -184,34 +185,61 @@ private struct RatioBar: View {
 private struct WhoBuysCard: View {
     var mix: CustomersSummary.Mix
 
-    private var headline: String {
-        switch mix.kind {
-        case .consumers: return "Consumers only"
-        case .businesses: return "Businesses only"
-        case .mixed: return "Consumers and businesses"
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Who buys").mbText(.overline, color: MB.inkSoft)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
+                if mix.kind != .businesses { group("Consumers", mix.consumerShare) }
+                if mix.kind != .consumers { group("Businesses", 1 - mix.consumerShare) }
+                Spacer(minLength: 0)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
-    private var detail: String {
-        switch mix.kind {
-        case .consumers: return "Simulated shoppers buy from you"
-        case .businesses: return "Only real companies buy from you"
-        case .mixed: return Figures.percent(mix.consumerShare, decimals: 0) + " consumers, " + Figures.percent(1 - mix.consumerShare, decimals: 0) + " businesses"
+    private func group(_ title: String, _ share: Double) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(Figures.percent(share, decimals: 0)).mbText(.rowFigure, color: MB.ink)
+            Text(title).mbText(.caption, color: MB.inkSoft)
         }
     }
+}
+
+private struct WhyTheyLeftSection: View {
+    var lost: LostCustomers
 
     var body: some View {
-        HStack(spacing: MB.Space.l) {
-            MBRingGauge(value: 1 - mix.consumerShare, label: "Business", tone: .brass, size: .s44, centre: Figures.percent((1 - mix.consumerShare), decimals: 0))
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Who buys").mbText(.cardTitle, color: MB.ink)
-                Text(headline).mbText(.rowFigure, color: MB.ink)
-                Text(detail).mbText(.caption, color: MB.inkSoft)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Why some left").mbText(.overline, color: MB.inkSoft).padding(.bottom, MB.Space.s)
+            if lost.queueLastWeek + lost.soldOutLastWeek + lost.queueToday + lost.soldOutToday == 0 {
+                Text("Nobody was turned away.").mbText(.body, color: MB.inkSoft)
+            } else {
+                row("Queue too long", today: lost.queueToday, week: lost.queueLastWeek, days: 0)
+                row("Sold out", today: lost.soldOutToday, week: lost.soldOutLastWeek, days: lost.soldOutDays)
             }
-            Spacer(minLength: 0)
         }
-        .mbCard()
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("customers-lost")
+    }
+
+    @ViewBuilder private func row(_ title: String, today: Int, week: Int, days: Int) -> some View {
+        if today + week > 0 {
+            MBHairline()
+            MBRow(title: title, subtitle: detail(today: today, days: days), leading: { EmptyView() }, trailing: {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("\(week > 0 ? week : today)").mbText(.rowFigure, color: MB.ink)
+                    Text(week > 0 ? "last week" : "today").mbText(.caption, color: MB.inkSoft)
+                }
+            })
+        }
+    }
+
+    private func detail(today: Int, days: Int) -> String? {
+        var parts: [String] = []
+        if today > 0 { parts.append("\(today) today") }
+        if days > 0 { parts.append("on " + Figures.counted(days, "day", "days")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
     }
 }
 

@@ -80,7 +80,7 @@ final class EventNoticeTests: XCTestCase {
             && !lib.special.contains(ev.id) && !Self.ownCode.contains(ev.id) {
             for m in fire(base, id, ev) where m.status == "open" && m.body.contains("insurance") {
                 checked += 1
-                XCTAssertTrue(m.body.contains("no ") || m.body.contains("covers"), ev.id)
+                XCTAssertTrue(m.body.contains("You have no ") || m.body.contains("insurance pays"), ev.id)
             }
         }
         XCTAssertGreaterThan(checked, 0)

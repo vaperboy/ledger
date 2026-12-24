@@ -27,7 +27,7 @@ struct AtlasCyberCard: View {
                 MBRowStack {
                     MBRow(title: "Attacks stopped") { Text("\(c.status.blocked)").mbText(.rowFigure) }
                     MBRow(title: "Cost a month") { Text(cur.compact(c.monthlyNow)).mbText(.rowFigure) }
-                    MBRow(title: "Cyber insurance") { Text(c.insured ? "Yes" : "No").mbText(.rowFigure, color: c.insured ? MB.gain : MB.ink) }
+                    MBRow(title: "Online attacks cover") { Text(c.insured ? "Yes" : "No").mbText(.rowFigure, color: c.insured ? MB.gain : MB.ink) }
                 }
                 if company.managerID != nil {
                     HStack {
