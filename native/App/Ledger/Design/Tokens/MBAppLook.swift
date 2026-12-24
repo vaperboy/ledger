@@ -122,6 +122,16 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 22, control: 22, button: 24, segment: 20, photo: 22), shadow: 0.12, bordered: true,
         fonts: MBLookFonts(.game))
 
+    static let homes = MBAppLook(
+        id: "homes", isLight: true,
+        ground: Color(hex: 0xFBF8F4), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xFFFFFF), well: Color(hex: 0xF4EEE7),
+        hair: Color(hex: 0xEAE2D8), edge: Color(hex: 0xE0D5C8), track: Color(hex: 0xEAE2D8),
+        ink: Color(hex: 0x231F1B), inkSoft: Color(hex: 0x665E55), accent: Color(hex: 0x7A4E2D), onAccent: Color(hex: 0xFFFFFF),
+        gain: Color(hex: 0x156641), loss: Color(hex: 0xA8261C), warn: Color(hex: 0x7A4C00), barTint: Color(hex: 0xD9B08C),
+        selected: Color(hex: 0xFFFFFF),
+        radii: MBLookRadii(card: 22, control: 22, button: 24, segment: 20, photo: 18), shadow: 0.12, bordered: true,
+        fonts: MBLookFonts(.game))
+
     static let land = MBAppLook(
         id: "land", isLight: true,
         ground: Color(hex: 0xEEF2EA), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xF7FAF5), well: Color(hex: 0xE3EADF),
@@ -286,7 +296,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .homes, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper]
 }
 
 extension PhoneApp {
@@ -298,6 +308,7 @@ extension PhoneApp {
         case .luxury: return .luxury
         case .marketplace: return .marketplace
         case .airStay: return .airStay
+        case .homes: return .homes
         case .rankings: return .rankings
         case .inbox: return .inbox
         case .profile: return .profile

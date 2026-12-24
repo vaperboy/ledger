@@ -83,6 +83,9 @@ struct AirStayLettingsPage: View {
             MBRowStack(inset: 0) {
                 ForEach(rows) { (row: MarketListingRow) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {
+                        if let home = store.engine?.home(listed: row.assets) {
+                            HomePhoto(source: HomePictures.photo(design: home.designID), ratio: 1.6, fills: true)
+                        }
                         TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
                         Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
                         if let rule = store.engine?.guestRent(listingID: row.id) { outlook(row, rule) }

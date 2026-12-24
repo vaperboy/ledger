@@ -93,6 +93,7 @@ extension GameEngine {
     private enum Works {
         case new(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int)
         case upgrade(building: AssetRef, scope: ConstructionScope, luxury: Int?)
+        case home(plot: AssetRef, classID: HomeClassID)
     }
 
     private struct WorksDraft {
@@ -117,6 +118,15 @@ extension GameEngine {
         case .upgrade(let building, let scope, let luxury):
             held = building
             candidate = rules.upgradeCandidate(&trial, buildingRef: building, scope: scope, luxury: luxury, mode: .projectManager)
+        case .home(let plot, let classID):
+            held = plot
+            guard let land = trial.plot(plot) else { return .failure(.build(.plotNotOwned)) }
+            let design = HomeCatalog.design(countryCode: land.country, classID)
+            guard land.sizeM2 >= design.minPlot else { return .failure(.build(.plotTooSmall)) }
+            let spec = rules.property.spec(for: design.buildingKind)
+            let floors = min(max(HomeCatalog.homeClass(classID).floors, spec.floorsMin), spec.floorsMax)
+            let cost = homeBuildCost(classID, countryCode: land.country)
+            candidate = rules.buildCandidate(&trial, plotRef: plot, kind: design.buildingKind, floors: floors, luxury: 1, mode: .projectManager).map { $0.priced(at: cost, homeClass: classID.rawValue) }
         }
         switch candidate {
         case .failure(let why): return .failure(.build(why))
@@ -134,7 +144,9 @@ extension GameEngine {
             var lines = [ContractCostLine("materials", "Materials", jsRound(project.plan.materialCost)),
                          ContractCostLine("crew", "Building crew", jsRound(project.plan.crewCost))]
             if let permit = project.plan.permit { lines.append(ContractCostLine("permits", "Building permit", jsRound(permit.fee))) }
-            lines.append(ContractCostLine("contractor", "Contractor's fee", jsRound(project.projectManagerFee)))
+            var fee = jsRound(project.projectManagerFee)
+            if case .home(_, let classID) = works { fee = homeBuildCost(classID, countryCode: project.plot.country) - lines.reduce(0) { $0 + $1.amount } }
+            lines.append(ContractCostLine("contractor", "Contractor's fee", fee))
             let id = trial.makeID()
             project.contractID = id
             let cityName = data.countries[project.plot.country]?.city(project.plot.city)?.name ?? project.plot.city
@@ -177,6 +189,15 @@ extension GameEngine {
     @discardableResult
     public mutating func signConstructionContract(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
         signWorks(.new(plot: plot, kind: kind, floors: floors, luxury: luxury), daily: dailyPayment)
+    }
+
+    public func quoteHomeBuild(plot: AssetRef, classID: HomeClassID) -> Result<ContractQuote, ContractRefusal> {
+        worksDraft(.home(plot: plot, classID: classID), daily: nil).map { worksQuote($0) }
+    }
+
+    @discardableResult
+    public mutating func signHomeBuild(plot: AssetRef, classID: HomeClassID, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
+        signWorks(.home(plot: plot, classID: classID), daily: dailyPayment)
     }
 
     public func quoteUpgradeContract(building: AssetRef, scope: ConstructionScope, luxury: Int? = nil) -> Result<ContractQuote, ContractRefusal> {

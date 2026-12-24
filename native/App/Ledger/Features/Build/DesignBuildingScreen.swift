@@ -134,6 +134,7 @@ struct DesignBuildingScreen: View {
                 if s.missing {
                     MBEmptyState.nothingYet(title: "This plot is no longer in your list.")
                 } else {
+                    if let home = store.engine?.wantedHomeDesign(plotID: plot) { HomeDesignBuild(plotID: plot, design: home) }
                     TowerDrawing(floors: s.floors, look: .design(finish: finish))
                     if let size = s.size {
                         BuildNote(text: "\(size.footprintText), \(size.heightText)")
