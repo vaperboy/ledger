@@ -43,7 +43,7 @@ public enum GoodsFlow {
         for line in OverheadShape.lines(bd.id) {
             let unit = tradePrice(line.good, co, w)
             guard unit > 0 else { continue }
-            out[line.good, default: 0] += base * line.share / unit
+            out[line.good, default: 0] += base * line.share * (line.good == OverheadShape.powerGood ? PremisesLooks.powerFactor(w.state, businessID: co.id) : 1) / unit
         }
         return out.map { (good: $0.key, quantity: $0.value) }.sorted { $0.good.rawValue < $1.good.rawValue }
     }

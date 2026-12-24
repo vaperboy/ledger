@@ -176,7 +176,7 @@ final class ContentValidationTests: XCTestCase {
         let j: JSONValue = load(file, &p)
         let list: [JSONValue] = j["cosmetics"].array
         let ids: Set<String> = uniqueIDs(list, file, &p)
-        let kinds: Set<String> = ["outfit", "face", "hair", "skin", "namePlate", "backdrop", "tradePlate", "richListFlair", "bankCard", "screenBackground"]
+        let kinds: Set<String> = ["outfit", "face", "hair", "skin", "namePlate", "backdrop", "tradePlate", "richListFlair", "bankCard", "screenBackground", "buildingStyle"]
         let colRewards: Set<String> = Set(ArtifactCatalog.everyCollection.map { $0.rewardID })
         for c in list {
             let label: String = "cosmetic \"\(c["id"].string)\""
