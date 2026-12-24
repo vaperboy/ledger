@@ -123,9 +123,9 @@ struct StoreApp: View {
         .accessibilityIdentifier("store-free-gold")
     }
 
-    private func leaveFreeGold(_ then: @escaping () -> Void) {
+    private func leaveFreeGold(_ then: @escaping @MainActor () -> Void) {
         showFreeGold = false
-        StorePurchase.afterPopup { then() }
+        StorePurchase.afterPopup(then)
     }
 
     private var page: some View {

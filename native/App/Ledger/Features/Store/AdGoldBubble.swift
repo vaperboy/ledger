@@ -31,7 +31,11 @@ private struct AdGoldBubbleBody: View {
 
     var body: some View {
         Group {
-            if !hidden { bubble }
+            if !hidden {
+                bubble
+            } else if listed && !ads.isShowing {
+                Text("Not now").mbText(.caption, color: MB.inkSoft)
+            }
         }
         .animation(MBMotion.fade, value: hidden)
     }
@@ -76,6 +80,8 @@ private struct AdGoldBubbleBody: View {
             .background(Capsule().fill(MB.chromeTop))
             .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
             .mbLift(.chrome)
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .disabled(!ready)
