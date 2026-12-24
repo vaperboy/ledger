@@ -21,10 +21,10 @@ struct ManageTile: Identifiable, Equatable, Sendable {
 struct ManageTilesSummary: ScreenSummary {
     var tiles: [ManageTile]
 
-    static func make(_ e: GameEngine, companyID: Int) -> ManageTilesSummary {
+    static func make(_ e: GameEngine, companyID: Int, page held: CompanyDashboardSummary? = nil) -> ManageTilesSummary {
         guard let co = e.state.company(companyID) else { return ManageTilesSummary(tiles: []) }
         let sections: [CompanySection] = CompanyDetailView.availableSections(co, e)
-        let page: CompanyDashboardSummary = CompanyDashboardSummary.make(e, companyID: companyID)
+        let page: CompanyDashboardSummary = held ?? CompanyDashboardSummary.make(e, companyID: companyID)
         var out: [ManageTile] = []
         if sections.contains(.staff) { out.append(team(e, co, page)) }
         if sections.contains(.operations) {

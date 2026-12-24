@@ -61,6 +61,17 @@ enum ArtTone {
         return out
     }
 
+    static func prepared(_ source: ArtSource) -> (reading: Reading, picture: UIImage)? {
+        book.lock.lock()
+        defer { book.lock.unlock() }
+        guard let found = book.readings[source], let cut = book.crops[source] else { return nil }
+        return (found, cut)
+    }
+
+    static func prepare(_ source: ArtSource) async {
+        await Task.detached(priority: .userInitiated) { _ = cropped(source) }.value
+    }
+
     private static func pixels(_ image: CGImage) -> [UInt8]? {
         var data = [UInt8](repeating: 0, count: grid * grid * 4)
         let drawn: Bool = data.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) -> Bool in

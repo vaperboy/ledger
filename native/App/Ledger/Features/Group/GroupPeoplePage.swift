@@ -30,8 +30,8 @@ struct GroupCrewSummary: ScreenSummary {
 
     var emptyPlaces: Int { crews.reduce(0) { $0 + $1.empty } }
 
-    @MainActor static func make(_ e: GameEngine) -> GroupCrewSummary {
-        let ov: TeamOverview = e.teamOverview()
+    @MainActor static func make(_ e: GameEngine, team: TeamOverview? = nil) -> GroupCrewSummary {
+        let ov: TeamOverview = team ?? e.teamOverview()
         let cur: Currency = e.homeCurrency
         var open: [Int: Int] = [:]
         for v in ov.vacancies { if let id = v.companyID { open[id, default: 0] += 1 } }
@@ -75,7 +75,7 @@ struct GroupCrewSummary: ScreenSummary {
 struct GroupPeoplePage: View {
     @Environment(GameStore.self) var store
     var body: some View {
-        let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e) }
+        let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e, team: store.teamOverviewNow) }
         LookPage(title: "People") {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if let sum {
@@ -154,9 +154,9 @@ struct PeopleDots: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 12, maximum: 12), spacing: MB.Space.xs)], alignment: .leading, spacing: MB.Space.xs) {
                 ForEach(0..<(shownStaff + shownEmpty), id: \.self) { (n: Int) in
                     if n < shownStaff {
-                        Circle().fill(MB.ink.opacity(0.8)).frame(width: 12, height: 12)
+                        Circle().fill(MBPageInk(MB.ink).opacity(0.8)).frame(width: 12, height: 12)
                     } else {
-                        Circle().strokeBorder(MB.brass, lineWidth: 2).frame(width: 12, height: 12)
+                        Circle().strokeBorder(MBPageInk(MB.brass), lineWidth: 2).frame(width: 12, height: 12)
                     }
                 }
             }

@@ -164,8 +164,7 @@ struct HireWorkersView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(style) }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground) }
-        .mbClearsTabBar()
-        .background { CompanyHeaderGround(face: look, dimmed: false) }
+        .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: false) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()

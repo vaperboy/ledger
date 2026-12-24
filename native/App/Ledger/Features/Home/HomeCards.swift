@@ -208,8 +208,8 @@ struct HomeCompanyTile: View, Equatable {
 
     private var flashColor: Color? {
         switch flash {
-        case .gain?: return MB.gain
-        case .loss?: return MB.loss
+        case .gain?: return look.gain
+        case .loss?: return look.loss
         case nil: return nil
         }
     }

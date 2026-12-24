@@ -75,7 +75,7 @@ struct SellLeftoversSheet: View {
     @State private var amount: Double?
 
     var body: some View {
-        let item: BuildStockRead? = store.engine?.buildBuilding(buildingID)?.stock.first { (s: BuildStockRead) -> Bool in s.good == good }
+        let item: BuildStockRead? = store.buildBuildingNow(buildingID)?.stock.first { (s: BuildStockRead) -> Bool in s.good == good }
         if let item {
             let chosen: Double = min(amount ?? item.quantity, item.quantity)
             VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -118,7 +118,7 @@ struct MoveStockSheet: View {
     @State private var targetID: Int?
 
     var body: some View {
-        let overview: BuildOverview? = store.engine?.buildOverview()
+        let overview: BuildOverview? = store.buildOverviewNow
         let item: BuildStockRead? = overview?.buildings.first { (b: BuildBuildingRead) -> Bool in b.id == buildingID }?.stock.first { (s: BuildStockRead) -> Bool in s.good == good }
         let targets: [BuildBuildingRead] = overview?.buildings.filter { (b: BuildBuildingRead) -> Bool in b.isStorage && b.id != buildingID } ?? []
         if let item {

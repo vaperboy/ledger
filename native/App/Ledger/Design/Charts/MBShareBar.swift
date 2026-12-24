@@ -15,6 +15,9 @@ struct MBShareBar: View {
     var height: CGFloat = 12
 
     @State private var armed = MBMotionContext.shared.reduceMotion
+    @Environment(\.mbPalette) private var palette
+
+    static func isHollow(_ n: Int) -> Bool { !n.isMultiple(of: 2) }
 
     private var total: Double { parts.reduce(0) { $0 + max($1.percent, 0) } }
 
@@ -24,9 +27,11 @@ struct MBShareBar: View {
             let gap: CGFloat = 2
             let room: CGFloat = max(0, g.size.width - gap * CGFloat(max(parts.count - 1, 0)))
             HStack(spacing: gap) {
-                ForEach(parts) { (p: Part) in
+                ForEach(Array(parts.enumerated()), id: \.element.id) { (n: Int, p: Part) in
+                    let colour: Color = palette.onPage(p.color)
                     Rectangle()
-                        .fill(p.color)
+                        .fill(colour.opacity(Self.isHollow(n) ? 0.4 : 1))
+                        .overlay { if Self.isHollow(n) { Rectangle().strokeBorder(colour, lineWidth: MB.Stroke.rim) } }
                         .frame(width: armed ? room * CGFloat(max(p.percent, 0) / sum) : 0)
                 }
             }

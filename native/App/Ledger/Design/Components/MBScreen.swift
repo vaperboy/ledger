@@ -331,8 +331,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             .zIndex(1)
             page(content)
         }
-        .mbClearsTabBar()
-        .background { MBGround() }
+        .mbClearsTabBar { MBGround() }
         .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)

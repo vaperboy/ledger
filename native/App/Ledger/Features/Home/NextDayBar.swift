@@ -25,7 +25,7 @@ struct NextDayBar: View, Equatable {
                 Spacer(minLength: MB.Space.s)
                 dots
                 Circle()
-                    .strokeBorder(MB.brass, lineWidth: 1.5)
+                    .strokeBorder(MBPageInk(MB.brass), lineWidth: 1.5)
                     .frame(width: 28, height: 28)
                     .overlay { MBIconView(summary.hold == nil ? .arrowRight : .warning, size: 14, color: MB.brass) }
             }
@@ -45,7 +45,7 @@ struct NextDayBar: View, Equatable {
 
     private var dial: some View {
         ZStack {
-            Circle().fill(MB.onGoldTop).frame(width: 32, height: 32)
+            Circle().fill(MBPageInk(MB.onGoldTop)).frame(width: 32, height: 32)
             MBRingGauge(value: (Double(current - 1) + dialProgress) / 7, label: "Day \(current) of 7", tone: .brass, size: .s28, style: .segments(7))
             MBIconView(.play, size: 14, color: MB.brass)
         }
@@ -56,9 +56,9 @@ struct NextDayBar: View, Equatable {
         HStack(spacing: MB.Space.xs) {
             ForEach(1...7, id: \.self) { (i: Int) in
                 Circle()
-                    .fill(i <= current ? MB.brass : MB.brass.opacity(0.25))
+                    .fill(MBPageInk(MB.brass).opacity(i <= current ? 1 : 0.25))
                     .frame(width: 6, height: 6)
-                    .overlay { if i == current { Circle().strokeBorder(MB.brass, lineWidth: 1.5).frame(width: 10, height: 10) } }
+                    .overlay { if i == current { Circle().strokeBorder(MBPageInk(MB.brass), lineWidth: 1.5).frame(width: 10, height: 10) } }
             }
         }
         .accessibilityHidden(true)

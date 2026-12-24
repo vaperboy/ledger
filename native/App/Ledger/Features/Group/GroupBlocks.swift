@@ -23,7 +23,7 @@ struct BlockName: Equatable {
         return lines
     }
 
-    static func fit(_ name: String, width: CGFloat, base: CGFloat, floor: CGFloat, maxLines: Int, measure: (String, CGFloat) -> CGFloat) -> BlockName {
+    static func fit(_ name: String, width: CGFloat, base: CGFloat, floor: CGFloat, maxLines: Int, measure: @escaping (String, CGFloat) -> CGFloat) -> BlockName {
         let words: [String] = name.split(separator: " ").map { String($0) }
         guard !words.isEmpty else { return BlockName(text: name, size: base, lines: 1) }
         var kept: Int = words.count

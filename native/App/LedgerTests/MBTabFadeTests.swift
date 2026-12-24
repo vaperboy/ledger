@@ -3,17 +3,18 @@ import SwiftUI
 @testable import Ledger
 
 final class MBTabFadeTests: XCTestCase {
-    func testStopsAreOrderedAndInsideUnitRange() {
-        let l = MBTabFade.locations(barTop: 760, originY: 0, height: 852)
-        XCTAssertEqual(l.solid, (760 - MBTabFade.ramp) / 852, accuracy: 0.0001)
-        XCTAssertEqual(l.clear, (760 + MBOrb.raise + MBTabBarMetrics.barHeight / 2) / 852, accuracy: 0.0001)
-        XCTAssertLessThan(l.solid, l.clear)
+    func testTheFadeStartsAboveTheBarAndEndsAtItsMiddle() {
+        let strip = MBTabFade.strip(barTop: 760, originY: 47)
+        XCTAssertEqual(strip.top, 760 - MBTabFade.ramp - 47, accuracy: 0.0001)
+        XCTAssertEqual(strip.ramp, MBOrb.raise + MBTabBarMetrics.barHeight / 2 + MBTabFade.ramp, accuracy: 0.0001)
     }
 
-    func testClampsWhenBarIsOutsideFrame() {
-        let l = MBTabFade.locations(barTop: 2000, originY: 0, height: 852)
-        XCTAssertEqual(l.solid, 1)
-        XCTAssertEqual(l.clear, 1)
-        XCTAssertEqual(MBTabFade.locations(barTop: 760, originY: 0, height: 0).clear, 1)
+    func testOnlyTheStripUnderTheBarIsRedrawn() {
+        let page = CGRect(x: 0, y: 0, width: 390, height: 763)
+        let below: Path = MBBelow(top: 699).path(in: page)
+        XCTAssertFalse(below.contains(CGPoint(x: 195, y: 400)))
+        XCTAssertFalse(below.contains(CGPoint(x: 195, y: 698)))
+        XCTAssertTrue(below.contains(CGPoint(x: 195, y: 700)))
+        XCTAssertTrue(below.contains(CGPoint(x: 195, y: 830)))
     }
 }

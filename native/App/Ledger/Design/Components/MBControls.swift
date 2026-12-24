@@ -165,8 +165,8 @@ struct MBStepper: View {
         }
         .padding(.horizontal, 3)
         .frame(height: 40)
-        .background(Capsule().fill(palette.isPhone ? Color.clear : MB.well))
-        .overlay(Capsule().strokeBorder(palette.isPhone ? Color.clear : MB.hair, lineWidth: MB.Stroke.hair))
+        .background(Capsule().fill(palette.isPhone ? Color.clear : palette.onPage(MB.well)))
+        .overlay(Capsule().strokeBorder(palette.isPhone ? Color.clear : palette.onPage(MB.hair), lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value.formatted())
