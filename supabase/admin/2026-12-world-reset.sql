@@ -165,7 +165,7 @@ insert into reset_wiped select t from unnest(array['private.market_reports', 'pr
 insert into reset_wiped select t from unnest(array['private.home_flip_faults', 'public.home_flips', 'public.home_listings', 'public.home_shows', 'public.home_likes', 'public.home_notes']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.late_rules']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.late_requests', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks']) t where to_regclass(t) is not null;
 
 do $$
 declare unknown text; missing text;
@@ -248,6 +248,7 @@ delete from public.pitch_escrow;
 delete from public.pitches;
 delete from public.land_plots;
 delete from public.land_registrations;
+delete from public.museum_visits;
 delete from public.event_visits;
 delete from public.event_stands;
 delete from public.hosted_events;

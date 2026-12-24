@@ -140,6 +140,18 @@ begin
   if private.help_award(ben, tot, 'buy', 'x1') <> 0 then raise exception 'friends earn points'; end if;
   if private.help_award(cat, tot, 'stand', 'x2') <> 15 or private.help_award(cat, tot, 'stand', 'x3') <> 10 or private.help_award(cat, tot, 'stand', 'x4') <> 0 then raise exception 'pair cap'; end if;
 
+  perform pg_temp.as_user(ann);
+  perform public.home_share('b1', '{"title": "Ann Collection", "countryCode": "NO", "museum": true}'::jsonb);
+  perform public.home_share('b2', '{"title": "Private", "countryCode": "NO"}'::jsonb);
+  perform public.museum_visit(ann);
+  perform pg_temp.as_user(ben);
+  if jsonb_array_length(public.museum_browse('NO')) <> 1 or jsonb_array_length(public.museum_browse('SE')) <> 0 then raise exception 'museum list %', public.museum_browse(); end if;
+  perform public.museum_visit(ann);
+  r := public.museum_visit(ann);
+  if (r ->> 'visits')::int <> 1 or r ->> 'key' <> 'b1' then raise exception 'museum visits %', r; end if;
+  perform pg_temp.fails(format('select public.museum_visit(%L)', cat), 'not_found');
+  perform pg_temp.as_user(ann);
+
   if not (public.export_my_data() ? 'sponsorships') then raise exception 'export missing'; end if;
   if has_function_privilege('authenticated', 'private.late_money(uuid, bigint, text, text, text)', 'execute') then raise exception 'private reachable'; end if;
 end $$;
