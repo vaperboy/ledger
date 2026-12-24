@@ -429,7 +429,6 @@ final class CityMapScene: Sendable {
         look = CityMapLook(yellowCentre: plan.road.centreLine == "yellow", yellowEdge: plan.road.edgeLine == "yellow", cycleTracks: plan.road.cycleTracks, keepsLeft: keepLeft)
         ground = greens
         terrain = ground3
-        waterways = ground3.waterways() + tracks
         let core: CityPlanNeighbourhood? = plan.neighbourhoods.first { $0.area == .centre } ?? plan.neighbourhoods.first { $0.area == .oldTown } ?? plan.neighbourhoods.first
         let middle: CityStreetPoint = core?.at ?? CityStreetPoint(x: plan.bounds.width / 2, y: plan.bounds.depth / 2)
         heart = ground3.project(Double(middle.x) / 1000, Double(middle.y) / 1000)
@@ -440,6 +439,7 @@ final class CityMapScene: Sendable {
             tracks.append(CityMapPatch(points, CityLandTones.asphalt, width: 4))
             tracks.append(CityMapPatch(points, CityLandTones.gravel, width: 2))
         }
+        waterways = ground3.waterways() + tracks
         var found: [CityMapPin] = []
         for item in made where item.lifted && (item.shade == .mine || item.free || item.shade == .offer) {
             let at: CGPoint = ground3.project(item.x + item.side / 2, item.y + item.side / 2)

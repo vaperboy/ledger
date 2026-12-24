@@ -389,7 +389,6 @@ struct AirStayApp: View {
     @DayKept("airStay") private var tab: StayTab = .explore
     @State private var category: StayKind?
     @State private var query = ""
-    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var focusCompany = 0
     @State private var focusLetting = 0
     @State private var payerID = 0
