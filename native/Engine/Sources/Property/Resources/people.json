@@ -1,0 +1,27 @@
+{
+"residents":{"household":2,"baseShares":[
+{"family":0.15,"student":0.3,"worker":0.45,"older":0.1},
+{"family":0.2,"student":0.2,"worker":0.3,"older":0.3},
+{"family":0.3,"student":0.2,"worker":0.35,"older":0.15},
+{"family":0.15,"student":0.2,"worker":0.55,"older":0.1},
+{"family":0.45,"student":0.05,"worker":0.25,"older":0.25},
+{"family":0.4,"student":0.02,"worker":0.28,"older":0.3}],
+"schoolReach":400,"schoolFamily":1.8,"cheapBelow":0.9,"cheapStudent":1.6,"dearAbove":1.15,"dearStudent":0.5,"noisyFamily":0.6,"noisyOlder":0.35,"noisyStudent":1.25,"quietBelow":0.8,"quietOlder":1.6},
+"stages":{
+"family":{"ages":[26,49],"home":"Family flats and houses","priceWeight":2.0,"qualityWeight":1.0,"job":""},
+"student":{"ages":[19,27],"home":"Cheap rooms","priceWeight":3.0,"qualityWeight":0.5,"job":"Student"},
+"worker":{"ages":[23,64],"home":"Small flats","priceWeight":1.5,"qualityWeight":1.2,"job":""},
+"older":{"ages":[65,88],"home":"Quiet homes","priceWeight":1.5,"qualityWeight":1.8,"job":"Retired"}},
+"jobTitles":{"shopBuilding":["Shop assistant","Cook","Barista","Shop manager"],"office":["Accountant","Designer","Developer","Consultant"],"warehouse":["Driver","Warehouse worker","Mechanic","Operator"],"farm":["Farm worker","Grower"],"forest":["Forester","Machine operator"],"house":["Caretaker"],"emptyPlot":["Builder"]},
+"awayJob":"Works out of town",
+"shopping":{"errands":2,"distanceScale":150,"queueWeight":0.8},
+"regulars":{"share":0.06,"distanceScale":150,"most":200,"shown":12,"queueTolerance":[0.08,0.4],"priceTolerance":[1.02,1.35],"qualityFloor":[20,60],"happyQueueShare":0.5,"happyPriceMargin":0.05,"happyQualityMargin":15,"friendChance":0.35},
+"reasons":{"closed":"Closed","queue":"Queue too long","price":"Too expensive","quality":"Quality too low","closest":"Closest","cheapest":"Cheapest","best":"Best quality","shortQueue":"Short queue","onlyOne":"Only one nearby","commute":"Long way to work","rent":"Rent too high"},
+"staff":{"walkLimit":600,"walkPerMinute":80,"transitPerMinute":300,"transitWait":8,"distanceScale":800,"freeMinutes":20,"percentPerMinute":0.3,"fairRentShare":0.3,"percentPerRentPoint":0.5,"mostPercent":20,"lookElsewherePercent":6,"lookElsewhereChance":0.5},
+"tenants":{"offers":3,"kinds":[
+{"id":"family","name":"Safe family","stage":"family","rentPercent":100,"wearPerWeek":0.05,"complaintsPerYear":0.3,"stayMonths":[24,72],"weight":1.0},
+{"id":"couple","name":"Older couple","stage":"older","rentPercent":95,"wearPerWeek":0.0,"complaintsPerYear":0.5,"stayMonths":[36,96],"weight":0.8},
+{"id":"worker","name":"Young professional","stage":"worker","rentPercent":108,"wearPerWeek":0.08,"complaintsPerYear":0.6,"stayMonths":[10,30],"weight":1.0},
+{"id":"students","name":"Student group","stage":"student","rentPercent":112,"wearPerWeek":0.3,"complaintsPerYear":2.0,"stayMonths":[9,24],"weight":1.0},
+{"id":"band","name":"Loud band","stage":"student","rentPercent":120,"wearPerWeek":0.45,"complaintsPerYear":5.0,"stayMonths":[6,18],"weight":0.3}]}
+}
