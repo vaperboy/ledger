@@ -80,7 +80,7 @@ struct PieceActions: View {
                 }
             }
         } else {
-            Text("Open a game to sell it for cash.").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+            Text("Open a game to sell it for game money.").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
         }
     }
 
