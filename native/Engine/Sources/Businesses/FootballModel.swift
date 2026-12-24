@@ -251,6 +251,13 @@ public enum FootballModel {
         public var home: Bool
         public var weeksAway: Int
         public var opponentPosition: Int
+
+        public init(opponent: String, home: Bool, weeksAway: Int, opponentPosition: Int) {
+            self.opponent = opponent
+            self.home = home
+            self.weeksAway = weeksAway
+            self.opponentPosition = opponentPosition
+        }
     }
 
     public struct Played: Equatable, Sendable {
