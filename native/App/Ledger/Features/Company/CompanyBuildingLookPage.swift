@@ -78,13 +78,18 @@ struct CompanyBuildingLookPage: View {
     @Environment(\.dismiss) private var dismiss
     var companyID: Int
 
-    @State private var part: BuildingLookPart = .walls
+    @State private var part: BuildingLookPart
     @State private var outside: PremisesLookSlot = .roof
     @State private var picked: String?
     @State private var scene: PremisesScene?
     @State private var autoLights: Bool?
     @State private var followSeason: Bool?
     @State private var pending: PendingAction?
+
+    init(companyID: Int, part: BuildingLookPart = .walls) {
+        self.companyID = companyID
+        _part = State(initialValue: part)
+    }
 
     var body: some View {
         let summary: BuildingLookSummary? = store.summary("buildingLook.\(companyID)") { BuildingLookSummary.make($0, companyID: companyID) } ?? nil
