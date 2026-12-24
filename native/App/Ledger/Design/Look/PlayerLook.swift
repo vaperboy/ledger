@@ -21,6 +21,7 @@ struct LookTone: Equatable, Sendable {
     var button: LookRGB
     var buttonInk: LookRGB
     var chart: [LookRGB]
+    var blocks: [LookRGB]
 
     static let scrimColour = LookRGB(0x060912)
     static let white = LookRGB(0xFFFFFF)
@@ -29,7 +30,8 @@ struct LookTone: Equatable, Sendable {
                                    panelBase: LookRGB(0x0D1730), panelAlpha: 0.93, tile: LookRGB(0x1A2640), line: LookRGB(0x363E53),
                                    accent: LookRGB(0xF2C14E), second: LookRGB(0x8DC4FF), ink: LookRGB(0xF0F3FC), soft: LookRGB(0xBDC7DF),
                                    gain: LookRGB(0x7FE0A8), loss: LookRGB(0xFF9C8F), button: LookRGB(0xF2C14E), buttonInk: LookRGB(0x231903),
-                                   chart: [LookRGB(0xF2C14E), LookRGB(0x8DC4FF), LookRGB(0x75D7FF), LookRGB(0xBDC7DF)])
+                                   chart: [LookRGB(0xF2C14E), LookRGB(0x8DC4FF), LookRGB(0x75D7FF), LookRGB(0xBDC7DF)],
+                                   blocks: [LookRGB(0xF8DEA8), LookRGB(0xA7CFFA), LookRGB(0xACECFF), LookRGB(0xB3CAFD)])
 
     var ground: LookRGB { panelBase.over(floor, alpha: panelAlpha) }
     var headlineUnder: LookRGB { Self.scrimColour.over(bright, alpha: scrim) }
@@ -64,14 +66,16 @@ struct LookTone: Equatable, Sendable {
         var button: String
         var buttonInk: String
         var chart: [String]
+        var blocks: [String]
 
         var tone: LookTone {
             func rgb(_ s: String) -> LookRGB { LookRGB(UInt32(s, radix: 16) ?? 0) }
             let series: [LookRGB] = chart.map { (s: String) -> LookRGB in rgb(s) }
+            let tints: [LookRGB] = blocks.map { (s: String) -> LookRGB in rgb(s) }
             return LookTone(isDark: dark, scrim: scrim, bright: rgb(bright), low: rgb(low), high: rgb(high), floor: rgb(floor),
                             panelBase: rgb(panel), panelAlpha: alpha, tile: rgb(tile), line: rgb(line),
                             accent: rgb(accent), second: rgb(second), ink: rgb(ink), soft: rgb(soft),
-                            gain: rgb(gain), loss: rgb(loss), button: rgb(button), buttonInk: rgb(buttonInk), chart: series)
+                            gain: rgb(gain), loss: rgb(loss), button: rgb(button), buttonInk: rgb(buttonInk), chart: series, blocks: tints)
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum OwnerPalette {
-    static let others: [Color] = [Color(hex: 0x5B8DEF), Color(hex: 0x2FBF8F), Color(hex: 0xB57BEE), Color(hex: 0xEF7E6B), Color(hex: 0x8C97A8)]
+    static let others: [Color] = [MB.info, MB.series4, MB.series5, MB.caution]
 }
 
 enum TradeTint {

@@ -63,6 +63,7 @@ struct MBPopupEntry {
     var draw: MBPopupDraw
     var area: MBArea
     var phone: MBAppLook?
+    var player: PlayerLook?
     var content: () -> AnyView
     var onClose: () -> Void
     var item: MBPopupQueue.Item { MBPopupQueue.Item(key: key, priority: priority, seq: seq) }
@@ -110,9 +111,9 @@ final class MBPopupHost: ObservableObject {
 
     private static func nextSeq() -> Int { counter += 1; return counter }
 
-    func upsert(key: String, priority: MBPopupPriority, draw: MBPopupDraw, area: MBArea, phone: MBAppLook? = nil, content: @escaping () -> AnyView, onClose: @escaping () -> Void) {
+    func upsert(key: String, priority: MBPopupPriority, draw: MBPopupDraw, area: MBArea, phone: MBAppLook? = nil, player: PlayerLook? = nil, content: @escaping () -> AnyView, onClose: @escaping () -> Void) {
         let seq: Int = entries[key]?.seq ?? MBPopupHost.nextSeq()
-        entries[key] = MBPopupEntry(key: key, seq: seq, priority: priority, draw: draw, area: area, phone: phone, content: content, onClose: onClose)
+        entries[key] = MBPopupEntry(key: key, seq: seq, priority: priority, draw: draw, area: area, phone: phone, player: player, content: content, onClose: onClose)
     }
 
     var hasVisible: Bool { !drawnEntries().isEmpty }
@@ -171,6 +172,7 @@ struct MBPopupSignature: Equatable {
     var draw: String
     var area: MBArea
     var phone: MBAppLook?
+    var player: PlayerLook?
 }
 
 extension MBPopupDraw {
@@ -269,6 +271,11 @@ struct MBPopupLayer: View {
         }
     }
 
+    @MainActor static func look(of e: MBPopupEntry) -> PlayerLook? {
+        if e.phone != nil { return nil }
+        return e.player ?? PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+    }
+
     @ViewBuilder private func entryView(_ e: MBPopupEntry) -> some View {
         Group {
             switch e.draw {
@@ -279,6 +286,7 @@ struct MBPopupLayer: View {
             }
         }
         .environment(\.mbArea, e.area)
+        .mbPlayerStyle(Self.look(of: e))
         .mbPhoneStyle(e.phone)
     }
 }
@@ -342,6 +350,7 @@ struct MBPopupModifier<Card: View>: ViewModifier {
     @Environment(\.openHire) private var openHire
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
+    @Environment(\.mbSheetLook) private var sheetLook
     @State private var box = MBPopupBox()
     @State private var registered: String?
     @State private var uid = UUID().uuidString
@@ -369,12 +378,13 @@ struct MBPopupModifier<Card: View>: ViewModifier {
         let phone: MBAppLook? = palette.isPhone ? palette.look : nil
         let carried: MBPopupCarried = MBPopupCarried(openHire: openHire, phone: phone)
         let drawn: MBPopupDraw = draw
+        let player: PlayerLook? = phone == nil ? (palette.player ?? sheetLook) : nil
         box.make = { AnyView(make().modifier(carried)) }
         box.close = onClose
         if registered != nil { box.queueRefresh() }
         return view
             .background(MBPopupRegistration(ref: ref))
-            .onChange(of: MBPopupSignature(key: key, active: active, priority: priority, draw: drawn.signature, area: area, phone: phone), initial: true) { old, new in
+            .onChange(of: MBPopupSignature(key: key, active: active, priority: priority, draw: drawn.signature, area: area, phone: phone, player: player), initial: true) { old, new in
                 guard let host else { return }
                 ref.host = host
                 let full: String = uid + "|" + new.key
@@ -382,7 +392,7 @@ struct MBPopupModifier<Card: View>: ViewModifier {
                 if new.active {
                     let begin = Perf.begin(.popupShow)
                     let closesSheet: Bool = !drawn.isCard
-                    host.upsert(key: full, priority: new.priority, draw: drawn, area: new.area, phone: new.phone, content: { [box] in AnyView(MBPopupBoxView(box: box)) },
+                    host.upsert(key: full, priority: new.priority, draw: drawn, area: new.area, phone: new.phone, player: new.player, content: { [box] in AnyView(MBPopupBoxView(box: box)) },
                                 onClose: { [box, weak host] in
                                     box.close()
                                     if closesSheet { host?.remove(full) }

@@ -10,7 +10,20 @@ struct LeaderboardRow: Decodable, Equatable {
     var tradingResult: Double
 }
 
+struct BoardChanges: Decodable, Equatable, Sendable {
+    var netWorth: [String: Int] = [:]
+    var tradingResult: [String: Int] = [:]
+}
+
 extension SupabaseOnlineService {
+    func friendLeaderboard() async throws -> [LeaderboardRow] {
+        try decode([LeaderboardRow].self, try await rpcData("read_friend_leaderboard", read: true))
+    }
+
+    func boardChanges(scope: String) async throws -> BoardChanges {
+        try decode(BoardChanges.self, try await rpcData("read_board_changes", ["p_scope": scope]))
+    }
+
     func publishLeaderboard(netWorth: Double, tradingResult: Double, week: Int) async throws {
         _ = try await rpcData("publish_leaderboard", ["p_net_worth": netWorth, "p_trading_result": tradingResult, "p_game_week": week])
     }
@@ -31,10 +44,22 @@ actor SupabaseLeaderboardService: LeaderboardService {
     }
 
     func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission] {
+        if scope == .friends { return await friends() ?? [] }
         guard let rows = try? await online.leaderboardRows(scope: scope) else { return [] }
-        return rows.map { (r: LeaderboardRow) -> LeaderboardSubmission in
-            LeaderboardSubmission(playerID: r.playerID, name: r.name, week: r.week, netWorth: r.netWorth, tradingResult: r.tradingResult)
-        }
+        return rows.map(Self.submission)
+    }
+
+    func friends() async -> [LeaderboardSubmission]? {
+        guard let rows = try? await online.friendLeaderboard() else { return nil }
+        return rows.map(Self.submission)
+    }
+
+    func changes(scope: LeaderboardScope) async -> BoardChanges {
+        (try? await online.boardChanges(scope: scope.rawValue)) ?? BoardChanges()
+    }
+
+    private static func submission(_ r: LeaderboardRow) -> LeaderboardSubmission {
+        LeaderboardSubmission(playerID: r.playerID, name: r.name, week: r.week, netWorth: r.netWorth, tradingResult: r.tradingResult)
     }
 }
 

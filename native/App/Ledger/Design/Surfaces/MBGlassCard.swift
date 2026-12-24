@@ -62,6 +62,8 @@ private struct MBGlassCardModifier: ViewModifier {
     @ViewBuilder private func surface(_ shape: RoundedRectangle) -> some View {
         if palette.isPhone {
             shape.fill(palette.surface)
+        } else if let player = palette.player {
+            shape.fill(player.solid)
         } else if paper {
             Color.clear.mbGlass(shape, tint: MB.glassTop, strong: true)
         } else {

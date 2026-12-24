@@ -15,6 +15,8 @@ struct ThinPersonRow: View {
 
     static let portrait: CGFloat = 36
 
+    @Environment(\.mbPalette) private var palette
+
     var body: some View {
         HStack(spacing: MB.Space.m) {
             if isYou, let name {
@@ -44,14 +46,14 @@ struct ThinPersonRow: View {
     private var subline: Text {
         var parts: [Text] = []
         if name == nil {
-            parts.append(Text(note).foregroundColor(noteTint))
+            parts.append(Text(note).foregroundColor(palette.onPage(noteTint)))
         } else {
-            parts.append(Text(title).foregroundColor(MB.inkSoft))
-            if let mood, !mood.isEmpty { parts.append(Text(mood).foregroundColor(Self.moodTint(mood))) }
-            if !note.isEmpty { parts.append(Text(note).foregroundColor(noteTint)) }
+            parts.append(Text(title).foregroundColor(palette.onPage(MB.inkSoft)))
+            if let mood, !mood.isEmpty { parts.append(Text(mood).foregroundColor(palette.onPage(Self.moodTint(mood)))) }
+            if !note.isEmpty { parts.append(Text(note).foregroundColor(palette.onPage(noteTint))) }
         }
         var out: Text = parts.first ?? Text("")
-        for p in parts.dropFirst() { out = out + Text(" \u{00B7} ").foregroundColor(MB.inkFaint) + p }
+        for p in parts.dropFirst() { out = out + Text(" \u{00B7} ").foregroundColor(palette.onPage(MB.inkFaint)) + p }
         return out.font(MBFont.font(MBTextRole.caption, .large))
     }
 

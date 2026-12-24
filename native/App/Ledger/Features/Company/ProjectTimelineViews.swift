@@ -151,7 +151,7 @@ private struct RailDraw: View {
 
     var body: some View {
         Rectangle()
-            .fill(color)
+            .fill(MBPageInk(color))
             .frame(width: MB.Stroke.rim)
             .scaleEffect(y: motion.reduceMotion || drawn ? 1 : 0, anchor: .top)
             .opacity(motion.reduceMotion && !drawn ? 0 : 1)
@@ -209,19 +209,19 @@ private struct MilestoneTrack: View {
         if gold {
             RailDraw(color: MB.brassHi)
         } else {
-            Rectangle().fill(MB.hair).frame(width: MB.Stroke.rim)
+            Rectangle().fill(MBPageInk(MB.hair)).frame(width: MB.Stroke.rim)
         }
     }
 
     @ViewBuilder private func node(_ state: TimelineSummary.StageState) -> some View {
         switch state {
         case .done:
-            Circle().fill(MB.brassHi).frame(width: 12, height: 12)
+            Circle().fill(MBPageInk(MB.brassHi)).frame(width: 12, height: 12)
                 .overlay { MBIconView(.check, size: 8, color: MB.brassInk) }
         case .current:
-            Circle().strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim).frame(width: 14, height: 14).mbLiveDot()
+            Circle().strokeBorder(MBPageInk(MB.brassHi), lineWidth: MB.Stroke.rim).frame(width: 14, height: 14).mbLiveDot()
         case .upcoming:
-            Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.rim).frame(width: 10, height: 10)
+            Circle().strokeBorder(MBPageInk(MB.hairStrong), lineWidth: MB.Stroke.rim).frame(width: 10, height: 10)
         }
     }
 }

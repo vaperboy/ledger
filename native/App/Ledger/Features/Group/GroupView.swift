@@ -36,6 +36,7 @@ struct GroupView: View {
                     showAddMenu = false
                 })
             }
+            .environment(\.mbSheetLook, PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
             .onChange(of: store.rootToken(.group)) { _, _ in
                 showAddMenu = false
                 pendingAdd = nil

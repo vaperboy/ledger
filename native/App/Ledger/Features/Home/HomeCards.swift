@@ -135,6 +135,7 @@ struct HomeShortcuts: View {
             MBIconView(icon, size: 22, color: look.ink)
             Text(title)
         }
+        .coachAnchor(id == "home-bank" ? .homeBank : .homeGoals, enabled: id == "home-bank" || id == "home-goals")
         .accessibilityIdentifier(id)
     }
 
@@ -208,8 +209,8 @@ struct HomeCompanyTile: View, Equatable {
 
     private var flashColor: Color? {
         switch flash {
-        case .gain?: return MB.gain
-        case .loss?: return MB.loss
+        case .gain?: return look.gain
+        case .loss?: return look.loss
         case nil: return nil
         }
     }

@@ -44,8 +44,7 @@ struct HomeScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .onChange(of: store.tab) { _, _ in arranging = false }
-        .mbClearsTabBar()
-        .background(LookBackdrop(backgroundID: backgroundID))
+        .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
@@ -56,6 +55,7 @@ struct HomeScreen: View {
             })
             .environment(store)
         }
+        .environment(\.mbSheetLook, look)
         .task(id: store.revision) { refresh() }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }

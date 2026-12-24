@@ -109,10 +109,10 @@ struct LuxuryCover: View {
     private var settled: Bool { unveiled || reduceMotion }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             if let tag { LuxuryTag(text: tag) }
             Text(title)
-                .font(MBFont.custom(size: 42, weight: 400, figure: false, relativeTo: .largeTitle, type: type, family: .bodoni))
+                .font(MBFont.custom(size: 34, weight: 400, figure: false, relativeTo: .largeTitle, type: type, family: .bodoni))
                 .foregroundStyle(palette.look.ink)
             Text(line).mbText(.caption)
             foot

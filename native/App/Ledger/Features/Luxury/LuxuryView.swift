@@ -13,7 +13,7 @@ struct LuxuryView: View {
     @State private var inspected: LuxuryPieceID? = nil
     @State private var bought = false
     @State private var passedCover = false
-    @State private var headerHeight: CGFloat = MB.Space.touch * 2
+    @State private var headerHeight: CGFloat = MB.Space.touch
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in

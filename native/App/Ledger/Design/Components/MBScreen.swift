@@ -80,7 +80,7 @@ struct MBHeaderMenuButton: View {
         }
         .accessibilityIdentifier("header-menu")
         .overlay {
-            if !seen {
+            if !seen && !CoachFocus.shared.guiding {
                 Circle()
                     .strokeBorder(MBInk(MB.brassHi), lineWidth: 1.5)
                     .opacity(dim ? 0.4 : 1)
@@ -331,8 +331,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             .zIndex(1)
             page(content)
         }
-        .mbClearsTabBar()
-        .background { MBGround() }
+        .mbClearsTabBar { MBGround() }
         .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)

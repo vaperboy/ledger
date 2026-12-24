@@ -37,9 +37,9 @@ struct RentBuildingScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BuildHeader(title: store.engine?.buildBuilding(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
+            BuildHeader(title: store.buildBuildingNow(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
             MBScroll {
-                if let engine = store.engine, let building = engine.buildBuilding(buildingID) {
+                if let engine = store.engine, let building = store.buildBuildingNow(buildingID) {
                     MBSegmented(selection: $way, items: RentWay.allCases, title: { (w: RentWay) -> String in w.rawValue }, style: .range, label: "Way to rent",
                                 identifier: { (w: RentWay) -> String in w == .homes ? "rent-homes" : "rent-whole" })
                     if way == .homes {

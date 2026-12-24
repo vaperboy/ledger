@@ -138,6 +138,10 @@ struct MBSheet<Content: View>: View {
             topShape.fill(palette.look.raised)
                 .overlay { topShape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair) }
                 .ignoresSafeArea(edges: .bottom)
+        } else if let player = palette.player {
+            topShape.fill(player.solid)
+                .overlay { topShape.strokeBorder(player.line, lineWidth: MB.Stroke.hair) }
+                .ignoresSafeArea(edges: .bottom)
         } else {
             topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
                 .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
@@ -167,10 +171,11 @@ struct MBSheet<Content: View>: View {
             .frame(maxWidth: .infinity, minHeight: Self.headerHeight, alignment: .top)
             .contentShape(Rectangle())
             .gesture(dismissDrag, including: locked ? GestureMask.none : GestureMask.all)
-            Capsule().fill(palette.isPhone ? palette.edge : MB.hairStrong).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
+            Capsule().fill(palette.isPhone ? palette.edge : palette.onPage(MB.hairStrong)).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
             HStack {
                 Spacer(minLength: 0)
                 MBRoundButton(icon: .close, label: "Close") { onClose() }
+                    .coachAnchor(.sheetClose)
                     .accessibilityIdentifier("popup-close")
             }
             .padding(.horizontal, MB.Space.page)
@@ -221,7 +226,7 @@ struct MBSheet<Content: View>: View {
             }
             .padding(.bottom, bottomInset)
             .frame(maxWidth: .infinity)
-            .background(paper ? MB.paper : (palette.isPhone ? palette.look.raised : MB.cardBottom))
+            .background(paper ? MB.paper : (palette.isPhone ? palette.look.raised : (palette.player?.solid ?? MB.cardBottom)))
             .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
                 if abs(h - footerHeight) > 0.5 { footerHeight = h }
             }

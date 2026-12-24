@@ -5,102 +5,167 @@ struct MBSpotlightStep {
     var action: () -> Void
 }
 
+enum MBSpotlightArrow: Equatable {
+    case up, down
+
+    var degrees: Double { self == .down ? 90 : -90 }
+    var reach: CGFloat { self == .down ? 1 : -1 }
+}
+
 struct MBSpotlight: View {
-    var hole: CGRect
+    var hole: CGRect?
+    var visible: Bool
     var advice: String
     var primary: MBSpotlightStep?
     var skip: MBSpotlightStep?
-    var idle: Bool
+    var help: CoachHelp
+    var arrow: MBSpotlightArrow?
 
     @Environment(\.mbMotion) private var motion
-    @State private var shown = false
+    @Environment(\.dynamicTypeSize) private var type
     @State private var breathe = false
+    @State private var bubbleHeight: CGFloat = 96
 
     private let grow: CGFloat = 6
     private let halo: CGFloat = 16
-    private let bubbleHeight: CGFloat = 96
+    private let pointer: CGFloat = 36
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
             let bounds: CGRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: MB.Space.xs, dy: MB.Space.xs)
-            let lit: CGRect = scaled(hole.insetBy(dx: -grow, dy: -grow)).intersection(bounds)
-            let topEdge: CGFloat = geo.safeAreaInsets.top + MB.Space.xs
-            let bottomEdge: CGFloat = geo.size.height - MBTabBarMetrics.height - MB.Space.s
-            let roomBelow: CGFloat = bottomEdge - (lit.maxY + halo)
-            let roomAbove: CGFloat = (lit.minY - halo) - topEdge
-            let atBottom: Bool = roomBelow >= bubbleHeight || roomBelow >= roomAbove
+            let top: CGFloat = geo.safeAreaInsets.top > 0 ? MB.Space.s : MB.Space.xs
+            let bottom: CGFloat = geo.size.height - MBTabBarMetrics.height - MB.Space.s
+            let wanted: CGRect? = hole.map { (r: CGRect) -> CGRect in r.insetBy(dx: -grow, dy: -grow).intersection(bounds) }
+            let room: CGFloat = help == .arrow && wanted != nil ? pointer : 0
+            let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: bubbleHeight, top: top, bottom: bottom, gap: halo + room)
+            let lit: CGRect? = place.hole
             ZStack {
-                SpotlightHalo(hole: lit, spread: halo, radius: MB.Radius.card)
-                    .fill(MB.scrim.opacity(0.5), style: FillStyle(eoFill: true))
-                    .blur(radius: halo / 2)
-                    .opacity(shown ? 1 : 0)
-                    .animation(MBMotion.timed(.easeOut, MBMotion.quick), value: shown)
-                    .allowsHitTesting(false)
-                RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-                    .strokeBorder(MB.brassHi, lineWidth: 1.5)
-                    .shadow(color: MB.glowAction, radius: 10)
-                    .brightness(breathe ? 0.15 : 0)
-                    .frame(width: lit.width, height: lit.height)
-                    .position(x: lit.midX, y: lit.midY)
-                    .opacity(shown ? 1 : 0)
-                    .allowsHitTesting(false)
-                bubble
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: atBottom ? .bottom : .top)
-                    .padding(atBottom ? .bottom : .top, atBottom ? geo.size.height - bottomEdge : topEdge)
-                    .opacity(shown ? 1 : 0)
+                if let lit { light(lit, atBottom: place.atBottom) }
+                bubble(maxHeight: max(MB.Space.touch, place.maxHeight))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place.atBottom ? .bottom : .top)
+                    .padding(place.atBottom ? .bottom : .top, place.atBottom ? geo.size.height - bottom : top)
             }
-            .animation(MBMotion.enter, value: hole)
+            .opacity(visible ? 1 : 0)
+            .animation(MBMotion.fade, value: visible)
+            .animation(motion.reduceMotion ? nil : MBMotion.enter, value: lit)
         }
-        .onAppear { withAnimation(MBMotion.enter) { shown = true } }
-        .onDisappear { shown = false }
-        .onChange(of: idle) { _, _ in restartBreathing() }
-        .onChange(of: advice) { _, new in AccessibilityNotification.Announcement(new).post() }
+        .allowsHitTesting(visible)
+        .accessibilityHidden(!visible)
+        .onChange(of: help, initial: true) { _, _ in restartBreathing() }
     }
 
-    private func scaled(_ r: CGRect) -> CGRect {
-        let k: CGFloat = shown || motion.reduceMotion ? 1 : 1.3
-        return CGRect(x: r.midX - r.width * k / 2, y: r.midY - r.height * k / 2, width: r.width * k, height: r.height * k)
+    @ViewBuilder private func light(_ lit: CGRect, atBottom: Bool) -> some View {
+        SpotlightHalo(hole: lit, spread: halo, radius: MB.Radius.card)
+            .fill(MB.scrim.opacity(0.5), style: FillStyle(eoFill: true))
+            .blur(radius: halo / 2)
+            .allowsHitTesting(false)
+        RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+            .strokeBorder(MB.brassHi, lineWidth: help == .glow ? 1.5 : 3)
+            .shadow(color: MB.glowAction, radius: help == .glow ? 10 : 18)
+            .brightness(breathe ? 0.15 : 0)
+            .frame(width: lit.width, height: lit.height)
+            .position(x: lit.midX, y: lit.midY)
+            .allowsHitTesting(false)
+        if help != .glow {
+            RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+                .strokeBorder(MB.brassHi, lineWidth: 2)
+                .frame(width: lit.width, height: lit.height)
+                .scaleEffect(breathe ? 1.08 : 1)
+                .opacity(breathe ? 0 : 0.8)
+                .position(x: lit.midX, y: lit.midY)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        if help == .arrow {
+            let toward: MBSpotlightArrow = atBottom ? .up : .down
+            chevron(toward)
+                .position(x: lit.midX, y: atBottom ? lit.maxY + pointer / 2 + MB.Space.xs : lit.minY - pointer / 2 - MB.Space.xs)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func chevron(_ toward: MBSpotlightArrow) -> some View {
+        MBIconView(.chevron, size: MB.Icon.l, color: MB.brassHi)
+            .rotationEffect(.degrees(toward.degrees))
+            .offset(y: breathe && !motion.reduceMotion ? toward.reach * MB.Space.s : 0)
+            .accessibilityHidden(true)
     }
 
     private func restartBreathing() {
-        guard idle, MBAmbient.shared.loops else {
+        guard (help != .glow || arrow != nil), !motion.reduceMotion, MBAmbient.shared.loops else {
             withAnimation(MBMotion.fade) { breathe = false }
             return
         }
         withAnimation(MBMotion.breathe(MBMotion.pulseCalm)) { breathe = true }
     }
 
-    private var bubble: some View {
-        HStack(spacing: MB.Space.m) {
-            Text(advice)
-                .mbText(.bodyStrong, color: MB.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .id(advice)
-                .transition(.opacity)
-                .animation(MBMotion.fade, value: advice)
-            if let skip {
-                Button(skip.title) { MBHaptics.play(.tick); skip.action() }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("coach-skip")
-            }
-            if let primary {
-                Button(primary.title) { MBHaptics.play(.tick); primary.action() }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("coach-next")
+    private func bubble(maxHeight: CGFloat) -> some View {
+        Group {
+            if bubbleHeight <= maxHeight {
+                words
+            } else {
+                ScrollView { words }.frame(height: maxHeight)
             }
         }
-        .padding(.horizontal, MB.Space.l)
-        .padding(.vertical, MB.Space.s)
-        .frame(minHeight: MB.Space.touch)
+        .background {
+            words.hidden()
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in bubbleHeight = h }
+                .accessibilityHidden(true)
+        }
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.ground))
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.chromeTop))
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
         .mbLift(.chrome)
         .padding(.horizontal, MB.Space.page)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(advice)
+        .accessibilityValue(help == .glow ? "" : "Highlighted")
         .accessibilityIdentifier("coach-bubble")
+    }
+
+    @ViewBuilder private var words: some View {
+        if type.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack(spacing: MB.Space.s) { sentence }
+                HStack(spacing: MB.Space.m) { buttons }
+            }
+            .padding(.horizontal, MB.Space.l)
+            .padding(.vertical, MB.Space.s)
+        } else {
+            HStack(spacing: MB.Space.m) {
+                sentence
+                buttons
+            }
+            .padding(.horizontal, MB.Space.l)
+            .padding(.vertical, MB.Space.s)
+            .frame(minHeight: MB.Space.touch)
+        }
+    }
+
+    @ViewBuilder private var sentence: some View {
+        if let arrow { chevron(arrow) }
+        Text(advice)
+            .mbText(.bodyStrong, color: MB.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .id(advice)
+            .transition(motion.reduceMotion ? .opacity : .opacity.combined(with: .offset(y: MB.Space.s)))
+            .animation(MBMotion.fade, value: advice)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if let skip {
+            Button(skip.title) { MBHaptics.play(.tick); skip.action() }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("coach-skip")
+        }
+        if let primary {
+            Button(primary.title) { MBHaptics.play(.tick); primary.action() }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("coach-next")
+        }
     }
 }
 
