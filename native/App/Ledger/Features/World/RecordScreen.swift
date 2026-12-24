@@ -104,11 +104,9 @@ struct RecordScreen: View {
     var body: some View {
         let s: RecordSummary = summary
         return VStack(spacing: MB.Space.gutter) {
-            WorldBackRow(action: back)
-                .padding(.horizontal, MB.Space.page)
-                .padding(.top, MB.Space.m)
             MBSegmented(selection: $tab, items: [Tab.mine, Tab.watch], title: { (t: Tab) -> String in t == .mine ? "My record" : "Watchlist" }, style: .tabs, label: "Record view")
                 .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
             MBPager(items: [Tab.mine, Tab.watch], selection: $tab) { (t: Tab) in
                 MBScroll {
                     if t == .mine { mine(s) } else { watch(s) }
@@ -116,7 +114,8 @@ struct RecordScreen: View {
             }
         }
         .accessibilityIdentifier("world-record")
-        .mbScreen(title: "Record", subtitle: "Convictions and the public watchlist", accent: MBAccent.docket, showsBack: false)
+        .mbScreen(title: "Record", subtitle: "Convictions and the public watchlist", accent: MBAccent.docket)
+        .environment(\.mbBack, back)
         .task(id: s.saveID + String(s.cases.count) + String(s.cases.filter(\.quashed).count)) { markSeen(s) }
     }
 

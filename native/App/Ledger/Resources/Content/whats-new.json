@@ -1,6 +1,54 @@
 {
   "updates": [
     {
+      "id": "calmer",
+      "fromBuild": 74,
+      "name": "Calmer and more yours",
+      "date": "2026-12-24",
+      "features": [
+        {
+          "title": "Arrange your Home",
+          "text": "Tap Arrange to move or hide parts of the page. Every background now brings its own colours to pages, popups and buttons.",
+          "painting": "moment.launch",
+          "priority": 1,
+          "order": 1,
+          "focus": 0.5
+        },
+        {
+          "title": "Open a store in a real place",
+          "text": "Rent, buy or use a place of your own, fit it out, hire and equip it. The store then grows step by step.",
+          "painting": "moment.founding",
+          "priority": 2,
+          "order": 2,
+          "focus": 0.45
+        },
+        {
+          "title": "Map and AirStay belong together",
+          "text": "Free places on the map open in AirStay, and government places are listed there too.",
+          "painting": "moment.acquire",
+          "priority": 3,
+          "order": 3,
+          "focus": 0.32
+        },
+        {
+          "title": "Insurance you can change",
+          "text": "Seven simple covers for your companies, with claims you can follow. Old policies have been refunded.",
+          "painting": "moment.storm",
+          "priority": 4,
+          "order": 4,
+          "focus": 0.5
+        },
+        {
+          "title": "Calmer pages",
+          "text": "Everything is smaller, with more air, and fits every iPhone.",
+          "painting": "moment.firstyear",
+          "priority": 5,
+          "order": 5,
+          "focus": 0.5
+        }
+      ]
+    },
+    {
       "id": "newlook",
       "fromBuild": 73,
       "name": "A whole new look",
