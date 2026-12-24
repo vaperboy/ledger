@@ -25,8 +25,8 @@ extension FeatureToursTests {
             return clearOfBar("Add a location")
         }
         step("layout: Owners with the company on the market is a compact card above the tab bar") {
-            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
-            guard tapEnabled("trade-list", wait: 4) else { closePopup(); return .fail("trade-list not tappable") }
+            guard openSellSection(), tapID("sell-open", wait: 3), has("sell-page-public", wait: 4) else { return .skip("no Sell page") }
+            guard tapEnabled("trade-list", wait: 4) else { return .fail("trade-list not tappable") }
             _ = waitPopupGone(8)
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }

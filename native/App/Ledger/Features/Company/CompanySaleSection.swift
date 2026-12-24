@@ -9,6 +9,7 @@ struct SaleSummary: ScreenSummary {
     var name: String
     var ownership: Double
     var yourPartWorth: Double
+    var value: Double
     var worth: CompanyWorthParts?
     var isListedPublic: Bool
     var isListedInMarketplace: Bool
@@ -17,7 +18,7 @@ struct SaleSummary: ScreenSummary {
         guard CompanySale.canSell(e.state, companyID: companyID), let co = e.state.company(companyID) else { return nil }
         let worth: CompanyWorthParts? = e.companyWorth(companyID: companyID)
         let value: Double = worth?.value ?? CompanySale.estimatedValue(e.state, companyID: companyID, data: e.data)
-        return SaleSummary(companyID: companyID, name: co.name, ownership: co.ownership, yourPartWorth: value * co.ownership / 100, worth: worth,
+        return SaleSummary(companyID: companyID, name: co.name, ownership: co.ownership, yourPartWorth: value * co.ownership / 100, value: value, worth: worth,
                            isListedPublic: e.isListed(companyID: companyID), isListedInMarketplace: e.isListedInMarketplace(companyID: companyID))
     }
 }
@@ -26,7 +27,6 @@ struct CompanySaleSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    @State private var marketplaceOpen = false
     @State private var publicOpen = false
 
     private var summary: SaleSummary? {
@@ -35,7 +35,11 @@ struct CompanySaleSection: View {
     }
 
     @ViewBuilder private var sellButtons: some View {
-        Button("Sell company") { MBHaptics.play(.tick); marketplaceOpen = true }
+        NavigationLink {
+            CompanySalePage(companyID: company.id).environment(store)
+        } label: {
+            Text("Sell company")
+        }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .accessibilityIdentifier("sell-open")
         Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
@@ -66,8 +70,65 @@ struct CompanySaleSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
-            .mbSheet(isPresented: $marketplaceOpen, title: "Sell company", detent: .full) { TradeListingEditor(target: .business(company.id), listed: {}).environment(store) }
             .mbSheet(isPresented: $publicOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environment(store) }
+        }
+    }
+}
+
+struct CompanySalePage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var companyID: Int
+    @State private var publicOpen = false
+
+    private var summary: SaleSummary? {
+        let id: Int = companyID
+        return (store.summary("sale.\(id)") { (e: GameEngine) -> SaleSummary? in SaleSummary.make(e, companyID: id) }) ?? nil
+    }
+
+    var body: some View {
+        MBTaskPage(title: "Sell", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            if let e = store.engine, let co = e.state.company(companyID), let s = summary {
+                content(e, co, s)
+            } else {
+                Text("This company cannot be sold now.").mbText(.body, color: MB.inkSoft)
+            }
+        }
+        .modifier(CompanyColours(companyID: companyID))
+        .mbSheet(isPresented: $publicOpen, detent: .fit) { CompanySellSheet(companyID: companyID).environment(store) }
+    }
+
+    private func content(_ e: GameEngine, _ co: Company, _ s: SaleSummary) -> some View {
+        let cur: Currency = e.currency(for: co)
+        let low: String = Figures.percent(ServerBusinessListing.lowestShare, decimals: 0)
+        let high: String = Figures.percent(ServerBusinessListing.highestShare, decimals: 0)
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            CompanyPageHero(engine: e, company: co)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Worth about \(cur.amount(s.value))").mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text("Only real buyers. Prices stay between \(low) and \(high) of the value.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if s.ownership < 99.99 {
+                    Text("Your \(Figures.percentPoints(s.ownership, decimals: 0)) is worth about \(cur.amount(s.yourPartWorth)).").mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
+            if s.isListedPublic {
+                PublicCompanyCard(engine: e, company: co)
+            } else if s.isListedInMarketplace {
+                Text("For sale in Marketplace. Bids arrive there.").mbText(.body, color: MB.inkSoft)
+                Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("sell-open-marketplace")
+            } else {
+                MBRowStack {
+                    MBRow(title: "Your team", subtitle: "A buyer can promise to keep them 90 days", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+                    MBRow(title: "Money is held safely", subtitle: "A bid is held until you answer", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+                }
+                TradeListingEditor(target: .business(co.id), listed: {}, heading: false)
+                Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("sell-page-public")
+            }
         }
     }
 }
@@ -99,7 +160,6 @@ struct CompanyBidsView: View {
     @Environment(GameStore.self) var store
     var key: String
     @State private var chosen: String?
-    @State private var opened: ServerBid?
 
     var body: some View {
         if let e = store.engine, let listing = e.myServerListings.first(where: { $0.key == key && $0.status == "open" }) {
@@ -137,13 +197,14 @@ struct CompanyBidsView: View {
                     Text("After fee and tax you get about \(store.amount(kept)).").mbText(.caption, color: MB.inkSoft)
                 }
                 if listing.worth.debts > 0 { Text("Debts of \(store.amount(listing.worth.debts)) go to the buyer.").mbText(.caption, color: MB.inkSoft) }
-                Button("Deal with \(bid.name)") { MBHaptics.play(.tick); opened = bid }
+                NavigationLink {
+                    CompanyDealPage(key: key, offerID: bid.id, name: bid.name).environment(store)
+                } label: {
+                    Text("Deal with \(bid.name)")
+                }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("sell-accept")
             }
-        }
-        .mbSheet(item: $opened, title: { (b: ServerBid) in "Deal with " + b.name }, detent: .full) { (b: ServerBid) in
-            CompanyDealScreen(key: key, offerID: b.id, onClose: { opened = nil })
         }
     }
 
@@ -151,6 +212,20 @@ struct CompanyBidsView: View {
         guard let id = e.companyID(forListingKey: listing.key) else { return nil }
         let percent: Int? = listing.share >= 1 ? nil : Int(saturating: (listing.share * 100).rounded())
         return e.businessSaleQuote(companyID: id, percent: percent, price: bid.price)?.youKeepAfterTax
+    }
+}
+
+struct CompanyDealPage: View {
+    @Environment(\.dismiss) private var dismiss
+    var key: String
+    var offerID: String
+    var name: String
+
+    var body: some View {
+        MBTaskPage(title: "Deal with \(name)") {
+            CompanyDealScreen(key: key, offerID: offerID, onClose: { dismiss() })
+                .padding(.horizontal, -MB.Space.page)
+        }
     }
 }
 
@@ -227,14 +302,18 @@ struct CompanyBidBar: View {
             }
         }
         .onAppear { keepsTeam = offer.myBid?.keepsTeam ?? false }
-        .mbSheet(isPresented: $signing, detent: .fit) {
-            if let mine = offer.myBid, mine.counter > 0 {
-                SignPopup(title: "Buy \(offer.name)", to: offer.sellerName,
-                          note: mine.counterKeepsTeam ? "You keep the whole team for 90 days. The sale is final." : "The sale is final once you sign.",
-                          fee: store.amount(mine.counter * offer.transferTaxRate), wait: "at once", button: "Sign and buy", closesFirst: false,
-                          onSend: { signing = false; Task { @MainActor in _ = await bid(mine.counter, keepsTeam: mine.counterKeepsTeam) } },
-                          onClose: { signing = false })
-            }
+        .modifier(MBPopupModifier(key: "mk-counter-sign", priority: .confirm, active: signing,
+                                  draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
+                                  onClose: { signing = false }, onDismiss: nil, card: { signCard(offer) }))
+    }
+
+    @ViewBuilder private func signCard(_ offer: ServerBusinessListing) -> some View {
+        if let mine = offer.myBid, mine.counter > 0 {
+            SignPopup(title: "Buy \(offer.name)", to: offer.sellerName,
+                      note: mine.counterKeepsTeam ? "You keep the whole team for 90 days. The sale is final." : "The sale is final once you sign.",
+                      fee: store.amount(mine.counter * offer.transferTaxRate), wait: "at once", button: "Sign and buy", closesFirst: false,
+                      onSend: { signing = false; Task { @MainActor in _ = await bid(mine.counter, keepsTeam: mine.counterKeepsTeam) } },
+                      onClose: { signing = false })
         }
     }
 

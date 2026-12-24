@@ -77,7 +77,8 @@ struct CompanyDetailView: View {
                         .frame(maxWidth: 560).frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
-                .mbScreen(title: "Setup", subtitle: co.name) { MBStatusPill(text: "Setting up", state: .live) }
+                .mbScreen(title: "Getting ready", subtitle: co.name) { MBStatusPill(text: "Setting up", state: .live) }
+                .modifier(CompanyColours(companyID: companyID))
             } else if let co = e.state.company(companyID) {
                 page(summary, co, e)
             }

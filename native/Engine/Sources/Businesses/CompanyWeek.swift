@@ -89,7 +89,7 @@ public enum CompanyWeek {
         OpeningChecklist.tryAutoOpen(&s, companyIndex: i, data: data)
     }
 
-    static func closedWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) {
+    public static func closedWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) {
         CompanyCosts.rent(&s, companyIndex: i, data: data)
         adviserFees(&s, i, data: data)
         let w = World(state: s, data: data)
