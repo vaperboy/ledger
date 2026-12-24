@@ -584,6 +584,7 @@ struct MarketDealsView: View {
     @ObservedObject var model: PlayerMarketModel
     @Environment(\.mbMotion) private var motion
     @State private var opened: MarketDeal? = nil
+    @State private var signingID: String? = nil
 
     var body: some View {
         MBScroll {
@@ -612,7 +613,7 @@ struct MarketDealsView: View {
         }
         .accessibilityIdentifier("mk-deals")
         .mbSheet(item: $opened, title: { (d: MarketDeal) in "Deal with " + d.otherName }, detent: .full) { (d: MarketDeal) in
-            DealScreen(dealID: d.id, model: model, onClose: { opened = nil })
+            DealScreen(dealID: d.id, model: model, toSign: signingID == d.id, onClose: { opened = nil })
         }
     }
 
@@ -665,8 +666,8 @@ struct MarketDealsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .contentShape(Rectangle())
-        .onTapGesture { opened = d }
-        .accessibilityAction(named: "Open deal") { opened = d }
+        .onTapGesture { signingID = nil; opened = d }
+        .accessibilityAction(named: "Open deal") { signingID = nil; opened = d }
         .mbPending(model.sending.contains(d.id))
         .mbLivePulse(!d.isBuyer && d.status == "pending")
         .transition(motion.reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
@@ -676,7 +677,8 @@ struct MarketDealsView: View {
     @ViewBuilder private func actions(_ d: MarketDeal) -> some View {
         if !d.isBuyer && d.status == "pending" {
             Button("Accept") {
-                run("Sold to \(d.otherName) for \(store.marketShort(d.price, code: d.currency)).", tone: "good") { await model.respond(d, reply: .accept, price: nil, store: store, online: online) }
+                signingID = d.id
+                opened = d
             }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .disabled(model.busy)
@@ -685,7 +687,7 @@ struct MarketDealsView: View {
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     .frame(maxWidth: .infinity)
                     .disabled(model.busy)
-                Button("Discuss") { opened = d }
+                Button("Discuss") { signingID = nil; opened = d }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .frame(maxWidth: .infinity)
                 .disabled(model.busy)

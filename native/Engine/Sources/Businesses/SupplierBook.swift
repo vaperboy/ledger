@@ -119,6 +119,29 @@ public enum SupplierBook {
         Set(contracts(s).filter { $0.sellerID == sellerID }.map(\.companyID)).count
     }
 
+    public static func packed(_ s: GameState, companyID: Int) -> [JSONValue] {
+        contracts(s, companyID: companyID).filter { !$0.isOwn }.map(\.json)
+    }
+
+    public static func unpack(_ s: inout GameState, _ rows: [JSONValue], companyID: Int, weeksLater: Int) {
+        for row in rows {
+            var c = SupplierContract(row)
+            guard !c.isOwn else { continue }
+            c.id = s.makeID()
+            c.companyID = companyID
+            c.startWeek += weeksLater
+            c.endWeek += weeksLater
+            c.lastDeliveryWeek += weeksLater
+            if c.noticeEndWeek > 0 { c.noticeEndWeek += weeksLater }
+            put(&s, c)
+        }
+    }
+
+    public static func removeAll(_ s: inout GameState, companyID: Int) {
+        guard contracts(s).contains(where: { $0.companyID == companyID }) else { return }
+        save(&s, contracts(s).filter { $0.companyID != companyID })
+    }
+
     static func save(_ s: inout GameState, _ list: [SupplierContract]) {
         var rec = record(s)
         rec["c"] = .array(list.map(\.json))

@@ -6,7 +6,8 @@ insert into public.player_market_rules (key, value, minimum, maximum) values
   ('company.sales_week', 3, 1, 50),
   ('company.pair_days', 30, 0, 365),
   ('company.rebuy_weeks', 2, 0, 52),
-  ('company.bot_hours', 12, 0, 720)
+  ('company.bot_hours', 12, 0, 720),
+  ('company.rounds', 3, 1, 20)
 on conflict (key) do nothing;
 
 alter table public.company_profit_records add column if not exists assets numeric(20, 2) not null default 0 check (assets >= 0);
@@ -25,6 +26,11 @@ alter table public.company_offers drop constraint if exists company_offers_statu
 alter table public.company_offers add constraint company_offers_status_check check (status in ('pending', 'accepted', 'declined', 'expired', 'withdrawn', 'outbid'));
 alter table public.company_offers add column if not exists hold numeric(18, 2) not null default 0 check (hold >= 0);
 alter table public.company_offers add column if not exists bought_week int;
+alter table public.company_offers add column if not exists keep_team boolean not null default false;
+alter table public.company_offers add column if not exists counter numeric(18, 2) check (counter > 0);
+alter table public.company_offers add column if not exists counter_keep boolean not null default false;
+alter table public.company_offers add column if not exists counters int not null default 0 check (counters >= 0);
+alter table public.company_listings add column if not exists opened_at timestamptz not null default now();
 
 create table private.company_devices (
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -127,7 +133,7 @@ begin
 end $$;
 
 create function private.company_check_package(uid uuid, p_package jsonb, r public.company_profit_records) returns void language plpgsql security definer set search_path = '' as $$
-declare e jsonb; k text; goods record; loans numeric; bills numeric; debts numeric; soft numeric;
+declare e jsonb; k text; goods record; loans numeric; bills numeric; owed numeric; debts numeric; soft numeric;
 begin
   if p_package is null or jsonb_typeof(p_package) <> 'object' or char_length(p_package::text) > 200000 or jsonb_typeof(p_package -> 'company') is distinct from 'object'
      or jsonb_typeof(p_package -> 'records') is distinct from 'array' or jsonb_array_length(p_package -> 'records') > 600
@@ -157,10 +163,17 @@ begin
     end if;
   end loop;
   if exists (select 1 from jsonb_array_elements(p_package -> 'contracts') c where c ->> 'state' = 'late') then raise exception 'frozen' using errcode = 'P0001'; end if;
+  if exists (select 1 from jsonb_array_elements(p_package -> 'contracts') c where coalesce(c ->> 'state', '') not in ('active', 'settled')
+             or coalesce((c ->> 'workInProgress')::numeric, 0) > 0 or coalesce((c ->> 'cashPrice')::numeric, -1) < 0 or coalesce((c ->> 'contractPrice')::numeric, 0) <= 0
+             or coalesce((c ->> 'paid')::numeric, -1) < 0 or coalesce((c ->> 'lateFees')::numeric, -1) < 0) then
+    raise exception 'company_invalid' using errcode = 'P0001';
+  end if;
+  select coalesce(sum(greatest(0, (x ->> 'cashPrice')::numeric - round(least((x ->> 'paid')::numeric, (x ->> 'contractPrice')::numeric) * (x ->> 'cashPrice')::numeric / (x ->> 'contractPrice')::numeric))
+                      + (x ->> 'lateFees')::numeric), 0) into owed from jsonb_array_elements(p_package -> 'contracts') x where x ->> 'state' <> 'settled';
   select coalesce(sum((x ->> 'bal')::numeric), 0) into loans from jsonb_array_elements(p_package -> 'loans') x;
   select coalesce(sum((x ->> 'a')::numeric), 0) into bills from jsonb_array_elements(p_package -> 'bills') x;
   debts := coalesce((p_package ->> 'debts')::numeric, 0);
-  if abs(debts - r.debts) > 1 or loans + bills > r.debts + 1 then raise exception 'hidden_debt' using errcode = 'P0001'; end if;
+  if abs(debts - r.debts) > 1 or loans + bills + owed > r.debts + 1 then raise exception 'hidden_debt' using errcode = 'P0001'; end if;
   select coalesce((p_package -> 'company' ->> 'inv')::numeric, 0) + coalesce(sum((x ->> 'a')::numeric), 0) into soft from jsonb_array_elements(p_package -> 'recv') x;
   if soft > r.assets + 1 then raise exception 'value_not_backed' using errcode = 'P0001'; end if;
 end $$;
@@ -208,7 +221,7 @@ begin
   value := round(greatest(0, r.assets + earn - r.debts) * p_share, 2);
   if value <= 0 then raise exception 'no_value' using errcode = 'P0001'; end if;
   if value > 1000000000 or value > private.server_nw_in(uid, 'NOK') * private.pm_num('value.nw_multiple') then raise exception 'value_not_backed' using errcode = 'P0001'; end if;
-  if old.id is not null and now() - old.value_reported_at < interval '1 day' and old.share = round(p_share, 4) and (value > old.value * 1.25 or value < old.value * 0.75) then
+  if old.id is not null and now() - old.value_reported_at < interval '1 day' and (value / p_share > old.value / old.share * 1.25 or value / p_share < old.value / old.share * 0.75) then
     raise exception 'company_jump' using errcode = 'P0001';
   end if;
   if not private.company_in_band(p_ask, value) then raise exception 'company_band' using errcode = 'P0001'; end if;
@@ -221,7 +234,8 @@ begin
   on conflict (owner_id, company_key) do update set company_id = excluded.company_id, company_name = excluded.company_name, trade = excluded.trade, country = excluded.country,
     currency = excluded.currency, value = excluded.value, value_reported_at = case when cl.value = excluded.value then cl.value_reported_at else now() end,
     ask = excluded.ask, snapshot = excluded.snapshot, status = 'open', expires_at = excluded.expires_at, share = excluded.share, ownership = excluded.ownership,
-    earnings = excluded.earnings, assets = excluded.assets, debts = excluded.debts, package = excluded.package, sold_at = null, sold_seen_at = null, updated_at = now()
+    earnings = excluded.earnings, assets = excluded.assets, debts = excluded.debts, package = excluded.package,
+    opened_at = case when cl.status = 'open' then cl.opened_at else now() end, sold_at = null, sold_seen_at = null, updated_at = now()
   returning cl.id into made;
   return jsonb_build_object('id', made, 'status', 'open', 'value', value);
 end $$;
@@ -239,8 +253,8 @@ begin
   return jsonb_build_object('status', 'withdrawn');
 end $$;
 
-create function public.place_company_bid(p_listing uuid, p_price numeric, p_request uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); l public.company_listings; o public.company_offers; mine uuid; low public.company_offers; tax numeric; total numeric; price numeric;
+create function public.place_company_bid(p_listing uuid, p_price numeric, p_request uuid, p_keep boolean default false) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); l public.company_listings; o public.company_offers; prev public.company_offers; take boolean; used int; low public.company_offers; tax numeric; total numeric; price numeric;
 begin
   perform private.require_free(uid, 'trade');
   if p_listing is null or p_request is null or p_price is null or p_price <= 0 or p_price > 1250000000 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
@@ -261,8 +275,13 @@ begin
   if not private.company_in_band(price, l.value) then raise exception 'company_band' using errcode = 'P0001'; end if;
   tax := round(price * private.transfer_tax_rate(private.company_tax_country(l)), 2);
   total := price + tax;
-  select id into mine from public.company_offers where listing_id = l.id and buyer_id = uid and status = 'pending';
-  if mine is not null then perform private.company_release(mine, 'withdrawn'); end if;
+  select * into prev from public.company_offers where listing_id = l.id and buyer_id = uid and status = 'pending';
+  take := prev.counter is not null and price = prev.counter and (coalesce(p_keep, false) or not prev.counter_keep);
+  select coalesce(max(counters), 0) into used from public.company_offers where listing_id = l.id and buyer_id = uid and created_at >= l.opened_at;
+  if not coalesce(take, false) and (select count(*) from public.company_offers where listing_id = l.id and buyer_id = uid and created_at >= l.opened_at) >= private.pm_num('company.rounds') then
+    raise exception 'round_limit' using errcode = 'P0001';
+  end if;
+  if prev.id is not null then perform private.company_release(prev.id, 'withdrawn'); end if;
   if (select count(*) from public.company_offers where listing_id = l.id and status = 'pending') >= private.pm_num('company.max_bids') then
     select * into low from public.company_offers where listing_id = l.id and status = 'pending' order by price, created_at desc limit 1;
     if price <= low.price then raise exception 'bid_too_low' using errcode = 'P0001'; end if;
@@ -270,10 +289,14 @@ begin
   end if;
   if (select count(*) from public.company_offers where buyer_id = uid and status = 'pending') >= 10 then raise exception 'bid_limit' using errcode = 'P0001'; end if;
   if not private.wallet_can_pay(uid, total, 'NOK') then raise exception 'insufficient_funds' using errcode = 'P0001'; end if;
-  insert into public.company_offers (listing_id, buyer_id, price, status, request_id, tax_paid, hold)
-    values (l.id, uid, price, 'pending', p_request, tax, total) returning * into o;
+  insert into public.company_offers (listing_id, buyer_id, price, status, request_id, tax_paid, hold, keep_team, counters)
+    values (l.id, uid, price, 'pending', p_request, tax, total, coalesce(p_keep, false), used) returning * into o;
   perform private.settle(uid, -total, private.wallet_currency(uid), 'company_bid_hold', o.id::text, 'Money held for your bid on ' || l.company_name,
     jsonb_build_object('offerID', o.id, 'amount', total));
+  if coalesce(take, false) then
+    perform private.company_complete(o.id);
+    return jsonb_build_object('offerID', o.id, 'status', 'accepted', 'price', price, 'held', 0, 'repeated', false);
+  end if;
   return jsonb_build_object('offerID', o.id, 'status', 'pending', 'price', price, 'held', total, 'repeated', false);
 end $$;
 
@@ -289,21 +312,15 @@ begin
   return jsonb_build_object('status', 'withdrawn', 'repeated', false);
 end $$;
 
-create function public.answer_company_bid(p_offer uuid, p_accept boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); o public.company_offers; l public.company_listings; fee numeric; tax numeric; total numeric; cc text; buyer_name text; seller_name text;
+create function private.company_complete(p_offer uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid; o public.company_offers; l public.company_listings; fee numeric; tax numeric; total numeric; cc text; buyer_name text; seller_name text;
         whole boolean; bot boolean; e jsonb; other record;
 begin
-  if p_offer is null or p_accept is null then raise exception 'invalid_request' using errcode = 'P0001'; end if;
   select * into o from public.company_offers where id = p_offer;
-  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   select * into l from public.company_listings where id = o.listing_id for update;
-  if l.owner_id <> uid then raise exception 'not_found' using errcode = 'P0001'; end if;
+  uid := l.owner_id;
   select * into o from public.company_offers where id = p_offer for update;
-  if o.status <> 'pending' then return jsonb_build_object('status', o.status, 'price', o.price, 'fee', o.fee, 'transferTax', o.tax_paid, 'repeated', true); end if;
-  if not p_accept then
-    perform private.company_release(o.id, 'declined');
-    return jsonb_build_object('status', 'declined', 'repeated', false);
-  end if;
+  if o.status <> 'pending' then raise exception 'listing_closed' using errcode = 'P0001'; end if;
   perform private.require_free(uid, 'trade');
   if l.status <> 'open' or l.expires_at <= now() then raise exception 'listing_closed' using errcode = 'P0001'; end if;
   if o.created_at < now() - make_interval(days => private.pm_num('company.bid_days')::int) then raise exception 'listing_closed' using errcode = 'P0001'; end if;
@@ -334,12 +351,12 @@ begin
     perform private.settle(o.buyer_id, -total, private.wallet_currency(o.buyer_id), case when whole then 'company_purchase' else 'company_stake_purchase' end, o.id::text,
       case when whole then 'Bought ' || l.company_name || ' from ' || seller_name else 'Bought ' || round(l.share * 100) || '% of ' || l.company_name || ' from ' || seller_name end,
       jsonb_build_object('offerID', o.id, 'price', o.price, 'transferTax', tax, 'seller', seller_name, 'name', l.company_name, 'share', l.share, 'snapshot', l.snapshot,
-                         'package', l.package));
+                         'package', l.package, 'keepTeam', o.keep_team));
   end if;
   perform private.settle(uid, o.price - fee, private.wallet_currency(uid), case when whole then 'company_sale' else 'company_stake_sale' end, o.id::text,
     case when whole then 'Sold ' || l.company_name || ' to ' || buyer_name else 'Sold ' || round(l.share * 100) || '% of ' || l.company_name || ' to ' || buyer_name end,
     jsonb_build_object('offerID', o.id, 'listingKey', l.company_key, 'price', o.price, 'fee', fee, 'received', o.price - fee, 'buyer', buyer_name, 'name', l.company_name,
-                       'share', l.share, 'transferTax', tax, 'package', whole));
+                       'share', l.share, 'transferTax', tax, 'package', whole, 'keepTeam', o.keep_team));
   perform private.treasury_post(cc, tax, 'company_transfer_tax', l.id::text);
   if whole and l.package is not null then
     for e in select * from jsonb_array_elements(l.package -> 'records') x where (x ->> 'own')::boolean and x ->> 'k' <> 'stockLot' loop
@@ -349,6 +366,57 @@ begin
     delete from public.company_profit_records where owner_id = uid and company_id = l.company_id;
   end if;
   return jsonb_build_object('offerID', o.id, 'status', 'accepted', 'price', o.price, 'fee', fee, 'transferTax', tax, 'repeated', false);
+end $$;
+
+create function public.answer_company_bid(p_offer uuid, p_accept boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); o public.company_offers; l public.company_listings;
+begin
+  if p_offer is null or p_accept is null then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  select * into o from public.company_offers where id = p_offer;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select * into l from public.company_listings where id = o.listing_id for update;
+  if l.owner_id <> uid then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select * into o from public.company_offers where id = p_offer for update;
+  if o.status <> 'pending' then return jsonb_build_object('status', o.status, 'price', o.price, 'fee', o.fee, 'transferTax', o.tax_paid, 'repeated', true); end if;
+  if not p_accept then
+    perform private.company_release(o.id, 'declined');
+    return jsonb_build_object('status', 'declined', 'repeated', false);
+  end if;
+  return private.company_complete(o.id);
+end $$;
+
+create function public.counter_company_bid(p_offer uuid, p_price numeric, p_keep boolean default false) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); o public.company_offers; l public.company_listings; amount numeric; keep boolean := coalesce(p_keep, false); tax numeric; extra numeric; draw numeric;
+begin
+  if p_offer is null or p_price is null or p_price <= 0 or p_price > 1250000000 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  perform private.require_free(uid, 'trade');
+  select * into o from public.company_offers where id = p_offer;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select * into l from public.company_listings where id = o.listing_id for update;
+  if l.owner_id <> uid then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select * into o from public.company_offers where id = p_offer for update;
+  if o.status <> 'pending' then return jsonb_build_object('status', o.status, 'repeated', true); end if;
+  if l.status <> 'open' or l.expires_at <= now() or o.created_at < now() - make_interval(days => private.pm_num('company.bid_days')::int) then
+    raise exception 'listing_closed' using errcode = 'P0001';
+  end if;
+  amount := round(p_price, 2);
+  if o.counter = amount and o.counter_keep = keep then return jsonb_build_object('status', 'pending', 'counter', amount, 'repeated', true); end if;
+  if not private.company_in_band(amount, l.value) then raise exception 'company_band' using errcode = 'P0001'; end if;
+  if amount < o.price or (amount = o.price and not (keep and not o.keep_team)) then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  if o.counters >= private.pm_num('company.rounds') then raise exception 'round_limit' using errcode = 'P0001'; end if;
+  update public.company_offers set counter = amount, counter_keep = keep, counters = counters + 1 where id = o.id;
+  if private.is_computer(o.buyer_id) then
+    draw := (('x' || substr(md5(l.id::text), 5, 4))::bit(16)::int) / 65535.0;
+    tax := round(amount * private.transfer_tax_rate(private.company_tax_country(l)), 2);
+    extra := amount + tax - o.hold;
+    if amount <= greatest(o.price, l.value * (0.95 + 0.25 * draw)) and exists (select 1 from private.computer_players p where p.user_id = o.buyer_id and not p.paused and p.cash >= extra) then
+      update private.computer_players set cash = cash - extra where user_id = o.buyer_id;
+      update public.company_offers set price = counter, tax_paid = tax, hold = hold + extra, keep_team = counter_keep where id = o.id;
+      perform private.company_complete(o.id);
+      return jsonb_build_object('status', 'accepted', 'counter', amount, 'repeated', false);
+    end if;
+  end if;
+  return jsonb_build_object('status', 'pending', 'counter', amount, 'repeated', false);
 end $$;
 
 create function private.company_bots_bid() returns void language plpgsql security definer set search_path = '' as $$
@@ -386,7 +454,8 @@ begin
         'earnings', l.earnings, 'assets', l.assets, 'debts', l.debts,
         'transferTaxRate', private.transfer_tax_rate(private.company_tax_country(l)), 'feeRate', private.pm_num('fee.rate'),
         'bids', (select count(*) from public.company_offers o where o.listing_id = l.id and o.status = 'pending'),
-        'myBid', (select jsonb_build_object('id', o.id, 'price', o.price, 'held', o.hold) from public.company_offers o where o.listing_id = l.id and o.buyer_id = uid and o.status = 'pending'),
+        'myBid', (select jsonb_build_object('id', o.id, 'price', o.price, 'held', o.hold, 'keep', o.keep_team, 'counter', coalesce(o.counter, 0), 'counterKeep', o.counter_keep,
+                  'roundsLeft', greatest(0, private.pm_num('company.rounds') - (select count(*) from public.company_offers k where k.listing_id = l.id and k.buyer_id = uid and k.created_at >= l.opened_at))) from public.company_offers o where o.listing_id = l.id and o.buyer_id = uid and o.status = 'pending'),
         'daysLeft', greatest(0, ceil(extract(epoch from l.expires_at - now()) / 86400.0)), 'snapshot', l.snapshot) order by l.ask, l.id)
       from public.company_listings l join public.profiles p on p.id = l.owner_id
      where l.status = 'open' and l.owner_id <> uid and p.deleted_at is null and not private.is_blocked_between(uid, l.owner_id)), '[]'::jsonb),
@@ -395,6 +464,7 @@ begin
         'soldFor', coalesce((select o.price from public.company_offers o where o.listing_id = l.id and o.status = 'accepted' limit 1), 0),
         'transferTaxRate', private.transfer_tax_rate(private.company_tax_country(l)), 'feeRate', private.pm_num('fee.rate'),
         'bids', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'buyerID', o.buyer_id, 'name', coalesce(b.display_name, 'Player'), 'level', b.level, 'price', o.price,
+                            'keep', o.keep_team, 'counter', coalesce(o.counter, 0), 'counterKeep', o.counter_keep, 'countersLeft', greatest(0, private.pm_num('company.rounds') - o.counters),
                             'daysLeft', greatest(0, ceil(extract(epoch from o.created_at + make_interval(days => private.pm_num('company.bid_days')::int) - now()) / 86400.0)))
                           order by o.price desc, o.created_at)
                           from public.company_offers o join public.profiles b on b.id = o.buyer_id where o.listing_id = l.id and o.status = 'pending'), '[]'::jsonb)))
@@ -407,6 +477,8 @@ begin
   select owner_id, company_name into owner, name from public.company_listings where id = new.listing_id;
   if tg_op = 'INSERT' and new.status = 'pending' then
     perform private.queue_push(owner, 'sale', 'New bid for ' || name, 'Open Ledger to answer.', 'company:' || new.id);
+  elsif tg_op = 'UPDATE' and new.status = 'pending' and new.counters > old.counters and not private.is_computer(new.buyer_id) then
+    perform private.queue_push(new.buyer_id, 'sale', 'A new price for ' || name, 'Open Ledger to answer.', 'company:' || new.id || ':c' || new.counters);
   elsif tg_op = 'UPDATE' and old.status = 'pending' and not private.is_computer(new.buyer_id) and new.status in ('accepted', 'declined', 'outbid', 'expired') then
     perform private.queue_push(new.buyer_id, 'sale', case when new.status = 'accepted' then 'You bought ' || name else 'Your bid for ' || name || ' ended' end,
       case when new.status = 'accepted' then 'Open Ledger to take it over.' else 'Your money is back.' end, 'company:' || new.id || ':' || new.status);
@@ -419,15 +491,15 @@ create trigger push_on_company_sale after insert or update on public.company_off
 drop function public.buy_company_listing(uuid, uuid);
 delete from private.gate_rules where rpc = 'buy_company_listing';
 insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values
-  ('place_company_bid', 20, 300, true, true), ('withdraw_company_bid', 20, 300, true, true), ('answer_company_bid', 20, 300, true, true)
+  ('place_company_bid', 20, 300, true, true), ('counter_company_bid', 20, 300, true, true), ('withdraw_company_bid', 20, 300, true, true), ('answer_company_bid', 20, 300, true, true)
 on conflict (rpc) do nothing;
 
 revoke all on function private.company_in_band(numeric, numeric), private.company_seen(uuid), private.same_device(uuid, uuid), private.company_pair_busy(uuid, uuid),
   private.company_sales_full(uuid), private.company_check_parties(uuid, uuid, boolean), private.company_release(uuid, text), private.company_offer_removed(),
-  private.company_check_package(uuid, jsonb, public.company_profit_records), private.company_bots_bid() from public, anon, authenticated;
-revoke execute on function public.publish_company_listing(text, bigint, text, text, text, text, numeric, integer, jsonb, numeric, numeric, jsonb), public.place_company_bid(uuid, numeric, uuid),
+  private.company_check_package(uuid, jsonb, public.company_profit_records), private.company_bots_bid(), private.company_complete(uuid) from public, anon, authenticated;
+revoke execute on function public.publish_company_listing(text, bigint, text, text, text, text, numeric, integer, jsonb, numeric, numeric, jsonb), public.place_company_bid(uuid, numeric, uuid, boolean), public.counter_company_bid(uuid, numeric, boolean),
   public.withdraw_company_bid(uuid), public.answer_company_bid(uuid, boolean) from public, anon;
-grant execute on function public.publish_company_listing(text, bigint, text, text, text, text, numeric, integer, jsonb, numeric, numeric, jsonb), public.place_company_bid(uuid, numeric, uuid),
+grant execute on function public.publish_company_listing(text, bigint, text, text, text, text, numeric, integer, jsonb, numeric, numeric, jsonb), public.place_company_bid(uuid, numeric, uuid, boolean), public.counter_company_bid(uuid, numeric, boolean),
   public.withdraw_company_bid(uuid), public.answer_company_bid(uuid, boolean) to authenticated;
 
 do $$
@@ -435,13 +507,14 @@ declare ops text := pg_get_functiondef('private.money_ops()'::regprocedure); mar
         def text := pg_get_functiondef('private.dispatch(text, jsonb, text)'::regprocedure);
         dmarker text := $a$    when 'buy_company_listing' then r := public.buy_company_listing((a ->> 'listing')::uuid, md5(p_request)::uuid);
 $a$;
-        dadded text := $a$    when 'place_company_bid' then r := public.place_company_bid((a ->> 'listing')::uuid, (a ->> 'price')::numeric, md5(p_request)::uuid);
+        dadded text := $a$    when 'place_company_bid' then r := public.place_company_bid((a ->> 'listing')::uuid, (a ->> 'price')::numeric, md5(p_request)::uuid, coalesce((a ->> 'keep')::boolean, false));
+    when 'counter_company_bid' then r := public.counter_company_bid((a ->> 'offer')::uuid, (a ->> 'price')::numeric, coalesce((a ->> 'keep')::boolean, false));
     when 'withdraw_company_bid' then r := public.withdraw_company_bid((a ->> 'offer')::uuid);
     when 'answer_company_bid' then r := public.answer_company_bid((a ->> 'offer')::uuid, (a ->> 'accept')::boolean);
 $a$;
 begin
   if position(marker in ops) = 0 then raise exception 'money_ops has changed'; end if;
   if position(dmarker in def) = 0 then raise exception 'dispatch has changed'; end if;
-  execute replace(ops, marker, $a$'place_company_bid', 'withdraw_company_bid', 'answer_company_bid', $a$);
+  execute replace(ops, marker, $a$'place_company_bid', 'counter_company_bid', 'withdraw_company_bid', 'answer_company_bid', $a$);
   execute replace(def, dmarker, dadded);
 end $$;

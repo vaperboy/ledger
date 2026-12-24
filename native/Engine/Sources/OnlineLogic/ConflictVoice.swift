@@ -36,7 +36,7 @@ public enum ConflictVoice {
         "other_device", "save_conflict", "rate_limited", "message_rejected", "not_your_thread",
         "replayed", "insufficient_funds", "deposit_limit", "balance_limit", "not_held", "save_older",
         "own_listing",
-        "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid"
+        "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit"
     ]
 
     public static let confirmedKeys: Set<String> = [
@@ -101,6 +101,8 @@ public enum ConflictVoice {
             return v("You cannot buy your own listing.")
         case "company_band":
             return v("Stay between half and one and a half times the value.", refetch: true)
+        case "round_limit":
+            return v("No price rounds left on this company.", refetch: true)
         case "bid_too_low":
             return v("Six bids are higher. Offer more.", refetch: true)
         case "bid_limit":

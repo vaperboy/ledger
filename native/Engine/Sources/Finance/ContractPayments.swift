@@ -14,8 +14,13 @@ public enum ContractPayments {
 
     public static func collectDay(_ s: inout GameState) {
         let today = s.contractDay
+        let paused = Set(s.companies.filter(\.isHeldForSale).flatMap { s.openContracts(ofBusiness: $0.id).map(\.id) })
         for var c in s.paymentContracts where c.isOpen && c.collectedDay < today {
             c.collectedDay = today
+            if paused.contains(c.id) {
+                s.storeContract(c)
+                continue
+            }
             let dueToday = min(c.dailyPayment, max(0, c.remaining - c.overdue))
             let wanted = c.lateFees + c.overdue + dueToday
             let amount = min(wanted, max(0, s.cash.rounded(.down)))

@@ -60,7 +60,10 @@ enum CompanyPackage {
             "invoices": .array(s.bills.invoices.filter { $0["biz"].int == companyID }),
             "luxury": .array(lux),
             "leases": .array(leases),
-            "contracts": .array([]),
+            "contracts": .array(s.openContracts(ofBusiness: companyID).compactMap { JSONValue(encoding: $0) }),
+            "supply": .array(SupplierBook.packed(s, companyID: companyID)),
+            "day": .number(Double(s.contractDay)),
+            "week": .number(Double(s.week)),
             "debts": .number(parts.debts),
         ])
     }
@@ -102,12 +105,15 @@ enum CompanyPackage {
         s.bills.invoices.removeAll { $0["biz"].int == co.id }
         if let lux = s.rest[StateKey.luxury]?.array { s.rest[StateKey.luxury] = .array(lux.filter { $0["co"].int != co.id }) }
         s.clearEquipmentLines(of: co.id)
+        let contracts = Set(s.paymentContracts.filter { $0.isOpen && ($0.companyID == co.id || $0.assets.contains(where: refs.contains)) }.map(\.id))
+        if !contracts.isEmpty { s.paymentContracts = s.paymentContracts.filter { !contracts.contains($0.id) } }
+        SupplierBook.removeAll(&s, companyID: co.id)
         s.companies[i].heldFrom = nil
         s.companies[i].status = .sold
         for k in s.messages.indices where s.messages[k].companyID == co.id && s.messages[k].status == "open" { s.messages[k].set("status", "done") }
     }
 
-    static func add(_ s: inout GameState, package: JSONValue) -> Int? {
+    static func add(_ s: inout GameState, package: JSONValue, keepTeam: Bool = false) -> Int? {
         let raw = package["company"].object
         guard package["v"].int == version, !raw.isEmpty else { return nil }
         var company = Company(raw: raw)
@@ -140,11 +146,15 @@ enum CompanyPackage {
             let used: Int? = row["used"] == .bool(true) ? newID : nil
             guard (try? s.holdings.add(HoldingRecord(ref: ref, owner: owner, usedBy: used, detail: detail))) != nil else { return nil }
         }
+        let daysLater = s.contractDay - package["day"].int
         for (key, value) in package["people"].object {
             guard let old = Int(key), let id = people[old] else { continue }
             var person = Person(raw: value.object)
             person.id = id
             person.employerID = newID
+            let carried = person.int(Dismissal.teamPromiseKey) > 0 ? person.int(Dismissal.teamPromiseKey) + daysLater : 0
+            let promised = max(carried, keepTeam ? s.contractDay + Dismissal.teamPromiseLength : 0)
+            if promised > 0 { person.set(Dismissal.teamPromiseKey, promised) }
             s.people[id] = person
         }
         if let manager = company.managerID { company.raw["mgr"] = people[manager].map { .number(Double($0)) } ?? .null }
@@ -156,6 +166,21 @@ enum CompanyPackage {
             loan.security = loan.security.flatMap { refs[$0] }
             s.loans.append(loan)
         }
+        for entry in package["contracts"].array {
+            guard var c = entry.decoded(as: PaymentContract.self) else { return nil }
+            let moved = c.assets.compactMap { refs[$0] }
+            guard moved.count == c.assets.count else { return nil }
+            c.id = s.makeID()
+            c.assets = moved
+            c.companyID = newID
+            c.projectID = nil
+            c.startDay += daysLater
+            c.collectedDay += daysLater
+            c.missedSince = c.missedSince.map { $0 + daysLater }
+            c.paidOnDay = c.paidOnDay.map { $0 + daysLater }
+            s.storeContract(c)
+        }
+        SupplierBook.unpack(&s, package["supply"].array, companyID: newID, weeksLater: s.week - package["week"].int)
         for entry in package["leases"].array {
             guard let lease = entry.decoded(as: Lease.self), let building = refs[lease.building] else { continue }
             s.leases.removeAll { $0.building == building }

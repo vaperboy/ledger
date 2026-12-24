@@ -61,6 +61,7 @@ public enum Dismissal {
         let m = s[staffAt: ci][k]
         let why = reason ?? reasonForDismissing(m)
         if why == .resignation && s.companies[ci].value(CompanyKey.flags)["noquit"].bool { return nil }
+        if (why == .redundancy || why == .unjustified) && promisedDays(s, personID: staffID) > 0 { return nil }
         guard let q = quote(s, companyID: companyID, staffID: staffID, reason: why, noticeServed: noticeServed, data: data) else { return nil }
         let claims = why == .unjustified && q.canClaimUnfairDismissal && s.random.chance(!m.value("flag").isNull ? 0.35 : 0.55)
         let name = s.people[staffID]?.name ?? "A team member"
@@ -92,6 +93,7 @@ public enum Dismissal {
     @discardableResult
     public static func dismissManager(_ s: inout GameState, companyID: Int, reason: Reason = .redundancy, noticeServed: Bool = false, data: GameData) -> Quote? {
         guard let ci = s.companyIndex(companyID), let mid = s.companies[ci].managerID else { return nil }
+        if reason != .resignation && promisedDays(s, personID: mid) > 0 { return nil }
         let hired = s.companies[ci].value(CompanyKey.managerStartWeek).isNull ? Double(s.week - 52) : s.companies[ci].num(CompanyKey.managerStartWeek)
         let q = quote(World(state: s, data: data), s.companies[ci], monthlyWage: s.managerWage(ofBusiness: s.companies[ci].id), tenureWeeks: Double(s.week) - hired, reason: reason,
                       onNotice: noticeServed)
@@ -101,6 +103,13 @@ public enum Dismissal {
         GrowthPaths.installSuccessor(&s, companyID: companyID, data: data)
         if reason != .resignation { s.companies[ci].set("mgr12", s.companies[ci].managerID.map { .number(Double($0)) } ?? .null) }
         return q
+    }
+
+    public static let teamPromiseKey = "keepTo"
+    public static let teamPromiseLength = 90
+
+    public static func promisedDays(_ s: GameState, personID: Int) -> Int {
+        max(0, (s.people[personID]?.int(teamPromiseKey) ?? 0) - s.contractDay)
     }
 
     public static func monthOfPay(wage: Double, employerSocial: Double) -> Double { wage * (1 + employerSocial) }

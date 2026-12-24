@@ -178,6 +178,7 @@ begin
   perform pg_temp.as_user(s);
   perform public.withdraw_company_listing('seed1.C2');
   if private.money_balance(o) <> before then raise exception 'withdrawing the listing returns bid money'; end if;
+  update public.company_offers set created_at = created_at - interval '1 minute' where listing_id = lid;
   lid := pg_temp.open_listing(2);
 
   update public.player_market_rules set value = 1 where key = 'company.max_bids';
@@ -266,6 +267,100 @@ begin
   perform public.answer_company_bid(bid, false);
   select sum(cash) into after from private.computer_players;
   if before <> after then raise exception 'computer money released'; end if;
+end $$;
+
+insert into cast_ids values ('tam', pg_temp.mk_player('Tam Tamper'));
+
+do $$
+declare t uuid := pg_temp.id('tam'); r public.company_profit_records; made jsonb;
+begin
+  perform pg_temp.as_user(t);
+  insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (t, 'equipment', 1101, 1, 100), (t, 'employmentContract', 1102, 1, 0);
+  perform private.company_records_apply(t, '[{"id":11,"value":40000,"assets":20000,"debts":10000,"earnings":90000000,"worth":900000000,"first_week":0,"ask":900000000}]', 30, 'NOK');
+  select * into r from public.company_profit_records where owner_id = t and company_id = 11;
+  if (r.yearly_profit_nok, r.assets, r.debts, r.earnings, r.first_week) is distinct from (40000::numeric, 20000::numeric, 10000::numeric, 90000000::numeric, 30) then
+    raise exception 'only id, value, assets, debts and earnings count from the phone: %', r;
+  end if;
+  made := pg_temp.pub(11, 100000);
+  if (made ->> 'value')::numeric <> 20000 + 40000 * private.pm_num('company.profit_multiple') - 10000 then raise exception 'earnings are capped by the profit: %', made; end if;
+  perform public.withdraw_company_listing('seed1.C11');
+  perform private.company_records_apply(t, '[{"id":11,"value":400000000,"assets":900000000,"debts":10000}]', 30, 'NOK');
+  perform pg_temp.expect_error($q$select pg_temp.pub(11, 100000000, 1, 1, pg_temp.pack(11, 10000))$q$, 'value_not_backed');
+  perform private.company_records_apply(t, '[{"id":11,"value":40000,"assets":60000,"debts":10000}]', 30, 'NOK');
+  perform pg_temp.expect_error($q$select pg_temp.pub(11, 150000, 1, 1, pg_temp.pack(11, 10000))$q$, 'company_jump');
+  perform pg_temp.expect_error($q$select pg_temp.pub(11, 75000, 0.5, 1)$q$, 'company_jump');
+end $$;
+
+insert into cast_ids select k, pg_temp.mk_player(n) from (values ('cs', 'Cora Seller'), ('cb', 'Cato Buyer')) v(k, n);
+
+do $$
+declare s uuid := pg_temp.id('cs'); b uuid := pg_temp.id('cb'); lid uuid; bid uuid; r jsonb; sb numeric; bb numeric; tax numeric; deal jsonb; pack jsonb;
+begin
+  perform pg_temp.as_user(s);
+  perform pg_temp.company(s, 8, 40000, 20000, 9000);
+  deal := '[{"state":"active","cashPrice":8000,"contractPrice":8320,"paid":4160,"lateFees":0,"workInProgress":0}]';
+  pack := jsonb_set(jsonb_set(pg_temp.pack(8, 9000), '{loans}', '[{"bal":5000}]'), '{contracts}', deal);
+  perform pg_temp.expect_error(format('select pg_temp.pub(8, 100000, 1, 1, %L::jsonb)', jsonb_set(pack, '{loans}', '[{"bal":6000}]')), 'hidden_debt');
+  perform pg_temp.expect_error(format('select pg_temp.pub(8, 100000, 1, 1, %L::jsonb)', jsonb_set(pack, '{contracts,0,workInProgress}', '5')), 'company_invalid');
+  lid := (pg_temp.pub(8, 140000, 1, 1, pack) ->> 'id')::uuid;
+
+  perform pg_temp.as_user(b);
+  bb := private.money_balance(b);
+  bid := (public.place_company_bid(lid, 90000, gen_random_uuid()) ->> 'offerID')::uuid;
+  perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 120000)', bid), 'not_found');
+  perform pg_temp.as_user(s);
+  perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 80000)', bid), 'invalid_request');
+  perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 90000)', bid), 'invalid_request');
+  perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 200000)', bid), 'company_band');
+  perform public.counter_company_bid(bid, 90000, true);
+  perform public.counter_company_bid(bid, 90000, true);
+  perform public.counter_company_bid(bid, 130000, true);
+  perform public.counter_company_bid(bid, 125000, true);
+  perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 124000, true)', bid), 'round_limit');
+
+  perform pg_temp.as_user(b);
+  r := public.company_market();
+  if (select e #>> '{myBid,counter}' from jsonb_array_elements(r -> 'listings') e where e ->> 'id' = lid::text)::numeric <> 125000
+     or (select e #>> '{myBid,roundsLeft}' from jsonb_array_elements(r -> 'listings') e where e ->> 'id' = lid::text)::int <> 2 then raise exception 'the buyer sees the counter: %', r; end if;
+  bid := (public.place_company_bid(lid, 100000, gen_random_uuid()) ->> 'offerID')::uuid;
+  bid := (public.place_company_bid(lid, 105000, gen_random_uuid()) ->> 'offerID')::uuid;
+  perform pg_temp.expect_error(format('select public.place_company_bid(%L, 106000, gen_random_uuid())', lid), 'round_limit');
+  if bb - private.money_balance(b) <> 105000 + round(105000 * private.transfer_tax_rate('NO'), 2) then raise exception 'a refused round must keep the standing bid'; end if;
+  perform pg_temp.as_user(s);
+  perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 124000, true)', bid), 'round_limit');
+  update public.company_offers set counters = 2 where id = bid;
+  sb := private.money_balance(s);
+  perform public.counter_company_bid(bid, 120000, true);
+
+  perform pg_temp.as_user(b);
+  r := public.run_once('take-counter-0001', 'place_company_bid', jsonb_build_object('listing', lid, 'price', 120000, 'keep', true), 'device-buyer-cb');
+  if r ->> 'status' <> 'accepted' then raise exception 'taking the counter closes the deal: %', r; end if;
+  r := public.run_once('take-counter-0001', 'place_company_bid', jsonb_build_object('listing', lid, 'price', 120000, 'keep', true), 'device-buyer-cb');
+  tax := round(120000 * private.transfer_tax_rate('NO'), 2);
+  if bb - private.money_balance(b) <> 120000 + tax then raise exception 'the counter is paid once: %', bb - private.money_balance(b); end if;
+  if private.money_balance(s) - sb <> 120000 - private.pm_fee(120000) then raise exception 'the seller is paid once'; end if;
+  if (select count(*) from public.settlements where recipient_id = b and kind = 'company_purchase' and (meta ->> 'keepTeam')::boolean
+        and jsonb_array_length(meta #> '{package,contracts}') = 1) <> 1 then raise exception 'team stays and the contract move with the company'; end if;
+end $$;
+
+do $$
+declare s uuid := pg_temp.id('cs'); lid uuid; bot uuid; bid uuid; r jsonb; sb numeric; cash numeric; after numeric;
+begin
+  select user_id into bot from private.computer_players where cp_key = 'cp-NO-1';
+  update private.computer_players set cash = 10000000 where user_id = bot;
+  perform pg_temp.as_user(s);
+  lid := pg_temp.open_listing(9);
+  update public.company_listings set updated_at = now() - interval '1 day' where id = lid;
+  perform public.company_market();
+  select id into bid from public.company_offers where listing_id = lid and status = 'pending';
+  select sum(p.cash) into cash from private.computer_players p;
+  cash := cash + (select hold from public.company_offers where id = bid);
+  sb := private.money_balance(s);
+  r := public.counter_company_bid(bid, (select price from public.company_offers where id = bid), true);
+  if r ->> 'status' <> 'accepted' then raise exception 'a computer buyer takes a fair counter: %', r; end if;
+  select sum(p.cash) into after from private.computer_players p;
+  if cash - after <> (select price + tax_paid from public.company_offers where id = bid) then raise exception 'the computer pays price and tax once'; end if;
+  if private.money_balance(s) - sb <> (select price - fee from public.company_offers where id = bid) then raise exception 'the seller is paid once by the computer'; end if;
 end $$;
 
 create table pg_temp.rls_seen (listings int, offers int);

@@ -72,8 +72,17 @@ public struct ServerBid: Equatable, Sendable, Identifiable {
     public var level: Int
     public var price: Double
     public var daysLeft: Int
+    public var keepsTeam: Bool
+    public var counter: Double
+    public var counterKeepsTeam: Bool
+    public var roundsLeft: Int
 
-    public init(id: String, name: String = "", level: Int = 0, price: Double, daysLeft: Int = 0) {
+    public init(id: String, name: String = "", level: Int = 0, price: Double, daysLeft: Int = 0, keepsTeam: Bool = false, counter: Double = 0,
+                counterKeepsTeam: Bool = false, roundsLeft: Int = 0) {
+        self.keepsTeam = keepsTeam
+        self.counter = counter
+        self.counterKeepsTeam = counterKeepsTeam
+        self.roundsLeft = roundsLeft
         self.id = id
         self.name = name
         self.level = level
@@ -211,6 +220,8 @@ public extension GameEngine {
         }
         return allowed ? nil : GraceRules.bigPurchaseRefusal
     }
+
+    func teamPromiseDays(personID: Int) -> Int { Dismissal.promisedDays(state, personID: personID) }
 
     func companyWorth(companyID: Int) -> CompanyWorthParts? {
         CompanyPackage.worth(state, companyID: companyID, data: data)

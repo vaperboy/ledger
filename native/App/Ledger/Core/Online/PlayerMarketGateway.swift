@@ -82,15 +82,20 @@ final class PlayerMarketGateway {
         return local
     }
 
-    func bidOnBusiness(store: GameStore, listingID: String, price: Double) async -> String? {
+    func bidOnBusiness(store: GameStore, listingID: String, price: Double, keepsTeam: Bool) async -> String? {
         guard let engine = store.engine, let item = engine.serverListing(listingID) else { return "That company is no longer for sale." }
         if let refusal = engine.businessBidProblem(item, price: price) { return refusal }
-        return await companyDeal(store: store, op: "place_company_bid", args: ["listing": .string(listingID), "price": .number(price)], label: "Bid for a company",
+        return await companyDeal(store: store, op: "place_company_bid", args: ["listing": .string(listingID), "price": .number(price), "keep": .bool(keepsTeam)], label: "Bid for a company",
                                  scope: "pm.bid." + listingID)
     }
 
     func withdrawBid(store: GameStore, offerID: String) async -> String? {
         await companyDeal(store: store, op: "withdraw_company_bid", args: ["offer": .string(offerID)], label: "Withdraw bid", scope: "pm.bidOff." + offerID)
+    }
+
+    func counterBid(store: GameStore, offerID: String, price: Double, keepsTeam: Bool) async -> String? {
+        await companyDeal(store: store, op: "counter_company_bid", args: ["offer": .string(offerID), "price": .number(price), "keep": .bool(keepsTeam)], label: "Send price",
+                          scope: "pm.counter." + offerID)
     }
 
     func answerBid(store: GameStore, offerID: String, accept: Bool) async -> String? {

@@ -284,6 +284,67 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertNil(CompanyPackage.resaleProblem(buyer.state, companyID: new.id))
     }
 
+    private func sold(_ seller: inout GameEngine, _ buyer: inout GameEngine, _ id: Int, keepTeam: Bool = false) throws -> Int {
+        let listing = try listWhole(&seller, id)
+        let offer = try XCTUnwrap(seller.businessListingsToPublish().first)
+        XCTAssertTrue(seller.holdListingForServer(localListingID: listing))
+        _ = buyer.bookOnlineSettlements([settlement("company_purchase", "p9", ["offerID": "o-9", "price": 40_000, "transferTax": 800, "name": "Cafe", "seller": "Bo", "package": offer.package, "keepTeam": .bool(keepTeam)])])
+        _ = seller.bookOnlineSettlements([settlement("company_sale", "s9", ["offerID": "o-9", "listingKey": .string(offer.companyKey), "buyer": "Ann", "name": "Cafe", "share": 1,
+                                                                             "price": 40_000, "fee": .number(SaleFee.onSale(of: 40_000)), "received": .number(40_000 - SaleFee.onSale(of: 40_000)), "package": true])])
+        return try XCTUnwrap(buyer.state.companies.last).id
+    }
+
+    func testRunningContractsMoveWithTheCompanyAndAreShownAsDebt() throws {
+        var (seller, id) = try shop()
+        seller.update { s, _, _ in
+            s.storeContract(PaymentContract(id: 9100, subject: .premises, title: "Shop", sellerName: "Estate", lines: [ContractCostLine("price", "Price", 10_000)],
+                                            startDay: s.contractDay, companyID: id))
+            SupplierBook.put(&s, SupplierContract(id: 9101, companyID: id, good: GoodID(rawValue: "coffee"), source: .seller("cp-x"), sellerName: "Beans", unitPrice: 5, unitsPerWeek: 10,
+                                                  startWeek: s.week, endWeek: s.week + 20))
+        }
+        let owed = seller.state.contractDebt(ofBusiness: id)
+        XCTAssertEqual(owed, 10_000 - 10_000 * 0.2, accuracy: 25)
+        XCTAssertEqual(try XCTUnwrap(seller.companyWorth(companyID: id)).debts, owed, accuracy: 1)
+        var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
+        for _ in 0..<3 { _ = buyer.nextDay() }
+
+        var held = seller
+        let listing = try listWhole(&held, id)
+        XCTAssertTrue(held.holdListingForServer(localListingID: listing))
+        for _ in 0..<5 { _ = held.nextDay() }
+        XCTAssertEqual(held.state.contractDebt(ofBusiness: id), owed, accuracy: 0.01, "nothing is paid while it is listed")
+
+        let new = try sold(&seller, &buyer, id)
+        XCTAssertEqual(buyer.state.contractDebt(ofBusiness: new), owed, accuracy: 0.01)
+        XCTAssertEqual(seller.state.contractDebt, 0, accuracy: 0.01)
+        let contract = try XCTUnwrap(buyer.state.openContracts(ofBusiness: new).first)
+        XCTAssertEqual(contract.companyID, new)
+        XCTAssertEqual(contract.startDay, buyer.state.contractDay)
+        XCTAssertEqual(SupplierBook.contracts(buyer.state, companyID: new).map(\.sellerName), ["Beans"])
+        XCTAssertEqual(SupplierBook.contracts(buyer.state, companyID: new).first?.endWeek, buyer.state.week + 20)
+        XCTAssertTrue(SupplierBook.contracts(seller.state, companyID: id).isEmpty)
+        let paid = contract.paid
+        _ = buyer.nextDay()
+        XCTAssertGreaterThan(try XCTUnwrap(buyer.state.paymentContract(contract.id)).paid, paid)
+    }
+
+    func testAPromisedTeamCannotBeLetGoForNinetyDays() throws {
+        var (seller, id) = try shop()
+        let person = try XCTUnwrap(seller.state.company(id).map { seller.state.staff(of: $0) }?.first, "the cafe has a team")
+        XCTAssertEqual(seller.teamPromiseDays(personID: person.id), 0)
+        var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
+        let new = try sold(&seller, &buyer, id, keepTeam: true)
+        let team = buyer.state.staff(of: try XCTUnwrap(buyer.state.company(new)))
+        let member = try XCTUnwrap(team.first)
+        XCTAssertEqual(buyer.teamPromiseDays(personID: member.id), 90)
+        XCTAssertNil(buyer.dismissStaff(companyID: new, staffID: member.id))
+        XCTAssertTrue(buyer.layOffStaff(companyID: new, count: team.count).isEmpty)
+        XCTAssertEqual(buyer.state.staff(of: try XCTUnwrap(buyer.state.company(new))).count, team.count)
+        buyer.update { s, _, _ in s.week += 13 }
+        XCTAssertEqual(buyer.teamPromiseDays(personID: member.id), 0)
+        XCTAssertNotNil(buyer.dismissStaff(companyID: new, staffID: member.id))
+    }
+
     func testABidReleasedGivesTheMoneyBack() throws {
         var (e, _) = try shop()
         let cash0 = e.state.cash

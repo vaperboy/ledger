@@ -136,7 +136,7 @@ enum PlayerCompanyDeals {
         var bought = name
         if item.meta["package"] != .null {
             var trial = s
-            guard let id = CompanyPackage.add(&trial, package: item.meta["package"]) else { return failedBuy(&s, offer: offer, name: name) }
+            guard let id = CompanyPackage.add(&trial, package: item.meta["package"], keepTeam: item.meta["keepTeam"] == .bool(true)) else { return failedBuy(&s, offer: offer, name: name) }
             s = trial
             newID = id
             bought = s.company(id)?.name ?? name

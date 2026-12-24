@@ -26,7 +26,8 @@ final class PlayerBusinessMarketService {
         let id: String = row["id"].string
         guard !id.isEmpty else { return nil }
         let held: JSONValue = row["myBid"]
-        let bid: ServerBid? = held["id"].string.isEmpty ? nil : ServerBid(id: held["id"].string, price: held["price"].double)
+        let bid: ServerBid? = held["id"].string.isEmpty ? nil : ServerBid(id: held["id"].string, price: held["price"].double, keepsTeam: held["keep"].bool, counter: held["counter"].double,
+                                                                         counterKeepsTeam: held["counterKeep"].bool, roundsLeft: held["roundsLeft"].int)
         return ServerBusinessListing(id: id, sellerName: row["ownerName"].string, name: row["name"].string, tradeID: row["trade"].string, countryCode: row["country"].string,
                                      currency: row["currency"].string, value: row["value"].double, ask: row["ask"].double, share: row["share"].double,
                                      daysLeft: max(1, row["daysLeft"].int), snapshot: row["snapshot"],
@@ -37,7 +38,8 @@ final class PlayerBusinessMarketService {
 
     private static func mine(_ row: JSONValue) -> ServerMyListing {
         let bids: [ServerBid] = row["bids"].array.map { (b: JSONValue) -> ServerBid in
-            ServerBid(id: b["id"].string, name: b["name"].string, level: b["level"].int, price: b["price"].double, daysLeft: b["daysLeft"].int)
+            ServerBid(id: b["id"].string, name: b["name"].string, level: b["level"].int, price: b["price"].double, daysLeft: b["daysLeft"].int,
+                      keepsTeam: b["keep"].bool, counter: b["counter"].double, counterKeepsTeam: b["counterKeep"].bool, roundsLeft: b["countersLeft"].int)
         }
         return ServerMyListing(id: row["id"].string, key: row["key"].string, status: row["status"].string, share: row["share"].isNull ? 1 : row["share"].double,
                                name: row["name"].string, tradeID: row["trade"].string, ask: row["ask"].double, soldFor: row["soldFor"].double,
