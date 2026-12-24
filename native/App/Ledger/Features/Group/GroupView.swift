@@ -25,16 +25,19 @@ struct GroupView: View {
             .navigationDestination(item: $page) { (p: GroupPage) in destination(p) }
             .mbTabLive()
             .companyRouteDestinations()
-            .mbSheet(isPresented: $showAddMenu, title: "Grow the group", detent: .fit, onDismiss: {
-                if let d = pendingAdd {
-                    if let route = d.route { store.push(route, here: true) } else { store.openApp(.marketplace) }
-                    pendingAdd = nil
-                }
-            }) {
-                GroupAddMenu(onPick: { (d: GroupAddDestination) in
+            .navigationDestination(isPresented: $showAddMenu) {
+                GroupGrowPage(onPick: { (d: GroupAddDestination) in
                     pendingAdd = d
                     showAddMenu = false
                 })
+            }
+            .onChange(of: showAddMenu) { _, shown in
+                guard !shown, let d = pendingAdd else { return }
+                pendingAdd = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    if let route = d.route { store.push(route, here: true) } else { store.openApp(.marketplace) }
+                }
             }
             .environment(\.mbSheetLook, PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
             .onChange(of: store.rootToken(.group)) { _, _ in
