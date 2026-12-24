@@ -38,6 +38,11 @@ public enum FaceBook {
 
     public static func key(of personID: Int, in s: GameState) -> FaceKey? { FaceKey(s.people[personID]?.faceKey) }
 
+    public static func portrait(id: Int, name: String, age: Int, countryCode: String?, state s: GameState) -> FaceKey? {
+        let used = taken(s)
+        return FaceCatalog.pick(FaceTraits.of(id: id, name: name, age: age, countryCode: countryCode), style: .suit, isTaken: { used.contains($0.string) })
+    }
+
     @discardableResult
     public static func assign(personID: Int, countryCode: String?, style: FaceStyle, state s: inout GameState) -> FaceKey? {
         guard var p = s.people[personID] else { return nil }

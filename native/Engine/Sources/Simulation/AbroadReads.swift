@@ -31,11 +31,13 @@ public struct AbroadTrial: @unchecked Sendable {
     var home: StartSimulationJob
     var there: StartSimulationJob
 
-    public func run() -> AbroadComparison {
-        func average(_ runs: StartRuns) -> Double {
-            runs.runs.isEmpty ? 0 : runs.runs.reduce(0) { $0 + $1.weeklyRate } / Double(runs.runs.count)
-        }
-        return AbroadComparison(weeklyHome: average(home.run()), weeklyThere: average(there.run()))
+    public func weeklyHome() -> Double { Self.average(home.run()) }
+    public func weeklyThere() -> Double { Self.average(there.run()) }
+
+    public func run() -> AbroadComparison { AbroadComparison(weeklyHome: weeklyHome(), weeklyThere: weeklyThere()) }
+
+    static func average(_ runs: StartRuns) -> Double {
+        runs.runs.isEmpty ? 0 : runs.runs.reduce(0) { $0 + $1.weeklyRate } / Double(runs.runs.count)
     }
 }
 
