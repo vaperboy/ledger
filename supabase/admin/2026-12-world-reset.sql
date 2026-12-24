@@ -53,6 +53,8 @@ insert into reset_kept values
   ('private.store_cosmetics'),
   ('private.store_event_boxes'),
   ('private.store_event_items'),
+  ('private.store_matching_sets'),
+  ('private.store_club'),
   ('private.store_event_sets'),
   ('private.store_flags'), ('private.start_cash'),
   ('private.store_gold_products'),
