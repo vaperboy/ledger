@@ -211,6 +211,11 @@ private struct TabGround: View {
     }
 }
 
+enum MBTabWarm {
+    static let first: Double = 0.8
+    static let next: Double = 0.4
+}
+
 private struct TabWarmKey: Equatable {
     var settled: AppTab
     var mounted: Int
@@ -247,17 +252,27 @@ struct MBTabHost<Content: View>: View {
         .background { TabGround(travel: travel) }
         .onAppear {
             travel.rest(at: store.tab)
+            store.holdsLeftPages = slides
             TabSwitchTimer.end(store.tab)
         }
+        .onDisappear {
+            store.holdsLeftPages = false
+            store.clearLeftPages()
+        }
+        .onChange(of: slides) { (_: Bool, now: Bool) in
+            store.holdsLeftPages = now
+            if !now { store.clearLeftPages() }
+        }
         .onChange(of: store.tab) { (_: AppTab, new: AppTab) in
-            let quiet: Bool = store.quietTabSwitch
-            store.quietTabSwitch = false
-            if travel.settled != new || quiet { travel.follow(new, animated: slides && !quiet) }
+            if travel.heading != new { travel.follow(new, animated: slides) }
             DispatchQueue.main.async { TabSwitchTimer.end(new) }
+        }
+        .onChange(of: travel.moving) { (_: Bool, moving: Bool) in
+            if !moving { store.clearLeftPages() }
         }
         .task(id: TabWarmKey(settled: travel.settled, mounted: travel.mounted.count, still: still)) {
             guard still, !TestHooks.shared.calm else { return }
-            await MBMotion.sleep(1.2)
+            await MBMotion.sleep(travel.mounted.count > 1 ? MBTabWarm.next : MBTabWarm.first)
             guard !Task.isCancelled, still, let next = travel.nextToWarm else { return }
             travel.mount(next)
         }

@@ -66,20 +66,61 @@ extension FeatureToursTests {
         }
     }
 
+    func dayNumber() -> Int? {
+        let orb: XCUIElement = app.descendants(matching: .any)["next-day"].firstMatch
+        guard orb.waitForExistence(timeout: 4) else { return nil }
+        let value: String = orb.value as? String ?? ""
+        let words: [Substring] = value.split(separator: " ")
+        guard words.count > 1, words[0] == "Day" else { return nil }
+        return Int(words[1])
+    }
+
+    func pixels() -> [UInt8] {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return [] }
+        let wide: Int = 40
+        let tall: Int = 80
+        var data: [UInt8] = [UInt8](repeating: 0, count: wide * tall * 4)
+        data.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
+            let context = CGContext(data: raw.baseAddress, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: wide * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: tall))
+        }
+        return data
+    }
+
+    func alike(_ a: [UInt8], _ b: [UInt8]) -> Double {
+        guard !a.isEmpty, a.count == b.count else { return 1 }
+        let same: Int = zip(a, b).filter { (x: UInt8, y: UInt8) -> Bool in abs(Int(x) - Int(y)) < 8 }.count
+        return Double(same) / Double(a.count)
+    }
+
     func testT20d_TheDayFilmEndsWithTheDay() {
-        for day in 1...4 {
-            step("home: day \(day): Continue leaves Home free and no film running") {
+        for day in 1...10 {
+            step("home: day \(day): one tap is one day, a double tap on Continue starts nothing") {
                 guard goTab("Home") else { return .fail("no Home tab") }
+                _ = drainPopups(firstWait: 0)
+                guard goTab("Home"), let before = dayNumber() else { return .fail("no day number: \(signature().text)") }
                 guard tapID("next-day", wait: 4) else { return .fail("Next day cannot be tapped: \(signature().text)") }
-                guard has("day-report", wait: 10) else { return .fail("no day report") }
-                guard tapID("report-continue", wait: 3) else { return .fail("no Continue") }
+                if !has("day-report", wait: 25) { _ = tapID("alarm-choice-0", wait: 2) }
+                guard has("day-report", wait: 5) else { return .fail("no day report") }
+                let button: XCUIElement = app.buttons["report-continue"].firstMatch
+                guard button.waitForExistence(timeout: 3) else { return .fail("no Continue") }
+                pause(1)
+                let report: [UInt8] = pixels()
+                button.doubleTap()
                 pause(1.6)
+                let left: Double = alike(report, pixels())
+                guard left < 0.8 else { return .fail("the day report is still drawn after Continue (\(left) alike)") }
                 snap("after-day-\(day)")
                 let state: String = probe()
                 guard state.contains("films=0") else { return .fail("the day film still runs: \(state)") }
                 guard !has("next-day-cover", wait: 0) else { return .fail("the day cover is still up") }
                 let d = drainPopups(firstWait: 1)
-                return d.problems.isEmpty ? .pass() : .fail(d.problems.prefix(3).joined(separator: "; "))
+                guard d.problems.isEmpty else { return .fail(d.problems.prefix(3).joined(separator: "; ")) }
+                guard !d.seen.contains("report-continue") else { return .fail("a second day started by itself") }
+                guard goTab("Home"), let after = dayNumber() else { return .fail("no day number after: \(signature().text)") }
+                let want: Int = before == 7 ? 1 : before + 1
+                return after == want ? .pass() : .fail("the day went from \(before) to \(after)")
             }
         }
     }
