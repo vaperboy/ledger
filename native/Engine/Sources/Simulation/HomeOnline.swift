@@ -268,6 +268,18 @@ enum HomeSettlements {
                 GameEngine.releaseHome(&s, building: building, saleID: saleID)
             }
             Payments.playerReceives(&s, got, label: item.label.isEmpty ? "Home sold" : item.label)
+        case "home_flip_pay":
+            guard price > 0 else { return true }
+            Payments.playerPays(&s, price, label: item.label.isEmpty ? "Home renovation" : item.label)
+        case "home_flip_labour":
+            guard price > 0 else { return true }
+            Payments.playerReceives(&s, price, label: item.label.isEmpty ? "Renovation work" : item.label)
+        case "home_flip_sale":
+            let got: Double = max(0, price - item.meta["fee"].double)
+            guard got > 0 else { return true }
+            let spent: Double = max(0, item.meta["spent"].double)
+            if got > spent { s.tax.gains += got - spent }
+            Payments.playerReceives(&s, got, label: item.label.isEmpty ? "Home sold" : item.label)
         default:
             return false
         }

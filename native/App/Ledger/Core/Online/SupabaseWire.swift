@@ -198,6 +198,7 @@ enum SupabaseWire {
         case "listing_expired": return .rejected("This home is no longer to let.")
         case "eviction_not_allowed": return .rejected("A tenant can only be removed after missed rent.")
         case "insufficient_funds": return .rejected("You do not have the first month\u{2019}s rent.")
+        case "not_ready": return .rejected("The work is not finished yet.")
         case "offer_used": return .rejected("You have already made your offer on this.")
         case "offer_not_lower": return .rejected("An offer has to be lower than the asking price.")
         case "offer_too_low": return .rejected("That offer is too far below the asking price.")

@@ -33,6 +33,12 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
     func homeLeases() async throws -> [HomeLeaseRow] { leases }
     func evictHomeTenant(_ leaseID: String) async throws {}
 
+    var flips = HomeFlipBoard(offers: [], mine: [])
+    var steps: [HomeFlipStep] = []
+    func homeFlips(country: String) async throws -> HomeFlipBoard { flips }
+    func homeFlip(_ id: String, step: HomeFlipStep) async throws { steps.append(step) }
+    func homeFlipContractors(country: String) async throws -> [HomeFlipContractor] { [] }
+
     func browseHomes(country: String) async throws -> [HomeListingRow] { forSale }
     func myHomeListings() async throws -> [HomeListingRow] { [] }
     func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms { throw OnlineError.offline }
@@ -49,6 +55,17 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
 
 @MainActor
 final class HomesAppTests: XCTestCase {
+    func testAFlipShowsWornThenInWorkThenFinishedAndItsProfit() throws {
+        let json = #"{"id":"a","design":"nordic.4","title":"Dark timber villa","countryCode":"NO","district":"Centre","condition":30,"price":100,"ceiling":200,"status":"sold","inspected":true,"inspectFee":5,"faults":["roof"],"level":2,"contractor":null,"extraDue":0,"spent":150,"sale":170,"secondsLeft":null,"sellFor":null,"plans":[]}"#
+        var flip = try JSONDecoder().decode(HomeFlip.self, from: Data(json.utf8))
+        XCTAssertEqual(flip.profit, 20)
+        XCTAssertEqual(HomeFlipStage.of(flip), .finished)
+        flip.status = "working"
+        XCTAssertEqual(HomeFlipStage.of(flip), .working)
+        flip.status = "owned"
+        XCTAssertEqual(HomeFlipStage.of(flip), .worn)
+    }
+
     private func makeStore() async -> GameStore {
         let store = GameStore()
         _ = await store.newGame(name: "Homes", countryCode: "UK")

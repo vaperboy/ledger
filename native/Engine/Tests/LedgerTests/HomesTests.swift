@@ -600,6 +600,19 @@ final class HomesTests: XCTestCase {
         balanced(e, "big plot")
     }
 
+    func testFlipPaymentsAreBookedOnceAndTheGainIsTaxable() throws {
+        var e = try game()
+        let cash = e.state.cash
+        let pay = OnlineSettlement(id: "f1", amount: -1_000, currency: e.homeCurrency.country.currencyCode, kind: "home_flip_pay", label: "Run-down home", meta: .object(["price": .number(1_000)]))
+        let sale = OnlineSettlement(id: "f2", amount: 1_200, currency: e.homeCurrency.country.currencyCode, kind: "home_flip_sale", label: "Home sold",
+                                    meta: .object(["price": .number(1_250), "fee": .number(50), "spent": .number(1_000)]))
+        _ = e.bookOnlineSettlements([pay, sale])
+        _ = e.bookOnlineSettlements([pay, sale])
+        XCTAssertEqual(e.state.cash, cash + 200, accuracy: 0.01)
+        XCTAssertEqual(e.state.tax.gains, 200, accuracy: 0.01)
+        balanced(e, "flip")
+    }
+
     func testTheSameDesignCostsTheSameEveryTime() throws {
         var e = try game()
         let size = HomeCatalog.design(countryCode: e.homeCountry.code, .terraced).plot
