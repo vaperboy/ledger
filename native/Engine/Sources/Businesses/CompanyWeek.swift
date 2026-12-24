@@ -10,6 +10,11 @@ public enum CompanyWeek {
         return ["svc", "venue", "retail", "prod", "logi", "project", "energy", "club"].contains(bd.family)
     }
 
+    static func sellsByDemand(_ bd: Trade) -> Bool {
+        isSupported(bd) && !["project", "energy", "club"].contains(bd.family) && !FarmFactory.handles(bd.id) && !RentalFinance.handles(bd) && !Brokers.handles(bd)
+            && !SpecialFamilies.handles(bd) && bd.id != UsedCarDealer.tradeID && bd.id != CarDealer.tradeID
+    }
+
     public static func run(_ s: inout GameState, companyIndex i: Int, data: GameData, marketing: MarketingTables) {
         let co = s.companies[i]
         guard co.status.isLive, let bd = data.catalog[co.type], isSupported(bd) else { return }
@@ -459,7 +464,7 @@ public enum CompanyWeek {
         if co.managerID == nil && co.ownerHours >= 20 { co.ownerSkill = clamp(co.ownerSkill + 0.035 * (1 - co.ownerSkill / 120), 0, 100) }
         s.companies[i] = co
         StaffRoutine.weekly(&s, companyIndex: i, bd, data: data, utilisation: ctx.util)
-        ManagerModel.weekly(&s, companyIndex: i, bd, data: data, revenue: ctx.rev, utilisation: ctx.util, demand: ctx.D, capacity: ctx.cap)
+        ManagerModel.weekly(&s, companyIndex: i, bd, data: data, revenue: ctx.rev, utilisation: ctx.util, demand: ctx.D, capacity: ctx.cap, marketing: marketing)
         co = s.companies[i]
         co.set("unitsW", ctx.units)
         s.companies[i] = co

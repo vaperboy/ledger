@@ -22,6 +22,10 @@ struct OpenStoreFlow: View {
     @State private var buyBuilding = false
     @State private var bring: Int?
     @State private var grow = false
+    @State private var forecast: StoreForecast?
+    @State private var forecastDone = false
+    @State private var month: Double = 12
+    @State private var year: StoreForecast.Year = .normal
 
     private var pace: Stores.FitOutPace { quick ? .quick : .standard }
     private var choices: StorePlans.Choices { StorePlans.Choices(pace: pace, buyMachines: buyMachines, hireTeam: hireTeam, bring: bring) }
@@ -34,7 +38,7 @@ struct OpenStoreFlow: View {
                 case .need: need(e, co)
                 case .place: place(e, co)
                 case .ready: ready(e, co)
-                case .money: money(e, co)
+                case .money: money(e, co).task(id: ForecastKey(site: picked, choices: choices, buys: buyBuilding)) { await loadForecast() }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -291,12 +295,15 @@ struct OpenStoreFlow: View {
                 line("Deposit", cur.compact(p.deposit))
                 line("Paid when you sign", cur.compact(now))
             }
+            StoreWorkStrip(weeks: p.fitOutWeeks)
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
                 Text("Opens in \(p.fitOutWeeks) weeks").mbText(.cardTitle)
                 Spacer(minLength: MB.Space.s)
                 Text(cur.compact(now)).mbText(.cardFigure)
             }
             .fixedSize(horizontal: false, vertical: true)
+            Text(StoreForecastWords.readiness(machines: buyMachines && !p.machines.isEmpty, team: hireTeam && p.people > 0, knownAfter: p.weeksToBeKnown))
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             Button("See the costs") { MBHaptics.play(.tick); step = .money }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("store-money")
@@ -326,11 +333,17 @@ struct OpenStoreFlow: View {
             let cur: Currency = e.currency(for: co)
             let opening: Double = (buyBuilding ? site.terms.downPayment : p.deposit) + p.fitOutCost + (buyMachines ? p.machineCost : 0)
             heading("Will it pay off?", 3)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(cur.compact(opening)).mbText(.dashFigure).lineLimit(1).minimumScaleFactor(0.5)
-                Text("paid to open").mbText(.caption, color: MB.inkSoft)
+            if let forecast {
+                StoreForecastPanel(forecast: forecast, cur: cur, month: $month, year: $year)
+            } else if forecastDone {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(cur.compact(opening)).mbText(.dashFigure).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("paid to open").mbText(.caption, color: MB.inkSoft)
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                MBSkeletonCard(kind: .wide)
             }
-            .accessibilityElement(children: .combine)
             MBSegmented(selection: $buyBuilding, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
             let monthlyPlace: Double? = buyBuilding ? mortgage(e, site) : site.terms.monthlyRent
             if let monthlyPlace, let sales = p.salesADayToBreakEven(monthlyRent: monthlyPlace) {
@@ -342,6 +355,7 @@ struct OpenStoreFlow: View {
                 }
             }
             VStack(spacing: 0) {
+                line("Paid to open", cur.compact(opening))
                 if buyBuilding {
                     line("Price of the building", cur.compact(site.terms.purchasePrice))
                 } else {
@@ -368,6 +382,28 @@ struct OpenStoreFlow: View {
                 MBConfirmButton(title: "Sign the lease", doneTitle: "Signed", tone: .gold, identifier: "location-open") { sign(site) }
             }
         }
+    }
+
+    private struct ForecastKey: Equatable {
+        var site: String?
+        var choices: StorePlans.Choices
+        var buys: Bool
+    }
+
+    private func loadForecast() async {
+        forecast = nil
+        forecastDone = false
+        guard let e = store.engine, let site = pickedSite(e) else { forecastDone = true; return }
+        let purchase: StoreForecast.Purchase? = buyBuilding ? mortgage(e, site).map { (m: Double) -> StoreForecast.Purchase in StoreForecast.Purchase(downPayment: site.terms.downPayment, monthly: m) } : nil
+        if buyBuilding && purchase == nil { forecastDone = true; return }
+        let id: Int = companyID
+        let picks: StorePlans.Choices = choices
+        let made: StoreForecast? = await Task.detached(priority: .userInitiated) { () -> StoreForecast? in
+            e.storeForecast(companyID: id, site: site, choices: picks, purchase: purchase)
+        }.value
+        guard !Task.isCancelled else { return }
+        forecast = made
+        forecastDone = true
     }
 
     private func bar(_ title: String, _ value: Double, _ top: Double, tint: Color) -> some View {

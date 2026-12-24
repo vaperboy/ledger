@@ -47,6 +47,10 @@ public extension GameEngine {
         StorePlans.preparation(state, companyID: companyID, site: site, pace: pace, data: data)
     }
 
+    func storeForecast(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: StoreForecast.Purchase? = nil) -> StoreForecast? {
+        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data)
+    }
+
     @discardableResult
     mutating func openStore(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
