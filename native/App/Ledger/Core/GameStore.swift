@@ -888,6 +888,7 @@ final class GameStore {
     private func setStack(_ tab: AppTab, _ next: [NavRoute]) {
         guard (stacks[tab] ?? []) != next else { return }
         MBInputGate.shared.lock()
+        NavMeter.begin(next.count > (stacks[tab] ?? []).count ? "push" : "pop")
         stacks[tab] = next
     }
 
