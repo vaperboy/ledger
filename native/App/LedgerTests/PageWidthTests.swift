@@ -114,4 +114,11 @@ final class PageWidthTests: XCTestCase {
         assertFits(ZStack { MBRays() }, "gold rays")
         assertFits(MBArt(.painting("moment.founding")).frame(height: 80), "filled art")
     }
+
+    func testAFixedWellKeepsItsSize() {
+        let well = Color.clear.frame(width: 36, height: 36).mbFixedWell(radius: 18)
+        let size: CGSize = UIHostingController(rootView: well).sizeThatFits(in: CGSize(width: 320, height: 320))
+        XCTAssertEqual(size.width, 36, accuracy: 0.5)
+        XCTAssertEqual(size.height, 36, accuracy: 0.5)
+    }
 }

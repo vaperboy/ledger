@@ -82,7 +82,6 @@ struct GroupEntityManagement: View {
                     OpenPostRow(engine: engine, vacancy: v, first: n == 0)
                 }
             }
-            .padding(MB.Space.xs)
             .mbCard(radius: MB.Radius.stage)
         }
     }

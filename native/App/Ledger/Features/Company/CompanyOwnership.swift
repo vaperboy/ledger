@@ -72,7 +72,6 @@ struct CompanyOwnershipSection: View {
                     }
                 }
                 .animation(MBMotion.exit, value: live.map { $0.name })
-                .padding(.horizontal, MB.Space.l)
                 .mbCard()
             }
         }
@@ -102,7 +101,6 @@ struct CompanyOwnershipSection: View {
                 MBRow(title: "Board seats") { Text("\(s.boardSeats)").mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
             }
         }
-        .padding(MB.Space.l)
         .mbCard()
     }
 

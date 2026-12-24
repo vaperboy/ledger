@@ -106,7 +106,6 @@ struct CompanyLicences: View {
                             style: .segments(max(1, total)))
             }
         }
-        .padding(MB.Space.l)
         .mbCard()
     }
 
@@ -141,7 +140,6 @@ struct CompanyLicences: View {
             Spacer(minLength: MB.Space.s)
             Text(l.form.fee > 0 ? store.compact(l.form.fee, in: company) : "Free").mbText(.rowFigure)
         }
-        .padding(MB.Space.m)
         .mbCard(lift: .flat)
         .overlay {
             if stamped == l.id && sealShown {

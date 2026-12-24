@@ -102,7 +102,7 @@ struct ProjectTimelineDetail: View {
                         }
                         .padding(MB.Space.m)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .mbWell()
+                        .mbFixedWell()
                     }
                 }
                 if let p = s.progress {

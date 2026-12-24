@@ -237,7 +237,7 @@ struct CompanyContracts: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.s)
-        .mbWell()
+        .mbFixedWell()
     }
 
     private func tendersRow(_ count: Int) -> some View {

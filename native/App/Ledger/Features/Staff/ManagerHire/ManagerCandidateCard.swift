@@ -38,8 +38,6 @@ struct ManagerCandidateCard: View {
                 .fixedSize()
                 .accessibilityIdentifier("hire-talk-terms")
         }
-        .padding(.vertical, MB.Space.s)
-        .padding(.horizontal, MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
     }

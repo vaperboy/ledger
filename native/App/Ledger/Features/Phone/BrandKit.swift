@@ -148,7 +148,7 @@ struct BrandPayerMenu: View {
         .padding(.horizontal, MB.Space.m)
         .frame(minHeight: MB.Space.touch)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbWell(radius: MB.Radius.control)
+        .mbFixedWell(radius: MB.Radius.control)
     }
 
     private var list: some View {
@@ -240,7 +240,6 @@ struct BrandPayerChips: View {
                 Text(choice.name).mbText(.name).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text(isSelected ? "Buying for" : "Tap to buy for").mbText(.micro, color: MB.inkSoft)
             }
-            .padding(MB.Space.m)
             .frame(width: 168, alignment: .leading)
             .mbCard(radius: MB.Radius.well, lift: .flat, tint: isSelected ? accent.color : nil)
             .overlay {

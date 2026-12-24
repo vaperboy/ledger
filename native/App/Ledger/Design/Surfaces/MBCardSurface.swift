@@ -53,14 +53,14 @@ private struct MBCardShadow: ViewModifier {
 
 private struct MBWellModifier: ViewModifier {
     let radius: CGFloat
+    var insets = EdgeInsets()
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbPalette) private var palette
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .padding(.vertical, MB.Space.m)
-            .padding(.horizontal, 14)
+            .padding(insets)
             .background(shape.fill(palette.isPhone ? palette.well : (paper ? MB.well : Color.white.opacity(MBCardGlass.insetWellFill))))
             .overlay(shape.strokeBorder(palette.isPhone ? palette.hair : MB.hairFaint, lineWidth: 1))
     }
@@ -77,6 +77,10 @@ extension View {
     }
 
     func mbWell(radius: CGFloat = MB.Radius.well) -> some View {
+        modifier(MBWellModifier(radius: radius, insets: EdgeInsets(top: MB.Space.m, leading: MB.Space.l, bottom: MB.Space.m, trailing: MB.Space.l)))
+    }
+
+    func mbFixedWell(radius: CGFloat = MB.Radius.well) -> some View {
         modifier(MBWellModifier(radius: radius))
     }
 }

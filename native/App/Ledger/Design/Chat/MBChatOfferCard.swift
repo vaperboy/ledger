@@ -30,7 +30,6 @@ struct MBChatOfferCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)

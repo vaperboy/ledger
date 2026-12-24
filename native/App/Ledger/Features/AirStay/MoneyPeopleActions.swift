@@ -15,7 +15,7 @@ private func percentText(_ v: Double) -> String { Figures.percent(v, decimals: 1
 private func iconWell(_ icon: MBIcon) -> some View {
     MBIconView(icon, size: 18, color: MB.brass)
         .frame(width: 36, height: 36)
-        .mbWell(radius: MB.Radius.thumb)
+        .mbFixedWell(radius: MB.Radius.thumb)
 }
 
 private func amountBinding(_ amount: Binding<Double>) -> Binding<String> {

@@ -136,7 +136,7 @@ struct PlayerNewsSection: View {
     private var bellWell: some View {
         MBIconView(.bell, size: MB.Icon.m, color: MB.brass)
             .frame(width: 36, height: 36)
-            .mbWell(radius: 18)
+            .mbFixedWell(radius: 18)
     }
 
     private var alerts: [String] {

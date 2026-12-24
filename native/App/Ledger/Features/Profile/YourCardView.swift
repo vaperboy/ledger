@@ -37,7 +37,6 @@ struct YourCardView: View {
                 CardSeenRow(data: card, line: rank.map { (r: Int) -> String in "Rank #\(r) in Rankings" } ?? "In Rankings", value: worth)
                 CardSeenRow(data: card, line: ProfileWords.line(level: store.engine?.playerLevel.level, title: card.title, country: ""), value: "Friends")
             }
-            .padding(.horizontal, MB.Space.m)
             .mbCard()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

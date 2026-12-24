@@ -420,7 +420,6 @@ private struct TryOnPage: View {
             rankRow(rank: 12, name: name, you: true)
             rankRow(rank: 13, name: "Teo Vance", you: false)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         Text("Other players see this next to your name.").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
