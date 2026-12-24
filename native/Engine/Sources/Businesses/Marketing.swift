@@ -159,6 +159,7 @@ public enum Marketing {
     }
 
     public static func weekly(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, data: GameData, tables: MarketingTables) {
+        var campaign = Agencies.begin(&s, companyIndex: i)
         var co = s.companies[i]
         let w = World(state: s, data: data)
         var mkt = co.value(CompanyKey.marketing)
@@ -172,6 +173,8 @@ public enum Marketing {
         }
         co.set(CompanyKey.marketing, mkt); co.set("mktEnd", mktEnd)
         var gain = 0.0, spend = 0.0
+        var campaignGain = 0.0, campaignSpend = 0.0
+        let ownAgency = s.companies.first { $0.type == "mktg" && $0.status == .open && $0.id != co.id }
         var primeTimeActive = false
         let planned = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         let reserve = Delegation.cashReserveWeeks * FinanceContext(countries: data.countries, trades: data.catalog).weeklyCost(co, s)
@@ -189,17 +192,25 @@ public enum Marketing {
                 else { eff *= s.random.chance(0.12) ? 3.0 : (s.random.chance(0.55) ? 0.35 : 0.9) }
             }
             if c.isPrimeTime { primeTimeActive = true }
-            let agency = s.companies.contains { $0.type == "mktg" && $0.status == .open && $0.id != co.id }
-            gain += eff * (agency ? 1.1 : 1)
+            if let camp = campaign, camp.channels.contains(k) {
+                eff *= camp.factor * camp.interest(week: s.week)
+                if camp.ownCompanyID != nil && ownAgency != nil { eff *= 1.1 }
+                campaignGain += eff
+                campaignSpend += m["b"].double
+            } else if ownAgency != nil {
+                eff *= 1.1
+            }
+            gain += eff
             spend += m["b"].double
         }
         if spend > 0 {
-            let agency = s.companies.first { $0.type == "mktg" && $0.status == .open && $0.id != co.id }
+            let routed = spend - (campaign?.ownCompanyID == nil ? campaignSpend : 0)
             s.companies[i] = co
             Payments.companyPays(&s, companyID: co.id, amount: spend, category: "mkt")
-            if let a = agency { Payments.companyReceives(&s, companyID: a.id, amount: spend * 0.85, category: "rev", label: "Marketing for \(co.name)") }
+            if let a = ownAgency, routed > 0 { Payments.companyReceives(&s, companyID: a.id, amount: routed * 0.85, category: "rev", label: "Marketing for \(co.name)") }
             co = s.companies[i]
         }
+        let campaignShare = gain > 0 ? campaignGain / gain : 0
         let wom = co.num(CompanyKey.wordOfMouth)
         if wom > 0.4 { gain += wom * 0.2; co.set(CompanyKey.wordOfMouth, wom * 0.88) } else { co.set(CompanyKey.wordOfMouth, 0) }
         if s.hasHeadOffice("mkt") { gain *= 1.1 }
@@ -207,6 +218,10 @@ public enum Marketing {
         if co.flag("brdMkt") { gain *= 1.05 }
         gain *= tables.ret.gain
         let ceiling = CityMarket.awarenessCeiling(co, bd, w)
+        if var c = campaign {
+            Agencies.report(&c, co, week: s.week, cost: paused ? 0 : campaignSpend)
+            campaign = c
+        }
         if tables.ret.additive {
             let d = decay(co)
             var base = max(0, co.awareness - co.num("adOn"))
@@ -220,12 +235,26 @@ public enum Marketing {
             let on = min(room, room * (1 - exp(-acc / room)))
             co.set("adAcc", acc); co.set("adOn", on)
             co.awareness = clamp(base + on, 0, ceiling)
+            if var c = campaign {
+                c.carried = min(acc, c.carried * d + gain * campaignShare)
+                var without = co
+                without.awareness = clamp(base + min(room, room * (1 - exp(-(acc - c.carried) / room))), 0, ceiling)
+                c.ratio = max(1, DemandModel.awarenessFactor(co) / max(0.01, DemandModel.awarenessFactor(without)))
+                Agencies.keep(c, in: &co)
+            }
             spill(&s, from: co, gain: gain)
             s.companies[i] = co
             viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables)
             return
         }
         co.awareness = clamp(co.awareness * decay(co) + gain, 0, ceiling)
+        if var c = campaign {
+            c.carried = c.carried * decay(co) + gain * campaignShare
+            var without = co
+            without.awareness = max(0, co.awareness - c.carried)
+            c.ratio = max(1, DemandModel.awarenessFactor(co) / max(0.01, DemandModel.awarenessFactor(without)))
+            Agencies.keep(c, in: &co)
+        }
         spill(&s, from: co, gain: gain)
         s.companies[i] = co
         viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables)
