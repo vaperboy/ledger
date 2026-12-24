@@ -21,31 +21,30 @@ public extension GameEngine {
             guard let rent = marketReference(asset: record.ref, rent: true) else { return nil }
             let country = state.marketCountry(of: record.ref)
             let band = state.referenceBand(.kind(.buildingForRent), countryCode: country, base: rent.referencePrice, ageYears: 0)
+            var offered = band
+            let highest = state.guestRule(building: record.ref)?.highestRent ?? band.highestPrice
+            offered.highestPrice = max(band.lowestPrice, min(band.highestPrice, highest))
             var trial = self
             var block: String?
-            if case .refused(let text) = trial.letPlace(building: record.ref, monthlyRent: band.referencePrice, termMonths: 12) { block = text }
-            return PlaceLettable(ref: record.ref, title: state.marketPropertyTitle(record), countryCode: country, usage: marketUsageText(record), rentBand: band, block: block)
+            if case .refused(let text) = trial.letPlace(building: record.ref, monthlyRent: min(band.referencePrice, offered.highestPrice), termMonths: 12) { block = text }
+            return PlaceLettable(ref: record.ref, title: state.marketPropertyTitle(record), countryCode: country, usage: marketUsageText(record), rentBand: offered, block: block)
         }
     }
 
     @discardableResult
     mutating func letPlace(building: AssetRef, monthlyRent: Double, termMonths: Int) -> MarketActionResult {
-        listBuildingForRent(building: building, monthlyRent: monthlyRent, termMonths: termMonths)
+        if let rule = state.guestRule(building: building), monthlyRent > rule.highestRent {
+            return .refused(BuildRefusal.rentNobodyPays.message)
+        }
+        return listBuildingForRent(building: building, monthlyRent: monthlyRent, termMonths: termMonths)
     }
 }
 
 enum PlaceGuests {
     static let prefix = "cp-guest-"
     static let quietDays = 3
-    static let weeklyChance = 0.6
-    static let lowestEagerness = 0.9
-    static let eagernessSpread = 0.3
 
     static func guest(listingID: Int) -> OwnerRef { .player(prefix + String(listingID)) }
-
-    static func takes(rent: Double, fairRent: Double, draw: Double) -> Bool {
-        rent.isFinite && rent > 0 && rent <= fairRent * (lowestEagerness + eagernessSpread * min(1, max(0, draw)))
-    }
 
     static func weekly(_ s: inout GameState, data: GameData) {
         let me = s.playerOwner
@@ -65,9 +64,9 @@ enum PlaceGuests {
         let today = s.marketToday
         let open = world.market.listings.filter { $0.kind.isRent && $0.seller == s.playerOwner && $0.isLive(on: today) && today - $0.listedOnDay >= quietDays }
         for listing in open.sorted(by: { $0.id < $1.id }) {
-            guard BusinessBids.roll(listingID: listing.id, week: s.week) < weeklyChance, let building = listing.assets.first else { continue }
+            guard BusinessBids.roll(listingID: listing.id, week: s.week) < GuestRentRule.weeklyLook, let building = listing.assets.first else { continue }
             guard let fair = s.marketBasePrice(of: listing, catalog: catalog), fair > 0 else { continue }
-            guard takes(rent: listing.unitPrice, fairRent: fair, draw: BusinessBids.roll(listingID: listing.id &+ 11, week: s.week)) else { continue }
+            guard GuestRentRule(fairRent: fair).takes(listing.unitPrice, draw: BusinessBids.roll(listingID: listing.id &+ 11, week: s.week)) else { continue }
             let guest = guest(listingID: listing.id)
             guard case .player(let guestID) = guest else { continue }
             world.computerCash[guestID, default: 0] += listing.unitPrice * 2

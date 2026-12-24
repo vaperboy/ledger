@@ -37,6 +37,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
     case plotListedForSale
     case wrongPlotUse
     case rentOutsideBand
+    case rentNobodyPays
     case plotNotLet
     case lettingAlreadyEnding
     case plotSecuresLoan
@@ -79,6 +80,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
         case .plotListedForSale: return "The plot is listed for sale. Withdraw the listing first."
         case .wrongPlotUse: return "That use does not suit this land."
         case .rentOutsideBand: return "The rent must stay between half and double the fair rent."
+        case .rentNobodyPays: return "Nobody will pay this rent. Ask for less."
         case .plotNotLet: return "The plot is not let."
         case .lettingAlreadyEnding: return "The letting is already ending."
         case .plotSecuresLoan: return "A loan is secured on this plot. Repay it first."

@@ -74,26 +74,9 @@ private struct OwnersCard: View {
     var line: EntityOwnersSummary.DividendLine
     var openPolicy: () -> Void
 
-    private var parts: [MBShareBar.Part] {
-        line.owners.enumerated().map { (n: Int, o: EntityOwnersSummary.Owner) -> MBShareBar.Part in
-            MBShareBar.Part(id: o.id, name: o.name, percent: o.percent, color: MBShareBar.palette[n % MBShareBar.palette.count])
-        }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Owners \u{00B7} \(line.name)").mbText(.cardTitle, color: MB.ink)
-            MBShareBar(parts: parts)
-            VStack(spacing: 0) {
-                ForEach(Array(line.owners.enumerated()), id: \.element.id) { (n: Int, o: EntityOwnersSummary.Owner) in
-                    if n > 0 { MBHairline() }
-                    MBRow(title: o.name, subtitle: "\(Figures.percentPoints(o.percent, decimals: 0))", leading: {
-                        Circle().fill(MBShareBar.palette[n % MBShareBar.palette.count]).frame(width: 10, height: 10)
-                    }, trailing: {
-                        if let text = o.payoutText { Text(text).mbText(.rowFigure, color: MB.gain) }
-                    })
-                }
-            }
+            Text("Dividends \u{00B7} \(line.name)").mbText(.cardTitle, color: MB.ink)
             Button(action: openPolicy) {
                 MBRow(title: "Policy", chevron: true) {
                     Text(line.policyName).mbText(.rowFigure, color: MB.inkBright)
@@ -101,6 +84,14 @@ private struct OwnersCard: View {
             }
             .buttonStyle(.plain)
             Text(line.lastText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            ForEach(line.owners.filter { (o: EntityOwnersSummary.Owner) -> Bool in o.payoutText != nil }) { (o: EntityOwnersSummary.Owner) in
+                HStack(spacing: MB.Space.s) {
+                    Text(o.name).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Spacer(minLength: MB.Space.s)
+                    Text(o.payoutText ?? "").mbText(.rowFigure, color: MB.gain).fixedSize()
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
         .mbCard()
     }

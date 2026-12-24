@@ -99,24 +99,15 @@ struct GroupEntityShares: View {
 
     var body: some View {
         let owners: [OwnerPart] = parts
-        let mine: Double = owners.first?.percent ?? 100
         let currency: Currency = engine.homeCurrency
         let accent: Color = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).accent
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(alignment: .bottom, spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Company value").mbText(.caption, color: MB.inkSoft)
-                    Text(currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
-                }
-                .accessibilityElement(children: .combine)
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text("Your part").mbText(.caption, color: MB.inkSoft)
-                    Text(currency.amount(entity.value * mine / 100)).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
-                }
-                .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Company value").mbText(.caption, color: MB.inkSoft)
+                Text(currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
             }
-            OwnerSquares(parts: owners, accent: accent)
+            .accessibilityElement(children: .combine)
+            OwnerStakes(parts: owners, total: entity.value, money: { (v: Double) -> String in currency.compact(v) }, accent: accent)
             if waiting > 0 {
                 Button {
                     MBHaptics.play(.tick)

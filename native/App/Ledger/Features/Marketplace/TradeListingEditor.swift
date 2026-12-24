@@ -103,6 +103,7 @@ struct TradeListingEditor: View {
                 MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
                          step: max(0.01, (range.upperBound - range.lowerBound) / 200), marks: [], label: spec.isRent ? "Monthly rent" : "Asking price")
                     .accessibilityIdentifier("trade-price")
+                if case .place(let ref) = target, let rule = store.engine?.guestRent(building: ref) { GuestOutlookLine(outlook: rule.outlook(each)) }
                 HStack(spacing: MB.Space.s) {
                     MBChip(title: "Market price", isSelected: abs(each - spec.band.referencePrice) < 0.005) { price = min(max(spec.band.referencePrice, range.lowerBound), range.upperBound) }
                         .accessibilityIdentifier("trade-price-market")
@@ -166,7 +167,7 @@ struct TradeListingEditor: View {
                 TradeFigure(label: "Sales fee \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
             }
             TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.unitPrice(total - fee), tint: MB.gain)
-            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. Renew it or withdraw it from My listings.").mbText(.caption, color: MB.inkSoft)
+            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from Build")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

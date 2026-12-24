@@ -53,6 +53,7 @@ struct RentBuildingScreen: View {
             }
         }
         .buildPage(print: true)
+        .onAppear { if store.engine?.rentOffer(ref) != nil || store.engine?.placeLease(ref) != nil { way = .whole } }
         .mbSheet(isPresented: $listing, title: "Let out a place", detent: .full) {
             TradeListingEditor(target: .place(ref), listed: {}).environment(store)
         }
@@ -113,9 +114,13 @@ struct RentBuildingScreen: View {
     }
 
     @ViewBuilder private func whole(_ engine: GameEngine) -> some View {
-        if let place = engine.placeLettables().first(where: { $0.ref == ref }) {
+        if let lease = engine.placeLease(ref) {
+            leased(lease)
+        } else if let offer = engine.rentOffer(ref), let rule = engine.guestRent(building: ref) {
+            offered(offer, rule)
+        } else if let place = engine.placeLettables().first(where: { $0.ref == ref }) {
             VStack(spacing: 0) {
-                BuildLine(label: "Listed in", value: "AirStay")
+                if store.appOpen(.airStay) { BuildLine(label: "Listed in", value: "AirStay") }
                 BuildLine(label: "Fair rent", value: "\(store.buildMoney(place.rentBand.referencePrice)) a month", tint: MB.gain, ruled: false)
             }
             if let block = place.block { BuildNote(text: block, color: MB.caution) }
@@ -126,6 +131,43 @@ struct RentBuildingScreen: View {
         } else {
             BuildNote(text: "This building cannot be listed now.", color: MB.caution)
         }
+    }
+
+    private func leased(_ lease: PlaceLeaseRead) -> some View {
+        VStack(spacing: MB.Space.l) {
+            VStack(spacing: 0) {
+                BuildLine(label: "Rent", value: "\(store.buildMoney(lease.monthlyRent)) a month", tint: MB.gain)
+                BuildLine(label: "Tenant", value: lease.tenantName)
+                BuildLine(label: "Now", value: lease.endsInWeeks.map { "Ends in \(BuildText.weeks($0))" } ?? "Let", ruled: false)
+            }
+            if lease.endsInWeeks == nil {
+                Button("End the letting") { end(lease.leaseID) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("rent-end")
+            }
+        }
+    }
+
+    private func offered(_ offer: PlaceOfferRead, _ rule: GuestRentRule) -> some View {
+        VStack(spacing: MB.Space.l) {
+            BuildNote(text: store.appOpen(.airStay) ? "The whole building is offered in AirStay." : "The whole building is offered for rent.")
+            RentOfferControls(current: offer.monthlyRent, lowest: offer.lowestRent, rule: rule) { (value: Double) in change(offer.listingID, value) }
+            Button("Withdraw the offer") { withdraw(offer.listingID) }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("rent-withdraw")
+        }
+    }
+
+    private func change(_ listingID: Int, _ value: Double) {
+        _ = store.tradeAct("The rent was changed.", { (e: inout GameEngine) -> MarketActionResult in e.repriceMarketListing(listingID, unitPrice: value) })
+    }
+
+    private func withdraw(_ listingID: Int) {
+        _ = store.tradeAct("The offer was withdrawn.", { (e: inout GameEngine) -> MarketActionResult in e.withdrawMarketListing(listingID) })
+    }
+
+    private func end(_ leaseID: Int) {
+        _ = store.tradeAct("The letting is ending.", { (e: inout GameEngine) -> MarketActionResult in e.giveMarketLeaseNotice(leaseID: leaseID) })
     }
 
     private func apply(_ value: Double) {
