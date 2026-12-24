@@ -33,12 +33,14 @@ struct CityMapPainter {
         for what in scene.order {
             switch what {
             case .item(let i): if scene.items[i].box.intersects(reach) { drawItem(scene.items[i], context) }
-            case .prop(let i): if scene.props[i].box.intersects(clip) { drawProp(scene.props[i], context) }
+            case .prop(let i): if zoom >= 0.2 && scene.props[i].box.intersects(clip) { drawProp(scene.props[i], context) }
             case .person(let i): if detailed { drawPerson(scene.people[i], context) }
             }
         }
+        drawHeat(context)
         drawMarks(context)
         drawWords(context)
+        drawPins(context)
     }
 
     private func drawMarks(_ context: CGContext) {
@@ -66,11 +68,9 @@ struct CityMapPainter {
     }
 
     private func yard(_ item: CityMapItem, _ x: Double, _ y: Double, _ width: Double, _ depth: Double) -> [CGPoint] {
-        if item.turn == 0 { return quad(x, y, width, depth) }
-        let cx: Double = item.x + item.side / 2, cy: Double = item.y + item.side / 2
-        let angle: Double = item.turn * .pi / 180, along: Double = cos(angle), across: Double = sin(angle)
-        return [(x, y), (x + width, y), (x + width, y + depth), (x, y + depth)].map { (at: (Double, Double)) -> CGPoint in
-            scene.point(cx + (at.0 - cx) * along - (at.1 - cy) * across, cy + (at.0 - cx) * across + (at.1 - cy) * along)
+        [(x, y), (x + width, y), (x + width, y + depth), (x, y + depth)].map { (at: (Double, Double)) -> CGPoint in
+            let turned = CityMapScene.turn(item, at.0, at.1)
+            return scene.point(turned.x, turned.y)
         }
     }
 
@@ -298,7 +298,7 @@ struct CityMapPainter {
             plot(item, x: x, y: y, side: side, context)
             return
         }
-        if let art = item.art, standing(item, art: art, x: x, y: y, side: side, context) { return }
+        if zoom >= 0.2, let art = item.art, standing(item, art: art, x: x, y: y, side: side, context) { return }
         let base: UInt32 = body(item)
         let height: Double = item.height
         let left: [CGPoint] = [scene.point(x, y + side, 0), scene.point(x + side, y + side, 0), scene.point(x + side, y + side, height), scene.point(x, y + side, height)]
@@ -417,10 +417,67 @@ struct CityMapPainter {
         if zoom < 1 {
             for label in scene.labels where reach.contains(label.at) { word(label.name, at: label.at, size: 13 / max(zoom, 0.35), context) }
         }
-        guard zoom >= 2 else { return }
-        for item in scene.items where !item.label.isEmpty && item.box.intersects(reach) {
-            word(item.label, at: scene.point(item.x + item.side / 2, item.y + item.side / 2, item.height + 0.05), size: 6.5, context)
+    }
+
+    private func drawHeat(_ context: CGContext) {
+        guard scene.layer != nil, scene.layer != .free else { return }
+        context.setFillColor(CityMapTones.colour(CityMapTones.ink, alpha: 0.38))
+        context.fill(clip)
+        let radius: CGFloat = 130
+        let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
+        for cell in scene.heat where wide.contains(cell.at) {
+            let hex: UInt32 = scene.layer == .noise || cell.value < 0.34 ? CityMapTones.stop : cell.value < 0.67 ? CityMapTones.lineYellow : CityMapTones.go
+            blot(cell.at, radius: radius, CityMapTones.colour(hex, alpha: 0.55), context)
         }
+    }
+
+    private func drawPins(_ context: CGContext) {
+        guard let most = CityMapDetail.pinRank(zoom: Double(zoom)) else { return }
+        let unit: CGFloat = 1 / max(zoom, 0.45)
+        let wide: CGRect = clip.insetBy(dx: -70 * unit, dy: -50 * unit)
+        for pin in scene.pins where pin.rank <= most && wide.contains(pin.at) {
+            if pin.kind == .home || pin.kind == .business { bubble(pin, unit: unit, context) }
+            else if !pin.text.isEmpty { pill(pin, unit: unit, context) }
+        }
+    }
+
+    private func pill(_ pin: CityMapPin, unit: CGFloat, _ context: CGContext) {
+        let ink: CGColor = CityMapTones.colour(pin.kind == .plot ? CityMapTones.mine : CityMapTones.ink)
+        let attributes: [NSAttributedString.Key: Any] = [.font: CityMapType.font(size: 11.5 * unit, weight: 800), .foregroundColor: UIColor(cgColor: ink)]
+        let string = NSAttributedString(string: pin.text, attributes: attributes)
+        let extent: CGSize = string.size()
+        let box = CGRect(x: pin.at.x - extent.width / 2 - 16 * unit, y: pin.at.y - 26 * unit, width: extent.width + 32 * unit, height: 23 * unit)
+        context.setFillColor(CityMapTones.colour(CityMapTones.paper))
+        context.addPath(CGPath(roundedRect: box, cornerWidth: box.height / 2, cornerHeight: box.height / 2, transform: nil))
+        context.fillPath()
+        let post = CGPoint(x: box.minX + 10 * unit, y: box.midY)
+        context.setStrokeColor(ink)
+        context.setLineWidth(1.4 * unit)
+        context.stroke(CGRect(x: post.x - 3.5 * unit, y: post.y - 5 * unit, width: 7 * unit, height: 5 * unit))
+        context.strokeLineSegments(between: [CGPoint(x: post.x, y: post.y), CGPoint(x: post.x, y: post.y + 5.5 * unit)])
+        UIGraphicsPushContext(context)
+        string.draw(at: CGPoint(x: box.minX + 19 * unit, y: box.midY - extent.height / 2))
+        UIGraphicsPopContext()
+    }
+
+    private func bubble(_ pin: CityMapPin, unit: CGFloat, _ context: CGContext) {
+        let box = CGRect(x: pin.at.x - 17 * unit, y: pin.at.y - 42 * unit, width: 34 * unit, height: 34 * unit)
+        let gold: CGColor = CityMapTones.colour(CityMapTones.lineYellow)
+        fill([CGPoint(x: pin.at.x - 6 * unit, y: box.maxY - unit), CGPoint(x: pin.at.x + 6 * unit, y: box.maxY - unit), CGPoint(x: pin.at.x, y: pin.at.y - unit)], gold, context)
+        context.addPath(CGPath(roundedRect: box, cornerWidth: 9 * unit, cornerHeight: 9 * unit, transform: nil))
+        context.setFillColor(CityMapTones.colour(CityMapTones.paper))
+        context.setStrokeColor(gold)
+        context.setLineWidth(2.6 * unit)
+        context.drawPath(using: .fillStroke)
+        let mid = CGPoint(x: box.midX, y: box.midY)
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: mid.x + x * unit, y: mid.y + y * unit) }
+        context.setStrokeColor(CityMapTones.colour(CityMapTones.mine))
+        context.setLineWidth(2 * unit)
+        context.setLineJoin(.round)
+        if pin.kind == .home { context.addLines(between: [at(-9, -1), at(0, -9), at(9, -1), at(7, -1), at(7, 8), at(-7, 8), at(-7, -1)]) }
+        else { context.addLines(between: [at(-9, -3), at(-7, -8), at(7, -8), at(9, -3), at(7, -3), at(7, 8), at(-7, 8), at(-7, -3)]) }
+        context.closePath()
+        context.strokePath()
     }
 
     private func word(_ text: String, at: CGPoint, size: CGFloat, _ context: CGContext) {

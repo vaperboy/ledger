@@ -86,18 +86,20 @@ struct CitySceneJob: Sendable {
     var hour: Int
     var month: Int
     var currency: Currency
+    var layer: CityLayer? = nil
 
     func build(serial: Int) -> CityMapScene {
         let e: GameEngine = engine
         let money: Currency = currency
         let chosen: CityMapFilter = filter
         let wanted: CityPlaceNeed? = need
-        return CityMapScene(places: stamp.read.places, filtering: chosen != .all || wanted != nil,
-                            matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: chosen, need: wanted) },
+        let shown: CityLayer? = layer
+        return CityMapScene(places: stamp.read.places, filtering: chosen != .all || wanted != nil || shown == .free,
+                            matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: chosen, need: wanted) && (shown != .free || p.status == .free) },
                             price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: money) },
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e) },
-                            sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) })
+                            sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown)
     }
 }
 
@@ -131,16 +133,34 @@ extension GameStore {
         }
     }
 
-    func citySceneJob(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int) -> CitySceneJob? {
+    func citySceneJob(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int, layer: CityLayer? = nil) -> CitySceneJob? {
         guard let engine, let read = held.read else { return nil }
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
-        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour)"
+        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-")"
         let stamp = CitySceneStamp(name: name, week: engine.state.week, read: read)
-        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency)
+        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer)
     }
 }
 
 enum CityMapText {
+    static func layer(_ layer: CityLayer) -> String {
+        switch layer {
+        case .customers: return "Customers"
+        case .prices: return "Prices"
+        case .noise: return "Noise"
+        case .free: return "Free"
+        }
+    }
+
+    static func legend(_ layer: CityLayer) -> String? {
+        switch layer {
+        case .customers: return "Red: few pass by. Yellow: some. Green: many."
+        case .prices: return "Red: cheap land. Yellow: middle. Green: dear."
+        case .noise: return "Red: loud neighbours."
+        case .free: return nil
+        }
+    }
+
     static func keeps(_ read: CityPlaceRead, filter: CityMapFilter, need: CityPlaceNeed?) -> Bool {
         filter.keeps(read) && (need?.keeps(read) ?? true)
     }

@@ -21,6 +21,7 @@ struct CityMapView: View {
     var topInset: CGFloat = 0
     @Environment(GameStore.self) private var store
     @State private var filter: CityMapFilter = .all
+    @State private var layer: CityLayer?
     @State private var listed = false
     @State private var selection: String?
     @State private var aim = CityMapAim()
@@ -29,7 +30,7 @@ struct CityMapView: View {
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let held: CityMapSummary? = store.cityMapSummary(key)
-        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour) }
+        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) }
         ZStack(alignment: .top) {
             if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
                 if listed {
@@ -38,10 +39,13 @@ struct CityMapView: View {
                     CityMapSurface(scene: scene, selection: selection, aim: aim) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                 }
-                CityFilterRow(filter: $filter, listed: $listed)
-                    .padding(.top, topInset)
+                VStack(spacing: 0) {
+                    CityFilterRow(filter: $filter, listed: $listed)
+                    if !listed { CityLayerRow(layer: $layer) }
+                }
+                .padding(.top, topInset)
                 if !listed {
-                    CityBottomPanel(summary: held, selection: $selection, header: panelHeader, choose: choose)
+                    CityBottomPanel(summary: held, selection: $selection, legend: layer.flatMap(CityMapText.legend), header: panelHeader, choose: choose)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                 }
             }
@@ -57,7 +61,10 @@ struct CityMapView: View {
             aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
             store.act { (e: inout GameEngine) in e.settleCity() }
             await CityShared.shared.load(key)
-            if CityShared.shared.town(key) != nil { await CityShared.shared.register(store) }
+            if CityShared.shared.town(key) != nil {
+                await CityShared.shared.register(store)
+                await store.cityRelink(key)
+            }
         }
     }
 
@@ -93,6 +100,22 @@ struct CityFilterRow: View {
             .padding(.horizontal, MB.Space.page)
         }
         .padding(.vertical, MB.Space.xs)
+    }
+}
+
+struct CityLayerRow: View {
+    @Binding var layer: CityLayer?
+
+    var body: some View {
+        MBHScroll {
+            HStack(spacing: MB.Space.s) {
+                ForEach(CityLayer.allCases) { (l: CityLayer) in
+                    BuildChip(title: CityMapText.layer(l), selected: l == layer, identifier: "city-layer-\(l.rawValue)") { layer = layer == l ? nil : l }
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+        .padding(.bottom, MB.Space.xs)
     }
 }
 
@@ -170,6 +193,7 @@ struct CityPlaceList: View {
 struct CityBottomPanel: View {
     var summary: CityMapSummary
     @Binding var selection: String?
+    var legend: String?
     var header: AnyView?
     var choose: ((CityPlaceChoice) -> Void)?
     @Environment(\.mbPalette) private var palette
@@ -197,6 +221,9 @@ struct CityBottomPanel: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city-counts")
+        if let legend {
+            BuildNote(text: legend).accessibilityIdentifier("city-legend")
+        }
         if !summary.shared { BuildNote(text: "Showing your own places and rentals. Other players appear when the city is online.") }
         header
     }

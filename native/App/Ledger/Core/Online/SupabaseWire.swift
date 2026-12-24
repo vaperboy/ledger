@@ -115,6 +115,7 @@ enum SupabaseWire {
         case "already_reported": return .rejected(key)
         case "adult_required": return .adultRequired
         case "not_admin": return .notAdmin
+        case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
              "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":

@@ -38,3 +38,19 @@ struct CityRecordsSheet: View {
         }
     }
 }
+
+struct CityRecordsScreen: View {
+    var countryCode: String
+    var cityID: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BuildHeader(title: "The city")
+            MBScroll(lazy: false) {
+                CityRecordsSheet(key: CityKey(countryCode: countryCode, cityID: cityID))
+                    .padding(.horizontal, MB.Space.page)
+            }
+        }
+        .buildPage()
+    }
+}

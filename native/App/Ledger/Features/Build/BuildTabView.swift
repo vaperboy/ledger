@@ -21,14 +21,13 @@ struct BuildTabView: View {
 }
 
 enum BuildRootSheet: String, Identifiable {
-    case city, crew, records, rentals
+    case city, crew, rentals
 
     var id: String { rawValue }
     var title: String {
         switch self {
         case .city: return "Choose a city"
         case .crew: return "Builder crew"
-        case .records: return "The city"
         case .rentals: return "Rented out by the city"
         }
     }
@@ -48,7 +47,7 @@ struct BuildRootScreen: View {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
             } else {
-                CityBuildPage(summary: summary, cityID: cityID, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { sheet = .records }, showRentals: { sheet = .rentals })
+                CityBuildPage(summary: summary, cityID: cityID, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { let key = store.cityKey(summary.city(cityID).id); store.push(.cityRecords(countryCode: key.countryCode, cityID: key.cityID)) }, showRentals: { sheet = .rentals })
             }
         }
         .buildPage()
@@ -59,8 +58,6 @@ struct BuildRootScreen: View {
                 CityRentalRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == summary.city(cityID).id }, focus: focus)
             } else if s == .crew {
                 BuilderCrewSheet()
-            } else if s == .records {
-                CityRecordsSheet(key: store.cityKey(summary.city(cityID).id))
             } else {
                 BuildCityPicker(cities: cityChoices(summary), chosen: summary.city(cityID).id) { (id: String) in cityID = id }
             }
