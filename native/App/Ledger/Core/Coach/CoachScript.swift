@@ -98,7 +98,7 @@ struct CoachScript: Equatable {
             return [CoachMark(stop: .bankAccount, text: "This is your \(names.bank). Your money lives here.", ack: Self.gotIt)] + bankWay
         case .tax:
             return [CoachMark(stop: .bankTax, text: "\(names.tax): money you pay the country. Pay here.", ack: Self.gotIt),
-                    CoachMark(stop: .bankTaxTab, text: "Tap \(names.tax).")] + bankWay
+                    CoachMark(stop: .bankTaxTab, text: "Tap Pay \(names.tax.lowercased()).")] + bankWay
         case .insurance:
             return [CoachMark(stop: .insuranceHome, text: "\(names.insurance) pays you back when something bad happens.", ack: Self.gotIt),
                     CoachMark(stop: .phoneApp(names.insurance), text: "Tap \(names.insurance).")] + phoneWay
