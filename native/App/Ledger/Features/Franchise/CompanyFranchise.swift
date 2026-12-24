@@ -390,7 +390,7 @@ struct FranchisingBody: View {
         let title: String = n == 0 ? "No place carries your name yet" : n == 1 ? "1 place carries your name" : "\(n) places carry your name"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(title).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text("Others open them. You earn a share of every sale.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if !s.open { Text("Applications are closed to players.").mbText(.caption, color: MB.inkSoft) }
             }
@@ -805,7 +805,7 @@ struct FranchiseTalkView: View {
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             portrait(s)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(s.headline).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(s.headline).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text(s.brings).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             FranchiseFacts(facts: [

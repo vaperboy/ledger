@@ -226,7 +226,7 @@ private struct PlantHeadline: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if !story.isEmpty { Text(story).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

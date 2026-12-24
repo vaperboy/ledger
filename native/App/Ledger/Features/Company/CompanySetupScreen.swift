@@ -144,7 +144,7 @@ struct CompanySetupScreen: View {
 
     private func heading(_ s: SetupChecklistSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("\(s.done) of \(s.total) done").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text("\(s.done) of \(s.total) done").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             if s.isFresh {
                 Text("\(company.name) is founded. These come before opening.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }

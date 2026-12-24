@@ -201,7 +201,7 @@ private struct DevelopmentPanel: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 200)
                 .accessibilityHidden(true)
-            Text(title).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             HStack(spacing: MB.Space.xs) {
                 ForEach(steps.indices, id: \.self) { (i: Int) in
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {

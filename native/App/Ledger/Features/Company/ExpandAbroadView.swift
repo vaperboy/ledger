@@ -179,7 +179,7 @@ struct AbroadOptionsView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(headline(ranked, complete: complete)).mbText(.momentTitle, color: MB.ink)
+                Text(headline(ranked, complete: complete)).mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 if !complete {
