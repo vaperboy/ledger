@@ -29,7 +29,7 @@ final class ScreenShotsTests: FeatureTourCase {
         case "N": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         case "P2": return ["-ui-menu", "-ui-away"]
         case "P3": return ["-ui-menu", "-showcase-no-game"]
-        case "R": return ["-ui-signed-in", "-ui-tour-world", "-ui-no-prompts", "-ui-tour-build", "-ui-tour-build-funds"]
+        case "R", "R2": return ["-ui-signed-in", "-ui-tour-world", "-ui-no-prompts", "-ui-tour-build", "-ui-tour-build-funds"]
         case "X": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         case "Y": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         case "Z1", "Z2": return ["-showcase-new", "-showcase-unlock-all"]
@@ -723,6 +723,11 @@ extension ScreenShotsTests {
             ok(buildRow("build-building-") && tapID("building-upgrade", wait: 3, search: true) && has("upgrade-continue", wait: 6), "the extend page did not open")
         }
         screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("back-button", wait: 6), "the places to rent did not open") }
+    }
+
+    func testR2_BuildLand() {
+        letter = "R"
+        shotNumber = 6
         screen("build-buy-land") { ok(buildMap() && tapID("build-buy-plot", wait: 4) && has("plot-continue", wait: 8), "Buy land did not open") }
         screen("build-land-plot") { ok(tapID("plot-continue", wait: 3, search: true) && has("plot-read", wait: 6), "the plot for sale did not open") }
         screen("build-land-contract") { ok(tapID("plot-read", wait: 3, search: true) && has("contract-continue", wait: 8), "the contract did not open") }
