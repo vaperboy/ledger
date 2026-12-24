@@ -316,6 +316,13 @@ struct DayReportHost: ViewModifier {
                                 leaving = false
                                 MBHaptics.play(.figureLand)
                             }
+                        if leaving {
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .ignoresSafeArea()
+                                .onTapGesture {}
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
                 .animation(MBMotion.reveal, value: current?.id)
@@ -326,6 +333,7 @@ struct DayReportHost: ViewModifier {
     private func finish(_ step: Suggestion.Action?) {
         guard !leaving else { return }
         leaving = true
+        store.holdNextDay()
         MBHaptics.play(.close)
         Task { @MainActor in
             await MBMotion.sleep(reduceMotion ? 0.15 : 0.25)

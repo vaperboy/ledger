@@ -66,20 +66,38 @@ extension FeatureToursTests {
         }
     }
 
+    func dayNumber() -> Int? {
+        let orb: XCUIElement = app.descendants(matching: .any)["next-day"].firstMatch
+        guard orb.waitForExistence(timeout: 4) else { return nil }
+        let value: String = orb.value as? String ?? ""
+        let words: [Substring] = value.split(separator: " ")
+        guard words.count > 1, words[0] == "Day" else { return nil }
+        return Int(words[1])
+    }
+
     func testT20d_TheDayFilmEndsWithTheDay() {
-        for day in 1...4 {
-            step("home: day \(day): Continue leaves Home free and no film running") {
+        for day in 1...10 {
+            step("home: day \(day): one tap is one day, a double tap on Continue starts nothing") {
                 guard goTab("Home") else { return .fail("no Home tab") }
+                _ = drainPopups(firstWait: 0)
+                guard goTab("Home"), let before = dayNumber() else { return .fail("no day number: \(signature().text)") }
                 guard tapID("next-day", wait: 4) else { return .fail("Next day cannot be tapped: \(signature().text)") }
-                guard has("day-report", wait: 10) else { return .fail("no day report") }
-                guard tapID("report-continue", wait: 3) else { return .fail("no Continue") }
+                if !has("day-report", wait: 25) { _ = tapID("alarm-choice-0", wait: 2) }
+                guard has("day-report", wait: 5) else { return .fail("no day report") }
+                let button: XCUIElement = app.buttons["report-continue"].firstMatch
+                guard button.waitForExistence(timeout: 3) else { return .fail("no Continue") }
+                button.doubleTap()
                 pause(1.6)
                 snap("after-day-\(day)")
                 let state: String = probe()
                 guard state.contains("films=0") else { return .fail("the day film still runs: \(state)") }
                 guard !has("next-day-cover", wait: 0) else { return .fail("the day cover is still up") }
                 let d = drainPopups(firstWait: 1)
-                return d.problems.isEmpty ? .pass() : .fail(d.problems.prefix(3).joined(separator: "; "))
+                guard d.problems.isEmpty else { return .fail(d.problems.prefix(3).joined(separator: "; ")) }
+                guard !d.seen.contains("report-continue") else { return .fail("a second day started by itself") }
+                guard goTab("Home"), let after = dayNumber() else { return .fail("no day number after: \(signature().text)") }
+                let want: Int = before == 7 ? 1 : before + 1
+                return after == want ? .pass() : .fail("the day went from \(before) to \(after)")
             }
         }
     }

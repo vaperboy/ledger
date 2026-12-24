@@ -22,6 +22,7 @@ extension TabHomeState {
 
 extension GameStore {
     func tapNextDay() {
+        if nextDayShut { return }
         if let e = engine, NextDayBarSummary.make(e, hold: dayHold).gameOver { return }
         MBHaptics.play(.tick)
         if let hold = dayHold {

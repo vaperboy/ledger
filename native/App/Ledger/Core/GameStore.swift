@@ -115,6 +115,7 @@ final class GameStore {
     @ObservationIgnored var gameGeneration: Int = 0
     @ObservationIgnored var pendingHome: HomeSummary?
     @ObservationIgnored var turnTask: Task<Void, Never>?
+    @ObservationIgnored var dayTaps = DayTapGuard()
     @ObservationIgnored var premiumOpen: Bool = false
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
@@ -530,7 +531,7 @@ final class GameStore {
     }
 
     func nextDay() {
-        guard !isAdvancing, !isDayTurning, engine != nil else { return }
+        guard !isAdvancing, !isDayTurning, !nextDayShut, engine != nil else { return }
         if let hold = dayHold {
             pointAt(hold)
             return
@@ -1171,6 +1172,7 @@ final class GameStore {
         tab = .company
         for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
         rootTokens = [:]; appRequest = nil
+        dayTaps = DayTapGuard()
         dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 

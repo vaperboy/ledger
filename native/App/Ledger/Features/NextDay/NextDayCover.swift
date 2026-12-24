@@ -2,7 +2,6 @@ import SwiftUI
 
 struct NextDayCover: View {
     let cover: DayCover
-    let running: Bool
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var progress: Double = 0
     @State private var flipped = false
@@ -13,7 +12,7 @@ struct NextDayCover: View {
         ZStack {
             MB.groundDeep.ignoresSafeArea()
             if showsFilm {
-                NextDayFilm(season: cover.season, running: running).ignoresSafeArea()
+                NextDayFilm(season: cover.season).ignoresSafeArea()
                 MB.scrimNight.ignoresSafeArea()
             } else {
                 MBSkySweep(progress: reduceMotion ? 1 : progress)
@@ -44,47 +43,20 @@ struct NextDayCover: View {
     }
 }
 
-struct DayCoverStage: Equatable {
-    private(set) var shown: DayCover?
-    private(set) var running: Bool = false
-
-    mutating func follow(_ cover: DayCover?) {
-        if let cover { shown = cover }
-        running = cover != nil
-    }
-
-    mutating func clear() {
-        if !running { shown = nil }
-    }
-}
-
 struct NextDayCoverHost: ViewModifier {
     @Environment(GameStore.self) private var store
-    @State private var stage = DayCoverStage()
-    @State private var visible = false
 
     func body(content: Content) -> some View {
         content
             .overlay {
-                if let cover = stage.shown {
-                    NextDayCover(cover: cover, running: stage.running)
-                        .id(cover.started)
-                        .opacity(visible ? 1 : 0)
-                        .allowsHitTesting(stage.running)
-                        .accessibilityHidden(true, isEnabled: !stage.running)
-                        .transition(.identity)
+                ZStack {
+                    if let cover = store.dayCover {
+                        NextDayCover(cover: cover)
+                            .id(cover.started)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(MBMotion.reveal, value: store.dayCover)
             }
-            .task(id: store.dayCover) { await follow(store.dayCover) }
-    }
-
-    private func follow(_ cover: DayCover?) async {
-        stage.follow(cover)
-        if cover != nil { await MBMotion.sleep(0.01) }
-        withAnimation(MBMotion.reveal) { visible = cover != nil }
-        guard cover == nil else { return }
-        await MBMotion.sleep(DayCoverTiming.leave)
-        guard !Task.isCancelled else { return }
-        stage.clear()
     }
 }
