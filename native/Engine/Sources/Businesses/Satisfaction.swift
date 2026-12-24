@@ -159,6 +159,27 @@ public enum Satisfaction {
         s.companies[i].awareness = min(s.companies[i].awareness, cap)
     }
 
+    static let regularsAwayKey = "regAway"
+    static let noRegularsFamilies: Set<String> = ["fin", "energy", "club", "rent"]
+
+    static func regularsDrift(_ s: inout GameState, _ i: Int, _ bd: Trade, _ rules: Balance.Closure) {
+        let co = s.companies[i]
+        guard !noRegularsFamilies.contains(bd.family) else { return }
+        let lost: Double = min(co.awareness * rules.regularsLost, max(0, co.awareness - rules.regularsFloor))
+        guard lost > 0 else { return }
+        s.companies[i].awareness = co.awareness - lost
+        s.companies[i].set(regularsAwayKey, co.num(regularsAwayKey) + lost)
+    }
+
+    static func regularsReturn(_ s: inout GameState, _ i: Int, _ rules: Balance.Closure) {
+        let co = s.companies[i]
+        let away: Double = co.num(regularsAwayKey)
+        guard away > 0 else { return }
+        let back: Double = min(away, max(away * rules.regularsBack, 0.5))
+        s.companies[i].awareness = min(100, co.awareness + back)
+        s.companies[i].set(regularsAwayKey, away - back)
+    }
+
     static func closeIfNobodyWorks(_ s: inout GameState, _ i: Int, _ bd: Trade) {
         let co = s.companies[i]
         if !Pricing.noWorkFamilies.contains(bd.family), co.status == .open, co.managerID == nil, !(co.ownerHours > 0), !s.staff(of: co).contains(where: { $0.noticeWeeks <= 0 }) {
