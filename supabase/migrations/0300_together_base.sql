@@ -3,6 +3,7 @@ insert into public.city_rules (key, value) values
   ('centreMinM2', 1200), ('centreUnitM2', 80), ('centreMinUnits', 3), ('centreMaxUnits', 12), ('centreAnchorPercent', 40),
   ('ventureFeePercent', 12), ('ventureSellDays', 14), ('ventureOfferDays', 7),
   ('restoreFootfallPercent', 10),
+  ('buildCrewWeek', 18000), ('buildFreeFloors', 4), ('buildHeightPermille', 30),
   ('usePermit', 40000), ('useWorkPercent', 35), ('useChangeDays', 21),
   ('popupMaxWeeks', 4), ('popupsPerPlayer', 2), ('popupM2', 30),
   ('partyDays', 3), ('stickerDays', 28)
@@ -113,3 +114,43 @@ revoke all on function private.together_event(text, text, uuid), private.togethe
   from public, anon, authenticated;
 revoke execute on function public.city_changes(text, text, boolean) from public, anon, authenticated;
 grant execute on function public.city_changes(text, text, boolean) to authenticated;
+
+create table private.build_specs (
+  kind text primary key,
+  fixed_weeks numeric not null,
+  weeks_per_floor numeric not null,
+  crew int not null check (crew > 0),
+  permit_fee bigint not null check (permit_fee >= 0),
+  materials jsonb not null
+);
+alter table private.build_specs enable row level security;
+revoke all on private.build_specs from public, anon, authenticated;
+insert into private.build_specs (kind, fixed_weeks, weeks_per_floor, crew, permit_fee, materials) values
+  ('house', 10, 7, 4, 40000, '{"cement":25,"steel":2,"glass":6,"timber":18,"bricks":250,"wiring":8,"pipes":6}'),
+  ('apartments', 20, 5, 10, 160000, '{"cement":90,"steel":25,"glass":30,"timber":12,"bricks":400,"wiring":30,"pipes":28}'),
+  ('mansion', 16, 12, 8, 120000, '{"cement":78,"steel":10,"glass":39,"timber":52,"bricks":390,"wiring":26,"pipes":23}'),
+  ('hotel', 30, 7, 14, 300000, '{"cement":100,"steel":35,"glass":45,"timber":15,"bricks":300,"wiring":45,"pipes":40}'),
+  ('casino', 60, 22, 18, 5000000, '{"cement":120,"steel":50,"glass":70,"timber":20,"bricks":200,"wiring":90,"pipes":40}'),
+  ('restaurant', 12, 10, 6, 60000, '{"cement":30,"steel":4,"glass":14,"timber":14,"bricks":160,"wiring":16,"pipes":20}'),
+  ('factory', 40, 18, 12, 200000, '{"cement":140,"steel":90,"glass":10,"timber":6,"bricks":80,"wiring":40,"pipes":50}'),
+  ('warehouse', 20, 15, 8, 120000, '{"cement":110,"steel":70,"glass":4,"timber":8,"bricks":30,"wiring":12,"pipes":6}'),
+  ('farm', 10, 8, 5, 50000, '{"cement":40,"steel":12,"glass":2,"timber":40,"bricks":60,"wiring":8,"pipes":14}'),
+  ('shop', 10, 8, 5, 60000, '{"cement":30,"steel":5,"glass":25,"timber":8,"bricks":140,"wiring":14,"pipes":8}'),
+  ('office', 20, 7, 10, 240000, '{"cement":80,"steel":40,"glass":60,"timber":8,"bricks":120,"wiring":50,"pipes":22}'),
+  ('parking', 14, 8, 6, 80000, '{"cement":110,"steel":30,"glass":1,"timber":2,"bricks":10,"wiring":10,"pipes":4}'),
+  ('dataCentre', 28, 16, 12, 400000, '{"cement":90,"steel":60,"glass":8,"timber":4,"bricks":40,"wiring":160,"pipes":70}');
+
+create function private.construction_cost(cc text, p_kind text, p_floors int) returns bigint language sql stable security definer set search_path = '' as $$
+  with priced as (
+    select g.key as good, g.value::numeric as per_floor, coalesce(private.goods_price(cc, g.key), b.price) as price
+      from private.build_specs s, jsonb_each_text(s.materials) g
+      join public.player_market_base_prices b on b.country_code = cc and b.subject = 'good:' || g.key
+     where s.kind = p_kind)
+  select round((select sum(ceil(per_floor * p_floors) * price) from priced)
+      + s.crew * greatest(2, ceil(s.fixed_weeks + s.weeks_per_floor * p_floors)) * private.city_num('buildCrewWeek')
+      + round((select sum(per_floor * price) from priced) * private.city_num('buildHeightPermille') / 1000.0
+          * (select coalesce(sum(greatest(0, n - private.city_num('buildFreeFloors'))), 0) from generate_series(1, p_floors) n))
+      + s.permit_fee)::bigint
+    from private.build_specs s where s.kind = p_kind and p_floors > 0;
+$$;
+revoke all on function private.construction_cost(text, text, int) from public, anon, authenticated;
