@@ -6,6 +6,12 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner, before the rented Mac:
+  - TestFlight and App Store uploads stay on GitHub's Macs. The rented Mac only builds and tests; signing keys never go on it.
+  - Software subscription: priced per month (1,200 standard) is fine. Owner expects all income and expenses to be charged and given daily. Found: shop sales are daily, but each company's costs and some income (software, services) are booked once a week on that company's day. To build: book them daily with the same weekly totals.
+  - Funding: not only landmarks. Any big project (a large building, a stadium, a shopping centre, a restoration) can collect money from friends and invited players. On government land the government funds it and other people help. It ties into supply and demand and the government like real life, with paperwork kept simple.
+  - Reward for funding: name on the plaque and a profile badge (bronze, silver, gold by amount). Looks only.
+  - Claude's own choices here, not the owner's: computer-run companies may pledge small amounts, never more than half of a project; the government's share on its own land comes from the city budget.
 - 24 Dec 2026, owner, four building decisions:
   - Week figures: "Last 7 days everywhere". Home and every business card show the last 7 days; no restart day.
   - Building together: profit is split by what each put in (land value, building work, loan, counted in money).
