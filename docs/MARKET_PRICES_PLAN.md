@@ -5,7 +5,7 @@ Owner, 24 Dec 2026: averages for buying, renting and selling must be shown, and 
 ## What exists (checked in the code, 24 Dec)
 | Kind | Price today | Moved by supply and demand |
 |---|---|---|
-| Goods and materials | shared server price per country (0178) | yes on the server, but the app never reads or reports it |
+| Goods and materials | shared server price per country (0178) | yes on the server; the goods branch corrects old base prices (0195) and connects the app, not yet joined |
 | Machines, vehicles, used items | catalogue formula, median of player sales as reference | only the reference |
 | Plots and places | base price per area, dearer the more one player holds | partly |
 | Buildings, homes | building cost, condition and district | no |
@@ -31,7 +31,7 @@ Owner, 24 Dec 2026: averages for buying, renting and selling must be shown, and 
 11. Values given by the app itself are never trusted for a price. The server works them out.
 
 ## Order
-1. Goods: correct the old base prices, connect reading and reporting in the app.
+1. Goods: join the goods branch, which has the price correction and the app connection.
 2. Construction uses the goods prices.
 3. Machines, vehicles, used items, luxury and collectibles, resale of luxury included.
 4. Places, homes and rents on the city map.
