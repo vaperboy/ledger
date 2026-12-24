@@ -14,8 +14,8 @@ struct YourCardView: View {
     var body: some View {
         MBScroll {
             if let card = data {
-                VStack(spacing: MB.Space.l) {
-                    PlayerCardFace(data: card, width: 290)
+                VStack(spacing: MB.Space.m) {
+                    PlayerCardFace(data: card, width: 240)
                         .accessibilityIdentifier("your-card")
                     PlayerCardShareRow(data: card)
                     seen(card)
