@@ -18,7 +18,6 @@
 | till.caf | item_coins_03 | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
 | cash_low.caf | question_002 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
 | day_turn.caf | bookFlip2 | 50 RPG sound effects | Kenney | CC0 1.0 | https://opengameart.org/content/50-rpg-sound-effects |
-| week_close.caf | bookFlip1, bookClose | 50 RPG sound effects | Kenney | CC0 1.0 | https://opengameart.org/content/50-rpg-sound-effects |
 | closing_bell.caf | bell_01 | 100 CC0 SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx |
 | signature.caf | scratch_004, scratch_005 | Interface Sounds | Kenney | CC0 1.0 | https://opengameart.org/content/interface-sounds |
 | stamp.caf | sfx100v2_wood_hit_01 | 100 CC0 SFX #2 | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2 |

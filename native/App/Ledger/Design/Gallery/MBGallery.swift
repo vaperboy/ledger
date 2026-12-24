@@ -544,7 +544,6 @@ private struct GalleryPaintingsPage: View {
         GalleryPainting(id: "moment.economy", shown: "Economy alarms"),
         GalleryPainting(id: "moment.board", shown: "Board alarms"),
         GalleryPainting(id: "moment.record", shown: "Band of streak and weekly record cards"),
-        GalleryPainting(id: "moment.yearend", shown: "Cover of the annual report"),
         GalleryPainting(id: "moment.deallost", shown: "Band of deal-lost cards"),
     ]
 

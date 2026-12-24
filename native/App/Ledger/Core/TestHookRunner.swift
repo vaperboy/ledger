@@ -18,8 +18,6 @@ enum TestEvent: String, CaseIterable {
     case alert = "alert"
     case gameOver = "gameOver"
     case decision = "decision"
-    case month = "month"
-    case year = "year"
     case bankLoanApproved = "bank.loanApproved"
     case founding = "founding"
     case foundingFirst = "founding.first"
@@ -31,7 +29,7 @@ enum TestEvent: String, CaseIterable {
 
     var changesGame: Bool {
         switch self {
-        case .day, .week, .levelUp, .alert, .reward, .decision, .month, .year, .tutorialDone: return true
+        case .day, .week, .levelUp, .alert, .reward, .decision, .tutorialDone: return true
         default: return false
         }
     }
@@ -76,12 +74,6 @@ enum TestHookRunner {
         case .decision:
             guard let co = store.engine?.state.companies.first(where: { $0.status.isLive }) else { return false }
             store.act { (e: inout GameEngine) -> Void in e.update { s, _, _ in _ = s.addMessage(kind: "decision", from: "Maria Lopez, shop manager", title: "Take on a weekend shift?", body: "Two regulars asked for Saturday hours. It adds a wage and some sales.", companyID: co.id, status: "open", options: [.object(["l": .string("Not now")]), .object(["l": .string("Yes")])], expiresWeek: s.week + 2, route: .decision) } }
-        case .month:
-            store.act { (e: inout GameEngine) -> Void in for _ in 0..<420 { var probe = e; _ = probe.nextDay(); if probe.pendingReportPrompt()?.kind == .month { return }; if let r = probe.pendingReportPrompt() { probe.dismissReportPrompt(r) }; e = probe } }
-            store.nextDay()
-        case .year:
-            store.act { (e: inout GameEngine) -> Void in for _ in 0..<420 { var probe = e; _ = probe.nextDay(); if probe.pendingReportPrompt()?.kind == .year { return }; if let r = probe.pendingReportPrompt() { probe.dismissReportPrompt(r) }; e = probe } }
-            store.nextDay()
         case .linkSlow: OnlineLink.force(.slow)
         case .linkOffline: OnlineLink.force(.offline)
         case .linkReconnecting: OnlineLink.force(.reconnecting)
@@ -203,7 +195,7 @@ enum TestHookRunner {
             guard let arg, let kind = BoxKind(rawValue: arg) else { return false }
             store.push(.box(kind))
         case "customise": store.push(.customise)
-        case "seasonPass": store.openGoals(tab: .season)
+        case "seasonPass": store.openGoals(tab: .pass)
         case "galleryStates": store.push(.galleryStates)
         case "paywall": ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil)
         case "gallery":

@@ -98,49 +98,6 @@ final class InboxReportsGoalsTests: XCTestCase {
         XCTAssertFalse(e.reports(.month).isEmpty)
     }
 
-    func testOnlyOneSheetIsOfferedAndDismissingClearsTheShorterOnes() throws {
-        var (e, _) = try cafeGame(weeks: 1)
-        var checkedMonthEnd = false
-        for _ in 0..<(40 * 7) {
-            e.nextDay(); answerPayroll(&e)
-            guard e.state.day == 0, let pending = e.pendingReportPrompt() else { continue }
-            let w = e.latestReport(.week)?.id ?? -1
-            if GameCalendar.isMonthEnd(week: w), e.reports(.month).contains(where: { $0.id == w }), pending.hasActivity { XCTAssertNotEqual(pending.kind, .week, "month end offers the month, not the week as well"); checkedMonthEnd = true }
-            e.dismissReportPrompt(pending)
-            XCTAssertNil(e.pendingReportPrompt(), "after one dismissal nothing overlapping is left for week \(w)")
-        }
-        XCTAssertTrue(checkedMonthEnd)
-    }
-
-    func testDigestHoldsOnlyRealFigures() throws {
-        var (e, _) = try cafeGame(weeks: 6)
-        for _ in 0..<14 { e.nextDay(); answerPayroll(&e) }
-        let r = try XCTUnwrap(e.latestReport(.week))
-        let d = e.reportDigest(r)
-        XCTAssertEqual(d.revenue, r.group.pnl.revenue)
-        XCTAssertEqual(d.netProfit, r.group.pnl.netProfit)
-        XCTAssertEqual(d.cashEnd, r.group.cashEnd)
-        XCTAssertEqual(d.debt, r.netWorthEnd.debt)
-        XCTAssertEqual(d.taxes, r.group.taxPaid)
-        XCTAssertEqual(d.decisionsOpen, e.openDecisions.count)
-        XCTAssertEqual(d.includes, [])
-        XCTAssertLessThanOrEqual(d.changes.count, 5)
-        XCTAssertLessThanOrEqual(d.risks.count, 4)
-        if let m = e.latestReport(.month) { XCTAssertEqual(e.reportDigest(m).includes, [.week]) }
-    }
-
-    func testDigestReportsALossAsARisk() throws {
-        var (e, id) = try cafeGame(weeks: 6)
-        e.update { s, _, _ in Ledger.set(&s, to: -5_000_000) }
-        for _ in 0..<7 { e.nextDay(); answerPayroll(&e) }
-        let r = try XCTUnwrap(e.latestReport(.week))
-        var loss = r
-        loss.group.pnl.revenue = 0
-        loss.group.pnl.wages = 10_000
-        let d = e.reportDigest(loss)
-        XCTAssertTrue(d.risks.contains { $0.hasPrefix("The group made a loss") })
-    }
-
     func testAmbitionChosenAtSetupIsStored() throws {
         let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3, ambition: "champion")
         XCTAssertEqual(e.currentAmbition, "champion")

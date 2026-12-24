@@ -74,8 +74,8 @@ struct StoreApp: View {
             .boxStage($stageRequest)
             .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
             .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) {
-                StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .season) } },
-                                     openLevels: { leaveFreeGold { store.openGoals(tab: .ladder) } },
+                StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .pass) } },
+                                     openLevels: { leaveFreeGold { store.openGoals(tab: .missions) } },
                                      openFriends: { leaveFreeGold { store.openFriends() } })
             }
             .overlay { celebrationLayer }
@@ -181,7 +181,7 @@ struct StoreApp: View {
     private var goldShelves: some View {
         VStack(spacing: 0) {
             StoreGoldShelf().id(StoreRow.gold)
-            StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .season) }).id(StoreRow.pass)
+            StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .pass) }).id(StoreRow.pass)
         }
     }
 

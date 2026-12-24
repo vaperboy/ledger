@@ -94,7 +94,6 @@ final class EventRowsTests: XCTestCase {
         (.businessAwards, fx("Business awards", "Orbit wins an award", tone: "good")),
         (.top50, fx("News", "The Top 50 of Albion")),
         (.firstYear, fx("Your accountant", "Orbit has finished its first year")),
-        (.annualReport, fx("Annual report", "Your year in review")),
         (.startupFounded, fx("", "Spark is launched.", source: .note)),
         (.emergencyBoard, fx("Emergency board meeting", "Cash is gone")),
         (.meetingItem, fx("Orbit board", "Ann put an item to the weekly meeting: a new van")),

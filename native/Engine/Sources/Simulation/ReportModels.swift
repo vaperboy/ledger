@@ -185,7 +185,6 @@ public struct PeriodReport: Codable, Equatable, Sendable, Identifiable {
     public var bestCompanyID: Int? = nil
     public var worstCompanyID: Int? = nil
     public var ranking: [Int] = []
-    public var summary: [String] = []
     public var scopeName: String? = nil
 
     public var netWorthChange: Double { netWorthEnd.total - netWorthStart.total }

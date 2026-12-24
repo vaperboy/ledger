@@ -32,9 +32,9 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 ### Home (`A:Features/Home/HomeView.swift`, `HomeCards.swift`)
 - Top bar: avatar (opens Profile), gold pill (when Store is open), bell (opens Inbox, with unread badge).
 - Balance card: net worth; tap opens Profile > Records.
-- Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: the screens (tabs Day, Week, Season, Ladder) open from this button, the first-steps card and the "season" link.
+- Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: two pages (Missions: level, today, this week, streak, first steps, level ladder; Battle Pass: season track, next reward, claim, buying the pass) open from this button, the first-steps card and the "season" link.
 - Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet.
-- Next day (round button and bar), decisions popup, weekly report, day report.
+- Next day (round button and bar), decisions popup, day report (headline, profit, last seven days, reasons, one next step). There are no weekly, monthly or yearly report popups; the period figures live in Bank statements and Stats.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
 After an app update, What's new opens once over Home (up to 5 pages, before other pop-ups).
@@ -106,7 +106,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
 | Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
 | Goals, missions, level ladder, streak | Home > Goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
-| Battle Pass (seasons 1 to 3) | Goals > Season; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 3) |
+| Battle Pass (seasons 1 to 3) | Goals > Battle Pass; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 3) |
 | Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 3 |
 | What's new | Once after an update over Home; older updates in Settings > What's new; `A:Features/WhatsNew` (content: `Resources/Content/whats-new.json`, one entry per build that players get, `fromBuild` = first build with it) | - | - | 1 |
 | Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |

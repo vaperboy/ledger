@@ -319,11 +319,3 @@ public extension GameEngine {
         }
     }
 }
-
-extension GroupReview {
-    static func yearGrade(_ hist: [QuarterRecord], year: Int) -> ReviewGrade? {
-        let scores = hist.filter { $0.year == year }.compactMap { $0.score }
-        guard !scores.isEmpty else { return nil }
-        return ReviewGrade.from(score: scores.reduce(0, +) / Double(scores.count))
-    }
-}

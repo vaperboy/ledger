@@ -21,7 +21,7 @@ final class NextDayHoldTests: XCTestCase {
     }
 
     func testTheTabLabelFitsUnderTheButton() {
-        for hold in [DayHold.alarm(title: "x"), .moment(title: "x"), .recap] {
+        for hold in [DayHold.alarm(title: "x"), .moment(title: "x"), .report] {
             XCTAssertLessThanOrEqual(hold.tabTitle.count, 11, hold.tabTitle)
         }
     }
