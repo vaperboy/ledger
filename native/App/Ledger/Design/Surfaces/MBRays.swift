@@ -37,13 +37,16 @@ struct MBRays: View {
 
     var body: some View {
         let still = !MBAmbient.shared.loops
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !turning || still)) { timeline in
-            let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Self.picture
-                .resizable()
-                .frame(width: 700, height: 700)
-                .rotationEffect(.degrees(t / 140 * 360))
-        }
+        Color.clear
+            .overlay {
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !turning || still)) { timeline in
+                    let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
+                    Self.picture
+                        .resizable()
+                        .frame(width: 700, height: 700)
+                        .rotationEffect(.degrees(t / 140 * 360))
+                }
+            }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

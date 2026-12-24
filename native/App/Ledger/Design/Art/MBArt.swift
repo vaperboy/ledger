@@ -21,6 +21,10 @@ struct MBArt: View {
     }
 
     var body: some View {
+        MBWithinProposal(active: contentMode == .fill) { art }
+    }
+
+    private var art: some View {
         ArtLoaded(source: source, size: size) { phase in
             if let picture = phase.image {
                 picture
@@ -58,6 +62,24 @@ struct MBArt: View {
         case .avatarHead:
             return nil
         }
+    }
+}
+
+struct MBWithinProposal: Layout {
+    var active = true
+
+    static func clamped(_ wanted: CGSize, to proposal: ProposedViewSize) -> CGSize {
+        CGSize(width: proposal.width.map { (limit: CGFloat) -> CGFloat in min(wanted.width, limit) } ?? wanted.width,
+               height: proposal.height.map { (limit: CGFloat) -> CGFloat in min(wanted.height, limit) } ?? wanted.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let wanted: CGSize = subviews.first?.sizeThatFits(proposal) ?? .zero
+        return active ? Self.clamped(wanted, to: proposal) : wanted
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: proposal)
     }
 }
 

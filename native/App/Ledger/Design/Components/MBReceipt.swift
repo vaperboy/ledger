@@ -197,7 +197,7 @@ struct MBReceipt: View {
                 .padding(.top, MB.Space.m)
         }
         .padding(MB.Space.l)
-        .frame(width: 300)
+        .frame(maxWidth: 300)
         .mbGlassCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Paid \(spokenTotal) to \(summary.brand)")
