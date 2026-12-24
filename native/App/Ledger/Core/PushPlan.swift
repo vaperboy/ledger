@@ -7,6 +7,8 @@ struct LocalAlert: Equatable, Sendable {
     var body: String
     var date: Date
     var message: Int?
+    var page: String? = nil
+    var keys: [String] = []
 }
 
 enum PushPlanner {
@@ -22,6 +24,15 @@ enum PushPlanner {
         }
     }
 
+    struct News: Equatable, Sendable {
+        var category: PushCategory
+        var page: String
+        var keys: [String]
+        var title: String
+        var body: String
+        var urgent: Bool
+    }
+
     struct Input {
         var now: Date
         var calendar: Calendar
@@ -31,6 +42,8 @@ enum PushPlanner {
         var companyName: String
         var serious: Waiting?
         var waiting: [Waiting]
+        var news: [News] = []
+        var delivered: Set<String> = []
     }
 
     static let dailyCap: Int = 3
@@ -39,8 +52,13 @@ enum PushPlanner {
     static let reminderHours: [Int] = [9, 12, 15, 18, 20, 21]
     static let reminderDays: Int = 3
     static let seriousDelay: TimeInterval = 2 * 3600
+    static let urgentNewsDelay: TimeInterval = 2 * 3600
+    static let newsDelay: TimeInterval = 4 * 3600
+    static let newsSlots: Int = 6
+    static let newsDaysAhead: Int = 3
     static let identifiers: [String] = ["ledger.serious", "ledger.expiry", "ledger.jv.urgent", "ledger.jv.planned", "ledger.goal", "ledger.idle"]
         + (1...reminderDays).map { (day: Int) -> String in "ledger.daily.\(day)" }
+        + (1...newsSlots).map { (slot: Int) -> String in "ledger.news.\(slot)" }
 
     static func outsideQuietHours(_ date: Date, calendar: Calendar) -> Date {
         let hour: Int = calendar.component(.hour, from: date)
@@ -77,6 +95,28 @@ enum PushPlanner {
                   let at = input.calendar.date(bySettingHour: input.reminderHour, minute: 0, second: 0, of: other) else { continue }
             add(2, "ledger.daily.\(day)", .daily, input.companyName, "Your company is waiting for its next day.", at)
         }
+        var taken: [Date: Int] = [:]
+        let today: Date = input.calendar.startOfDay(for: input.now)
+        for item in ranked where item.rank < 2 { taken[input.calendar.startOfDay(for: item.alert.date), default: 0] += 1 }
+        let fresh: [News] = input.news.filter { (n: News) -> Bool in input.enabled.contains(n.category) && !Set(n.keys).isSubset(of: input.delivered) }
+        for (slot, n) in fresh.prefix(newsSlots).enumerated() {
+            var date: Date = outsideQuietHours(input.now.addingTimeInterval(n.urgent ? urgentNewsDelay : newsDelay), calendar: input.calendar)
+            var moved: Int = 0
+            func full(_ date: Date) -> Bool {
+                let day: Date = input.calendar.startOfDay(for: date)
+                return taken[day, default: 0] + (day == today ? input.sentToday : 0) >= dailyCap
+            }
+            while full(date) && moved < newsDaysAhead {
+                guard let next = input.calendar.date(byAdding: .day, value: 1, to: date),
+                      let at = input.calendar.date(bySettingHour: input.reminderHour, minute: 0, second: 0, of: next) else { break }
+                date = outsideQuietHours(at, calendar: input.calendar)
+                moved += 1
+            }
+            guard !full(date) else { continue }
+            taken[input.calendar.startOfDay(for: date), default: 0] += 1
+            ranked.append((rank: 1, alert: LocalAlert(id: "ledger.news.\(slot + 1)", category: n.category, title: n.title, body: n.body,
+                                                      date: date, page: n.page, keys: n.keys)))
+        }
         let byDay = Dictionary(grouping: ranked) { input.calendar.startOfDay(for: $0.alert.date) }
         var out: [LocalAlert] = []
         for (day, items) in byDay {
@@ -93,9 +133,16 @@ enum PushPlanner {
 enum PushRoute: Equatable {
     case message(Int)
     case inbox, buy, auctions, shares, suppliers, franchise, friends, rankings, home
+    case tax, trouble, insurance, map, goals, pass, homes, myListings, offers
 
-    static func from(category: String?, message: Int?) -> PushRoute {
+    static let pages: [String: PushRoute] = [
+        "tax": .tax, "trouble": .trouble, "insurance": .insurance, "map": .map, "goals": .goals, "pass": .pass,
+        "homes": .homes, "marketplace": .buy, "mylistings": .myListings, "offers": .offers,
+    ]
+
+    static func from(category: String?, message: Int?, page: String? = nil) -> PushRoute {
         if category == "summary" { return .inbox }
+        if let page, let route = pages[page] { return route }
         guard let c = category.flatMap(PushCategory.init(rawValue:)) else { return .home }
         switch c {
         case .events: return message.map(PushRoute.message) ?? .inbox
@@ -108,6 +155,10 @@ enum PushRoute: Equatable {
         case .franchise: return .franchise
         case .gift, .friends, .messages, .race: return .friends
         case .rank: return .rankings
+        case .money: return .tax
+        case .property: return .homes
+        case .rewards: return .goals
+        case .city: return .map
         }
     }
 }

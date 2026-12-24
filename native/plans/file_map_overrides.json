@@ -395,11 +395,16 @@
     "Core/PushAlerts.swift",
     "Core/Reminders.swift"
    ],
+   "engine": [
+    "Simulation/AwayNotices.swift"
+   ],
    "migrations": [
-    "0180_push_categories.sql"
+    "0180_push_categories.sql",
+    "0270_new_feature_pushes.sql"
    ],
    "sqltests": [
-    "push_categories.sql"
+    "push_categories.sql",
+    "new_feature_pushes.sql"
    ]
   },
   "Phone": {

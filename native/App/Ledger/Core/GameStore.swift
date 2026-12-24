@@ -48,6 +48,8 @@ enum AppRequest: Equatable {
     case world(WorldSection)
     case stats
     case home(String)
+    case marketMode(MarketMode)
+    case privateOffers
 
     var servesCompany: Bool {
         switch self {
@@ -137,10 +139,18 @@ final class GameStore {
         let serious: PushPlanner.Waiting? = e.queuedEvents
             .first { $0.severity == .serious && $0.message.status == "open" && $0.message.isOwnerAddressed }
             .map { PushPlanner.Waiting(id: "ledger.serious", title: name($0.message.companyID), message: $0.message.id) }
+        let pass: SeasonPass = SeasonModel.shared.pass
+        let standing = PassStanding(season: pass.season, tier: pass.tier, ready: seasonRewardsReady())
+        let save: String = Self.saveID(e.state) + "."
+        let news: [PushPlanner.News] = e.awayNotices(pass: standing, today: Self.calendarDay()).compactMap { (n: AwayNotice) -> PushPlanner.News? in
+            guard let category = PushCategory(rawValue: n.category.rawValue) else { return nil }
+            return PushPlanner.News(category: category, page: n.page.rawValue, keys: n.keys.map { save + $0 }, title: n.title, body: n.body, urgent: n.urgent)
+        }
         let input = PushPlanner.Input(now: Date(), calendar: .current, reminderHour: PushAlerts.reminderHour,
                                       enabled: Set(PushAlerts.enabledCategories), sentToday: PushAlerts.sentToday(),
                                       companyName: e.state.companies.first?.name ?? "Ledger", serious: serious,
-                                      waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) })
+                                      waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) },
+                                      news: news, delivered: PushAlerts.newsDelivered())
         let alerts: [LocalAlert] = PushPlanner.plan(input)
         Reminders.schedule(alerts)
         return alerts
@@ -1023,7 +1033,16 @@ final class GameStore {
         switch route {
         case .message(let id): openMessage(id)
         case .inbox: openApp(.inbox, tab: .inbox)
-        case .buy: openApp(.marketplace, tab: .buy)
+        case .buy: openApp(.marketplace, tab: .buy, request: .marketMode(.browse))
+        case .myListings: openApp(.marketplace, tab: .buy, request: .marketMode(.mine))
+        case .offers: openApp(.inbox, tab: .inbox, request: .privateOffers)
+        case .tax: openBank(tab: .tax)
+        case .trouble: push(.moneyTrouble)
+        case .insurance: openApp(.atlas)
+        case .map: selectTab(.build, resetRoot: true)
+        case .goals: openGoals(tab: .missions)
+        case .pass: openGoals(tab: .pass)
+        case .homes: openApp(.homes)
         case .auctions: openApp(.marketplace, tab: .auctions)
         case .shares: openVentures()
         case .friends: openFriends()
@@ -1035,6 +1054,16 @@ final class GameStore {
         }
     }
 
+    func takeMarketModeRequest() -> MarketMode? {
+        guard case .marketMode(let mode)? = appRequest else { return nil }
+        appRequest = nil
+        return mode
+    }
+    func takePrivateOffersRequest() -> Bool {
+        guard case .privateOffers? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
     func takeAuctionListing() -> String? {
         guard case .auctionListing(let id)? = appRequest else { return nil }
         appRequest = nil
