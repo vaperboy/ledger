@@ -712,7 +712,7 @@ struct AirStayApp: View {
             MBHeadline(label: "Rent you pay") {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     MBMoney(amount: s.monthly, currency: s.currency, role: .dashFigure)
-                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                    Text("a month").mbText(.caption, color: MB.ink)
                 }
             }
             Text(s.placesLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

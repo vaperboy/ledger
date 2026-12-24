@@ -120,7 +120,7 @@ struct StoreApp: View {
     }
 
     private var headerTitle: some View {
-        Text("Store").storeText(.section).lineLimit(1).accessibilityAddTraits(.isHeader)
+        Text("Store").storeText(.section).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
     }
 
     private var headerTools: some View {

@@ -50,4 +50,9 @@ final class PageChromeTests: XCTestCase {
         XCTAssertFalse(HomeProfitCard.stacks(.xxxLarge))
         XCTAssertTrue(HomeProfitCard.stacks(.accessibility1))
     }
+
+    func testLuxuryTitleNeverBreaksAWord() {
+        XCTAssertEqual(LuxuryTitle.lines("Penthouse"), 1)
+        XCTAssertEqual(LuxuryTitle.lines("Harbour view penthouse"), 3)
+    }
 }
