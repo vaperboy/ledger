@@ -32,29 +32,28 @@ struct ProductionPlanScreen: View {
     }
 
     private func profitCard(_ plan: ProductionPlanRead) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Profit a week at today's prices").mbText(.caption, color: MB.inkSoft)
-            Text(store.compact(plan.weeklyProfit)).mbText(.heroFigure, color: plan.weeklyProfit >= 0 ? MB.gain : MB.caution)
-            Text(plan.paybackWeeks.map { "Pays back in \($0) weeks" } ?? "Does not pay back at today's prices").mbText(.caption, color: MB.inkSoft)
-            BuildFigureLine(label: "Sell \(plan.weeklyOutput.buildQuantity) \(plan.unit.title) \(plan.name.lowercased())", value: store.compact(plan.weeklyRevenue))
-            BuildFigureLine(label: "Wages and wear", value: "\u{2212}" + store.compact(plan.weeklyRunningCosts))
+        BuildSection(title: "Profit a week at today's prices") {
+            Text(store.compact(plan.weeklyProfit)).mbFace(30, 800, plan.weeklyProfit >= 0 ? MB.gain : MB.caution, .figure)
+            BuildNote(text: plan.paybackWeeks.map { "Pays back in \($0) weeks" } ?? "Does not pay back at today's prices")
+            BuildLine(label: "Sell \(plan.weeklyOutput.buildQuantity) \(plan.unit.title) \(plan.name.lowercased())", value: store.compact(plan.weeklyRevenue))
+            BuildLine(label: "Wages and wear", value: "\u{2212}" + store.compact(plan.weeklyRunningCosts), ruled: !plan.bought.isEmpty)
             ForEach(plan.bought) { (item: PlanBoughtRead) in
-                BuildFigureLine(label: "Buy \(item.quantity.buildQuantity) \(item.unit.title) \(item.name.lowercased())", value: "\u{2212}" + store.compact(item.cost))
+                BuildLine(label: "Buy \(item.quantity.buildQuantity) \(item.unit.title) \(item.name.lowercased())", value: "\u{2212}" + store.compact(item.cost), ruled: item.id != plan.bought.last?.id)
             }
         }
-        .padding(MB.Space.l)
-        .mbGlassPanel(radius: MB.Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plan-profit")
     }
 
     private func sourceCard(_ plan: ProductionPlanRead) -> some View {
-        VStack(spacing: MB.Space.s) {
-            MBChoiceRow(title: "Make the inputs yourself", subtitle: "Costs more, earns more", selected: makingInputs) { makingInputs = true }
-                .accessibilityIdentifier("plan-own")
-            MBChoiceRow(title: "Buy the inputs", subtitle: "Start sooner", selected: !makingInputs) { makingInputs = false }
-                .accessibilityIdentifier("plan-buy")
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                BuildChip(title: "Make the inputs", selected: makingInputs, identifier: "plan-own") { makingInputs = true }
+                BuildChip(title: "Buy the inputs", selected: !makingInputs, identifier: "plan-buy") { makingInputs = false }
+            }
+            BuildNote(text: makingInputs ? "Costs more, earns more" : "Start sooner")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func stageCard(_ stage: PlanStageRead) -> some View {
@@ -62,14 +61,15 @@ struct ProductionPlanScreen: View {
             ForEach(stage.steps) { (step: PlanStepRead) in
                 HStack(spacing: MB.Space.m) {
                     MBIconView(step.done ? .check : .chevron, size: MB.Icon.s, color: step.done ? MB.gain : MB.inkFaint)
-                    Text(label(step)).mbText(.body, color: step.done ? MB.inkSoft : MB.ink)
+                    Text(label(step)).mbFace(15, 700, step.done ? MB.inkSoft : MB.ink).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: MB.Space.s)
-                    Text(store.compact(step.cost) + (step.weekly ? " a week" : "")).mbText(.rowFigure, color: MB.inkBright)
+                    Text(store.compact(step.cost) + (step.weekly ? " a week" : "")).mbFace(15, 600)
                 }
+                .frame(minHeight: MB.Space.touch)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("plan-step-" + step.id)
             }
-            Text("Gives \(stage.weeklyOutput.buildQuantity) \(stage.unit.title) a week").mbText(.caption, color: MB.inkSoft)
+            BuildNote(text: "Gives \(stage.weeklyOutput.buildQuantity) \(stage.unit.title) a week")
         }
     }
 

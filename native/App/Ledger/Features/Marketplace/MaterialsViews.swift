@@ -10,40 +10,48 @@ struct MaterialsList: View {
     let query: String
     var open: (GoodID) -> Void
     @Environment(GameStore.self) private var store
+    @ObservedObject private var prices = GoodsPriceFeed.shared
 
     var body: some View {
         let engine: GameEngine? = store.engine
-        let needs: [BuildNeedRead] = countryCode == engine?.state.homeCountryCode ? (engine?.buildNeeds() ?? []) : []
+        let needs: [BuildNeedRead] = engine?.buildNeeds(countryCode: countryCode) ?? []
         let typed: String = query.trimmingCharacters(in: .whitespaces)
         let rows: [GoodsRowRead] = (engine?.goodsRows(countryCode: countryCode) ?? []).filter { (r: GoodsRowRead) -> Bool in typed.isEmpty || r.name.localizedCaseInsensitiveContains(typed) }
-        VStack(spacing: MB.Space.l) {
+        VStack(spacing: MB.Space.m) {
+            if prices.unread {
+                Text("Prices not updated. Showing the last ones.").marketType(13, 600, MB.caution).accessibilityIdentifier("material-prices-old")
+            }
             if !needs.isEmpty { needsCard(needs) }
             if rows.isEmpty {
                 MBEmptyState.nothingFound(title: "No material matches.")
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { (index: Int, row: GoodsRowRead) in
-                        if index > 0 { MBHairline().padding(.leading, MB.Space.m) }
-                        materialRow(row)
+                        if index > 0 { MBHairline() }
+                        materialRow(row).marketShelf(index)
                     }
                 }
-                .padding(.vertical, MB.Space.xs)
-                .frame(maxWidth: .infinity)
-                .mbGlassPanel(radius: MB.Radius.card)
             }
         }
+        .task { await PlayerMarketGateway.shared.syncPrices(store: store) }
     }
 
     private func needsCard(_ needs: [BuildNeedRead]) -> some View {
         let total: Double = needs.reduce(0) { $0 + Double($1.quantity) * $1.unitPrice }
         let cash: Double = store.engine?.state.cash ?? 0
-        return BuildSection(title: "Your build needs") {
-            Text(needs.count == 1 ? "1 material" : "\(needs.count) materials").mbText(.cardTitle)
-            Text(needs.map { "\($0.name) \($0.quantity)" }.joined(separator: ", ")).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text("Your build needs").marketType(15, 700).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: MB.Space.s)
+                Text(needs.count == 1 ? "1 material" : "\(needs.count) materials").marketType(13, 700, MB.brass)
+            }
+            Text(needs.map { "\($0.name) \($0.quantity)" }.joined(separator: ", ")).marketType(13, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             MBConfirmButton(title: "Buy them all for \(store.compact(total))", doneTitle: "Ordered", identifier: "materials-buy-all") { buyAll() }
                 .disabled(cash < total)
-            if cash < total { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
+            if cash < total { Text(BuildRefusal.notEnoughCash.message).marketType(13, 400, MB.caution).accessibilityIdentifier("build-why-not") }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     private func materialRow(_ row: GoodsRowRead) -> some View {
@@ -53,17 +61,16 @@ struct MaterialsList: View {
         } label: {
             HStack(spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(row.name).mbText(.name, color: MB.ink)
-                    Text("\(row.level.title): \(row.forSale) for sale, \(row.wanted.buildQuantity) wanted a week").mbText(.caption, color: row.level == .scarce ? MB.caution : MB.inkSoft)
+                    Text(row.name).marketType(15, 700)
+                    Text("\(row.level.title): \(row.forSale) for sale, \(row.wanted.buildQuantity) wanted a week").marketType(12, 400, row.level == .scarce ? MB.caution : MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(store.unitPrice(row.price)).mbText(.rowFigure, color: MB.inkBright)
-                    if let change = row.monthChange { Text(MaterialWords.month(change)).mbText(.micro, color: MB.inkSoft) }
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(store.unitPrice(row.price)).marketType(15, 700)
+                    if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(12, 700, change >= 0 ? MB.gain : MB.loss) }
                 }
                 MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
             }
-            .padding(.horizontal, MB.Space.m)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
             .contentShape(Rectangle())
@@ -74,7 +81,8 @@ struct MaterialsList: View {
     }
 
     private func buyAll() {
-        store.buildAction("Materials ordered. They arrive in five days.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in e.importBuildNeeds() })
+        let code: String = countryCode
+        store.buildAction("Materials ordered. They arrive in five days.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in e.importBuildNeeds(countryCode: code) })
     }
 }
 
@@ -115,7 +123,6 @@ struct MaterialPage: View {
         MBScroll {
             if let page {
                 priceCard(page)
-                balanceCard(page.row)
                 buyCard(page)
                 if let recipe = page.recipeID {
                     Button("Make it yourself") { store.push(.productionPlan(recipe)) }
@@ -129,33 +136,44 @@ struct MaterialPage: View {
     }
 
     private func priceCard(_ page: GoodsPageRead) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(page.row.name).mbText(.cardTitle)
-            Text("Marketplace, \(store.engine?.marketCountryName(countryCode) ?? countryCode)").mbText(.caption, color: MB.inkSoft)
+        let row: GoodsRowRead = page.row
+        let top: Double = max(row.wanted, row.made, 1)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(store.unitPrice(page.row.price)).mbText(.heroFigure, color: MB.inkBright)
-                Spacer()
-                if let change = page.row.monthChange { Text(MaterialWords.month(change)).mbText(.caption, color: MB.inkSoft) }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(row.name).marketSerif(22).accessibilityAddTraits(.isHeader)
+                    Text("Marketplace, \(store.engine?.marketCountryName(countryCode) ?? countryCode)").marketType(12, 400, MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(store.unitPrice(row.price)).marketType(28, 800)
+                    if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(13, 700, change >= 0 ? MB.gain : MB.loss) }
+                }
             }
             MBGlowChart(points: page.history, range: .year, labels: page.history.indices.map { (i: Int) -> String in i == page.history.count - 1 ? "Now" : "" },
                         valueLabels: ["", "", "", ""], emptyText: "The chart starts after a week", title: "Price each week")
                 .frame(height: MBGlowChart.height)
+            Text("A week").marketType(15, 700)
+            demandLine("Wanted", row.wanted, row.unit, fraction: row.wanted / top, tint: MB.caution)
+            demandLine("Made", row.made, row.unit, fraction: row.made / top, tint: MB.gain)
+            Text(row.level.reason).marketType(13, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(MB.Space.l)
-        .mbGlassPanel(radius: MB.Radius.card)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("material-price")
     }
 
-    private func balanceCard(_ row: GoodsRowRead) -> some View {
-        let top: Double = max(row.wanted, row.made, 1)
-        return BuildSection(title: "A week") {
-            BuildFigureLine(label: "Wanted", value: "\(row.wanted.buildQuantity) \(row.unit.title)")
-            MBProgressBar(fraction: row.wanted / top, tint: MB.caution)
-            BuildFigureLine(label: "Made", value: "\(row.made.buildQuantity) \(row.unit.title)")
-            MBProgressBar(fraction: row.made / top, tint: MB.gain)
-            Text(row.level.reason).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    private func demandLine(_ label: String, _ units: Double, _ unit: GoodUnit, fraction: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label).marketType(13, 400, MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text("\(units.buildQuantity) \(unit.title)").marketType(13, 700)
+            }
+            MBProgressBar(fraction: fraction, tint: tint)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func buyCard(_ page: GoodsPageRead) -> some View {
@@ -166,24 +184,36 @@ struct MaterialPage: View {
             s.isImport ? (store.engine?.importQuote(good, quantity: units, countryCode: countryCode)?.total ?? 0) : Double(units) * s.unitPrice
         } ?? 0
         let cash: Double = store.engine?.state.cash ?? 0
-        return BuildSection(title: "Buy from") {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            MarketSectionTitle(title: "Buy from")
             ForEach(page.sellers) { (s: GoodsSellerRead) in
                 MBChoiceRow(title: s.name, subtitle: "\(s.available.map { "Player, \($0) for sale" } ?? "Always available") \u{00B7} \(TradeWords.arrival(days: s.days))",
                             trailing: store.unitPrice(s.unitPrice), selected: s.id == seller?.id) { sellerID = s.id }
                     .accessibilityIdentifier(s.isImport ? "material-seller-import" : "material-seller-\(s.id)")
             }
-            HStack {
-                Text("How many").mbText(.body, color: MB.inkSoft)
-                Spacer()
-                MBStepper(value: Binding(get: { Double(units) }, set: { (v: Double) in amount = v }), range: 1...Double(most), unit: page.row.unit.title, label: "Quantity to buy")
-                    .accessibilityIdentifier("material-quantity")
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack {
+                    Text("How many").marketType(15, 700)
+                    Spacer()
+                    MBStepper(value: Binding(get: { Double(units) }, set: { (v: Double) in amount = v }), range: 1...Double(most), unit: page.row.unit.title, label: "Quantity to buy")
+                        .accessibilityIdentifier("material-quantity")
+                }
+                if let seller {
+                    HStack {
+                        Text("Arrives").marketType(13, 400, MB.inkSoft)
+                        Spacer()
+                        Text(TradeWords.arrival(days: seller.days)).marketType(13, 600)
+                    }
+                }
             }
+            .mbCard()
             Button("Buy \(units) for \(store.compact(total))") { if let seller { buy(seller, units) } }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(seller == nil || buying || cash < total)
                 .accessibilityIdentifier("material-buy")
-            if cash < total { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
+            if cash < total { Text(BuildRefusal.notEnoughCash.message).marketType(13, 400, MB.caution).accessibilityIdentifier("build-why-not") }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func buy(_ seller: GoodsSellerRead, _ units: Int) {

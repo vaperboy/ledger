@@ -1,8 +1,17 @@
 import Foundation
+import Businesses
 import GameCore
 import OnlineLogic
 import PlayerMarket
 import Simulation
+
+@MainActor
+final class GoodsPriceFeed: ObservableObject {
+    static let shared = GoodsPriceFeed()
+
+    @Published fileprivate(set) var unread = false
+    fileprivate var reportedWeek: Int?
+}
 
 @MainActor
 final class PlayerMarketGateway {
@@ -30,12 +39,44 @@ final class PlayerMarketGateway {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        await syncPrices(store: store)
         guard isOnline, let service = ServerWorldStore.shared.service else { return }
         guard let rows = try? await service.playerMarketBrowse(country: nil, kind: "goods") else { return }
         let now: Date = clock()
         let listings: [ServerGoodsListing] = rows.compactMap { (r: ServerListingWire) -> ServerGoodsListing? in r.goodsListing(now: now) }
         store.act { (e: inout GameEngine) in e.mirrorServerGoods(listings) }
         await refreshBusinesses(store: store)
+    }
+
+    func syncPrices(store: GameStore) async {
+        guard let service = ServerWorldStore.shared.service else { return }
+        let feed = GoodsPriceFeed.shared
+        guard isOnline, let countries = store.engine?.goodsMarketCountries else {
+            feed.unread = true
+            return
+        }
+        await sendWeek(store: store, service: service)
+        var quotes: [GoodsMarketQuote] = []
+        for country in countries {
+            guard let board = try? await service.goodsMarket(country: country) else {
+                feed.unread = true
+                return
+            }
+            quotes += board.quotes
+        }
+        store.act { (e: inout GameEngine) in e.applyGoodsMarketQuotes(quotes) }
+        feed.unread = false
+    }
+
+    private func sendWeek(store: GameStore, service: PlayerMarketService) async {
+        let feed = GoodsPriceFeed.shared
+        guard let report = store.engine?.goodsWeekReport, report.week != feed.reportedWeek else { return }
+        do {
+            try await service.reportGoodsWeek(report)
+            feed.reportedWeek = report.week
+        } catch OnlineError.rejected(let why) where why == "already_reported" {
+            feed.reportedWeek = report.week
+        } catch {}
     }
 
     private var businessService: PlayerBusinessMarketService? {

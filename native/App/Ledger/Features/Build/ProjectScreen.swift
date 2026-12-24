@@ -101,27 +101,32 @@ struct ProjectScreen: View {
     }
 
     private func materialsCard(_ project: BuildProjectRead) -> some View {
-        let missing: [BuildMaterialRead] = project.materials.filter { (m: BuildMaterialRead) -> Bool in m.missing > 0 }
+        let missing: [BuildMaterialRead] = project.materials.filter { (m: BuildMaterialRead) -> Bool in m.toBuy > 0 }
         let cost: Double = project.missingMaterialsCost
         let cash: Double = store.engine?.state.cash ?? 0
         return BuildSection(title: "Materials") {
             ForEach(project.materials) { (m: BuildMaterialRead) in
-                BuildFigureLine(label: m.name, value: "\(m.delivered) / \(m.needed)", tint: m.missing > 0 ? MB.caution : MB.gain)
+                BuildFigureLine(label: m.name, value: stockText(m), tint: m.missing > 0 ? MB.caution : MB.gain)
             }
             if !missing.isEmpty {
                 Text("Import from the government, or buy from other players on the market. Imports take five days. Materials in your yard are delivered to the site every week.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBConfirmButton(title: "Buy the rest \u{00B7} \(store.compact(cost))", doneTitle: "Bought") { buy(missing) }
+                MBConfirmButton(title: "Buy the rest \u{00B7} \(store.compact(cost))", doneTitle: "Bought") { buy(missing, countryCode: project.countryCode) }
                     .disabled(cost > cash)
                 if cost > cash { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
             }
         }
     }
 
-    private func buy(_ missing: [BuildMaterialRead]) {
+    private func stockText(_ material: BuildMaterialRead) -> String {
+        let held: String = "\(material.delivered) / \(material.needed)"
+        return material.ordered > 0 ? held + ", \(material.ordered) on the way" : held
+    }
+
+    private func buy(_ missing: [BuildMaterialRead], countryCode: String) {
         store.buildAction("Materials ordered. They arrive in five days.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
             var total: Double = 0
             for m in missing {
-                switch e.importGoods(m.good, quantity: m.missing) {
+                switch e.importGoods(m.good, quantity: m.toBuy, countryCode: countryCode) {
                 case .success(let quote): total += quote.total
                 case .failure: return .failure(.notEnoughCash)
                 }

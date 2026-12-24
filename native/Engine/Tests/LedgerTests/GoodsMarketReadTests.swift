@@ -60,6 +60,19 @@ final class GoodsMarketReadTests: XCTestCase {
         XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
     }
 
+    func testMaterialsOnTheWayAreNotOrderedTwice() throws {
+        var e = try BuildTestSupport.engine()
+        let plot = try e.buyPlot(cityID: BuildTestSupport.cityID(e), district: "Outskirts", intendedKind: .house).get()
+        _ = try e.startBuild(plot: plot, kind: .house, floors: 1, luxury: 1, mode: .selfManaged).get()
+        _ = try e.importBuildNeeds().get()
+        let cash = e.state.cash
+        XCTAssertTrue(e.buildNeeds().isEmpty)
+        XCTAssertThrowsError(try e.importBuildNeeds().get())
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.001)
+        let project = try XCTUnwrap(e.buildOverview().projects.first)
+        XCTAssertEqual(project.missingMaterialsCost, 0, accuracy: 0.001)
+    }
+
     func testThePlanWalksFromLandToAWorkingLine() throws {
         var e = try BuildTestSupport.engine()
         let recipe = try XCTUnwrap(BuildTestSupport.rules(e).production.recipes.first { !$0.isExtraction && $0.outputs.first?.good == timber })
