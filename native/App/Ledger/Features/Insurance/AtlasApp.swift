@@ -37,7 +37,6 @@ struct AtlasApp: View {
             .coachAnchor(.insuranceHome)
             .mbScreen(title: "Atlas", accent: app.mbAccent, showsBack: true, trailing: { headerTools })
             .environment(\.mbPhoneHome, nil)
-            .environment(\.mbHeaderHelp, nil)
             .mbSheet(item: $opened, title: { (p: AtlasCoverPick) -> String in title(p) }, detent: .fit) { (p: AtlasCoverPick) in sheet(p) }
             .mbSheet(isPresented: $showsClaims, title: "Claims", detent: .full) { claimsPage }
             .mbSheet(isPresented: $showsCompanies, title: "Company", detent: .fit) { companyList }
