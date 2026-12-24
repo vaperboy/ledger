@@ -87,6 +87,22 @@ extension ManagerModel {
         s.companies[ci].set(CompanyKey.authority, rec)
     }
 
+    public static func serviceLimit(of co: Company) -> Double {
+        max(0, co.value(CompanyKey.authority)["svc"].double)
+    }
+
+    public static func setServiceLimit(_ s: inout GameState, companyID: Int, amount: Double) {
+        guard let ci = s.companyIndex(companyID) else { return }
+        let rec = s.companies[ci].value(CompanyKey.authority)
+        var o = rec.isNull ? Authority.initialAuth.object : rec.object
+        o["svc"] = .number(max(0, amount))
+        s.companies[ci].set(CompanyKey.authority, .object(o))
+    }
+
+    public static func acceptsService(_ co: Company, price: Double) -> Bool {
+        co.managerID != nil && price > 0 && price <= serviceLimit(of: co)
+    }
+
     public static func actions(_ co: Company) -> [ManagerAction] {
         co.value(actionsKey).array.enumerated().map { i, j in
             ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool)

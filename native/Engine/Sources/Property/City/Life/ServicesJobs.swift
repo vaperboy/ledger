@@ -108,7 +108,7 @@ public enum CityServiceJobs {
             let kind = kinds[CityHash.mix(base, 2) % kinds.count]
             let opened = period * rules.periodHours + CityHash.mix(base, 3) % max(1, rules.periodHours)
             found.append(CityJobMark(id: "\(building.placeID)#\(period)", placeID: building.placeID, kind: kind.id,
-                                     openedHour: opened, dueHour: opened + kind.deadlineHours))
+                                     openedHour: opened, dueHour: opened + rules.offerWaitHours))
         }
         return found
     }
@@ -149,22 +149,29 @@ public enum CityServiceJobs {
                                     workHours: kind.workHours, finishHour: finish, displacedJobs: displaced, ownBuilding: own))
     }
 
-    public static func ordinaryJobs(weekly: Double, cityJobs: [CityJobDeal]) -> Double {
-        max(0, weekly - cityJobs.reduce(0) { $0 + $1.displacedJobs })
+    public static func advertFee(market: Double, tuning: CityServicesTuning = .bundled) -> Double {
+        max(1, (max(0, market) * Double(tuning.jobs.advertPercent) / 100).rounded())
     }
 
-    public static func overdue(_ open: [CityJobMark], hour: Int) -> [CityJobMark] {
-        open.filter { hour > $0.dueHour }
+    public static func expired(_ open: [CityJobMark], hour: Int) -> [CityJobMark] {
+        open.filter { hour >= $0.dueHour }
     }
 
-    public static func conditionAfterMissing(_ mark: CityJobMark, condition: Double, tuning: CityServicesTuning = .bundled) -> Double {
-        min(max(condition - (tuning.kind(mark.kind)?.conditionLoss ?? 0), 0), 100)
+    public static func wear(_ mark: CityJobMark, hour: Int, tuning: CityServicesTuning = .bundled) -> Double {
+        let day = max(1, tuning.jobs.periodHours), wait = max(day, tuning.jobs.offerWaitHours)
+        let days = min(max(0, hour - mark.openedHour), wait) / day
+        return (tuning.kind(mark.kind)?.conditionLoss ?? 0) * Double(days) / Double(wait / day)
     }
 
-    public static func missed(_ mark: CityJobMark, building: Building, property: PropertyTuning = .bundled,
+    public static func conditionWaiting(_ mark: CityJobMark, condition: Double, from: Int, to: Int,
+                                        tuning: CityServicesTuning = .bundled) -> Double {
+        min(max(condition - max(0, wear(mark, hour: to, tuning: tuning) - wear(mark, hour: from, tuning: tuning)), 0), 100)
+    }
+
+    public static func waited(_ mark: CityJobMark, building: Building, from: Int, to: Int, property: PropertyTuning = .bundled,
                               tuning: CityServicesTuning = .bundled) -> (Building, [PropertyEffect]) {
         var next = building
-        next.condition = conditionAfterMissing(mark, condition: building.condition, tuning: tuning)
+        next.condition = conditionWaiting(mark, condition: building.condition, from: from, to: to, tuning: tuning)
         let crossed = next.condition < property.district.runDownBelow && building.condition >= property.district.runDownBelow
         return (next, crossed ? [.notice(PropertyNotice(kind: .conditionLow, subjectID: building.id))] : [])
     }

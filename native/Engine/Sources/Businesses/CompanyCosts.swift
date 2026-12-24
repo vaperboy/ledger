@@ -137,7 +137,7 @@ public enum CompanyCosts {
             eqv += v["cost"].double
             let run = VehicleRunning.vehicleWeek(v, bd: bd, util: util, tables: data.catalog.tables, country: runCountry, currency: runCurrency, fuelIndex: s.economy.fuel)
             vehicles[n]["km"] = .number(v["km"].double + run.km)
-            fuel += run.fuel
+            fuel += v["perk"].isNull ? run.fuel * CityWork.travelShare(co, week: s.week) : run.fuel
             if v["mode"].string != "lease" { upkeep += v["cost"].double * mc * 1.3 / 52 }
         }
         s.setEquipmentRecords(eq, for: co.id)
