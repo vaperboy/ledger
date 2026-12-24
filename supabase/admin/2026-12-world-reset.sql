@@ -172,6 +172,8 @@ insert into reset_wiped values
 insert into reset_wiped select t from unnest(array['private.market_reports', 'private.market_report_lines']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.home_flip_faults', 'public.home_flips', 'public.home_listings', 'public.home_shows', 'public.home_likes', 'public.home_notes', 'private.sealed_bids', 'private.sealed_lots', 'private.rare_places']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.late_rules']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks']) t where to_regclass(t) is not null;
 
 create temp table reset_together(t text primary key) on commit drop;
 insert into reset_together select t from unnest(array['private.city_centre_units', 'private.city_centres', 'private.city_ventures', 'private.city_party', 'private.city_rivalries',
@@ -259,6 +261,15 @@ delete from public.pitch_escrow;
 delete from public.pitches;
 delete from public.land_plots;
 delete from public.land_registrations;
+delete from public.museum_visits;
+delete from public.event_visits;
+delete from public.event_stands;
+delete from public.hosted_events;
+delete from public.landmark_supplies;
+delete from public.landmarks;
+delete from public.sponsorships;
+delete from public.help_points;
+delete from private.late_requests;
 delete from private.city_fake;
 delete from private.city_known_companies;
 delete from public.city_growth;

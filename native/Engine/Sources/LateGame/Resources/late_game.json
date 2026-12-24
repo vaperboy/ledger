@@ -1,0 +1,22 @@
+{
+  "newPlayer": { "days": 60, "level": 10, "reservedShare": 0.5, "starterResaleDays": 90, "starterPlaces": 1 },
+  "group": { "freeCompanies": 10, "midCompanies": 20, "midRate": 0.02, "topCompanies": 60, "topRate": 0.06, "phaseDays": 30 },
+  "landmarks": {
+    "materialShare": 0.5, "stageDays": 7, "supplierWindowDays": 14, "largeGroupCompanies": 10, "largeGroupShare": 0.6, "newPlayerShare": 0.1, "oneSupplierShare": 0.5, "unpaidEffect": 0.25,
+    "kinds": {
+      "stadium": { "price": 12500000000, "stages": 6, "upkeepMonth": 8000000, "effect": 0.06 },
+      "bridge": { "price": 18000000000, "stages": 8, "upkeepMonth": 10000000, "effect": 0.25 },
+      "airport": { "price": 90000000000, "stages": 12, "upkeepMonth": 45000000, "effect": 0.05 }
+    }
+  },
+  "events": {
+    "hostEveryDays": 28, "cityPerWeek": 3, "openStandsDays": 2, "stadiumAboveStands": 20, "minDaysAhead": 3, "maxDaysAhead": 28, "visitorsBecomeCustomers": 0.2,
+    "kinds": {
+      "tradeFair": { "cost": 2000000, "stands": 40 },
+      "raceDay": { "cost": 5000000, "stands": 30 },
+      "gala": { "cost": 3000000, "stands": 20 }
+    }
+  },
+  "sponsor": { "min": 10000, "max": 5000000, "pairMonth": 5000000, "receiveMonth": 20000000, "newReceiveMonth": 2000000, "returnDays": 30 },
+  "help": { "sponsorPoints": 10, "standPoints": 15, "buyPoints": 5, "buyMinimum": 1000, "pairMonth": 30, "windowDays": 30 }
+}

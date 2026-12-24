@@ -249,6 +249,7 @@ public struct GameEngine: Sendable {
         recordDay()
         if !completed { sweepLadder() }
         sweepLevel()
+        sweepLateGame()
         syncMissions()
         checkMilestones(weekClosed: completed)
         routeFreshDecisions(state.messages.filter { !before.contains($0.id) })

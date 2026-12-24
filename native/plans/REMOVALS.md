@@ -142,3 +142,5 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testResetRestoresTheStandardOrder`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
 - `test testAnOldOrBrokenSaveStillShowsEveryPart`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
 - `test testBusinessesMovedFirstStayFirst`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `native/Engine/Sources/LateGame/Resources/late_game.json:/landmarks/freezeAfterDays`: owner, 24 Dec 2026, "Landmarks should be multiple player projects funded by anyone from any country". Funded in full before building, so no missed stage payments; never released.
+- `native/Engine/Sources/LateGame/Resources/late_game.json:/landmarks/takeoverDays`: same decision; a funded landmark has no single owner to take over from.

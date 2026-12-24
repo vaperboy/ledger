@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Countries
 import Employees
+import LateGame
 
 public struct DemandResult: Equatable {
     public var customers: Double
@@ -46,7 +47,8 @@ public enum DemandModel {
         apply("economy", 1 + (w.economy.demand - 1) * (w.balance.economySensitivity[bd.family] ?? 0.8))
         let credit = creditFactor(co, w)
         if credit != 1 { apply("credit", credit) }
-        apply("rivals", Competition.rivalFactor(co, w))
+        let rivals = Competition.rivalFactor(co, w)
+        apply("rivals", rivals)
         let own = Competition.ownOutletShare(co, w)
         D *= own
         if own < 1 { parts.append(("own", own)) }
@@ -56,6 +58,10 @@ public enum DemandModel {
         apply("events", events)
         let players = PlayerDemand.factor(country: co.countryCode)
         if players != 1 { apply("players", players) }
+        if w.state.newPlayerProtection && FirstYear.companyAge(co, week: w.state.week) * 7 < LateTuning.bundled.newPlayer.days {
+            let reserved = NewPlayerRule.reservedFactor(taken: rivals * share * players)
+            if reserved != 1 { apply("reserved customers", reserved) }
+        }
         let attention = OwnerAttention.factor(co, bd, w)
         if attention != 1 { apply("owner attention", attention) }
         let fy = w.balance.firstYear.demandMultiplier(week: FirstYear.companyAge(co, week: w.state.week))

@@ -299,7 +299,7 @@ begin
     perform private.city_make('NO', 'oslo', i, spot.blocks, spot.city_border);
     update public.city_areas set blocks = greatest(blocks, spot.city_border), grow_at = null where country_code = 'NO' and city_id = 'oslo' and area = i;
   end loop;
-  for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not exists (select 1 from public.city_holds h where h.place_id = p.id)
+  for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not p.starter and not exists (select 1 from public.city_holds h where h.place_id = p.id)
                 order by private.city_hash(p.id) loop
     exit when private.city_occupancy('NO', 'oslo') >= 85;
     insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (spot.id, boss, 'own', 'city', now() + interval '4 days', now());
