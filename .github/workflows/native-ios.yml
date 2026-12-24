@@ -733,7 +733,7 @@ jobs:
                 -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
                 -resultBundlePath "$RUNNER_TEMP/$M.xcresult" >> "$FILM/$M.log" 2>&1
             }
-            run_film || { grep -q "Timed out while launching application" "$FILM/$M.log" && echo "film $M: the simulator did not launch the app, trying once more" && run_film; } || { echo "film $M: test failed or ran over 15 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
+            run_film || { grep -q "Timed out while launching application" "$FILM/$M.log" && echo "film $M: the simulator did not launch the app, trying once more" && run_film; } || { echo "film $M: test failed or ran over 15 minutes"; grep -E "error:|Test Case .*(passed|failed)|Timed out" "$FILM/$M.log" | sort -u | cut -c1-300 | tail -n 12; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
             kill "$WATCH" 2>/dev/null || true
             wait "$WATCH" 2>/dev/null || true
             stop $RECS
