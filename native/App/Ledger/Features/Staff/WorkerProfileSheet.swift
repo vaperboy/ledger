@@ -407,6 +407,7 @@ struct WorkerProfileBody: View {
             }
             figures(s, cur)
             mood(s)
+            WorkerHomeBlock(companyID: companyID, employeeID: employeeID, currency: cur, onRaise: onRaise)
             if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             if let line = s.problemText { Text(line).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             if let says = s.says { bubble(says, name: s.firstName) }

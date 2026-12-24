@@ -105,13 +105,16 @@ public enum Satisfaction {
         return outcome
     }
 
+    public static func word(_ co: Company, _ bd: Trade) -> Double {
+        let ref = bd.normalCapacity * co.size
+        let served = ref > 0 ? min(1, co.lastWeekUnits / ref) : 0
+        return 0.45 * served * clamp((co.quality - 40) / 35, 0, 1.4)
+    }
+
     static func wordOfMouth(_ s: inout GameState, _ i: Int, _ bd: Trade) {
         let co = s.companies[i]
         guard co.status == .open, bd.normalDemand != 0, !Pricing.noWorkFamilies.contains(bd.family) else { return }
-        let ref = bd.normalCapacity * co.size
-        let served = ref > 0 ? min(1, co.lastWeekUnits / ref) : 0
-        let qf = clamp((co.quality - 40) / 35, 0, 1.4)
-        var g = 0.45 * served * qf
+        var g = word(co, bd)
         let prem = s.premises(of: co)
         if prem.squareMetres != 0, Competition.isFootTraffic(prem.kind ?? "") { g += 0.35 * (prem.location ?? 1) }
         s.companies[i].awareness = clamp(co.awareness + g, 0, 100)

@@ -776,3 +776,6 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## Shared job market and town tools (branch b-small, not in a build, app not compiled)
 - 23 Dec, owner: one shared job market per town. Built: server demand per role and town, at most 20% dearer, one player alone cannot raise it (migration 0355, not applied to the live server); travel to work adds at most 6%.
 - 23 Dec, owner: city development is the owner's until politics in 2.0. Built: admin-only server calls, all in the audit log.
+||||||| 0b0f0a252
+
+- 25 Dec 2026: city people screens written on b-people (not compiled, not seen on a Mac, mockup sheet "people" not yet approved): tap a passer-by or "Who lives here" on a map place for a person card, Regulars on a company's Customers page, home and pay consequence and staff flats on a worker in Team, tenant choice on Rent out a home.

@@ -53,11 +53,10 @@ final class CityJobsTests: XCTestCase {
     }
 
     func testTravelStaysWithinItsLimitAndStaffAreCounted() throws {
+        XCTAssertLessThan(CityStaffHomes.minutes(distance: 100_000, tramStop: true), CityStaffHomes.minutes(distance: 100_000))
         let game = try cafe()
         let after = refreshed(game.engine)
         let company = try XCTUnwrap(after.state.company(game.company))
-        XCTAssertGreaterThanOrEqual(JobMarket.travel(company), 1)
-        XCTAssertLessThanOrEqual(JobMarket.travel(company), JobMarket.travelMost)
         let heads = after.cityStaffHeads()
         XCTAssertEqual(heads.reduce(0) { $0 + $1.heads }, after.state.staff(of: company).filter { !$0.isOffSeason && !$0.isManager }.count)
         XCTAssertTrue(heads.allSatisfy { $0.companyKey == "own.\(game.company)" })

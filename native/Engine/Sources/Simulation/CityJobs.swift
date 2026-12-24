@@ -29,18 +29,12 @@ public struct JobPressureLine: Equatable, Sendable, Identifiable {
     public var id: String { role }
 }
 
-public struct JobPressureRead: Equatable, Sendable {
-    public var roles: [JobPressureLine]
-    public var travelPercent: Int
-}
-
 enum CityAdditions {
     static let key = "cityAdds"
     static let tram = "tram"
     static let park = "park"
     static let tramPassengers = 2000
     static let parkLift = 1.03
-    static let tramRelief = 0.35
 }
 
 extension GameState {
@@ -62,34 +56,9 @@ extension GameState {
         return near ? min(CityFootfall.highest, found * CityAdditions.parkLift) : found
     }
 
-    mutating func refreshStaffTravel(companies: [Int], engine: GameEngine) {
-        var reads: [String: (town: CityFootfall.Town, map: CityNeighbourhood)] = [:]
-        for index in companies {
-            let company = self.companies[index]
-            var found = 1.0
-            if let record = premisesRecord(ofBusiness: company.id), let placeID = cityPlaceID(of: record.ref) {
-                let parts = placeID.split(separator: ".").map(String.init)
-                if parts.count > 2 {
-                    let key = parts[0] + "." + parts[1]
-                    if reads[key] == nil, let town = CityTownCache.shared.town(key, make: {
-                        engine.cityBaseRead(cityID: parts[1], countryCode: parts[0]).map(CityFootfall.town)
-                    }) {
-                        reads[key] = (town, town.read.neighbourhood())
-                    }
-                    if let held = reads[key], let inputs = held.town.read.customerInputs(for: placeID, transportStops: cityStops(key, map: held.map), in: held.map) {
-                        let short = max(0, 1 - Double(inputs.residents + inputs.workers) / max(1, held.town.people))
-                        let relief = inputs.transportStops.isEmpty ? 1 : CityAdditions.tramRelief
-                        found = 1 + (JobMarket.travelMost - 1) * short * relief
-                    }
-                }
-            }
-            let rounded = (found * 1000).rounded() / 1000
-            if rounded > 1 {
-                self.companies[index].set(JobMarket.travelKey, JSONValue.number(rounded))
-            } else if !company.value(JobMarket.travelKey).isNull {
-                self.companies[index].set(JobMarket.travelKey, JSONValue.null)
-            }
-        }
+    func hasTramStop(near placeID: String, view: CityTownView) -> Bool {
+        guard let key = Self.cityKey(ofPlace: placeID) else { return false }
+        return view.read.customerInputs(for: placeID, transportStops: cityStops(key, map: view.map), in: view.map)?.transportStops.isEmpty == false
     }
 }
 
@@ -127,17 +96,14 @@ public extension GameEngine {
         }
     }
 
-    func jobPressure(companyID: Int) -> JobPressureRead {
-        guard let company = state.company(companyID) else { return JobPressureRead(roles: [], travelPercent: 0) }
+    func jobPressure(companyID: Int) -> [JobPressureLine] {
+        guard let company = state.company(companyID), case .object(let towns)? = state.rest[JobMarket.demandKey],
+              case .object(let listed)? = towns[JobMarket.townKey(company)] else { return [] }
         let tables = World(state: state, data: data).catalog.tables.roles
-        var roles: [JobPressureLine] = []
-        if case .object(let towns)? = state.rest[JobMarket.demandKey], case .object(let listed)? = towns[JobMarket.townKey(company)] {
-            let hired = Set(state.staff(of: company).map(\.role))
-            for role in listed.keys.sorted() where hired.contains(role) {
-                let percent = Int(((JobMarket.demand(role: role, company: company, state: state) - 1) * 100).rounded())
-                if percent > 0 { roles.append(JobPressureLine(role: role, title: tables[role]?.name ?? role, percent: percent)) }
-            }
+        let hired = Set(state.staff(of: company).map(\.role))
+        return listed.keys.sorted().compactMap { role in
+            let percent = Int(((JobMarket.demand(role: role, company: company, state: state) - 1) * 100).rounded())
+            return hired.contains(role) && percent > 0 ? JobPressureLine(role: role, title: tables[role]?.name ?? role, percent: percent) : nil
         }
-        return JobPressureRead(roles: roles, travelPercent: Int(((JobMarket.travel(company) - 1) * 100).rounded()))
     }
 }

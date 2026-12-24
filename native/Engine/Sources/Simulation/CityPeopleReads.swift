@@ -1,0 +1,285 @@
+import Foundation
+import GameCore
+import Businesses
+import Countries
+import Property
+
+public struct CityStaffHomeRow: Equatable, Sendable, Identifiable {
+    public var staffID: Int
+    public var name: String
+    public var address: String
+    public var home: PeopleStaffHome
+    public var reasonText: String?
+
+    public var id: Int { staffID }
+}
+
+public struct CityStaffFlat: Equatable, Sendable, Identifiable {
+    public var placeID: String
+    public var address: String
+    public var room: Int
+    public var taken: Int
+
+    public var id: String { placeID }
+}
+
+extension CityTownView {
+    func place(_ id: String) -> CityPlace? { town.index[id].map { read.places[$0].place } }
+
+    var houses: [CityPlace] { read.places.map(\.place).filter { $0.kind == .house && $0.residents() > 0 } }
+
+    func homes(_ wanted: [(place: CityPlace, distance: Int)]) -> [PeopleHome] {
+        let schools = read.places.filter { $0.place.civic == "School" || $0.place.civic == "Nursery" }.map(\.id)
+        let noisy = read.places.filter { held in
+            held.holder?.trade.flatMap { CityZones.category(trade: $0) }.map { CityTuning.bundled.noisy.contains($0) } == true
+        }.map(\.id)
+        let all = houses
+        let rent = all.reduce(0.0) { $0 + Double($1.baseRent) / Double($1.residents()) } / Double(max(1, all.count))
+        let footfall = read.places.reduce(0.0) { $0 + Double($1.place.footfall) } / Double(max(1, read.places.count))
+        return wanted.map { entry in
+            let each = Double(entry.place.baseRent) / Double(max(1, entry.place.residents()))
+            let surroundings = PeopleSurroundings(
+                area: entry.place.area, schoolDistance: schools.compactMap { map.distance(entry.place.id, $0) }.min(),
+                rentLevel: rent > 0 ? each / rent : 1, noisy: noisy.contains { map.nextTo(entry.place.id, $0) },
+                busyness: footfall > 0 ? Double(entry.place.footfall) / footfall : 1)
+            return PeopleHome(placeID: entry.place.id, residents: entry.place.residents(), rentPerPerson: each.rounded(), distance: entry.distance, surroundings: surroundings)
+        }
+    }
+
+    func home(_ placeID: String) -> PeopleHome? {
+        place(placeID).flatMap { $0.kind == .house ? homes([($0, 0)]).first : nil }
+    }
+
+    func shops(state: GameState, data: GameData) -> [PeopleShop] {
+        let world = World(state: state, data: data)
+        var found: [PeopleShop] = read.places.compactMap { held in
+            guard let holder = held.holder, let trade = holder.trade, let bd = data.catalog[trade],
+                  let inputs = read.customerInputs(for: held.id, priceLevels: prices, in: map) else { return nil }
+            let company = state.companies.first { "own.\($0.id)" == holder.companyKey }
+            if let company, !company.status.isLive { return nil }
+            let price = company.map { Pricing.priceIndex($0, world) } ?? 1
+            let parts = CityFootfall.parts(inputs, trade: trade, price: price, people: town.people, passing: town.passing)
+            let asked = inputs.neighbours.filter { $0.trade == trade }.compactMap(\.priceLevel)
+            var shop = PeopleShop(placeID: held.id, name: company?.name ?? bd.name, trade: trade, pull: parts.factor,
+                                  draws: [.cheapest: parts.price, .busyStreet: parts.passing, .nearShops: parts.others, .transport: parts.stops],
+                                  priceLevel: asked.isEmpty ? price : price / max(0.01, asked.reduce(0, +) / Double(asked.count)))
+            if let company {
+                let hours = LivingWorld.customerHours(state, data, companyID: company.id)
+                let away = hours?.turnedAway ?? 0
+                shop.quality = company.quality
+                shop.waitShare = Double(away) / Double(max(1, away + (hours?.served ?? 0)))
+                shop.word = Satisfaction.word(company, bd)
+                shop.open = company.status == .open
+                shop.companyID = company.id
+            }
+            return shop
+        }
+        found.sort { $0.placeID < $1.placeID }
+        return found
+    }
+
+    func reachable(from home: String, shops: [PeopleShop]) -> [PeopleShop] {
+        shops.compactMap { shop in
+            guard map.walkable(home, shop.placeID), let distance = map.distance(home, shop.placeID) else { return nil }
+            var near = shop
+            near.distance = distance
+            return near
+        }
+    }
+}
+
+extension GameState {
+    mutating func clearCityStaffHomes(companyIndex i: Int) {
+        var staff = self[staffAt: i]
+        guard staff.contains(where: { $0.homeAsk > 0 || $0.looksForCloserJob }) else { return }
+        for k in staff.indices {
+            staff[k].homeAsk = 0
+            staff[k].homeAskIsRent = false
+            staff[k].looksForCloserJob = false
+        }
+        self[staffAt: i] = staff
+    }
+
+    func cityStaffHomes(companyIndex i: Int, placeID: String, view: CityTownView) -> [(member: StaffMember, home: PeopleStaffHome)] {
+        let staff = self[staffAt: i]
+        guard !staff.isEmpty else { return [] }
+        let homes = view.homes(view.houses.compactMap { house in view.map.distance(house.id, placeID).map { (place: house, distance: $0) } })
+        let mine = Set(localCityHolders().map(\.placeID))
+        let tram = hasTramStop(near: placeID, view: view)
+        return staff.compactMap { member in
+            let flat = member.staffFlat.flatMap { id -> PeopleHome? in
+                guard mine.contains(id), var home = homes.first(where: { $0.placeID == id }) else { return nil }
+                home.rentPerPerson = 0
+                return home
+            }
+            return CityStaffHomes.home(staffKey: "\(companies[i].id).\(member.id)", monthlyWage: member.monthlyWage, homes: homes, staffFlat: flat, tramStop: tram)
+                .map { (member, $0) }
+        }
+    }
+
+    mutating func refreshCityStaffHomes(companyIndex i: Int, placeID: String, view: CityTownView) {
+        let found = cityStaffHomes(companyIndex: i, placeID: placeID, view: view)
+        guard !found.isEmpty else { return }
+        let homes = Dictionary(found.map { ($0.member.id, $0.home) }, uniquingKeysWith: { first, _ in first })
+        var staff = self[staffAt: i]
+        for k in staff.indices {
+            let home = homes[staff[k].id]
+            staff[k].homeAsk = Double(home?.askPercent ?? 0) / 100
+            staff[k].homeAskIsRent = home?.reason == .rent
+            staff[k].looksForCloserJob = home?.looksElsewhere == true
+        }
+        self[staffAt: i] = staff
+    }
+}
+
+extension BuildRules {
+    func runLodger(_ s: inout GameState, building: Building, name: String) {
+        guard case .rentedToTown(var tenancy) = building.use, let lodger = tenancy.lodger, let kind = PeopleTuning.bundled.tenantKind(lodger.kind) else { return }
+        let months = max(0, s.week - lodger.sinceWeek) * 12 / 52
+        if months >= lodger.stayMonths {
+            guard var current = s.building(building.assetRef) else { return }
+            tenancy.lodger = nil
+            current.use = .rentedToTown(tenancy)
+            s.writeBuilding(current, value: s.buildingValue(building.assetRef))
+            s.note("\(lodger.name) (\(kind.name.lowercased())) moved out of \(name).", tone: "n")
+        } else if CityTenants.complains(kind, key: "\(building.id)|\(lodger.name)|\(lodger.sinceWeek)", monthsStayed: months) {
+            s.note("Neighbours complained about \(lodger.name) (\(kind.name.lowercased())) at \(name).", tone: "bad")
+        }
+    }
+}
+
+public extension GameEngine {
+    private func cityView(ofPlace placeID: String) -> CityTownView? {
+        GameState.cityKey(ofPlace: placeID).flatMap { state.cityTownView($0, data: data, engine: self) }
+    }
+
+    private func cityNames(ofPlace placeID: String) -> PeopleNames {
+        let country = data.countries.resolve(String(placeID.prefix { $0 != "." }), orHome: state.homeCountryCode)
+        return PeopleNames(first: country.firstNames, last: country.lastNames)
+    }
+
+    func cityResidents(homeID: String) -> [CityPerson] {
+        guard let view = cityView(ofPlace: homeID), let home = view.home(homeID) else { return [] }
+        return CityResidents.residents(of: home, names: cityNames(ofPlace: homeID))
+    }
+
+    func cityPersonCard(personID: String) -> PeopleDay? {
+        let parts = personID.split(separator: "#").map(String.init)
+        guard parts.count == 2, let index = Int(parts[1]), let view = cityView(ofPlace: parts[0]), let home = view.home(parts[0]),
+              index >= 0, index < home.residents else { return nil }
+        let person = CityResidents.person(home: home, index: index, names: cityNames(ofPlace: parts[0]))
+        let workplaces = view.read.places.map(\.place).filter { $0.workers() > 0 }.compactMap { place in
+            view.map.distance(home.placeID, place.id).map { PeopleWorkplace(placeID: place.id, kind: place.kind, jobs: place.workers(), distance: $0) }
+        }
+        var day = CityShopping.day(person, workplaces: workplaces, shops: view.reachable(from: home.placeID, shops: view.shops(state: state, data: data)))
+        day.homeAddress = view.place(home.placeID)?.address ?? ""
+        day.workAddress = day.workplaceID.flatMap { view.place($0)?.address }
+        return day
+    }
+
+    func cityShopRegulars(companyID: Int) -> PeopleRegularsRead? {
+        guard let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref), let view = cityView(ofPlace: placeID) else { return nil }
+        let shops = view.shops(state: state, data: data)
+        guard shops.contains(where: { $0.placeID == placeID }) else { return nil }
+        let homes = view.homes(view.houses.compactMap { house in
+            view.map.walkable(house.id, placeID) ? view.map.distance(house.id, placeID).map { (place: house, distance: $0) } : nil
+        })
+        return CityShopping.regulars(of: placeID, catchments: homes.map { PeopleCatchment(home: $0, shops: view.reachable(from: $0.placeID, shops: shops)) },
+                                     names: cityNames(ofPlace: placeID))
+    }
+
+    func cityStaffHomeRows(companyID: Int) -> [CityStaffHomeRow] {
+        guard let i = state.companyIndex(companyID), let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref),
+              let view = cityView(ofPlace: placeID) else { return [] }
+        return state.cityStaffHomes(companyIndex: i, placeID: placeID, view: view).map { entry in
+            CityStaffHomeRow(staffID: entry.member.id, name: state.people[entry.member.id]?.name ?? "", address: view.place(entry.home.placeID)?.address ?? "",
+                             home: entry.home, reasonText: entry.home.reason.map { PeopleTuning.bundled.text($0) })
+        }
+    }
+
+    func cityStaffFlats(companyID: Int) -> [CityStaffFlat] {
+        guard let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref),
+              let view = cityView(ofPlace: placeID) else { return [] }
+        let living = state.companies.indices.flatMap { state[staffAt: $0].compactMap(\.staffFlat) }
+        return state.localCityHolders().compactMap { holder in
+            view.place(holder.placeID).flatMap { place in
+                place.kind == .house && place.residents() > 0
+                    ? CityStaffFlat(placeID: place.id, address: place.address, room: place.residents(), taken: living.filter { $0 == place.id }.count) : nil
+            }
+        }.sorted { $0.placeID < $1.placeID }
+    }
+
+    @discardableResult
+    mutating func setStaffFlat(companyID: Int, staffID: Int, placeID: String?) -> Bool {
+        guard let i = state.companyIndex(companyID), state[staffAt: i].contains(where: { $0.id == staffID }) else { return false }
+        if let placeID, !cityStaffFlats(companyID: companyID).contains(where: { $0.placeID == placeID && $0.taken < $0.room }) { return false }
+        update { s, _, _ in
+            var staff = s[staffAt: i]
+            for k in staff.indices where staff[k].id == staffID { staff[k].staffFlat = placeID }
+            s[staffAt: i] = staff
+        }
+        let seen = self
+        update { s, d, _ in s.refreshCityFootfall(companies: [i], data: d, engine: seen) }
+        return true
+    }
+
+    private func lodgerSurroundings(_ building: Building) -> PeopleSurroundings {
+        if let placeID = state.cityPlaceID(of: building.assetRef), let view = cityView(ofPlace: placeID), let home = view.home(placeID) { return home.surroundings }
+        return PeopleSurroundings(area: GameState.area(district: building.plot.district, kind: building.kind))
+    }
+
+    func cityTenantOffers(building ref: AssetRef) -> [CityTenantOffer] {
+        guard let building = state.building(ref), BuildingUse.homeKinds.contains(building.kind), building.use == .empty || building.isLetToTown else { return [] }
+        let rules = BuildRules(state: state, data: data)
+        let each: Double
+        if case .rentedToTown(let tenancy) = building.use {
+            each = tenancy.rentPerUnitMonthly
+        } else {
+            each = TownTenants.fairRentPerUnit(building, districtIndex: rules.districtIndex(of: building, state: state),
+                                               cityRentLevel: rules.cityRentLevel(country: building.plot.country, city: building.plot.city, data: data), tuning: rules.property)
+        }
+        let country = data.countries.resolve(building.plot.country, orHome: state.homeCountryCode)
+        let upkept = rules.property.condition.restorePerFullUpkeep - rules.property.condition.weeklyDecay
+        return CityTenants.offers(unitID: "\(ref.id)", month: state.week * 12 / 52,
+                                  fairMonthlyRent: each * Double(TownTenants.units(building, tuning: rules.property)),
+                                  surroundings: lodgerSurroundings(building), names: PeopleNames(first: country.firstNames, last: country.lastNames))
+            .map { offer in
+                var found = offer
+                found.conditionLostPerYear = max(0, offer.kind.wearPerWeek - upkept) * 52
+                return found
+            }
+    }
+
+    @discardableResult
+    mutating func chooseCityTenant(building ref: AssetRef, offerID: String) -> Bool {
+        guard let offer = cityTenantOffers(building: ref).first(where: { $0.id == offerID }), let found = state.building(ref), !state.isFrozen(ref) else { return false }
+        if case .rentedToTown(let tenancy) = found.use, tenancy.lodger != nil { return false }
+        if found.use == .empty, case .failure = setTownRent(building: ref) { return false }
+        guard var building = state.building(ref), case .rentedToTown(var tenancy) = building.use else { return false }
+        tenancy.lodger = CityLodger(kind: offer.kind.id, name: offer.name, sinceWeek: state.week, stayMonths: offer.stayMonths)
+        building.use = .rentedToTown(tenancy)
+        update { s, _, _ in s.writeBuilding(building, value: s.buildingValue(ref)) }
+        return true
+    }
+
+    func cityTenant(building ref: AssetRef) -> CityLodger? {
+        guard let building = state.building(ref), case .rentedToTown(let tenancy) = building.use else { return nil }
+        return tenancy.lodger
+    }
+
+    @discardableResult
+    mutating func endCityTenant(building ref: AssetRef) -> Bool {
+        guard var building = state.building(ref), case .rentedToTown(var tenancy) = building.use, tenancy.lodger != nil else { return false }
+        tenancy.lodger = nil
+        building.use = .rentedToTown(tenancy)
+        update { s, _, _ in s.writeBuilding(building, value: s.buildingValue(ref)) }
+        return true
+    }
+}
+
+private extension Building {
+    var isLetToTown: Bool {
+        if case .rentedToTown = use { return true }
+        return false
+    }
+}

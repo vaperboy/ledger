@@ -88,6 +88,7 @@ struct RentBuildingScreen: View {
             Button(building.usage == .townTenants ? "Set this rent" : "Start renting") { apply(current) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("rent-apply")
+            TownTenantChoiceSection(ref: ref)
         } else {
             BuildNote(text: BuildRefusal.notRentable.message, color: MB.caution)
         }

@@ -103,6 +103,7 @@ struct CompanyCustomers: View {
                     .accessibilityIdentifier("customers-headline")
                 if let mix = s.mix { WhoBuysCard(mix: mix, salesADay: s.salesADay) }
                 WhyTheyLeftSection(leaving: s.leaving, lost: s.lost)
+                CustomersRegulars(company: company)
                 MBRowStack {
                     reviewsRow(s)
                     businessRow(s)
