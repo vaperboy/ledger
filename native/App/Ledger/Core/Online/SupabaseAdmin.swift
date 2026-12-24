@@ -27,6 +27,12 @@ extension SupabaseOnlineService {
 
     func adminCrashes() async throws -> [CrashBuild] { try decode([CrashBuild].self, try await rpcData("admin_crash_list", ["p_limit": 20], read: true)) }
 
+    func adminUsageReport() async throws -> AdminUsageReport {
+        AdminUsageReport(usage: try decode(AdminUsage.self, try await rpcData("admin_usage", ["p_weeks": 8])),
+                         retention: try decode(AdminRetention.self, try await rpcData("admin_analytics_retention", ["p_days": 60], read: true)),
+                         funnel: try decode(AdminFunnel.self, try await rpcData("admin_analytics_funnel", ["p_days": 30], read: true)))
+    }
+
     func adminConsole() async throws -> AdminConsole { try decode(AdminConsole.self, try await rpcData("admin_console")) }
 
     func adminSetLimit(kind: String, id: String, cap: Int?, period: String?) async throws -> Data {

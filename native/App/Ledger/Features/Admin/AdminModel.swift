@@ -12,6 +12,7 @@ final class AdminModel {
     private(set) var computersUnavailable = false
     private(set) var launch: LaunchConfig?
     private(set) var crashes: [CrashBuild] = []
+    private(set) var usage: AdminUsageReport?
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -41,6 +42,7 @@ final class AdminModel {
         } catch {
             failure = text(error)
         }
+        usage = try? await server.adminUsageReport()
         do {
             computers = try await server.adminComputerPlayers()
             computersUnavailable = false

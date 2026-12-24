@@ -116,6 +116,8 @@ enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
         case .message: return .inbox
         case .newsPlayers: return .news
         case .auctionListing: return .auctions
+        case .marketMode: return .buy
+        case .privateOffers: return .inbox
         default: return nil
         }
     }

@@ -40,11 +40,15 @@ final class AnalyticsTests: XCTestCase {
     func testAllowedNamesMatchTheServerList() throws {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
-        let migration = try String(contentsOf: root.appendingPathComponent("supabase/migrations/0177_analytics.sql"), encoding: .utf8)
-        let start = try XCTUnwrap(migration.range(of: "insert into private.analytics_names (name) values"))
-        let end = try XCTUnwrap(migration.range(of: ";", range: start.upperBound..<migration.endIndex))
-        let parts = migration[start.upperBound..<end.lowerBound].split(separator: "'", omittingEmptySubsequences: false)
-        let server: Set<String> = Set(parts.enumerated().filter { $0.offset % 2 == 1 }.map { String($0.element) })
+        var server: Set<String> = []
+        for file in ["0177_analytics.sql", "0271_feature_usage.sql"] {
+            let migration = try String(contentsOf: root.appendingPathComponent("supabase/migrations/" + file), encoding: .utf8)
+            let start = try XCTUnwrap(migration.range(of: "insert into private.analytics_names (name) values"))
+            let end = try XCTUnwrap(migration.range(of: ";", range: start.upperBound..<migration.endIndex))
+            let listed = migration[start.upperBound..<end.lowerBound].components(separatedBy: " on conflict")[0]
+            let parts = listed.split(separator: "'", omittingEmptySubsequences: false)
+            server.formUnion(parts.enumerated().filter { $0.offset % 2 == 1 }.map { String($0.element) })
+        }
         XCTAssertEqual(server, Set(AnalyticsName.allCases.map(\.rawValue)))
     }
 

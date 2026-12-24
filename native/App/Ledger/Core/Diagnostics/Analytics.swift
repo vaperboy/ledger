@@ -26,6 +26,8 @@ enum AnalyticsName: String, CaseIterable, Codable, Sendable {
     case serverError = "server_error"
     case slowScreen = "slow_screen"
     case dayTiming = "day_timing"
+    case pushOpen = "push_open"
+    case pushLocal = "push_local"
 }
 
 enum AnalyticsValue: Codable, Equatable, Sendable {
