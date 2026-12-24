@@ -288,6 +288,7 @@ public enum EnergyModel {
         let ok = s.random.chance(explorationOdds(co))
         var fm = s.companies[i].value(CompanyKey.tradeModel)
         fm["expl"] = .number(fm["expl"].double + spent)
+        fm["explM"] = .number(fm["explM"].double + spent)
         var fields = fm["fields"].array
         let infl = s.economy.inflationIndex
         if ok {
@@ -375,6 +376,12 @@ public enum EnergyModel {
         choose(&s, companyIndex: i, field: d["f"].int, option: idx, sell: d["sell"].double)
     }
 
+    public static func refundRate(_ s: GameState, _ co: Company, data: GameData) -> Double {
+        let share = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode).pack["tax"]["oilRefund"].double
+        let deducted = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode).profitTax
+        return max(0, share - deducted)
+    }
+
     public static func weeklyAfter(_ s: inout GameState, data: GameData) {
         for k in s.messages.indices {
             let m = s.messages[k]
@@ -389,10 +396,10 @@ public enum EnergyModel {
         if s.week % 52 == 0 {
             for i in s.companies.indices {
                 let co = s.companies[i]
-                let share = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode).pack["oilRefund"].double
+                let share = refundRate(s, co, data: data)
                 guard co.type == "oilgas", share > 0, co.status != .bust, co.value(CompanyKey.tradeModel)["expl"].double > 0 else { continue }
                 let ref = jsRound(co.value(CompanyKey.tradeModel)["expl"].double * share)
-                Payments.companyReceives(&s, companyID: co.id, amount: ref, category: nil, label: "Exploration cost refund (78%)")
+                Payments.companyReceives(&s, companyID: co.id, amount: ref, category: nil, label: "Exploration cost refund")
                 s.note("\(co.name) gets \(currency(s, co, data).amount(ref)) back from the state for last year's exploration.", tone: "good", companyID: co.id)
                 var fm = s.companies[i].value(CompanyKey.tradeModel); fm["expl"] = 0; s.companies[i].set(CompanyKey.tradeModel, fm)
             }

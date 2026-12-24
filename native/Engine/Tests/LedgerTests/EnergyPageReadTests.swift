@@ -170,4 +170,52 @@ final class EnergyPageReadTests: XCTestCase {
         XCTAssertNil(e.powerFixedWeeksLeft(companyID: id))
         XCTAssertEqual(e.state.company(id)?.value(CompanyKey.knobs)["hedge"].int, 0)
     }
+
+    func testNorwayPaysTheExplorationRefund() throws {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Tester", seed: 777)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, 5_000_000_000, why: "Test funds")
+            if case .success(let i) = CompanySetup.create(&s, tradeID: "oilgas", cityID: s.player.cityID, data: data, context: ctx) { id = i }
+        }
+        XCTAssertNotEqual(id, 0)
+        e.update { s, data, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var fm = s.companies[i].value(CompanyKey.tradeModel)
+            fm["expl"] = 300_000_000
+            s.companies[i].set(CompanyKey.tradeModel, fm)
+            s.week = 52
+            let cash = s.cash
+            EnergyModel.weeklyAfter(&s, data: data)
+            XCTAssertEqual(s.cash - cash, 300_000_000 * (0.78 - 0.22), accuracy: 1)
+        }
+    }
+
+    func testRefundedExplorationIsNotDeductedASecondTime() throws {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Tester", seed: 777)
+        var id = 0
+        e.update { s, data, ctx in
+            if case .success(let i) = CompanySetup.create(&s, tradeID: "oilgas", cityID: s.player.cityID, data: data, context: ctx) { id = i }
+        }
+        e.update { s, data, _ in
+            guard let i = s.companyIndex(id) else { return }
+            Payments.book(&s, companyID: id, category: "rev", amount: 900_000_000)
+            Payments.book(&s, companyID: id, category: "oth", amount: 300_000_000)
+            var fm = s.companies[i].value(CompanyKey.tradeModel)
+            fm["explM"] = 300_000_000
+            s.companies[i].set(CompanyKey.tradeModel, fm)
+            let base = PeriodTotals.profit(s.companies[i].activity.month) + 300_000_000
+            let rate = PetroleumTax.extraRate(s, s.companies[i], data: data)
+            let before = TaxBills.record(s).accrued
+            MonthEnd.closeMonth(&s, companyIndex: i, data: data)
+            XCTAssertEqual(TaxBills.record(s).accrued - before, (base * rate).rounded(), accuracy: 1)
+        }
+    }
+
+    func testBalancePassStakePriceStillPaysAfterPetroleumTax() {
+        let price = SpecialRules.values.stakePricePerBarrel
+        let margin = EnergyModel.oilPrice(contracts: false, economyOil: 1, inflationIndex: 1) - EnergyModel.liftingCost(materials: 1, inflationIndex: 1)
+        let kept = margin - 0.78 * (margin - price)
+        XCTAssertGreaterThan(kept / price, 1.8, "at 190 a barrel only 1.45 times the price came back after a 78% tax, before wages")
+    }
 }
