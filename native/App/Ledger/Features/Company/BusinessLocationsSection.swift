@@ -29,7 +29,6 @@ struct BusinessLocationsSection: View {
                 }
                 addRow(e)
             }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .accessibilityIdentifier("business-locations")

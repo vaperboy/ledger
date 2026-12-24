@@ -14,26 +14,16 @@ struct RankHeader: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                Spacer(minLength: 0)
-                tabs
-                MBAppTools(place: "Rankings")
-            }
-            VStack(spacing: 0) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    Spacer(minLength: 0)
-                    MBAppTools(place: "Rankings")
-                }
+        HStack(spacing: MB.Space.s) {
+            MBAppBack()
+            ViewThatFits(in: .horizontal) {
+                tabs.frame(maxWidth: .infinity, alignment: .trailing)
                 ScrollView(.horizontal) { tabs }
                     .scrollIndicators(.hidden)
             }
+            MBAppTools(place: "Rankings")
         }
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, MB.Space.snug)
-        .padding(.bottom, MB.Space.xs)
+        .mbHeaderRow()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rankings sections")
     }

@@ -246,7 +246,7 @@ final class PopupShotsTests: FeatureTourCase {
     func testPopupsInfo() {
         popupStep("info") {
             guard self.openPhoneApp("Luxury") else { return false }
-            return self.tapWhere(wait: 4, { $0.type == .button && $0.label == "What this app does" })
+            return self.tapWhere(wait: 4, { $0.type == .button && $0.id == "header-menu" })
         }
     }
 }

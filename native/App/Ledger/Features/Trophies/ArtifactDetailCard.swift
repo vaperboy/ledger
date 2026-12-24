@@ -45,7 +45,7 @@ struct ArtifactDetailCard: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 120)
-            .mbWell(radius: MB.Radius.well)
+            .mbFixedWell(radius: MB.Radius.well)
             HStack(spacing: MB.Space.s) {
                 if let rarity { MBPill(text: String(describing: rarity).capitalized) }
                 Text(ArtifactCatalog.label(item)).mbText(.micro, color: MB.brass).monospacedDigit()

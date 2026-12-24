@@ -39,12 +39,11 @@ struct ContractDesk<Content: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.xs) {
                 MBAppBack(color: MBPaperTone.deskInk)
-                Text(title).mbFace(17, 600, MBPaperTone.deskInk).lineLimit(2).accessibilityAddTraits(.isHeader)
+                Text(title).mbFace(17, 600, MBPaperTone.deskInk).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: MB.Space.s)
                 MBAppTools(place: title).environment(\.mbPalette, deskPalette)
             }
-            .padding(.horizontal, MB.Space.s)
-            .padding(.vertical, MB.Space.xs)
+            .mbHeaderRow(inset: MB.Space.s)
             ScrollView {
                 VStack(alignment: .leading, spacing: MB.Space.l) { content() }
                     .frame(maxWidth: .infinity, alignment: .leading)

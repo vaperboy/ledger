@@ -104,7 +104,6 @@ private struct TeamHeadline: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
     }
 }

@@ -101,7 +101,6 @@ struct SupplierProfileScreen: View {
                         Text(fact).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    .padding(MB.Space.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .mbCard()
                 }

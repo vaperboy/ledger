@@ -17,7 +17,7 @@ struct ProductPicture: View {
                 ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
             case .missing:
                 Text(ArtLibrary.initials(name)).mbText(.name, color: MB.brass)
-                    .frame(width: size, height: size).mbWell(radius: MB.Radius.slot)
+                    .frame(width: size, height: size).mbFixedWell(radius: MB.Radius.slot)
             }
         }
         .frame(width: size, height: size)

@@ -167,14 +167,13 @@ struct ProfileCollectionRow: View {
                         LuxuryPicture(source: ArtLibrary.luxurySource(itemID: id), fit: true)
                             .padding(MB.Space.xxs)
                             .frame(width: 56, height: 56)
-                            .mbWell(radius: MB.Radius.well)
+                            .mbFixedWell(radius: MB.Radius.well)
                             .accessibilityLabel(Luxury.item(id)?.name ?? "Luxury item")
                     }
                     Spacer(minLength: 0)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.l)
             .mbCard()
             .accessibilityIdentifier("profile-collection")
         }

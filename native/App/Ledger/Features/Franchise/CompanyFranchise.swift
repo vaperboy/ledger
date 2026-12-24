@@ -55,7 +55,6 @@ struct FranchiseeCard: View {
             Text("Leaving costs \(cur.compact(buyout)), including any royalties you owe. You lose much of the brand awareness.").mbText(.caption, color: MB.inkSoft)
             MBConfirmButton(title: "Leave", doneTitle: "Left", tone: .danger) { leave() }
         }
-        .padding(MB.Space.l)
         .mbCard()
     }
 
@@ -215,7 +214,6 @@ struct FranchisingScreen: View {
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 MBConfirmButton(title: "Franchise", doneTitle: "Franchised", tone: .gold, identifier: "franchise-launch") { launch(co) }
             }
-            .padding(MB.Space.l)
             .mbCard()
         } else {
             MBLockedCard(title: LevelGates.title(.franchise), requirement: LevelGates.explained(.franchise),
@@ -335,7 +333,6 @@ struct FranchisingBody: View {
                 FranchiseHalfTile(label: "Set-up", value: setupWords[min(2, max(0, s.help))])
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -363,7 +360,6 @@ struct FranchisingBody: View {
             Text("These are where every talk starts. You still agree the terms with each applicant.")
                 .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -401,7 +397,6 @@ struct FranchisingBody: View {
                 .buttonStyle(MBPressStyle())
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -410,7 +405,6 @@ struct FranchisingBody: View {
         if s.units.isEmpty {
             Text("No unit has opened yet. Each applicant who signs opens a unit under your name.")
                 .mbText(.caption, color: MB.inkSoft)
-                .padding(MB.Space.l)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
         } else {
@@ -453,7 +447,6 @@ struct FranchisingBody: View {
             }
             MBRoundButton(icon: .close, label: "End contract") { askToEnd(u, cur) }
         }
-        .padding(MB.Space.m)
         .mbCard(lift: .flat)
     }
 
@@ -488,7 +481,6 @@ struct FranchisingBody: View {
                         .padding(.top, MB.Space.m)
                 }
             }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
         }

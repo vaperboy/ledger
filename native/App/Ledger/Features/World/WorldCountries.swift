@@ -274,7 +274,7 @@ struct CountryPage: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, MB.Space.m)
-                .mbWell()
+                .mbFixedWell()
                 .accessibilityElement(children: .combine)
             }
         }

@@ -56,7 +56,7 @@ struct NicheCell: View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return Color.clear
             .aspectRatio(1 / 1.3, contentMode: .fit)
-            .mbWell(radius: radius)
+            .mbFixedWell(radius: radius)
             .overlay {
                 ZStack {
                     if !locked {

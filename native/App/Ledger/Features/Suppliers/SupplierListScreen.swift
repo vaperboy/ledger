@@ -60,7 +60,6 @@ struct SupplierListScreen: View {
                 .accessibilityIdentifier("supplier-row-\(m.id)")
             action(m)
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .opacity(m.isFull && !m.isCurrent ? 0.6 : 1)

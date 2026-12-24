@@ -158,7 +158,7 @@ struct ActiveVentureCard: View {
                     }
                     .padding(MB.Space.s)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .mbWell()
+                    .mbFixedWell()
                 }
             }
         }

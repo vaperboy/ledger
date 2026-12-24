@@ -24,12 +24,12 @@ struct SettingsPageScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
-                HStack(spacing: 0) {
+                HStack(spacing: MB.Space.s) {
                     MBAppBack(color: MB.brass)
-                    Spacer(minLength: 0)
+                    SettingsTitle(title: page.title)
                     MBAppTools(place: "Settings")
                 }
-                SettingsTitle(title: page.title)
+                .mbHeaderRow(inset: 0)
                 SettingsPageContent(page: page, embedded: false)
             }
             .padding(.horizontal, MB.Space.page)

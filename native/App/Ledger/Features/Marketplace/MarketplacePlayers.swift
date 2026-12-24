@@ -670,7 +670,6 @@ struct MarketDealsView: View {
             }
             actions(d)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .mbPending(model.sending.contains(d.id))
@@ -845,7 +844,6 @@ struct InventoryItemPage: View {
                             MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
                         }
                     }
-                    .padding(.vertical, MB.Space.s)
                     .mbCard()
                     repairSection(e, i)
                     stockSection(e, i)
@@ -885,7 +883,6 @@ struct InventoryItemPage: View {
                             .buttonStyle(MBPressStyle())
                         }
                     }
-                    .padding(.vertical, MB.Space.s)
                     .mbCard()
                 }
             }

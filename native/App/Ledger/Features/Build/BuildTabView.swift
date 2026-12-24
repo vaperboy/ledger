@@ -378,8 +378,8 @@ struct BuildPropertyList: View {
     private var header: some View {
         HStack(spacing: MB.Space.s) {
             Text("Your property")
-                .mbFace(28, 800, MB.ink, .title)
-                .lineLimit(2)
+                .mbFace(22, 800, MB.ink, .title)
+                .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)

@@ -95,7 +95,7 @@ private struct GalleryBallotHost: View {
     var body: some View {
         ZStack {
             VStack(spacing: MB.Space.m) {
-                MBIconView(.ballotBox, size: MB.Icon.l, color: MB.brassHi).frame(width: 64, height: 64).mbWell()
+                MBIconView(.ballotBox, size: MB.Icon.l, color: MB.brassHi).frame(width: 64, height: 64).mbFixedWell()
                 Text("Ballot box").mbText(.caption, color: MB.inkSoft)
             }
             if phase == 1 || phase == 2 {

@@ -83,7 +83,6 @@ private struct JobList: View {
                 Text("since opening").mbText(.caption)
             }
         }
-        .padding(MB.Space.s)
         .mbCard()
     }
 
@@ -94,7 +93,7 @@ private struct JobList: View {
         }
         .padding(MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbWell()
+        .mbFixedWell()
     }
 
     private var terms: String {
@@ -230,7 +229,6 @@ private struct DevelopmentList: View {
                 Text("sold out").mbText(.caption)
             }
         }
-        .padding(MB.Space.s)
         .mbCard()
     }
 
@@ -241,7 +239,7 @@ private struct DevelopmentList: View {
         }
         .padding(MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbWell()
+        .mbFixedWell()
     }
 
     private func start() {

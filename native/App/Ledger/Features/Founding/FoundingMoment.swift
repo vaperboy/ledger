@@ -215,7 +215,7 @@ struct FoundingMoment: View {
             }
             .padding(.horizontal, MB.Space.m)
             .frame(width: width - 32, height: 58)
-            .mbWell()
+            .mbFixedWell()
         }
     }
 

@@ -64,8 +64,8 @@ struct MBChip: View {
                 if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.brass : MB.ink) }
                 Text(title).mbText(.buttonS, color: isSelected ? MB.brass : MB.ink).lineLimit(1)
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 40)
+            .padding(.horizontal, MB.Space.l)
+            .frame(minHeight: MBPhoneGlass.chipHeight)
             .background {
                 if isSelected {
                     Capsule().fill(MBInk(MB.selectedTop))

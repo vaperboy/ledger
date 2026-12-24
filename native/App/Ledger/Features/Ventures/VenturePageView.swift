@@ -55,7 +55,6 @@ struct VenturePageView: View {
             Text(p.mineShares > 0 ? Figures.percentPoints(p.minePercent, decimals: 1) : c.compact(p.worth)).mbText(.heroFigure, color: MB.inkBright)
             if p.mineShares > 0 { Text("Your shares are worth \(c.compact(p.mineValue))").mbText(.caption, color: MB.inkSoft) }
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .accessibilityElement(children: .contain)
@@ -74,7 +73,6 @@ struct VenturePageView: View {
             }
             if let words = p.payoutWords { Text(words).mbText(.caption, color: MB.inkSoft).padding(.top, MB.Space.xs) }
         }
-        .padding(MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("venture-account")
@@ -96,7 +94,6 @@ struct VenturePageView: View {
                 }
             }
         }
-        .padding(MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("venture-owners")
@@ -110,7 +107,6 @@ struct VenturePageView: View {
                 VentureVoteRow(line: v) { approve in vote(p, v, approve) }
             }
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)

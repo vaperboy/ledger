@@ -239,16 +239,15 @@ struct BuildHeader: View {
         HStack(spacing: MB.Space.xs) {
             MBAppBack()
             Text(title)
-                .mbFace(24, 800, MB.ink, .title)
-                .lineLimit(2)
+                .mbFace(18, 800, MB.ink, .title)
+                .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             if !trailing.isEmpty { Text(trailing).mbFace(15, 500, MB.inkSoft).lineLimit(1) }
             MBAppTools(place: place)
         }
-        .padding(.horizontal, MB.Space.s)
-        .padding(.vertical, MB.Space.xs)
+        .mbHeaderRow(inset: MB.Space.s)
     }
 }
 

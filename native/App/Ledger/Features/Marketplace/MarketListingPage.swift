@@ -174,7 +174,6 @@ struct MarketListingPage: View {
             MBRow(title: "Spaces used") { Text("\(s.lotUsed) of \(s.lotSpaces)").mbText(.rowFigure) }
             MBRow(title: "Free spaces") { Text("\(max(0, s.lotSpaces - s.lotUsed))").mbText(.rowFigure, color: (s.room ?? 1) <= 0 ? MB.caution : MB.ink) }
         }
-        .padding(.vertical, MB.Space.s)
         .mbCard()
         .accessibilityIdentifier("mk-lot")
     }
