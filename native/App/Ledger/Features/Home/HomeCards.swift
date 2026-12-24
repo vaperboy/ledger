@@ -429,37 +429,3 @@ struct StartCompanyCard: View {
             .accessibilityIdentifier("empty-home")
     }
 }
-
-struct AllCompaniesList: View {
-    let companies: [CompanyCardSummary]
-    let canStart: Bool
-    let open: (Int) -> Void
-    let start: () -> Void
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                ForEach(companies) { (c: CompanyCardSummary) in
-                    Button { open(c.id) } label: {
-                        MBRow(title: c.name, subtitle: c.kindLine, chevron: true) {
-                            MBArt(c.crest, contentMode: .fit)
-                        } trailing: {
-                            Text(MBMoneyFormat.parts(c.weekProfit, currency: c.currency, signed: true, short: true).text)
-                                .mbText(.rowFigure, color: c.weekProfit < 0 ? MB.loss : MB.ink)
-                        }
-                    }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("all-company-\(c.id)")
-                }
-                if canStart {
-                    Button("Start a business", action: start)
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .padding(.top, MB.Space.l)
-                        .accessibilityIdentifier("all-new-company")
-                }
-            }
-            .padding(.horizontal, MB.Space.page)
-        }
-        .accessibilityIdentifier("all-companies-list")
-    }
-}

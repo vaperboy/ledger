@@ -141,10 +141,9 @@ struct GroupCompaniesPage: View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
         let sum: GroupCompaniesSummary? = store.summary("groupCompanies") { (e: GameEngine) -> GroupCompaniesSummary in GroupCompaniesSummary.make(e, list: list) }
         let look: PlayerLook = PlayerLook.current(store)
-        LookPage(title: "Companies") {
+        LookPage(title: "Companies", detail: "\(list.count) in your group") {
             VStack(spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.m) {
-                    Text("\(list.count) in your group").mbText(.body, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     Button {
                         MBHaptics.play(.tick)
@@ -190,5 +189,16 @@ struct GroupCompaniesPage: View {
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("group-entity-\(line.entity.id)")
+    }
+}
+
+struct HomeCompaniesRoute: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        if let e = store.engine {
+            GroupCompaniesPage(engine: e, onAdd: { store.push(.newCompany) },
+                               onPick: { (g: GroupEntity) in store.push(.company(g.companyID)) })
+        }
     }
 }

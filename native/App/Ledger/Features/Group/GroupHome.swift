@@ -6,7 +6,7 @@ import Countries
 
 enum GroupPage: Hashable, Identifiable {
     case people, work, brand, structure, results, partners, giving
-    case more([Int])
+    case companies
 
     var id: Self { self }
 }
@@ -116,7 +116,7 @@ struct GroupHome: View {
             if !list.isEmpty {
                 GroupTreemap(blocks: blocks(list, LookTone.of(PlayerLook.equippedBackgroundID()).blocks),
                              open: { (b: GroupBlock) in if let g = list.first(where: { $0.id == b.entityID }) { onPick(g, .overview) } },
-                             openRest: { (ids: [Int]) in onPage(.more(ids)) })
+                             openRest: { (_: [Int]) in onPage(.companies) })
                     .coachAnchor(.groupCard)
             }
             if list.count < 2 {
@@ -196,6 +196,7 @@ struct GroupHome: View {
     private func rows(_ sum: GroupHomeSummary, _ look: PlayerLook) -> some View {
         let currency: Currency = engine.homeCurrency
         return VStack(spacing: 0) {
+            GroupLinkRow(icon: .building, title: "Companies", detail: "\(sum.companies)", look: look, identifier: "group-companies") { onPage(.companies) }
             GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
             GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
                          identifier: "group-home-tab-Work") { onPage(.work) }
