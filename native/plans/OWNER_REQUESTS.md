@@ -20,6 +20,11 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 58 and 59: never built (GitHub handed out no Mac machine); nothing uploaded.
 - 60 = 4a697089 (uploaded 14 Dec 15:43 UTC, run 49319778847; code tested as d1bfe9544 in run 49286096269: compile, 18 unit tests): glass buttons, chat answers capped at a third, ventures exploit closed, Suppliers (no Order once, no Pick the cheapest, no power supplier), manager places staff across locations, 12 more money holes and 2 crashes closed, jumpy-transition fixes (root kept on pop, rows within 0.14 s), "Open market" seller name, Rankings real players only. `main` = this commit. NOT in 60: the player-or-computer answers, government names, land limit, staff-per-location removal.
 
+## Homes app (branch v-homes, not in a build)
+- Phone > Homes: regular homes studio to villa per city, buy or pay day by day, sell, move in, let on AirStay, weekly tax and power.
+- Garage and drive for Marketplace, Luxury and own-factory cars; furnished rooms; wine cellar; collections; homes sold player to player, friend visits, likes, guest book (migration 0250, not applied to the live server).
+- Missing: the pictures in docs/HOMES_ART.md. No car is drawn on a drive until the drive and car pictures exist. Plots: building a home on a plot uses the existing Build tab; the map still has to call `openHome(buildingID:)`.
+
 ## Selling a company, deal and friend screens (branch v-deals, not in a build)
 - Companies are sold player to player by bids, decided by the server (migration 0240, not applied to the live server). Instant buy is gone. New sale, bid, deal and friend screens. Home visits have one route (`PlayerProfileView.visitRoute`) and no button yet.
 - Running payment contracts and supplier deals move with the company; the unpaid contract is part of the debts, payments stop while listed. Frozen or unfinished building work blocks the listing.
