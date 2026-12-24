@@ -28,6 +28,7 @@ final class MakingReadsTests: XCTestCase {
         let maker = ScenarioTests.start(&e, "webdev")
         let buyer = ScenarioTests.start(&e, "cafe")
         e.update { s, d, _ in
+            if let i = s.companyIndex(maker) { s.companies[i].status = .open }
             _ = SoftwareProducts.start(&s, companyID: maker, type: "shop", model: "sub", coders: 2, data: d)
         }
         let before = try XCTUnwrap(e.softwareOutlook(companyID: maker))

@@ -59,7 +59,13 @@ public enum SoftwareProducts {
     public static func weeksLeft(progress: Double, coders: Int, selfHours: Double, quality: Double) -> Int? {
         let perWeek = weeklyProgress(speed: Double(coders) + selfHours / 40 * 0.7, quality: quality)
         guard perWeek > 0, progress < 1 else { return nil }
-        return max(1, Int(((1 - progress) / perWeek - 1e-9).rounded(.up)))
+        var built = progress
+        var weeks = 0
+        while built < 1 && weeks < 10_000 {
+            built = min(1, built + perWeek)
+            weeks += 1
+        }
+        return weeks
     }
 
     public static func step(_ sw: inout JSONValue, name: String, quality q: Double, trust tr: inout Double, burn: Double, ownerFactor: Double = 1,
