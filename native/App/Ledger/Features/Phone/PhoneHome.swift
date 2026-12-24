@@ -72,8 +72,7 @@ struct PhoneHome: View {
         }
         .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .mbClearsTabBar()
-        .background(MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))))
+        .mbClearsTabBar { MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))) }
         .mbPhoneStyle(.phoneHome)
         .id(store.rootToken(.phone))
         .onAppear { if tabActive { arrive(openApps) } }

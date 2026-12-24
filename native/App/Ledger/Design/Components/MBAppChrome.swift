@@ -56,8 +56,7 @@ struct MBAppTools: View {
 
 extension View {
     func mbAppPage() -> some View {
-        mbClearsTabBar()
-            .background { MBGround() }
+        mbClearsTabBar { MBGround() }
             .toolbar(.hidden, for: .navigationBar)
             .navigationBarBackButtonHidden(true)
             .swipeBackEnabled()

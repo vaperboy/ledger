@@ -123,8 +123,7 @@ struct CompanyDetailView: View {
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth } action: { (_: Bool, now: Bool) in titleGone = now }
         .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette) }
-        .mbClearsTabBar()
-        .background { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
+        .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()

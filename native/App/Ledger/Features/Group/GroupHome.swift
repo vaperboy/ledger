@@ -67,8 +67,7 @@ struct GroupHome: View {
                     .padding(.horizontal, -MB.Space.page)
             }
         }
-        .mbClearsTabBar()
-        .background(LookBackdrop(backgroundID: background))
+        .mbClearsTabBar { LookBackdrop(backgroundID: background) }
     }
 
     private func header(_ sum: GroupHomeSummary?) -> some View {

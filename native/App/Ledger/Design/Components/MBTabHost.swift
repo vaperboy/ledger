@@ -47,9 +47,10 @@ struct MBBarBackingKey: PreferenceKey {
     }
 }
 
-struct MBClearsTabBarModifier: ViewModifier {
+struct MBClearsTabBarModifier<Backdrop: View>: ViewModifier {
+    let backdrop: Backdrop
     @Environment(\.mbTabBarTop) private var barTop
-    @State private var bottomEdge: CGFloat = 0
+    @State private var frame: CGRect = .zero
     @State private var backing: Color?
 
     static func overlap(bottomEdge: CGFloat, barTop: CGFloat?) -> CGFloat {
@@ -58,24 +59,42 @@ struct MBClearsTabBarModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .safeAreaPadding(.bottom, Self.overlap(bottomEdge: bottomEdge, barTop: barTop))
-            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).maxY } action: { (y: CGFloat) in bottomEdge = y }
-            .mask { MBTabFadeMask(barTop: barTop) }
+            .safeAreaPadding(.bottom, Self.overlap(bottomEdge: frame.maxY, barTop: barTop))
+            .onGeometryChange(for: CGRect.self) { (g: GeometryProxy) -> CGRect in g.frame(in: .global) } action: { (now: CGRect) in frame = now }
             .onPreferenceChange(MBBarBackingKey.self) { (color: Color?) in
                 MainActor.assumeIsolated { backing = color }
             }
             .background(alignment: .bottom) {
                 if let backing, let barTop {
                     backing
-                        .frame(height: max(0, bottomEdge - MBTabFade.solidPoint(barTop: barTop)))
+                        .frame(height: max(0, frame.maxY - MBTabFade.solidPoint(barTop: barTop)))
                         .ignoresSafeArea(edges: .bottom)
                 }
             }
+            .background { backdrop }
+            .overlay { fade }
+    }
+
+    @ViewBuilder private var fade: some View {
+        if let barTop, frame.height > 0 {
+            let strip: MBTabFade.Strip = MBTabFade.strip(barTop: barTop, originY: frame.minY)
+            if let backing {
+                MBTabFadeColour(colour: backing, strip: strip)
+            } else {
+                backdrop
+                    .clipShape(MBBelow(top: strip.top))
+                    .mask(alignment: .top) { MBTabFadeRamp(colour: .black, strip: strip) }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
 extension View {
-    func mbClearsTabBar() -> some View { modifier(MBClearsTabBarModifier()) }
+    func mbClearsTabBar<Backdrop: View>(@ViewBuilder over backdrop: () -> Backdrop) -> some View {
+        modifier(MBClearsTabBarModifier(backdrop: backdrop()))
+    }
 
     func mbTabLive() -> some View { modifier(MBTabLiveModifier()) }
 }
@@ -93,25 +112,50 @@ enum MBTabFade {
 
     static func solidPoint(barTop: CGFloat) -> CGFloat { barTop - ramp }
 
-    static func locations(barTop: CGFloat, originY: CGFloat, height: CGFloat) -> (solid: CGFloat, clear: CGFloat) {
-        guard height > 0 else { return (1, 1) }
-        let solid: CGFloat = min(max((solidPoint(barTop: barTop) - originY) / height, 0), 1)
-        let clear: CGFloat = min(max((clearPoint(barTop: barTop) - originY) / height, solid), 1)
-        return (solid, clear)
+    struct Strip: Equatable {
+        var top: CGFloat
+        var ramp: CGFloat
+    }
+
+    static func strip(barTop: CGFloat, originY: CGFloat) -> Strip {
+        Strip(top: solidPoint(barTop: barTop) - originY, ramp: clearPoint(barTop: barTop) - solidPoint(barTop: barTop))
     }
 }
 
-private struct MBTabFadeMask: View {
-    let barTop: CGFloat?
+struct MBBelow: Shape {
+    static let slack: CGFloat = 2000
+
+    var top: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX - Self.slack, y: rect.minY + top, width: rect.width + Self.slack * 2, height: Self.slack))
+    }
+}
+
+private struct MBTabFadeRamp: View {
+    let colour: Color
+    let strip: MBTabFade.Strip
+    static let tail: CGFloat = 400
 
     var body: some View {
-        GeometryReader { (proxy: GeometryProxy) in
-            let frame: CGRect = proxy.frame(in: .global)
-            let stops: (solid: CGFloat, clear: CGFloat) = barTop.map { MBTabFade.locations(barTop: $0, originY: frame.minY, height: frame.height) } ?? (1, 1)
-            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: stops.solid), .init(color: .clear, location: stops.clear), .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
+        VStack(spacing: 0) {
+            LinearGradient(colors: [colour.opacity(0), colour], startPoint: .top, endPoint: .bottom)
+                .frame(height: strip.ramp)
+            colour.frame(height: Self.tail)
         }
-        .ignoresSafeArea()
+        .offset(y: strip.top)
+    }
+}
+
+private struct MBTabFadeColour: View {
+    let colour: Color
+    let strip: MBTabFade.Strip
+
+    var body: some View {
+        Color.clear
+            .overlay(alignment: .top) { MBTabFadeRamp(colour: colour, strip: strip) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

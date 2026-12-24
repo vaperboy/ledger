@@ -55,7 +55,7 @@ struct StoreApp: View {
         page
             .background(MBStoreTone.navy.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) { header }
-            .mbClearsTabBar()
+            .mbClearsTabBar { MBStoreTone.navy.ignoresSafeArea() }
             .toolbar(.hidden, for: .navigationBar)
             .mbFeedbackHost($feedback)
             .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
