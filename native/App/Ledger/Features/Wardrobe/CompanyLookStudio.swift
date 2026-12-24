@@ -287,11 +287,15 @@ enum CompanyShowPlace: String, CaseIterable, Identifiable {
         }
     }
 
-    var detail: String {
+    static func mapPlaceID(_ e: GameEngine, companyID: Int) -> String? {
+        e.state.premises(ofBusiness: companyID).building.map { (ref: AssetRef) -> String in PropertyThing.placeID(ref) }
+    }
+
+    func detail(_ standing: CompanyTradeStanding?) -> String {
         switch self {
         case .map: return "Your places in the city"
         case .profile: return "With your other companies"
-        case .rankings: return "Against other players"
+        case .rankings: return standing?.line ?? "Against other players"
         case .marketplace: return "When you sell or buy"
         case .group: return "Block in your colour"
         }
@@ -307,14 +311,28 @@ enum CompanyShowPlace: String, CaseIterable, Identifiable {
         }
     }
 
-    @MainActor func open(in store: GameStore) {
+    @MainActor func open(in store: GameStore, companyID: Int) {
         switch self {
-        case .map: store.selectTab(.build, resetRoot: true)
+        case .map:
+            if let e = store.engine, let place = Self.mapPlaceID(e, companyID: companyID) {
+                store.showOnMap(offerID: place)
+            } else {
+                store.selectTab(.build, resetRoot: true)
+            }
         case .profile: store.openApp(.profile)
         case .rankings: store.openApp(.rankings, tab: .board)
         case .marketplace: store.openApp(.marketplace)
         case .group: store.selectTab(.group, resetRoot: true)
         }
+    }
+}
+
+struct CompanyHeroPicture: View {
+    var company: Company
+    var look: BusinessLook
+
+    var body: some View {
+        CompanyLookPicture(backdropID: look.banner, tradeID: company.type, hue: look.hue, height: 200)
     }
 }
 
@@ -341,15 +359,16 @@ struct CompanyShowsPage: View {
 
     private func list(_ e: GameEngine, _ co: Company) -> some View {
         let look: BusinessLook = BusinessLook.of(e, co)
+        let standing: CompanyTradeStanding? = e.companyTradeStanding(companyID: co.id)
         return MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                CompanyLookPicture(backdropID: look.banner, tradeID: co.type, hue: look.hue, height: 200)
+                CompanyHeroPicture(company: co, look: look)
                 Text("One look, everywhere").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(CompanyShowPlace.allCases) { (place: CompanyShowPlace) in
                         MBHairline()
                         Button { MBHaptics.play(.tick); open(place) } label: {
-                            MBRow(title: place.title, subtitle: place.detail,
+                            MBRow(title: place.title, subtitle: place.detail(standing),
                                   leading: { LogoTile(logoID: look.logo, tradeID: co.type, hue: look.hue, mark: look.mark, size: MBRowMetrics.slot) },
                                   trailing: { Text(place.link).mbText(.bodyStrong, color: MB.ink) })
                         }

@@ -519,10 +519,12 @@ final class OnlineSession {
         return Array(((e.inHallOfFame ? [HallOfFameBadge.name] : []) + names).prefix(64))
     }
 
-    private static func companyLooks(_ e: GameEngine) -> [CompanyLookShare] {
+    static func companyLooks(_ e: GameEngine) -> [CompanyLookShare] {
         e.state.companies.filter { $0.status == .open }.prefix(12).map { (co: Company) -> CompanyLookShare in
             let style: (theme: String, badge: String) = e.companyStyle(companyID: co.id)
-            return CompanyLookShare(id: "own.\(co.id)", logo: e.companyLogoID(companyID: co.id), hue: style.theme, mark: style.badge, trade: co.type)
+            let sign: (style: SignStyle, lettering: SignLettering) = e.companySign(companyID: co.id)
+            return CompanyLookShare(id: "own.\(co.id)", logo: e.companyLogoID(companyID: co.id), hue: style.theme, mark: style.badge, trade: co.type,
+                                    sign: sign.style.rawValue, lettering: sign.lettering.rawValue)
         }
     }
 

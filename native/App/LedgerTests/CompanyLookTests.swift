@@ -30,6 +30,25 @@ final class CompanyLookTests: XCTestCase {
         XCTAssertEqual(BusinessTab.allCases.map(\.pageTitle), ["Colour", "Logo", "Banner", "Name and sign"])
     }
 
+    func testTheSharedLookCarriesTheSign() throws {
+        var (e, co) = try freshCafe()
+        _ = e.setCompanySign(companyID: co.id, style: .painted, lettering: .hand)
+        let shared: [CompanyLookShare] = OnlineSession.companyLooks(e)
+        for l in shared where l.id == "own.\(co.id)" {
+            XCTAssertEqual(l.signStyle, .painted)
+            XCTAssertEqual(l.signLettering, .hand)
+        }
+        let old = Data(#"{"id":"own.1","logo":"","hue":"","mark":"","trade":"cafe"}"#.utf8)
+        let decoded: CompanyLookShare = try JSONDecoder().decode(CompanyLookShare.self, from: old)
+        XCTAssertEqual(decoded.signStyle, .board)
+        XCTAssertEqual(decoded.signLettering, .clean)
+    }
+
+    func testRankingsRowFallsBackWithoutAStanding() {
+        XCTAssertEqual(CompanyShowPlace.rankings.detail(nil), "Against other players")
+        XCTAssertEqual(CompanyShowPlace.rankings.detail(CompanyTradeStanding(rank: 4, total: 9, trade: "Cafe", city: "Bristol")), "4th cafe in Bristol")
+    }
+
     func testWhereItShowsListsFivePlacesInOrder() {
         XCTAssertEqual(CompanyShowPlace.allCases.map(\.link), ["Map", "Profile", "Rankings", "Market", "Group"])
     }

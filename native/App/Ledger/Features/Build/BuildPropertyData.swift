@@ -50,8 +50,10 @@ struct PropertyThing: Equatable, Sendable, Identifiable {
 
     var id: String {
         if let projectID, isSite { return "build-project-\(projectID)" }
-        return ref.kind == .plot ? "build-plot-\(ref.id)" : "build-building-\(ref.id)"
+        return Self.placeID(ref)
     }
+
+    static func placeID(_ ref: AssetRef) -> String { ref.kind == .plot ? "build-plot-\(ref.id)" : "build-building-\(ref.id)" }
 
     var isSite: Bool {
         if case .building = status { return true }

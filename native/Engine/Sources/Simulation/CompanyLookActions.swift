@@ -17,7 +17,35 @@ public enum SignLettering: String, CaseIterable, Sendable {
     case clean, classic, hand
 }
 
+public struct CompanyTradeStanding: Equatable, Sendable {
+    public var rank: Int
+    public var total: Int
+    public var trade: String
+    public var city: String
+
+    public init(rank: Int, total: Int, trade: String, city: String) {
+        self.rank = rank
+        self.total = total
+        self.trade = trade
+        self.city = city
+    }
+
+    public var line: String { ProjectTenders.ordinal(rank) + " " + trade.lowercased() + " in " + city }
+}
+
 public extension GameEngine {
+    func companyTradeStanding(companyID: Int) -> CompanyTradeStanding? {
+        guard let co = state.company(companyID), co.status == .open else { return nil }
+        let others: [Competitors.Member] = Competitors.members(state, for: co)
+        guard let marketStart = others.map(\.sinceWeek).min() else { return nil }
+        let opened: (Company) -> Int = { (c: Company) -> Int in c.openedWeek ?? c.foundedWeek }
+        let mine: [Company] = state.companies.filter { (c: Company) -> Bool in c.status == .open && c.type == co.type && c.cityID == co.cityID }
+        let threshold: Int = max(opened(co), marketStart)
+        let othersBefore: Int = others.filter { (m: Competitors.Member) -> Bool in m.sinceWeek <= threshold }.count
+        let mineBefore: Int = mine.filter { (c: Company) -> Bool in (opened(c), c.id) < (opened(co), co.id) }.count
+        return CompanyTradeStanding(rank: 1 + othersBefore + mineBefore, total: others.count + mine.count, trade: tradeName(co), city: cityName(co))
+    }
+
     func ownedLogos() -> Set<String> { Set((state.rest["logos"] ?? .null).array.map { (v: JSONValue) -> String in v.string }) }
 
     func logoChoices(perks: Set<String> = []) -> [LogoChoice] {

@@ -77,7 +77,7 @@ struct PlayerProfileView: View {
             if let targets { MakeOfferSheet(seller: playerID, targets: targets, preselected: r.preselected, onSent: { offering = nil }).environment(store).environment(online) }
         }
         .navigationDestination(isPresented: $showCompanies) {
-            if let shownProfile { FriendCompaniesView(player: shownProfile) }
+            if let shownProfile { FriendCompaniesView(player: shownProfile, looks: extras?.looks ?? []) }
         }
     }
 
@@ -186,9 +186,9 @@ struct PlayerProfileView: View {
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
-                OnlineCompanyList(companies: Array(list.prefix(3)))
+                OnlineCompanyList(companies: Array(list.prefix(3)), looks: extras?.looks ?? [])
                 if list.count > 3 {
-                    NavigationLink { FriendCompaniesView(player: p) } label: {
+                    NavigationLink { FriendCompaniesView(player: p, looks: extras?.looks ?? []) } label: {
                         MBRow(title: "All \(Figures.counted(list.count, "company", "companies"))", chevron: true, leading: { EmptyView() }, trailing: { EmptyView() })
                     }
                     .buttonStyle(MBRowButtonStyle())
@@ -475,11 +475,12 @@ struct ChallengePickSheet: View {
 
 struct FriendCompaniesView: View {
     var player: PlayerProfile
+    var looks: [CompanyLookShare] = []
 
     var body: some View {
         MBScroll {
             OnlineGroup(title: "Companies", footer: "How a company is doing is shown in words. Figures stay private.") {
-                OnlineCompanyList(companies: player.companies ?? [])
+                OnlineCompanyList(companies: player.companies ?? [], looks: looks)
             }
         }
         .peoplePage(title: player.displayName) { PeopleHeader(title: player.displayName, subtitle: "Companies") }
