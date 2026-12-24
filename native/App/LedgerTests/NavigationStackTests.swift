@@ -97,7 +97,7 @@ final class NavigationStackTests: XCTestCase {
         let token = store.rootToken(.company)
         store.selectTab(.company)
         XCTAssertEqual(store.depth(.company), 0)
-        XCTAssertEqual(store.rootToken(.company), token + 1)
+        XCTAssertEqual(store.rootToken(.company), token, "the screen on show is not rebuilt while its pages pop")
     }
 
     func testSectionsOfOneCompanyShareAKeyAndPagesOfTheirOwnDoNot() {

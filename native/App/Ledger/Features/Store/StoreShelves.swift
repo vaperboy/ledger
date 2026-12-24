@@ -74,6 +74,7 @@ struct StoreItemTile: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.xs) { MBCoin(size: 16); now; before }
             VStack(alignment: .leading, spacing: 0) { HStack(spacing: MB.Space.xs) { MBCoin(size: 16); now }; before }
+            VStack(alignment: .leading, spacing: 0) { MBCoin(size: 16); now; before }
         }
     }
 

@@ -169,7 +169,7 @@ extension BuildBuildingRead {
 }
 
 enum BuildText {
-    static let longestFullAmount = 12
+    static let longestFullAmount = 11
 
     static func money(_ value: Double, _ currency: Currency) -> String {
         let full: String = currency.amount(value)

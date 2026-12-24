@@ -152,6 +152,7 @@ struct LuxuryItemSheet: View {
             }
         }
         onBought()
+        store.postSource(.luxury(name: s.name, price: e.homeCurrency.amount(s.price), itemID: s.itemID))
         let lines: [MBReceiptLine] = financed
             ? [MBReceiptLine(id: "down", name: s.name + ", down payment", amount: s.finance?.down ?? s.due), MBReceiptLine(id: "fee", name: "Bank fee", amount: s.finance?.fee ?? 0)]
             : [MBReceiptLine(id: "price", name: s.name, amount: s.price)]

@@ -6,17 +6,24 @@ struct ProfileHeader: View {
 
     var body: some View {
         VStack(spacing: MB.Space.xxs) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                MBGoldPill(id: "profile")
-                Spacer(minLength: MB.Space.s)
-                if let card { PlayerCardShareButton(data: card, label: "Share your card") }
-                MBAppTools(place: "Profile")
+            ViewThatFits(in: .horizontal) {
+                bar(spacing: MB.Space.s)
+                bar(spacing: 0)
             }
             .mbHeaderRow()
             tabs.padding(.horizontal, MB.Space.page)
         }
         .padding(.bottom, MB.Space.xs)
+    }
+
+    private func bar(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            MBAppBack()
+            MBGoldPill(id: "profile")
+            Spacer(minLength: spacing)
+            if let card { PlayerCardShareButton(data: card, label: "Share your card") }
+            MBAppTools(place: "Profile")
+        }
     }
 
     private var tabs: some View {
