@@ -179,10 +179,11 @@ struct AbroadOptionsView: View {
 
     private func earnings(_ c: AbroadComparison?, _ cur: Currency, _ name: String) -> (String, String) {
         guard let c else { return ("Working out what it earns", "Trial runs at home and in \(name)") }
-        let detail: String = "About \(cur.compact(c.weeklyThere)) a week there, \(cur.compact(c.weeklyHome)) at home, left to run itself"
-        guard let change = c.change else { return ("Trial runs do not earn at home", detail) }
-        if abs(change) < 0.02 { return ("Earns about the same as at home", detail) }
-        return ("Earns about \(Figures.percent(abs(change), decimals: 0)) \(change > 0 ? "more" : "less") than at home", detail)
+        func weekly(_ v: Double, _ place: String) -> String { "\(v < 0 ? "loses" : "makes") \(cur.compact(abs(v))) a week \(place)" }
+        let detail: String = "Left to run itself it " + weekly(c.weeklyThere, "there") + " and " + weekly(c.weeklyHome, "at home")
+        let gap: Double = c.weeklyThere - c.weeklyHome
+        if abs(gap) <= max(1, abs(c.weeklyHome) * 0.02) { return ("About the same as at home", detail) }
+        return ("\(cur.compact(abs(gap))) a week \(gap > 0 ? "better" : "worse") than at home", detail)
     }
 
     @ViewBuilder private func facts(_ f: AbroadFacts, _ cur: Currency, _ name: String, _ code: String) -> some View {

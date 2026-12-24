@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import OnlineLogic
 import Finance
 import Property
 import Simulation

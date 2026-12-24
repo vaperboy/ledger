@@ -107,6 +107,7 @@ public enum FootballModel {
         var season: Int, w0: Int
         var t: [Row]
         var res: [String: Result]
+        var stepped: Int? = nil
 
         init(season: Int, w0: Int, clubs: [JSONValue]) {
             self.season = season; self.w0 = w0; res = [:]
@@ -116,14 +117,17 @@ public enum FootballModel {
             season = j["season"].int; w0 = j["w0"].int
             t = j["t"].array.map { Row(id: $0["id"].string, s: $0["s"].double, pts: $0["pts"].int, gp: $0["gp"].int, hg: $0["hg"].int) }
             res = [:]
+            stepped = j["at"].isNull ? nil : j["at"].int
             for (k, v) in j["res"].object { res[k] = Result(r: v["r"].string, home: v["home"].bool, opp: v["opp"].string) }
         }
         var json: JSONValue {
             var r: [String: JSONValue] = [:]
             for (k, v) in res { r[k] = .object(["r": .string(v.r), "home": .bool(v.home), "opp": .string(v.opp)]) }
-            return .object(["season": .number(Double(season)), "w0": .number(Double(w0)),
+            var out: [String: JSONValue] = stepped.map { ["at": .number(Double($0))] } ?? [:]
+            out.merge(["season": .number(Double(season)), "w0": .number(Double(w0)),
                             "t": .array(t.map { .object(["id": .string($0.id), "s": .number($0.s), "pts": .number(Double($0.pts)), "gp": .number(Double($0.gp)), "hg": .number(Double($0.hg))]) }),
-                            "res": .object(r), "last": .object([:])])
+                            "res": .object(r), "last": .object([:])], uniquingKeysWith: { a, _ in a })
+            return .object(out)
         }
         var sorted: [Row] {
             t.enumerated().sorted { a, b in a.element.pts != b.element.pts ? a.element.pts > b.element.pts : (a.element.s != b.element.s ? a.element.s > b.element.s : a.offset < b.offset) }.map { $0.element }
@@ -181,8 +185,9 @@ public enum FootballModel {
         let sw = s.week - lg.w0
         let M = lg.matchWeeks
         lg.res = [:]
-        if sw >= 6 && sw < 6 + M {
-            let order = s.random.shuffled(Array(lg.t.indices))
+        if sw >= firstMatchWeek && sw < firstMatchWeek + M {
+            _ = s.random.shuffled(Array(lg.t.indices))
+            let order = pairingOrder(lg, seed: s.seed, country: country.code, matchWeek: sw)
             var k = 0
             while k + 1 < order.count {
                 let ia = order[k], ib = order[k + 1]
@@ -197,14 +202,61 @@ public enum FootballModel {
                 lg.t[ia].gp += 1; lg.t[ib].gp += 1
                 lg.t[ia].pts += ra == "W" ? 3 : ra == "D" ? 1 : 0
                 lg.t[ib].pts += rb == "W" ? 3 : rb == "D" ? 1 : 0
-                let ah = lg.t[ia].hg < lg.t[ib].hg || (lg.t[ia].hg == lg.t[ib].hg && s.random.chance(0.5))
+                if lg.t[ia].hg == lg.t[ib].hg { _ = s.random.chance(0.5) }
+                let ah = firstIsHome(lg.t[ia], lg.t[ib])
                 if ah { lg.t[ia].hg += 1 } else { lg.t[ib].hg += 1 }
                 lg.res[lg.t[ia].id] = Result(r: ra, home: ah, opp: lg.t[ib].id)
                 lg.res[lg.t[ib].id] = Result(r: rb, home: !ah, opp: lg.t[ia].id)
             }
         }
+        lg.stepped = sw
         if sw >= 51 { seasonEnd(&s, &lg, country, own: own) }
         saveLeague(&s, country.code, lg)
+    }
+
+    static let firstMatchWeek = 6
+
+    static func pairingOrder(_ lg: League, seed: Int, country: String, matchWeek: Int) -> [Int] {
+        var r = DeterministicRandom(state: toInt32(Double(hash("fix\(country)\(seed).\(lg.season).\(matchWeek)")) * 2654435761.0))
+        return r.shuffled(Array(lg.t.indices))
+    }
+
+    static func firstIsHome(_ a: Row, _ b: Row) -> Bool { a.hg <= b.hg }
+
+    public struct Fixture: Equatable, Sendable {
+        public var opponent: String
+        public var home: Bool
+        public var weeksAway: Int
+        public var opponentPosition: Int
+    }
+
+    public struct Played: Equatable, Sendable {
+        public var opponent: String
+        public var home: Bool
+        public var result: String
+    }
+
+    public static func nextFixture(_ s: GameState, companyID: Int) -> Fixture? {
+        guard let co = s.company(companyID), let lg = readLeague(s, co.countryCode) else { return nil }
+        let id = co.value(CompanyKey.tradeModel)["club"].string
+        let now = s.week - lg.w0
+        let upcoming = lg.stepped == now ? now + 1 : now
+        let week = max(upcoming, firstMatchWeek)
+        guard week < firstMatchWeek + lg.matchWeeks else { return nil }
+        let order = pairingOrder(lg, seed: s.seed, country: co.countryCode, matchWeek: week)
+        let pairs: [(Int, Int)] = stride(from: 0, to: order.count - 1, by: 2).map { (order[$0], order[$0 + 1]) }
+        guard let (first, second) = pairs.last(where: { lg.t[$0.0].id == id || lg.t[$0.1].id == id }) else { return nil }
+        let isFirst = lg.t[first].id == id
+        let other = isFirst ? second : first
+        let home = firstIsHome(lg.t[first], lg.t[second]) == isFirst
+        return Fixture(opponent: findClub(s, id: lg.t[other].id)?["name"].string ?? "", home: home,
+                       weeksAway: max(0, week - now), opponentPosition: lg.rank(of: lg.t[other].id))
+    }
+
+    public static func lastPlayed(_ s: GameState, companyID: Int) -> Played? {
+        guard let co = s.company(companyID), let lg = readLeague(s, co.countryCode),
+              let r = lg.res[co.value(CompanyKey.tradeModel)["club"].string] else { return nil }
+        return Played(opponent: findClub(s, id: r.opp)?["name"].string ?? "", home: r.home, result: r.r)
     }
 
     static func strength(_ s: GameState, _ i: Int) -> Double {

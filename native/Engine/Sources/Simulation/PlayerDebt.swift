@@ -41,6 +41,7 @@ public enum PlayerDebt {
 
     private static func startGrace(_ s: inout GameState) {
         Banking.startGrace(&s)
+        MoneyWarning.raise(&s)
         let until = GameCalendar.dateString(week: s.week + Banking.graceWeeks)
         s.addMessage(from: "Bank", title: graceTitle,
                      body: "Your account is below its limit. You have until \(until) to bring it back up. Until then the bank gives no new loans and you cannot make big purchases. "
