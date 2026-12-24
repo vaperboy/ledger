@@ -114,6 +114,7 @@ struct CityPlacePanel: View {
 
     @ViewBuilder private var own: some View {
         if let ref = store.engine?.state.cityRecord(placeID: place.id)?.ref {
+            HomeEntry.mapCard(cityPlaceID: place.id)
             if let company = store.engine?.state.holdings.record(ref)?.usedBy {
                 Button("Open the business") { store.openCompany(company) }
                     .buttonStyle(BuildButtonStyle())
