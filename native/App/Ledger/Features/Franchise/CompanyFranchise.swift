@@ -406,6 +406,14 @@ struct FranchisingBody: View {
         if !s.cities.isEmpty {
             LazyVStack(spacing: 0) {
                 ForEach(s.cities) { (g: FranchisingSummary.City) in
+                    if s.cities.count > 1 {
+                        Text("\(g.id) \u{00B7} \(g.caption)")
+                            .mbText(.caption, color: MB.inkSoft)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, MB.Space.m)
+                            .padding(.bottom, MB.Space.xs)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                     ForEach(g.units) { (u: FranchisingSummary.Unit) in
                         MBHairline()
                         unitRow(u, s, cur).transition(.mbCard)
@@ -723,6 +731,7 @@ private struct FranchiseTalkState {
     var said: String
     var note: String? = nil
     var paid: Double? = nil
+    var earlier: [String] = []
     var outcome: (text: String, tone: String)? = nil
 }
 
@@ -745,8 +754,40 @@ struct FranchiseTalkView: View {
         }
         .mbScreen(title: "Franchise talk", subtitle: state?.summary.companyName ?? "", showsBack: true)
         .mbConfirm($pending)
-        .onAppear { load() }
-        .onDisappear { if let o = state?.outcome { store.show(o.text, tone: o.tone) } }
+        .onAppear {
+            store.events.beginTask(taskID)
+            load()
+        }
+        .onDisappear {
+            store.events.endTask(taskID)
+            if let o = state?.outcome { store.show(o.text, tone: o.tone) }
+        }
+    }
+
+    private var taskID: String { "franchise.\(companyID).\(applicantID)" }
+
+    @ViewBuilder private func history(_ t: FranchiseTalkState) -> some View {
+        if !t.earlier.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Your offers").mbText(.caption, color: MB.inkSoft)
+                ForEach(t.earlier.indices, id: \.self) { (i: Int) in
+                    Text(t.earlier[i]).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func offerLine(_ t: FranchiseTalkState, fee: Double) -> String {
+        var parts: [String] = [
+            "\(FranchiseTalkTerm.royalty.label(t.terms.royalty)) of sales",
+            "entry fee \(t.summary.currency.compact(fee))",
+            "help \(FranchiseTalkTerm.help.label(FranchiseTalkTerm.help.value(t.terms)).lowercased())",
+        ]
+        if t.terms.help == "c50" { parts.append("profit share \(FranchiseTalkTerm.share.label(t.terms.profitShare))") }
+        parts.append(FranchiseTalkTerm.years.label(Double(t.terms.years)))
+        return parts.joined(separator: ", ")
     }
 
     private func load() {
@@ -778,6 +819,7 @@ struct FranchiseTalkView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
+            history(t)
             if t.outcome == nil {
                 offer(t, outlook)
             } else {
@@ -810,7 +852,6 @@ struct FranchiseTalkView: View {
         let position = Binding<Double>(get: { Double(royalty.index(t.terms)) }, set: { (v: Double) in
             choose(royalty, values[min(values.count - 1, max(0, Int(v.rounded())))])
         })
-        let chance: Double = outlook?.chance ?? 0
         let shareText: String = royalty.label(t.terms.royalty)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack {
@@ -828,29 +869,16 @@ struct FranchiseTalkView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("franchise-royalty")
-            VStack(spacing: MB.Space.xs) {
-                HStack {
-                    Text("Chance of a yes").mbText(.body, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Figures.percent(chance, decimals: 0)).mbText(.rowFigure, color: MB.ink)
-                }
-                Capsule().fill(MBPageInk(MB.hairStrong)).frame(height: 8)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { (g: GeometryProxy) in
-                            Capsule().fill(MBPageInk(MB.brassHi)).frame(width: g.size.width * chance)
-                        }
-                    }
-                    .accessibilityHidden(true)
-                if outlook?.cashShort == true {
-                    Text("\(t.summary.companyName) does not have the cash for its part.").mbText(.caption, color: MB.caution)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            reading(outlook?.reading ?? .either)
+            if outlook?.cashShort == true {
+                Text("\(t.summary.companyName) does not have the cash for its part.").mbText(.caption, color: MB.caution)
             }
-            .accessibilityElement(children: .combine)
-            .animation(MBMotion.fade, value: chance)
             otherTerms(t)
             figures(t)
             Text("Patience: \(max(0, t.patience)) of \(t.summary.patienceTotal)").mbText(.caption, color: MB.inkSoft)
+            Button { dismiss() } label: { Text("Walk away").frame(maxWidth: .infinity) }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("franchise-walk-away")
             HStack(spacing: MB.Space.m) {
                 Button { askToDecline(t.summary) } label: { Text("Say no").frame(maxWidth: .infinity) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .compact))
@@ -860,6 +888,27 @@ struct FranchiseTalkView: View {
                     .accessibilityIdentifier("franchise-offer")
             }
         }
+    }
+
+    private func reading(_ r: Franchising.TalkReading) -> some View {
+        let word: String = r == .likely ? "Likely" : r == .unlikely ? "Unlikely" : "Could go either way"
+        let filled: Int = r == .likely ? 3 : r == .unlikely ? 1 : 2
+        return VStack(spacing: MB.Space.xs) {
+            HStack {
+                Text("Chance of a yes").mbText(.body, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text(word).mbText(.rowFigure, color: MB.ink)
+            }
+            HStack(spacing: MB.Space.xxs) {
+                ForEach(0..<3, id: \.self) { (i: Int) in
+                    Capsule().fill(MBPageInk(i < filled ? MB.brassHi : MB.hairStrong)).frame(height: 8)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("franchise-chance")
+        .animation(MBMotion.fade, value: filled)
     }
 
     private func otherTerms(_ t: FranchiseTalkState) -> some View {
@@ -894,6 +943,7 @@ struct FranchiseTalkView: View {
         let s: FranchiseTalkSummary = t.summary
         let terms: Franchising.TalkTerms = t.terms
         let paysNow: Double? = store.engine?.franchiseOutlook(companyID: companyID, applicantID: applicantID, terms: terms)?.paysNow
+        let offered: String = offerLine(t, fee: paysNow ?? 0)
         guard let r = store.act({ $0.offerToApplicant(companyID: s.companyID, applicantID: s.applicantID, terms: terms) }) ?? nil else {
             MBHaptics.play(.refuse)
             store.show("The offer could not be made now.", tone: "warn")
@@ -902,10 +952,12 @@ struct FranchiseTalkView: View {
         if s.isPlayer, r.signed || r.walkedAway {
             PlayerDealsStore.shared.service.answer(applicant: s.profileCode, companyID: s.companyID, accepted: r.signed)
         }
+        t.earlier.append(offered)
         t.said = r.answer.text
         t.note = r.note
         if r.signed {
-            MBHaptics.play(.select)
+            MBHaptics.play(.outcomeGood)
+            MBSound.play(.outcomeGood)
             t.paid = paysNow
             t.outcome = ("\(s.name) signs. A unit opens under your name.", "good")
         } else {
