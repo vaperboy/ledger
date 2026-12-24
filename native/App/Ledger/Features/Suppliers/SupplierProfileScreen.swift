@@ -96,13 +96,8 @@ struct SupplierProfileScreen: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Worth knowing").mbText(.overline, color: MB.inkFaint)
                 ForEach(Array(p.funFacts.enumerated()), id: \.offset) { (_: Int, fact: String) in
-                    HStack(spacing: MB.Space.m) {
-                        MBIconView(.star, size: 16, color: MB.brass)
-                        Text(fact).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .mbCard()
+                    Text(fact).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .accessibilityIdentifier("supplier-facts")
@@ -112,7 +107,8 @@ struct SupplierProfileScreen: View {
     private func trackSection(_ p: SupplierProfile, _ o: SupplierOffer) -> some View {
         MBCardSection("Track record") {
             VStack(spacing: MB.Space.xs) {
-                MBRow(title: "Reliability") { Text(SupplierListModel.reliabilityText(p.track.deliveryReliability)).mbText(.rowFigure) }
+                MBRow(title: "Reliability") { Text(SupplierListModel.reliabilityText(o.reliability)).mbText(.rowFigure) }
+                if !o.history.isEmpty { weeks(o.history) }
                 MBRow(title: "Quality") { MBStarRow(rating: SupplierListModel.stars(quality: o.quality), size: 14, animated: false) }
                 MBRow(title: "Clients") { Text(SupplierListModel.clientsText(count: o.clients, limit: o.clientLimit)).mbText(.rowFigure) }
                 if let rating = p.track.rating, p.track.reviewCount > 0 {
@@ -124,6 +120,26 @@ struct SupplierProfileScreen: View {
             }
         }
         .accessibilityIdentifier("supplier-track")
+    }
+
+    private func weeks(_ history: [SupplierWeekRecord]) -> some View {
+        let late: Int = history.filter { !$0.onTime }.count
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.snug) {
+                ForEach(history, id: \.week) { (w: SupplierWeekRecord) in
+                    Circle()
+                        .strokeBorder(w.onTime ? MB.gain : MB.caution, lineWidth: 2)
+                        .background(Circle().fill(w.onTime ? MB.gain : Color.clear))
+                        .frame(width: 10, height: 10)
+                }
+            }
+            Text(late == 0 ? "On time every week shown" : late == 1 ? "Late 1 week" : "Late \(late) weeks")
+                .mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Last \(history.count) weeks, late \(late)")
+        .accessibilityIdentifier("supplier-weeks")
     }
 
     private func termsSection(_ o: SupplierOffer, _ cur: Currency) -> some View {

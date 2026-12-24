@@ -197,13 +197,16 @@ struct HireWorkersView: View {
 
     @ViewBuilder private func content(_ s: HireScreenSummary, _ cur: Currency, _ shown: [ApplicantCardSummary], _ role: String?) -> some View {
         statusCard(s, shown.count, role)
+        MBHairline()
         if shown.isEmpty && !s.runs.isEmpty {
             MBEmptyState(drawing: .emptyApplicants, title: "Your search is out. Replies arrive over the next days.")
                 .mbCard()
                 .accessibilityIdentifier("empty-applicants")
         }
         if !shown.isEmpty { applicants(shown, cur) }
+        MBHairline()
         roleBlock(s)
+        MBHairline()
         methodBlock()
     }
 
@@ -241,7 +244,6 @@ struct HireWorkersView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
         .animation(MBMotion.enter, value: s.runs)
     }
 
@@ -264,8 +266,9 @@ struct HireWorkersView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Sort")
                 .accessibilityIdentifier("hire-sort")
-            LazyVStack(spacing: MB.Space.gutter) {
+            LazyVStack(spacing: 0) {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { (n: Int, a: ApplicantCardSummary) in
+                    if n > 0 { MBHairline() }
                     ApplicantCard(a: a, currency: cur, open: openID == a.id,
                                   onToggle: { openID = openID == a.id ? nil : a.id },
                                   onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
@@ -294,7 +297,6 @@ struct HireWorkersView: View {
                 .accessibilityLabel("Another role, in words")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func methodBlock() -> some View {
@@ -310,7 +312,6 @@ struct HireWorkersView: View {
             Text(words).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func actionBar(_ s: HireScreenSummary, _ cur: Currency, _ pick: (id: String, name: String)?, _ ground: Color) -> some View {

@@ -145,6 +145,8 @@ public extension GameEngine {
 
     func marketWage(role: String, companyID: Int) -> Double { Wages.market(role: role, company: state.company(companyID), state: state, data: data) }
 
+    func staffCityPay(companyID: Int, staffID: Int) -> Double? { StaffProfile.cityPay(state, companyID: companyID, staffID: staffID, data: data) }
+
     mutating func startTrialWeek(personID: Int, companyID: Int) -> [WorkLog.Observation]? {
         var r: [WorkLog.Observation]?
         update { s, data, _ in r = Hiring.trialWeek(personID, for: companyID, state: &s, data: data) }
