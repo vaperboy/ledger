@@ -144,21 +144,21 @@ struct GroupCompaniesPage: View {
         let look: PlayerLook = PlayerLook.current(store)
         LookPage(title: "Companies", detail: "\(list.count) in your group") {
             VStack(spacing: MB.Space.m) {
-                HStack(spacing: MB.Space.m) {
-                    Spacer(minLength: MB.Space.s)
-                    if canAdd {
-                    Button {
-                        MBHaptics.play(.tick)
-                        onAdd()
-                    } label: {
-                        MBIconView(.plus, size: MB.Icon.l, color: look.buttonInk)
-                            .frame(width: MB.Space.touch, height: MB.Space.touch)
-                            .background(Circle().fill(look.button))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(MBScalePressStyle(scale: 0.94))
-                    .accessibilityLabel("Add to group")
-                    .accessibilityIdentifier("group-companies-add")
+                if canAdd {
+                    HStack(spacing: MB.Space.m) {
+                        Spacer(minLength: MB.Space.s)
+                        Button {
+                            MBHaptics.play(.tick)
+                            onAdd()
+                        } label: {
+                            MBIconView(.plus, size: MB.Icon.l, color: look.buttonInk)
+                                .frame(width: MB.Space.touch, height: MB.Space.touch)
+                                .background(Circle().fill(look.button))
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(MBScalePressStyle(scale: 0.94))
+                        .accessibilityLabel("Add to group")
+                        .accessibilityIdentifier("group-companies-add")
                     }
                 }
                 MBSegmented(selection: $sort, items: GroupCompanySort.allCases, title: { (s: GroupCompanySort) -> String in s.rawValue },
