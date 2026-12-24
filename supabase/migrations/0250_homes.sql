@@ -81,7 +81,7 @@ create index home_listings_design on public.home_listings (design);
 
 create table public.home_shows (
   owner_id uuid not null references public.profiles (id) on delete cascade,
-  home_key text not null check (home_key ~ '^[bl][0-9]{1,12}$'),
+  home_key text not null check (home_key ~ '^[blr][0-9]{1,12}$'),
   visit jsonb not null check (jsonb_typeof(visit) = 'object' and char_length(visit::text) <= 20000),
   updated_at timestamptz not null default now(),
   primary key (owner_id, home_key)
@@ -270,7 +270,7 @@ $$;
 create function public.home_share(p_key text, p_visit jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player();
 begin
-  if p_key is null or p_key !~ '^[bl][0-9]{1,12}$' then raise exception 'invalid_home' using errcode = 'P0001'; end if;
+  if p_key is null or p_key !~ '^[blr][0-9]{1,12}$' then raise exception 'invalid_home' using errcode = 'P0001'; end if;
   if p_visit is null then delete from public.home_shows where owner_id = uid and home_key = p_key; return jsonb_build_object('shared', false); end if;
   if jsonb_typeof(p_visit) <> 'object' or char_length(p_visit::text) > 20000 then raise exception 'invalid_home' using errcode = 'P0001'; end if;
   if private.name_problem(coalesce(p_visit ->> 'title', '')) is not null then raise exception 'text_not_allowed' using errcode = 'P0001'; end if;
@@ -346,35 +346,79 @@ end $$;
 
 alter table public.player_market_listings add column design text references public.home_designs (design);
 create index player_market_listings_design on public.player_market_listings (design) where design is not null;
+alter table public.player_market_listings add column home jsonb check (home is null or jsonb_typeof(home) = 'object');
 
 create or replace function private.pm_listing_json(l public.player_market_listings) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('id', l.id, 'sellerID', l.seller_id, 'kind', l.kind, 'countryCode', l.country_code, 'currency', l.currency,
     'good', l.good, 'assets', l.assets, 'bundle', l.bundle, 'quantity', l.quantity, 'quantityListed', l.quantity_listed, 'unitPrice', l.unit_price,
     'leaseTermMonths', l.lease_term_months, 'status', l.status, 'createdAt', extract(epoch from l.created_at), 'expiresAt', extract(epoch from l.expires_at),
-    'design', l.design);
+    'design', l.design, 'home', l.home);
 $$;
 
-create function public.home_rent_publish(p_request_id uuid, p_building bigint, p_design text, p_country text, p_rent numeric, p_term int default 12)
+create function public.home_rent_publish(p_request_id uuid, p_building bigint, p_design text, p_country text, p_city text, p_district text, p_title text, p_rent numeric)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); l public.player_market_listings; v numeric; r jsonb;
 begin
+  if coalesce(char_length(p_city), 0) not between 1 and 64 or coalesce(char_length(p_district), 0) > 64 or coalesce(char_length(btrim(p_title)), 0) not between 1 and 60 then
+    raise exception 'invalid_home' using errcode = 'P0001';
+  end if;
+  if private.name_problem(p_title) is not null then raise exception 'text_not_allowed' using errcode = 'P0001'; end if;
   v := private.home_value(uid, p_building, p_design, p_country);
   if exists (select 1 from public.home_listings where seller_id = uid and building_id = p_building and status = 'open') then
     raise exception 'listed_elsewhere' using errcode = 'P0001';
   end if;
   r := public.player_market_create('buildingForRent', p_country, null, jsonb_build_array(jsonb_build_object('kind', 'building', 'id', p_building)), 1,
-    p_rent, p_term, null, round(v * 0.0055, 2), p_request_id);
-  update public.player_market_listings set design = p_design
+    p_rent, 12, null, round(v * 0.0055, 2), p_request_id);
+  update public.player_market_listings set design = p_design, home = jsonb_build_object('city', p_city, 'district', p_district, 'title', btrim(p_title))
    where id = (r ->> 'id')::uuid and seller_id = uid and kind = 'buildingForRent' and asset_keys = array['building:' || p_building]
    returning * into l;
   if not found then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
   return private.pm_listing_json(l);
 end $$;
 
+create or replace function private.pm_settle_lease(p_lease uuid) returns public.player_market_leases
+language plpgsql security definer set search_path = '' as $$
+declare l public.player_market_leases; avail numeric; owed numeric; pay numeric; step interval; n int := 0; home boolean;
+begin
+  select * into l from public.player_market_leases where id = p_lease for update;
+  if not found or l.status <> 'active' then return l; end if;
+  home := exists (select 1 from public.player_market_listings m where m.id = l.listing_id and m.design is not null);
+  step := make_interval(days => private.pm_num('lease.period_days')::int);
+  avail := private.pm_rent_cash(l.tenant_id, l.currency);
+  while l.status = 'active' and n < 60 and now() >= l.started_at + l.periods_settled * step loop
+    if home and l.periods_settled >= l.term_months then
+      l := private.pm_end_lease(l, 'noticeElapsed', 'term');
+      exit;
+    end if;
+    owed := round(l.arrears + l.monthly_rent, 2);
+    pay := case when avail is null then owed else least(owed, avail) end;
+    l := private.pm_settle_period(l, l.periods_settled + 1, pay);
+    if avail is not null then avail := avail - pay; end if;
+    n := n + 1;
+  end loop;
+  return l;
+end $$;
+
+create function public.home_leases() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); out jsonb;
+begin
+  perform private.pm_settle_user(uid);
+  select coalesce(jsonb_agg(x.j order by x.started_at, x.id), '[]'::jsonb) into out from (
+    select r.id, r.started_at, jsonb_build_object('id', r.id, 'tenant', r.tenant_id = uid, 'buildingID', split_part(r.building_key, ':', 2)::bigint, 'design', m.design,
+        'countryCode', r.country_code, 'city', m.home ->> 'city', 'district', m.home ->> 'district', 'title', m.home ->> 'title', 'monthlyRent', r.monthly_rent,
+        'termMonths', r.term_months, 'periodsPaid', r.periods_settled, 'missed', r.missed_payments, 'arrears', r.arrears, 'active', r.status = 'active',
+        'otherName', private.display_name(case when r.tenant_id = uid then r.landlord_id else r.tenant_id end),
+        'evictable', r.landlord_id = uid and r.status = 'active' and r.missed_payments >= private.pm_num('lease.evict_after_missed')) as j
+      from public.player_market_leases r join public.player_market_listings m on m.id = r.listing_id and m.design is not null
+     where r.landlord_id = uid or r.tenant_id = uid
+     order by r.started_at desc limit 100) x;
+  return out;
+end $$;
+
 do $$
 declare f text;
 begin
-  foreach f in array array['home_rent_publish(uuid, bigint, text, text, numeric, int)', 'home_list(uuid, bigint, text, text, text, text, numeric, jsonb)', 'home_terms(bigint, text, text)', 'home_withdraw(uuid)', 'home_browse(text)', 'home_mine()', 'home_buy(uuid, uuid)',
+  foreach f in array array['home_rent_publish(uuid, bigint, text, text, text, text, text, numeric)', 'home_leases()', 'home_list(uuid, bigint, text, text, text, text, numeric, jsonb)', 'home_terms(bigint, text, text)', 'home_withdraw(uuid)', 'home_browse(text)', 'home_mine()', 'home_buy(uuid, uuid)',
       'home_confirm(uuid, bigint)', 'home_share(text, jsonb)', 'home_visit(uuid)', 'home_like(uuid, text, text)', 'home_note(uuid, uuid, text, text)',
       'home_note_remove(uuid)', 'home_note_report(uuid)'] loop
     execute format('revoke all on function public.%s from public, anon', f);

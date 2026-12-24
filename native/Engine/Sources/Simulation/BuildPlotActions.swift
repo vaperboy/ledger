@@ -17,7 +17,7 @@ extension BuildRules {
         s.ensureDistricts(country: countryCode, city: cityID)
         guard let district = s.district(country: countryCode, city: cityID, name: districtName) else { return .failure(.unknownDistrict) }
         let spec = property.spec(for: intendedKind)
-        let size = max(sizeM2 ?? spec.plotSizeM2, spec.plotSizeM2)
+        let size = max(sizeM2 ?? s.wantedPlotSize(intendedKind) ?? spec.plotSizeM2, spec.plotSizeM2)
         let plot = PlotPricing.plot(id: s.makeID(), country: countryCode, city: cityID, district: district, sizeM2: size, cityPriceLevel: city.rent, landPriceFactor: spec.landPriceFactor, tuning: property)
         guard size <= LandRules.totalSquareMetres(populationMillions: country.populationMillions) * LandRules.released(countryCode: countryCode, state: s) - s.landUsedM2(country: countryCode) else { return .failure(.noLandLeft) }
         return .success(PlotOffer(plot: plot, district: district, intendedKind: intendedKind))
@@ -25,6 +25,11 @@ extension BuildRules {
 
     func takePlot(_ s: inout GameState, _ offer: PlotOffer) {
         s.addLandUsed(country: offer.plot.country, m2: offer.plot.sizeM2)
+        var record = s.homesRecord
+        if record.landSize != nil {
+            record.landSize = nil
+            s.homesRecord = record
+        }
         s.addPlot(offer.plot, intendedKind: offer.intendedKind, value: offer.plot.currentValue(districtIndex: offer.district.valueIndex))
     }
 

@@ -371,6 +371,7 @@ struct AirStayApp: View {
 
     @State private var homeRows: [HomeListingRow] = []
     @State private var homeRentals: [HomeRentRow] = []
+    @State private var openedRental: String?
     @State private var openedHome: String?
 
     private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented", lettings = "Let out" }
@@ -400,6 +401,12 @@ struct AirStayApp: View {
                 HomeListingPage(listing: homeRows.first { $0.id == id }) { (key: String) in
                     openedHome = nil
                     if let building = HomeKey.buildingID(key) { store.openHome(buildingID: building) }
+                }
+            }
+            .navigationDestination(item: $openedRental) { (id: String) in
+                HomeRentalPage(rental: homeRentals.first { $0.id == id }) { (key: String) in
+                    openedRental = nil
+                    store.openRentedHome(key)
                 }
             }
             .task(id: store.engine?.state.week ?? 0) {
@@ -540,6 +547,14 @@ struct AirStayApp: View {
     private func rentalTitle(_ l: HomeRentRow) -> String { HomeCatalog.designs.first { $0.id == l.design }?.title ?? "Home" }
 
     private func rentalCard(_ l: HomeRentRow) -> some View {
+        Button { openedRental = l.id } label: {
+            rentalFace(l)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("stay-rental-\(l.id)")
+    }
+
+    private func rentalFace(_ l: HomeRentRow) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             AirStayPhoto(source: HomePictures.photo(design: l.design ?? ""))
                 .padding(.bottom, MB.Space.s)
@@ -551,8 +566,8 @@ struct AirStayApp: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("stay-rental-\(l.id)")
     }
 
     private func homeCard(_ l: HomeListingRow) -> some View {

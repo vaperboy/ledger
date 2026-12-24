@@ -28,6 +28,13 @@ struct HomeRentRow: Codable, Equatable, Identifiable, Sendable {
     var assets: [Asset]
     var sellerName: String?
     var mine: Bool?
+    var home: Place?
+
+    struct Place: Codable, Equatable, Sendable {
+        var city: String
+        var district: String
+        var title: String
+    }
 
     var buildingID: Int { assets.first?.id ?? 0 }
 }
@@ -57,7 +64,7 @@ struct FriendHome: Codable, Equatable, Identifiable, Sendable {
     var id: String { key }
 }
 
-protocol HomesOnlineService: Sendable {
+protocol HomesOnlineService: HomeFlipOnlineService {
     func browseHomes(country: String) async throws -> [HomeListingRow]
     func myHomeListings() async throws -> [HomeListingRow]
     func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms
@@ -67,6 +74,9 @@ protocol HomesOnlineService: Sendable {
     func myHomeRentals() async throws -> [HomeRentRow]
     func publishHomeRental(requestID: String, offer: HomeRentOffer) async throws
     func withdrawHomeRental(_ listingID: String) async throws
+    func signHomeLease(_ listingID: String, requestID: String) async throws
+    func homeLeases() async throws -> [HomeLeaseRow]
+    func evictHomeTenant(_ leaseID: String) async throws
     func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow
     func confirmPlayerHome(_ listingID: String, buildingID: Int) async throws
     func shareHome(key: String, visit: HomeVisit?) async throws
@@ -110,10 +120,20 @@ extension SupabaseOnlineService {
 
     func publishHomeRental(requestID: String, offer: HomeRentOffer) async throws {
         _ = try await rpcData("home_rent_publish", ["p_request_id": requestID, "p_building": offer.buildingID, "p_design": offer.design, "p_country": offer.countryCode,
-                                                    "p_rent": offer.monthlyRent])
+                                                    "p_city": offer.cityID, "p_district": offer.district, "p_title": offer.title, "p_rent": offer.monthlyRent])
     }
 
     func withdrawHomeRental(_ listingID: String) async throws { _ = try await rpcData("player_market_withdraw", ["p_listing": listingID]) }
+
+    func signHomeLease(_ listingID: String, requestID: String) async throws {
+        _ = try await rpcData("player_market_start_lease", ["p_listing": listingID, "p_request_id": requestID])
+    }
+
+    func homeLeases() async throws -> [HomeLeaseRow] {
+        try decode([HomeLeaseRow].self, try await rpcData("home_leases", [:]))
+    }
+
+    func evictHomeTenant(_ leaseID: String) async throws { _ = try await rpcData("player_market_evict", ["p_lease": leaseID]) }
 
     func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow {
         try decode(HomeListingRow.self, try await rpcData("home_buy", ["p_listing": listingID, "p_request_id": requestID]))
@@ -155,6 +175,9 @@ extension MockOnlineService {
     func myHomeRentals() async throws -> [HomeRentRow] { [] }
     func publishHomeRental(requestID: String, offer: HomeRentOffer) async throws {}
     func withdrawHomeRental(_ listingID: String) async throws {}
+    func signHomeLease(_ listingID: String, requestID: String) async throws { throw OnlineError.notFound }
+    func homeLeases() async throws -> [HomeLeaseRow] { [] }
+    func evictHomeTenant(_ leaseID: String) async throws {}
     func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow { throw OnlineError.notFound }
     func confirmPlayerHome(_ listingID: String, buildingID: Int) async throws {}
     func shareHome(key: String, visit: HomeVisit?) async throws {}

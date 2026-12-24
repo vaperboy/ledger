@@ -10,6 +10,7 @@ struct HomeDesignRow: Equatable, Sendable, Identifiable {
     var line: String
     var cost: String
     var plot: BuildingKind
+    var shortage: String?
 }
 
 struct HomeDesignsSummary: ScreenSummary {
@@ -19,8 +20,8 @@ struct HomeDesignsSummary: ScreenSummary {
         let country: String = e.homeCountry.code
         let designs: [HomeDesign] = HomeCatalog.classes.map { HomeCatalog.design(countryCode: country, $0.id) }.sorted { $0.baseCost < $1.baseCost }
         let rows: [HomeDesignRow] = designs.map { (d: HomeDesign) -> HomeDesignRow in
-            HomeDesignRow(id: d.classID, design: d.id, title: d.title, line: HomeWords.facts(d) + " \u{00B7} " + (d.buildingKind == .mansion ? "Mansion plot" : "House plot"), cost: e.homeCurrency.compact(e.homeBuildCost(d.classID, countryCode: country)),
-                          plot: d.buildingKind)
+            HomeDesignRow(id: d.classID, design: d.id, title: d.title, line: HomeWords.facts(d) + " \u{00B7} " + HomeWords.plot(d), cost: e.homeCurrency.compact(e.homeBuildCost(d.classID, countryCode: country)),
+                          plot: d.buildingKind, shortage: e.homePlotRoom(d) ? nil : "No free plot that large: it needs \(HomeWords.plot(d)).")
         }
         return HomeDesignsSummary(rows: rows)
     }
@@ -43,6 +44,7 @@ struct HomeDesignsPage: View {
                             Text(row.cost).mbText(.rowFigure, color: MB.ink)
                         }
                         Text(row.line).mbText(.caption, color: MB.inkSoft)
+                        if let shortage = row.shortage { HomeNotice(text: shortage) }
                     }
                     .contentShape(Rectangle())
                     .accessibilityElement(children: .combine)
@@ -68,7 +70,7 @@ struct HomeDesignBuild: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HomePhoto(source: HomePictures.photo(design: design.id), ratio: 1.6, fills: true)
             Text(design.title).mbText(.name, color: MB.ink)
-            Text(HomeWords.facts(design)).mbText(.caption, color: MB.inkSoft)
+            Text(HomeWords.facts(design) + " \u{00B7} " + HomeWords.plot(design)).mbText(.caption, color: MB.inkSoft)
             if case .success(let q)? = quote {
                 HomeFigure(label: "Building cost", value: store.buildMoney(q.cashPrice))
                 HomeFigure(label: "To pay now", value: store.buildMoney(q.deposit))
