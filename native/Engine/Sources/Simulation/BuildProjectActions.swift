@@ -10,10 +10,11 @@ extension BuildRules {
         guard s.buildProject(onPlot: plot) == nil else { return .failure(.plotBusy) }
         guard !s.isPlotLetOrOffered(plotRef, world: s.marketWorld) else { return .failure(.plotLet) }
         guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
-        guard property.spec(for: kind).allows(floors: floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
+        let range = s.floorRange(kind, plot: plot, of: plotRef, tuning: property)
+        guard range.contains(floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
         let intended = s.intendedKind(ofPlot: plotRef) ?? kind
         guard property.spec(for: kind).landPriceFactor <= property.spec(for: intended).landPriceFactor else { return .failure(.landTypeMismatch) }
-        guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: plot, kind: kind, floors: floors, luxury: luxury, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
+        guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: plot, kind: kind, floors: floors, luxury: luxury, mode: mode, floorRange: range, tuning: property) else { return .failure(.notAllowedHere) }
         return .success(project)
     }
 
@@ -22,7 +23,7 @@ extension BuildRules {
         guard !s.isFrozen(buildingRef) else { return .failure(.assetFrozen) }
         guard s.buildProject(upgrading: building.id) == nil else { return .failure(.projectBusy) }
         let target = luxury ?? building.luxury
-        guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
+        guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, floorRange: s.floorRange(building.kind, plot: building.plot, of: buildingRef, tuning: property), tuning: property) else { return .failure(.notAllowedHere) }
         return .success(project)
     }
 
@@ -127,5 +128,61 @@ public extension GameEngine {
             }
         }
         return done
+    }
+}
+
+extension GameState {
+    func floorRange(_ kind: BuildingKind, plot: Plot, of ref: AssetRef, tuning: PropertyTuning) -> ClosedRange<Int> {
+        let placed = cityPlaceID(of: ref).flatMap { id -> CityArea? in
+            let parts = id.split(separator: ".")
+            return parts.count == 6 ? Int(parts[3]).flatMap(CityArea.init(rawValue:)) : nil
+        }
+        let district: [String: CityArea] = ["Centre": .centre, "Old Town": .oldTown, "Riverside": .riverside]
+        let area = placed ?? district[plot.district] ?? .suburbs
+        let city = CityTuning.bundled
+        let style = buildStyle(plotID: plot.id).flatMap { city.style($0, country: plot.country) }
+        return tuning.spec(for: kind).floorRange(caps: city.floorCap(country: plot.country, area: area), style?.floorsMax)
+    }
+
+    public func buildStyle(plotID: Int) -> String? { rest[StateKey.buildStyles]?[String(plotID)].string }
+
+    public mutating func shortenRunningPermits(tuning: PropertyTuning = .bundled) {
+        var records = buildProjects
+        var changed = false
+        for i in records.indices {
+            let project = records[i].project
+            guard project.permitWeeksLeft > 0,
+                  let rule = ConstructionPlanner.permitRule(kind: project.kind, scope: project.scope, tuning: tuning) else { continue }
+            let weeks = ConstructionPlanner.permitWeeks(rule: rule, country: project.plot.country, tuning: tuning)
+            guard project.permitWeeksLeft > weeks else { continue }
+            records[i].project.permitWeeksLeft = weeks
+            records[i].project.plan.permitWeeks = weeks
+            changed = true
+        }
+        if changed { buildProjects = records }
+    }
+}
+
+public extension GameEngine {
+    mutating func setBuildStyle(plot ref: AssetRef, style: String?) {
+        update { s, _, _ in
+            guard let plot = s.plot(ref) else { return }
+            var chosen = s.rest[StateKey.buildStyles]?.decoded(as: [String: String].self) ?? [:]
+            chosen[String(plot.id)] = style.flatMap { CityTuning.bundled.allows(style: $0, country: plot.country) ? $0 : nil }
+            s.rest[StateKey.buildStyles] = chosen.isEmpty ? nil : JSONValue(encoding: chosen)
+        }
+    }
+
+    func buildStyleChoices(plot ref: AssetRef) -> [CityTuning.Style] {
+        state.plot(ref).map { CityTuning.bundled.styles(country: $0.country) } ?? []
+    }
+
+    func buildStyle(of ref: AssetRef) -> (country: String, style: String?)? {
+        guard let plot = state.plot(ref) ?? state.building(ref)?.plot else { return nil }
+        return (plot.country, state.buildStyle(plotID: plot.id))
+    }
+
+    func buildProjectProgress(onPlot ref: AssetRef) -> Double? {
+        state.plot(ref).flatMap { state.buildProject(onPlot: $0) }?.project.progress
     }
 }

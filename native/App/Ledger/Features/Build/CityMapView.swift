@@ -44,6 +44,7 @@ struct CityMapView: View {
                 }
             }
         }
+        .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
         .task(id: key) {
             aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
             store.act { (e: inout GameEngine) in e.settleCity() }
@@ -130,7 +131,7 @@ struct CityPlaceList: View {
             .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.page)
         }
-        .background(palette.look.ground)
+        .background(palette.player?.solid ?? palette.look.ground)
         .accessibilityIdentifier("city-place-list")
     }
 
@@ -176,7 +177,7 @@ struct CityBottomPanel: View {
         }
         .padding(MB.Space.page)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(palette.look.raised).mbSheetShadow())
+        .background(shape.fill(palette.player?.solid ?? palette.look.raised).mbSheetShadow())
     }
 
     @ViewBuilder private var overview: some View {

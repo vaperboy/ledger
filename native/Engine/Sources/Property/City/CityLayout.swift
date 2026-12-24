@@ -101,21 +101,25 @@ public enum CityLayout {
         let entry = rules.mix[(number * rules.step + offset) % rules.mix.count]
         func draw(_ salt: Int) -> Int { CityHash.mix(CityHash.mix(CityHash.mix(CityHash.mix(seed, area.rawValue), block), lot), salt) }
 
+        let looks = tuning.styles(country: city.countryCode).map(\.id).sorted()
+        let style = looks.isEmpty ? "plain" : looks[draw(5) % looks.count]
         let size = max(10, entry.m2 * tuning.percentTiers[draw(1) % tuning.percentTiers.count] / 100)
         var floorM2 = 0, floors = 0, landM2 = size
         if !entry.land {
             let single = entry.kind == .warehouse || entry.kind == .farm
-            floors = single ? 1 : rules.floorsMin + draw(2) % (rules.floorsMax - rules.floorsMin + 1)
+            floors = single ? 1 : min(tuning.floorCap(country: city.countryCode, area: area) ?? rules.floorsMax,
+                                    tuning.style(style, country: city.countryCode)?.floorsMax ?? Int.max, rules.floorsMin + draw(2) % (rules.floorsMax - rules.floorsMin + 1))
             floorM2 = size
             landM2 = entry.kind == .farm ? size * 6 : max(80, size * 13 / (10 * floors))
         }
+        landM2 = max(landM2, entry.minLandM2 ?? 0)
         let footfall = rules.footfall * (400 + 23 * Int(Double(city.population).squareRoot())) / 1000 * (70 + draw(3) % 61) / 100
 
         var price = 0, rent = 0
         if entry.land {
             let forest = entry.kind == .forest
             let rate = forest ? tuning.rates["slope"]!.price : tuning.rates["land"]!.price
-            price = landM2 * rate * rules.pricePercent * max(city.rentMille, 300) / 100_000
+            price = landM2 * rate * rules.pricePercent * max(city.rentMille, 300) * (forest ? 1000 : rules.landMille) / 100_000_000
             rent = price * tuning.rates["land"]!.rent / 1000 / 12
         } else {
             let rate = tuning.rates[entry.use]!
@@ -131,8 +135,6 @@ public enum CityLayout {
         let cell = cells[area.rawValue][block]
         let starter = floorM2 > 0 && floorM2 <= 150 && [CityArea.oldTown, .riverside, .suburbs].contains(area) && draw(4) % 100 < 30
 
-        let looks = tuning.styles(country: city.countryCode).map(\.id).sorted()
-        let style = looks.isEmpty ? "plain" : looks[draw(5) % looks.count]
 
         return CityPlace(id: identifier(city, area, block: block, lot: lot, tuning: tuning), area: area, block: block, lot: lot,
                          x: cell.x * 2 + lot % 2, y: cell.y * 2 + lot / 2, address: street.replacingOccurrences(of: "{n}", with: String(door)),

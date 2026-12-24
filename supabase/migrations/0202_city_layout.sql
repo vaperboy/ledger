@@ -51,7 +51,8 @@ create function private.city_initial(population int, p_area int) returns int lan
 $$;
 
 create function private.city_make(cc text, p_city text, p_area int, p_from int, p_to int) returns void language plpgsql security definer set search_path = '' as $$
-declare c public.city_cities; a public.city_area_kinds; e public.city_mix; cell public.city_cells; seed bigint; base bigint; n bigint; mix_size int; offs bigint;
+declare
+  cap int; c public.city_cities; a public.city_area_kinds; e public.city_mix; cell public.city_cells; seed bigint; base bigint; n bigint; mix_size int; offs bigint;
   lots int := private.city_num('lotsPerBlock')::int; percents int[]; streets text[]; name_count int; blk int; lt int; size bigint; fl int; fm bigint; lm bigint;
   looks text[]; foot bigint; price bigint; rent bigint; rate public.city_rates; land_rate public.city_rates; street text; door int; is_starter boolean;
 begin
@@ -62,6 +63,8 @@ begin
   select numbers into percents from public.city_lists where key = 'percentTiers';
   select array_agg(template order by idx) into streets from public.city_streets where country_code = cc;
   if streets is null then streets := array['Main Street {n}']; end if;
+  select floors into cap from public.city_floor_caps where country_code = cc and area = p_area;
+  cap := coalesce(cap, 1000);
   select array_agg(style_id order by style_id collate "C") into looks from public.city_styles where country_code = cc;
   name_count := cardinality(streets);
   mix_size := private.city_mix_size(p_area);
@@ -78,14 +81,15 @@ begin
       size := greatest(10, e.m2::bigint * percents[1 + (private.city_stir(base, 1) % cardinality(percents))::int] / 100);
       fm := 0; fl := 0; lm := size;
       if not e.land then
-        fl := case when e.kind in ('warehouse', 'farm') then 1 else a.floors_min + (private.city_stir(base, 2) % (a.floors_max - a.floors_min + 1))::int end;
+        fl := case when e.kind in ('warehouse', 'farm') then 1 else least(cap, coalesce((select floors_max from public.city_styles s where s.country_code = cc and s.style_id = looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int]), 1000), a.floors_min + (private.city_stir(base, 2) % (a.floors_max - a.floors_min + 1))::int) end;
         fm := size;
         lm := case when e.kind = 'farm' then size * 6 else greatest(80, size * 13 / (10 * fl)) end;
       end if;
+      lm := greatest(lm, e.min_land_m2);
       foot := a.footfall::bigint * (400 + 23 * floor(sqrt(c.population::double precision))::bigint) / 1000 * (70 + private.city_stir(base, 3) % 61) / 100;
       if e.land then
         select * into rate from public.city_rates where use = case when e.kind = 'forest' then 'slope' else 'land' end;
-        price := lm * rate.price * a.price_percent * greatest(c.rent_mille, 300) / 100000;
+        price := lm::bigint * rate.price * a.price_percent * greatest(c.rent_mille, 300) * (case when e.kind = 'forest' then 1000 else a.land_mille end) / 100000000;
         rent := price * land_rate.rent / 1000 / 12;
       else
         select * into rate from public.city_rates where use = e.use;

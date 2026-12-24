@@ -52,7 +52,13 @@ struct ProjectScreen: View {
     @ViewBuilder private func content(_ project: BuildProjectRead, _ overview: BuildOverview?) -> some View {
         let wanted: Int = projectID
         let extra: SiteExtra = store.summary("build.site.\(wanted)") { (e: GameEngine) -> SiteExtra in SiteExtra.make(e, projectID: wanted) } ?? SiteExtra()
-        TowerDrawing(floors: SiteSteps.drawnFloors(project, standing: extra.floors), look: SiteSteps.look(project, standing: extra.floors))
+        Group {
+            if !project.isUpgrade, let sprite = BuildingArtIndex.bundled.site(progress: project.progress) {
+                BuildingPicture(art: BuildingArtIndex.bundled.shape(sprite, floors: 0))
+            } else {
+                TowerDrawing(floors: SiteSteps.drawnFloors(project, standing: extra.floors), look: SiteSteps.look(project, standing: extra.floors))
+            }
+        }
             .overlay(alignment: .bottomTrailing) { percent(project) }
         headline(project)
         SiteSteps(stages: project.stages)

@@ -10,6 +10,7 @@ public enum StateKey {
     public static let dayMode = "dmode"
     public static let districts = "dist"
     public static let buildProjects = "bprj"
+    public static let buildStyles = "bsty"
     public static let productionLines = "pline"
     public static let dayMoveCadence = "dmc"
     public static let decisionTimers = "e27"

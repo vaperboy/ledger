@@ -267,6 +267,8 @@ private struct BuildButtonFace: View {
     @Environment(\.mbPalette) private var palette
     @Environment(\.isEnabled) private var enabled
 
+    private var accent: Color { palette.player?.accent ?? palette.look.accent }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
         configuration.label
@@ -277,8 +279,8 @@ private struct BuildButtonFace: View {
             .padding(.horizontal, MB.Space.l)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(shape.fill(kind == .main ? palette.look.accent : Color.clear))
-            .overlay(shape.strokeBorder(palette.look.accent, lineWidth: kind == .main ? 0 : MB.Stroke.rim))
+            .background(shape.fill(kind == .main ? accent : Color.clear))
+            .overlay(shape.strokeBorder(accent, lineWidth: kind == .main ? 0 : MB.Stroke.rim))
             .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
             .contentShape(shape)
     }
@@ -326,14 +328,16 @@ struct BuildChip: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: palette.look.radii.segment, style: .continuous)
-        let inverted: Bool = !palette.look.isLight
-        let fill: Color = selected ? (inverted ? palette.look.ink : palette.look.accent) : (inverted ? Color.clear : palette.surface)
+        let inverted: Bool = palette.player == nil && !palette.look.isLight
+        let accent: Color = palette.player?.accent ?? palette.look.accent
+        let fill: Color = selected ? (inverted ? palette.look.ink : accent) : (inverted ? Color.clear : palette.surface)
+        let chosen: Color = palette.player == nil ? (inverted ? palette.look.ground : palette.look.onAccent) : MB.brassInk
         Button {
             MBHaptics.play(.select)
             action()
         } label: {
             Text(title)
-                .mbFace(13, 700, selected ? (inverted ? palette.look.ground : palette.look.onAccent) : MB.ink)
+                .mbFace(13, 700, selected ? chosen : MB.ink)
                 .lineLimit(1)
                 .padding(.horizontal, MB.Space.page)
                 .frame(minHeight: MB.Space.touch)

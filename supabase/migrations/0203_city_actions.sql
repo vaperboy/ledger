@@ -532,7 +532,7 @@ begin
   select * into c from public.city_cities where country_code = p.country_code and city_id = p.city_id;
   select * into a from public.city_area_kinds where area = p.area;
   land := case when p.floor_m2 = 0 then p.base_price
-    else least(p.base_price, p.land_m2 * (select price from public.city_rates where use = 'land') * a.price_percent * greatest(c.rent_mille, 300) / 100000) end;
+    else least(p.base_price, p.land_m2 * (select price from public.city_rates where use = 'land') * a.price_percent * greatest(c.rent_mille, 300) * a.land_mille / 100000000) end;
   select * into h from public.city_holds where place_id = p.id;
   shown := h.place_id is not null and (h.owner_id = uid or not private.is_blocked_between(uid, h.owner_id));
   if shown then select * into firm from public.companies_public where owner_id = h.owner_id and company_key = h.company_key; end if;

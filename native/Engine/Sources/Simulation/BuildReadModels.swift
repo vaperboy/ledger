@@ -268,7 +268,7 @@ extension BuildRules {
             occupancy: occupancy, monthlyRent: rent * Double(units) * occupancy, insured: building.insured,
             monthlyPremium: value * property.insurance.monthlyPremiumShare,
             weeklyUpkeep: BuildingCondition.fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, tuning: property),
-            rentable: spec.rentable, upgradeProjectID: s.buildProject(upgrading: building.id)?.id, floorsMax: spec.floorsMax,
+            rentable: spec.rentable, upgradeProjectID: s.buildProject(upgrading: building.id)?.id, floorsMax: max(building.floors, s.floorRange(building.kind, plot: building.plot, of: building.assetRef, tuning: property).upperBound),
             canAddRooms: [.hotel, .apartments].contains(building.kind), isStorage: storage,
             isProduction: [.factory, .farm].contains(building.kind), isCold: s.isCold(building.assetRef),
             coldStorageFee: building.buildCost * Self.coldStorageShareOfBuildCost,

@@ -27,7 +27,7 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
     public var managerFeeShare: Double
     public var contractID: Int?
 
-    public init(id: Int, owner: OwnerRef, plot: Plot, kind: BuildingKind, scope: ConstructionScope, luxury: Int, mode: ConstructionMode, targetBuildingID: Int? = nil, tuning: PropertyTuning = .bundled) {
+    public init(id: Int, owner: OwnerRef, plot: Plot, kind: BuildingKind, scope: ConstructionScope, luxury: Int, mode: ConstructionMode, targetBuildingID: Int? = nil, existingFloors: Int = 0, tuning: PropertyTuning = .bundled) {
         self.id = id
         self.owner = owner
         self.plot = plot
@@ -36,7 +36,7 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
         self.luxury = min(max(luxury, 1), 3)
         self.mode = mode
         self.state = .planned
-        self.plan = ConstructionPlanner.plan(kind: kind, scope: scope, luxury: self.luxury, country: plot.country, tuning: tuning)
+        self.plan = ConstructionPlanner.plan(kind: kind, scope: scope, luxury: self.luxury, country: plot.country, existingFloors: existingFloors, tuning: tuning)
         self.permitWeeksLeft = 0
         self.delivered = [:]
         self.crewAssigned = 0

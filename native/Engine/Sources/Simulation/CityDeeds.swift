@@ -253,7 +253,7 @@ extension GameState {
 
         if owned && place.isLandOnly && company == nil {
             ref = plot.assetRef
-            addPlot(plot, intendedKind: .house, value: price)
+            addPlot(plot, intendedKind: CityTuning.bundled.area(place.area).landKind, value: price)
         } else if owned && place.kind == .house {
             let kind: BuildingKind = place.floorM2 >= 600 ? .apartments : place.floorM2 >= 240 ? .mansion : .house
             let building = Building(id: id, owner: playerOwner, kind: kind, plot: plot, floors: max(1, place.floors), buildCost: price, use: .empty)

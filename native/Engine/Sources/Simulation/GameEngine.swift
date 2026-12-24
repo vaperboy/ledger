@@ -26,6 +26,7 @@ public struct GameEngine: Sendable {
         Markets.refreshNames(&state, country: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         MarketBook.backfillCostBases(&state)
         CashWatch.adopt(&state, data: data)
+        state.shortenRunningPermits()
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
         self.data = data

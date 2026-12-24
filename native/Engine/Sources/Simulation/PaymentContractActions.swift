@@ -133,6 +133,7 @@ extension GameEngine {
             }
             var lines = [ContractCostLine("materials", "Materials", jsRound(project.plan.materialCost)),
                          ContractCostLine("crew", "Building crew", jsRound(project.plan.crewCost))]
+            if let height = project.plan.heightCost { lines.append(ContractCostLine("height", "Foundation and lifts", jsRound(height))) }
             if let permit = project.plan.permit { lines.append(ContractCostLine("permits", "Building permit", jsRound(permit.fee))) }
             lines.append(ContractCostLine("contractor", "Contractor's fee", jsRound(project.projectManagerFee)))
             let id = trial.makeID()

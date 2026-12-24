@@ -97,7 +97,8 @@ extension GameStore {
                          matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: filter, need: need) },
                          price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: currency) },
                          light: CityMapLight.at(hour: hour, month: held.month), serial: CitySceneSerial.next(),
-                         art: { (p: CityPlaceRead) -> CityMapArt? in CityMapPictures.art(p, engine: e) })
+                         art: { (p: CityPlaceRead) -> ArtShape? in CityMapPictures.art(p, engine: e) },
+                         sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) })
         }
     }
 }

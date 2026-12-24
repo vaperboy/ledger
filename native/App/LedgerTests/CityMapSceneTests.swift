@@ -1,5 +1,6 @@
 import XCTest
 import CoreGraphics
+import UIKit
 import GameCore
 import Property
 import Simulation
@@ -30,7 +31,7 @@ final class CityMapSceneTests: XCTestCase {
     func testTappingTheFrontOfAPlaceFindsIt() throws {
         let made = scene(try read())
         for item in made.items.enumerated().filter({ $0.offset % 37 == 0 }).map(\.element) {
-            let at = made.point(item.x + 0.5, item.y + 1 - CityMapMetrics.inset - 0.02, item.height / 2)
+            let at = made.point(item.x + item.side / 2, item.y + item.side - CityMapMetrics.inset - 0.02, item.height / 2)
             let found = try XCTUnwrap(made.hit(at, slack: 0), item.id)
             let front = try XCTUnwrap(made.index[found])
             XCTAssertGreaterThanOrEqual(front, try XCTUnwrap(made.index[item.id]), item.id)
@@ -68,11 +69,34 @@ final class CityMapSceneTests: XCTestCase {
         let city = try read()
         let made = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
                                 price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1,
-                                art: { (p: CityPlaceRead) -> CityMapArt? in p.place.floorM2 > 0 ? CityMapArt(name: "building.brick.12", aspect: 3.2) : nil })
+                                art: { (p: CityPlaceRead) -> ArtShape? in p.place.floorM2 > 0 ? ArtShape(name: "building.trade.cafe", floors: 1, width: 256, height: 800, anchorX: 128, anchorY: 800) : nil })
         let pictured = try XCTUnwrap(made.items.first { $0.art != nil })
         XCTAssertEqual(pictured.height, CityMapMetrics.height(art: try XCTUnwrap(pictured.art)), accuracy: 0.001)
         XCTAssertTrue(made.items.contains { $0.faded })
         XCTAssertTrue(made.items.filter(\.faded).allSatisfy { !($0.free && $0.landOnly) })
         XCTAssertEqual(made.order.filter { if case .item = $0 { return true } else { return false } }.count, made.items.count)
+    }
+
+    func testAStreetPictureOfNorwayAndLithuaniaIsKept() throws {
+        for code in ["NO", "LT"] {
+            let engine = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: 4242)
+            let city = try XCTUnwrap(engine.cityMap())
+            let made = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
+                                    price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1,
+                                    art: { (p: CityPlaceRead) -> ArtShape? in CityMapPictures.art(p, engine: engine) })
+            let size = CGSize(width: 900, height: 900)
+            let clip = CGRect(x: made.size.width / 2 - 450, y: made.size.height / 2 - 450, width: size.width, height: size.height)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            let picture = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                context.cgContext.translateBy(x: -clip.minX, y: -clip.minY)
+                CityMapPainter(scene: made, zoom: 1, clip: clip, density: 2).draw(context.cgContext)
+            }
+            XCTAssertTrue(made.items.contains { $0.art != nil }, code)
+            let kept = XCTAttachment(image: picture)
+            kept.name = "city-street-\(code)"
+            kept.lifetime = .keepAlways
+            add(kept)
+        }
     }
 }

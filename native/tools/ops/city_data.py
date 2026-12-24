@@ -57,6 +57,15 @@ AREAS = [
      "hours": [0, 0, 0, 0, 1, 3, 5, 6, 6, 6, 6, 7, 7, 6, 6, 6, 5, 4, 3, 2, 1, 0, 0, 0]},
 ]
 CENTRE, OLD_TOWN, RIVERSIDE, HARBOUR, SUBURBS, COUNTRYSIDE = range(6)
+LAND_KINDS = {HARBOUR: "warehouse", COUNTRYSIDE: "farm"}
+MIN_SIDES = {"airline": 5, "power": 5, "indoorski": 5, "club": 10}
+CELL_M2 = 144
+TIMBER_CAPS = {"wooden": 5, "falured": 5, "fiwood": 5, "timber": 5, "chalet": 5, "halftimber": 5, "colombage": 5, "tudor": 5,
+               "hanok": 2, "machiya": 3, "laceterrace": 4, "federation": 4}
+TOWER_STYLES = {"glasstower", "glassca", "aetower", "krtower", "gardentower"}
+MODERN_STYLES = {"nordic", "functionalist", "panel", "bauhaus", "swissmodern", "mxmodern", "dkmodern", "fimodern", "jpmodern", "coastal",
+                 "modernistbr", "islamicmodern", "rationalist", "zakkyo"}
+MODERN_CAP, OLD_CAP = 16, 8
 
 USE_AREAS = {
     "office": [CENTRE, SUBURBS, OLD_TOWN],
@@ -161,7 +170,10 @@ def mixes(needs):
             land = use in ("yard", "slope")
             if n["trade"] in FARM_TRADES:
                 kind, land = "farm", False
-            mix[area].append(entry(kind, use, n["m2"], [use] + EXTRA_USES.get(use, []), land))
+            made = entry(kind, use, n["m2"], [use] + EXTRA_USES.get(use, []), land)
+            if n["trade"] in MIN_SIDES:
+                made["minLandM2"] = MIN_SIDES[n["trade"]] ** 2 * CELL_M2
+            mix[area].append(made)
     for area, extras in EXTRAS.items():
         for name, m2 in extras:
             if name == "plot":
@@ -250,13 +262,60 @@ def streets():
     return {c["code"]: street_templates(c, styles.get(c["code"], "")) for c in load(COUNTRIES)}
 
 
+def roads():
+    listed = json.loads((ROOT / "docs" / "city_roads.json").read_text())
+    out = {}
+    for code, r in listed.items():
+        out[code] = {
+            "pattern": r["pattern"], "curviness": round(r["curviness"] * 100),
+            "roundabouts": round(r["junctionShare"]["roundabout"] * 100), "lights": round(r["junctionShare"]["lights"] * 100),
+            "driveSide": r["driveSide"], "centreLine": r["centreLine"], "edgeLine": r["edgeLine"],
+            "trams": r["trams"], "cycleTracks": r["cycleTracks"], "trees": round(r["treeDensity"] * 100),
+            "floorsMax": r["floorsMax"], "towerFloorsMax": r["towerDistrictFloorsMax"],
+        }
+    return out
+
+
+def floor_caps(listed):
+    rows = []
+    for code, r in listed.items():
+        by_area = [r["floorsMax"]["centre"], r["floorsMax"]["centre"], r["floorsMax"]["inner"], r["towerFloorsMax"], r["floorsMax"]["suburb"], r["floorsMax"]["industry"]]
+        rows += [[q(code), str(area), str(cap)] for area, cap in enumerate(by_area)]
+    return rows
+
+
+def area_land(index):
+    kind = LAND_KINDS.get(index, "house")
+    return {"landKind": kind, "landMille": round(load(BUILDINGS)["kinds"][kind]["landPriceFactor"] * 1000)}
+
+
+def style_cap(code, style):
+    if style in TIMBER_CAPS:
+        return TIMBER_CAPS[style]
+    if style in TOWER_STYLES:
+        return None
+    return MODERN_CAP if style in MODERN_STYLES else OLD_CAP
+
+
+def styles():
+    out = {}
+    for code, listed in STYLES_BY_COUNTRY.items():
+        out[code] = []
+        for entry_ in listed:
+            style, name = entry_.split(":", 1)
+            cap = style_cap(code, style)
+            out[code].append({"id": style, "name": name} | ({"floorsMax": cap} if cap else {}))
+    return out
+
+
 def build():
     needs = trade_needs()
     mix = mixes(needs)
-    areas = [dict(a, step=coprime_step(len(mix[i])), mix=mix[i]) for i, a in enumerate(AREAS)]
+    areas = [dict(a, **area_land(i), step=coprime_step(len(mix[i])), mix=mix[i]) for i, a in enumerate(AREAS)]
     return {"rules": RULES, "percentTiers": PERCENT_TIERS, "cityTierLimits": CITY_TIER_LIMITS, "cityTierCycles": CITY_TIER_CYCLES,
             "rates": rates(), "areas": areas, "needs": needs, "streets": streets(),
-            "styles": {code: [dict(zip(("id", "name"), s.split(":", 1))) for s in listed] for code, listed in STYLES_BY_COUNTRY.items()}}
+            "styles": styles(),
+            "roads": roads()}
 
 
 def q(text):
@@ -283,19 +342,20 @@ def sql(data):
     out.append(block("city_lists", "key, numbers", [[q("percentTiers"), array(data["percentTiers"])], [q("cityTierLimits"), array(data["cityTierLimits"])],
                                                    [q("cityTierCycles"), array(data["cityTierCycles"])]], "key"))
     out.append(block("city_rates", "use, price, rent", [[q(k), str(v["price"]), str(v["rent"])] for k, v in data["rates"].items()], "use"))
-    out.append(block("city_area_kinds", "area, name, district, price_percent, footfall, floors_min, floors_max, step, hours",
+    out.append(block("city_area_kinds", "area, name, district, price_percent, footfall, floors_min, floors_max, step, hours, land_mille",
                      [[str(i), q(a["name"]), q(a["district"]), str(a["pricePercent"]), str(a["footfall"]), str(a["floorsMin"]), str(a["floorsMax"]),
-                       str(a["step"]), array(a["hours"])] for i, a in enumerate(data["areas"])], "area"))
-    out.append(block("city_mix", "area, idx, kind, use, m2, uses, land",
-                     [[str(i), str(j), q(e["kind"]), q(e["use"]), str(e["m2"]), text_array(e["uses"]), "true" if e["land"] else "false"]
+                       str(a["step"]), array(a["hours"]), str(a["landMille"])] for i, a in enumerate(data["areas"])], "area"))
+    out.append(block("city_mix", "area, idx, kind, use, m2, uses, land, min_land_m2",
+                     [[str(i), str(j), q(e["kind"]), q(e["use"]), str(e["m2"]), text_array(e["uses"]), "true" if e["land"] else "false", str(e.get("minLandM2", 0))]
                       for i, a in enumerate(data["areas"]) for j, e in enumerate(a["mix"])], "area, idx"))
     out.append(block("city_trades", "trade, use, name, m2", [[q(n["trade"]), q(n["use"]), q(n["name"]), str(n["m2"])] for n in data["needs"]], "trade"))
     out.append(block("city_streets", "country_code, idx, template",
                      [[q(code), str(j), q(t)] for code, names in data["streets"].items() for j, t in enumerate(names)], "country_code, idx"))
-    out.append(block("city_styles", "country_code, style_id, name",
-                     [[q(code), q(s["id"]), q(s["name"])] for code, listed in data["styles"].items() for s in listed], "country_code, style_id"))
+    out.append(block("city_styles", "country_code, style_id, name, floors_max",
+                     [[q(code), q(s["id"]), q(s["name"]), str(s.get("floorsMax", "null"))] for code, listed in data["styles"].items() for s in listed], "country_code, style_id"))
     out.append(block("city_cities", "country_code, city_id, population, rent_mille, name",
                      [[q(c), q(i), str(p), str(r), q(n)] for c, i, p, r, n in cities()], "country_code, city_id"))
+    out.append(block("city_floor_caps", "country_code, area, floors", floor_caps(data["roads"]), "country_code, area"))
     return "\n".join(out)
 
 
