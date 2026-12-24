@@ -351,6 +351,7 @@ struct MBPopupModifier<Card: View>: ViewModifier {
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbSheetLook) private var sheetLook
+    @Environment(\.mbSheetForced) private var forcedLook
     @State private var box = MBPopupBox()
     @State private var registered: String?
     @State private var uid = UUID().uuidString
@@ -375,10 +376,10 @@ struct MBPopupModifier<Card: View>: ViewModifier {
 
     func body(content view: Content) -> some View {
         let make: () -> Card = card
-        let phone: MBAppLook? = palette.isPhone ? palette.look : nil
+        let phone: MBAppLook? = palette.isPhone && forcedLook == nil ? palette.look : nil
         let carried: MBPopupCarried = MBPopupCarried(openHire: openHire, phone: phone)
         let drawn: MBPopupDraw = draw
-        let player: PlayerLook? = phone == nil ? (palette.player ?? sheetLook) : nil
+        let player: PlayerLook? = phone == nil ? (forcedLook ?? palette.player ?? sheetLook) : nil
         box.make = { AnyView(make().modifier(carried)) }
         box.close = onClose
         if registered != nil { box.queueRefresh() }

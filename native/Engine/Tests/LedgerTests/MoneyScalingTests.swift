@@ -196,6 +196,9 @@ final class MoneyLiteralLintTests: XCTestCase {
         "PlayMissions.swift": ["86400": "seconds in a day (clock arithmetic, not money)"],
         "TradeGauge.swift": ["2013": "en dash escape, not money"],
         "Backoff.swift": ["1001": "URL error code, not money", "1003": "URL error code, not money", "1004": "URL error code, not money", "1005": "URL error code, not money", "1009": "URL error code, not money"],
+        "StartChoices.swift": ["86_400": "seconds in a day (clock arithmetic, not money)"],
+        "TradeSupply.swift": ["1000": "city population is kept in thousands of people, not money"],
+        "FranchiseCompare.swift": ["104_729": "hash arithmetic, not money", "20_000_000_000": "funds of a throwaway trial game, large enough never to bind (not a price)"],
         "WriteQueue.swift": ["3600": "seconds in an hour: queue time to live, not money", "3_600": "seconds in an hour: queue time to live, not money", "86_400": "seconds in a day: queue time to live, not money", "21_600": "seconds in six hours: queue time to live, not money"],
     ]
     static let skipFiles: Set<String> = ["GameCalendar.swift", "LZString.swift", "JSONValue.swift", "HashedRandom.swift", "DeterministicRandom.swift", "FaceCatalog.swift", "FaceTraits.swift"]

@@ -58,14 +58,14 @@ struct CoachScript: Equatable {
     func marks(_ step: TutorialStep) -> [CoachMark] {
         switch step {
         case .chooseTrade:
-            return [CoachMark(stop: .foundContinue, text: "Tap Continue to take this business.")] + founding
+            return [CoachMark(stop: .foundContinue, text: "Tap Open my own to take this business.")] + founding
         case .setUpCompany:
-            return [CoachMark(stop: .foundReview, text: "Pick a name and place, then tap Review."),
-                    CoachMark(stop: .foundContinue, text: "Tap Continue to take this business.")] + founding
+            return [CoachMark(stop: .foundReview, text: "Set it up, then go on at the bottom."),
+                    CoachMark(stop: .foundContinue, text: "Tap Open my own to take this business.")] + founding
         case .signCompany:
-            return [CoachMark(stop: .foundPay, text: "Tap Found to open your business."),
-                    CoachMark(stop: .foundReview, text: "Tap Review to see the price."),
-                    CoachMark(stop: .foundContinue, text: "Tap Continue to take this business.")] + founding
+            return [CoachMark(stop: .foundPay, text: "Sign your name, then tap Found."),
+                    CoachMark(stop: .foundReview, text: "Go on at the bottom to see the price."),
+                    CoachMark(stop: .foundContinue, text: "Tap Open my own to take this business.")] + founding
         case .setPrice:
             return [CoachMark(stop: .itemPrice, text: "Pick a price, then tap Done.", inSheet: true),
                     CoachMark(stop: .firstItemRow, text: "Tap what you sell to set its price.")]

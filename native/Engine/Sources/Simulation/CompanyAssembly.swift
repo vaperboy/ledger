@@ -30,6 +30,10 @@ enum CompanyAssembly {
 
     static func assemble(_ s: inout GameState, data: GameData, companyID id: Int, pick: NewCompanyPlan.Pick?, choices: SetupChoices, mode: Mode) -> Built {
         if let channel = choices.channel { SalesChannel.choose(&s, companyID: id, channel: channel) }
+        if let i = s.companyIndex(id) {
+            if !choices.colour.isEmpty { s.companies[i].set("hue", choices.colour) }
+            if !choices.sign.isEmpty { s.companies[i].set("sign", choices.sign) }
+        }
         let premises = takePickedPremises(&s, data: data, companyID: id, pick: pick)
         if let i = s.companyIndex(id) {
             var f = s.companies[i].value(CompanyKey.flags)
