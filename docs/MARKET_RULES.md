@@ -55,3 +55,7 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - Only empty plots bought from the state use land. Existing buildings and plots bought from another player do not. Demolishing leaves the owner the plot.
 - When the state has none left, plots are bought from other players in Marketplace.
 - Plots already owned in saved games keep their owner and count as taken.
+
+## Farm and factory companies
+
+A farm or factory company has no sales of its own. It earns when a good from one of its production lines is sold: by auto-sell at the market price, by a listing or by a supply contract. Lines stop when the company holds about one and a half weeks of the country's demand. A missing input is bought for the line at the import price.

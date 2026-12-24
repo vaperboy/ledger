@@ -43,8 +43,8 @@ final class HomeSummaryTests: XCTestCase {
         XCTAssertEqual(a.card.digits.count, 4)
         XCTAssertTrue(a.card.digits.allSatisfy(\.isNumber))
         XCTAssertEqual(a.card.digits, b.card.digits)
-        let series: [Double] = e.netWorthSeries(days: 30)
-        XCTAssertEqual(a.card.change, series.count >= 2 ? (series.last ?? 0) - (series.first ?? 0) : nil)
+        XCTAssertNotNil(a.card.change)
+        XCTAssertEqual(a.card.change, e.netWorthChange(days: ChangeWords.days)?.amount)
     }
 
     func testCompanyRowsCarryTheirLogo() throws {

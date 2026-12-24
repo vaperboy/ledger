@@ -42,6 +42,7 @@ public enum DailyTrade {
 
     public static func tradesDaily(_ co: Company, _ bd: Trade) -> Bool {
         co.status == .open && tradingFamilies.contains(bd.family) && bd.id != "salmon" && bd.id != CarDealer.tradeID && bd.id != UsedCarDealer.tradeID
+            && !FarmFactory.handles(bd.id)
             && !bd.hasTrait("sub") && !divisibleUnits.contains(bd.unit)
     }
 
