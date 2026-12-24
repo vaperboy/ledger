@@ -33,7 +33,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 18 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 17 | 257 | 9 | 9 |
-| Run a business (sales, prices, products, customers, marketing) | system | 75 | 255 | 0 | 9 |
+| Run a business (sales, prices, products, customers, marketing) | system | 75 | 255 | 0 | 8 |
 | Set prices and marketing | system | 0 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 5 | 1 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
@@ -254,7 +254,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursUx, FeatureToursNavHome, FeatureToursTests, FilmTests7CF, PopupShotsTests, CompanyBatchTourTests
+- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavHome, FeatureToursTests, FilmTests7CF, CompanyBatchTourTests
 
 ### Set prices and marketing (system)
 - Engine rules:
