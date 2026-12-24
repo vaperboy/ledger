@@ -94,9 +94,9 @@ final class BuildSelfManagedTests: XCTestCase {
     func testMaterialsAreTakenFromTheStockLotsOfAnyWarehouseOldestFirst() throws {
         var e = try BuildTestSupport.engine()
         let warehouse = BuildTestSupport.addBuilding(&e, kind: .warehouse)
-        _ = e.buyStockFromTown(good: .bricks, quantity: 100, building: warehouse)
+        _ = e.placeStock(good: .bricks, quantity: 100, building: warehouse)
         BuildTestSupport.week(&e)
-        _ = e.buyStockFromTown(good: .bricks, quantity: 100)
+        _ = e.placeStock(good: .bricks, quantity: 100)
         XCTAssertEqual(e.state.stockHeld(of: .bricks), 200)
         let taken = e.update2 { $0.consumeStock(good: .bricks, quantity: 150) }
         XCTAssertEqual(taken.taken.reduce(0) { $0 + $1.quantity }, 150)

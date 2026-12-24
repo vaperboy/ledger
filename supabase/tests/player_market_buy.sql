@@ -92,7 +92,7 @@ begin
   perform pg_temp.pmc('goods', 'NO', 'flour', '[]', 5, 5, null, null, 10);
   perform pg_temp.pmc('goods', 'NO', 'flour', '[]', 5, 20, null, null, 10);
   perform pg_temp.expect_error(format('select pg_temp.pmc(%L, %L, %L, %L, 5, 20.01, null, null, 10)', 'goods', 'NO', 'flour', '[]'), 'outside_band');
-  if public.player_market_reference_price('SE', 'good:flour', 5) <> 0.51 then raise exception 'other countries keep their own price'; end if;
+  if public.player_market_reference_price('SE', 'good:flour', 5) <> 10.23 then raise exception 'other countries keep their own price'; end if;
   update public.player_market_base_prices set price = 8 where country_code = 'SE' and subject = 'good:flour';
   if public.player_market_reference_price('SE', 'good:flour', 5) <> 8 then raise exception 'server base price should win over declared'; end if;
 end $$;

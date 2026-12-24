@@ -21,7 +21,7 @@ public enum ListingActions {
         if candidate.allAssets.contains(where: state.isListed) { return .failure(.alreadyListed) }
         if let failure = leaseConflict(state: state, listing: candidate) { return .failure(failure) }
         let reference = state.bandReference(for: candidate, basePrice: basePrice)
-        guard PriceBand.contains(candidate.unitPrice, reference: reference) else { return .failure(.priceOutsideBand(reference: reference)) }
+        guard !request.bandChecked || PriceBand.contains(candidate.unitPrice, reference: reference) else { return .failure(.priceOutsideBand(reference: reference)) }
         state.listings.append(candidate)
         state.nextListingID += 1
         return .success(candidate.id)

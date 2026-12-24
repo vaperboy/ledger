@@ -4,6 +4,7 @@ import Countries
 import Finance
 import Businesses
 import PlayerMarket
+import Events
 
 public struct BusinessListingOffer: Equatable, Sendable {
     public var localListingID: Int
@@ -175,6 +176,26 @@ public extension GameEngine {
                                         snapshot: businessSnapshot(companyID: companyID, share: share),
                                         package: whole ? package : .null)
         }.sorted { $0.localListingID < $1.localListingID }
+    }
+
+    func directSaleProblem(companyID: Int) -> String? {
+        guard let company = state.company(companyID), company.status.isLive else { return "That business is gone." }
+        if let why = SaleListings.boardBlock(state, companyID: companyID) ?? SaleListings.contractBlock(state, companyID: companyID) { return why }
+        if Shareholders.isBlocked(state, companyID: companyID) { return "The other owners block big moves for now." }
+        if state.liveShareListing(companyID: companyID) != nil { return "A share of \(company.name) is for sale in Marketplace: withdraw that first." }
+        if company.ownership < 99.99 { return "Other owners hold part of \(company.name). It cannot be sold whole." }
+        return nil
+    }
+
+    func directSaleDraft(companyID: Int) -> BusinessListingOffer? {
+        guard directSaleProblem(companyID: companyID) == nil, let company = state.company(companyID) else { return nil }
+        let catalog = MarketCatalog(state: state, data: data)
+        let currency = PlayerInventory.homeCurrency(state, data)
+        let worth = state.marketBusinessValue(state.businessBundle(companyID), catalog: catalog, countryCode: company.countryCode)
+        let value = CentRounding.cents(worth)
+        return BusinessListingOffer(localListingID: 0, companyID: companyID, companyKey: Self.companyKey(seed: state.seed, companyID: companyID), name: company.name,
+                                    tradeID: company.type, countryCode: company.countryCode, currency: currency, value: value, ask: value,
+                                    share: 1, ownership: min(1, max(0, company.ownership / 100)), days: 1, snapshot: businessSnapshot(companyID: companyID, share: 1))
     }
 
     private func businessSnapshot(companyID: Int, share: Double) -> JSONValue {

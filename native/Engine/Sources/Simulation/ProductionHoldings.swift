@@ -20,6 +20,7 @@ enum ProductionMachineDetail {
     static let building = "at"
     static let line = "ln"
     static let value = BuildingDetail.value
+    static let paid = "pp"
 }
 
 enum WorkerDetail {
@@ -57,7 +58,7 @@ extension GameState {
     mutating func addMachine(kind: ProductionMachineKind, lineID: Int, buildingID: Int, value: Double) -> AssetRef {
         let ref = AssetRef(kind: .equipment, id: makeID())
         let detail: [String: JSONValue] = [ProductionMachineDetail.kind: .string(kind.rawValue), ProductionMachineDetail.condition: .number(1), ProductionMachineDetail.building: .number(Double(buildingID)),
-                                           ProductionMachineDetail.line: .number(Double(lineID)), ProductionMachineDetail.value: .number(value)]
+                                           ProductionMachineDetail.line: .number(Double(lineID)), ProductionMachineDetail.value: .number(value), ProductionMachineDetail.paid: .number(value)]
         try? holdings.add(HoldingRecord(ref: ref, owner: playerOwner, detail: detail))
         return ref
     }
@@ -66,7 +67,7 @@ extension GameState {
         for machine in machines {
             let ref = AssetRef(kind: .equipment, id: machine.id)
             setBuildingDetail(ref, ProductionMachineDetail.condition, .number(machine.condition))
-            setBuildingDetail(ref, ProductionMachineDetail.value, .number((catalogue.machineSpec(machine.kind)?.purchasePrice ?? 0) * machine.condition))
+            setBuildingDetail(ref, ProductionMachineDetail.value, .number((holdings.record(ref)?.detail[ProductionMachineDetail.paid]?.double ?? catalogue.machineSpec(machine.kind)?.purchasePrice ?? 0) * machine.condition))
         }
     }
 

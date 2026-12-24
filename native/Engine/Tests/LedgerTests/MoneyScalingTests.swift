@@ -182,6 +182,12 @@ final class MoneyLiteralLintTests: XCTestCase {
         "CompanySaleSettlement.swift": ["10000": "ratio: a share of ownership as a percent with two decimals, not an amount"],
         "PlayerDeals.swift": ["1000": "rounding step of a counter offer in the deal's own currency, not an amount"],
         
+        "CityMapReads.swift": ["1000": "unit conversion of per mille and ppm into fractions, not money", "100_000_000": "unit conversion of per mille and ppm into fractions, not money"],
+        "CityPlace.swift": ["1000": "city rent level held as per mille, not money", "100_000": "percent and per mille divisor of the land value shared with the server"],
+        "CityLayout.swift": ["2_147_483_647": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "48271": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "1000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "100_000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "1_200_000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server"],
+        "CityHoldingRules.swift": ["1000": "per mille, ppm and percent divisors, not amounts", "1_200_000_000": "per mille, ppm and percent divisors, not amounts"],
+        "GroupNaming.swift": ["2019": "curly apostrophe escape, not money"],
+        "GoodsMarket.swift": ["1_000_000_000": "units ceiling of a weekly report", "10_000": "four decimals of a unit count"],
         "IllegalRoutes.swift": ["20_000": "cost at the reference level; scaled with scaledPrice where charged", "30_000": "cost at the reference level; scaled with scaledPrice where charged", "60_000": "cost at the reference level; scaled with scaledPrice where charged"],
         "GovernmentMachineShop.swift": ["1_000_000_000": "first id of the machine shops a government creates, an id range, not money"],
         "GovernmentBridge.swift": ["1_000_000_000": "fallback money supply of a government created on the spot, the reference economy's billion"],

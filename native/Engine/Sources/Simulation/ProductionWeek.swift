@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 import Property
 import Production
 
@@ -17,8 +18,10 @@ extension BuildRules {
                 s.note("A worker left the \(building.kind.rawValue). The line carries on with \(workers.count).", tone: "bad")
             }
             let line = ProductionLine(id: record.id, building: record.buildingRef, machines: s.machines(inLine: record.id), workers: workers, recipeID: record.recipeID)
+            supplyInputs(&s, line: line, building: building, business: business)
             let run = ProductionRun.week(line: line, warehouse: s.warehouse(of: building, tuning: property), week: s.week, catalogue: production)
             s.store(run.warehouse)
+            for output in run.effects.produced { GoodsMarket.produced(&s, output.good, building.plot.country, units: output.quantity) }
             s.store(machines: run.line.machines, catalogue: production)
             var updated = record
             updated.lastBatches = run.batches
@@ -30,6 +33,21 @@ extension BuildRules {
             }
         }
         s.productionLines = lines.map { results[$0.id] ?? $0 }.filter { s.building($0.buildingRef) != nil }
+    }
+
+    private func supplyInputs(_ s: inout GameState, line: ProductionLine, building: Building, business: Int) {
+        guard let recipe = line.recipeID.flatMap({ production.recipe($0) }), !recipe.inputs.isEmpty, recipe.workers > 0, line.workers.count >= recipe.workers else { return }
+        let machineHours = Double(line.workingMachines(of: recipe.machine).count) * production.machineHoursPerWeek
+        let workerHours = Double(line.workers.count) * production.workerHoursPerWeek
+        let batches = min(machineHours / recipe.hoursPerBatch, workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)).rounded(.down)
+        for input in recipe.inputs {
+            let missing = input.quantity * batches - s.stock(of: input.good, in: building.assetRef)
+            guard missing > 0.000001 else { continue }
+            let volume = production.good(input.good)?.volume ?? 1
+            let room = volume > 0 ? s.warehouse(of: building, tuning: property).freeSpace(production) / volume : missing
+            s.drawFromYard(good: input.good, quantity: min(missing, room), into: building.assetRef, countryCode: building.plot.country, business: business)
+            GoodsMarket.unmet(&s, input.good, building.plot.country, units: input.quantity * batches - s.stock(of: input.good, in: building.assetRef))
+        }
     }
 
     func runSpoilage(_ s: inout GameState) {

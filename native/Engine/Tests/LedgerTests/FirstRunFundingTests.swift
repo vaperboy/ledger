@@ -61,7 +61,7 @@ final class FirstRunFundingTests: XCTestCase {
         guard case .success = found(&e, size: recommended(e)) else { return XCTFail("not founded") }
         let f = figures(e)
         XCTAssertEqual(f.start["own"] ?? 0, 94_810, accuracy: 1)
-        XCTAssertEqual(f.loan, 435_900, accuracy: 1)
+        XCTAssertEqual(f.loan, 436_200, accuracy: 1)
         XCTAssertEqual(f.grant, 17_900, accuracy: 1)
     }
 
@@ -146,7 +146,7 @@ final class FirstRunFundingTests: XCTestCase {
         guard case .success = found(&e, size: recommended(e)) else { return XCTFail("not founded") }
         let f = figures(e)
         XCTAssertEqual(f.start["own"] ?? 0, 94_810, accuracy: 1)
-        XCTAssertEqual(f.loan, 435_900, accuracy: 1)
+        XCTAssertEqual(f.loan, 436_200, accuracy: 1)
         XCTAssertEqual(f.grant, 17_900, accuracy: 1)
         XCTAssertFalse(LifeStories.firstRunPending(e.state))
     }

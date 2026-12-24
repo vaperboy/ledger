@@ -67,8 +67,8 @@ final class PropertySpecsTests: XCTestCase {
         for kind in BuildingKind.allCases {
             let spec = tuning.spec(for: kind)
             let plan = ConstructionPlanner.plan(kind: kind, scope: .newBuilding(floors: spec.floorsMin), luxury: 1, country: "US", tuning: tuning)
-            XCTAssertGreaterThan(plan.buildCost, 50_000, "\(kind)")
-            XCTAssertLessThan(plan.buildCost, 6_000_000, "\(kind)")
+            XCTAssertGreaterThan(plan.buildCost, 1_000_000, "\(kind)")
+            XCTAssertLessThan(plan.buildCost, 120_000_000, "\(kind)")
             XCTAssertGreaterThanOrEqual(plan.weeks, 16, "\(kind)")
             XCTAssertLessThanOrEqual(plan.weeks, 110, "\(kind)")
         }

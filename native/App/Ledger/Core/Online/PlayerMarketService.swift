@@ -1,4 +1,5 @@
 import Foundation
+import Businesses
 import Simulation
 
 struct ServerListingWire: Decodable, Equatable, Sendable {
@@ -23,10 +24,16 @@ struct ServerListingWire: Decodable, Equatable, Sendable {
 
 protocol PlayerMarketService: Sendable {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire]
+    func goodsMarket(country: String) async throws -> GoodsMarketBoard
+    func reportGoodsWeek(_ report: GoodsWeekReport) async throws
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard
 }
 
 extension PlayerMarketService {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire] { throw OnlineError.offline }
+    func goodsMarket(country: String) async throws -> GoodsMarketBoard { throw OnlineError.offline }
+    func reportGoodsWeek(_ report: GoodsWeekReport) async throws { throw OnlineError.offline }
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService: PlayerMarketService {
@@ -35,6 +42,19 @@ extension SupabaseOnlineService: PlayerMarketService {
         if let country { params["p_country"] = country }
         if let kind { params["p_kind"] = kind }
         return try decode([ServerListingWire].self, try await rpcData("player_market_browse", params, read: true))
+    }
+
+    func goodsMarket(country: String) async throws -> GoodsMarketBoard {
+        try decode(GoodsMarketBoard.self, try await rpcData("goods_market", ["p_country": country], read: true))
+    }
+
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard {
+        try decode(ItemMarketBoard.self, try await rpcData("market_prices", ["p_country": country, "p_keys": keys], read: true))
+    }
+
+    func reportGoodsWeek(_ report: GoodsWeekReport) async throws {
+        let goods: [String: [String: Double]] = report.goods.mapValues { ["bought": $0.bought, "wanted": $0.wanted, "produced": $0.produced, "imported": $0.imported] }
+        _ = try await rpcData("report_goods_week", ["p_week": report.week, "p_goods": goods, "p_country": report.countryCode])
     }
 
 }

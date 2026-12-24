@@ -9,7 +9,7 @@ enum LeaderboardScope: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .global: return "World"
-        case .city: return "City"
+        case .city: return "Nearby"
         case .country: return "Country"
         case .friends: return "Friends"
         }

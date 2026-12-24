@@ -275,14 +275,10 @@ public extension GameEngine {
         let catalog = MarketCatalog(state: s, data: d)
         var world = s.marketWorld
         s.ensureComputerPlayers(world: &world, catalog: catalog)
+        s.refreshImportOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
         s.marketWorld = world
         var signed = 0
         for need in unsupplied {
-            if s.supplierOfferListings(good: need.good, countryCode: co.countryCode, world: s.marketWorld).isEmpty {
-                var filled = s.marketWorld
-                s.fillMissingOffers(world: &filled, catalog: catalog, onlyCountry: co.countryCode)
-                s.marketWorld = filled
-            }
             let offers = offersFor(s, data: d, company: co, good: need.good, need: need.weekly, catalog: catalog).filter { !$0.isFull }
             let rank: (SupplierOffer) -> (Int, Int, Double, String) = {
                 ($0.sellerID == MarketFiller.owner.computerID ? 1 : 0, $0.coverage >= 0.999 ? 0 : 1, $0.listedPrice, $0.sellerID)
@@ -337,7 +333,7 @@ extension GameState {
         return SupplierOffer(sellerID: id, sellerName: supplierSellerName(listing.seller, catalog: catalog), sellerKind: sellerKind(listing.seller), good: good, listedPrice: listing.unitPrice,
                              priceAfterGroup: SupplierRules.cents(listing.unitPrice * (1 - group)), referencePrice: marketBasePrice(of: listing, catalog: catalog) ?? 0,
                              capacity: min(capacity, 1_000_000), promised: promised, freeCapacity: min(free, 1_000_000), weeklyOrder: order,
-                             coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: DeliveryPlanner.domesticDays,
+                             coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: supplierIsFiller(id) && GoodsMarket.priceClass(of: good) != nil ? GoodsMarket.rules.deliveryDays : DeliveryPlanner.domesticDays,
                              packUnits: catalog.production.good(good).map { SupplierPack.units($0.unit) } ?? 1,
                              packName: catalog.production.good(good).map { SupplierPack.name($0.unit) } ?? "1",
                              source: sellerKind(listing.seller) == .government ? .government : .otherPlayer, isService: catalog.production.good(good)?.kind == .service,

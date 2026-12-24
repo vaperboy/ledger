@@ -941,6 +941,7 @@ struct InventoryItemPage: View {
     private func listSheet(_ e: GameEngine, _ i: InventoryItem) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Buyers see the item and how it looks. You can take the listing down any time.").mbText(.body).fixedSize(horizontal: false, vertical: true)
+            AveragePriceLine(read: e.averagePrice(luxury: i.ref), money: { (v: Double) -> String in e.homeCurrency.compact(v) })
             MarketPriceField(symbol: e.homeCurrency.country.currencySymbol, value: $price)
             Button("List it") {
                 listing = false

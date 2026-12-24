@@ -7,7 +7,6 @@ import ComputerPlayers
 import PlayerMarket
 
 struct MarketCatalog {
-    static let townSpendingPerMillion = 2000.0
     static let fairRentShare = 0.0055
 
     private static let bundledProduction: ProductionCatalogue = {
@@ -20,10 +19,12 @@ struct MarketCatalog {
     let regions: RegionTable
     let tariff = ShippingTariff()
     let production = MarketCatalog.bundledProduction
+    private let goods: JSONValue
 
     init(state: GameState, data: GameData) {
         self.data = data
         inflation = state.economy.inflationIndex
+        goods = state.rest[GoodsMarket.key] ?? .null
         regions = RegionTable(book: data.countries)
     }
 
@@ -33,13 +34,16 @@ struct MarketCatalog {
 
     func costIndex(_ countryCode: String) -> Double { data.countries[countryCode]?.costIndex ?? 1 }
 
-    func goodBase(_ good: GoodID, countryCode: String) -> Double? {
+    func listPrice(_ good: GoodID, countryCode: String) -> Double? {
         production.good(good).map { $0.basePrice * costIndex(countryCode) * inflation }
     }
 
+    func goodBase(_ good: GoodID, countryCode: String) -> Double? {
+        listPrice(good, countryCode: countryCode).map { GoodsMarket.price(record: goods, good, countryCode: countryCode, listPrice: $0) }
+    }
+
     func weeklyDemand(_ good: GoodID, countryCode: String) -> Int {
-        guard let base = goodBase(good, countryCode: countryCode), base > 0, let country = data.countries[countryCode] else { return 1 }
-        return max(1, Int(Self.townSpendingPerMillion * country.populationMillions * costIndex(countryCode) / base))
+        Int(GoodsMarket.householdDemand(good, countryCode: countryCode, countries: data.countries))
     }
 
     func modelBase(_ modelKey: String, countryCode: String) -> Double? {

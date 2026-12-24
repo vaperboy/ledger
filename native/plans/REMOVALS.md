@@ -96,3 +96,21 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testAComputerBuyerTakesAHeldListingOnlyThroughTheServer`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now testNoLocalBuyerTouchesAHeldBusiness.
 - `test testTheWholeBusinessSaleStillWorksAndTheBuyerIsNotOnACapTable`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now testTheWholeCompanyMovesToTheBuyerAndMoneyAndItemsStayEqual.
 - `native/App/Ledger/Features/Company/MarketingSheet.swift`: owner, 23 Dec 2026, approved the marketing mockup: a company hires an agency instead of setting channel switches. Replaced by Features/Marketing/MarketingSheet.swift and Features/Marketing/CampaignViews.swift; channels already running keep their effect and can be stopped there.
+- `native/Engine/Sources/Production/TownWholesale.swift`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer. Now GoodsSales.swift.
+- `native/Engine/Sources/PlayerMarket/MissingOfferFiller.swift`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler. Now import buying in GoodsMarketReads.swift.
+- `native/Engine/Sources/Property/Resources/buildings.json:/materialPrices`: owner 22 Dec 2026, one price per good and country. Build materials use the goods price from production.json and the market.
+- `supabase/tests/shared_land.sql`: owner 23 Dec 2026, one addressable city: migrations 0200-0204 replace the land claims. Now the city SQL tests.
+- `test testConstructionMaterialPricesMatchBuildModule`: owner 22 Dec 2026, one price per good and country. There is no second price table left to compare.
+- `test testEveryChartPointHasADateAndTheCurrentWeekIsNow`: owner 23 Dec 2026 approved the candle chart with the Invest mockup (commit 32d1d8603). The dated axis is PriceWords.axis in PriceChart.swift, now tested by testTheDatedAxisRunsFromTheFirstToTheLatestBarWithoutRepeats.
+- `test testExpiredOfferCountsAsMissing`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerCreatesFairPriceListingsAndSkipsUnknownBase`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerIsIdempotent`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerListsOnlyGoodsWithoutLiveOffer`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerPriceFollowsMarketMedian`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testOpenMarketMarkupMatchesTheFiller`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testSoldLeftoversLeaveTheBooksAtCostAndComeBackAtTheTownPrice`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTheTownBuysLeftoversAtFortyPercentOfTheBasePrice`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTownBuysLeftoversAtFortyPercent`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTownPurchaseWithTinyOrNegativeQuantityIsNotFreeStock`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTradesMoveTheBandForLaterListings`: owner 22 Dec 2026, one price per good and country. Player trades still move the price of goods, through the hourly market job on the server, which also sets the band; the engine no longer takes a median of the last trades itself. Now testTradesDoNotMoveTheGoodsBand and market_trades_move_prices.sql.
+- `test testWeeklyRunWithdrawsLiveGoodsListingsAndTheStockIsFreeAgain`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.

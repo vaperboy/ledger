@@ -208,14 +208,13 @@ struct HomeCompanyTile: View, Equatable {
     enum Flash: Equatable { case gain, loss }
 
     let summary: CompanyCardSummary
-    let look: PlayerLook
     let first: Bool
     var flash: Flash? = nil
     @Environment(GameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var type
 
     nonisolated static func == (a: HomeCompanyTile, b: HomeCompanyTile) -> Bool {
-        a.summary == b.summary && a.look == b.look && a.first == b.first && a.flash == b.flash
+        a.summary == b.summary && a.first == b.first && a.flash == b.flash
     }
 
     private var flashColor: Color? {
@@ -229,25 +228,16 @@ struct HomeCompanyTile: View, Equatable {
     private var width: CGFloat { type.isAccessibilitySize ? 240 : 142 }
 
     var body: some View {
-        Button {
+        let colours: CompanyLook = CompanyLook.of(hue: summary.hue, tradeID: summary.identity.tradeID)
+        return Button {
             MBHaptics.play(.tick)
             store.push(.company(summary.id))
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                MBArt(EmpireArt.trade(summary.identity.tradeID), contentMode: .fit)
-                    .padding(.vertical, MB.Space.xxs)
-                    .frame(width: width, height: 62)
-                    .background(TradeTint.of(summary.identity.tradeID))
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(summary.name).mbText(.name, color: look.ink).lineLimit(type.isAccessibilitySize ? 3 : 1)
-                    Text(summary.currency.change(summary.weekProfit, compact: true)).mbText(.rowFigure, color: look.money(summary.weekProfit)).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(summary.isOpen ? "this week" : summary.statusText).mbText(.micro, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                .padding(.horizontal, MB.Space.m)
-                .padding(.vertical, MB.Space.snug)
-                .frame(width: width, alignment: .leading)
+                banner(colours)
+                words(colours)
             }
-            .background(look.tile)
+            .background(colours.bottom)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
             .mbEdgeFlash(flashColor, radius: MB.Radius.stage)
             .contentShape(Rectangle())
@@ -261,6 +251,30 @@ struct HomeCompanyTile: View, Equatable {
         .accessibilityHint("Opens the business")
         .accessibilityIdentifier("home-company-\(summary.id)")
     }
+
+    private func banner(_ colours: CompanyLook) -> some View {
+        colours.top
+            .frame(width: width, height: 68)
+            .overlay { CompanyBackdrop(backdropID: summary.backdropID, tradeID: summary.identity.tradeID) }
+            .clipped()
+            .overlay(alignment: .bottomLeading) {
+                LogoTile(logoID: summary.logoID, tradeID: summary.identity.tradeID, hue: summary.hue, mark: summary.styleMark, size: 40)
+                    .padding(MB.Space.s)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func words(_ colours: CompanyLook) -> some View {
+        let money: Color = abs(summary.weekProfit) < 0.5 ? colours.soft : (summary.weekProfit > 0 ? colours.gain : colours.loss)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(summary.name).mbText(.name, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1)
+            Text(summary.currency.change(summary.weekProfit, compact: true)).mbText(.rowFigure, color: money).lineLimit(1).minimumScaleFactor(0.6)
+            Text(summary.isOpen ? "this week" : summary.statusText).mbText(.micro, color: colours.soft).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.snug)
+        .frame(width: width, alignment: .leading)
+    }
 }
 
 struct HomeCompaniesSection: View, Equatable {
@@ -269,11 +283,12 @@ struct HomeCompaniesSection: View, Equatable {
     let canStart: Bool
     let look: PlayerLook
     let flashes: [Int: HomeCompanyTile.Flash]
+    var groupName: String = ""
     let showAll: () -> Void
     @Environment(GameStore.self) private var store
 
     nonisolated static func == (a: HomeCompaniesSection, b: HomeCompaniesSection) -> Bool {
-        a.rows == b.rows && a.total == b.total && a.canStart == b.canStart && a.look == b.look && a.flashes == b.flashes
+        a.rows == b.rows && a.total == b.total && a.canStart == b.canStart && a.look == b.look && a.flashes == b.flashes && a.groupName == b.groupName
     }
 
     var body: some View {
@@ -281,10 +296,15 @@ struct HomeCompaniesSection: View, Equatable {
             StartCompanyCard()
         } else {
             VStack(alignment: .leading, spacing: MB.Space.s) {
+                if !groupName.isEmpty {
+                    Text(groupName).mbText(.cardTitle, color: look.ink).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("home-group-name")
+                }
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: MB.Space.m) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { (index: Int, c: CompanyCardSummary) in
-                            HomeCompanyTile(summary: c, look: look, first: index == 0, flash: flashes[c.id])
+                            HomeCompanyTile(summary: c, first: index == 0, flash: flashes[c.id])
                         }
                         if canStart { startTile }
                     }
@@ -327,6 +347,42 @@ struct HomeCompaniesSection: View, Equatable {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("home-new-company")
+    }
+}
+
+struct HomeWaitingCard: View {
+    let summary: HomeWaitingSummary
+    let look: PlayerLook
+    @Environment(GameStore.self) private var store
+
+    private var title: String {
+        if summary.count > 1 { return "\(summary.count) decisions wait for you" }
+        return summary.title.isEmpty ? "1 decision waits for you" : summary.title
+    }
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.tick)
+            if let id = summary.messageID {
+                store.openMessage(id)
+            } else {
+                store.openApp(.inbox)
+            }
+        } label: {
+            HStack(spacing: MB.Space.s) {
+                Text(title).mbText(.button, color: look.accentInk).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: 14, color: look.accentInk)
+            }
+            .padding(.horizontal, MB.Space.l)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.accent))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityHint("Opens your inbox")
+        .accessibilityIdentifier("home-decisions")
     }
 }
 
