@@ -29,6 +29,7 @@ final class ScreenShotsTests: FeatureTourCase {
         case "N": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         case "P2": return ["-ui-menu", "-ui-away"]
         case "P3": return ["-ui-menu", "-showcase-no-game"]
+        case "R": return ["-ui-signed-in", "-ui-tour-world", "-ui-no-prompts", "-ui-tour-build", "-ui-tour-build-funds"]
         case "X": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         case "Y": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         case "Z1", "Z2": return ["-showcase-new", "-showcase-unlock-all"]
@@ -669,5 +670,79 @@ extension ScreenShotsTests {
             guard !has("start-continue", wait: 3) else { return "this simulator has a saved game" }
             return ok(has("start-new", wait: 10), "the start menu did not show")
         }
+    }
+}
+
+extension ScreenShotsTests {
+    private func openBuild() -> Bool {
+        clearPopups(4)
+        guard goTab("Build") else { return false }
+        toRoot()
+        return has("build-buy-plot", wait: 6) || has("build-filter-All", wait: 2)
+    }
+
+    private func buildMap() -> Bool {
+        guard openBuild() else { return false }
+        if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
+        return has("build-buy-plot", wait: 6)
+    }
+
+    private func buildList() -> Bool {
+        guard openBuild() else { return false }
+        if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
+        return has("build-show-map", wait: 6)
+    }
+
+    private func buildRow(_ prefix: String) -> Bool {
+        buildList() && tapWhere(wait: 4, search: true) { (h: Hit) -> Bool in h.id.hasPrefix(prefix) && h.type == .button }
+    }
+
+    private func landContract() -> Bool {
+        guard buildMap(), tapID("build-buy-plot", wait: 4), has("plot-continue", wait: 8) else { return false }
+        guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true) else { return false }
+        return has("contract-continue", wait: 8)
+    }
+
+    private func drawOnPad() -> Bool {
+        guard let pad = bringIn({ (h: Hit) -> Bool in h.id == "signature-pad" }, wait: 4, search: true) else { return false }
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        let from: XCUICoordinate = origin.withOffset(CGVector(dx: pad.frame.minX + pad.frame.width * 0.15, dy: pad.frame.midY - 20))
+        let to: XCUICoordinate = origin.withOffset(CGVector(dx: pad.frame.minX + pad.frame.width * 0.85, dy: pad.frame.midY + 20))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        pause(0.4)
+        return true
+    }
+
+    func testR_Build() {
+        letter = "R"
+        screen("build-overview") { ok(buildMap(), "the Build overview did not open") }
+        screen("build-list") { ok(buildList(), "the property list did not open") }
+        screen("build-finished-building") { ok(buildRow("build-building-") && has("building-overview", wait: 6), "no finished building to open") }
+        screen("build-rent-building") { ok(tapID("building-rent", wait: 3, search: true) && has("rent-slider", wait: 6), "the rent page did not open") }
+        screen("build-extend") {
+            ok(buildRow("build-building-") && tapID("building-upgrade", wait: 3, search: true) && has("upgrade-continue", wait: 6), "the extend page did not open")
+        }
+        screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("back-button", wait: 6), "the places to rent did not open") }
+        screen("build-buy-land") { ok(buildMap() && tapID("build-buy-plot", wait: 4) && has("plot-continue", wait: 8), "Buy land did not open") }
+        screen("build-land-plot") { ok(tapID("plot-continue", wait: 3, search: true) && has("plot-read", wait: 6), "the plot for sale did not open") }
+        screen("build-land-contract") { ok(tapID("plot-read", wait: 3, search: true) && has("contract-continue", wait: 8), "the contract did not open") }
+        screen("build-signing") { ok(tapID("contract-continue", wait: 3, search: true) && has("contract-sign", wait: 6), "the signing sheet did not open") }
+        screen("build-payments", settle: 3) {
+            guard drawOnPad(), tapID("contract-sign", wait: 3, search: true) else { return "could not sign" }
+            return ok(has("contract-status", wait: 10), "the contract page did not open after signing")
+        }
+        screen("build-own-plot") {
+            guard landContract(), tapID("contract-pay-cash", wait: 4, search: true), tapID("contract-continue", wait: 3, search: true) else { return "could not buy a plot for cash" }
+            return ok(has("plot-build", wait: 8), "the plot page did not open")
+        }
+        screen("build-rent-plot") {
+            ok(tapID("plot-rent", wait: 3, search: true) && has("plot-let-apply", wait: 6), "the plot letting page did not open")
+        }
+        screen("build-design") {
+            ok(buildRow("build-plot-") && tapID("plot-build", wait: 4, search: true) && has("build-continue", wait: 8), "the design page did not open")
+        }
+        screen("build-who-builds") { ok(tapID("build-continue", wait: 3, search: true) && has("contract-runner-myself", wait: 6), "the builder choice did not open") }
+        screen("build-site") { ok(tapID("contract-runner-myself", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
+        screen("build-list-with-site") { ok(buildList(), "the property list did not open") }
     }
 }

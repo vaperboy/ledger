@@ -401,7 +401,7 @@ jobs:
               testC_Company testD_AppsMoneyAndMarket testI_WorldAndOnline testJ_Empire testL_GalleryAndPaywall testN_IdentityLarge testP_FirstImpression testP2_StartMenuSaved testP3_StartMenuNew testQ_Identity testS9_RewardsAndStore testS11_Online
           - shard: 3
             tests: >-
-              testE_AppsShopsAndWorld testF_AppsDailyAndYou testM_PhoneAndBank testM2_PhoneLocked testX_TextAX1 testY_TextAX5 testZ_States testZ1_EmptyDaily testZ2_EmptyMoney
+              testE_AppsShopsAndWorld testF_AppsDailyAndYou testM_PhoneAndBank testM2_PhoneLocked testX_TextAX1 testY_TextAX5 testZ_States testZ1_EmptyDaily testZ2_EmptyMoney testR_Build
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
