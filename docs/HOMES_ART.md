@@ -66,7 +66,7 @@ All files are webp in `native/App/Ledger/Resources/Content/art/<name>.webp`. Pos
 
 ## Garages (4)
 
-`garage.simple`, `garage.modern`, `garage.classic`, `garage.designer`: 1000 x 779, transparent background, two bays 3.2 m wide, lines running south-west to north-east at 30 degrees, 16.368 m across the picture. Bay centres: [[0.4275, 0.5712], [0.598, 0.697]]. Bay length and door height come from the home design (`HomeParking.garageBay`). The contact sheets are `docs/mockups/parking-*.jpg`.
+`garage.simple`, `garage.modern`, `garage.classic`, `garage.designer`: 1000 x 779, transparent background, two bays 3.2 m wide, lines running south-west to north-east at 30 degrees, 20.5 m across the picture (set from the car pictures so two cars stand apart inside their bays; a contact shadow is drawn under each car). Bay centres: [[0.4275, 0.5712], [0.598, 0.697]]. Bay length and door height come from the home design (`HomeParking.garageBay`). The contact sheets are `docs/mockups/parking-*.jpg`.
 
 Room tags on listing photos are in `home_art.json` under `tags`.
 
