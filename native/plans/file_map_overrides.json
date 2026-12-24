@@ -595,7 +595,8 @@
     "0045_backdrop_use.sql",
     "0050_competitor_owner_look.sql",
     "0051_company_backdrop.sql",
-    "0088_skin_catalogue.sql"
+    "0088_skin_catalogue.sql",
+    "0272_company_look_sign.sql"
    ],
    "tours": [
     "FeatureToursWardrobe.swift"

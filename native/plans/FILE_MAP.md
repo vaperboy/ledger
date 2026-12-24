@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 1.
 - Files read: app 818, engine 913, tours 77, migrations 166, server functions 12, SQL tests 93.
 - Shared infrastructure files (design system, core, test kits; not a feature): 326.
-- Orphans (match no feature and no shared group): 1.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -64,7 +64,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 26 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
-| Wardrobe, avatar, backgrounds, bank card | system | 17 | 1 | 7 | 1 |
+| Wardrobe, avatar, backgrounds, bank card | system | 17 | 1 | 8 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
 | Friends, player groups | system | 22 | 12 | 9 | 3 |
 | Selling a company | system | 2 | 1 | 4 | 2 |
@@ -486,7 +486,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Wardrobe/`: WardrobeBusinessPart, WardrobeEditor, WardrobeLookPart, WardrobeSettingsPart, WardrobeSummary, WardrobeView, WardrobeYouPart
 - Engine rules:
   - `E:Simulation/`: SeasonRewards
-- Server migrations: 0007_gold_auctions, 0030_avatar, 0040_faces, 0045_backdrop_use, 0050_competitor_owner_look, 0051_company_backdrop, 0088_skin_catalogue
+- Server migrations: 0007_gold_auctions, 0030_avatar, 0040_faces, 0045_backdrop_use, 0050_competitor_owner_look, 0051_company_backdrop, 0088_skin_catalogue, 0272_company_look_sign
 - Tours: FeatureToursWardrobe
 
 ### Trophies, collections, artifacts (system)
@@ -651,9 +651,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0272_company_look_sign.sql
+- None.
 
 ## Duplicates and dead code
 
