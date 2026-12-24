@@ -46,16 +46,61 @@ struct ResearchRow: View {
         return Button { open = true } label: {
             MBRow(title: "Research", leading: { MBIconView(.stats, size: MB.Icon.m, color: MB.inkSoft) }, trailing: { Text(value).mbText(.caption, color: waiting > 0 ? MB.gain : MB.inkSoft) })
         }.buttonStyle(MBPressStyle())
-            .mbSheet(isPresented: $open) { ResearchSheet(companyID: company.id) }
+            .mbSheet(isPresented: $open, title: "Growth", detent: .page) {
+                GrowthPage(companyID: company.id, tab: .research, close: { open = false })
+                    .environment(store)
+            }
     }
 }
 
-struct ResearchSheet: View {
-    @Environment(\.dismiss) private var dismiss
+enum GrowthTab: String, CaseIterable, Hashable {
+    case brand = "Brand", research = "Research"
+}
+
+struct KnownPlace: Equatable, Sendable, Identifiable {
+    var id: Int
+    var title: String
+    var share: Double
+}
+
+struct BrandSummary: ScreenSummary {
+    var city: String
+    var awareness: Double
+    var brand: BrandValue
+    var places: [KnownPlace]
+
+    var headline: String {
+        if awareness >= 55 { return "People here know you" }
+        if awareness >= 12 { return "Some people know you" }
+        return "Few people know you yet"
+    }
+
+    static func make(_ e: GameEngine, companyID: Int) -> BrandSummary {
+        guard let co = e.state.company(companyID) else {
+            return BrandSummary(city: "", awareness: 0, brand: BrandValue(reputation: 0, yearsTrading: 0, reach: 0, awards: 0), places: [])
+        }
+        let lines: [BusinessLocations.Line] = e.locationLines(companyID: companyID)
+        let places: [KnownPlace] = e.settlingLocations(companyID: companyID).compactMap { (x: (building: AssetRef, known: Double)) -> KnownPlace? in
+            guard let line = lines.first(where: { (l: BusinessLocations.Line) -> Bool in l.building == x.building }) else { return nil }
+            return KnownPlace(id: line.id, title: line.title, share: x.known)
+        }
+        return BrandSummary(city: e.cityName(co), awareness: min(100, max(0, co.awareness)), brand: BrandValues.company(e.state, co), places: places)
+    }
+}
+
+struct GrowthPage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
+    var close: () -> Void
+    @State private var tab: GrowthTab
     @State private var pending: PendingAction?
     @State private var shownDoc: InboxDocument?
+
+    init(companyID: Int, tab: GrowthTab = .brand, close: @escaping () -> Void) {
+        self.companyID = companyID
+        self.close = close
+        _tab = State(initialValue: tab)
+    }
 
     var body: some View {
         if let d = shownDoc {
@@ -64,42 +109,116 @@ struct ResearchSheet: View {
                 Button("Back to research") { shownDoc = nil }.buttonStyle(MBSecondaryButtonStyle(size: .compact))
             }
         } else if let e = store.engine, let co = e.state.company(companyID) {
-            content(e, co)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                CompanyPageArt(height: 180) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
+                Text(co.name).mbText(.caption, color: MB.inkSoft)
+                MBSegmented(selection: $tab, items: GrowthTab.allCases, title: { (t: GrowthTab) -> String in t.rawValue }, style: .tabs,
+                            label: "Growth sections", identifier: { (t: GrowthTab) -> String in "growth-tab-" + t.rawValue.lowercased() })
+                switch tab {
+                case .brand: brand(e)
+                case .research: research(e, co)
+                }
+            }
+            .mbConfirm($pending)
         } else {
-            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: close)
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-companyGone")
         }
     }
 
-    private func content(_ e: GameEngine, _ co: Company) -> some View {
-        let cur: Currency = e.currency(for: co)
-        let options: [ResearchOption] = e.researchOptions(companyID: companyID)
-        let reports: [ResearchReport] = Array(e.research(companyID: companyID).reversed())
-        let waiting: [String] = MarketResearch.pending(co).map { (x: (optionID: String, dueWeek: Int)) -> String in x.optionID }
+    private func brand(_ e: GameEngine) -> some View {
+        let s: BrandSummary = store.summary("brand.\(companyID)") { (engine: GameEngine) -> BrandSummary in
+            BrandSummary.make(engine, companyID: companyID)
+        } ?? BrandSummary.make(e, companyID: companyID)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            ForEach(options) { (o: ResearchOption) -> AnyView in AnyView(optionRow(o, cur, waiting.contains(o.id))) }
-            Text("A market advisor halves cost and time.").mbText(.caption, color: MB.inkSoft)
-            reportList(reports)
+            Text(s.headline).mbText(.pageTitle, color: MB.inkBright)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            MBMeterRow(title: s.city, value: Figures.percentPoints(s.awareness, decimals: 0), detail: StandingWords.awareness(s.awareness), fraction: s.awareness / 100)
+            ForEach(s.places) { (p: KnownPlace) in
+                MBMeterRow(title: p.title, value: Figures.percent(p.share, decimals: 0), detail: "New place, still becoming known", fraction: p.share)
+            }
+            MBMeterRow(title: "Brand strength", value: BrandWords.label(score: s.brand.score), fraction: s.brand.score / 100)
+            strength("Reputation", BrandWords.level(value: s.brand.reputation, of: 40))
+            strength("Years trading", BrandWords.level(value: s.brand.yearsTrading, of: 15))
+            strength("Reach", BrandWords.level(value: s.brand.reach, of: 25))
+            strength("Awards", BrandWords.level(value: s.brand.awards, of: 20))
+            Text("Make it stronger").mbText(.cardTitle, color: MB.inkBright).padding(.top, MB.Space.m)
+            stronger(.star, "Marketing", "More people hear of you", "growth-marketing") { store.openCompany(companyID, section: .marketing) }
+            MBHairline()
+            stronger(.team, "Customers", "What they think of you", "growth-customers") { store.openCompany(companyID, section: .customers) }
+            MBHairline()
+            stronger(.edit, "Company look", "Name, colours and logo", "growth-look") { store.push(.wardrobeBusiness(companyID)) }
         }
-        .mbSheetTitle("Market research")
-        .mbConfirm($pending)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func optionRow(_ o: ResearchOption, _ cur: Currency, _ onItsWay: Bool) -> some View {
-        HStack(alignment: .top, spacing: MB.Space.s) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(o.title).mbText(.rowFigure, color: MB.ink)
-                Text(o.detail).mbText(.caption, color: MB.inkSoft)
-                Text(cur.compact(o.cost) + " \u{00B7} " + o.weeks.weeksText).mbText(.caption, color: MB.brass)
+    private func strength(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            Text(label).mbText(.caption, color: MB.inkSoft)
+            Spacer(minLength: MB.Space.s)
+            Text(value).mbText(.caption, color: MB.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func stronger(_ icon: MBIcon, _ title: String, _ detail: String, _ identifier: String, _ go: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            close()
+            go()
+        } label: {
+            MBRow(title: title, subtitle: detail, chevron: true, leading: { MBIconView(icon, size: MB.Icon.m, color: MB.brass) })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder private func research(_ e: GameEngine, _ co: Company) -> some View {
+        if let lock = e.unlockItem("research", companyID: co.id), !lock.unlocked {
+            Text(lock.reason == LevelGates.lockLine(.research) ? LevelGates.explained(.research) : lock.reason)
+                .mbText(.body, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            let cur: Currency = e.currency(for: co)
+            let options: [ResearchOption] = e.researchOptions(companyID: companyID)
+            let reports: [ResearchReport] = Array(e.research(companyID: companyID).reversed())
+            let waiting: [(optionID: String, dueWeek: Int)] = MarketResearch.pending(co)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                ForEach(options) { (o: ResearchOption) -> AnyView in
+                    AnyView(optionRow(o, cur, waiting.first { (x: (optionID: String, dueWeek: Int)) -> Bool in x.optionID == o.id }?.dueWeek))
+                }
+                Text("A market advisor halves cost and time.").mbText(.caption, color: MB.inkSoft)
+                reportList(reports)
             }
-            Spacer(minLength: 4)
-            if onItsWay {
-                Text("On its way").mbText(.caption, color: MB.inkSoft)
-            } else {
-                TeamAction(title: "Buy") { ask(o, cur) }
+        }
+    }
+
+    private func optionRow(_ o: ResearchOption, _ cur: Currency, _ dueWeek: Int?) -> some View {
+        VStack(spacing: 0) {
+            Button { ask(o, cur) } label: {
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    MBIconView(.document, size: MB.Icon.m, color: MB.brass)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(o.title).mbText(.name, color: MB.ink)
+                        Text(o.detail).mbText(.caption, color: MB.inkSoft)
+                        Text(dueWeek.map { "On its way \u{00B7} " + GameCalendar.dateString(week: $0) } ?? "Report in " + o.weeks.weeksText)
+                            .mbText(.caption, color: dueWeek == nil ? MB.brass : MB.gain)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: MB.Space.s)
+                    if dueWeek == nil { Text(cur.compact(o.cost)).mbText(.rowFigure, color: MB.ink) }
+                }
+                .padding(.vertical, MB.Space.s)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(MBRowButtonStyle())
+            .disabled(dueWeek != nil)
+            .accessibilityIdentifier("research-buy-" + o.id)
+            MBHairline()
         }
     }
 
