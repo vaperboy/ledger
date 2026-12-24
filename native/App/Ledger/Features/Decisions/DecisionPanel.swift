@@ -7,6 +7,7 @@ struct DecisionPanel: View {
     let currencyCode: String
     var linksToInbox: Bool = true
     var animatesIn: Bool = true
+    var answersFirst: Bool = false
     var onResolved: () -> Void = {}
 
     @Environment(GameStore.self) private var store
@@ -23,7 +24,8 @@ struct DecisionPanel: View {
             MBDecisionCard(summary: shownSummary, state: .asked, currencyCode: currencyCode,
                            onAnswer: answer,
                            onOpenInbox: openInbox,
-                           onOpenLink: { (r: NavRoute) in store.push(r) })
+                           onOpenLink: { (r: NavRoute) in store.push(r) },
+                           answersFirst: answersFirst)
         }
         .mbConfirm($pending)
         .transition(animatesIn ? .opacity.combined(with: .scale(scale: 0.97)) : .identity)

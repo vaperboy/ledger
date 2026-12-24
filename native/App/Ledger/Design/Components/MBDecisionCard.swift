@@ -8,8 +8,10 @@ struct MBDecisionCard: View {
     let onAnswer: (DecisionOptionSummary) -> Void
     let onOpenInbox: () -> Void
     let onOpenLink: (NavRoute) -> Void
+    var answersFirst: Bool = false
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -45,13 +47,9 @@ struct MBDecisionCard: View {
             }
             Text(summary.question).mbText(.body, color: MB.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("home-decision-question")
-            if !summary.facts.isEmpty {
-                Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("home-decision-facts")
-            }
-            VStack(spacing: MB.Space.s) {
-                ForEach(summary.options) { (o: DecisionOptionSummary) in optionRow(o) }
-            }
+            if !answersFirst { factsLine }
+            answers
+            if answersFirst { factsLine }
             if summary.waiting > 1 {
                 Button {
                     MBHaptics.play(.tick)
@@ -80,6 +78,25 @@ struct MBDecisionCard: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    @ViewBuilder private var factsLine: some View {
+        if !summary.facts.isEmpty {
+            Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? 2 : 3).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("home-decision-facts")
+        }
+    }
+
+    private var pairs: Bool { answersFirst && summary.options.count == 2 && !typeSize.isAccessibilitySize }
+
+    private var answers: some View {
+        let layout: AnyLayout = pairs
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))
+            : AnyLayout(VStackLayout(spacing: MB.Space.s))
+        return layout {
+            ForEach(summary.options) { (o: DecisionOptionSummary) in optionRow(o) }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func optionRow(_ o: DecisionOptionSummary) -> some View {
         Button {
             MBHaptics.play(.press)
@@ -96,11 +113,9 @@ struct MBDecisionCard: View {
                     }
                 }
                 Spacer(minLength: MB.Space.s)
-                if o.refusal == nil { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
+                if o.refusal == nil && !pairs { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
             }
-            .padding(.horizontal, MB.Space.m)
-            .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch - MB.Space.m * 2, maxHeight: pairs ? .infinity : nil, alignment: .leading)
             .mbWell(radius: MB.Radius.control)
             .contentShape(Rectangle())
         }
@@ -132,7 +147,7 @@ struct MBDecisionCard: View {
         case .glyph(let icon):
             MBIconView(icon, size: MB.Icon.l, color: MB.brass)
                 .frame(width: 44, height: 44)
-                .mbWell(radius: 22)
+                .background(Circle().fill(MB.well))
         case .portrait:
             EmptyView()
         }
@@ -146,7 +161,7 @@ struct MBDecisionCard: View {
         HStack(spacing: MB.Space.m) {
             MBIconView(MBEventFamily.decision.glyph, size: MB.Icon.m, color: line.good ? MB.gain : MB.caution)
                 .frame(width: MBPortrait.Size.s.rawValue, height: MBPortrait.Size.s.rawValue)
-                .mbWell(radius: MBPortrait.Size.s.rawValue / 2)
+                .background(Circle().fill(MB.well))
             Text(line.text).mbText(.caption, color: MB.ink).lineLimit(2)
             Spacer(minLength: MB.Space.s)
             if let amount = line.amount {
