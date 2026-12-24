@@ -10,7 +10,7 @@ declare ops text := pg_get_functiondef('private.money_ops()'::regprocedure); mar
         dmarker text := $a$    else raise exception 'unknown_action' using errcode = 'P0001';
 $a$;
         dadded text := $a$    when 'sponsor_company' then r := public.sponsor_company(md5(p_request)::uuid, (a ->> 'owner')::uuid, a ->> 'company', (a ->> 'amount')::bigint);
-    when 'landmark_supply' then r := public.landmark_supply(md5(p_request)::uuid, (a ->> 'id')::uuid, a ->> 'company', (a ->> 'value')::bigint);
+    when 'landmark_supply' then r := public.landmark_supply(md5(p_request)::uuid, (a ->> 'id')::uuid, a ->> 'company', a ->> 'good', (a ->> 'quantity')::bigint);
     when 'landmark_upkeep' then r := public.landmark_upkeep(md5(p_request)::uuid, (a ->> 'id')::uuid);
     when 'event_create' then r := public.event_create(md5(p_request)::uuid, a ->> 'country', a ->> 'city', a ->> 'kind', (a ->> 'colour')::int, a ->> 'place', (a ->> 'day')::date, (a ->> 'stands')::int);
     when 'event_take_stand' then r := public.event_take_stand(md5(p_request)::uuid, (a ->> 'event')::uuid, a ->> 'company');

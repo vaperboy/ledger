@@ -25,7 +25,7 @@ do $$
 declare
   ann uuid := pg_temp.mk('Ann Late'); ben uuid := pg_temp.mk('Ben Late'); cat uuid := pg_temp.mk('Cat Late'); dan uuid := pg_temp.mk('Dan Late');
   kid uuid := pg_temp.mk('Kid Late', 2, 1, '1 day'); tot uuid := pg_temp.mk('Tot Late', 2, 1, '1 day'); alt uuid := pg_temp.mk('Alt Late');
-  r jsonb; r2 jsonb; k uuid := gen_random_uuid(); klm uuid := gen_random_uuid(); ksup uuid := gen_random_uuid(); kev uuid := gen_random_uuid(); bal numeric; kidbal numeric; lm uuid; ev uuid; need bigint; s1 text; s2 text; before int;
+  r jsonb; r2 jsonb; k uuid := gen_random_uuid(); klm uuid := gen_random_uuid(); ksup uuid := gen_random_uuid(); kev uuid := gen_random_uuid(); bal numeric; kidbal numeric; lm uuid; ev uuid; need bigint; unit numeric; qty bigint; s1 text; s2 text; before int;
 begin
   update public.player_market_rules set value = 0 where key = 'holdings.enforce';
   update public.profiles set link_key = 'same' where id in (ann, alt);
@@ -81,17 +81,33 @@ begin
   r := public.landmarks_read('NO', 'oslo') -> 0; lm := (r ->> 'id')::uuid;
   if r ->> 'status' <> 'building' or r -> 'funders' -> 0 ->> 'state' <> 'true' or r -> 'funders' -> 1 ->> 'name' <> 'Ann Late' or jsonb_array_length(r -> 'funders') <> 3 or (r ->> 'maySupply')::boolean then raise exception 'funded wrong %', r; end if;
   need := private.landmark_material('stadium', 0);
-  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', 1000)', gen_random_uuid(), lm), 'own_landmark');
-  perform pg_temp.as_user(alt);
-  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', 1000)', gen_random_uuid(), lm), 'linked_account');
   perform pg_temp.as_user(ben);
-  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', %s)', gen_random_uuid(), lm, need / 2 + 1), 'no_room');
   bal := private.money_balance(ben);
-  perform public.landmark_supply(ksup, lm, 'own.1', need / 2);
-  perform public.landmark_supply(ksup, lm, 'own.1', need / 2);
-  if private.money_balance(ben) <> bal + need / 2 then raise exception 'supplier paid wrong'; end if;
+  begin
+    execute format('select public.landmark_supply(%L, %L, ''own.1'', %s::bigint)', gen_random_uuid(), lm, need / 2);
+  exception when others then null;
+  end;
+  if private.money_balance(ben) <> bal then raise exception 'an invented value was paid out'; end if;
+  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', 10)', gen_random_uuid(), lm), 'not_held');
+  if private.money_balance(ben) <> bal then raise exception 'paid without stock'; end if;
+  insert into public.player_holdings (owner_id, kind, item_id, good, quantity, value)
+    select u, 'stockLot', nextval('private.holding_ids'), g, 100000, 1000 from unnest(array[ann, alt, ben, cat]) u cross join unnest(array['steel', 'bread']) g;
+  unit := private.landmark_quote('NO', 'steel');
+  if unit is null or unit <= 0 then raise exception 'no quote'; end if;
+  perform pg_temp.as_user(ann);
+  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', 10)', gen_random_uuid(), lm), 'own_landmark');
+  perform pg_temp.as_user(alt);
+  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', 10)', gen_random_uuid(), lm), 'linked_account');
+  perform pg_temp.as_user(ben);
+  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''bread'', 10)', gen_random_uuid(), lm), 'not_needed');
+  qty := floor((need / 2) / unit)::bigint;
+  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', %s)', gen_random_uuid(), lm, qty + 1), 'no_room');
+  perform public.landmark_supply(ksup, lm, 'own.1', 'steel', qty);
+  perform public.landmark_supply(ksup, lm, 'own.1', 'steel', qty);
+  if private.money_balance(ben) <> bal + floor(qty * unit) then raise exception 'supplier paid wrong'; end if;
+  if (select sum(quantity) from public.player_holdings where owner_id = ben and good = 'steel') <> 100000 - qty then raise exception 'stock not taken once'; end if;
   perform pg_temp.as_user(cat);
-  perform public.landmark_supply(gen_random_uuid(), lm, 'own.1', need / 2 - need / 10 - 1);
+  perform public.landmark_supply(gen_random_uuid(), lm, 'own.1', 'steel', floor((need / 2 - need / 10 - 1) / unit)::bigint);
   perform pg_temp.as_user(tot);
   if (public.landmarks_read('NO', 'oslo') -> 0 ->> 'stagesDone')::int <> 0 then raise exception 'advanced without materials'; end if;
   update public.landmarks set stage_started_at = now() - private.game_days(15) where id = lm;
