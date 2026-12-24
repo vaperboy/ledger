@@ -56,3 +56,24 @@ on conflict (rpc) do nothing;
 
 revoke execute on function public.centre_mine(), public.centre_list(text, text), public.venture_quote(text, text, int, boolean) from public, anon, authenticated;
 grant execute on function public.centre_mine(), public.centre_list(text, text), public.venture_quote(text, text, int, boolean) to authenticated;
+
+create or replace function private.venture_tell(v private.city_ventures, p_user uuid, p_title text, p_body text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_user is null or not private.together_alive(p_user) then return; end if;
+  perform private.city_note(p_user, 0, 'city_news', p_title, p_body, v.place_id, jsonb_build_object('tone', 'n', 'ventureID', v.id));
+  if p_user is distinct from auth.uid() and not private.is_computer(p_user) then
+    perform private.push_to(p_user, 'property', p_title, 'Open the map to see it.', 'venture:' || v.id || ':' || p_title, 'city');
+  end if;
+end $$;
+
+create function private.centre_tenant_push() returns trigger language plpgsql security definer set search_path = '' as $$
+declare owner uuid;
+begin
+  select owner_id into owner from public.city_holds where place_id = new.place_id;
+  if owner is not null and owner is distinct from auth.uid() and not private.is_computer(owner) then
+    perform private.push_to(owner, 'property', 'A new tenant', 'Open the map to see your shopping centre.', 'centre:' || new.place_id || ':' || new.unit || ':' || extract(epoch from new.since)::bigint, 'city');
+  end if;
+  return new;
+end $$;
+create trigger centre_tenant_push after insert on private.city_centre_units for each row execute function private.centre_tenant_push();
+revoke all on function private.centre_tenant_push() from public, anon, authenticated;

@@ -43,6 +43,8 @@ begin
   perform pg_temp.as_user(ann);
   perform public.city_browse('NO', 'oslo');
   perform pg_temp.firm(ben, 'benmart', 'grocery');
+  insert into public.device_tokens (token, user_id, environment, categories)
+    select replace(u::text, '-', '') || replace(u::text, '-', ''), u, 'production', array['property'] from unnest(array[ann, ben, cat]) u;
   mall := pg_temp.own(ann, pg_temp.spot(4), null, 8);
   select private.together_floor(p, h) / 2 into n from public.city_places p join public.city_holds h on h.place_id = p.id where p.id = mall;
   w := public.centre_quote(mall, 5);
@@ -55,6 +57,7 @@ begin
   r := public.centre_mine();
   if jsonb_array_length(r) <> 1 or r -> 0 ->> 'companyKey' <> 'benmart' or (r -> 0 ->> 'unit')::int <> 0 or not (r -> 0 ->> 'anchored')::boolean or (r -> 0 ->> 'occupied')::int <> 1 then raise exception 'tenancy wrong %', r; end if;
   if (public.centre_list('NO', 'oslo') -> 0 ->> 'mine')::boolean then raise exception 'not mine'; end if;
+  if not exists (select 1 from public.push_outbox where user_id = ann and page = 'city') then raise exception 'owner not told of a tenant'; end if;
   perform public.centre_leave(mall, 0);
   if jsonb_array_length(public.centre_mine()) <> 0 then raise exception 'tenancy stays'; end if;
 
@@ -64,6 +67,7 @@ begin
   if (q ->> 'builderFee')::bigint <> (q ->> 'cost')::bigint * 12 / 100 or (q ->> 'loan')::bigint <> (q ->> 'cost')::bigint + (q ->> 'builderFee')::bigint then raise exception 'quote wrong %', q; end if;
   if (select built_kind from public.city_holds where place_id = plot) is not null then raise exception 'quote built something'; end if;
   r := public.venture_offer(plot, 'house', 1, ben, cat);
+  if not exists (select 1 from public.push_outbox where user_id = ben and page = 'city') or not exists (select 1 from public.push_outbox where user_id = cat and page = 'city') then raise exception 'partners not told'; end if;
   if r ->> 'cost' <> q ->> 'cost' or r ->> 'loan' <> q ->> 'loan' or r ->> 'landValue' <> q ->> 'landValue' then raise exception 'offer differs from quote % %', r, q; end if;
   perform pg_temp.fails(format('select public.venture_quote(%L, ''house'', 1, true)', plot), 'venture_open');
   perform pg_temp.fails(format('select public.venture_quote(%L, ''house'', 1, true)', mall), 'unsuitable_place');
