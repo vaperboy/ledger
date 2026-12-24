@@ -13,6 +13,7 @@ struct BankAccountScreen: View {
     @State private var givingOpen = false
     @State private var applying: LoanApplyRequest?
     @State private var picked: Int?
+    @State private var repaying: LoanSheetItem?
 
     var body: some View {
         let s: BankHomeSummary? = store.summary("bank.home", { (e: GameEngine) -> BankHomeSummary in BankHomeSummary.make(e) })
@@ -28,8 +29,9 @@ struct BankAccountScreen: View {
         }
         .accessibilityIdentifier("bank-app")
         .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
-            BankTabs(selection: $tab)
+            if tab != .account { backToAccount }
         }, trailing: { EmptyView() })
+        .mbSheet(item: $repaying, title: { _ in "Loan" }, detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
         .navigationDestination(isPresented: $givingOpen) {
             GivingView()
                 .environment(\.mbTrail, parentTrail + ["Bank"])
@@ -52,10 +54,21 @@ struct BankAccountScreen: View {
         .onDisappear { BankDisplay.shared.heldBalance = nil }
     }
 
-    private func content(_ s: BankHomeSummary) -> some View {
-        MBPager(items: BankTab.allCases, selection: $tab) { (t: BankTab) in
-            tabContent(t, s)
+    private var backToAccount: some View {
+        HStack {
+            MBChip(title: "Account", icon: .bank) {
+                MBSound.play(.select)
+                tab = .account
+            }
+            .accessibilityIdentifier("bank-tab-Account")
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, MB.Space.page)
+        .frame(maxWidth: BankMetrics.readable)
+    }
+
+    private func content(_ s: BankHomeSummary) -> some View {
+        tabContent(tab, s)
     }
 
     @ViewBuilder private func tabContent(_ page: BankTab, _ s: BankHomeSummary) -> some View {
@@ -75,11 +88,12 @@ struct BankAccountScreen: View {
     private func account(_ s: BankHomeSummary, active: Bool) -> some View {
         BankPage(active: active) {
             balance(s)
+            MBShortcutRow(items: shortcuts)
         } sheet: {
             if let debt = s.debt { BankDebtNotice(summary: debt) }
-            if s.taxBill > 0 { taxBill(s) } else if let title = s.nextBillTitle { nextBill(title, s) }
-            MBShortcutRow(items: shortcuts)
+            if s.taxBill > 0 { taxBill(s) }
             BankRecentList(seeAll: { tab = .statements })
+            if s.taxBill <= 0, let title = s.nextBillTitle { nextBill(title, s) }
             BankSection("This week") {
                 MBFigureGrid(items: week(s))
             }
@@ -87,6 +101,11 @@ struct BankAccountScreen: View {
                 MBFigureGrid(items: holdings(s))
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("bank-figures")
+                Button { store.openMarket(tab: .invest) } label: {
+                    MBRow(title: "Invest", chevron: true, leading: { MBIconWell(icon: .chartUp) })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("bank-investments")
             }
         }
     }
@@ -129,10 +148,19 @@ struct BankAccountScreen: View {
     }
 
     private var shortcuts: [MBShortcut] {
-        [MBShortcut(id: "bank-borrow", title: "Borrow", icon: .plus, action: { applying = LoanApplyRequest(prefill: nil) }),
-         MBShortcut(id: "bank-pay-early", title: "Repay", icon: .hourglass, action: { tab = .loans }),
-         MBShortcut(id: "bank-open-statements", title: "Statements", icon: .stats, action: { tab = .statements }),
-         MBShortcut(id: "bank-investments", title: "Invest", icon: .chartUp, action: { store.openMarket(tab: .invest) })]
+        [MBShortcut(id: "bank-tab-Tax", title: "Pay tax", icon: .document, action: { tab = .tax }),
+         MBShortcut(id: "bank-tab-Loans", title: "Loans", icon: .coin, action: { tab = .loans }),
+         MBShortcut(id: "bank-tab-Statements", title: "Statements", icon: .stats, action: { tab = .statements }),
+         MBShortcut(id: "bank-pay-early", title: "Repay", icon: .hourglass, action: repay)]
+    }
+
+    private func repay() {
+        let open: [Int] = (store.engine?.state.loans ?? []).filter { $0.balance > 0 }.map(\.id)
+        if open.count == 1, store.engine?.contractStatus(open[0]) == nil {
+            repaying = LoanSheetItem(id: open[0])
+        } else {
+            tab = .loans
+        }
     }
 
     private func money(_ value: Double, _ currency: Currency) -> String {

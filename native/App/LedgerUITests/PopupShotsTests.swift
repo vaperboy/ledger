@@ -126,8 +126,8 @@ final class PopupShotsTests: FeatureTourCase {
 
     func testPopupsMoney() {
         func openLoans() -> Bool {
-            guard self.openPhoneApp("Bank"), self.has("bank-tab-Account", wait: 4) else { return false }
-            return self.tapWhere(wait: 3) { $0.type == .button && ($0.label == "Loans" || $0.label.hasPrefix("Loans,") || $0.label.hasPrefix("Loans ")) && $0.frame.minY < self.win().minY + 260 }
+            guard self.openPhoneApp("Bank") else { return false }
+            return self.has("bank-apply-loan", wait: 1) || self.tapID("bank-tab-Loans", wait: 4)
         }
         func pick(_ prefix: String, wait: TimeInterval = 20) -> Bool {
             guard let h = self.answerInPane({ (x: Hit) -> Bool in x.type == .button && x.label.hasPrefix(prefix) }, wait: wait) else { return false }

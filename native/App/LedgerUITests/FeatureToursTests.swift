@@ -347,7 +347,7 @@ final class FeatureToursTests: FeatureTourCase {
             let after: TourSig = signature()
             if after.same(inner) { return .fail("the swipe did nothing on \(inner.text)") }
             if gridUp() { return .fail("the swipe left the whole app: \(inner.text) -> grid") }
-            return has("bank-tab-Loans", wait: 2) ? .pass("\(inner.text) -> account") : .fail("not back on the account: \(after.text)")
+            return has("bank-tab-Account", wait: 2) ? .pass("\(inner.text) -> account") : .fail("not back on the account: \(after.text)")
         }
         step("swipe back: hiring screen returns to the Team section") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("team-hire-workers", wait: 4) else { return .skip("hiring screen not reachable") }
@@ -363,7 +363,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("the phone Home button goes to the app grid from a page inside an app") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            guard has("bank-tab-Account", wait: 4), tapID("bank-tab-Loans"), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
+            guard has("bank-balance", wait: 4), tapID("bank-tab-Loans"), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
             guard tapID("phone-home-button", wait: 3) else { return .fail("no Home button on a page inside the Bank") }
             return gridUp(3) ? .pass() : .fail("the Home button did not show the app grid (\(signature().text))")
         }

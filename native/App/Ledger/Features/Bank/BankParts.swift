@@ -3,8 +3,7 @@ import Countries
 
 enum BankMetrics {
     static let rise: CGFloat = 36
-    static let circle: CGFloat = 52
-    static let figureSize: CGFloat = 50
+    static let figureSize: CGFloat = 38
     static let headingSize: CGFloat = 18
     static let rowHeight: CGFloat = 58
     static let fillBelow: CGFloat = 900
@@ -45,9 +44,9 @@ struct BankPage<Hero: View, Sheet: View>: View {
 
     private var top: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) { hero() }
-            .padding(.horizontal, MB.Space.xl)
-            .padding(.top, MB.Space.s)
-            .padding(.bottom, MB.Space.xl)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, MB.Space.xs)
+            .padding(.bottom, MB.Space.l)
             .frame(maxWidth: BankMetrics.readable, alignment: .leading)
             .frame(maxWidth: .infinity)
     }
@@ -61,9 +60,9 @@ private struct BankSheet<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xl) { content() }
-            .padding(.horizontal, MB.Space.xl)
-            .padding(.vertical, MB.Space.xl)
+        VStack(alignment: .leading, spacing: MB.Space.l) { content() }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.l)
             .frame(maxWidth: BankMetrics.readable, alignment: .leading)
             .frame(maxWidth: .infinity)
             .background(alignment: .top) {
@@ -134,81 +133,5 @@ struct BankBigFigure: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(parts(amount).spoken)
-    }
-}
-
-struct BankTabs: View {
-    @Binding var selection: BankTab
-    @Namespace private var space
-    @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.mbPalette) private var palette
-    @Environment(\.mbAccent) private var accent
-
-    var body: some View {
-        Group {
-            if type.isAccessibilitySize {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MB.Space.s) {
-                    ForEach(BankTab.allCases, id: \.self) { (t: BankTab) in button(t) }
-                }
-            } else {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(BankTab.allCases, id: \.self) { (t: BankTab) in button(t) }
-                }
-            }
-        }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.s)
-        .frame(maxWidth: BankMetrics.readable)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Bank")
-    }
-
-    private func button(_ tab: BankTab) -> some View {
-        let on: Bool = tab == selection
-        return Button {
-            guard !on else { return }
-            MBHaptics.play(.select)
-            MBSound.play(.select)
-            withAnimation(reduceMotion ? nil : MBMotion.pill) { selection = tab }
-        } label: {
-            VStack(spacing: MB.Space.snug) {
-                circle(tab, on: on)
-                Text(tab.rawValue)
-                    .mbText(on ? .bodyStrong : .body, color: on ? MB.ink : MB.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .mbOneLine(shrinkTo: 0.7)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBScalePressStyle())
-        .accessibilityLabel(tab.rawValue)
-        .accessibilityIdentifier("bank-tab-\(tab.rawValue)")
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
-
-    private func circle(_ tab: BankTab, on: Bool) -> some View {
-        ZStack {
-            Circle().fill(palette.well)
-            Circle().strokeBorder(palette.edge, lineWidth: MB.Stroke.hair)
-            if on {
-                Circle().fill(accent.color)
-                    .matchedGeometryEffect(id: "bank-tab-mark", in: space)
-            }
-            MBIconView(tab.icon, size: MB.Icon.l, color: on ? MB.brassInk : MB.ink)
-        }
-        .frame(width: BankMetrics.circle, height: BankMetrics.circle)
-    }
-}
-
-extension BankTab {
-    var icon: MBIcon {
-        switch self {
-        case .account: return .bank
-        case .loans: return .coin
-        case .tax: return .document
-        case .statements: return .stats
-        }
     }
 }

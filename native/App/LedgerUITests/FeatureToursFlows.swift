@@ -450,17 +450,19 @@ extension FeatureToursTests {
 
     private func openBankAccount(_ acc: String) -> Bool {
         guard openPhoneApp("Bank") else { return false }
-        return has("bank-tab-Account", wait: 4)
+        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") }
+        return has("bank-balance", wait: 4)
     }
 
     private func bankTab(_ t: String) -> Bool {
-        tapWhere(wait: 3) { $0.type == .button && ($0.label == t || $0.label.hasPrefix(t + ",") || $0.label.hasPrefix(t + " ")) && $0.frame.minY < self.win().minY + 260 }
+        if t == "Account" { return has("bank-balance", wait: 2) || tapID("bank-tab-Account", wait: 3) }
+        return tapID("bank-tab-" + t, wait: 3, search: true)
     }
 
     func testT23_Bank() {
         step("bank: opens straight on the account, no landing page") {
             guard openPhoneApp("Bank") else { return lastOpenWhy == "hidden" ? .skip("Bank locked by the unlock ladder") : .fail("no Bank tile: \(lastOpenWhy)") }
-            if !has("bank-tab-Account", wait: 4) { return .fail("the Bank did not open on the account: " + tabState()) }
+            if !has("bank-balance", wait: 4) { return .fail("the Bank did not open on the account: " + tabState()) }
             if !ids(prefix: "bank-pick-").isEmpty { return .fail("a landing page is still in front of the account") }
             let h: R = health("bank account")
             swipeBackFromEdge()
