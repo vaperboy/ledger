@@ -82,6 +82,10 @@ public extension GameEngine {
     static let recentDays = 7
     private static let dayProfitKey = "dayProfit"
 
+    var recentDayProfits: [Double] {
+        (state.rest[Self.dayProfitKey]?.array ?? []).map { $0["p"].double }
+    }
+
     mutating func dayReportKept(from before: GameEngine, fresh: [Message]) -> DayReport {
         var report: DayReport = dayReport(from: before, fresh: fresh)
         let today: Int = state.week * 7 + state.day
