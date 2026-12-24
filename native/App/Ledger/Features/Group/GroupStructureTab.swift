@@ -208,7 +208,6 @@ struct GroupStructureTab: View {
                     .accessibilityIdentifier("empty-group")
             } else {
                 VStack(spacing: MB.Space.l) {
-                    Text(engine.groupName).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
                     tree(sum, list)
                     legend
                     hero(sum)

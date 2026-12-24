@@ -25,7 +25,7 @@ struct GroupEntityOwners: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             ForEach(live) { (c: Company) in
-                CompanyOwnershipSection(engine: engine, company: c) { (p: OwnerPage) in page = p }
+                CompanyOwnershipSection(engine: engine, company: c, titled: live.count > 1) { (p: OwnerPage) in page = p }
             }
         }
         .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }

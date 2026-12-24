@@ -108,6 +108,7 @@ struct CompanyOwnershipSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
+    var titled: Bool = true
     var open: (OwnerPage) -> Void
     @State private var pending: PendingAction?
     @State private var gone: Set<String> = []
@@ -119,7 +120,9 @@ struct CompanyOwnershipSection: View {
         let s = store.summary("ownership.\(id)") { OwnershipSummary.make($0, companyID: id) } ?? OwnershipSummary.make(engine, companyID: id)
         let live = s.holders.filter { !gone.contains($0.name) }
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Owners \u{00B7} \(company.name)").mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            if titled {
+                Text("Owners \u{00B7} \(company.name)").mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            }
             if live.isEmpty {
                 OwnerSoleLine(value: store.compact(s.value))
             } else {
@@ -170,7 +173,7 @@ struct CompanyOwnershipSection: View {
             if s.paysOwners && !live.isEmpty {
                 link(.pay(id), icon: .gift, title: "Pay to owners", detail: DividendWords.headline(s.policy), identifier: "owners-pay")
             }
-            link(.sell(id), icon: .handshake, title: "Sell a part", detail: "You keep control above \(Figures.percentPoints(PublicRules.controlAbove, decimals: 0))", identifier: "owners-sell-part")
+            link(.sell(id), icon: .handshake, title: "Sell a part", detail: "Keep control above \(Figures.percentPoints(PublicRules.controlAbove, decimals: 0))", identifier: "owners-sell-part")
             ForEach(live.filter { (h: OwnershipSummary.HolderLine) -> Bool in h.buyBackPrice != nil }) { (h: OwnershipSummary.HolderLine) in
                 buyRow(h, cur: cur)
             }
