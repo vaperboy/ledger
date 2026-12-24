@@ -310,8 +310,10 @@ struct MarketListingPage: View {
         .accessibilityIdentifier("mk-player-listing")
         .safeAreaInset(edge: .bottom, spacing: 0) { playerBar(l) }
         .mbConfirm($pending)
-        .mbSheet(item: $profile, detent: .full) { (p: MarketSellerPick) in
-            PlayerProfileView(playerID: p.id, knownName: p.name).environment(store)
+        .navigationDestination(item: $profile) { (p: MarketSellerPick) in
+            PlayerProfileView(playerID: p.id, knownName: p.name)
+                .environment(store)
+                .environment(online)
         }
         .navigationDestination(isPresented: $talking) {
             PlayerDealChat(model: model, listing: l, onClose: { talking = false })
