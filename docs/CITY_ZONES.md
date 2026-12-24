@@ -60,3 +60,8 @@ Places at opening, scaled by the real population inside the class:
 | Small town | about 450 to 700 | 100 | 80 | 60 | 100 | 180 | 60 |
 
 Each area is a whole number of mix cycles, at least two. The fixed border is 40 percent beyond the opening town, and at least two cycles per area. The rule for the next town is unchanged.
+
+## Detached houses, the free move and the town read models (24 Dec)
+- No detached house (house or mansion) in the commercial zone: homes there are flats from floor 2. Houses that already stand there keep standing.
+- A company or building from a converted save that stands in a zone that refuses it may move once, without payment, to a free place that fits.
+- The town read gives percent taken, streets still to come, whether the border is reached, and free plots and places to rent per zone. The country read gives the next town and its opening date.
