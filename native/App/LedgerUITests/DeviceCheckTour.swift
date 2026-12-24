@@ -168,7 +168,7 @@ final class DeviceCheckTour: LoopTourCase {
         guard press("company-customise") else { return }
         pause(1)
         shot("40-customise")
-        for part in ["name", "colour", "icon", "banner"] {
+        for part in ["colour", "icon", "banner", "name"] {
             if press("company-look-\(part)", wait: 3) {
                 pause(0.6)
                 shot("41-customise-\(part)")

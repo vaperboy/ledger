@@ -36,7 +36,7 @@ struct CompanyRouteDestination: View {
             case .companyAt(let id, let sec): CompanyPage(companyID: id, section: sec, part: nil)
             case .companyPart(let id, let sec, let part): CompanyPage(companyID: id, section: sec, part: part)
             case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .equipment, companyID: id)
-            case .wardrobeBusiness(let id): WardrobeView(business: id)
+            case .wardrobeBusiness(let id): CompanyLookPage(companyID: id)
             case .dealerAddons(let id): DealerAddonsPage(companyID: id)
             case .companySettings(let id): CompanySettingsScreen(companyID: id)
             case .newCompany: NewCompanyRoute()

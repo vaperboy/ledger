@@ -9,98 +9,65 @@ struct BusinessLook: Equatable {
     var mark = ""
     var logo = ""
     var banner = ""
+    var sign: SignStyle = .board
+    var lettering: SignLettering = .clean
+
+    @MainActor static func of(_ e: GameEngine, _ co: Company) -> BusinessLook {
+        let style: (theme: String, badge: String) = e.companyStyle(companyID: co.id)
+        let sign: (style: SignStyle, lettering: SignLettering) = e.companySign(companyID: co.id)
+        return BusinessLook(hue: style.theme, mark: style.badge, logo: e.companyLogoID(companyID: co.id), banner: LookKit.companyGround(e, co.id)?.id ?? "",
+                            sign: sign.style, lettering: sign.lettering)
+    }
+
+    func save(over now: BusinessLook, companyID: Int, perks: Set<String>, to g: inout GameEngine) {
+        if logo != now.logo {
+            if logo.isEmpty { g.clearCompanyLogo(companyID: companyID) } else { _ = g.setCompanyLogo(companyID: companyID, logoID: logo, perks: perks) }
+        }
+        if hue != now.hue || mark != now.mark { _ = g.setCompanyStyle(companyID: companyID, theme: hue, badge: mark) }
+        if banner != now.banner { _ = g.setCompanyBackdrop(companyID: companyID, id: banner) }
+        if sign != now.sign || lettering != now.lettering { _ = g.setCompanySign(companyID: companyID, style: sign, lettering: lettering) }
+    }
 }
 
 enum BusinessTab: String, CaseIterable, Hashable {
     case colour = "Colour", icon = "Icon", banner = "Banner", name = "Name"
 
     var title: String { self == .icon ? "Logo" : rawValue }
+
+    var pageTitle: String { self == .name ? "Name and sign" : title }
+
+    var glyph: MBIcon {
+        switch self {
+        case .colour: return .sun
+        case .icon: return .star
+        case .banner: return .eye
+        case .name: return .tag
+        }
+    }
+
+    var identifier: String { "company-look-" + rawValue.lowercased() }
+}
+
+enum CompanyLookRoute: Hashable {
+    case part(BusinessTab)
+    case shows
 }
 
 struct WardrobeBusinessPart: View {
-    var initialCompanyID: Int?
-    @Binding var pending: PendingAction?
-
     @Environment(GameStore.self) var store
-    @Environment(Entitlements.self) private var ent
-    @ObservedObject private var season = SeasonModel.shared
     @State private var companyID: Int?
-    @State private var tab: BusinessTab = .colour
-    @State private var trial: BusinessLook?
-    @State private var pickedID: String?
-    @State private var renaming = false
-    @State private var note = ""
-    @AppStorage("ledger.businessLookExplained") private var explained = false
 
     private var activeID: Int {
-        companyID ?? initialCompanyID ?? store.engine?.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive })?.id ?? -1
+        companyID ?? store.engine?.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive })?.id ?? -1
     }
-
-    private var planPerks: Set<String> { PlanPerks.perks(owned: ent.effective.owned) }
 
     var body: some View {
-        Group {
-            if let e = store.engine, let co = e.state.company(activeID) {
-                content(e, co)
-            } else {
-                MBScroll { MBEmptyState.nothingYet(title: "Start a business and its look is chosen here.") }
-            }
+        if let e = store.engine, let co = e.state.company(activeID) {
+            CompanyLookHub(companyID: co.id) { chips(e, co) }
+                .id(co.id)
+        } else {
+            MBScroll { MBEmptyState.nothingYet(title: "Start a business and its look is chosen here.") }
         }
-        .companyRename(companyID: activeID, isPresented: $renaming)
-        .onChange(of: companyID) { _, _ in trial = nil; pickedID = nil; note = "" }
-        .onChange(of: tab) { _, _ in pickedID = nil }
-    }
-
-    private func current(_ e: GameEngine, _ co: Company) -> BusinessLook {
-        let style: (theme: String, badge: String) = e.companyStyle(companyID: co.id)
-        return BusinessLook(hue: style.theme, mark: style.badge, logo: e.companyLogoID(companyID: co.id), banner: LookKit.companyGround(e, co.id)?.id ?? "")
-    }
-
-    @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
-        let now: BusinessLook = current(e, co)
-        let shown: BusinessLook = trial ?? now
-        let picked: WardrobeItem = chosen(e, co, shown) ?? (shown == now ? placeholder : newLook)
-        VStack(spacing: 0) {
-            chips(e, co)
-                .padding(.horizontal, MB.Space.page)
-            LookEditor(item: tab == .name ? nil : picked, heading: co.name, note: note, changed: shown != now, onUse: { commit(e, co, now, shown) }) {
-                CompanyLookPreview(engine: e, company: co, look: shown)
-            } tabs: {
-                MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.title }, style: .tabs, label: "Business look",
-                            identifier: { (t: BusinessTab) -> String in "company-look-" + t.rawValue.lowercased() })
-            } choices: {
-                choices(e, co, now, shown)
-                share(CompanyLookPreview.face(e, co, shown))
-                if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
-            }
-        }
-    }
-
-    @ViewBuilder private func choices(_ e: GameEngine, _ co: Company, _ now: BusinessLook, _ shown: BusinessLook) -> some View {
-        switch tab {
-        case .name: nameSection(e, co)
-        case .colour: row(colourItems(shown), now, shown)
-        case .icon: row(iconItems(e, co, shown) + WardrobeOrder.sorted(logoItems(e, shown)), now, shown)
-        case .banner: row(bannerItems(e, shown), now, shown)
-        }
-    }
-
-    private func row(_ items: [WardrobeItem], _ now: BusinessLook, _ shown: BusinessLook) -> some View {
-        LookChoiceRow(items: items, pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
-            .id(tab)
-    }
-
-    private func chosen(_ e: GameEngine, _ co: Company, _ shown: BusinessLook) -> WardrobeItem? {
-        let all: [WardrobeItem] = colourItems(shown) + iconItems(e, co, shown) + logoItems(e, shown) + bannerItems(e, shown)
-        return all.first { (i: WardrobeItem) -> Bool in i.id == pickedID }
-    }
-
-    private func share(_ face: CompanyFace) -> some View {
-        ShareLink(item: CompanyCardShare(face: face), preview: SharePreview("Company card")) {
-            Text("Share")
-        }
-        .buttonStyle(MBQuietButtonStyle(textOnly: true))
-        .accessibilityIdentifier("company-card-share")
     }
 
     @ViewBuilder private func chips(_ e: GameEngine, _ co: Company) -> some View {
@@ -123,169 +90,99 @@ struct WardrobeBusinessPart: View {
             .scrollIndicators(.hidden)
         }
     }
+}
 
-    private var newLook: WardrobeItem {
-        WardrobeItem(id: "new", title: "Your new look", owned: true, worn: false, how: "", source: .other, rarity: nil, art: .swatch(0))
-    }
+struct CompanyLookPage: View {
+    var companyID: Int
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
 
-    private var placeholder: WardrobeItem {
-        WardrobeItem(id: "none", title: "Try a look", owned: false, worn: false, how: "Tap one below to see it here.", source: .other, rarity: nil, art: .swatch(0))
-    }
-
-    private func nameSection(_ e: GameEngine, _ co: Company) -> some View {
-        let left: Int = e.renameCooldownLeft(companyID: co.id)
-        let cur: Currency = e.currency(for: co)
-        let cost: Double = e.renameCost(companyID: co.id)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.amount(cost))."
-                          : "Costs \(cur.amount(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
-                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Button("Rename") { MBHaptics.play(.tick); renaming = true }
-                .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                .accessibilityIdentifier("company-rename")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func colourItems(_ shown: BusinessLook) -> [WardrobeItem] {
-        let none = WardrobeItem(id: "hue.", title: "Original", owned: true, worn: shown.hue.isEmpty, how: "", source: .other, rarity: nil, art: .swatch(0x55606B))
-        return [none] + BusinessEmblem.colours.map { (c: BusinessColourChoice) -> WardrobeItem in
-            WardrobeItem(id: "hue." + c.id, title: c.name, owned: true, worn: shown.hue == c.id && shown.logo.isEmpty, how: "", source: .other, rarity: nil, art: .swatch(Int(c.top)))
-        }
-    }
-
-    private func iconItems(_ e: GameEngine, _ co: Company, _ shown: BusinessLook) -> [WardrobeItem] {
-        let own: EmblemSpec = BusinessEmblem.spec(tradeID: co.type, hue: shown.hue, mark: "") ?? EmblemCatalog.trade(co.type) ?? EmblemCatalog.neutral
-        let none = WardrobeItem(id: "mark.", title: "Original", owned: true, worn: shown.mark.isEmpty && shown.logo.isEmpty, how: "", source: .other, rarity: nil, art: .emblem(own))
-        return [none] + BusinessEmblem.icons.map { (i: BusinessIconChoice) -> WardrobeItem in
-            let spec: EmblemSpec = BusinessEmblem.spec(tradeID: co.type, hue: shown.hue, mark: i.id) ?? own
-            return WardrobeItem(id: "mark." + i.id, title: e.data.catalog[i.id]?.name ?? i.id, owned: true, worn: shown.mark == i.id && shown.logo.isEmpty, how: "",
-                                source: .other, rarity: nil, art: .emblem(spec))
-        }
-    }
-
-    private func logoItems(_ e: GameEngine, _ shown: BusinessLook) -> [WardrobeItem] {
-        e.logoChoices(perks: planPerks).map { (c: LogoChoice) -> WardrobeItem in
-            WardrobeItem(id: "logo." + c.id, title: c.logo.name, owned: c.unlocked, worn: shown.logo == c.id, how: c.how, source: .other, rarity: nil, art: .logo(c.id))
-        }
-    }
-
-    private func bannerItems(_ e: GameEngine, _ shown: BusinessLook) -> [WardrobeItem] {
-        let owned: [SeasonReward] = BannerChoices.owned(ownedIDs: LookKit.ownedLooks(level: e.playerLevel.level))
-        let screen: MBSkinItem = MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue])
-        let none = WardrobeItem(id: "banner.", title: "None", owned: true, worn: shown.banner.isEmpty, how: "", source: .other, rarity: nil, art: .skin(screen))
-        return [none] + owned.map { (r: SeasonReward) -> WardrobeItem in
-            WardrobeItem(id: "banner." + r.id, title: r.title, owned: true, worn: shown.banner == r.id, how: "", source: .other,
-                         rarity: GoldCosmetics.cosmetic(r.id).map { (c: GoldCosmetic) -> MBRarity in MBRarity(c.rarity) }, art: .backdrop(r))
-        }
-    }
-
-    private func pick(_ item: WardrobeItem, _ now: BusinessLook, _ shown: BusinessLook) {
-        pickedID = item.id
-        note = ""
-        var next: BusinessLook = shown
-        let value: String = String(item.id.drop { (c: Character) -> Bool in c != "." }.dropFirst())
-        if item.id.hasPrefix("hue.") { next.hue = value; next.logo = "" }
-        else if item.id.hasPrefix("mark.") { next.mark = value; next.logo = "" }
-        else if item.id.hasPrefix("logo.") {
-            guard item.owned else { MBHaptics.play(.refuse); note = item.title + ": " + item.how; return }
-            next.logo = value; next.hue = ""; next.mark = ""
-        }
-        else if item.id.hasPrefix("banner.") { next.banner = value }
-        withAnimation(MBMotion.enter) { trial = next == now ? nil : next }
-    }
-
-    private func commit(_ e: GameEngine, _ co: Company, _ now: BusinessLook, _ look: BusinessLook) {
-        let id: Int = co.id
-        let perks: Set<String> = planPerks
-        let apply: () -> Void = {
-            MBHaptics.play(.stamp)
-            MBSound.play(.stamp)
-            _ = store.act { (g: inout GameEngine) -> Void in
-                if look.logo != now.logo {
-                    if look.logo.isEmpty { g.clearCompanyLogo(companyID: id) } else { _ = g.setCompanyLogo(companyID: id, logoID: look.logo, perks: perks) }
-                }
-                if look.hue != now.hue || look.mark != now.mark { _ = g.setCompanyStyle(companyID: id, theme: look.hue, badge: look.mark) }
-                if look.banner != now.banner { _ = g.setCompanyBackdrop(companyID: id, id: look.banner) }
-            }
-            trial = nil
-            note = ""
-        }
-        if !look.logo.isEmpty, look.logo != now.logo, let other = e.companyUsingLogo(look.logo, besides: id)?.name {
-            pending = PendingAction(title: "Replace?", message: (LogoCatalogue.logo(look.logo)?.name ?? "This logo") + " is on " + other + ". Move it here?", button: "Move", alwaysAsk: true, run: apply)
+    var body: some View {
+        if let e = store.engine, let co = e.state.company(companyID) {
+            CompanyLookHub(companyID: companyID) { EmptyView() }
+                .mbScreen(title: "Company look", subtitle: co.name, trailing: { MBGoldPill(id: "wardrobe") })
+                .modifier(CompanyColours(companyID: companyID))
         } else {
-            apply()
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .mbScreen(title: "Company look")
         }
     }
 }
 
-struct CompanyLookPreview: View {
-    var engine: GameEngine
-    var company: Company
-    var look: BusinessLook
+struct CompanyLookHub<Top: View>: View {
+    var companyID: Int
+    @ViewBuilder var top: Top
 
-    static func face(_ engine: GameEngine, _ company: Company, _ look: BusinessLook) -> CompanyFace {
-        let review: ReviewSummary = engine.reviewSummary(company, limit: 1)
-        return CompanyFace(name: company.name, detail: engine.tradeName(company) + " \u{00B7} " + engine.cityName(company), tradeID: company.type,
-                           logoID: look.logo, hue: look.hue, mark: look.mark, backdropID: look.banner,
-                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "")
-    }
+    @Environment(GameStore.self) var store
+    @Environment(\.dynamicTypeSize) private var type
+    @ObservedObject private var season = SeasonModel.shared
+    @State private var route: CompanyLookRoute?
+    @AppStorage("ledger.businessLookExplained") private var explained = false
 
     var body: some View {
-        VStack(spacing: MB.Space.s) {
-            CompanyCardFace(face: Self.face(engine, company, look), width: 300)
-                .accessibilityIdentifier("wardrobe-business-preview")
-            HStack(alignment: .top, spacing: MB.Space.s) {
-                VStack(spacing: MB.Space.xxs) { page; caption("Company page") }
-                VStack(spacing: MB.Space.xxs) { block; caption("Block in Group") }
+        MBScroll(lazy: false) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                top
+                if let e = store.engine, let co = e.state.company(companyID) {
+                    content(e, co)
+                }
             }
-            .frame(width: 300)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .navigationDestination(item: $route) { (r: CompanyLookRoute) in destination(r) }
     }
 
-    private var page: some View {
-        let colours: CompanyLook = CompanyLook.of(hue: look.hue, tradeID: company.type)
-        let banner: SeasonReward? = LookKit.item(look.banner)
-        return VStack(spacing: MB.Space.snug) {
-            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: 34)
-            Text(company.name).mbText(.caption, color: .white).lineLimit(1).mbPictureText()
-            Capsule().fill(colours.accent).frame(width: 70, height: 16)
+    @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
+        let look: BusinessLook = BusinessLook.of(e, co)
+        CompanyLookPicture(backdropID: look.banner, tradeID: co.type, hue: look.hue, height: 200)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Make it yours").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text("Everything you change here is seen by every player.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(MB.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 84)
-        .background {
-            ZStack {
-                LinearGradient(colors: [colours.top, colours.bottom], startPoint: .top, endPoint: .bottom)
-                if let banner { BackdropFill(reward: banner, scrim: 0.3) }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: type.isAccessibilitySize ? 2 : 3), spacing: MB.Space.s) {
+            ForEach(BusinessTab.allCases, id: \.self) { (t: BusinessTab) in
+                tile(t.title, t.glyph, t.identifier) { route = .part(t) }
             }
+            buildingTiles
+            tile("Where seen", .pin, "company-where") { route = .shows }
         }
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of the company page")
+        if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
     }
 
-    private var block: some View {
-        let colours: CompanyLook = CompanyLook.of(hue: look.hue, tradeID: company.type)
-        return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: 34)
-            Text(company.name).mbText(.caption, color: colours.ink).lineLimit(1)
-            Spacer(minLength: 16)
+    private var buildingTiles: some View { EmptyView() }
+
+    private func tile(_ title: String, _ glyph: MBIcon, _ identifier: String, _ open: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            open()
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                MBIconView(glyph, size: MB.Icon.l, color: MB.brass)
+                Spacer(minLength: 0)
+                Text(title).mbText(.name, color: MB.ink).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+            }
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+            .contentShape(Rectangle())
         }
-        .padding(MB.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
-        .background {
-            colours.bottom
-                .overlay { CompanyBackdrop(backdropID: look.banner, tradeID: company.type) }
-                .overlay { colours.bottom.opacity(0.86) }
-                .clipped()
-        }
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of the block in Group")
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
     }
 
-    private func caption(_ text: String) -> some View {
-        Text(text).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+    @ViewBuilder private func destination(_ r: CompanyLookRoute) -> some View {
+        switch r {
+        case .part(let t): CompanyLookStudio(companyID: companyID, tab: t)
+        case .shows: CompanyShowsPage(companyID: companyID, open: { (place: CompanyShowPlace) in show(place) })
+        }
+    }
+
+    private func show(_ place: CompanyShowPlace) {
+        route = nil
+        let s: GameStore = store
+        Task { @MainActor in place.open(in: s) }
     }
 }
 
