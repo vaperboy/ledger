@@ -31,8 +31,16 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
 
     func signHomeLease(_ listingID: String, requestID: String) async throws { signed.append(listingID) }
     func homeLeases() async throws -> [HomeLeaseRow] { leases }
-    func homeSale(_ listingID: String) async throws -> HomeSaleState { throw OnlineError.notFound }
-    func homeSale(_ listingID: String, step: HomeSaleStep) async throws {}
+    func sale(_ kind: String, _ listingID: String) async throws -> HomeSaleState { throw OnlineError.notFound }
+    func sale(_ kind: String, _ listingID: String, step: HomeSaleStep) async throws {}
+    func placesForSale(country: String?, kind: String) async throws -> [PlaceSaleRow] { [] }
+    func myPlaceSales() async throws -> [PlaceSaleRow] { [] }
+    func buyPlace(_ listingID: String, requestID: String) async throws {}
+    func withdrawPlace(_ listingID: String) async throws {}
+    func listPlace(requestID: String, kind: String, itemID: Int, country: String, price: Double, package: JSONValue) async throws -> String { "" }
+    func repossess(requestID: String, itemID: Int, country: String, home: HomePackage?, place: JSONValue?) async throws {}
+    func stateLand(country: String) async throws -> [StateLandRow] { [] }
+    func sealedBid(_ placeID: String, amount: Double, requestID: String) async throws {}
     func endHomeLease(_ leaseID: String) async throws {}
     func evictHomeTenant(_ leaseID: String) async throws {}
 

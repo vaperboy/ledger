@@ -239,13 +239,19 @@ struct TradeListingEditor: View {
             })
             return
         }
+        if case .property(let ref) = chosen {
+            refusal = await store.tradeActOnline("Listed.", { await PlayerMarketGateway.shared.listPlace(store: store, ref: ref, price: each) }, then: { (_: MarketActionResult) in
+                popupClose?()
+                listed()
+            })
+            return
+        }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in
             switch chosen {
             case .good: return .refused("That is gone.")
             case .machine(let ref): return e.listMachineForSale(asset: ref, unitPrice: each)
             case .place(let ref): return e.letPlace(building: ref, monthlyRent: each, termMonths: months)
-            case .property(let ref):
-                return ref.kind == .plot ? e.listPlotForSale(plot: ref, price: each) : e.listBuildingForSale(building: ref, price: each)
+            case .property: return .refused("That is gone.")
             case .business(let id): return spec.sharePercent < 100 ? e.listBusinessShare(companyID: id, percent: spec.sharePercent, price: each) : e.listBusinessForSale(companyID: id, price: each)
             }
         }, then: { (_: MarketActionResult) in

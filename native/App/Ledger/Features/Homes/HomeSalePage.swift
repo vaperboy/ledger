@@ -3,6 +3,7 @@ import GameCore
 import Simulation
 
 struct HomeSaleSection: View {
+    var kind = "home"
     let listingID: String
     var bought: (String) -> Void = { _ in }
     var changed: @MainActor () async -> Void = {}
@@ -51,7 +52,7 @@ struct HomeSaleSection: View {
             }
             if offer.status == "open" {
                 Button("Accept " + money(offer.amount)) {
-                    ask("Accept the offer", "The home is sold for " + money(offer.amount) + ".", "Accept", .answer(offerID: offer.id, action: "accept", counter: nil))
+                    ask("Accept the offer", "It is sold for " + money(offer.amount) + ".", "Accept", .answer(offerID: offer.id, action: "accept", counter: nil))
                 }
                 .buttonStyle(MBPrimaryButtonStyle())
                 if let high = sale.high, high > offer.amount {
@@ -65,7 +66,7 @@ struct HomeSaleSection: View {
             }
         }
         if sale.isBidding, sale.status == "open", sale.secondsLeft == 0, sale.belowReserve == true, let bid = sale.bid {
-            Button("Take " + money(bid)) { ask("Take the bid", "The home is sold for " + money(bid) + ".", "Take it", .seller(accept: true)) }
+            Button("Take " + money(bid)) { ask("Take the bid", "It is sold for " + money(bid) + ".", "Take it", .seller(accept: true)) }
                 .buttonStyle(MBPrimaryButtonStyle())
             Button("Refuse the bids") { send(.seller(accept: false)) }.buttonStyle(MBSecondaryButtonStyle())
         }
@@ -97,7 +98,7 @@ struct HomeSaleSection: View {
                     HomeFigure(label: "Your offer", value: money(mine.amount))
                     if mine.status == "countered", let counter = mine.counter {
                         Button("Pay " + money(counter)) {
-                            ask("Accept the price", "You buy the home for " + money(counter) + ".", "Buy", .answer(offerID: mine.id, action: "accept_counter", counter: nil))
+                            ask("Accept the price", "You buy it for " + money(counter) + ".", "Buy", .answer(offerID: mine.id, action: "accept_counter", counter: nil))
                         }
                         .buttonStyle(MBPrimaryButtonStyle())
                         Button("Say no") { send(.answer(offerID: mine.id, action: "decline_counter", counter: nil)) }.buttonStyle(MBSecondaryButtonStyle())
@@ -115,7 +116,7 @@ struct HomeSaleSection: View {
         }
         if sale.status == "agreed", let rest = sale.restToPay {
             HomeFigure(label: "Time to pay", value: HomeSaleState.timeLeft(sale.paySecondsLeft ?? 0))
-            Button("Pay the rest, " + money(rest)) { ask("Pay the rest", money(rest) + " and the home is yours.", "Pay", .pay) }
+            Button("Pay the rest, " + money(rest)) { ask("Pay the rest", money(rest) + " and it is yours.", "Pay", .pay) }
                 .buttonStyle(MBPrimaryButtonStyle())
         }
     }
@@ -151,13 +152,17 @@ struct HomeSaleSection: View {
     private func buy(_ price: Double) {
         pending = PendingAction(title: "Buy for " + money(price), message: sale?.title ?? "", button: "Buy", alwaysAsk: true) {
             run {
-                _ = try await online.service.buyPlayerHome(listingID, requestID: requestID)
+                if kind == "home" {
+                    _ = try await online.service.buyPlayerHome(listingID, requestID: requestID)
+                } else {
+                    try await online.service.buyPlace(listingID, requestID: requestID)
+                }
             }
         }
     }
 
     private func send(_ step: HomeSaleStep) {
-        run { try await online.service.homeSale(listingID, step: step) }
+        run { try await online.service.sale(kind, listingID, step: step) }
     }
 
     private func run(_ work: @escaping @MainActor () async throws -> Void) {
@@ -180,6 +185,7 @@ struct HomeSaleSection: View {
 
     private func settle() async {
         await online.bookSettlements(store: store)
+        guard kind == "home" else { return }
         let rows: [HomeListingRow] = (try? await online.service.myHomeListings()) ?? []
         if let row = rows.first(where: { $0.id == listingID && !$0.mine && $0.status == "sold" }),
            let key = await HomeSales.receive(row, store: store, service: online.service) {
@@ -188,7 +194,7 @@ struct HomeSaleSection: View {
     }
 
     private func load() async {
-        sale = try? await online.service.homeSale(listingID)
+        sale = try? await online.service.sale(kind, listingID)
         if amount == 0 { amount = sale?.asking ?? 0 }
     }
 }

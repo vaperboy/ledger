@@ -350,6 +350,10 @@ struct FriendHomesPage: View {
                              cars: visit.cars.enumerated().compactMap { (i: Int, c: HomeVisit.Car) -> HomeCar? in
                                  c.onDrive ? HomeCar(id: "\(i)", title: c.title, value: 0, style: CarStyle(rawValue: c.style) ?? .saloon, artItemID: c.artItemID, homeID: home.key, onDrive: true) : nil
                              })
+            let inside: [HomeVisit.Car] = visit.cars.filter { !$0.onDrive }
+            if !inside.isEmpty || visit.garageLook != nil {
+                HomeGaragePicture(look: GarageLook(rawValue: visit.garageLook ?? "") ?? .simple, styles: inside.map { CarStyle(rawValue: $0.style) ?? .saloon }, names: inside.map(\.title))
+            }
             ForEach(Array(visit.cars.filter { !$0.onDrive }.enumerated()), id: \.offset) { (_, car: HomeVisit.Car) in
                 HStack(spacing: MB.Space.s) {
                     HomeCarPicture(style: CarStyle(rawValue: car.style) ?? .saloon, onDrive: false)

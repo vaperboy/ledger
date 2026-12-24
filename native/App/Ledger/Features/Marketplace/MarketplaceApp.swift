@@ -292,7 +292,7 @@ struct MarketplaceApp: View {
         case .sell:
             MarketSellView(model: players, onSell: { (target: TradeSheet) in sheet = target }, onOpenItem: { (id: String) in open(.inventory(id)) })
         case .mine:
-            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { sheet = .picker }, model: players, openHome: { (id: String) in open(.home(.listing(id))) })
+            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { sheet = .picker }, model: players, openHome: { (route: HomesRoute) in open(.home(route)) })
         }
     }
 

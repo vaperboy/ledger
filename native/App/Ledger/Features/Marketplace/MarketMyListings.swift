@@ -43,7 +43,7 @@ struct MarketMyListings: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
-    var openHome: (String) -> Void = { _ in }
+    var openHome: (HomesRoute) -> Void = { _ in }
 
     var body: some View {
         let summary = store.summary("mk.mine.all") { MarketMyListingsSummary.make($0) }
