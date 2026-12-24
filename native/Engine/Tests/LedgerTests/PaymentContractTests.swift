@@ -192,7 +192,7 @@ final class PaymentContractTests: XCTestCase {
         _ = try cashEngine.startBuild(plot: ref, kind: .house, floors: 1, mode: .projectManager).get()
         for _ in 0..<200 where !cashEngine.state.buildProjects.isEmpty { BuildTestSupport.week(&cashEngine) }
         XCTAssertTrue(cashEngine.state.buildProjects.isEmpty)
-        XCTAssertEqual(cashBefore - cashEngine.state.cash, q.cashPrice, accuracy: q.cashPrice * 0.001 + 100)
+        XCTAssertEqual(cashBefore - cashEngine.state.cash - (cashEngine.state.books.totals.year["oth"] ?? 0), q.cashPrice, accuracy: q.cashPrice * 0.001 + 100)
         XCTAssertEqual(q.lines.map(\.id), ["materials", "crew", "permits", "contractor"])
         XCTAssertEqual(q.crew, 4)
         XCTAssertEqual(q.capacity, 1)

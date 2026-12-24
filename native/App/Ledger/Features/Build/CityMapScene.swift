@@ -149,7 +149,7 @@ final class CityMapScene: Sendable {
          light: CityMapLight, serial: Int, art: (CityPlaceRead) -> ArtShape? = { _ in nil },
          sign: (CityPlaceRead) -> String? = { _ in nil }) {
         let named: [String] = places.first?.id.split(separator: ".").map(String.init) ?? []
-        let plan = CityPlan(countryCode: named.first ?? "NO", cityID: named.count > 1 ? named[1] : "",
+        let plan = CityPlan(countryCode: named.first ?? "", cityID: named.count > 1 ? named[1] : "",
                             places: places.map { (id: $0.place.id, area: $0.place.area, block: $0.place.block, lot: $0.place.lot, landM2: $0.place.landM2) })
         var made: [CityMapItem] = places.map { (read: CityPlaceRead) -> CityMapItem in
             let place = read.place

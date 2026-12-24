@@ -105,7 +105,7 @@ public struct CityPlan: Sendable {
     }
 
     public init(countryCode: String, cityID: String, places: [(id: String, area: CityArea, block: Int, lot: Int, landM2: Int)], tuning: CityTuning = .bundled) {
-        road = tuning.road(country: countryCode) ?? tuning.road(country: "NO")!
+        road = tuning.road(country: countryCode) ?? tuning.roads.min { $0.key < $1.key }!.value
         seed = CityHash.text("\(countryCode):\(cityID):\(tuning.rules.layoutVersion)")
         var grouped: [CityArea: [Int: Block]] = [:]
         for place in places {
