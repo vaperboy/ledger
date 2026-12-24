@@ -1,5 +1,4 @@
 import Foundation
-import CoreGraphics
 
 enum CoachStop: Hashable {
     case founderFace, founderName, founderCountry
