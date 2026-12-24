@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner, speeding up for the 3 days:
+  - Ideas keep being added (no freeze).
+  - Mockup details that need a new rule: build only those that are quick (about an hour to build and test). The rest are listed for the next update. Nothing is faked on screen.
+  - One rented Mac, no second.
+  - The owner signs in to GitHub on the rented Mac so sessions there can save fixes. Fixes go to their own branch (claude/mac-fixes), never to main. Apple signing keys never go on the Mac. The sign-in is removed before the Mac is deleted.
 - 24 Dec 2026, owner: paused for now: themed seasons; role changes, trade-specific mechanics and company life stages. Deadline: 3 days to finish. Find ways to go quicker.
 - 24 Dec 2026, owner, keeping the game fresh:
   - Time: free pressing of Next day stays. Everything shared (land, bids, rankings, city jobs, offers) counts real time only, so pressing faster gives no advantage online.
