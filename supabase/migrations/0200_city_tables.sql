@@ -22,16 +22,30 @@ create table public.city_mix (
   min_land_m2 int not null default 0 check (min_land_m2 >= 0),
   uses text[] not null,
   land boolean not null,
+  role text not null default 'plot' check (role in ('home', 'public', 'firm', 'ready', 'plot')),
+  civic text,
   primary key (area, idx)
 );
-create table public.city_trades (trade text primary key, use text not null, name text not null, m2 int not null check (m2 > 0));
-create table public.city_styles (country_code text not null, style_id text not null, name text not null, floors_max int check (floors_max > 0), primary key (country_code, style_id));
+create table public.city_trades (trade text primary key, use text not null, name text not null, m2 int not null check (m2 > 0),
+  category text not null default 'office', min_size numeric not null default 1, max_size numeric not null default 1);
+create table public.city_styles (country_code text not null, style_id text not null, name text not null, floors_max int check (floors_max > 0), modern boolean not null default false, primary key (country_code, style_id));
+create table public.city_zones (area smallint primary key check (area between 0 and 5), name text not null, inland_name text not null,
+  max_side int not null default 0, max_floors int not null default 0, flats_from int not null default 1, near int[] not null);
+create table public.city_categories (category text primary key, label text not null, noisy boolean not null default false);
+create table public.city_zone_rules (area smallint not null check (area between 0 and 5), category text not null references public.city_categories (category),
+  max_m2 int not null default 0, primary key (area, category));
+create table public.city_building_categories (kind text primary key, category text not null references public.city_categories (category));
+create index city_zone_rules_category on public.city_zone_rules (category);
+create index city_building_categories_category on public.city_building_categories (category);
+create table public.city_extra_rules (idx int primary key, id text not null unique, rule text not null, area smallint not null, categories text[] not null, max_floors int not null default 0);
+create table public.city_inland (country_code text not null, city_id text not null, primary key (country_code, city_id));
 create table public.city_floor_caps (country_code text not null, area smallint not null check (area between 0 and 5), floors int not null check (floors > 0), primary key (country_code, area));
 create table public.city_streets (country_code text not null, idx int not null check (idx >= 0), template text not null, primary key (country_code, idx));
 create table public.city_cities (
   country_code text not null references public.player_market_countries (code),
   city_id text not null check (city_id ~ '^[a-z0-9_-]{1,24}$'),
   population int not null check (population >= 0),
+  capital boolean not null default false,
   rent_mille int not null check (rent_mille > 0),
   name text not null,
   primary key (country_code, city_id)
@@ -82,6 +96,8 @@ create table public.city_places (
   base_rent bigint not null check (base_rent > 0),
   starter boolean not null,
   style text not null,
+  role text not null default 'plot' check (role in ('home', 'public', 'firm', 'ready', 'plot')),
+  civic text,
   first_taken_at timestamptz,
   unique (country_code, city_id, area, block, lot)
 );
@@ -171,12 +187,26 @@ alter table public.city_requests enable row level security;
 alter table public.city_styles enable row level security;
 alter table public.city_floor_caps enable row level security;
 alter table public.city_growth enable row level security;
+alter table public.city_zones enable row level security;
+alter table public.city_categories enable row level security;
+alter table public.city_zone_rules enable row level security;
+alter table public.city_building_categories enable row level security;
+alter table public.city_extra_rules enable row level security;
+alter table public.city_inland enable row level security;
 alter table private.city_fake enable row level security;
 alter table private.city_known_companies enable row level security;
 alter table public.city_registrations enable row level security;
 
 revoke all on public.city_rules, public.city_lists, public.city_rates, public.city_area_kinds, public.city_mix, public.city_trades, public.city_streets,
   public.city_cities, public.city_cells, public.city_opened, public.city_area_settings, public.city_areas, public.city_places, public.city_holds, public.city_requests, public.city_registrations, public.city_styles, public.city_growth, public.city_floor_caps from anon, authenticated;
+revoke all on public.city_zones, public.city_categories, public.city_zone_rules, public.city_building_categories, public.city_extra_rules, public.city_inland from anon, authenticated;
+grant select on public.city_zones, public.city_categories, public.city_zone_rules, public.city_building_categories, public.city_extra_rules, public.city_inland to authenticated;
+create policy city_zones_read on public.city_zones for select to authenticated using (true);
+create policy city_categories_read on public.city_categories for select to authenticated using (true);
+create policy city_zone_rules_read on public.city_zone_rules for select to authenticated using (true);
+create policy city_building_categories_read on public.city_building_categories for select to authenticated using (true);
+create policy city_extra_rules_read on public.city_extra_rules for select to authenticated using (true);
+create policy city_inland_read on public.city_inland for select to authenticated using (true);
 revoke all on private.city_fake, private.city_known_companies from public, anon, authenticated;
 grant select on public.city_rules, public.city_lists, public.city_rates, public.city_area_kinds, public.city_mix, public.city_trades, public.city_streets,
   public.city_cities, public.city_cells, public.city_opened, public.city_area_settings, public.city_areas, public.city_places, public.city_holds, public.city_registrations, public.city_styles, public.city_floor_caps to authenticated;

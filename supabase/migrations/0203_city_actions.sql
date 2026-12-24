@@ -40,7 +40,7 @@ language sql security definer set search_path = '' as $$
 $$;
 
 create function private.city_can_pay(uid uuid, amount bigint) returns boolean language sql stable security definer set search_path = '' as $$
-  select private.wallet_can_pay(uid, amount, private.wallet_currency(uid));
+  select private.wallet_can_pay(uid, amount, 'NOK');
 $$;
 
 create function private.city_replay(uid uuid, p_key uuid, p_action text, p_args jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -60,7 +60,7 @@ begin
 end $$;
 
 create function private.city_start(cc text) returns text language sql stable security definer set search_path = '' as $$
-  select city_id from public.city_cities where country_code = cc order by population desc, city_id limit 1;
+  select city_id from public.city_cities where country_code = cc order by capital desc, population desc, city_id limit 1;
 $$;
 
 create function private.city_is_open(cc text, p_city text) returns boolean language plpgsql security definer set search_path = '' as $$
@@ -80,7 +80,7 @@ end $$;
 create function private.city_occupancy(cc text, p_city text) returns int language sql stable security definer set search_path = '' as $$
   select (100 * (select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id
                   where p.country_code = cc and p.city_id = p_city and not exists (select 1 from private.city_fake f where f.place_id = h.place_id))
-    / greatest(1, (select sum(coalesce(a.blocks, private.city_initial(c.population, k.area)) * private.city_num('lotsPerBlock')::int)
+    / greatest(1, (select sum(coalesce(a.blocks, private.city_initial(cc, p_city, k.area)) * private.city_num('lotsPerBlock')::int)
          from public.city_cities c cross join public.city_area_kinds k
          left join public.city_areas a on a.country_code = c.country_code and a.city_id = c.city_id and a.area = k.area
         where c.country_code = cc and c.city_id = p_city)))::int;

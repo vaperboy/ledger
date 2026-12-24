@@ -180,7 +180,7 @@ final class CityMapScene: Sendable {
                                height: lifted ? full : min(full, CityMapMetrics.flatHeight), floors: max(place.floors, 1), shade: shade, lifted: lifted,
                                free: read.status == .free, landOnly: landOnly, tone: place.block &* 7 &+ place.lot &* 3 &+ place.area.rawValue,
                                label: lifted && (read.status != .taken || read.offer != nil) ? price(read) : "", art: picture, sign: lifted && picture != nil ? sign(read) : nil,
-                               faded: !lifted)
+                               faded: !lifted, turn: Double(spot.turn))
         }
         made.sort { (a: CityMapItem, b: CityMapItem) -> Bool in (a.x + a.y + a.side, a.x) < (b.x + b.y + b.side, b.x) }
 
@@ -209,13 +209,22 @@ final class CityMapScene: Sendable {
         let shift = CGPoint(x: (wideness - across) / 2 + CityMapMetrics.margin + whole.depth * CityMapMetrics.unit, y: (tallness - down) / 2)
         ground3.origin = shift
         ground3.clear = sites3.map { CityMapRect(x: $0.x, y: $0.y, width: $0.width, depth: $0.depth) }
-        ground3.flood(ground3.natural(length: max(wideness, tallness) / CityMapMetrics.unit))
-        let grounds: [CityMapGround] = plan.parks.map { (park: CityPlanRect) -> CityMapGround in
-            let rect: CityMapRect = metres(park)
-            return CityMapGround(kind: .park, outline: CityMapOutline([CGPoint(x: rect.x, y: rect.y), CGPoint(x: rect.x + rect.width, y: rect.y),
-                                                                      CGPoint(x: rect.x + rect.width, y: rect.y + rect.depth), CGPoint(x: rect.x, y: rect.y + rect.depth)]))
+        func outline(_ points: [CityStreetPoint]) -> CityMapOutline {
+            CityMapOutline(points.map { CGPoint(x: Double($0.x) / 1000, y: Double($0.y) / 1000) })
         }
-
+        var water = CityMapWater()
+        var grounds: [CityMapGround] = []
+        for found in plan.grounds where found.outline.count > 2 {
+            switch found.kind {
+            case .water: water.bodies.append(CityMapWaterBody(outline: outline(found.outline)))
+            case .island: water.islands.append(outline(found.outline))
+            case .hill: grounds.append(CityMapGround(kind: .hill, outline: outline(found.outline)))
+            case .forest: grounds.append(CityMapGround(kind: .forest, outline: outline(found.outline)))
+            case .square: grounds.append(CityMapGround(kind: .square, outline: outline(found.outline)))
+            case .park: grounds.append(CityMapGround(kind: .park, outline: outline(found.outline)))
+            }
+        }
+        ground3.flood(water.bodies.isEmpty ? ground3.natural(length: max(wideness, tallness) / CityMapMetrics.unit) : water)
         for i in made.indices {
             let item = made[i]
             let parts: [CGPoint] = CityMapScene.silhouette(item).map { CGPoint(x: $0.x + shift.x, y: $0.y + shift.y) }
@@ -229,11 +238,9 @@ final class CityMapScene: Sendable {
         }
 
         var names: [CityMapAreaLabel] = []
-        for area in CityArea.allCases {
-            guard let district = plan.districts[area] else { continue }
-            let box: CityMapRect = metres(district)
-            let at = CityMapScene.project(box.x + box.width / 2, box.y + box.depth / 2, 1.6)
-            names.append(CityMapAreaLabel(name: area.name(), at: CGPoint(x: at.x + shift.x, y: at.y + shift.y)))
+        for hood in plan.neighbourhoods {
+            let at = CityMapScene.project(Double(hood.at.x) / 1000, Double(hood.at.y) / 1000, 1.6)
+            names.append(CityMapAreaLabel(name: hood.name.isEmpty ? hood.area.name() : hood.name, at: CGPoint(x: at.x + shift.x, y: at.y + shift.y)))
         }
 
         let fronts: [Int] = made.indices.filter { made[$0].height > 0.3 }
@@ -304,16 +311,13 @@ final class CityMapScene: Sendable {
             add(lamp, at.x - 0.35, at.y - 0.35)
             if junction.kind == .priority && CityMapMetrics.hash(junction.at.x, junction.at.y) % 5 == 0 { add(shelter, at.x + 0.4, at.y - 0.4) }
         }
-        for x in plan.bridges {
-            let at: Double = Double(x) / 1000
-            lanes.append(CityMapRoad(from: CGPoint(x: at, y: bank - 1.1), bend: CGPoint(x: at, y: bank + CityMapMetrics.river / 2),
-                                     to: CGPoint(x: at, y: bank + CityMapMetrics.river + 0.9), main: true, bridge: true))
-        }
+        for index in lanes.indices where ground3.water(Double(lanes[index].bend.x), Double(lanes[index].bend.y)) { lanes[index].bridge = true }
         var plots: [CityPlotGround] = []
         for item in made { plots.append(CityPlotGround(x: item.x, y: item.y, side: item.side, area: item.area, empty: item.free && item.landOnly)) }
         var zones: [(area: CityArea, rect: CityMapRect)] = []
-        for area in CityArea.allCases {
-            if let district = plan.districts[area] { zones.append((area: area, rect: metres(district))) }
+        for hood in plan.neighbourhoods {
+            let reach: Double = Double(hood.radius) / 1000
+            zones.append((area: hood.area, rect: CityMapRect(x: Double(hood.at.x) / 1000 - reach, y: Double(hood.at.y) / 1000 - reach, width: 2 * reach, depth: 2 * reach)))
         }
         let street = CityStreetscape(terrain: ground3, plots: plots, lanes: lanes, districts: zones)
         greens = street.patches
@@ -333,7 +337,7 @@ final class CityMapScene: Sendable {
             guard let left = xs.min(), let right = xs.max(), let top = ys.min(), let bottom = ys.max() else { continue }
             let tone: UInt32 = area.kind == .square ? CityLandTones.paving : area.kind == .park ? CityLandTones.lawn : CityLandTones.forestFloor
             greens.append(CityMapPatch(area.outline.points.map { ground3.project(Double($0.x), Double($0.y)) }, tone, alpha: area.kind == .square ? 1 : 0.55))
-            let step: Double = area.kind == .hill ? 1.6 : area.kind == .square ? 1.4 : 0.9
+            let step: Double = max(area.kind == .hill ? 1.6 : area.kind == .square ? 1.4 : 0.9, (right - left) / 40, (bottom - top) / 40)
             for i in 0..<min(max(Int((right - left) / step), 1), 40) {
                 for j in 0..<min(max(Int((bottom - top) / step), 1), 40) {
                     let spread: Int = CityMapMetrics.hash(Int(left * 10) &+ i &* 7, Int(top * 10) &+ j &* 13)
@@ -367,9 +371,17 @@ final class CityMapScene: Sendable {
         look = CityMapLook(yellowCentre: plan.road.centreLine == "yellow", yellowEdge: plan.road.edgeLine == "yellow", cycleTracks: plan.road.cycleTracks)
         ground = greens
         terrain = ground3
-        waterways = ground3.waterways()
-        let middle: CityPlanRect = plan.districts[.centre] ?? plan.districts[.oldTown] ?? plan.bounds
-        heart = ground3.project(Double(middle.x + middle.width / 2) / 1000, Double(middle.y + middle.depth / 2) / 1000)
+        waterways = ground3.waterways() + tracks
+        let core: CityPlanNeighbourhood? = plan.neighbourhoods.first { $0.area == .centre } ?? plan.neighbourhoods.first { $0.area == .oldTown } ?? plan.neighbourhoods.first
+        let middle: CityStreetPoint = core?.at ?? CityStreetPoint(x: plan.bounds.width / 2, y: plan.bounds.depth / 2)
+        heart = ground3.project(Double(middle.x) / 1000, Double(middle.y) / 1000)
+        var tracks: [CityMapPatch] = []
+        for line in plan.rails where line.count > 1 {
+            let points: [CGPoint] = line.map { ground3.project(Double($0.x) / 1000, Double($0.y) / 1000) }
+            tracks.append(CityMapPatch(points, CityLandTones.gravel, width: 9))
+            tracks.append(CityMapPatch(points, CityLandTones.asphalt, width: 4))
+            tracks.append(CityMapPatch(points, CityLandTones.gravel, width: 2))
+        }
         labels = names
         sites = sites3
         origin = shift

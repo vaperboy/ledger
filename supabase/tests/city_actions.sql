@@ -22,7 +22,12 @@ end $$;
 
 create function pg_temp.free(p_area int, p_skip int default 0, p_kind text default null) returns text language sql as $$
   select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and (p_kind is null or p.kind = p_kind)
-     and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block, p.lot offset p_skip limit 1;
+     and p.role not in ('home', 'public') and not p.starter and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block, p.lot offset p_skip limit 1;
+$$;
+
+create function pg_temp.spare(p_area int) returns text language sql as $$
+  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and p.role not in ('home', 'public')
+     and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block desc, p.lot desc limit 1;
 $$;
 
 create function pg_temp.lease(place text, k uuid default gen_random_uuid()) returns jsonb language sql as $$
@@ -117,7 +122,7 @@ begin
   select a.blocks into blocks from public.city_areas a where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = 4;
   open_places := blocks * 4;
   for i in 1 .. open_places / 2 loop
-    insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (pg_temp.free(4), ann, 'own', 'city', now() + interval '4 days', now());
+    insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (pg_temp.spare(4), ann, 'own', 'city', now() + interval '4 days', now());
   end loop;
   p3 := pg_temp.free(4);
   select base_price, base_rent into base, rent from public.city_places where id = p3;
@@ -132,12 +137,15 @@ begin
 
   perform pg_temp.as_user(ann);
   for i in 1 .. open_places loop
-    exit when (select a.blocks from public.city_areas a where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = 4) > blocks;
-    insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (pg_temp.free(4), ann, 'own', 'city', now() + interval '4 days', now());
+    exit when (select a.grow_at from public.city_areas a where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = 4) is not null;
+    insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (pg_temp.spare(4), ann, 'own', 'city', now() + interval '4 days', now());
     perform private.city_grow('NO', 'oslo', 4);
   end loop;
+  if (select a.grow_at from public.city_areas a where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = 4) is null then raise exception 'no new street was planned'; end if;
+  if ((select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id where p.area = 4 and p.city_id = 'oslo') + private.city_state_places('NO', 'oslo', 4)) * 100 < 89 * open_places then raise exception 'grew too early'; end if;
+  update public.city_areas set grow_at = now() where country_code = 'NO' and city_id = 'oslo' and area = 4;
+  perform private.city_grow('NO', 'oslo', 4);
   if (select a.blocks from public.city_areas a where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = 4) <= blocks then raise exception 'area did not grow'; end if;
-  if (select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id where p.area = 4 and p.city_id = 'oslo') * 100 < 85 * open_places then raise exception 'grew too early'; end if;
 
   update public.city_holds set empty_since = now() - interval '29 days' where place_id = p1;
   perform public.city_browse('NO', 'oslo', 2);
@@ -280,20 +288,26 @@ begin
   if jsonb_array_length(r -> 'longestRunning') < 3 or r -> 'fastestGrowth' ->> 'company' is null or r -> 'oldestBuilding' ->> 'address' is null or r -> 'busiestStreet' ->> 'street' is null then
     raise exception 'records wrong %', r;
   end if;
-  if private.city_occupancy('NO', 'oslo') >= 60 or private.city_open_next('NO') is not null then raise exception 'bots made the city busy'; end if;
+  if private.city_occupancy('NO', 'oslo') >= 85 or private.city_open_next('NO') is not null or exists (select 1 from public.city_next) then raise exception 'bots made the city busy'; end if;
 
   delete from public.city_holds where place_id in (select place_id from private.city_fake);
   for i in 0 .. 5 loop
     perform private.city_open('NO', 'oslo', i);
+    select a.blocks, private.city_border('NO', 'oslo', i) into spot from public.city_areas a join public.city_cities c on c.country_code = a.country_code and c.city_id = a.city_id
+     where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = i;
+    perform private.city_make('NO', 'oslo', i, spot.blocks, spot.city_border);
+    update public.city_areas set blocks = greatest(blocks, spot.city_border), grow_at = null where country_code = 'NO' and city_id = 'oslo' and area = i;
   end loop;
   for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not exists (select 1 from public.city_holds h where h.place_id = p.id)
                 order by private.city_hash(p.id) loop
-    exit when private.city_occupancy('NO', 'oslo') >= 60;
+    exit when private.city_occupancy('NO', 'oslo') >= 85;
     insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (spot.id, boss, 'own', 'city', now() + interval '4 days', now());
   end loop;
+  if private.city_open_next('NO') is not null then raise exception 'the next city opened without notice'; end if;
+  update public.city_next set opens_at = now() where country_code = 'NO' and city_id = 'bergen';
   if private.city_open_next('NO') <> 'bergen' then raise exception 'the next city did not open'; end if;
   perform public.city_browse('NO', 'bergen', 0);
-  if private.city_open_next('NO') is not null then raise exception 'a third city opened early'; end if;
+  if private.city_open_next('NO') is not null or exists (select 1 from public.city_next) then raise exception 'a third city opened early'; end if;
 end $$;
 
 set local role authenticated;

@@ -233,6 +233,11 @@ struct CityTerrain: Sendable {
         }
         for body in flow.bodies { found.append(CityMapPatch(shape(body.outline), CityLandTones.shallows)) }
         for body in flow.bodies {
+            if body.rings.isEmpty {
+                let edge: [CGPoint] = shape(body.outline)
+                found.append(CityMapPatch(edge, CityLandTones.water))
+                found.append(CityMapPatch(edge + edge.prefix(1), CityLandTones.shallows, width: shoreline * 0.5))
+            }
             for (step, ring) in body.rings.enumerated() {
                 let inner: [CGPoint] = shape(ring)
                 found.append(CityMapPatch(inner, step == 0 ? CityLandTones.water : CityLandTones.deep))

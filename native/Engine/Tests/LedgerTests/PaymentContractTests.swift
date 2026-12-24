@@ -13,7 +13,7 @@ final class PaymentContractTests: XCTestCase {
 
     private func city(_ e: GameEngine) -> String { BuildTestSupport.cityID(e) }
 
-    private func signPlot(_ e: inout GameEngine, kind: BuildingKind = .house, district: String = "Centre") throws -> (Int, AssetRef) {
+    private func signPlot(_ e: inout GameEngine, kind: BuildingKind = .house, district: String = "Riverside") throws -> (Int, AssetRef) {
         let id = try e.signPlotContract(cityID: city(e), district: district, intendedKind: kind).get()
         return (id, try XCTUnwrap(e.state.paymentContract(id)?.assets.first))
     }
@@ -40,11 +40,11 @@ final class PaymentContractTests: XCTestCase {
     func testAPlotQuoteSplitsTodaysPriceAndChangesNothing() throws {
         var e = try game()
         let before = e.state
-        let q = try e.quotePlotContract(cityID: city(e), district: "Centre", intendedKind: .house).get()
+        let q = try e.quotePlotContract(cityID: city(e), district: "Riverside", intendedKind: .house).get()
         XCTAssertEqual(e.state.cash, before.cash)
         XCTAssertEqual(e.state.nextID, before.nextID)
         XCTAssertTrue(e.state.paymentContracts.isEmpty)
-        let ref = try e.buyPlot(cityID: city(e), district: "Centre", intendedKind: .house).get()
+        let ref = try e.buyPlot(cityID: city(e), district: "Riverside", intendedKind: .house).get()
         let plot = try XCTUnwrap(e.state.plot(ref))
         XCTAssertEqual(q.cashPrice, plot.price)
         XCTAssertEqual(q.lines.map(\.id), ["land", "legal", "preparation"])
@@ -185,7 +185,7 @@ final class PaymentContractTests: XCTestCase {
 
     func testTheContractorPriceEqualsTodaysCashCostAndTheBuildPaysNothingElse() throws {
         var e = try game()
-        let ref = try e.buyPlot(cityID: city(e), district: "Centre", intendedKind: .house).get()
+        let ref = try e.buyPlot(cityID: city(e), district: "Riverside", intendedKind: .house).get()
         let q = try e.quoteConstructionContract(plot: ref, kind: .house, floors: 1).get()
         var cashEngine = e
         let cashBefore = cashEngine.state.cash
@@ -217,7 +217,7 @@ final class PaymentContractTests: XCTestCase {
 
     func testALateConstructionContractStopsTheWork() throws {
         var e = try game()
-        let ref = try e.buyPlot(cityID: city(e), district: "Centre", intendedKind: .house).get()
+        let ref = try e.buyPlot(cityID: city(e), district: "Riverside", intendedKind: .house).get()
         let id = try e.signConstructionContract(plot: ref, kind: .house, floors: 1).get()
         makeLate(&e, id)
         let before = e.state.buildProjects

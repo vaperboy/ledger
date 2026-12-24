@@ -69,13 +69,15 @@ struct CityStreetscape: Sendable {
             patches.append(CityMapPatch(rounded(plot.x - 0.55, plot.y - 0.55, plot.side + 1.1, plot.side + 1.1, 0.4), CityLandTones.paving))
         }
 
+        var done: Set<Int> = []
         for district in districts where district.area != .countryside {
             let box: CityMapRect = district.rect
-            var i: Int = Int(box.x.rounded(.down))
+            var i: Int = Int(box.x.rounded(.down)) / 2 * 2
             while Double(i) < box.x + box.width - 1 {
-                var j: Int = Int(box.y.rounded(.down))
+                var j: Int = Int(box.y.rounded(.down)) / 2 * 2
                 while Double(j) < box.y + box.depth - 1 {
                     defer { j += 2 }
+                    if !done.insert(Self.cell(i, j)).inserted { continue }
                     let free: [(Int, Int)] = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)].filter { !taken.contains(Self.cell($0.0, $0.1)) }
                     let mixed: Int = CityMapMetrics.hash(i &+ 9000, j &+ 7000)
                     let x: Double = Double(i), y: Double = Double(j)

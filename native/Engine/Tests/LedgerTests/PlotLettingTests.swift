@@ -10,7 +10,7 @@ import PlayerMarket
 final class PlotLettingTests: XCTestCase {
     private func game() throws -> GameEngine { try BuildTestSupport.engine() }
 
-    private func buy(_ e: inout GameEngine, kind: BuildingKind = .house, district: String = "Centre") throws -> AssetRef {
+    private func buy(_ e: inout GameEngine, kind: BuildingKind = .house, district: String = "Riverside") throws -> AssetRef {
         try e.buyPlot(cityID: BuildTestSupport.cityID(e), district: district, intendedKind: kind).get()
     }
 

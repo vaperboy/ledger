@@ -33,7 +33,9 @@ public enum DemandModel {
         let pe = Pricing.demandEffect(co, bd, w)
         D *= pe
         let prem = w.state.premises(of: co)
-        if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
+        let footfall = co.value(CompanyKey.cityFootfall)
+        if !footfall.isNull && Competition.isFootTraffic(prem.kind ?? "") { apply("place on the map", footfall.double) }
+        else if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
         parts.append(("price", pe))
         let places = Stores.demandFactors(co, bd, w)
         let spread = places.home + places.stores.reduce(0, +)

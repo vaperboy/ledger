@@ -32,7 +32,7 @@ begin
 end $$;
 
 do $$
-declare ann uuid := gen_random_uuid(); ben uuid := gen_random_uuid(); u uuid; place text; other text; k uuid; said text;
+declare ann uuid := gen_random_uuid(); ben uuid := gen_random_uuid(); u uuid; place text; other text; k uuid; said text; spots text[];
 begin
   perform pg_temp.open_session('s');
   perform pg_temp.open_session('a');
@@ -47,27 +47,37 @@ begin
   perform pg_temp.act_as('s', ann);
   perform pg_temp.value('s', 'select public.city_browse(''NO'', ''oslo'', 2)::text');
 
+  select array_agg(v order by v) into spots from dblink('s', 'select id from public.city_places where country_code = ''NO'' and city_id = ''oslo'' and area = 2 and role in (''ready'', ''plot'') and not starter') as t(v text);
+
   for i in 0 .. 3 loop
-    place := 'NO.oslo.1.2.' || i || '.0';
+    place := spots[i + 1];
     said := pg_temp.race(format('select public.city_lease(%L, %L)::text', gen_random_uuid(), place),
                          format('select public.%s(%L, %L)::text', case when i % 2 = 0 then 'city_lease' else 'city_buy' end, gen_random_uuid(), place));
     if said not like '%place_taken%' then raise exception 'round %: %', i, said; end if;
     if pg_temp.value('s', format('select string_agg(owner_id::text, '','') from public.city_holds where place_id = %L', place)) <> ann::text then raise exception 'round %: wrong holder', i; end if;
   end loop;
 
-  place := 'NO.oslo.1.2.5.0';
-  other := 'NO.oslo.1.2.5.1';
+  place := spots[5];
+  other := spots[6];
   said := pg_temp.race(format('select public.city_lease(%L, %L)::text', gen_random_uuid(), place), format('select public.city_lease(%L, %L)::text', gen_random_uuid(), other));
   if said like '%ERROR%' or (said::jsonb ->> 'placeID') <> other then raise exception 'two different places did not both succeed: %', said; end if;
 
   perform pg_temp.act_as('b', ann);
-  place := 'NO.oslo.1.2.6.0';
+  place := spots[7];
   k := gen_random_uuid();
   said := pg_temp.race(format('select public.city_lease(%L, %L)::text', k, place), format('select public.city_lease(%L, %L)::text', k, place));
   if said like '%ERROR%' or not (said::jsonb ->> 'duplicate')::boolean then raise exception 'the same request twice was not one request: %', said; end if;
   if pg_temp.value('s', format('select count(*)::text from public.money_entries where kind = ''st_city_deposit'' and account_id = private.money_wallet(%L)', ann)) <> '6' then
     raise exception 'a deposit was charged twice';
   end if;
+
+  perform pg_temp.act_as('b', ben);
+  place := spots[8];
+  said := pg_temp.value('s', format('select (private.money_balance(%L))::text', ben));
+  other := pg_temp.race(format('select public.city_buy(%L, %L)::text', gen_random_uuid(), place), format('select public.city_buy(%L, %L)::text', gen_random_uuid(), place));
+  if other not like '%place_taken%' then raise exception 'two buyers: %', other; end if;
+  if pg_temp.value('s', format('select (private.money_balance(%L))::text', ben)) <> said then raise exception 'the loser paid'; end if;
+  if pg_temp.value('s', format('select count(*)::text from public.city_holds where place_id = %L and owner_id = %L', place, ann)) <> '1' then raise exception 'wrong owner'; end if;
 
   perform dblink_disconnect('a');
   perform dblink_disconnect('b');

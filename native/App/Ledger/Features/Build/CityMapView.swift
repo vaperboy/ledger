@@ -47,6 +47,7 @@ struct CityMapView: View {
             }
         }
         .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
+        .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
         .task(id: job?.stamp) {
             guard let job, let made = await CitySceneKeep.refresh(key, job: job) else { return }
             drawn = made

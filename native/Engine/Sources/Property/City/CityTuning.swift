@@ -19,6 +19,10 @@ public struct CityTuning: Codable, Equatable, Sendable {
         public var missedPeriodsLimit: Int
         public var cityBusyPercent: Int
         public var botFillPercent: Int
+        public var borderPercent: Int
+        public var townBelow: Int
+        public var growthNoticeDays: Int
+        public var townNoticeDays: Int
         public var walkDistance: Int
         public var residentM2: Int
         public var workerM2: Int
@@ -37,6 +41,8 @@ public struct CityTuning: Codable, Equatable, Sendable {
         public var uses: [String]
         public var land: Bool
         public var minLandM2: Int?
+        public var role: CityRole
+        public var civic: String?
     }
 
     public struct Area: Codable, Equatable, Sendable {
@@ -60,12 +66,44 @@ public struct CityTuning: Codable, Equatable, Sendable {
         public var m2: Int
         public var minSize: Double
         public var maxSize: Double
+        public var category: String
     }
 
     public struct Style: Codable, Equatable, Sendable, Identifiable {
         public var id: String
         public var name: String
         public var floorsMax: Int?
+        public var modern: Bool?
+    }
+
+    public struct Zone: Codable, Equatable, Sendable {
+        public var name: String
+        public var inland: String
+        public var maxSide: Int
+        public var maxFloors: Int
+        public var flatsFrom: Int
+        public var rules: [String: Int]
+        public var near: [Int]
+    }
+
+    public struct ExtraRule: Codable, Equatable, Sendable {
+        public var id: String
+        public var text: String
+        public var area: Int
+        public var categories: [String]
+        public var maxFloors: Int
+    }
+
+    public struct Geography: Codable, Equatable, Sendable {
+        public var shore: String
+        public var hills: Int
+        public var forest: Int
+
+        public init(shore: String, hills: Int, forest: Int) {
+            self.shore = shore
+            self.hills = hills
+            self.forest = forest
+        }
     }
 
     public struct Road: Codable, Equatable, Sendable {
@@ -119,13 +157,23 @@ public struct CityTuning: Codable, Equatable, Sendable {
     public var rules: Rules
     public var roads: [String: Road]
     public var percentTiers: [Int]
-    public var cityTierLimits: [Int]
-    public var cityTierCycles: [Int]
+    public var sizes: [String: [Int]]
+    public var capitals: [String: String]
     public var rates: [String: Rate]
     public var areas: [Area]
     public var needs: [Need]
     public var streets: [String: [String]]
     public var styles: [String: [Style]]
+    public var zones: [Zone]
+    public var categories: [String: String]
+    public var buildingCategories: [String: String]
+    public var noisy: [String]
+    public var extraRules: [ExtraRule]
+    public var inland: [String: [String]]
+    public var geography: [String: Geography]
+    public var plans: [String: String]
+    public var floorMix: [String: [[Int]]]
+    public var hoodNames: [String: [String]]
 
     public func style(_ id: String, country: String) -> Style? { styles(country: country).first { $0.id == id } }
 
