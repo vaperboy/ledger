@@ -44,12 +44,8 @@ struct GroupEntityOwnership: View {
     }
 
     var body: some View {
-        let cos: [Company] = live
-        let list: [Company] = cos
+        let list: [Company] = live
         VStack(alignment: .leading, spacing: MB.Space.xl) {
-            ForEach(list) { (c: Company) in
-                CompanyOwnershipSection(engine: engine, company: c)
-            }
             ForEach(list) { (c: Company) in
                 CompanySaleSection(engine: engine, company: c)
             }

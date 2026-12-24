@@ -27,20 +27,10 @@ struct CompanySaleSection: View {
     var engine: GameEngine
     var company: Company
     @State private var marketplaceOpen = false
-    @State private var publicOpen = false
 
     private var summary: SaleSummary? {
         let id: Int = company.id
         return (store.summary("sale.\(id)") { (e: GameEngine) -> SaleSummary? in SaleSummary.make(e, companyID: id) }) ?? nil
-    }
-
-    @ViewBuilder private var sellButtons: some View {
-        Button("Sell company") { MBHaptics.play(.tick); marketplaceOpen = true }
-            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-            .accessibilityIdentifier("sell-open")
-        Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
-            .buttonStyle(MBQuietButtonStyle())
-            .accessibilityIdentifier("sell-open-public")
     }
 
     var body: some View {
@@ -51,23 +41,21 @@ struct CompanySaleSection: View {
                              deltaCaption: "\(Figures.percentPoints(s.ownership, decimals: 0)) of \(s.name)")
                 if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
                 if s.isListedPublic {
-                    PublicCompanyCard(engine: engine, company: company)
+                    Text("Listed on the stock exchange.").mbText(.caption, color: MB.inkSoft)
                 } else if s.isListedInMarketplace {
                     Text("For sale in Marketplace. Bids arrive there.").mbText(.caption, color: MB.inkSoft)
                     Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("sell-open-marketplace")
                 } else {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: MB.Space.s) { sellButtons }
-                        VStack(alignment: .leading, spacing: MB.Space.s) { sellButtons }
-                    }
+                    Button("Sell company") { MBHaptics.play(.tick); marketplaceOpen = true }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("sell-open")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .mbSheet(isPresented: $marketplaceOpen, title: "Sell company", detent: .full) { TradeListingEditor(target: .business(company.id), listed: {}).environment(store) }
-            .mbSheet(isPresented: $publicOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environment(store) }
         }
     }
 }

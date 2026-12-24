@@ -22,6 +22,7 @@ struct TradeEditorSpec: Equatable {
 struct TradeListingEditor: View {
     let target: TradeSellTarget
     var listed: () -> Void
+    var startShare: Int? = nil
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
     @State private var price: Double?
@@ -82,7 +83,7 @@ struct TradeListingEditor: View {
         case .business(let id):
             return s.businesses.first { $0.companyID == id }.map { (business: MarketSellableBusiness) -> TradeEditorSpec in
                 let ceiling: Int = business.percentCeiling
-                let percent: Int = min(max(Int(sharePercentValue ?? Double(ceiling)), 1), ceiling)
+                let percent: Int = min(max(Int(sharePercentValue ?? Double(startShare ?? ceiling)), 1), ceiling)
                 guard percent < 100 else {
                     return TradeEditorSpec(title: business.name, detail: "\(Figures.counted(business.buildingCount, "building", "buildings")), \(Figures.counted(business.machineCount, "machine", "machines")), \(business.staffCount) staff", band: business.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true,
                                            block: business.block, loanNote: business.loanCount > 0 ? "Loans of \(store.unitPrice(business.loanBalance)) go to the buyer." : nil,

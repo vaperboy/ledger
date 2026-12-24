@@ -297,12 +297,11 @@ final class FeatureToursTests: FeatureTourCase {
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("ownership: Go public offers a share and its button works or says why") {
-            guard openSellSection(), tapID("sell-open-public", wait: 3), popupUp(3) else { return .skip("no Go public sheet") }
-            var problems: [String] = rawProblems("go public sheet")
+            guard openSellSection(), tapID("owners-sell-part", wait: 3, search: true), tapID("sell-open-public", wait: 3, search: true) else { return .skip("no Go public page") }
+            var problems: [String] = rawProblems("go public page")
             if !has("sell-percent", wait: 2) { problems.append("no share slider") }
-            if !has("sell-go", wait: 3) { problems.append("no sell-go") }
-            closePopup()
-            _ = waitPopupGone(3)
+            if bringIn({ (h: Hit) -> Bool in h.id == "sell-go" }, wait: 3, search: true) == nil { problems.append("no sell-go") }
+            if !tapBack() || !tapBack() { problems.append("no Back button") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("ownership: listing the company puts it for sale in Marketplace") {
