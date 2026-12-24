@@ -270,6 +270,7 @@ struct CompanyDashboard: View {
     var openOps: (OpsPart) -> Void = { _ in }
 
     @Environment(\.mbAccent) private var companyAccent
+    @Environment(\.dynamicTypeSize) private var type
 
     private var accent: Color { companyAccent.color }
 
@@ -468,11 +469,30 @@ struct CompanyDashboard: View {
         return out
     }
 
-    private func kpis(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
-        let rows: [MBFigureItem] = tiles(s, cur).map { (t: Tile) -> MBFigureItem in
-            MBFigureItem(label: t.label, value: t.value, note: t.sub, tint: t.tint == MB.loss || t.tint == MB.caution ? t.tint : MB.ink)
+    @ViewBuilder private func kpis(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
+        let all: [Tile] = tiles(s, cur)
+        if !all.isEmpty {
+            let one = GridItem(.flexible(), spacing: MB.Space.s, alignment: .top)
+            LazyVGrid(columns: type.isAccessibilitySize ? [one] : [one, one], spacing: MB.Space.s) {
+                ForEach(all) { (t: Tile) in kpi(t) }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("company-kpis")
         }
-        return MBFigureList(rows: rows, identifier: "company-kpis")
+    }
+
+    private func kpi(_ t: Tile) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(t.label).mbText(.caption, color: MB.inkSoft)
+            Text(t.value).mbText(.cardFigure, color: t.tint == MB.loss || t.tint == MB.caution ? t.tint : MB.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(t.sub).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func needs(_ s: CompanyDashboardSummary) -> some View {
