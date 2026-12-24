@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 1.
 - Files read: app 812, engine 908, tours 78, migrations 164, server functions 12, SQL tests 92.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
-- Orphans (match no feature and no shared group): 9.
+- Orphans (match no feature and no shared group): 8.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Private offers | system | 2 | 1 | 1 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
-| Homes, garage, rooms, wine | system | 8 | 9 | 1 | 0 |
+| Homes, garage, rooms, wine | system | 8 | 9 | 2 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 14 | 1 | 4 | 0 |
@@ -432,7 +432,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeVisits, HomesApp
 - Engine rules:
   - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeRooms, HomeTenancy, HomeWeek, Homes
-- Server migrations: 0250_homes
+- Server migrations: 0250_homes, 0253_home_flips
 - Server SQL tests: homes
 
 ### Football club (system)
@@ -647,8 +647,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (3)**
-- `S:./`: 0195_goods_prices_match_the_game.sql, 0205_market_item_prices.sql, 0253_home_flips.sql
+**Server migrations (2)**
+- `S:./`: 0195_goods_prices_match_the_game.sql, 0205_market_item_prices.sql
 
 **Server SQL tests (6)**
 - `supabase/tests/./`: feature_usage.sql, goods_prices_match_the_game.sql, homes_flip.sql, homes_rent.sql, market_item_prices.sql, market_trades_move_prices.sql
