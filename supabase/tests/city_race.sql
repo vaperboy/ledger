@@ -37,6 +37,7 @@ begin
   perform pg_temp.open_session('s');
   perform pg_temp.open_session('a');
   perform pg_temp.open_session('b');
+  perform dblink_exec('s', 'update public.city_rules set value = 0 where key = ''sealedBids''');
   foreach u in array array[ann, ben] loop
     perform dblink_exec('s', format('insert into auth.users (id, aud, role) values (%L, ''authenticated'', ''authenticated'')', u));
     perform dblink_exec('s', format('insert into public.profiles (id, display_name, adult_confirmed, country_code, created_at, last_seen_at) values (%L, ''Racer'', true, ''NO'', now() - interval ''40 days'', now())', u));

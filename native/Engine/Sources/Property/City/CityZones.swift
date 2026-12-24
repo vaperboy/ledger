@@ -25,7 +25,8 @@ public enum CityZones {
 
     public static func allowed(_ area: CityArea, country: String, city: String, tuning: CityTuning = .bundled) -> [String] {
         let extra = extraRule(country: country, city: city, tuning: tuning)
-        return zone(area, tuning: tuning).rules.keys.filter { !(extra?.area == area.rawValue && extra?.categories.contains($0) == true) }
+        let zone = zone(area, tuning: tuning)
+        return zone.rules.keys.filter { !($0 == "house" && zone.flatsFrom > 1) && !(extra?.area == area.rawValue && extra?.categories.contains($0) == true) }
             .map { label($0, tuning: tuning) }.sorted()
     }
 
@@ -33,6 +34,7 @@ public enum CityZones {
         let zone = zone(area, tuning: tuning), here = name(area, country: country, city: city, tuning: tuning), label = label(category, tuning: tuning)
         if zone.maxSide > 0 && side > zone.maxSide { return "\(here): no plot wider than \(zone.maxSide) squares." }
         guard let most = zone.rules[category] else { return "\(label): not allowed in \(here)." }
+        if category == "house" && zone.flatsFrom > 1 { return "\(label): not allowed in \(here), only flats from floor \(zone.flatsFrom) above a business." }
         if let extra = extraRule(country: country, city: city, tuning: tuning), extra.area == area.rawValue, extra.categories.contains(category) {
             return "\(label): not allowed in \(here) of this town, \(extra.text)."
         }

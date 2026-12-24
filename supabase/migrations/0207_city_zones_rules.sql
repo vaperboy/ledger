@@ -36,6 +36,7 @@ begin
   if z.max_side > 0 and p_side > z.max_side then return here || ': no plot wider than ' || z.max_side || ' squares.'; end if;
   select max_m2 into most from public.city_zone_rules where area = p_area and category = p_category;
   if not found then return what || ': not allowed in ' || here || '.'; end if;
+  if p_category = 'house' and z.flats_from > 1 then return what || ': not allowed in ' || here || ', only flats from floor ' || z.flats_from || ' above a business.'; end if;
   extra := private.city_extra(cc, p_city);
   if extra.area = p_area and p_category = any (extra.categories) then return what || ': not allowed in ' || here || ' of this town, ' || extra.rule || '.'; end if;
   if most > 0 and p_m2 > most then return what || ': at most ' || most || ' m2 in ' || here || '.'; end if;
