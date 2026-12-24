@@ -110,27 +110,46 @@ struct StayFigure: Equatable, Identifiable, Sendable {
     var value: String
 }
 
+enum StayKind: String, CaseIterable, Sendable {
+    case shops = "Shops", offices = "Offices", kitchens = "Kitchens", storage = "Storage", hotels = "Hotels"
+
+    static func of(_ placeKind: String) -> StayKind {
+        switch placeKind {
+        case "office", "clinic": return .offices
+        case "kitchen": return .kitchens
+        case "industrial", "warehouse", "yard": return .storage
+        case "hotel": return .hotels
+        default: return .shops
+        }
+    }
+
+    var icon: MBIcon {
+        switch self {
+        case .shops: return .storefront
+        case .offices: return .laptop
+        case .kitchens: return .flame
+        case .storage: return .truck
+        case .hotels: return .bed
+        }
+    }
+}
+
 struct AirStayExploreSummary: ScreenSummary {
     var offers: [StayCard]
-    var categories: [PlaceMarket.Category]
-    var chosen: PlaceMarket.Category?
+    var chosen: StayKind?
     var resultsLine: String
     var emptyText: String
     var focusName: String?
     var cities: [String] = []
 
-    static func make(_ e: GameEngine, category: PlaceMarket.Category?, query: String, focus: Int) -> AirStayExploreSummary {
+    static func make(_ e: GameEngine, category: StayKind?, query: String, focus: Int) -> AirStayExploreSummary {
         let all: [PlaceMarket.Offer] = e.placeOffers()
         let visible: [PlaceMarket.Offer] = focus == 0 ? all : all.filter { (o: PlaceMarket.Offer) -> Bool in
             e.placeCandidates(for: o).contains { (c: PlaceMarket.Candidate) -> Bool in c.companyID == focus }
         }
-        let present: [PlaceMarket.Category] = PlaceMarket.Category.allCases.filter { (c: PlaceMarket.Category) -> Bool in
-            visible.contains { (o: PlaceMarket.Offer) -> Bool in o.category == c }
-        }
-        let chosen: PlaceMarket.Category? = category.flatMap { (c: PlaceMarket.Category) -> PlaceMarket.Category? in present.contains(c) ? c : nil }
         let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let shown: [PlaceMarket.Offer] = visible.filter { (o: PlaceMarket.Offer) -> Bool in
-            if let chosen, o.category != chosen { return false }
+            if let category, StayKind.of(o.placeKind) != category { return false }
             if q.isEmpty { return true }
             let hay: String = (o.title + " " + o.listing.name + " " + o.cityName + " " + o.buildingType + " " + o.listing.landlord).lowercased()
             return hay.contains(q)
@@ -145,7 +164,7 @@ struct AirStayExploreSummary: ScreenSummary {
             ? "No places are for rent right now. Players list buildings all the time."
             : "Nothing matches. Try another group or search."
         let forSale: [StayCard] = cards.filter { (c: StayCard) -> Bool in c.isSale }
-        return AirStayExploreSummary(offers: rents + forSale, categories: present, chosen: chosen, resultsLine: parts.joined(separator: " \u{00B7} "),
+        return AirStayExploreSummary(offers: rents + forSale, chosen: category, resultsLine: parts.joined(separator: " \u{00B7} "),
                                      emptyText: empty, focusName: focus == 0 ? nil : e.state.company(focus)?.name,
                                      cities: Array(Set(visible.map { (o: PlaceMarket.Offer) -> String in o.cityName })).sorted())
     }
@@ -323,7 +342,7 @@ struct AirStayApp: View {
 
     @State private var opened: String?
     @DayKept("airStay") private var tab: StayTab = .explore
-    @State private var category: PlaceMarket.Category?
+    @State private var category: StayKind?
     @State private var query = ""
     @State private var focusCompany = 0
     @State private var payerID = 0
@@ -422,34 +441,22 @@ struct AirStayApp: View {
             .padding(.bottom, MB.Space.s)
     }
 
-    private func chipTitle(_ c: PlaceMarket.Category) -> String {
-        switch c {
-        case .offices: return "Offices"
-        case .shops: return "Shops"
-        case .retail: return "Retail"
-        }
-    }
-
-    private func chipIcon(_ c: PlaceMarket.Category) -> MBIcon {
-        switch c {
-        case .offices: return .laptop
-        case .shops: return .storefront
-        case .retail: return .store
-        }
-    }
-
     @ViewBuilder private var explorePage: some View {
-        let cat: PlaceMarket.Category? = category
+        let cat: StayKind? = category
         let q: String = query
         let focus: Int = focusCompany
         let s = store.summary("stay.explore.\(cat?.rawValue ?? "all").\(focus).\(q)") { AirStayExploreSummary.make($0, category: cat, query: q, focus: focus) }
         VStack(spacing: 0) {
             AirStaySearchPill(query: $query, hint: StayWords.searchHint(cities: s?.cities ?? []))
+            AirStayCategoryTabs(items: categoryTabs)
+                .padding(.horizontal, MB.Space.page)
+            HStack(spacing: MB.Space.s) {
+                Text(s?.resultsLine ?? "").stayType(13, 400, MB.inkSoft).lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                MBAppTools(place: "AirStay")
+            }
+            .padding(.horizontal, MB.Space.page)
             if let s {
-                if s.categories.count > 1 {
-                    AirStayCategoryTabs(items: categoryTabs(s))
-                        .padding(.horizontal, MB.Space.page)
-                }
                 exploreList(s)
             } else {
                 skeleton
@@ -457,10 +464,9 @@ struct AirStayApp: View {
         }
     }
 
-    private func categoryTabs(_ s: AirStayExploreSummary) -> [AirStayCategory] {
-        let all = AirStayCategory(id: "all", title: "All", icon: .globe, selected: s.chosen == nil, pick: { category = nil })
-        return [all] + s.categories.map { (c: PlaceMarket.Category) -> AirStayCategory in
-            AirStayCategory(id: c.rawValue, title: chipTitle(c), icon: chipIcon(c), selected: s.chosen == c, pick: { category = c })
+    private var categoryTabs: [AirStayCategory] {
+        StayKind.allCases.map { (k: StayKind) -> AirStayCategory in
+            AirStayCategory(id: k.rawValue.lowercased(), title: k.rawValue, icon: k.icon, selected: category == k, pick: { category = category == k ? nil : k })
         }
     }
 
@@ -471,11 +477,13 @@ struct AirStayApp: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if s.offers.isEmpty {
-                MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty ? nil : "Clear search",
-                             action: query.isEmpty ? nil : { query = "" })
+                MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty && s.chosen == nil ? nil : "Show all places",
+                             action: query.isEmpty && s.chosen == nil ? nil : {
+                                 query = ""
+                                 category = nil
+                             })
             } else {
-                Text(s.resultsLine).stayType(13, 400, MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-                LazyVStack(spacing: MB.Space.xl) {
+                LazyVStack(spacing: MB.Space.l) {
                     ForEach(s.offers) { (c: StayCard) in stayCard(c) }
                 }
             }
@@ -488,7 +496,7 @@ struct AirStayApp: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 AirStayPhoto(source: c.photo, badge: c.fits)
                     .padding(.bottom, MB.Space.s)
-                Text(c.title).stayType(17, 700).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(c.title).stayType(16, 700).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Text(c.line).stayType(14, 400, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 price(c)
             }
