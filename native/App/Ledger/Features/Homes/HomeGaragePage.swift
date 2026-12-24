@@ -48,7 +48,10 @@ struct HomeGaragePage: View {
                     VStack(spacing: 0) {
                         ForEach(s.cars) { (car: HomeCar) in
                             Button { picked = car } label: {
-                                MBRow(title: car.title, subtitle: s.places[car.id] ?? "Not parked", chevron: true)
+                                HStack(spacing: MB.Space.s) {
+                                    HomeCarPicture(style: car.style, onDrive: car.onDrive)
+                                    MBRow(title: car.title, subtitle: s.places[car.id] ?? "Not parked", chevron: true)
+                                }
                             }
                             .buttonStyle(MBRowButtonStyle())
                             .accessibilityIdentifier("garage-car")

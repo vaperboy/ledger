@@ -9,10 +9,22 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
     var shared: [(key: String, visit: HomeVisit?)] = []
     var fails = false
     var forSale: [HomeListingRow] = []
+    var rentals: [HomeRentRow] = []
+    var withdrawn: [String] = []
 
     func shareHome(key: String, visit: HomeVisit?) async throws {
         if fails { throw OnlineError.offline }
         shared.append((key, visit))
+    }
+
+    func browseHomeRentals(country: String) async throws -> [HomeRentRow] { rentals }
+    func myHomeRentals() async throws -> [HomeRentRow] { rentals }
+    func publishHomeRental(requestID: String, offer: HomeRentOffer) async throws {
+        rentals.append(HomeRentRow(id: requestID, countryCode: offer.countryCode, unitPrice: offer.monthlyRent, design: offer.design, assets: [.init(kind: "building", id: offer.buildingID)]))
+    }
+    func withdrawHomeRental(_ listingID: String) async throws {
+        withdrawn.append(listingID)
+        rentals.removeAll { $0.id == listingID }
     }
 
     func browseHomes(country: String) async throws -> [HomeListingRow] { forSale }
@@ -130,5 +142,21 @@ final class HomesAppTests: XCTestCase {
         service.forSale = []
         let after = await HomeSales.forSale(country: package.countryCode, service: service)
         XCTAssertTrue(after.isEmpty)
+    }
+
+    func testALetHomeIsPublishedWithItsDesignAndTakenBackWhenTheLettingEnds() async throws {
+        let store = await makeStore()
+        _ = try buy(store, .studio)
+        let key = try buy(store, .house)
+        let rent = try XCTUnwrap(store.engine?.home(key).flatMap { h in store.engine?.homeAverages(classID: h.classID, countryCode: h.countryCode, cityID: h.cityID)?.rent })
+        _ = store.act { (e: inout GameEngine) in e.letHome(key, monthlyRent: rent) }
+        let service = HomeShareFake()
+        await HomeRentals.sync(store: store, service: service)
+        await HomeRentals.sync(store: store, service: service)
+        XCTAssertEqual(service.rentals.map(\.design), [store.engine?.home(key)?.designID])
+        _ = store.act { (e: inout GameEngine) in e.stopLettingHome(key) }
+        await HomeRentals.sync(store: store, service: service)
+        XCTAssertTrue(service.rentals.isEmpty)
+        XCTAssertEqual(service.withdrawn.count, 1)
     }
 }

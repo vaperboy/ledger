@@ -8,34 +8,34 @@ All files are webp in `native/App/Ledger/Resources/Content/art/<name>.webp`. Pos
 
 | Name | Shows | Pixels | Metres wide | Car spots (x, y) | Photo pixels | Building cost |
 |---|---|---|---|---|---|---|
-| `home.europe.1` | European studio | 758 x 798 | 20 | (0.22, 0.85) | 800 x 799 | 520000 |
-| `home.europe.2` | European flat | 849 x 736 | 28 | (0.17, 0.79); (0.31, 0.885) | 794 x 800 | 950000 |
-| `home.europe.3` | European terraced house | 833 x 756 | 30 | (0.3, 0.8); (0.5, 0.8) | 800 x 799 | 1800000 |
-| `home.europe.4` | European family house | 829 x 804 | 38 | (0.17, 0.66); (0.36, 0.86); (0.56, 0.68) | 800 x 799 | 3100000 |
-| `home.europe.5` | European villa | 850 x 840 | 54 | (0.36, 0.49); (0.42, 0.585); (0.66, 0.5); (0.61, 0.575) | 794 x 800 | 8200000 |
-| `home.europe.6` | European large house | 878 x 779 | 40 | (0.19, 0.61); (0.34, 0.545); (0.17, 0.74) | 800 x 799 | 4100000 |
-| `home.nordic.1` | Nordic studio | 767 x 599 | 19 | (0.33, 0.72) | 800 x 800 | 480000 |
-| `home.nordic.2` | Nordic flat | 833 x 736 | 24 | (0.2, 0.77) | 798 x 800 | 900000 |
-| `home.nordic.3` | Nordic terraced house | 887 x 740 | 34 | (0.22, 0.8); (0.37, 0.86) | 796 x 800 | 1700000 |
-| `home.nordic.4` | Nordic family house | 832 x 764 | 36 | (0.7, 0.79); (0.55, 0.86) | 797 x 800 | 2900000 |
-| `home.nordic.5` | Nordic villa | 918 x 814 | 46 | (0.13, 0.47); (0.24, 0.5) | 798 x 800 | 7600000 |
-| `home.nordic.6` | Nordic large house | 822 x 850 | 34 | (0.19, 0.73) | 796 x 800 | 4300000 |
-| `home.usa.1` | American studio | 799 x 646 | 22 | (0.6, 0.76) | 800 x 796 | 460000 |
-| `home.usa.2` | American flat | 902 x 544 | 34 | (0.235, 0.72); (0.31, 0.87) | 800 x 799 | 880000 |
-| `home.usa.3` | American terraced house | 836 x 649 | 38 | (0.87, 0.665) | 800 x 796 | 1650000 |
-| `home.usa.4` | American family house | 838 x 673 | 34 | (0.64, 0.75); (0.55, 0.86) | 795 x 800 | 2800000 |
-| `home.usa.5` | American villa | 915 x 701 | 58 | (0.66, 0.56); (0.735, 0.66); (0.64, 0.77); (0.6, 0.915) | 792 x 800 | 7000000 |
-| `home.usa.6` | American large house | 836 x 558 | 46 | (0.14, 0.6); (0.22, 0.74); (0.33, 0.64) | 795 x 800 | 4200000 |
-| `home.warm.1` | warm climate studio | 782 x 768 | 18 | (0.25, 0.8) | 798 x 800 | 420000 |
-| `home.warm.2` | warm climate flat | 886 x 781 | 32 | (0.2, 0.72); (0.35, 0.8) | 798 x 800 | 820000 |
-| `home.warm.3` | warm climate terraced house | 827 x 814 | 28 | (0.21, 0.7); (0.24, 0.87) | 799 x 800 | 1550000 |
-| `home.warm.4` | warm climate family house | 829 x 730 | 38 | (0.23, 0.8); (0.36, 0.74); (0.45, 0.86) | 798 x 800 | 2700000 |
-| `home.warm.5` | warm climate villa | 952 x 797 | 50 | (0.19, 0.66); (0.33, 0.62); (0.36, 0.8); (0.5, 0.86) | 800 x 800 | 6600000 |
-| `home.warm.6` | warm climate large house | 840 x 794 | 34 | (0.17, 0.76); (0.3, 0.7); (0.32, 0.86) | 799 x 800 | 3900000 |
+| `home.europe.1` | European brick townhouse | 758 x 798 | 20 | (0.22, 0.85) | 800 x 799 | 520000 |
+| `home.europe.2` | European bay window house | 849 x 736 | 28 | (0.17, 0.79); (0.31, 0.885) | 794 x 800 | 950000 |
+| `home.europe.3` | European round tower house | 833 x 756 | 30 | (0.3, 0.8); (0.5, 0.8) | 800 x 799 | 1800000 |
+| `home.europe.4` | European georgian house | 829 x 804 | 38 | (0.17, 0.66); (0.36, 0.86); (0.56, 0.68) | 800 x 799 | 3100000 |
+| `home.europe.5` | European french manor | 850 x 840 | 54 | (0.36, 0.49); (0.42, 0.585); (0.66, 0.5); (0.61, 0.575) | 794 x 800 | 8200000 |
+| `home.europe.6` | European stone farmhouse | 878 x 779 | 40 | (0.19, 0.61); (0.34, 0.545); (0.17, 0.74) | 800 x 799 | 4100000 |
+| `home.nordic.1` | Nordic fishing cottage | 767 x 599 | 19 | (0.33, 0.72) | 800 x 800 | 480000 |
+| `home.nordic.2` | Nordic red wooden house | 833 x 736 | 24 | (0.2, 0.77) | 798 x 800 | 900000 |
+| `home.nordic.3` | Nordic hillside house | 887 x 740 | 34 | (0.22, 0.8); (0.37, 0.86) | 796 x 800 | 1700000 |
+| `home.nordic.4` | Nordic dark timber villa | 832 x 764 | 36 | (0.7, 0.79); (0.55, 0.86) | 797 x 800 | 2900000 |
+| `home.nordic.5` | Nordic fjord villa | 918 x 814 | 46 | (0.13, 0.47); (0.24, 0.5) | 798 x 800 | 7600000 |
+| `home.nordic.6` | Nordic tower villa | 822 x 850 | 34 | (0.19, 0.73) | 796 x 800 | 4300000 |
+| `home.usa.1` | American old porch house | 799 x 646 | 22 | (0.6, 0.76) | 800 x 796 | 460000 |
+| `home.usa.2` | American brick ranch house | 902 x 544 | 34 | (0.235, 0.72); (0.31, 0.87) | 800 x 799 | 880000 |
+| `home.usa.3` | American victorian house | 836 x 649 | 38 | (0.87, 0.665) | 800 x 796 | 1650000 |
+| `home.usa.4` | American craftsman house | 838 x 673 | 34 | (0.64, 0.75); (0.55, 0.86) | 795 x 800 | 2800000 |
+| `home.usa.5` | American stone mansion | 915 x 701 | 58 | (0.66, 0.56); (0.735, 0.66); (0.64, 0.77); (0.6, 0.915) | 792 x 800 | 7000000 |
+| `home.usa.6` | American desert villa | 836 x 558 | 46 | (0.14, 0.6); (0.22, 0.74); (0.33, 0.64) | 795 x 800 | 4200000 |
+| `home.warm.1` | warm climate whitewashed cottage | 782 x 768 | 18 | (0.25, 0.8) | 798 x 800 | 420000 |
+| `home.warm.2` | warm climate arcade bungalow | 886 x 781 | 32 | (0.2, 0.72); (0.35, 0.8) | 798 x 800 | 820000 |
+| `home.warm.3` | warm climate roof terrace house | 827 x 814 | 28 | (0.21, 0.7); (0.24, 0.87) | 799 x 800 | 1550000 |
+| `home.warm.4` | warm climate garden pavilions | 829 x 730 | 38 | (0.23, 0.8); (0.36, 0.74); (0.45, 0.86) | 798 x 800 | 2700000 |
+| `home.warm.5` | warm climate cove villa | 952 x 797 | 50 | (0.19, 0.66); (0.33, 0.62); (0.36, 0.8); (0.5, 0.86) | 800 x 800 | 6600000 |
+| `home.warm.6` | warm climate courtyard riad | 840 x 794 | 34 | (0.17, 0.76); (0.3, 0.7); (0.32, 0.86) | 799 x 800 | 3900000 |
 
 ## Cars (24)
 
-`sw` drives out, `ne` noses to the garage; the drive uses `sw`. The soft shadow is in the picture. Car width on screen = home width on screen x car metres / home metres. The anchor is the point of the car picture that goes on the spot. Garage cars have no picture and are listed by name.
+`sw` drives out, `ne` noses to the garage; the drive uses `sw`. The soft shadow is in the picture. Car width on screen = home width on screen x car metres / home metres. The anchor is the point of the car picture that goes on the spot. Cars in the garage are shown with the `ne` picture beside their name. The car type follows the model: see `GameEngine.carStyle`.
 
 | Name | Pixels | Metres wide | Anchor (x, y) |
 |---|---|---|---|

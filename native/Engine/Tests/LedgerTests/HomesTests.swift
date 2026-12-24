@@ -137,7 +137,7 @@ final class HomesTests: XCTestCase {
 
     func testACarStandsInOnePlaceAndSpacesAreCounted() throws {
         var e = try game()
-        let villa = try buy(&e, .villa)
+        let villa = try buy(&e, .manor)
         let flat = try buy(&e, .studio)
         addCar(&e, "a")
         addCar(&e, "b")
@@ -154,8 +154,8 @@ final class HomesTests: XCTestCase {
 
     func testSellingACarFreesItsSpaceAndSellingAHomeMovesCars() throws {
         var e = try game()
-        let villa = try buy(&e, .villa)
-        let house = try buy(&e, .house)
+        let villa = try buy(&e, .manor)
+        let house = try buy(&e, .terraced)
         addCar(&e, "a")
         addCar(&e, "b")
         XCTAssertNil(e.parkCar("ia", in: house, onDrive: true).why)
@@ -173,7 +173,7 @@ final class HomesTests: XCTestCase {
 
     func testACarFromYourFactoryLeavesStockAndCanBeParked() throws {
         var e = try game()
-        let house = try buy(&e, .house)
+        let house = try buy(&e, .terraced)
         e.update { s, _, _ in
             s.addMarketStock(owner: s.playerOwner, good: GoodID(rawValue: "car"), quantity: 2, unitCost: 90_000, countryCode: s.homeCountryCode)
         }
@@ -319,6 +319,58 @@ final class HomesTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: artFolder.appendingPathComponent(key + ".webp").path), key)
             if !key.hasPrefix("wine.") { XCTAssertNotNil(HomeArt.aspect(key), key) }
         }
+    }
+
+    func testEveryDesignHasItsOwnNameAndFactsThatFitThePicture() {
+        XCTAssertEqual(HomeCatalog.designs.count, 24)
+        XCTAssertEqual(Set(HomeCatalog.designs.map(\.title)).count, 24)
+        XCTAssertEqual(Set(HomeCatalog.designs.filter(\.hasPool).map(\.id)), ["nordic.5", "europe.5", "usa.5", "usa.6", "warm.5", "warm.6"])
+        for d in HomeCatalog.designs {
+            XCTAssertFalse(["Studio", "Flat"].contains(d.title), d.id)
+            XCTAssertTrue(d.rooms.contains(.bedroom) && !d.rooms.contains(.dock), d.id)
+            XCTAssertLessThanOrEqual(d.floors, d.buildingKind == .mansion ? 3 : 2, d.id)
+            XCTAssertGreaterThanOrEqual(d.plot, d.minPlot, d.id)
+            XCTAssertGreaterThan(d.area, 0, d.id)
+        }
+        XCTAssertEqual(HomeCatalog.design(region: "nordic", .studio).title, "Fishing cottage")
+    }
+
+    func testTheServerTableHasTheSameDesignFacts() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../")
+        let sql = try String(contentsOf: root.appendingPathComponent("supabase/migrations/0250_homes.sql").standardized, encoding: .utf8)
+        for d in HomeCatalog.designs {
+            let rooms = d.rooms.map(\.rawValue).joined(separator: ",")
+            let row = "('\(d.id)', '\(d.classID.rawValue)', '\(d.title)', \(Int(d.baseCost)), \(Int(d.area)), \(d.floors), \(Int(d.plot)), \(d.garageSpaces), \(d.parking), \(d.hasPool), '{\(rooms)}')"
+            XCTAssertTrue(sql.contains(row), row)
+        }
+    }
+
+    func testEveryCarGetsThePictureOfItsType() {
+        XCTAssertEqual(GameEngine.carStyle("car_s", kind: "car"), .hatchback)
+        XCTAssertEqual(GameEngine.carStyle("car_ev", kind: "car"), .electric)
+        XCTAssertEqual(GameEngine.carStyle("car_lux", kind: "car"), .saloon)
+        XCTAssertEqual(GameEngine.carStyle("taxi_ev", kind: "car"), .estate)
+        XCTAssertEqual(GameEngine.carStyle("pickup", kind: "van"), .pickup)
+        XCTAssertEqual(GameEngine.carStyle("van_l", kind: "van"), .van)
+        XCTAssertEqual(GameEngine.carStyle("car", kind: "car"), .family)
+        XCTAssertEqual(GameEngine.carStyle("c13", kind: "car"), .suv)
+        XCTAssertEqual(GameEngine.carStyle("c12", kind: "car"), .limousine)
+        XCTAssertEqual(GameEngine.carStyle("c5", kind: "car"), .supercar)
+        XCTAssertEqual(GameEngine.carStyle("c1", kind: "car"), .saloon)
+        for style in CarStyle.allCases {
+            for angle in [CarAngle.sw, .ne] { XCTAssertNotNil(HomeArt.data.cars[HomeArt.carKey(style, angle: angle)], "\(style) \(angle)") }
+        }
+    }
+
+    func testALetHomeOffersItsDesignAndRent() throws {
+        var e = try game()
+        _ = try buy(&e, .studio)
+        let key = try buy(&e, .house)
+        let home = try XCTUnwrap(e.home(key))
+        let rent = try XCTUnwrap(e.homeAverages(classID: home.classID, countryCode: home.countryCode, cityID: home.cityID)).rent
+        XCTAssertTrue(e.homeRentOffers().isEmpty)
+        _ = try e.letHome(key, monthlyRent: rent).get()
+        XCTAssertEqual(e.homeRentOffers(), [HomeRentOffer(buildingID: home.buildingRef?.id ?? 0, design: home.designID, countryCode: home.countryCode, monthlyRent: rent)])
     }
 
     func testDriveDataStaysInsideThePicture() {

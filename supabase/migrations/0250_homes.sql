@@ -13,13 +13,41 @@ on conflict (key) do nothing;
 create table public.home_designs (
   design text primary key,
   class text not null,
-  base_cost numeric(18, 2) not null check (base_cost > 0)
+  title text not null,
+  base_cost numeric(18, 2) not null check (base_cost > 0),
+  area numeric not null check (area > 0),
+  floors int not null check (floors between 1 and 3),
+  plot numeric not null check (plot > 0),
+  garage int not null check (garage >= 0),
+  parking int not null check (parking >= 0),
+  pool boolean not null,
+  rooms text[] not null
 );
-insert into public.home_designs (design, class, base_cost) values
-  ('nordic.1', 'studio', 480000), ('nordic.2', 'flat', 900000), ('nordic.3', 'terraced', 1700000), ('nordic.4', 'house', 2900000), ('nordic.5', 'villa', 7600000), ('nordic.6', 'manor', 4300000),
-  ('europe.1', 'studio', 520000), ('europe.2', 'flat', 950000), ('europe.3', 'terraced', 1800000), ('europe.4', 'house', 3100000), ('europe.5', 'villa', 8200000), ('europe.6', 'manor', 4100000),
-  ('usa.1', 'studio', 460000), ('usa.2', 'flat', 880000), ('usa.3', 'terraced', 1650000), ('usa.4', 'house', 2800000), ('usa.5', 'villa', 7000000), ('usa.6', 'manor', 4200000),
-  ('warm.1', 'studio', 420000), ('warm.2', 'flat', 820000), ('warm.3', 'terraced', 1550000), ('warm.4', 'house', 2700000), ('warm.5', 'villa', 6600000), ('warm.6', 'manor', 3900000)
+insert into public.home_designs (design, class, title, base_cost, area, floors, plot, garage, parking, pool, rooms) values
+  ('nordic.1', 'studio', 'Fishing cottage', 480000, 60, 2, 300, 0, 1, false, '{living,kitchen,bedroom}'),
+  ('nordic.2', 'flat', 'Red wooden house', 900000, 95, 2, 450, 0, 1, false, '{living,kitchen,bedroom,terrace,garden}'),
+  ('nordic.3', 'terraced', 'Hillside house', 1700000, 150, 1, 700, 1, 3, false, '{living,kitchen,bedroom,office,terrace,garden}'),
+  ('nordic.4', 'house', 'Dark timber villa', 2900000, 200, 2, 800, 0, 2, false, '{living,kitchen,bedroom,office,terrace,gallery,cellar,garden}'),
+  ('nordic.5', 'villa', 'Fjord villa', 7600000, 360, 2, 1500, 2, 4, true, '{living,kitchen,bedroom,office,terrace,gallery,cellar,garden,pool}'),
+  ('nordic.6', 'manor', 'Tower villa', 4300000, 260, 2, 900, 0, 1, false, '{living,kitchen,bedroom,office,terrace,gallery,cellar,garden}'),
+  ('europe.1', 'studio', 'Brick townhouse', 520000, 80, 2, 250, 0, 1, false, '{living,kitchen,bedroom,garden}'),
+  ('europe.2', 'flat', 'Bay window house', 950000, 130, 2, 300, 0, 2, false, '{living,kitchen,bedroom,office,cellar,garden}'),
+  ('europe.3', 'terraced', 'Round tower house', 1800000, 170, 2, 450, 1, 3, false, '{living,kitchen,bedroom,office,cellar,garden}'),
+  ('europe.4', 'house', 'Georgian house', 3100000, 280, 2, 1000, 0, 3, false, '{living,kitchen,bedroom,office,terrace,gallery,cellar,garden}'),
+  ('europe.5', 'villa', 'French manor', 8200000, 650, 3, 3000, 0, 4, true, '{living,kitchen,bedroom,office,terrace,gallery,cellar,garden,pool}'),
+  ('europe.6', 'manor', 'Stone farmhouse', 4100000, 300, 2, 1100, 1, 4, false, '{living,kitchen,bedroom,office,terrace,cellar,garden}'),
+  ('usa.1', 'studio', 'Old porch house', 460000, 75, 2, 400, 0, 1, false, '{living,kitchen,bedroom,terrace,garden}'),
+  ('usa.2', 'flat', 'Brick ranch house', 880000, 130, 1, 700, 0, 2, false, '{living,kitchen,bedroom,office,garden}'),
+  ('usa.3', 'terraced', 'Victorian house', 1650000, 210, 2, 650, 1, 2, false, '{living,kitchen,bedroom,office,terrace,cellar,garden}'),
+  ('usa.4', 'house', 'Craftsman house', 2800000, 220, 2, 750, 2, 4, false, '{living,kitchen,bedroom,office,terrace,cellar,garden}'),
+  ('usa.5', 'villa', 'Stone mansion', 7000000, 520, 2, 2500, 3, 7, true, '{living,kitchen,bedroom,office,terrace,gallery,cellar,garden,pool}'),
+  ('usa.6', 'manor', 'Desert villa', 4200000, 310, 2, 1500, 2, 5, true, '{living,kitchen,bedroom,office,terrace,gallery,garden,pool}'),
+  ('warm.1', 'studio', 'Whitewashed cottage', 420000, 45, 1, 250, 0, 1, false, '{living,kitchen,bedroom,garden}'),
+  ('warm.2', 'flat', 'Arcade bungalow', 820000, 140, 1, 600, 0, 2, false, '{living,kitchen,bedroom,office,terrace,garden}'),
+  ('warm.3', 'terraced', 'Roof terrace house', 1550000, 160, 2, 400, 0, 2, false, '{living,kitchen,bedroom,office,terrace,garden}'),
+  ('warm.4', 'house', 'Garden pavilions', 2700000, 220, 2, 800, 0, 3, false, '{living,kitchen,bedroom,office,terrace,gallery,garden}'),
+  ('warm.5', 'villa', 'Cove villa', 6600000, 450, 2, 2000, 0, 4, true, '{living,kitchen,bedroom,office,terrace,gallery,cellar,garden,pool}'),
+  ('warm.6', 'manor', 'Courtyard riad', 3900000, 330, 2, 1100, 0, 3, true, '{living,kitchen,bedroom,office,terrace,gallery,garden,pool}')
 on conflict (design) do nothing;
 
 create table public.home_listings (
@@ -316,10 +344,37 @@ begin
   return jsonb_build_object('reported', true);
 end $$;
 
+alter table public.player_market_listings add column design text references public.home_designs (design);
+create index player_market_listings_design on public.player_market_listings (design) where design is not null;
+
+create or replace function private.pm_listing_json(l public.player_market_listings) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('id', l.id, 'sellerID', l.seller_id, 'kind', l.kind, 'countryCode', l.country_code, 'currency', l.currency,
+    'good', l.good, 'assets', l.assets, 'bundle', l.bundle, 'quantity', l.quantity, 'quantityListed', l.quantity_listed, 'unitPrice', l.unit_price,
+    'leaseTermMonths', l.lease_term_months, 'status', l.status, 'createdAt', extract(epoch from l.created_at), 'expiresAt', extract(epoch from l.expires_at),
+    'design', l.design);
+$$;
+
+create function public.home_rent_publish(p_request_id uuid, p_building bigint, p_design text, p_country text, p_rent numeric, p_term int default 12)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); l public.player_market_listings; v numeric; r jsonb;
+begin
+  v := private.home_value(uid, p_building, p_design, p_country);
+  if exists (select 1 from public.home_listings where seller_id = uid and building_id = p_building and status = 'open') then
+    raise exception 'listed_elsewhere' using errcode = 'P0001';
+  end if;
+  r := public.player_market_create('buildingForRent', p_country, null, jsonb_build_array(jsonb_build_object('kind', 'building', 'id', p_building)), 1,
+    p_rent, p_term, null, round(v * 0.0055, 2), p_request_id);
+  update public.player_market_listings set design = p_design
+   where id = (r ->> 'id')::uuid and seller_id = uid and kind = 'buildingForRent' and asset_keys = array['building:' || p_building]
+   returning * into l;
+  if not found then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+  return private.pm_listing_json(l);
+end $$;
+
 do $$
 declare f text;
 begin
-  foreach f in array array['home_list(uuid, bigint, text, text, text, text, numeric, jsonb)', 'home_terms(bigint, text, text)', 'home_withdraw(uuid)', 'home_browse(text)', 'home_mine()', 'home_buy(uuid, uuid)',
+  foreach f in array array['home_rent_publish(uuid, bigint, text, text, numeric, int)', 'home_list(uuid, bigint, text, text, text, text, numeric, jsonb)', 'home_terms(bigint, text, text)', 'home_withdraw(uuid)', 'home_browse(text)', 'home_mine()', 'home_buy(uuid, uuid)',
       'home_confirm(uuid, bigint)', 'home_share(text, jsonb)', 'home_visit(uuid)', 'home_like(uuid, text, text)', 'home_note(uuid, uuid, text, text)',
       'home_note_remove(uuid)', 'home_note_report(uuid)'] loop
     execute format('revoke all on function public.%s from public, anon', f);

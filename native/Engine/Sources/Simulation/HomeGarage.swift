@@ -41,21 +41,32 @@ public extension GameEngine {
             HomeCar(id: HomeKey.luxury(p.id), title: p.item.name, value: p.value, style: Self.luxuryStyle(p.item), artItemID: p.item.id, homeID: nil, onDrive: false)
         }
         let owned = PlayerInventory.items(state).filter { ($0.kind == "car" || $0.kind == "van") && $0.isFree }.map { i in
-            HomeCar(id: "i" + i.id, title: i.title, value: i.value, style: i.kind == "van" ? .van : Self.everydayStyle(i.ref), artItemID: i.ref, homeID: nil, onDrive: false)
+            HomeCar(id: "i" + i.id, title: i.title, value: i.value, style: Self.carStyle(i.ref, kind: i.kind), artItemID: i.ref, homeID: nil, onDrive: false)
         }
         return luxury + owned
     }
 
-    static func everydayStyle(_ model: String) -> CarStyle {
-        let styles: [CarStyle] = [.hatchback, .family, .estate, .suv, .saloon, .electric]
-        return styles[model.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 10_007 } % styles.count]
+    static func carStyle(_ model: String, kind: String) -> CarStyle {
+        if let item = Luxury.item(model), item.category == "cars" { return luxuryStyle(item) }
+        switch model {
+        case "car_s": return .hatchback
+        case "car_ev": return .electric
+        case "car_lux", "taxi_cmf", "taxi_prm": return .saloon
+        case "taxi_ev": return .estate
+        case "pickup": return .pickup
+        default: return kind == "van" ? .van : .family
+        }
     }
 
     static func luxuryStyle(_ item: Luxury.Item) -> CarStyle {
-        if item.price >= 30_000_000 { return .classic }
-        if item.price >= 7_000_000 { return .supercar }
-        if item.price >= 2_500_000 { return .sports }
-        return .saloon
+        switch item.id {
+        case "c1": return .saloon
+        case "c15": return .estate
+        case "c13": return .suv
+        case "c12": return .limousine
+        case "c2", "c4", "c5", "c6", "c7", "c14": return .supercar
+        default: return .sports
+        }
     }
 
     func cars() -> [HomeCar] {

@@ -31,24 +31,18 @@ public enum HomeItemKind: String, Codable, Sendable { case art, watches, wine, y
 
 public struct HomeClass: Equatable, Sendable {
     public var id: HomeClassID
-    public var title: String
     public var tier: Int
-    public var livingArea: Double
-    public var plotArea: Double
-    public var floorEquivalents: Double
-    public var floors: Int
-    public var buildingKindMansion: Bool
-    public var garageSpaces: Int
-    public var rooms: [HomeRoomID]
 }
 
 public struct HomeDesign: Equatable, Sendable, Identifiable {
     public var region: String
     public var number: Int
     public var classID: HomeClassID
+    public var title: String
     public var baseCost: Double
     public var area: Double
-    public var minPlot: Double
+    public var floors: Int
+    public var plot: Double
     public var garageSpaces: Int
     public var rooms: [HomeRoomID]
 
@@ -57,7 +51,9 @@ public struct HomeDesign: Equatable, Sendable, Identifiable {
     public var photo: String { picture + ".photo" }
     public var driveSpaces: Int { HomeArt.data.homes[picture]?.spots.count ?? 1 }
     public var parking: Int { driveSpaces + garageSpaces }
-    public var buildingKind: BuildingKind { minPlot >= HomeCatalog.mansionPlot ? .mansion : .house }
+    public var hasPool: Bool { rooms.contains(.pool) }
+    public var minPlot: Double { plot >= HomeCatalog.mansionPlot ? HomeCatalog.mansionPlot : 250 }
+    public var buildingKind: BuildingKind { plot >= HomeCatalog.mansionPlot ? .mansion : .house }
 }
 
 public enum HomeStyleSlot: String, Codable, CaseIterable, Sendable {
@@ -132,36 +128,66 @@ public struct HomeCollectionRead: Equatable, Sendable, Identifiable {
 public enum HomeCatalog {
     public static let mansionPlot = 1_200.0
 
-    static let designCosts: [String: [Double]] = [
-        "nordic": [480_000, 900_000, 1_700_000, 2_900_000, 7_600_000, 4_300_000],
-        "europe": [520_000, 950_000, 1_800_000, 3_100_000, 8_200_000, 4_100_000],
-        "usa": [460_000, 880_000, 1_650_000, 2_800_000, 7_000_000, 4_200_000],
-        "warm": [420_000, 820_000, 1_550_000, 2_700_000, 6_600_000, 3_900_000],
+    public static let designs: [HomeDesign] = [
+        HomeDesign(region: "nordic", number: 1, classID: .studio, title: "Fishing cottage", baseCost: 480_000, area: 60, floors: 2, plot: 300, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom]),
+        HomeDesign(region: "nordic", number: 2, classID: .flat, title: "Red wooden house", baseCost: 900_000, area: 95, floors: 2, plot: 450, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .terrace, .garden]),
+        HomeDesign(region: "nordic", number: 3, classID: .terraced, title: "Hillside house", baseCost: 1_700_000, area: 150, floors: 1, plot: 700, garageSpaces: 1,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .garden]),
+        HomeDesign(region: "nordic", number: 4, classID: .house, title: "Dark timber villa", baseCost: 2_900_000, area: 200, floors: 2, plot: 800, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden]),
+        HomeDesign(region: "nordic", number: 5, classID: .villa, title: "Fjord villa", baseCost: 7_600_000, area: 360, floors: 2, plot: 1_500, garageSpaces: 2,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
+        HomeDesign(region: "nordic", number: 6, classID: .manor, title: "Tower villa", baseCost: 4_300_000, area: 260, floors: 2, plot: 900, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden]),
+        HomeDesign(region: "europe", number: 1, classID: .studio, title: "Brick townhouse", baseCost: 520_000, area: 80, floors: 2, plot: 250, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .garden]),
+        HomeDesign(region: "europe", number: 2, classID: .flat, title: "Bay window house", baseCost: 950_000, area: 130, floors: 2, plot: 300, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .cellar, .garden]),
+        HomeDesign(region: "europe", number: 3, classID: .terraced, title: "Round tower house", baseCost: 1_800_000, area: 170, floors: 2, plot: 450, garageSpaces: 1,
+                   rooms: [.living, .kitchen, .bedroom, .office, .cellar, .garden]),
+        HomeDesign(region: "europe", number: 4, classID: .house, title: "Georgian house", baseCost: 3_100_000, area: 280, floors: 2, plot: 1_000, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden]),
+        HomeDesign(region: "europe", number: 5, classID: .villa, title: "French manor", baseCost: 8_200_000, area: 650, floors: 3, plot: 3_000, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
+        HomeDesign(region: "europe", number: 6, classID: .manor, title: "Stone farmhouse", baseCost: 4_100_000, area: 300, floors: 2, plot: 1_100, garageSpaces: 1,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .cellar, .garden]),
+        HomeDesign(region: "usa", number: 1, classID: .studio, title: "Old porch house", baseCost: 460_000, area: 75, floors: 2, plot: 400, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .terrace, .garden]),
+        HomeDesign(region: "usa", number: 2, classID: .flat, title: "Brick ranch house", baseCost: 880_000, area: 130, floors: 1, plot: 700, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .garden]),
+        HomeDesign(region: "usa", number: 3, classID: .terraced, title: "Victorian house", baseCost: 1_650_000, area: 210, floors: 2, plot: 650, garageSpaces: 1,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .cellar, .garden]),
+        HomeDesign(region: "usa", number: 4, classID: .house, title: "Craftsman house", baseCost: 2_800_000, area: 220, floors: 2, plot: 750, garageSpaces: 2,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .cellar, .garden]),
+        HomeDesign(region: "usa", number: 5, classID: .villa, title: "Stone mansion", baseCost: 7_000_000, area: 520, floors: 2, plot: 2_500, garageSpaces: 3,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
+        HomeDesign(region: "usa", number: 6, classID: .manor, title: "Desert villa", baseCost: 4_200_000, area: 310, floors: 2, plot: 1_500, garageSpaces: 2,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .garden, .pool]),
+        HomeDesign(region: "warm", number: 1, classID: .studio, title: "Whitewashed cottage", baseCost: 420_000, area: 45, floors: 1, plot: 250, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .garden]),
+        HomeDesign(region: "warm", number: 2, classID: .flat, title: "Arcade bungalow", baseCost: 820_000, area: 140, floors: 1, plot: 600, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .garden]),
+        HomeDesign(region: "warm", number: 3, classID: .terraced, title: "Roof terrace house", baseCost: 1_550_000, area: 160, floors: 2, plot: 400, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .garden]),
+        HomeDesign(region: "warm", number: 4, classID: .house, title: "Garden pavilions", baseCost: 2_700_000, area: 220, floors: 2, plot: 800, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .garden]),
+        HomeDesign(region: "warm", number: 5, classID: .villa, title: "Cove villa", baseCost: 6_600_000, area: 450, floors: 2, plot: 2_000, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
+        HomeDesign(region: "warm", number: 6, classID: .manor, title: "Courtyard riad", baseCost: 3_900_000, area: 330, floors: 2, plot: 1_100, garageSpaces: 0,
+                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .garden, .pool]),
     ]
 
-    public static var designs: [HomeDesign] { HomeArt.regions.flatMap { region in classes.map { design(region: region, $0.id) } } }
-
     public static func design(region: String, _ id: HomeClassID) -> HomeDesign {
-        let c = homeClass(id)
-        let costs = designCosts[region] ?? designCosts["europe"] ?? []
-        return HomeDesign(region: region, number: c.tier, classID: c.id, baseCost: costs.indices.contains(c.tier - 1) ? costs[c.tier - 1] : 0, area: c.livingArea,
-                          minPlot: c.tier >= 5 ? mansionPlot : 250, garageSpaces: c.garageSpaces, rooms: c.rooms)
+        designs.first { $0.region == region && $0.classID == id } ?? designs.first { $0.region == "europe" && $0.classID == id } ?? designs[0]
     }
 
     public static func design(countryCode: String, _ id: HomeClassID) -> HomeDesign { design(region: HomeArt.region(countryCode: countryCode), id) }
+
     public static let classes: [HomeClass] = [
-        HomeClass(id: .studio, title: "Studio", tier: 1, livingArea: 34, plotArea: 60, floorEquivalents: 0.35, floors: 1, buildingKindMansion: false, garageSpaces: 0,
-                  rooms: [.living, .kitchen]),
-        HomeClass(id: .flat, title: "Flat", tier: 2, livingArea: 68, plotArea: 90, floorEquivalents: 0.65, floors: 1, buildingKindMansion: false, garageSpaces: 0,
-                  rooms: [.living, .kitchen, .bedroom]),
-        HomeClass(id: .terraced, title: "Terraced house", tier: 3, livingArea: 110, plotArea: 180, floorEquivalents: 1.2, floors: 2, buildingKindMansion: false, garageSpaces: 1,
-                  rooms: [.living, .kitchen, .bedroom, .office, .terrace, .cellar, .garden]),
-        HomeClass(id: .house, title: "Family house", tier: 4, livingArea: 180, plotArea: 450, floorEquivalents: 2, floors: 2, buildingKindMansion: false, garageSpaces: 2,
-                  rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
-        HomeClass(id: .manor, title: "Large house", tier: 6, livingArea: 250, plotArea: 700, floorEquivalents: 2, floors: 2, buildingKindMansion: false, garageSpaces: 3,
-                  rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
-        HomeClass(id: .villa, title: "Villa", tier: 5, livingArea: 320, plotArea: 900, floorEquivalents: 2, floors: 2, buildingKindMansion: true, garageSpaces: 4,
-                  rooms: HomeRoomID.allCases),
+        HomeClass(id: .studio, tier: 1), HomeClass(id: .flat, tier: 2), HomeClass(id: .terraced, tier: 3), HomeClass(id: .house, tier: 4),
+        HomeClass(id: .manor, tier: 6), HomeClass(id: .villa, tier: 5),
     ]
 
     public static func homeClass(_ id: HomeClassID) -> HomeClass { classes.first { $0.id == id } ?? classes[0] }

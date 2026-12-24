@@ -86,6 +86,16 @@ struct HomePhoto: View {
     }
 }
 
+struct HomeCarPicture: View {
+    let style: CarStyle
+    let onDrive: Bool
+
+    var body: some View {
+        ArtImage(source: HomePictures.car(style, angle: onDrive ? .sw : .ne), size: CGSize(width: 88, height: 60), contentMode: .fit, shape: .rounded(0)) { Color.clear }
+            .accessibilityHidden(true)
+    }
+}
+
 struct HomePlotPicture: View {
     let countryCode: String
     let tier: Int
