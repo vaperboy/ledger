@@ -214,7 +214,7 @@ struct StoreApp: View {
     private var matchingShelf: some View {
         let matching: [ItemBundle] = session.itemSets.filter { $0.isMatching }
         return StoreBundleShelf(title: "Matching sets", starter: nil, sets: matching, bundles: [], ask: ask)
-            .storeScene(top: MBStoreTone.backdropTop, ray: MBStoreTone.backdropRay, empty: matching.isEmpty)
+            .storeScene(top: MBStoreTone.matchTop, ray: MBStoreTone.matchRay, empty: matching.isEmpty)
     }
 
     @ViewBuilder private var collectionShelves: some View {
@@ -223,7 +223,7 @@ struct StoreApp: View {
         }
         if has {
             StoreCollectionShelves(owned: season.pass.owned, ask: ask)
-                .storeScene(top: MBStoreTone.boxTop, ray: MBStoreTone.boxRay)
+                .storeScene(top: MBStoreTone.collectionTop, ray: MBStoreTone.collectionRay)
         }
     }
 
