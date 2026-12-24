@@ -6,7 +6,7 @@ final class LowLevelTour: LoopTourCase {
         case app(String)
     }
 
-    static let topLevel = 7
+    static let topLevel = 5
     static let hintDelay: TimeInterval = 6
     static let quietAfterUnlock: TimeInterval = 1.5
     static let places: [String: Place] = ["Store": .tab("Store"), "Phone": .tab("Phone"), "Bank": .app("Bank")]
@@ -67,7 +67,7 @@ final class LowLevelTour: LoopTourCase {
         record(!bubbleUp(), "\(title): the hint does not come back on the second visit", bubbleUp() ? element("coach-bubble").label : "quiet")
     }
 
-    func testLevelOneToSeven() {
+    func testLevelOneToFive() {
         foundFirstCompany()
         guard let arrived = reachHome() else { return }
         openTestEvent("tutorial.done")

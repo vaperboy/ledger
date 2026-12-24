@@ -13,9 +13,9 @@ import UIKit
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case custom, group, company, build, phone
     var id: String { rawValue }
-    var title: String { switch self { case .company: return "Home"; case .build: return "Build"; case .custom: return "Store"; case .group: return "Group"; case .phone: return "Phone" } }
+    var title: String { switch self { case .company: return "Home"; case .build: return "Map"; case .custom: return "Store"; case .group: return "Group"; case .phone: return "Phone" } }
     var mbIcon: MBIcon {
-        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .build: return .building; case .phone: return .phone }
+        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .build: return .worldMap; case .phone: return .phone }
     }
     var feature: LevelFeature? {
         switch self {

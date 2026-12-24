@@ -3748,6 +3748,9 @@
 "needs": {
 "feature": [
 "management"
+],
+"state": [
+"profit"
 ]
 }
 },
@@ -6797,6 +6800,9 @@
 "needs": {
 "feature": [
 "management"
+],
+"state": [
+"profit"
 ]
 }
 },

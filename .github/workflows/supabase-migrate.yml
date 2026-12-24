@@ -168,8 +168,44 @@ jobs:
             psql -v ON_ERROR_STOP=1 -q -1 -d "x_$n" -f "$f" || { echo "FAILED $n"; exit 1; }
           done
 
-  migrate:
+  backup:
     needs: sql-tests
+    if: inputs.apply == 'yes'
+    runs-on: ubuntu-latest
+    env:
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+    steps:
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sSf -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Dump the live database and prove the dump loads
+        run: |
+          pg_dump "$DATABASE" -Fc --no-owner -n public -n private -n supabase_migrations -f "$RUNNER_TEMP/live.dump"
+          pg_dump "$DATABASE" -Fc --no-owner --data-only -t auth.users -t auth.identities -f "$RUNNER_TEMP/auth.dump"
+          pg_restore --list "$RUNNER_TEMP/live.dump" | grep -c "TABLE DATA"
+          pg_restore --data-only -f /dev/null "$RUNNER_TEMP/live.dump"
+          pg_restore --data-only -f /dev/null "$RUNNER_TEMP/auth.dump"
+      - name: Lock the backup with the database password
+        run: |
+          tar -C "$RUNNER_TEMP" -czf - live.dump auth.dump | gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback --passphrase-fd 3 -o live-backup.tgz.gpg 3<<<"$PGPASSWORD"
+          test -s live-backup.tgz.gpg
+      - name: Keep the locked backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-backup
+          path: live-backup.tgz.gpg
+          retention-days: 90
+          if-no-files-found: error
+
+  migrate:
+    needs: [sql-tests, backup]
     if: inputs.apply == 'yes'
     runs-on: ubuntu-latest
     env:
@@ -209,7 +245,9 @@ jobs:
           PY
           supabase migration repair --status applied $early
       - run: supabase db push --yes
-      - run: supabase functions deploy invite --no-verify-jwt
+      - name: Deploy the invite link only when its page is online
+        run: |
+          if curl -sSfL -o /dev/null https://ledger.vitoma.no/invite.html; then supabase functions deploy invite --no-verify-jwt; else echo "::warning::invite.html is not online, the invite function was left as it is"; fi
       - run: supabase functions deploy send-push --no-verify-jwt
       - run: supabase functions deploy admob-ssv --no-verify-jwt
       - run: supabase functions deploy store-purchase --no-verify-jwt
