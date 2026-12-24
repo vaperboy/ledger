@@ -50,7 +50,7 @@ struct MBSpotlight: View {
             .animation(motion.reduceMotion ? nil : MBMotion.enter, value: lit)
         }
         .allowsHitTesting(visible)
-        .accessibilityHidden(!visible)
+        .accessibilityHidden(true, isEnabled: !visible)
         .onChange(of: help, initial: true) { _, _ in restartBreathing() }
     }
 

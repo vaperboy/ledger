@@ -223,26 +223,30 @@ struct BankCurve: View {
 
 struct BankShortcuts: View {
     var items: [MBShortcut]
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        layout {
             ForEach(items) { (item: MBShortcut) in button(item) }
         }
     }
 
     private func button(_ item: MBShortcut) -> some View {
-        Button {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: MB.Space.l)) : AnyLayout(VStackLayout(spacing: MB.Space.snug))
+        return Button {
             MBHaptics.play(.tick)
             item.action()
         } label: {
-            VStack(spacing: MB.Space.snug) {
+            layout {
                 MBIconView(item.icon, size: MB.Icon.l, color: MBAppLook.bank.ink)
                     .frame(width: BankMetrics.circle, height: BankMetrics.circle)
                     .background(Circle().fill(MBAppLook.bank.well))
                     .overlay(Circle().strokeBorder(MBAppLook.bank.edge, lineWidth: MB.Stroke.hair))
                 Text(item.title).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: type.isAccessibilitySize ? .leading : .center)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())

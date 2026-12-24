@@ -15,6 +15,13 @@ struct MissionCardSummary: Equatable, Identifiable {
     var xp: Int
     var gold: Int
     var entry: PlayMissions.Entry
+
+    static func words(progress: Double, target: Double, money: Bool, amount: (Double) -> String) -> String {
+        let shown: Double = progress.rounded(.down)
+        let goal: Double = target.rounded(.up)
+        if !money { return "\(Int(shown).formatted()) of \(Int(goal).formatted())" }
+        return goal <= 1 ? "Not done yet" : amount(shown) + " of " + amount(goal)
+    }
 }
 
 struct GoalLineSummary: Equatable, Identifiable {

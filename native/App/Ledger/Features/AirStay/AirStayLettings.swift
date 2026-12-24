@@ -52,7 +52,7 @@ struct AirStayLettingsPage: View {
             MBHeadline(label: "Rent you receive") {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(store.unitPrice(monthly)).mbText(.dashFigure)
-                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                    Text("a month").mbText(.caption, color: MB.ink)
                 }
             }
             Text(counts).mbText(.caption, color: MB.inkSoft)

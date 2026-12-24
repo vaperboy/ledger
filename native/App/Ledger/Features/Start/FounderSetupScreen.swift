@@ -191,7 +191,8 @@ struct FounderSetupScreen: View {
 
     private var faceStep: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            MBSegmented(selection: $part, items: FounderPart.allCases, title: { (p: FounderPart) -> String in p.title }, style: .tabs, label: "Look")
+            MBSegmented(selection: $part, items: FounderPart.allCases, title: { (p: FounderPart) -> String in p.title }, style: .tabs, label: "Look",
+                        identifier: { (p: FounderPart) -> String in "avatar-part-" + p.rawValue })
             switch part {
             case .face: AvatarFacePicker(look: draft.look, skins: owned(wardrobe?.skins), faces: owned(wardrobe?.faces), onPick: pickLook)
             case .hair: AvatarHairPicker(look: draft.look, styles: owned(wardrobe?.hairStyles), colours: owned(wardrobe?.hairColours), onPick: pickLook)

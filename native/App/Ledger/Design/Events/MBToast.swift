@@ -57,7 +57,7 @@ struct MBToast: View {
                 }
         )
         .accessibilityIdentifier("event-toast")
-        .accessibilityHidden(!TestHooks.shared.urlsAllowed)
+        .accessibilityHidden(true, isEnabled: !TestHooks.shared.urlsAllowed)
         .onAppear {
             AccessibilityNotification.Announcement(event.spoken).post()
             feedback()
