@@ -6,6 +6,7 @@ struct ThinPersonRow: View {
     var note: String = ""
     var noteTint: Color = MB.inkFaint
     var wage: String? = nil
+    var wageNote: String? = nil
     var cue: String? = nil
     var chevron = true
     var roleKey: String? = nil
@@ -32,7 +33,10 @@ struct ThinPersonRow: View {
             }
             Spacer(minLength: MB.Space.s)
             if let wage {
-                Text(wage).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.8)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(wage).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    if let wageNote { Text(wageNote).mbText(.caption, color: MB.inkFaint).lineLimit(1) }
+                }
             }
             if let cue { Text(cue).mbText(.body, color: MB.brass) }
             if chevron { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
