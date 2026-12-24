@@ -1,5 +1,8 @@
 import XCTest
 import SwiftUI
+import UIKit
+import GameCore
+import Businesses
 import Simulation
 @testable import Ledger
 
@@ -120,5 +123,206 @@ final class PageWidthTests: XCTestCase {
         let size: CGSize = UIHostingController(rootView: well).sizeThatFits(in: CGSize(width: 320, height: 320))
         XCTAssertEqual(size.width, 36, accuracy: 0.5)
         XCTAssertEqual(size.height, 36, accuracy: 0.5)
+    }
+}
+
+@MainActor
+private enum SeededPages {
+    private static var cached: GameEngine?
+
+    static func engine() throws -> GameEngine {
+        if let cached { return cached }
+        var e: GameEngine = try GameEngine.showcase(wealthy: true, board: true)
+        e.update { s, _, _ in FeatureUnlocks.setAllOpen(&s, true) }
+        e.setShowcaseLevel(25)
+        _ = e.addShowcaseEmpire()
+        cached = e
+        return e
+    }
+
+    static func store() throws -> GameStore {
+        let store = GameStore()
+        store.engine = try engine()
+        return store
+    }
+
+    static func hosted<V: View>(_ view: V, _ store: GameStore) -> some View {
+        let entitlements = Entitlements()
+        return view
+            .environment(store)
+            .environment(store.events)
+            .environment(entitlements)
+            .environment(PurchaseManager(entitlements: entitlements))
+            .environment(AdCoordinator(entitlements: entitlements))
+            .environment(OnlineSession())
+    }
+
+    static func window<V: View>(_ view: V, width: CGFloat) -> (UIWindow, UIHostingController<V>) {
+        let scene: UIWindowScene? = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window: UIWindow = scene.map { (s: UIWindowScene) -> UIWindow in UIWindow(windowScene: s) } ?? UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 844)
+        let host = UIHostingController(rootView: view)
+        host.safeAreaRegions = []
+        window.rootViewController = host
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return (window, host)
+    }
+
+    static func wideScrollers(in root: UIView, width: CGFloat) -> [String] {
+        var out: [String] = []
+        func visit(_ view: UIView) {
+            if let scroll = view as? UIScrollView, scroll.bounds.height >= 400, scroll.contentSize.width < scroll.bounds.width * 2 - 1 {
+                if scroll.bounds.width > width + 0.5 { out.append("a scroller \(Int(scroll.bounds.width)) wide") }
+                if scroll.contentSize.width > scroll.bounds.width + 0.5 { out.append("content \(Int(scroll.contentSize.width)) in a \(Int(scroll.bounds.width)) scroller") }
+            }
+            for child in view.subviews { visit(child) }
+        }
+        visit(root)
+        return out
+    }
+}
+
+@MainActor
+final class WholePageWidthTests: XCTestCase {
+    private let widths: [CGFloat] = [320, 375, 390, 402, 440]
+
+    private func assertPageFits<V: View>(_ name: String, file: StaticString = #filePath, line: UInt = #line,
+                                         _ page: (GameStore) throws -> V) async throws {
+        for width in widths {
+            let store: GameStore = try SeededPages.store()
+            let (window, host) = SeededPages.window(SeededPages.hosted(try page(store), store), width: width)
+            try await Task.sleep(for: .seconds(0.8))
+            window.layoutIfNeeded()
+            let fitting: CGSize = host.sizeThatFits(in: CGSize(width: width, height: 844))
+            XCTAssertLessThanOrEqual(fitting.width, width + 0.5, "\(name) at \(width)", file: file, line: line)
+            XCTAssertEqual(SeededPages.wideScrollers(in: window, width: width), [], "\(name) at \(width)", file: file, line: line)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+    }
+
+    private func route(_ route: NavRoute) -> some View {
+        NavigationStack { CompanyRouteDestination(route: route) }
+    }
+
+    func testTheCheckSeesAWidePage() {
+        let wide = ScrollView { Color.clear.frame(width: 500, height: 1200) }
+        let (window, _) = SeededPages.window(wide, width: 320)
+        defer { window.isHidden = true }
+        XCTAssertFalse(SeededPages.wideScrollers(in: window, width: 320).isEmpty)
+    }
+
+    func testHomePage() async throws {
+        try await assertPageFits("Home") { _ in TabContent(tab: .company) }
+    }
+
+    func testPhonePage() async throws {
+        try await assertPageFits("Phone") { _ in TabContent(tab: .phone) }
+    }
+
+    func testGroupPage() async throws {
+        try await assertPageFits("Group") { _ in TabContent(tab: .group) }
+    }
+
+    func testBuildPage() async throws {
+        try await assertPageFits("Build") { _ in TabContent(tab: .build) }
+    }
+
+    func testStorePage() async throws {
+        try await assertPageFits("Store") { _ in TabContent(tab: .custom) }
+    }
+
+    func testCompanyPage() async throws {
+        try await assertPageFits("Company") { (store: GameStore) in
+            try self.route(.company(XCTUnwrap(store.engine?.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive })?.id)))
+        }
+    }
+
+    func testWardrobeEditorPage() async throws {
+        try await assertPageFits("Wardrobe") { _ in self.route(.customise) }
+    }
+
+    func testProfilePage() async throws {
+        try await assertPageFits("Profile") { _ in self.route(.app(.profile)) }
+    }
+
+    func testSettingsPage() async throws {
+        try await assertPageFits("Settings") { _ in self.route(.app(.settings)) }
+    }
+
+    func testInsurancePage() async throws {
+        try await assertPageFits("Insurance") { _ in self.route(.app(.atlas)) }
+    }
+
+    func testMarketplacePage() async throws {
+        try await assertPageFits("Marketplace") { _ in self.route(.app(.marketplace)) }
+    }
+
+    func testAuctionsPage() async throws {
+        try await assertPageFits("Auctions") { _ in self.route(.appTab(.auctions)) }
+    }
+
+    func testBankPage() async throws {
+        try await assertPageFits("Bank") { _ in self.route(.app(.bank)) }
+    }
+
+    func testInvestPage() async throws {
+        try await assertPageFits("Invest") { _ in self.route(.app(.market)) }
+    }
+
+    func testAirStayPage() async throws {
+        try await assertPageFits("AirStay") { _ in self.route(.app(.airStay)) }
+    }
+
+    func testRankingsPage() async throws {
+        try await assertPageFits("Rankings") { _ in self.route(.app(.rankings)) }
+    }
+
+    func testLuxuryPage() async throws {
+        try await assertPageFits("Luxury") { _ in self.route(.app(.luxury)) }
+    }
+
+    func testInboxPage() async throws {
+        try await assertPageFits("Inbox") { _ in self.route(.app(.inbox)) }
+    }
+
+    func testWorldPage() async throws {
+        try await assertPageFits("World") { _ in NavigationStack { WorldPanel() } }
+    }
+}
+
+@MainActor
+final class HomeFirstScreenTests: XCTestCase {
+    private final class Seen {
+        var business: CGRect = .zero
+        var bar: CGRect = .zero
+    }
+
+    func testTheFirstBusinessRowSitsAboveTheBarOnA390By844Phone() async throws {
+        let store: GameStore = try SeededPages.store()
+        let seen = Seen()
+        let shell = PhoneShell()
+            .overlayPreferenceValue(CoachAnchorKey.self) { (anchors: [CoachStop: Anchor<CGRect>]) in
+                GeometryReader { (g: GeometryProxy) -> Color in
+                    if let a = anchors[.homeCompany] { seen.business = g[a] }
+                    if let a = anchors[.tabBar] { seen.bar = g[a] }
+                    return Color.clear
+                }
+                .allowsHitTesting(false)
+            }
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 47) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 34) }
+        let (window, _) = SeededPages.window(SeededPages.hosted(shell, store), width: 390)
+        defer { window.isHidden = true }
+        for _ in 0..<100 where seen.business.height < 1 || seen.bar.height < 1 {
+            try await Task.sleep(for: .seconds(0.1))
+        }
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertGreaterThan(seen.business.height, 0, "no business row was drawn")
+        XCTAssertGreaterThan(seen.bar.height, 0, "no bottom bar was drawn")
+        XCTAssertGreaterThan(seen.business.minY, 0)
+        XCTAssertLessThan(seen.business.minY, seen.bar.minY, "the first business starts under the bar")
+        XCTAssertLessThanOrEqual(seen.business.maxY, seen.bar.minY, "the first business ends under the bar")
     }
 }
