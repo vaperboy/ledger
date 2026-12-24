@@ -155,7 +155,10 @@ extension GameState {
         let city = CityTuning.bundled
         let style = buildStyle(plotID: plot.id).flatMap { city.style($0, country: plot.country) }
         let zoned = plot.zoned == true ? CityZones.maxFloors(spot.area, block: spot.block, lot: spot.lot, country: plot.country, city: plot.city) : nil
-        return tuning.spec(for: kind).floorRange(caps: city.floorCap(country: plot.country, area: area), style?.floorsMax, zoned)
+        let range = tuning.spec(for: kind).floorRange(caps: city.floorCap(country: plot.country, area: area), style?.floorsMax, zoned)
+        let category = CityZones.category(kind)
+        guard plot.zoned == true, category == "house" || category == "flats" else { return range }
+        return min(max(range.lowerBound, CityZones.zone(spot.area).flatsFrom), range.upperBound)...range.upperBound
     }
 
     public func buildStyle(plotID: Int) -> String? { rest[StateKey.buildStyles]?[String(plotID)].string }

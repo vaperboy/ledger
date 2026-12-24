@@ -32,7 +32,7 @@ final class BuildMoneyScaleTests: XCTestCase {
         let city = try XCTUnwrap(country.cities.first { $0.id == BuildTestSupport.cityID(e) })
         let shop = try XCTUnwrap(e.data.catalog.tables.premises["shop"])
         let shopPerM2 = shop.pricePerM2 * pow(city.rent, 0.9) * e.state.economy.housing
-        let centre = try houseFigures(e, district: "Centre")
+        let centre = try houseFigures(e, district: "Riverside")
         let outskirts = try houseFigures(e, district: "Outskirts")
         print("LONDON HOUSE centre", centre, "outskirts", outskirts, "shop per m2", shopPerM2, "median wage", country.medianMonthlyWage)
         let hundredSquareMetres = shopPerM2 * 100
