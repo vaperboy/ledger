@@ -65,7 +65,7 @@ struct AtlasClaimsPage: View {
     private func steps(_ c: InsuranceClaim) -> [MBStep] {
         let stage = c.stage(on: summary.today).rawValue
         return [
-            MBStep(title: "Reported", detail: AtlasSummary.dayText(c.filed), isDone: true),
+            MBStep(title: "Sent", detail: AtlasSummary.dayText(c.filed), isDone: true),
             MBStep(title: "Checked by the insurer", detail: AtlasSummary.dayText(c.checkedDay), isDone: stage >= ClaimStage.checked.rawValue),
             MBStep(title: "Approved, " + currency.compact(c.approved), detail: AtlasSummary.dayText(c.approvedDay), isDone: stage >= ClaimStage.approved.rawValue),
             MBStep(title: "Paid to your account", detail: "about " + AtlasSummary.dayText(c.due), isDone: false),

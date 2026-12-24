@@ -77,7 +77,8 @@
   "Bank": {
    "app": [
     "Features/Bank/BankApp.swift",
-    "Features/Bank/BankView.swift"
+    "Features/Bank/BankView.swift",
+    "Features/Bank/MoneyTroublePage.swift"
    ],
    "migrations": [
     "0110_grace_blocks_big_purchases.sql"

@@ -84,6 +84,8 @@ public extension GameEngine {
         return r
     }
     func clubSummary(companyID: Int) -> FootballModel.Summary? { state.company(companyID).flatMap { FootballModel.summary($0, state, data: data) } }
+    func clubNextFixture(companyID: Int) -> FootballModel.Fixture? { FootballModel.nextFixture(state, companyID: companyID) }
+    func clubLastMatch(companyID: Int) -> FootballModel.Played? { FootballModel.lastPlayed(state, companyID: companyID) }
     mutating func setClubWageShare(companyID: Int, share: Double) { update { s, _, _ in FootballModel.setWageShare(&s, companyID: companyID, share: share) } }
     mutating func setClubTicketLevel(companyID: Int, level: Int) { update { s, _, _ in FootballModel.setTicketLevel(&s, companyID: companyID, level: level) } }
     @discardableResult mutating func signSponsor(companyID: Int, slot: String, offerID: Int) -> FootballModel.SponsorResult {

@@ -49,11 +49,11 @@ extension FeatureToursTests {
             guard onScreenText("weeks left") || onScreenText("week left") else { return .fail("the warning does not say how many weeks are left") }
             return health("home debt warning")
         }
-        step("home: the warning opens the bank on the loans tab") {
-            guard goTab("Home"), tapID("home-debt-bank", wait: 4, search: true) else { return .skip("no bank button on the warning") }
-            guard find(wait: 5, { $0.id == "bank-debt-warning" }) != nil else { return .fail("the bank does not repeat the grace warning: \(signature().text)") }
+        step("home: the warning opens the money trouble page") {
+            guard goTab("Home"), tapID("home-debt-bank", wait: 4, search: true) else { return .skip("no button on the warning") }
+            guard find(wait: 5, { $0.id == "money-trouble" }) != nil else { return .fail("the ways out did not open: \(signature().text)") }
             pause(1)
-            return health("bank grace warning")
+            return health("money trouble")
         }
     }
 
