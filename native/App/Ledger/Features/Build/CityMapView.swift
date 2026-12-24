@@ -21,6 +21,7 @@ struct CityMapView: View {
     var topInset: CGFloat = 0
     var focus: String? = nil
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var filter: CityMapFilter = .all
     @State private var layer: CityLayer?
     @State private var listed = false
@@ -58,6 +59,10 @@ struct CityMapView: View {
             drawn = made
         }
         .onChange(of: key) { drawn = nil }
+        .task(id: "flips." + key.text) {
+            guard let online, online.isSignedIn else { return }
+            await CityFlips.shared.load(country: key.countryCode, service: online.service)
+        }
         .task(id: key) {
             selection = focus ?? selection
             aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
@@ -80,6 +85,9 @@ struct CityMapView: View {
     private func pick(_ id: String?) {
         if id != nil { MBHaptics.play(.tick) }
         selection = id
+        if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
+            store.openApp(.airStay, request: request)
+        }
     }
 
     private func show(_ id: String) {

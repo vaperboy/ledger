@@ -66,4 +66,19 @@ final class PlaceDirectoryTests: XCTestCase {
         XCTAssertEqual(e.state.cityPlaceID(of: building), fitting.cityPlaceID)
         XCTAssertEqual(e.cityMap(cityID: fitting.cityID, countryCode: fitting.countryCode)?.place(fitting.cityPlaceID)?.status, .mine)
     }
+
+    func testEveryFreeBuildingOnTheMapOpensByItsOwnId() throws {
+        let (e, _) = try cafeGame()
+        let read = try XCTUnwrap(e.cityMap(cityID: e.state.player.cityID, countryCode: e.state.homeCountryCode))
+        let listed = Set(e.placeDirectory().map(\.cityPlaceID))
+        let unlisted = try XCTUnwrap(read.places.first {
+            $0.status == .free && $0.place.floorM2 > 0 && $0.place.kind != .house && !listed.contains($0.id)
+                && $0.place.uses.contains { e.data.catalog.tables.premises[$0] != nil }
+        })
+        let offer = try XCTUnwrap(e.placeOffer(id: "city:" + unlisted.id))
+        XCTAssertEqual(offer.cityPlaceID, unlisted.id)
+        XCTAssertEqual(offer.title, unlisted.place.address)
+        XCTAssertEqual(offer.price, Double(unlisted.monthlyRent), accuracy: max(1, offer.price * 0.01))
+        XCTAssertNil(e.placeOffer(id: "city:" + unlisted.id + ".nowhere"))
+    }
 }

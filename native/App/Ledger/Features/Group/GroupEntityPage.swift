@@ -110,7 +110,7 @@ struct GroupEntityPage: View {
         LookPage(title: "") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 if let e = store.engine, let sum {
-                    if section == .overview { GroupEntityPicture(picture: sum.picture) }
+                    if section == .overview { GroupEntityPicture(picture: sum.picture, place: .company(entity.companyID)) }
                     identity(sum)
                     MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
                                 label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
@@ -164,10 +164,11 @@ struct GroupEntityPage: View {
 
 struct GroupEntityPicture: View {
     var picture: MBArtKey
+    var place: PlacePictureKey? = nil
 
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
-        MBArt(picture)
+        PlaceArtLayer(key: place) { MBArt(picture) }
             .frame(maxWidth: .infinity)
             .frame(height: 220)
             .overlay(LinearGradient(colors: [look.solid.opacity(0), look.solid], startPoint: .center, endPoint: .bottom))

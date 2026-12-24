@@ -773,3 +773,6 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
 
+
+## 24 Dec: map and listings show the same places
+- Coded on branch b-maphooks (not compiled on a Mac, in no build): chosen building look drawn on the map and shown on the Places page, Group company page and AirStay/Marketplace listings; renovation houses worn on the map; home listings use the picture of their design; unused place published for rent opens its AirStay listing; free city buildings open in AirStay under the map's ids; facts on other players' places; own vans and residents on the streets. Missing: other players do not see your look (the server holds no look), landmarks and event footfall.
