@@ -240,7 +240,7 @@ struct TowerDrawing: View {
     var floors: Int
     var bays: Int = 6
     var look: TowerLook
-    var height: CGFloat = 250
+    var height: CGFloat = 200
 
     private var shownFloors: Int { min(max(floors, 1), Self.mostFloors) }
 

@@ -67,7 +67,7 @@ struct DesignNumbers: View {
     private func figure(_ title: String, _ value: String, _ identifier: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).mbFace(14, 500, MB.inkSoft).lineLimit(1)
-            Text(value).mbFace(30, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.4)
+            Text(value).mbFace(24, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

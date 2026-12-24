@@ -239,9 +239,9 @@ struct BuildHeader: View {
         HStack(spacing: MB.Space.xs) {
             MBAppBack()
             Text(title)
-                .mbFace(24, 800, MB.ink, .title)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .mbFace(22, 800, MB.ink, .title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             if !trailing.isEmpty { Text(trailing).mbFace(15, 500, MB.inkSoft).lineLimit(1) }
@@ -271,13 +271,13 @@ private struct BuildButtonFace: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
         configuration.label
-            .mbFace(17, 700, kind == .main ? MB.brassInk : MB.brass)
+            .mbFace(16, 700, kind == .main ? MB.brassInk : MB.brass)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, MB.Space.l)
             .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .frame(maxWidth: .infinity, minHeight: 48)
             .background(shape.fill(kind == .main ? palette.look.accent : Color.clear))
             .overlay(shape.strokeBorder(palette.look.accent, lineWidth: kind == .main ? 0 : MB.Stroke.rim))
             .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)

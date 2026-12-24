@@ -99,16 +99,18 @@ struct BuildOverviewMap: View {
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
-        ScrollView {
-            VStack(spacing: 0) {
-                BuildThingsMap(city: city, open: open, group: { showList() })
-                    .overlay(alignment: .top) { controls(city) }
-                panel
-                    .padding(.top, -MB.Space.stageSide)
+        GeometryReader { (screen: GeometryProxy) in
+            ScrollView {
+                VStack(spacing: 0) {
+                    BuildThingsMap(city: city, open: open, group: { showList() })
+                        .overlay(alignment: .top) { controls(city, top: screen.safeAreaInsets.top) }
+                    panel
+                        .padding(.top, -MB.Space.stageSide)
+                }
             }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .top)
         }
-        .scrollIndicators(.hidden)
-        .ignoresSafeArea(edges: .top)
     }
 
     private func open(_ thing: PropertyThing) {
@@ -116,7 +118,7 @@ struct BuildOverviewMap: View {
         store.push(thing.route)
     }
 
-    private func controls(_ city: PropertyCityView) -> some View {
+    private func controls(_ city: PropertyCityView, top: CGFloat) -> some View {
         HStack(spacing: MB.Space.s) {
             Button(action: pickCity) {
                 HStack(spacing: MB.Space.snug) {
@@ -148,7 +150,7 @@ struct BuildOverviewMap: View {
             .mbMapShadow()
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.xxl + MB.Space.stageSide)
+        .padding(.top, max(top, MB.Space.l) + MB.Space.xs)
     }
 
     private var panel: some View {
@@ -378,9 +380,9 @@ struct BuildPropertyList: View {
     private var header: some View {
         HStack(spacing: MB.Space.s) {
             Text("Your property")
-                .mbFace(28, 800, MB.ink, .title)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .mbFace(24, 800, MB.ink, .title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             MBAppTools(place: "Build")

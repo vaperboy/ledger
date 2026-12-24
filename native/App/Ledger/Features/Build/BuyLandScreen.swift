@@ -77,25 +77,27 @@ struct BuyLandScreen: View {
         let summary: BuyLandSummary = store.summary("build.land.\(city).\(chosen.rawValue).\(area)") { (e: GameEngine) -> BuyLandSummary in
             BuyLandSummary.make(e, city: city, kind: chosen, district: area)
         } ?? BuyLandSummary()
-        ScrollView {
-            VStack(spacing: 0) {
-                map(summary)
-                    .overlay(alignment: .top) { header(summary) }
-                panel(summary).padding(.top, -MB.Space.stageSide)
+        GeometryReader { (screen: GeometryProxy) in
+            ScrollView {
+                VStack(spacing: 0) {
+                    map(summary)
+                        .overlay(alignment: .top) { header(summary, top: screen.safeAreaInsets.top) }
+                    panel(summary).padding(.top, -MB.Space.stageSide)
+                }
             }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .top)
         }
-        .scrollIndicators(.hidden)
-        .ignoresSafeArea(edges: .top)
         .buildPage()
         .mbSheet(isPresented: $choosingCity, title: "Choose a city", detent: .full) {
             BuildCityPicker(cities: summary.cities, chosen: summary.city) { (id: String) in cityID = id }
         }
     }
 
-    private func header(_ summary: BuyLandSummary) -> some View {
+    private func header(_ summary: BuyLandSummary, top: CGFloat) -> some View {
         HStack(spacing: MB.Space.xs) {
             MBAppBack()
-            Text("Land in \(summary.cityName)").mbFace(17, 800, MB.ink, .title).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+            Text("Land in \(summary.cityName)").mbFace(17, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             Button("Change city") { choosingCity = true }
                 .mbFace(15, 700, MB.brass)
@@ -107,7 +109,7 @@ struct BuyLandScreen: View {
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.surface))
         .mbMapShadow()
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.xxl + MB.Space.stageSide)
+        .padding(.top, max(top, MB.Space.l) + MB.Space.xs)
     }
 
     private var kinds: some View {
