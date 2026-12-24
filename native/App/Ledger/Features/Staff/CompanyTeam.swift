@@ -13,46 +13,59 @@ struct CompanyTeam: View {
     @State private var hireRole: String?
     @State private var showPerks = false
     @State private var showLayoff = false
+    @State private var showPay = false
 
     var body: some View {
         let id = company.id
         let summary = store.summary("team.\(id)") { TeamWallSummary.make($0, companyID: id) } ?? nil
         let currency: Currency? = store.memo("team-currency.\(id)") { e in e.state.company(id).map { e.currency(for: $0) } } ?? nil
-        VStack(spacing: MB.Space.gutter) {
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let summary, let currency {
                 if summary.headcount == 0 && summary.manager == nil {
                     TeamEmpty(companyID: id, currency: currency, onHire: { (role: String?) in hireRole = role; hiring = true })
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hireRole = nil; hiring = true })
                 }
-                if CompanyManagement.showsRoster(company) { ManagerHomeRow(companyID: id).mbCard(lift: .flat) }
+                if CompanyManagement.showsRoster(company) {
+                    VStack(spacing: 0) {
+                        MBHairline()
+                        ManagerHomeRow(companyID: id)
+                    }
+                }
                 if summary.headcount > 0 || summary.manager != nil {
                     TeamWall(summary: summary).coachAnchor(.teamWall)
-                }
-                Button { showPerks = true } label: {
-                    MBRow(title: "Perks", subtitle: "Cars and benefits for every worker", chevron: true, leading: {
-                        MBIconView(.gift, size: MB.Icon.m, color: MB.brass).mbSlotWell(radius: 18)
-                    }, trailing: {
-                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                            Text(summary.perksOn == 0 ? "None" : "\(summary.perksOn) on").mbText(.caption)
-                            if summary.perksOn > 0 { MBMoney(amount: summary.perksMonthly, currency: currency, role: .smallFigure, kind: .cost) }
-                        }
-                    })
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("team-perks")
-                .mbCard(lift: .flat)
-                if summary.canLayOff {
-                    Button { showLayoff = true } label: {
-                        MBRow(title: "Lay off the weakest", subtitle: "Cuts the wage bill; severance is paid now", chevron: true, leading: {
-                            MBIconView(.personMinus, size: MB.Icon.m, color: MB.loss).mbSlotWell(radius: 18)
-                        })
+                    if !summary.openRoles.isEmpty {
+                        TeamOpenPlaces(roles: summary.openRoles, currency: currency, blocked: summary.hireBlock != nil,
+                                       onHire: { (role: String) in hireRole = role; hiring = true })
                     }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("team-layoff")
-                    .mbCard(lift: .flat)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MB.Space.s) { pageButtons }
+                    VStack(spacing: MB.Space.s) { pageButtons }
+                }
+                if summary.canLayOff {
+                    Button("Cut the wage bill") { showLayoff = true }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("team-layoff")
                 }
             }
+        }
+        .navigationDestination(isPresented: $showPay) {
+            MBScroll(lazy: false) {
+                TeamPayPage(companyID: id)
+                    .padding(.bottom, MB.Space.xl)
+            }
+            .mbScreen(title: "Pay and hours", subtitle: company.name)
+            .modifier(CompanyColours(companyID: id))
+        }
+        .navigationDestination(isPresented: $showLayoff) {
+            MBScroll(lazy: false) {
+                LayoffPage(companyID: id, counts: summary?.layoffCounts ?? [], onClose: { showLayoff = false })
+                    .padding(.bottom, MB.Space.xl)
+            }
+            .mbScreen(title: "Pay less", subtitle: company.name)
+            .modifier(CompanyColours(companyID: id))
         }
         .navigationDestination(isPresented: $hiring) {
             HireWorkersView(companyID: id, startRole: hireRole)
@@ -65,9 +78,6 @@ struct CompanyTeam: View {
             .mbScreen(title: "Perks", subtitle: company.name)
             .modifier(CompanyColours(companyID: id))
         }
-        .mbSheet(isPresented: $showLayoff, title: "Lay off", detent: .fit) {
-            LayoffSheet(companyID: id, counts: summary?.layoffCounts ?? [], onClose: { showLayoff = false })
-        }
         .navigationDestination(item: Binding<WorkerPopupRef?>(get: { store.workerPopup }, set: { store.workerPopup = $0 })) { w in
             MBScroll(lazy: false) {
                 WorkerProfileSheet(companyID: w.companyID, employeeID: w.id)
@@ -76,6 +86,15 @@ struct CompanyTeam: View {
             .mbScreen(title: w.name, subtitle: company.name)
             .modifier(CompanyColours(companyID: w.companyID))
         }
+    }
+
+    @ViewBuilder private var pageButtons: some View {
+        Button { showPerks = true } label: { Text("Perks").frame(maxWidth: .infinity) }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .accessibilityIdentifier("team-perks")
+        Button { showPay = true } label: { Text("Pay and hours").frame(maxWidth: .infinity) }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .accessibilityIdentifier("team-pay")
     }
 }
 
@@ -101,23 +120,27 @@ struct TeamNeedSummary: ScreenSummary {
     var lost: Int
     var block: String?
 
-    static func make(_ e: GameEngine, companyID: Int) -> TeamNeedSummary {
-        let options: [RoleOption] = e.recommendedRoles(companyID: companyID)
+    static func openRoles(_ e: GameEngine, companyID: Int, options: [RoleOption]) -> [Role] {
         var open: [(id: String, name: String, count: Int)] = e.staffingPlan(companyID: companyID)
             .filter { (r: StaffingPlan.Row) -> Bool in r.vacancies > 0 && !r.seasonal && r.role != StaffingPlan.managerRole }
             .map { (r: StaffingPlan.Row) -> (id: String, name: String, count: Int) in (r.role, r.roleName, r.vacancies) }
         if open.isEmpty {
             open = options.filter { (o: RoleOption) -> Bool in o.isCore && !o.filled }.map { (o: RoleOption) -> (id: String, name: String, count: Int) in (o.id, o.name, 1) }
         }
+        return open.map { (r: (id: String, name: String, count: Int)) -> Role in
+            Role(id: r.id, name: r.name, count: r.count, pay: e.goingRate(for: .worker(role: r.id), companyID: companyID))
+        }
+    }
+
+    static func make(_ e: GameEngine, companyID: Int) -> TeamNeedSummary {
+        let options: [RoleOption] = e.recommendedRoles(companyID: companyID)
         let waiting: [Candidate] = e.applicants(companyID: companyID).prefix(3).map { (a: Applicant) -> Candidate in
             Candidate(id: a.personID, name: a.name, face: a.faceKey, role: a.role,
                       roleName: options.first(where: { (o: RoleOption) -> Bool in o.id == a.role })?.name ?? (a.role.prefix(1).uppercased() + a.role.dropFirst()),
                       ask: e.applicantAskPreview(personID: a.personID, companyID: companyID)?.ask ?? a.marketMonthly)
         }
         return TeamNeedSummary(
-            roles: open.map { (r: (id: String, name: String, count: Int)) -> Role in
-                Role(id: r.id, name: r.name, count: r.count, pay: e.goingRate(for: .worker(role: r.id), companyID: companyID))
-            },
+            roles: openRoles(e, companyID: companyID, options: options),
             candidates: waiting, lost: e.customerHours(companyID: companyID)?.turnedAway ?? 0, block: e.hireBlock(companyID: companyID))
     }
 }
@@ -197,35 +220,140 @@ private struct TeamHeadline: View {
     var onHire: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("\(summary.headcount)").mbText(.bigFigure).contentTransition(.numericText(value: Double(summary.headcount)))
-                    Text(summary.headcount == 1 ? "person" : "people").mbText(.caption)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(summary.headline).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    if !summary.subline.isEmpty {
+                        Text(summary.subline).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                Rectangle().fill(MB.hair).frame(width: 1, height: 40)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    MBRollingFigure(value: summary.monthlyCost, currency: currency, role: .bigFigure, kind: .cost, feedback: false)
-                    Text("a month").mbText(.caption)
-                }
-                Spacer(minLength: 0)
+                Spacer(minLength: MB.Space.s)
+                MBRoundButton(icon: .plus, label: "Hire", action: onHire)
+                    .disabled(summary.hireBlock != nil)
+                    .coachAnchor(.teamHire, enabled: summary.hireBlock == nil)
+                    .accessibilityIdentifier("team-hire-workers")
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(summary.headcount) \(summary.headcount == 1 ? "person" : "people"), \(Int(summary.monthlyCost.rounded())) a month")
-            .accessibilityIdentifier("people-cost-card")
-            if !summary.wagesLine.isEmpty { Text(summary.wagesLine).mbText(.caption) }
-            Button("Hire", action: onHire)
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .disabled(summary.hireBlock != nil)
-                .coachAnchor(.teamHire, enabled: summary.hireBlock == nil)
-                .accessibilityIdentifier("team-hire-workers")
+            Text("\(summary.headcount) \(summary.headcount == 1 ? "person" : "people") \u{00B7} \(currency.compact(summary.monthlyCost)) a month")
+                .mbText(.caption, color: MB.inkSoft)
+                .accessibilityIdentifier("people-cost-card")
             if let block = summary.hireBlock {
-                Text(block).mbText(.caption, color: MB.caution)
-            } else if !summary.placesLine.isEmpty {
-                Text(summary.placesLine).mbText(.caption)
+                Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+    }
+}
+
+private struct TeamOpenPlaces: View {
+    var roles: [TeamNeedSummary.Role]
+    var currency: Currency
+    var blocked: Bool
+    var onHire: (String) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(roles) { (r: TeamNeedSummary.Role) in
+                MBHairline()
+                HStack(spacing: MB.Space.m) {
+                    Circle()
+                        .strokeBorder(MB.inkFaint, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                        .frame(width: MBPortrait.Size.m.rawValue, height: MBPortrait.Size.m.rawValue)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(r.count > 1 ? "\(r.name) \u{00D7} \(r.count)" : r.name).mbText(.name)
+                        Text("City average \(currency.compact(r.pay))").mbText(.caption, color: MB.inkSoft)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: MB.Space.s)
+                    Button("Hire") { onHire(r.id) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .fixedSize()
+                        .disabled(blocked)
+                        .accessibilityLabel("Hire \(r.name)")
+                        .accessibilityIdentifier("team-need-\(r.id)")
+                }
+                .padding(.vertical, MB.Space.m)
+            }
+        }
+    }
+}
+
+struct TeamPaySummary: ScreenSummary {
+    struct Person: Equatable, Sendable, Identifiable {
+        let id: Int
+        var name: String
+        var face: String?
+        var roleName: String
+        var hours: Double
+        var wage: Double
+        var cityPay: Double?
+    }
+
+    var people: [Person]
+
+    static func make(_ e: GameEngine, companyID: Int) -> TeamPaySummary {
+        guard let co = e.state.company(companyID) else { return TeamPaySummary(people: []) }
+        let people: [Person] = e.state.staff(of: co).map { (m) -> Person in
+            let person = e.state.people[m.id]
+            let profile = e.workerProfile(companyID: companyID, employeeID: m.id)
+            return Person(id: m.id, name: person?.name ?? roleLabel(m.role), face: person?.faceKey, roleName: profile?.roleName ?? roleLabel(m.role),
+                          hours: profile?.hoursPerWeek ?? 0, wage: m.monthlyWage, cityPay: e.staffCityPay(companyID: companyID, staffID: m.id))
+        }
+        return TeamPaySummary(people: people.sorted { (a: Person, b: Person) -> Bool in (a.roleName, a.name) < (b.roleName, b.name) })
+    }
+}
+
+struct TeamPayPage: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+
+    var body: some View {
+        let id: Int = companyID
+        if let e = store.engine, let co = e.state.company(id),
+           let team = store.summary("team.\(id)", { TeamWallSummary.make($0, companyID: id) }) ?? nil {
+            let currency: Currency = e.currency(for: co)
+            let pay: TeamPaySummary = store.summary("teamPay.\(id)") { (held: GameEngine) -> TeamPaySummary in TeamPaySummary.make(held, companyID: id) } ?? TeamPaySummary(people: [])
+            VStack(alignment: .leading, spacing: MB.Space.xl) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text("\(currency.compact(team.monthlyCost)) a month").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    if !team.wagesLine.isEmpty { Text(team.wagesLine).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                    if !team.placesLine.isEmpty { Text(team.placesLine).mbText(.caption, color: MB.inkSoft) }
+                }
+                if !pay.people.isEmpty {
+                    LazyVStack(spacing: 0) {
+                        ForEach(pay.people) { (p: TeamPaySummary.Person) in
+                            MBHairline()
+                            row(p, currency)
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Staffing plan").mbText(.cardTitle)
+                    StaffingPlanView(companyID: id)
+                }
+                CompanyLabourCard(engine: e, company: co)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func row(_ p: TeamPaySummary.Person, _ currency: Currency) -> some View {
+        let gap: String = p.cityPay.map { WorkerProfileSummary.payGap(p.wage, city: $0) } ?? ""
+        let low: Bool = p.cityPay.map { p.wage < $0 * 0.95 } ?? false
+        return HStack(spacing: MB.Space.m) {
+            MBPortrait(face: p.face.map { MBArtKey.face($0) }, name: p.name, mood: nil, size: .m, label: p.name, ring: .none)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(p.name).mbText(.name)
+                Text("\(p.roleName), \(Int(saturating: p.hours.rounded())) h a week").mbText(.caption, color: MB.inkSoft)
+                if !gap.isEmpty { Text(gap).mbText(.caption, color: low ? MB.caution : MB.inkSoft) }
+            }
+            Spacer(minLength: MB.Space.s)
+            MBMoney(amount: p.wage, currency: currency, role: .rowFigure, kind: .cost)
+        }
+        .padding(.vertical, MB.Space.m)
+        .accessibilityElement(children: .combine)
     }
 }
