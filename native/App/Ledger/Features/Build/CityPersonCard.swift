@@ -34,7 +34,7 @@ struct CityPersonCard: View {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("\(day.person.name), \(day.person.age)").mbText(.name)
                         Text(home(day)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        if let work = day.workplaceID.flatMap({ store.cityPlaceNow($0)?.place.address }) {
+                        if let work = day.workAddress {
                             Text("Works at \(work).").mbText(.caption, color: MB.inkSoft)
                         }
                     }
@@ -64,13 +64,12 @@ struct CityPersonCard: View {
     }
 
     private func home(_ day: PeopleDay) -> String {
-        guard let street = store.cityPlaceNow(day.person.homeID)?.place.address else { return day.job + "." }
-        return "\(day.job). Lives at \(street)."
+        day.homeAddress.isEmpty ? day.job + "." : "\(day.job). Lives at \(day.homeAddress)."
     }
 
     private func visit(_ choice: PeopleShopChoice) -> some View {
         let place: CityPlaceRead? = store.cityPlaceNow(choice.shop.placeID)
-        let mine: Bool = place?.status == .mine
+        let mine: Bool = choice.shop.companyID != nil
         let street: String = place.map { ", " + $0.place.address } ?? ""
         return HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
             MBIconView(.check, size: MB.Icon.s, color: mine ? MB.gain : MB.inkFaint)

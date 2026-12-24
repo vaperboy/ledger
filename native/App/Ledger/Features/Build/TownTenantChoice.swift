@@ -59,7 +59,8 @@ struct TownTenantChoiceSection: View {
     private func row(_ offer: CityTenantOffer) -> some View {
         let kind: PeopleTuning.TenantKind = offer.kind
         let noise: String = kind.complaintsPerYear < 1 ? "few complaints" : kind.complaintsPerYear < 3 ? "some complaints" : "many complaints"
-        let wear: String = kind.wearPerWeek <= 0 ? "no wear" : kind.wearPerWeek < 0.2 ? "little wear" : "hard wear"
+        let lost: Int = Int(offer.conditionLostPerYear.rounded())
+        let wear: String = lost <= 0 ? "no extra wear" : "condition drops \(lost) a year"
         return Button { MBHaptics.play(.select); picked = offer.id } label: {
             MBRow(title: "\(kind.name), \(offer.name)", subtitle: "\(noise), \(wear), stays about \(offer.stayMonths) months",
                   leading: { MBIconView(.check, size: MB.Icon.m, color: picked == offer.id ? MB.brass : MB.inkFaint) },
