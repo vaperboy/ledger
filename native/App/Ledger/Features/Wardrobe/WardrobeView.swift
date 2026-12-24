@@ -43,6 +43,7 @@ struct WardrobeView: View {
         .mbScreen(title: "Wardrobe", accent: forBusiness ? MBAccent.brass : PhoneApp.profile.mbAccent, pinned: {
             MBSegmented(selection: $part, items: WardrobePart.allCases, title: { (p: WardrobePart) -> String in p.rawValue }, style: .tabs, label: "Wardrobe parts",
                         identifier: { (p: WardrobePart) -> String in "wardrobe-part-" + p.rawValue.lowercased() })
+                .editorTabSize()
                 .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.s)
         }, trailing: { MBGoldPill(id: "wardrobe") })

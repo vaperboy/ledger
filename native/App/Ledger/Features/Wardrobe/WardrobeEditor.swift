@@ -1,7 +1,13 @@
 import SwiftUI
 import Simulation
 
+extension View {
+    func editorTabSize() -> some View { dynamicTypeSize(...LookEditorMetrics.tabTextCap) }
+}
+
 enum LookEditorMetrics {
+    static let tabTextCap: DynamicTypeSize = .xxxLarge
+
     static func previewHeight(room: CGFloat) -> CGFloat { min(232, max(104, room * 0.4)) }
 
     static func previewScale(natural: CGFloat, height: CGFloat) -> CGFloat { natural > height && natural > 0 ? height / natural : 1 }
@@ -50,29 +56,47 @@ struct LookEditor<Preview: View, Tabs: View, Choices: View>: View {
 
     @ViewBuilder private func layout(room: CGFloat) -> some View {
         if type.isAccessibilitySize {
-            MBScroll(lazy: false) {
-                preview.frame(maxWidth: .infinity)
-                nameBar
-                tabs
-                choices
-            }
+            largeText
         } else {
-            VStack(spacing: MB.Space.xs) {
-                LookFit(height: LookEditorMetrics.previewHeight(room: room)) { preview }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, MB.Space.xs)
-                nameBar
-                    .frame(height: barHeight)
-                    .padding(.horizontal, MB.Space.page)
-                tabs
-                    .padding(.horizontal, MB.Space.page)
-                MBScroll(lazy: false) { choices }
-            }
+            regular(room: room)
         }
     }
 
+    private var largeText: some View {
+        VStack(spacing: MB.Space.xs) {
+            pinnedTabs
+            MBScroll(lazy: false) {
+                preview.frame(maxWidth: .infinity)
+                nameBar
+                choices
+            }
+            .clipped()
+        }
+    }
+
+    private func regular(room: CGFloat) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            LookFit(height: LookEditorMetrics.previewHeight(room: room)) { preview }
+                .frame(maxWidth: .infinity)
+                .padding(.top, MB.Space.xs)
+            nameBar
+                .frame(height: barHeight)
+                .padding(.horizontal, MB.Space.page)
+            pinnedTabs
+            MBScroll(lazy: false) { choices }
+        }
+    }
+
+    private var pinnedTabs: some View {
+        tabs
+            .editorTabSize()
+            .padding(.horizontal, MB.Space.page)
+    }
+
     private var nameBar: some View {
-        HStack(spacing: MB.Space.s) {
+        let large: Bool = type.isAccessibilitySize
+        let layout: AnyLayout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
             VStack(alignment: .leading, spacing: 0) {
                 Text(item?.title ?? heading).mbText(.momentTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
                 if !subline.isEmpty {
