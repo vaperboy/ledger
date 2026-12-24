@@ -5,7 +5,6 @@ enum MBPhoneGlass {
     static let iconWell = 0.12
     static let selected = 0.18
     static let topGlow = 0.20
-    static let tileGlow = 0.28
     static let chartFill = 0.10
     static let cross = 0.35
     static let shadowRadius: CGFloat = 14
@@ -13,7 +12,6 @@ enum MBPhoneGlass {
     static let iconWellRadius: CGFloat = 12
     static let iconWellSize: CGFloat = 32
     static let shortcutSize: CGFloat = 46
-    static let tileHeight: CGFloat = 112
     static let barHeight: CGFloat = 6
     static let stepDot: CGFloat = 20
     static let stepHeight: CGFloat = 40
