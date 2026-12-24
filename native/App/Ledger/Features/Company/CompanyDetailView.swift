@@ -45,7 +45,6 @@ struct CompanyDetailView: View {
     @State private var appliedPart = false
     @State private var peers: GroupPeers?
     @State private var switcherOpen = false
-    @State private var marketingOpen = false
     @State private var scrolled = false
     @State private var titleGone = false
     @Environment(\.dismiss) private var dismiss
@@ -128,11 +127,9 @@ struct CompanyDetailView: View {
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
         .environment(\.mbTrail, trail + [summary.title])
+        .environment(\.mbSheetForced, PlayerLook.current(store))
         .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
             if let peers { switcherSheet(peers, e) }
-        }
-        .mbSheet(isPresented: $marketingOpen, title: "Marketing", detent: .full) {
-            MarketingSheet(companyID: companyID)
         }
         .mbPhoneStyle(palette.appLook)
         .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
@@ -259,6 +256,7 @@ struct CompanyDetailView: View {
                          openPage: { (p: CompanyLanding) in openPage(p, co, e) },
                          openTab: { (t: CompanyTab) in show(t) },
                          openOps: { (p: OpsPart) in openOps(p) })
+        if FarmFactory.handles(co.type) { CompanyProductionCard(companyID: co.id) }
         ContractRowsCard(source: .business(co.id))
         if JointVenturePartnersCard.applies(co, e) {
             if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
@@ -319,10 +317,7 @@ struct CompanyDetailView: View {
                 CompanyDashboardSummary.make(held, companyID: id, team: store.teamOverviewNow)
             })
         } ?? ManageTilesSummary.make(e, companyID: id)
-        let shown: [ManageTile] = summary.tiles.filter { (t: ManageTile) -> Bool in
-            t.target != .marketing || store.levelOpen(.marketing) || store.featureVisibility(.marketing).lockText != nil
-        }
-        return CompanyManageGrid(tiles: shown, open: { (t: ManageTile.Target) in open(t) })
+        return CompanyManageGrid(tiles: summary.tiles, open: { (t: ManageTile.Target) in open(t) })
     }
 
     private func open(_ target: ManageTile.Target) {
@@ -332,7 +327,7 @@ struct CompanyDetailView: View {
         case .customers: salesPart = .customers; show(.sales)
         case .work: salesPart = .work; show(.sales)
         case .stock: openStock()
-        case .marketing: openMarketing()
+        case .marketing: store.openCompany(companyID, section: .marketing)
         case .station(let st): openStation(st)
         }
     }
@@ -344,14 +339,6 @@ struct CompanyDetailView: View {
         } else {
             salesPart = .sales
             show(.sales)
-        }
-    }
-
-    private func openMarketing() {
-        if store.featureVisibility(.marketing).lockText != nil {
-            store.tell("Marketing", LevelGates.explained(.marketing))
-        } else {
-            marketingOpen = true
         }
     }
 
@@ -428,7 +415,7 @@ struct CompanyDetailView: View {
 
     static func isLeaf(_ s: CompanySection) -> Bool {
         switch s {
-        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers: return true
+        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers, .marketing: return true
         default: return false
         }
     }
@@ -440,7 +427,7 @@ struct CompanyDetailView: View {
         case .staff: return a.contains(.staff) ? .team : .dashboard
         case .operations, .properties: return (a.contains(.operations) || a.contains(.club)) ? .manage : .dashboard
         case .club: return a.contains(.operations) ? nil : (a.contains(.club) ? .manage : .dashboard)
-        case .salesMarket, .projects, .marketing, .customers: return a.contains(.operations) ? .sales : .dashboard
+        case .salesMarket, .projects, .customers: return a.contains(.operations) ? .sales : .dashboard
         case .results: return .results
         default: return nil
         }
@@ -451,7 +438,6 @@ struct CompanyDetailView: View {
         case .customers: return CompanyLanding.customers.rawValue
         case .results: return CompanyLanding.results.rawValue
         case .operations: return CompanyLanding.run.rawValue
-        case .marketing: return CompanyLanding.sales.rawValue
         case .projects: return CompanyLanding.work.rawValue
         default: return nil
         }

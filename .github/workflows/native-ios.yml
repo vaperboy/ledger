@@ -39,6 +39,11 @@ jobs:
           python3 native/tools/ci/test_design_guard.py
           python3 native/tools/test_perf_compare.py
           python3 native/tools/ci/design-guard.py
+      - name: "Keep guard: no rule, feature, picture, file or test leaves without an entry in REMOVALS.md"
+        run: |
+          python3 native/tools/ci/test_keep_guard.py
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          python3 native/tools/ci/keep-guard.py origin/main
       - name: "File map: native/plans/FILE_MAP.md matches the code"
         run: python3 native/tools/ops/file_map.py --check
 
@@ -403,7 +408,7 @@ jobs:
         include:
           - shard: 1
             tests: >-
-              testA_FirstLaunch testB_HomeAndTabs testG_Store testG2_SeasonAndBox testH_PlayerCustomise testK_GameOver
+              testA_FirstLaunch testB_HomeAndTabs testC2_Management testC3_ManagementEmpty testG_Store testG2_SeasonAndBox testH_PlayerCustomise testK_GameOver
           - shard: 2
             tests: >-
               testC_Company testD_AppsMoneyAndMarket testI_WorldAndOnline testJ_Empire testL_GalleryAndPaywall testN_IdentityLarge testP_FirstImpression testP2_StartMenuSaved testP3_StartMenuNew testQ_Identity testS9_RewardsAndStore testS11_Online

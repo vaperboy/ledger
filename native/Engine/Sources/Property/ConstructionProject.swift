@@ -26,6 +26,7 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
     public var targetBuildingID: Int?
     public var managerFeeShare: Double
     public var contractID: Int?
+    public var homeClass: String?
 
     public init(id: Int, owner: OwnerRef, plot: Plot, kind: BuildingKind, scope: ConstructionScope, luxury: Int, mode: ConstructionMode, targetBuildingID: Int? = nil, existingFloors: Int = 0, tuning: PropertyTuning = .bundled) {
         self.id = id
@@ -63,5 +64,18 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
     public var materialsShare: Double {
         let shares = plan.materials.map { Double(delivered[$0.key] ?? 0) / Double($0.value) }
         return min(shares.min() ?? 1, 1)
+    }
+}
+
+extension ConstructionProject {
+    public func priced(at total: Double, homeClass: String) -> ConstructionProject {
+        var out = self
+        out.homeClass = homeClass
+        let permit = plan.permit?.fee ?? 0
+        let works = max(0, total - permit) / (1 + managerFeeShare)
+        let share = plan.buildCost > 0 ? plan.materialCost / plan.buildCost : 0.5
+        out.plan.materialCost = (works * share).rounded()
+        out.plan.crewCost = (works - out.plan.materialCost).rounded()
+        return out
     }
 }

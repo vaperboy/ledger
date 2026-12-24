@@ -61,6 +61,37 @@ update private.goods_prices s set price = s.price * (b.price * private.pm_num('g
   from public.player_market_base_prices b
  where b.country_code = s.country_code and b.subject = 'good:' || s.good and s.price is not null and s.base is not null;
 
+update private.goods_prices s set baseline = greatest(1, trunc(40000 * c.population / r.price)), demand = null, supply = null
+  from goods_rescale r, (values
+  ('NO', 5.5),
+  ('SE', 10.5),
+  ('PL', 37.5),
+  ('LT', 2.8),
+  ('DE', 84),
+  ('UK', 68),
+  ('FR', 68),
+  ('ES', 48),
+  ('NL', 17.9),
+  ('US', 335),
+  ('CA', 40),
+  ('AU', 27),
+  ('JP', 124),
+  ('KR', 51),
+  ('BR', 216),
+  ('CH', 9),
+  ('MX', 131),
+  ('AE', 10.2),
+  ('IT', 58.9),
+  ('DK', 6),
+  ('FI', 5.6),
+  ('IE', 5.4),
+  ('SG', 6)
+) as c (code, population)
+ where s.good = r.good and s.country_code = c.code;
+
+update private.computer_player_demand d set weekly_demand = s.baseline
+  from private.goods_prices s where s.country_code = d.country_code and s.good = d.good;
+
 delete from private.market_reports;
 
 delete from private.computer_player_recipe_inputs;

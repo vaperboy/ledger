@@ -250,7 +250,7 @@ final class ChainsAndStreaksTests: XCTestCase {
         XCTAssertTrue(r.lines.contains("One decision ran out and took the default answer."))
     }
 
-    func testDelegationLine() throws {
+    func testDelegationCounts() throws {
         var (e, id) = try engineWithCompany(weeks: 1)
         let before = e.delegationCounts(firstWeek: 0, lastWeek: e.state.week)
         e.update { s, _, _ in
@@ -263,7 +263,6 @@ final class ChainsAndStreaksTests: XCTestCase {
         let after = e.delegationCounts(firstWeek: 0, lastWeek: e.state.week)
         XCTAssertEqual(after.total, before.total + 3)
         XCTAssertEqual(after.team, before.team + 2)
-        XCTAssertEqual(e.delegationLine(firstWeek: 0, lastWeek: e.state.week), "Decisions this week: \(after.total). Handled by your team: \(after.team). Escalated to you: \(after.you).")
         XCTAssertTrue(e.seedLine.contains("\(e.state.seed)"))
     }
 }

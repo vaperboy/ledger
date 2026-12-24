@@ -53,12 +53,12 @@ struct FranchiseShelfSummary: ScreenSummary {
     }
 }
 
-private struct FranchiseApplyDraft: Identifiable {
+struct FranchiseApplyDraft: Identifiable {
     var id: String
     var name: String
 }
 
-private struct FranchiseApplySheet: View {
+struct FranchiseApplySheet: View {
     @Environment(GameStore.self) var store
     var draft: FranchiseApplyDraft
     var onClose: () -> Void
@@ -80,8 +80,6 @@ private struct FranchiseApplySheet: View {
 
 struct FranchisesView: View {
     @Environment(GameStore.self) var store
-    @State private var signing: FranchiseApplyDraft?
-
     var body: some View {
         MBScroll {
             if let e = store.engine,
@@ -104,15 +102,14 @@ struct FranchisesView: View {
                         }
                         LazyVStack(spacing: MB.Space.s) {
                             ForEach(g.lines) { (l: FranchiseShelfSummary.Line) in
-                                FranchiseBrandRow(line: l) { (b: FranchiseBrands.Brand) in signing = FranchiseApplyDraft(id: b.id, name: b.name) }
+                                NavigationLink { BrandPage(brandID: l.id) } label: { BrandBlock(line: l) }
+                                    .buttonStyle(MBPressStyle())
+                                    .accessibilityIdentifier("franchise-brand-\(l.id)")
                             }
                         }
                     }
                 }
             }
-        }
-        .mbSheet(item: $signing) { (d: FranchiseApplyDraft) in
-            FranchiseApplySheet(draft: d) { signing = nil }
         }
         .mbScreen(title: "Apply to franchises", showsBack: true)
     }

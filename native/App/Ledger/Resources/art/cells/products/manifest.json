@@ -1123,6 +1123,54 @@
   "gluten_free_range": {
    "file": "products/gluten_free_range.jpg"
   },
+  "good_avocados": {
+   "file": "products/good_avocados.jpg"
+  },
+  "good_boat": {
+   "file": "products/good_boat.jpg"
+  },
+  "good_citrus": {
+   "file": "products/good_citrus.jpg"
+  },
+  "good_coffee": {
+   "file": "products/good_coffee.jpg"
+  },
+  "good_dates": {
+   "file": "products/good_dates.jpg"
+  },
+  "good_fruit": {
+   "file": "products/good_fruit.jpg"
+  },
+  "good_greens": {
+   "file": "products/good_greens.jpg"
+  },
+  "good_machineParts": {
+   "file": "products/good_machineParts.jpg"
+  },
+  "good_maize": {
+   "file": "products/good_maize.jpg"
+  },
+  "good_potatoes": {
+   "file": "products/good_potatoes.jpg"
+  },
+  "good_rice": {
+   "file": "products/good_rice.jpg"
+  },
+  "good_soybeans": {
+   "file": "products/good_soybeans.jpg"
+  },
+  "good_sugarcane": {
+   "file": "products/good_sugarcane.jpg"
+  },
+  "good_tea": {
+   "file": "products/good_tea.jpg"
+  },
+  "good_vegetables": {
+   "file": "products/good_vegetables.jpg"
+  },
+  "good_wool": {
+   "file": "products/good_wool.jpg"
+  },
   "green_tariff": {
    "file": "products/green_tariff.jpg"
   },

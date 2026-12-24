@@ -1,5 +1,16 @@
 {
  "features": {
+  "Homes, garage, rooms, wine": {
+   "migrations": [
+    "0250_homes.sql",
+    "0253_home_flips.sql"
+   ],
+   "sqltests": [
+    "homes.sql",
+    "homes_rent.sql",
+    "homes_flip.sql"
+   ]
+  },
   "Account, delete account, export": {
    "app": [
     "Core/Online/Account*",
@@ -37,7 +48,8 @@
    "sqltests": [
     "admin_app.sql",
     "admin_reset.sql",
-    "store_admin.sql"
+    "store_admin.sql",
+    "feature_usage.sql"
    ]
   },
   "Ads (rewarded, one a week)": {
@@ -77,7 +89,8 @@
   "Bank": {
    "app": [
     "Features/Bank/BankApp.swift",
-    "Features/Bank/BankView.swift"
+    "Features/Bank/BankView.swift",
+    "Features/Bank/MoneyTroublePage.swift"
    ],
    "migrations": [
     "0110_grace_blocks_big_purchases.sql"
@@ -117,7 +130,7 @@
     "redeem_gift_only.sql"
    ]
   },
-  "Build": {
+  "Map": {
    "migrations": [
     "0179_shared_land.sql",
     "0200_city_tables.sql",
@@ -271,7 +284,8 @@
     "Features/Root"
    ],
    "migrations": [
-    "0116_feature_levels.sql"
+    "0116_feature_levels.sql",
+    "0191_open_company_apps_feature_levels.sql"
    ],
    "sqltests": [
     "feature_levels.sql"
@@ -364,7 +378,8 @@
     "0109_market_listing_needs_holdings.sql",
     "0118_player_market_write_ops.sql",
     "0176_player_business_sales_in_marketplace.sql",
-    "0189_wallet_amounts_are_game_money.sql"
+    "0189_wallet_amounts_are_game_money.sql",
+    "0205_market_item_prices.sql"
    ],
    "sqltests": [
     "supply_*.sql",
@@ -373,7 +388,8 @@
     "market_holdings_guard.sql",
     "desk_personas.sql",
     "business_sales_marketplace.sql",
-    "wallet_game_money.sql"
+    "wallet_game_money.sql",
+    "market_item_prices.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -385,11 +401,16 @@
     "Core/PushAlerts.swift",
     "Core/Reminders.swift"
    ],
+   "engine": [
+    "Simulation/AwayNotices.swift"
+   ],
    "migrations": [
-    "0180_push_categories.sql"
+    "0180_push_categories.sql",
+    "0270_new_feature_pushes.sql"
    ],
    "sqltests": [
-    "push_categories.sql"
+    "push_categories.sql",
+    "new_feature_pushes.sql"
    ]
   },
   "Phone": {
@@ -449,7 +470,7 @@
    "migrations": [
     "0021_leaderboard_news_rules.sql",
     "0142_net_worth_company_records.sql",
-    "0191_profile_extras.sql",
+    "0197_profile_extras.sql",
     "0193_board_history.sql"
    ],
    "sqltests": [
@@ -542,11 +563,16 @@
    "migrations": [
     "0160_supplier_feature_level.sql",
     "0175_suppliers_from_start_feature_levels_and_health_words.sql",
-    "0178_goods_market.sql"
+    "0178_goods_market.sql",
+    "0195_goods_prices_match_the_game.sql",
+    "0198_farm_factory_goods.sql"
    ],
    "sqltests": [
     "goods_market.sql",
-    "supplier_feature_level.sql"
+    "supplier_feature_level.sql",
+    "goods_prices_match_the_game.sql",
+    "market_trades_move_prices.sql",
+    "farm_factory_goods.sql"
    ]
   },
   "Trophies, collections, artifacts": {

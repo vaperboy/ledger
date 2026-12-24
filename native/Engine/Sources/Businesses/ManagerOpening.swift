@@ -24,6 +24,13 @@ public enum ManagerOpening {
 
     private static func buyEquipment(_ s: inout GameState, _ ci: Int, _ bd: Trade, data: GameData) -> Bool {
         let co = s.companies[ci]
+        if FarmFactory.handles(bd.id) && !FarmFactory.missingRecipes(s, co).isEmpty && !s.productionSites(ofBusiness: co.id).isEmpty {
+            let cost = FarmFactory.lineCost(s, co)
+            if case .go = ManagerModel.gate(s, co, power: .equipment, amount: cost, data: data), FarmFactory.setUpLines(&s, companyID: co.id) {
+                ManagerModel.recordAction(&s, companyIndex: ci, kind: "equipment", title: "Set up the production line", amount: cost, reason: "Nothing can be made without it")
+                return true
+            }
+        }
         let w = World(state: s, data: data)
         let share = expectedShare(co, week: s.week)
         let std = CompanySetup.standardEquipment(bd, size: co.size)

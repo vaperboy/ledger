@@ -150,6 +150,19 @@ struct TradeFigure: View {
     }
 }
 
+struct AveragePriceLine: View {
+    var read: AveragePriceRead?
+    var money: (Double) -> String
+
+    var body: some View {
+        if let read {
+            Text("Average price now \(money(read.price))" + (read.estimated ? ". Estimated" : "")).mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("average-price-now")
+        }
+    }
+}
+
 struct TradeBand: View {
     var band: MarketReferenceBand
     var price: Double
@@ -202,7 +215,7 @@ struct TradeMovesList: View {
             group("Machines and vehicles", moves.machines)
             if moves.staffCount > 0 { TradeFigure(label: "Staff", value: "\(moves.staffCount)") }
             if moves.loanCount > 0 {
-                Text("Loans of \(store.unitPrice(moves.loanBalance)) stay with the seller.").mbText(.caption, color: MB.inkSoft)
+                Text("Loans of \(store.unitPrice(moves.loanBalance)) go with the company.").mbText(.caption, color: MB.inkSoft)
             } else {
                 Text("No loans are tied to it.").mbText(.caption, color: MB.inkSoft)
             }

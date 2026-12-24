@@ -50,6 +50,16 @@ public struct SupplierContract: Equatable, Identifiable, Sendable {
     }
 }
 
+public struct SupplierWeekRecord: Equatable, Sendable {
+    public var week: Int
+    public var onTime: Bool
+
+    public init(week: Int, onTime: Bool) {
+        self.week = week
+        self.onTime = onTime
+    }
+}
+
 public struct SupplierStanding: Equatable, Sendable {
     public var weeksDelivered = 0
     public var weeksMissed = 0
@@ -62,20 +72,39 @@ public struct SupplierStanding: Equatable, Sendable {
     public var peakClients = 0
     public var peakClientsWeek = 0
     public var cheapestWeeks = 0
+    public var history: [SupplierWeekRecord] = []
+
+    public static let historyKept = 12
 
     public init() {}
+
+    public mutating func record(week: Int, onTime: Bool) {
+        if let k = history.indices.last, history[k].week == week {
+            history[k].onTime = history[k].onTime && onTime
+        } else {
+            history.append(SupplierWeekRecord(week: week, onTime: onTime))
+        }
+        history = Array(history.suffix(Self.historyKept))
+    }
+
+    public var reliability: Double? {
+        let served = weeksDelivered + weeksMissed
+        return served > 0 ? Double(weeksDelivered) / Double(served) : nil
+    }
 
     init(_ j: JSONValue) {
         weeksDelivered = j["wd"].int; weeksMissed = j["wm"].int; lastMissWeek = j["lm"].int; unitsDelivered = j["ud"].int
         firstClientWeek = j["fc"].int; biggestOrder = j["bo"].int; biggestOrderWeek = j["bw"].int; biggestOrderClientID = j["bi"].int
         peakClients = j["pk"].int; peakClientsWeek = j["pw"].int; cheapestWeeks = j["ch"].int
+        history = j["hi"].array.map { SupplierWeekRecord(week: $0["w"].int, onTime: $0["ok"].bool) }
     }
 
     var json: JSONValue {
         .object(["wd": .number(Double(weeksDelivered)), "wm": .number(Double(weeksMissed)), "lm": .number(Double(lastMissWeek)), "ud": .number(Double(unitsDelivered)),
                  "fc": .number(Double(firstClientWeek)), "bo": .number(Double(biggestOrder)), "bw": .number(Double(biggestOrderWeek)),
                  "bi": .number(Double(biggestOrderClientID)), "pk": .number(Double(peakClients)), "pw": .number(Double(peakClientsWeek)),
-                 "ch": .number(Double(cheapestWeeks))])
+                 "ch": .number(Double(cheapestWeeks)),
+                 "hi": .array(history.map { .object(["w": .number(Double($0.week)), "ok": .bool($0.onTime)]) })])
     }
 }
 
@@ -117,6 +146,29 @@ public enum SupplierBook {
 
     public static func clients(_ s: GameState, sellerID: String) -> Int {
         Set(contracts(s).filter { $0.sellerID == sellerID }.map(\.companyID)).count
+    }
+
+    public static func packed(_ s: GameState, companyID: Int) -> [JSONValue] {
+        contracts(s, companyID: companyID).filter { !$0.isOwn }.map(\.json)
+    }
+
+    public static func unpack(_ s: inout GameState, _ rows: [JSONValue], companyID: Int, weeksLater: Int) {
+        for row in rows {
+            var c = SupplierContract(row)
+            guard !c.isOwn else { continue }
+            c.id = s.makeID()
+            c.companyID = companyID
+            c.startWeek += weeksLater
+            c.endWeek += weeksLater
+            c.lastDeliveryWeek += weeksLater
+            if c.noticeEndWeek > 0 { c.noticeEndWeek += weeksLater }
+            put(&s, c)
+        }
+    }
+
+    public static func removeAll(_ s: inout GameState, companyID: Int) {
+        guard contracts(s).contains(where: { $0.companyID == companyID }) else { return }
+        save(&s, contracts(s).filter { $0.companyID != companyID })
     }
 
     static func save(_ s: inout GameState, _ list: [SupplierContract]) {

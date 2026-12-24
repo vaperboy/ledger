@@ -48,7 +48,6 @@ enum MBEventCatalog {
         "moment.economy",
         "moment.board",
         "moment.record",
-        "moment.yearend",
         "moment.deallost"
     ]
 
@@ -327,8 +326,6 @@ enum MBEventCatalog {
             return MBEventSpec(level: .moment, family: .reward, drawn: .moment, feel: .momentRise, sound: .momentRise, painting: "moment.firstyear", sizedMoney: false, layout: .threshold, seal: nil, glyph: nil)
         case .weeklyRecord:
             return MBEventSpec(level: .card, family: .reward, drawn: .inPlace, feel: .rewardRise, sound: .reward, painting: "moment.record", sizedMoney: false, layout: nil, seal: nil, glyph: nil)
-        case .annualReport:
-            return MBEventSpec(level: .card, family: .reward, drawn: .eventCard, feel: .cardLand, sound: .toast, painting: "moment.yearend", sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .startupFounded:
             return MBEventSpec(level: .moment, family: .dealSigned, drawn: .moment, feel: .momentRise, sound: .momentRise, painting: "moment.launch", sizedMoney: false, layout: .contract, seal: nil, glyph: nil)
         case .emergencyBoard:

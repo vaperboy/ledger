@@ -245,6 +245,9 @@ private struct WeatherWarningCard: View {
 
 private struct WeatherNowCard: View {
     let line: WeatherNowLine
+    @Environment(\.mbPalette) private var palette
+
+    private var radius: CGFloat { palette.isPhone ? palette.look.radii.card : MB.Radius.card }
 
     var body: some View {
         VStack(spacing: MB.Space.xs) {
@@ -256,7 +259,7 @@ private struct WeatherNowCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .mbCard()
-        .background { WeatherSky(kind: line.kind).clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)) }
+        .background { WeatherSky(kind: line.kind).clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous)).padding(MB.Stroke.hair) }
         .frame(height: 220)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(line.city), \(Int(saturating: line.temperature.rounded())) degrees, \(line.word.lowercased()), \(line.rainyLine.lowercased()), \(line.normalNote.lowercased())")

@@ -81,6 +81,7 @@ public extension GameEngine {
         if Shareholders.isBlocked(state, companyID: companyID) { return .refused("The other owners block big moves for now.") }
         if state.liveShareListing(companyID: companyID) != nil { return .refused("A share of \(company.name) is for sale in Marketplace: withdraw that first.") }
         if company.ownership < 99.99 { return .refused("Other owners hold part of \(company.name). It cannot be listed whole.") }
+        if let why = CompanyPackage.resaleProblem(state, companyID: companyID) { return .refused(why) }
         return list(soldCompanyID: companyID) { s in
             ListingRequest(seller: s.playerOwner, kind: .wholeBusiness, countryCode: company.countryCode, unitPrice: price, bundle: s.businessBundle(companyID))
         }
@@ -89,7 +90,7 @@ public extension GameEngine {
     @discardableResult
     mutating func listBusinessShare(companyID: Int, percent: Int, price: Double) -> MarketActionResult {
         guard let company = state.company(companyID), company.status.isLive else { return .refused("That business is gone.") }
-        if let why = state.businessShareProblem(companyID: companyID, percent: percent) { return .refused(why) }
+        if let why = state.businessShareProblem(companyID: companyID, percent: percent) ?? CompanyPackage.resaleProblem(state, companyID: companyID) { return .refused(why) }
         let seller = state.playerOwner
         return list { _ in
             ListingRequest(seller: seller, kind: .businessShare, countryCode: company.countryCode, unitPrice: price, bundle: .share(companyID: companyID, percent: percent))

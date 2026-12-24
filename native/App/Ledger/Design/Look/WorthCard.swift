@@ -16,9 +16,8 @@ struct WorthCard: View {
     static func height(width: CGFloat) -> CGFloat { min(highest, max(lowest, width / ratio)) }
 
     static func changeLine(_ summary: MBGlossCardSummary) -> String {
-        guard let change = summary.change else { return "" }
-        if abs(change) < 0.5 { return "No change in 30 days" }
-        return (change > 0 ? "Up " : "Down ") + summary.currency.amount(abs(change)) + " in 30 days"
+        guard let change = summary.change, summary.changeDays > 0 else { return "" }
+        return ChangeWords.line(summary.currency.amount(abs(change)), amount: change, days: summary.changeDays)
     }
 
     private var height: CGFloat { Self.height(width: width) }

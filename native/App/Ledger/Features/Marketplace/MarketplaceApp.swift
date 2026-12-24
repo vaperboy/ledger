@@ -334,7 +334,7 @@ struct MarketplaceApp: View {
     @ViewBuilder private var browsePage: some View {
         let code: String = browsedCountry
         if let summary = store.summary("mk.browse.\(code)", { MarketEngineSummary.make($0, countryCode: code) }) {
-            browseScroll(countryName: summary.countryName, shelves: browseShelves(summary.items + playerItems))
+            browseScroll(shelves: browseShelves(summary.items + playerItems))
         } else {
             skeleton
         }
@@ -352,17 +352,16 @@ struct MarketplaceApp: View {
         return MarketShelves(total: all.count, shown: shown.count, deals: deals, rest: rest)
     }
 
-    private func browseScroll(countryName: String, shelves: MarketShelves) -> some View {
+    private func browseScroll(shelves: MarketShelves) -> some View {
         MBScroll {
             shopBlock
-            MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, sort: { sorting = true }, filter: { filtering = true })
-            categoryChips
+            MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, filter: { filtering = true })
             activeFilters
             dealShelf(shelves)
             if category == .materials {
                 materialsList
             } else {
-                listingShelf(countryName: countryName, shelves: shelves)
+                listingShelf(shelves)
             }
         }
         .refreshable { await refreshAll() }
@@ -385,13 +384,7 @@ struct MarketplaceApp: View {
         }
     }
 
-    @ViewBuilder private func listingShelf(countryName: String, shelves: MarketShelves) -> some View {
-        HStack(spacing: MB.Space.s) {
-            Text(countLine(shelves.shown)).marketType(13, 400, MB.inkSoft)
-            Spacer(minLength: MB.Space.s)
-            MBChip(title: countryName, icon: .globe) { sheet = .country }
-                .accessibilityIdentifier("mk-country-chip")
-        }
+    @ViewBuilder private func listingShelf(_ shelves: MarketShelves) -> some View {
         if shelves.shown == 0 {
             emptyState(totalCount: shelves.total)
         } else if !shelves.rest.isEmpty {

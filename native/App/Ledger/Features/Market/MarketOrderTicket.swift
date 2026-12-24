@@ -426,7 +426,7 @@ struct MarketOrderTicket: View {
                     }, trailing: {
                         HStack(spacing: MB.Space.s) {
                             MBSparkline(points: a.history, tone: (a.weekChange ?? 0) >= 0 ? .gain : .loss).frame(width: 52, height: 22)
-                            if let c = cur { MBMoney(amount: a.price, currency: c, role: .rowFigure, kind: .amount) }
+                            if let c = cur { MarketPriceFigure(value: a.price, currency: c, role: .rowFigure) }
                         }
                     })
                 }

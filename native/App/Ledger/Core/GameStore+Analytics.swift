@@ -2,6 +2,7 @@ import Foundation
 import QuartzCore
 import GameCore
 import Simulation
+import Businesses
 
 struct DayClock: Equatable, Sendable {
     var started: Double
@@ -22,6 +23,10 @@ enum WeekSnapshot {
             "net_worth": whole(e.dayHistory.netWorth.last ?? 0),
             "companies": .int(live.count),
             "trades": .text(trades),
+            "homes": .int(e.homes().count),
+            "homes_let": .int(e.homes().filter { (h: Home) -> Bool in h.isLet }.count),
+            "agencies": .int(live.filter { (c: Company) -> Bool in Agencies.campaign(c) != nil }.count),
+            "places": .int(e.state.buildingsOwned().count),
         ]
     }
 

@@ -15,7 +15,6 @@ final class PlayerSaveTests: XCTestCase {
             _ = e.sinceYouLeft(lastSeenDay: lastSeen)
             _ = e.unlockRoadmap()
             _ = e.dailyDigest(fresh: [])
-            _ = e.pendingReportDigest()
             for c in e.state.companies {
                 _ = e.managerDesk(companyID: c.id)
                 _ = e.staffingPlan(companyID: c.id)

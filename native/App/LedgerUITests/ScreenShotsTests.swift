@@ -24,6 +24,8 @@ final class ScreenShotsTests: FeatureTourCase {
         switch letter {
         case "I": return ["-ui-signed-in", "-mock-admin"]
         case "J": return ["-showcase-empire"]
+        case "C2": return ["-ui-tour-world", "-ui-tour-cafe-manager", "-ui-tour-company", "-ui-no-prompts"]
+        case "C3": return ["-showcase-new", "-showcase-unlock-all"]
         case "K": return ["-showcase-gameover"]
         case "M2": return ["-showcase-level", "2"]
         case "N": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
@@ -75,6 +77,7 @@ final class ScreenShotsTests: FeatureTourCase {
                 let spills: Bool = n.children.contains { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }
                 if spills && f.height < w.height * 0.5 { return }
             }
+            if n.id.hasPrefix("skin-side-") { return }
             if (n.type == .staticText || n.type == .button), !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.intersects(w),
                f.minX < w.minX - 1 || f.maxX > w.maxX + 1 {
                 let name: String = n.id.isEmpty ? String(n.label.prefix(40)) : n.id
@@ -194,6 +197,10 @@ final class ScreenShotsTests: FeatureTourCase {
         a.name = "SKIPPED-" + label
         a.lifetime = .keepAlways
         add(a)
+        let seen: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        seen.name = "INSTEAD-" + label
+        seen.lifetime = .keepAlways
+        add(seen)
     }
 
     func ok(_ done: Bool, _ why: String) -> String? {
@@ -408,6 +415,8 @@ final class ScreenShotsTests: FeatureTourCase {
     func companyTab(_ name: String, _ tab: String) {
         screen(name) {
             inCompany("no company-tab-\(tab) button") {
+                var pulls = 0
+                while !buttonUp(prefix: "company-tab-", wait: 0.4) && pulls < 4 { dragPage(420); pulls += 1 }
                 if !buttonUp(prefix: "company-tab-", wait: 0) { _ = tapBack() }
                 return tapInStrip("company-tab-" + tab, stripPrefix: "company-tab-")
             }
@@ -475,7 +484,7 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
         screen("setup-3-home-empty") {
-            guard tapID("country-UK", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
+            guard tapShownCountry() else { return "no country row above the Start button" }
             guard tapEnabled("founder-start", wait: 3) else { return "Start stayed disabled on the country step" }
             return ok(has("home-start-business", wait: 40), "Home did not show the start-a-business card")
         }
@@ -494,7 +503,8 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         act { _ = tapID("keyboard-done", wait: 1) }
         screen("founding-4-sign") {
-            guard tapEnabled("new-company-review") else { return "Review is not enabled on the set-up step" }
+            guard tapEnabled("new-company-review") else { return "the place step cannot go on" }
+            app.walkToFoundingSign()
             return ok(has("new-company-pay", wait: 5), "the sign step did not open")
         }
         let arrived: Bool = screen("first-home", settle: 3) {
@@ -584,6 +594,16 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show")
         }
+        var lower = 0
+        for step in 1...4 {
+            let shown: Bool = screen("home-down-" + String(step)) {
+                guard goTab("Home") else { return "no Home tab" }
+                dragPage(-420)
+                return ok(!has("home-arrange", wait: 1), "Home still offers Arrange")
+            }
+            if shown { lower += 1 }
+        }
+        act { for _ in 0..<lower { dragPage(420) } }
         page("home-goals") { ok(tapID("home-goals", wait: 2), "no goal strip on Home") }
         page("home-new-company") {
             toRoot()
@@ -633,15 +653,15 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("company-team", "team")
         lower("company-team-lower", on: companyOpen, why: "the company page did not open")
         page("company-hire") { inCompany("no team-hire-workers button") { seekID("team-hire-workers") && has("back-button", wait: 4) } }
-        popup("company-perks") { inCompany("no team-perks row") { seekID("team-perks") } }
+        page("company-perks") { inCompany("no team-perks row") { seekID("team-perks") } }
         companyTab("company-manage", "manage")
         lower("company-manage-lower", on: companyOpen, why: "the company page did not open")
         page("company-equipment") { inCompany("no manage-equipment row for this trade") { seekID("manage-equipment") && has("back-button", wait: 4) } }
         page("company-licences") { inCompany("no manage-licences row for this trade") { seekID("manage-licences") && has("back-button", wait: 4) } }
         companyTab("company-sales", "sales")
         lower("company-sales-lower", on: companyOpen, why: "the company page did not open")
-        popup("company-sales-item") { inCompany("no sales-item row") { seekPrefix("sales-item-") } }
-        popup("company-marketing") { inCompany("no Marketing row") { seekLabelPrefix("Marketing") } }
+        page("company-sales-item") { inCompany("no sales-item row") { seekPrefix("sales-item-") } }
+        page("company-marketing") { inCompany("no Marketing row") { seekID("sales-marketing") } }
         companyTab("company-results", "results")
         lower("company-results-lower", on: companyOpen, why: "the company page did not open")
         screen("company-sales-customers") {
@@ -711,6 +731,13 @@ extension ScreenShotsTests {
 }
 
 extension ScreenShotsTests {
+    private func tapShownCountry() -> Bool {
+        guard let start = find(wait: 3, { (h: Hit) -> Bool in h.id == "founder-start" }) else { return false }
+        return tapWhere(wait: 3) { (h: Hit) -> Bool in
+            h.type == .button && h.id.hasPrefix("country-") && h.frame.minY > 0 && h.frame.maxY < start.frame.minY - 24
+        }
+    }
+
     private func openBuild() -> Bool {
         clearPopups(4)
         guard goTab("Map") else { return false }
@@ -786,5 +813,65 @@ extension ScreenShotsTests {
         screen("build-who-builds") { ok(tapID("build-continue", wait: 3, search: true) && has("contract-runner-myself", wait: 6), "the builder choice did not open") }
         screen("build-site") { ok(tapID("contract-runner-myself", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
         screen("build-list-with-site") { ok(buildList(), "the property list did not open") }
+    }
+}
+
+extension ScreenShotsTests {
+    func testC2_Management() {
+        letter = "C"
+        shotNumber = 40
+        screen("managed-overview") {
+            companyOpen = openCompanyRow(0)
+            return ok(companyOpen, "no company row on Home")
+        }
+        companyTab("managed-team", "team")
+        page("managed-manager") { inCompany("no manager row") { seekID("manager-row") && has("manager-header", wait: 4) } }
+        for (name, id) in [("managed-manager-talk", "manager-answer"), ("managed-manager-did", "manager-did"), ("managed-manager-free", "manager-free"), ("managed-manager-pay", "manager-pay-talk")] {
+            screen(name) { inCompany("no \(id) row on the manager page") { seekID("manager-row") && seekID(id) } }
+            act { backToCompany() }
+        }
+        page("managed-worker") {
+            inCompany("no worker row in the roster") { seek(drags: 10) { (h: Hit) -> Bool in h.type == .button && (h.id.hasPrefix("team-worker-") || h.id.hasPrefix("team-group-")) } }
+        }
+        page("managed-hire") { inCompany("no team-hire-workers button") { seekID("team-hire-workers") && has("back-button", wait: 4) } }
+        screen("managed-hire-applicant") { inCompany("no applicant after the agency") { seekID("team-hire-workers") && engageAgency() } }
+        act { backToCompany() }
+        companyTab("managed-manage", "manage")
+        page("managed-suppliers") { inCompany("no manage-suppliers row") { seekID("manage-suppliers") && has("back-button", wait: 4) } }
+        screen("managed-supplier-list") { inCompany("no good to choose") { seekID("manage-suppliers") && seekPrefix("suppliers-choose-") } }
+        screen("managed-supplier") { inCompany("no supplier row") { seekPrefix("supplier-row-") } }
+        act { backToCompany() }
+        companyTab("managed-manage-again", "manage")
+        page("managed-equipment") { inCompany("no manage-equipment row") { seekID("manage-equipment") && has("back-button", wait: 4) } }
+        screen("managed-equipment-item") {
+            inCompany("no machine to open") { seekID("manage-equipment") && seek { (h: Hit) -> Bool in h.type == .button && (h.id.hasPrefix("equipment-unit-") || h.id.hasPrefix("equipment-vehicle-")) } }
+        }
+        act { backToCompany() }
+        companyTab("managed-sales", "sales")
+        page("managed-campaign") { inCompany("no Marketing row") { seekID("sales-marketing") } }
+        page("managed-price") { inCompany("no sales-item row") { seekPrefix("sales-item-") } }
+    }
+
+    func testC3_ManagementEmpty() {
+        letter = "C"
+        shotNumber = 70
+        screen("new-overview") {
+            companyOpen = openCompanyRow(0)
+            return ok(companyOpen, "no company row on Home")
+        }
+        companyTab("new-team", "team")
+        page("new-hire") { inCompany("no team-hire-workers button") { seekID("team-hire-workers") && has("back-button", wait: 4) } }
+        companyTab("new-sales", "sales")
+        page("new-marketing") { inCompany("no Marketing row") { seekID("sales-marketing") } }
+        screen("new-marketing-offers") { inCompany("no agency offers") { seekID("sales-marketing") && seekID("marketing-ask") && buttonUp(prefix: "marketing-offer-", wait: 4) } }
+        act { backToCompany() }
+        companyTab("new-manage", "manage")
+        page("new-suppliers") { inCompany("no manage-suppliers row") { seekID("manage-suppliers") && has("back-button", wait: 4) } }
+        page("new-equipment") { inCompany("no manage-equipment row") { seekID("manage-equipment") && has("back-button", wait: 4) } }
+    }
+
+    private func backToCompany() {
+        var n = 0
+        while n < 4 && !buttonUp(prefix: "company-tab-", wait: 0.4) && tapBack() { n += 1; pause(0.4) }
     }
 }

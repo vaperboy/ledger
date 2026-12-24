@@ -11,6 +11,7 @@ struct StoreAppStoreButton: View {
     var title: String = ""
     var identifier: String = ""
     var style: Style = .pill
+    var buysNow = false
 
     var body: some View {
         let manager: PurchaseManager = purchases
@@ -18,7 +19,7 @@ struct StoreAppStoreButton: View {
         let busy: Bool = manager.inFlight == item
         let loadingPrices: Bool = price == nil && !manager.catalogLoaded
         let unavailable: Bool = price == nil && manager.catalogLoaded
-        return Button { manager.request(item, leaving: popupClose) } label: {
+        return Button { if buysNow { manager.confirm(item) } else { manager.request(item, leaving: popupClose) } } label: {
             Text(label(price))
         }
         .modifier(PurchaseButtonLook(style: style))
@@ -76,7 +77,7 @@ struct PurchaseNoticeCard: View {
         .accessibilityIdentifier("purchase-notice")
         .mbSheetFooter {
             if let item = notice.retry {
-                Button("Retry payment") { purchases.request(item, leaving: close) }
+                Button("Retry payment") { close(); purchases.confirm(item) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("purchase-notice-retry")
                 Button("No thanks") { close() }
@@ -121,26 +122,36 @@ struct PurchaseHost: ViewModifier {
     private static let linkNudgeKey = "ledger.linkNudgeShown"
 
     func body(content: Content) -> some View {
-        let notice: Binding<PurchaseNotice?> = Binding(get: { purchases.notice }, set: { purchases.notice = $0 })
+        let takes: Bool = PurchasePageRule.hostTakesResults(pagesUp: purchases.pagesUp)
+        let notice: Binding<PurchaseNotice?> = Binding(get: { takes ? purchases.notice : nil }, set: { purchases.notice = $0 })
         let nudge: Binding<Bool> = Binding(get: { nudges }, set: { nudges = $0 })
         return content
             .onAppear { purchases.purchaseAction = purchase }
-            .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .fit, paper: true) { (n: PurchaseNotice) in
+            .purchasePages()
+            .onChange(of: purchases.linkDue) { _, due in
+                guard due else { return }
+                purchases.linkDue = false
+                offerLink()
+            }
+            .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .card, paper: true) { (n: PurchaseNotice) in
                 PurchaseNoticeCard(notice: n)
             }
-            .mbSheet(isPresented: nudge, title: "Keep your purchases", detent: .fit, paper: true) { LinkNudgeCard() }
-            .onChange(of: purchases.receiptShown?.id) { _, _ in
-                guard let r = purchases.receiptShown else { return }
-                purchases.receiptShown = nil
-                let summary: MBReceiptSummary = Self.summary(r)
-                shownID = summary.id
-                receipts.show(summary)
-            }
+            .mbSheet(isPresented: nudge, title: "Keep your purchases", detent: .card, paper: true) { LinkNudgeCard() }
+            .onChange(of: purchases.receiptShown?.id) { _, _ in showReceipt() }
+            .onChange(of: purchases.pagesUp) { _, _ in showReceipt() }
             .onChange(of: receipts.current?.id) { old, new in
                 guard let shownID, old == shownID, new != shownID else { return }
                 self.shownID = nil
                 offerLink()
             }
+    }
+
+    private func showReceipt() {
+        guard PurchasePageRule.hostTakesResults(pagesUp: purchases.pagesUp), let r = purchases.receiptShown else { return }
+        purchases.receiptShown = nil
+        let summary: MBReceiptSummary = Self.summary(r)
+        shownID = summary.id
+        receipts.show(summary)
     }
 
     static func summary(_ r: PurchaseSummary) -> MBReceiptSummary {

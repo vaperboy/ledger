@@ -8,8 +8,13 @@ public enum SaleListings {
     }
 
     public static func contractBlock(_ s: GameState, companyID: Int) -> String? {
-        guard let co = s.company(companyID), !s.openContracts(ofBusiness: companyID).isEmpty else { return nil }
-        return "\(co.name) is still being paid for. Pay the contract off in full before selling it."
+        guard let co = s.company(companyID) else { return nil }
+        let open = s.openContracts(ofBusiness: companyID)
+        if open.contains(where: { $0.state == .late }) { return "\(co.name) is frozen until its late payments are paid." }
+        if open.contains(where: { $0.workInProgress > 0 }) { return "Finish the building work at \(co.name) or pay it off before selling." }
+        let used = Set(s.holdings.used(by: companyID).map(\.ref))
+        if open.contains(where: { !$0.assets.allSatisfy(used.contains) }) { return "A payment contract of \(co.name) covers property that is not part of it. Pay it off first." }
+        return nil
     }
 
     public static func boardBlock(_ s: GameState, companyID: Int) -> String? {

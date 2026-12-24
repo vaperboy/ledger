@@ -10,6 +10,7 @@ public enum MarketStockDetail {
     public static let value = "value"
     public static let country = "cc"
     public static let business = "bid"
+    public static let maker = "mk"
 }
 
 public struct GoodsTaken: Equatable, Sendable {

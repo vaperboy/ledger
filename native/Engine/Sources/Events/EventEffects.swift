@@ -13,10 +13,6 @@ extension EventEngine {
         s.companies[i].set(CompanyKey.modifiers, .array(mods))
     }
 
-    static let claimTitles: [String: String] = ["prop": "Property damage", "liab": "Liability claim", "prof": "Professional claim", "cyber": "Cyber loss", "bi": "Closed for business", "key": "Key person loss"]
-
-    static func claimTitle(_ category: String) -> String { claimTitles[category] ?? "Insured loss" }
-
     static func apply(_ s: inout GameState, companyIndex i: Int, _ fx: JSONValue, ctx: Context, event e: GameEvent, data: GameData, context fc: FinanceContext) {
         if fx.isNull { return }
         let id = s.companies[i].id
@@ -36,14 +32,8 @@ extension EventEngine {
         }
         if fx["loss"].double != 0 {
             let amt = abs(fx["loss"].double)
-            let cat = e.category
-            let covered = cat != "none" && s.companies[i].value(CompanyKey.insurance)[cat].bool
-            if covered {
-                let deductible = currency.scaledPrice(10000)
-                let paid = amt - min(amt, deductible)
-                if paid > 0, CoverLimits.claim(&s, companyID: id, product: cat, title: claimTitle(cat), damage: amt, approved: paid, book: "loss", data: data) > 0 {
-                    Threat.survived(&s, companyID: id, text: "a loss at \(s.companies[i].name), mostly covered by your insurance.")
-                }
+            if let cover = CoverKind.forEvent(e.id, category: e.category), Cover.claim(&s, companyID: id, cover, damage: amt, data: data) > 0 {
+                Threat.survived(&s, companyID: id, text: "a loss at \(s.companies[i].name), partly paid by your insurance.")
             }
             Payments.companyPays(&s, companyID: id, amount: amt, category: "loss", label: "Loss: incident")
         }
@@ -86,10 +76,7 @@ extension EventEngine {
         if fx["bonus"].double != 0 { Payments.companyPays(&s, companyID: id, amount: fx["bonus"].double, category: "wages", label: "Bonus") }
         if fx["close"].double != 0 && s.companies[i].status == .open {
             let weeks = fx["close"].double
-            if s.companies[i].value(CompanyKey.insurance)["bi"].bool {
-                let pay = ctx.wk * 0.6 * weeks
-                CoverLimits.claim(&s, companyID: id, product: "bi", title: claimTitle("bi"), damage: pay, approved: pay, book: "rev", data: data, insurerMayReduce: false)
-            }
+            Cover.claim(&s, companyID: id, .closed, damage: ctx.wk * 0.6 * weeks, book: "rev", data: data)
             s.companies[i].status = .closed
             s.companies[i].set(CompanyKey.closedWeeksLeft, weeks)
             s.companies[i].set("closeTot", weeks)
@@ -98,6 +85,7 @@ extension EventEngine {
             let l = jsRound(s.companies[i].inventory * fx["stock"].double)
             s.companies[i].inventory -= l
             Payments.book(&s, companyID: id, category: "loss", amount: l)
+            Cover.claim(&s, companyID: id, .fire, damage: l, data: data)
         }
         if !fx["collect"].isNull { collectInvoice(&s, i, chance: fx["collect"].double, data: data) }
         if fx["loseR"].double != 0, var r = s.bills.receivables(of: s.companies[i].id).first {

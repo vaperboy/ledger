@@ -1,0 +1,163 @@
+import SwiftUI
+import Charts
+import GameCore
+import Countries
+import Businesses
+import Simulation
+
+struct BrandBlock: View {
+    var line: FranchiseShelfSummary.Line
+
+    private var status: String? {
+        switch line.status {
+        case "pending": return "Application sent"
+        case "invited": return "They want to talk"
+        case "agreed": return "Terms agreed"
+        case "refused": return "Turned down for now"
+        default: return line.open ? nil : "Not open to you yet"
+        }
+    }
+
+    var body: some View {
+        let pair = PosterColours.pair(at: EmblemCatalog.hash(line.brand.id))
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(line.brand.name).mbText(.cardTitle, color: .white).lineLimit(2)
+            Text("\(line.entryText) to join, \(line.royaltyText) of sales").mbText(.caption, color: .white)
+            if let status { Text(status).mbText(.caption, color: .white).bold() }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(LinearGradient(colors: [pair.0, pair.1], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct BrandPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var brandID: String
+    @State private var comparison: FranchiseComparison?
+    @State private var tried = false
+    @State private var years: Double = 3
+    @State private var signing = false
+
+    var body: some View {
+        MBScroll {
+            if let e = store.engine, let b = e.franchiseBrand(brandID),
+               let shelf = store.memo("summary.franchiseShelf", { (g: GameEngine) -> FranchiseShelfSummary in FranchiseShelfSummary.make(g) }),
+               let line = shelf.lines.first(where: { $0.id == brandID }) {
+                BrandBlock(line: line)
+                compare(b, e.homeCurrency)
+                if let rules = e.franchiseRules(brandID: brandID) { decides(b, rules) }
+                FranchiseBrandRow(line: line) { _ in signing = true }
+                Button("Open my own instead") { MBHaptics.play(.tick); dismiss() }
+                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                    .accessibilityIdentifier("franchise-own")
+            } else {
+                MBEmptyState.nothingFound(title: "This brand no longer takes people on")
+            }
+        }
+        .mbSheet(isPresented: $signing) {
+            if let b = store.engine?.franchiseBrand(brandID) {
+                FranchiseApplySheet(draft: FranchiseApplyDraft(id: b.id, name: b.name)) { signing = false }
+            }
+        }
+        .mbScreen(title: store.engine?.franchiseBrand(brandID)?.name ?? "Brand", showsBack: true)
+        .task(id: brandID) { await load() }
+    }
+
+    private func load() async {
+        guard let e = store.engine else { tried = true; return }
+        let id: String = brandID
+        let made: FranchiseComparison? = await Task.detached(priority: .userInitiated) { e.franchiseTrial(brandID: id)?.run() }.value
+        if !Task.isCancelled {
+            comparison = made.flatMap { $0.weeks > 1 ? $0 : nil }
+            tried = true
+        }
+    }
+
+    @ViewBuilder private func compare(_ b: FranchiseBrands.Brand, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Brand or own name?").mbText(.cardTitle)
+            if let c = comparison {
+                let week: Int = min(c.weeks - 1, Int(years) * 52)
+                Chart {
+                    ForEach(Array(stride(from: 0, through: week, by: 4)), id: \.self) { (w: Int) in
+                        LineMark(x: .value("Week", w), y: .value("Money", c.money(brandSide: true, week: w)), series: .value("Side", b.name))
+                            .foregroundStyle(MB.brass)
+                        LineMark(x: .value("Week", w), y: .value("Money", c.money(brandSide: false, week: w)), series: .value("Side", "Own name"))
+                            .foregroundStyle(MB.inkSoft)
+                    }
+                    RuleMark(y: .value("Paid back", 0)).foregroundStyle(MB.hairStrong)
+                }
+                .chartYAxis(.hidden)
+                .chartXAxis(.hidden)
+                .frame(height: 120)
+                .accessibilityLabel("Money made over \(Int(years)) years, brand against own name")
+                HStack(spacing: MB.Space.s) {
+                    Text("Years: \(Int(years))").mbText(.caption, color: MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    MBStepper(value: $years, range: 1...Double(FranchiseTrial.years), label: "Years")
+                }
+                total(b.name, c, true, week, cur, MB.brass)
+                total("Own name", c, false, week, cur, MB.inkSoft)
+                Text(verdict(b, c, week, cur)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            } else if tried {
+                Text("This trade cannot be tried out ahead here.").mbText(.caption, color: MB.inkSoft)
+            } else {
+                MBSkeletonCard(kind: .wide)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func total(_ name: String, _ c: FranchiseComparison, _ brandSide: Bool, _ week: Int, _ cur: Currency, _ color: Color) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(name).mbText(.name)
+                Text(c.paidBack(brandSide: brandSide).map { "Paid back in week \($0)" } ?? "Not paid back yet").mbText(.caption, color: MB.inkSoft)
+            }
+            Spacer(minLength: MB.Space.s)
+            MBRollingFigure(value: c.money(brandSide: brandSide, week: week), currency: cur, role: .rowFigure, kind: .change, feedback: false)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func verdict(_ b: FranchiseBrands.Brand, _ c: FranchiseComparison, _ week: Int, _ cur: Currency) -> String {
+        let gap: Double = c.money(brandSide: true, week: week) - c.money(brandSide: false, week: week)
+        let lead: String = gap >= 0 ? "\(b.name) ends \(cur.compact(gap)) ahead" : "Your own name ends \(cur.compact(-gap)) ahead"
+        return lead + " after \(week / 52) \(week / 52 == 1 ? "year" : "years"). A trial run left alone, not a promise."
+    }
+
+    private func decides(_ b: FranchiseBrands.Brand, _ rules: FranchiseRules) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("What \(b.name) decides").mbText(.cardTitle)
+                .padding(.bottom, MB.Space.xs)
+            row("Name on the sign", "Theirs")
+            ForEach(rules.ways, id: \.self) { (w: String) in row(w, "Theirs") }
+            if let channels = rules.channels {
+                row("Adverts", channels.isEmpty ? "Theirs" : "Only " + channels.joined(separator: ", "))
+            }
+            row("Fee on sales", Figures.percent(b.royalty, decimals: 1))
+            row("Shared marketing fund", Figures.percent(b.marketingFund, decimals: 1) + " of sales")
+            row("Place, team and hours", "Yours")
+            row("Prices", "Yours")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text(title).mbText(.body).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                Text(value).mbText(.caption, color: value == "Yours" ? MB.gain : MB.inkSoft).multilineTextAlignment(.trailing)
+            }
+            .frame(minHeight: MB.Space.touch)
+            MBHairline()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

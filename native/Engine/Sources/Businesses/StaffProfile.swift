@@ -64,6 +64,11 @@ public enum StaffProfile {
         Wages.market(role: m.role, company: co, state: s, data: data) * m.partTimeShare
     }
 
+    public static func cityPay(_ s: GameState, companyID: Int, staffID: Int, data: GameData) -> Double? {
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == staffID }) else { return nil }
+        return marketPay(s, co, m, data: data)
+    }
+
     public static func courses(_ co: Company, data: GameData) -> [Course] {
         guard let bd = data.catalog[co.type] else { return [] }
         let cur = Currency(country: data.countries[co.countryCode] ?? data.countries.countries[0], rates: ExchangeRates())
@@ -186,7 +191,7 @@ public enum StaffProfile {
     public static func layOff(_ s: inout GameState, companyID: Int, count n: Int, data: GameData) -> [Int] {
         guard let i = s.companyIndex(companyID), !s[staffAt: i].isEmpty else { return [] }
         let t = data.catalog.tables
-        let ranked = s[staffAt: i].sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
+        let ranked = s[staffAt: i].filter { Dismissal.promisedDays(s, personID: $0.id) == 0 }.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
         let gone = ranked.prefix(max(0, n)).map { $0.id }
         for id in gone { Dismissal.dismiss(&s, companyID: companyID, staffID: id, reason: .redundancy, data: data) }
         s.companies[i].set(CompanyKey.mood, max(0, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) - 6))
@@ -198,7 +203,7 @@ public enum StaffProfile {
         guard let co = s.company(companyID) else { return ([], 0, 0) }
         let t = data.catalog.tables
         let k = World(state: s, data: data).country(co)
-        let pick = s.staff(of: co).sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }.prefix(max(0, n))
+        let pick = s.staff(of: co).filter { Dismissal.promisedDays(s, personID: $0.id) == 0 }.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }.prefix(max(0, n))
         let saves = pick.reduce(0) { $0 + EmployerCost.monthly($1, country: k).totalMonthly }
         let sev = Dismissal.quote(s, companyID: companyID, staffIDs: pick.map { $0.id }, reason: .redundancy, data: data)
         return (pick.map { $0.id }.compactMap { s.people[$0]?.name }, saves, sev)

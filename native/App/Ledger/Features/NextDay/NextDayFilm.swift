@@ -10,14 +10,13 @@ final class NextDayFilmView: UIView {
 
 @MainActor
 final class NextDayFilmPlayer {
-    let player: AVQueuePlayer
-    let looper: AVPlayerLooper
+    let player: AVPlayer
 
     init(item: AVPlayerItem) {
-        let player = AVQueuePlayer()
+        let player = AVPlayer(playerItem: item)
         player.isMuted = true
+        player.actionAtItemEnd = .pause
         player.preventsDisplaySleepDuringVideoPlayback = false
-        self.looper = AVPlayerLooper(player: player, templateItem: item)
         self.player = player
     }
 
@@ -36,7 +35,6 @@ final class NextDayFilmPlayer {
         isPlaying = false
         Self.playing -= 1
         player.pause()
-        looper.disableLooping()
     }
 }
 
@@ -64,7 +62,6 @@ enum NextDayFilmPool {
 
 struct NextDayFilm: UIViewRepresentable {
     let season: DayCoverSeason
-    let running: Bool
 
     final class Coordinator {
         var film: NextDayFilmPlayer?
@@ -85,9 +82,7 @@ struct NextDayFilm: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ uiView: NextDayFilmView, context: Context) {
-        if !running { context.coordinator.film?.stop() }
-    }
+    func updateUIView(_ uiView: NextDayFilmView, context: Context) {}
 
     static func dismantleUIView(_ uiView: NextDayFilmView, coordinator: Coordinator) {
         coordinator.film?.stop()

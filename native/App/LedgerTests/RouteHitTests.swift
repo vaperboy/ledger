@@ -36,9 +36,10 @@ final class RouteHitTests: XCTestCase {
 
     func testEveryPhoneAppHasItsOwnFlatGround() throws {
         let art = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Resources/Content/art")
-        for name in PhoneApp.launcher.map({ "ground." + $0.rawValue }) + ["ground.home", "ground.goals", "ground.store"] {
+        for name in MBAppLook.all.compactMap(\.picture) {
             XCTAssertTrue(FileManager.default.fileExists(atPath: art.appendingPathComponent(name + ".webp").path), name)
         }
+        XCTAssertEqual(Set(PhoneApp.launcher.map(\.look.id)).count, PhoneApp.launcher.count)
         for app in PhoneApp.launcher { XCTAssertEqual(NavRoute.app(app).placeGround, .phone) }
         XCTAssertNil(NavRoute.company(1).placeGround)
     }

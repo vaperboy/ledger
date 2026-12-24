@@ -138,6 +138,7 @@ struct DesignBuildingScreen: View {
                 if s.missing {
                     MBEmptyState.nothingYet(title: "This plot is no longer in your list.")
                 } else {
+                    if let home = store.engine?.wantedHomeDesign(plotID: plot) { HomeDesignBuild(plotID: plot, design: home) }
                     if let art = store.buildingPicture(AssetRef(kind: .plot, id: plot), kind: s.kind, floors: s.floors) {
                         BuildingPicture(art: art)
                     } else {

@@ -26,21 +26,6 @@ grant select on public.private_offers to authenticated;
 drop policy if exists private_offers_party on public.private_offers;
 create policy private_offers_party on public.private_offers for select to authenticated using (buyer_id = (select auth.uid()) or seller_id = (select auth.uid()));
 
-do $$
-declare def text := pg_get_functiondef('public.buy_company_listing(uuid, uuid)'::regprocedure); pairs text[]; i int;
-begin
-  pairs := array[
-    'public.buy_company_listing(p_listing uuid, p_request uuid)', 'private.company_buy_as(p_buyer uuid, p_listing uuid, p_request uuid)',
-    'uid uuid := private.require_player()', 'uid uuid := p_buyer',
-    $a$'snapshot', l.snapshot));$a$, $a$'snapshot', l.snapshot, 'paidFromAccount', true));$a$,
-    $a$'share', l.share, 'transferTax', tax));$a$, $a$'share', l.share, 'transferTax', tax, 'paidToAccount', true));$a$];
-  for i in 1..cardinality(pairs) / 2 loop
-    if position(pairs[2 * i - 1] in def) = 0 then raise exception 'buy_company_listing has changed: %', pairs[2 * i - 1]; end if;
-    def := replace(def, pairs[2 * i - 1], pairs[2 * i]);
-  end loop;
-  execute def;
-end $$;
-
 create or replace function private.offer_tell(p_user uuid, p_offer uuid, p_event text, p_title text, p_body text, p_tone text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -96,7 +81,7 @@ begin
 end $$;
 
 create or replace function private.offer_execute(p_offer uuid, p_sale jsonb) returns void language plpgsql security definer set search_path = '' as $$
-declare o public.private_offers; l public.company_listings; r jsonb; lid uuid; other record;
+declare o public.private_offers; l public.company_listings; r jsonb; lid uuid; other record; sold bigint;
 begin
   select * into o from public.private_offers where id = p_offer for update;
   perform private.offer_release(o.id);
@@ -104,18 +89,21 @@ begin
     select * into l from public.company_listings where id = o.target::uuid and owner_id = o.seller_id and status = 'open' for update;
     if not found then raise exception 'listing_closed' using errcode = 'P0001'; end if;
     lid := l.id;
-    update public.company_listings set ask = o.amount where id = lid;
   else
-    if p_sale is null or jsonb_typeof(p_sale) <> 'object' or jsonb_typeof(p_sale -> 'value') is distinct from 'number' or jsonb_typeof(p_sale -> 'snapshot') is distinct from 'object'
-       or coalesce(p_sale ->> 'currency', '') !~ '^[A-Z]{3}$' then
+    if p_sale is null or jsonb_typeof(p_sale) <> 'object' or jsonb_typeof(p_sale -> 'company_id') is distinct from 'number' or jsonb_typeof(p_sale -> 'snapshot') is distinct from 'object'
+       or jsonb_typeof(p_sale -> 'package') is distinct from 'object' or coalesce(p_sale ->> 'currency', '') !~ '^[A-Z]{3}$' then
       raise exception 'invalid_listing' using errcode = 'P0001';
     end if;
-    if p_sale ->> 'name' is distinct from o.title then raise exception 'changed_meanwhile' using errcode = 'P0001'; end if;
-    r := public.publish_company_listing(p_sale ->> 'key', p_sale ->> 'name', p_sale ->> 'trade', p_sale ->> 'country', p_sale ->> 'currency', (p_sale ->> 'value')::numeric, o.amount, 1,
-                                        p_sale -> 'snapshot', 1, coalesce((p_sale ->> 'ownership')::numeric, 0));
+    sold := (p_sale ->> 'company_id')::numeric::bigint;
+    if p_sale ->> 'name' is distinct from o.title or (o.target like 'own.%' and o.target <> 'own.' || sold) then raise exception 'changed_meanwhile' using errcode = 'P0001'; end if;
+    if exists (select 1 from public.company_listings x where x.owner_id = o.seller_id and x.status = 'open' and (x.company_key = p_sale ->> 'key' or x.company_id = sold)) then
+      raise exception 'company_listed' using errcode = 'P0001';
+    end if;
+    r := public.publish_company_listing(p_sale ->> 'key', sold, p_sale ->> 'name', p_sale ->> 'trade', p_sale ->> 'country', p_sale ->> 'currency', o.amount, 1,
+                                        p_sale -> 'snapshot', 1, coalesce((p_sale ->> 'ownership')::numeric, 0), p_sale -> 'package');
     lid := (r ->> 'id')::uuid;
   end if;
-  perform private.company_buy_as(o.buyer_id, lid, md5(o.id::text)::uuid);
+  perform private.company_buy_private(lid, o.buyer_id, o.amount, md5(o.id::text)::uuid);
   update public.private_offers set status = 'accepted', answered_at = now() where id = o.id;
   for other in select x.id, x.buyer_id from public.private_offers x
                 where x.id <> o.id and x.seller_id = o.seller_id and x.kind = o.kind and x.target = o.target and x.status in ('open', 'countered', 'agreed') for update loop
@@ -141,13 +129,15 @@ begin
   if not found or s.is_bot or private.is_computer(p_seller) then raise exception 'not_found' using errcode = 'P0001'; end if;
   if private.is_blocked_between(uid, p_seller) then raise exception 'blocked' using errcode = 'P0001'; end if;
   if private.linked(uid, p_seller) then raise exception 'linked_account' using errcode = 'P0001'; end if;
+  perform private.company_seen(uid);
+  if private.same_device(uid, p_seller) then raise exception 'same_device' using errcode = 'P0001'; end if;
   if private.cs_days((select created_at from public.profiles where id = uid)) < 4 then raise exception 'new_account' using errcode = 'P0001'; end if;
   perform pg_advisory_xact_lock(hashtextextended('wallet:' || uid::text, 0));
   perform private.offer_expire();
   if p_kind = 'business' then
     select * into l from public.company_listings where id::text = p_target and owner_id = p_seller and status = 'open' and expires_at > now();
     if not found then raise exception 'listing_closed' using errcode = 'P0001'; end if;
-    if not private.pm_in_band(price, l.value) then raise exception 'outside_band' using errcode = 'P0001'; end if;
+    if not private.company_in_band(price, l.value) then raise exception 'company_band' using errcode = 'P0001'; end if;
     cur := l.currency;
     name := l.company_name;
     rate := private.transfer_tax_rate(private.company_tax_country(l));
@@ -177,7 +167,7 @@ end $$;
 
 create or replace function public.answer_private_offer(p_offer uuid, p_action text, p_counter numeric default null, p_sale jsonb default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); o public.private_offers; l public.company_listings; selling boolean; me text; price numeric;
+declare uid uuid := private.require_player(); o public.private_offers; l public.company_listings; k public.company_profit_records; selling boolean; me text; price numeric;
 begin
   if p_offer is null or p_action is null or p_action not in ('accept', 'decline', 'counter', 'accept_counter', 'decline_counter', 'withdraw') then
     raise exception 'invalid_request' using errcode = 'P0001';
@@ -218,7 +208,10 @@ begin
       price := round(p_counter, 2);
       if o.kind = 'business' then
         select * into l from public.company_listings where id::text = o.target;
-        if not private.pm_in_band(price, l.value) then raise exception 'outside_band' using errcode = 'P0001'; end if;
+        if not private.company_in_band(price, l.value) then raise exception 'company_band' using errcode = 'P0001'; end if;
+      elsif o.target ~ '^own\.[0-9]{1,18}$' then
+        select * into k from public.company_profit_records where owner_id = o.seller_id and company_id = substr(o.target, 5)::bigint;
+        if found and not private.company_in_band(price, private.company_value(k)) then raise exception 'company_band' using errcode = 'P0001'; end if;
       end if;
       update public.private_offers set status = 'countered', counter = price where id = o.id;
       perform private.offer_tell(o.buyer_id, o.id, 'countered', 'Counter offer',
@@ -324,7 +317,7 @@ exception when others then
   raise notice 'pg_cron could not be scheduled: %', sqlerrm;
 end $$;
 
-revoke all on function private.company_buy_as(uuid, uuid, uuid), private.offer_money(uuid, numeric), private.offer_tell(uuid, uuid, text, text, text, text), private.offer_hold(uuid, numeric),
+revoke all on function private.offer_money(uuid, numeric), private.offer_tell(uuid, uuid, text, text, text, text), private.offer_hold(uuid, numeric),
   private.offer_release(uuid), private.offer_close(uuid, text), private.offer_expire(), private.offer_execute(uuid, jsonb), private.offer_on_block()
   from public, anon, authenticated;
 revoke execute on function public.make_private_offer(text, uuid, text, numeric), public.answer_private_offer(uuid, text, numeric, jsonb), public.read_private_offers(),

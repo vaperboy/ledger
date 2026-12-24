@@ -102,9 +102,14 @@ public enum WorldWeek {
             }
             disruption(&s, &m, key: key, idxs, bd, data)
             if share > 0.4 && m["uw"].double > 6 && s.random.chance(0.06) { m["uw"] = 0 }
-            if s.random.chance(0.0035 + (s.economy.demand > 1.02 ? 0.002 : 0)) && m["n"].double < 10 {
+            let country = data.countries.resolve(co0.countryCode, orHome: s.homeCountryCode)
+            let carried: Double = data.countries.city(co0.cityID, preferring: co0.countryCode)
+                .map { CityMarket.expectedRivals(trade: bd, country: country, city: $0.city, tables: data.balance.cityMarket) } ?? m["n"].double
+            let short: Bool = m["n"].double < carried
+            let crowded: Bool = m["n"].double > carried + 1
+            if s.random.chance((0.0035 + (s.economy.demand > 1.02 ? 0.002 : 0)) * (short ? 3 : crowded ? 0.25 : 1)) && m["n"].double < 10 {
                 Competitors.enter(&s, &m, key: key, company: co0, companies: idxs, trade: bd, data: data)
-            } else if s.random.chance(0.0025 + (s.economy.demand < 0.96 ? 0.003 : 0)) && m["n"].double > 1 {
+            } else if s.random.chance((0.0025 + (s.economy.demand < 0.96 ? 0.003 : 0)) * (crowded ? 3 : short ? 0.25 : 1)) && m["n"].double > 1 {
                 Competitors.leave(&s, &m, company: co0, data: data)
             }
             mk[key] = m

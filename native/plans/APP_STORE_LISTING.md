@@ -134,13 +134,14 @@ Tracking: Yes (only if the player allows it in Apple's tracking prompt). Data us
 | Email address (only if shared through Sign in with Apple) | Yes | Yes | App functionality |
 | Gameplay content (save, results, rankings, trades, chat) | Yes | Yes | App functionality |
 | Purchases (what was bought, never payment details) | Yes | Yes | App functionality |
+| Product interaction (steps, screens, weekly game summary, opened notifications) | Yes | Yes | App functionality, analytics |
 | Device ID (advertising identifier) | Yes | No | Third-party advertising, tracking |
 | Advertising data | Yes | No | Third-party advertising, tracking |
 | Crash data and performance data (Apple MetricKit reports) | Yes | No | App functionality |
 | Other diagnostic data (device check key for fair play) | Yes | Yes | App functionality |
 | Location, contacts, photos, health, financial info, browsing history | No | | |
 
-To check before submission: the privacy manifest in the app (`native/App/Ledger/PrivacyInfo.xcprivacy`) lists the same types. Purchases are not in the manifest yet.
+To check before submission: the privacy manifest in the app (`native/App/Ledger/PrivacyInfo.xcprivacy`) lists the same types.
 
 ## Notes for App Review (paste into "App Review Information")
 

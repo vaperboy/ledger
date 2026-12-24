@@ -31,7 +31,7 @@ struct LookTone: Equatable, Sendable {
                                    accent: LookRGB(0xF2C14E), second: LookRGB(0x8DC4FF), ink: LookRGB(0xF0F3FC), soft: LookRGB(0xBDC7DF),
                                    gain: LookRGB(0x7FE0A8), loss: LookRGB(0xFF9C8F), button: LookRGB(0xF2C14E), buttonInk: LookRGB(0x231903),
                                    chart: [LookRGB(0xF2C14E), LookRGB(0x8DC4FF), LookRGB(0x75D7FF), LookRGB(0xBDC7DF)],
-                                   blocks: [LookRGB(0xF8DEA8), LookRGB(0xA7CFFA), LookRGB(0xACECFF), LookRGB(0xB3CAFD)])
+                                   blocks: [LookRGB(0xF8DEA8), LookRGB(0xB4DCFF), LookRGB(0xACECFF), LookRGB(0xC3DAFF)])
 
     var ground: LookRGB { panelBase.over(floor, alpha: panelAlpha) }
     var headlineUnder: LookRGB { Self.scrimColour.over(bright, alpha: scrim) }

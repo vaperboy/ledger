@@ -12,7 +12,7 @@ struct LogoTile: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-            .fill(Color(hex: 0xFFFDF8))
+            .fill(Color(hex: CompanyCrest.plateHex))
             .frame(width: size, height: size)
             .overlay { art }
             .accessibilityHidden(true)

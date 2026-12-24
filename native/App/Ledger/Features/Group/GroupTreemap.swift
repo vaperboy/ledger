@@ -5,6 +5,10 @@ struct GroupBlock: Equatable, Identifiable {
     var entityID: String
     var name: String
     var tradeID: String
+    var hue: String = ""
+    var mark: String = ""
+    var logoID: String = ""
+    var backdropID: String = ""
     var tint: LookRGB
     var value: Double
     var valueText: String
@@ -65,7 +69,7 @@ struct GroupTreemap: View {
             face(b, size: size)
                 .padding(MB.Space.s)
                 .frame(maxWidth: .infinity, maxHeight: size == nil ? nil : .infinity, alignment: .topLeading)
-                .background(b.tint.color)
+                .background { ground(b) }
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
                 .contentShape(Rectangle())
         }
@@ -120,7 +124,25 @@ struct GroupTreemap: View {
     }
 
     private func picture(_ b: GroupBlock) -> some View {
-        MBArt(EmpireArt.trade(b.tradeID), contentMode: .fit)
+        Group {
+            if b.logoID.isEmpty && b.mark.isEmpty {
+                MBArt(EmpireArt.trade(b.tradeID), contentMode: .fit)
+            } else {
+                GeometryReader { (space: GeometryProxy) in
+                    LogoTile(logoID: b.logoID, tradeID: b.tradeID, hue: b.hue, mark: b.mark, size: min(56, min(space.size.width, space.size.height)))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func ground(_ b: GroupBlock) -> some View {
+        b.tint.color
+            .overlay {
+                if !b.backdropID.isEmpty { CompanyBackdrop(backdropID: b.backdropID, tradeID: b.tradeID).opacity(0.18) }
+            }
+            .clipped()
             .accessibilityHidden(true)
     }
 

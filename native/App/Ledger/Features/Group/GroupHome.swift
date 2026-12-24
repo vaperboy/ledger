@@ -81,11 +81,15 @@ struct GroupHome: View {
         return HStack(alignment: .bottom, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
                 GroupNameButton(name: engine.groupName)
-                Text(currency.amount(engine.netWorth.companies))
-                    .mbText(.dashFigure, color: .white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(currency.amount(engine.netWorth.companies))
+                        .mbText(.dashFigure, color: .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("group-value")
             }
             .mbPictureText()
             Spacer(minLength: MB.Space.s)
@@ -140,8 +144,13 @@ struct GroupHome: View {
         var tintByID: [Int: LookRGB] = [:]
         for (n, g) in byAge.enumerated() { tintByID[g.companyID] = tints[n] }
         return list.map { (g: GroupEntity) -> GroupBlock in
-            GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: engine.state.company(g.companyID)?.type ?? "",
-                       tint: tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
+            let style: (theme: String, badge: String) = engine.companyStyle(companyID: g.companyID)
+            let tradeID: String = engine.state.company(g.companyID)?.type ?? ""
+            let own: LookRGB? = style.theme.isEmpty ? nil : TradeTint.tone(tradeID, hue: style.theme)
+            return GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: tradeID,
+                       hue: style.theme, mark: style.badge, logoID: engine.companyLogoID(companyID: g.companyID),
+                       backdropID: engine.companyBackdrop(companyID: g.companyID),
+                       tint: own ?? tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
                        value: g.value, valueText: currency.compact(g.value), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
     }

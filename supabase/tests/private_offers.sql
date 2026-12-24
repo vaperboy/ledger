@@ -24,6 +24,21 @@ begin
   return u;
 end $$;
 
+create function pg_temp.company(owner uuid, cid int, profit numeric, assets numeric, debts numeric) returns void language sql as $$
+  insert into public.company_profit_records (owner_id, company_id, first_week, yearly_profit_nok, assets, debts) values (owner, cid, 0, profit, assets, debts)
+    on conflict (owner_id, company_id) do update set yearly_profit_nok = excluded.yearly_profit_nok, assets = excluded.assets, debts = excluded.debts;
+  insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (owner, 'equipment', cid * 100 + 1, 1, 100)
+    on conflict (owner_id, kind, item_id) do nothing;
+$$;
+create function pg_temp.pack(cid int) returns jsonb language sql as $$
+  select jsonb_build_object('company', jsonb_build_object('id', cid, 'inv', 500),
+    'records', jsonb_build_array(jsonb_build_object('k', 'equipment', 'id', cid * 100 + 1, 'own', true, 'd', '{}'::jsonb)),
+    'loans', '[]'::jsonb, 'bills', '[]'::jsonb, 'recv', '[]'::jsonb, 'contracts', '[]'::jsonb, 'leases', '[]'::jsonb, 'debts', 0);
+$$;
+create function pg_temp.sale(cid int, name text) returns jsonb language sql as $$
+  select jsonb_build_object('key', 'seed1.C' || cid, 'company_id', cid, 'name', name, 'trade', 'cafe', 'country', 'NO', 'currency', 'NOK', 'ownership', 1,
+    'snapshot', jsonb_build_object('name', name, 'trade', 'cafe', 'city', 'Oslo', 'country', 'NO'), 'package', pg_temp.pack(cid));
+$$;
 create temp table cast_ids (k text primary key, id uuid);
 insert into cast_ids values ('seller', pg_temp.mk_player('Sela Seller')), ('buyer', pg_temp.mk_player('Bram Buyer')), ('other', pg_temp.mk_player('Ola Other')),
   ('fresh', pg_temp.mk_player('Fay Fresh', 1));
@@ -36,14 +51,17 @@ declare s uuid := pg_temp.id('seller'); b uuid := pg_temp.id('buyer'); o uuid :=
 begin
   insert into public.companies_public (owner_id, company_key, name, trade, city, country, health) values
     (s, 'own.7', 'Sela Cafe', 'cafe', 'Oslo', 'NO', 'new'), (s, 'own.8', 'Sela Kiosk', 'kiosk', 'Oslo', 'NO', 'new');
+  perform pg_temp.company(s, 1, 32000, 20000, 0);
+  perform pg_temp.company(s, 7, 24000, 20000, 0);
+  perform pg_temp.company(s, 8, 24000, 20000, 0);
   perform pg_temp.as_user(s);
-  lid := (public.publish_company_listing('seed1.C1', 'Sela Bakery', 'bakery', 'NO', 'NOK', 100000, 120000, 14, snap, 1, 1) ->> 'id')::uuid;
+  lid := (public.publish_company_listing('seed1.C1', 1, 'Sela Bakery', 'bakery', 'NO', 'NOK', 120000, 14, snap, 1, 1, pg_temp.pack(1)) ->> 'id')::uuid;
 
   perform pg_temp.as_user(b);
   r := public.offer_targets(s);
   if jsonb_array_length(r -> 'targets') <> 1 or r #>> '{targets,0,id}' <> lid::text then raise exception 'a stranger should see the listing only: %', r; end if;
   perform pg_temp.expect_error(format('select public.make_private_offer(%L, %L, %L, 50000)', 'company', s, 'own.7'), 'not_found');
-  perform pg_temp.expect_error(format('select public.make_private_offer(%L, %L, %L, 5000000)', 'business', s, lid), 'outside_band');
+  perform pg_temp.expect_error(format('select public.make_private_offer(%L, %L, %L, 5000000)', 'business', s, lid), 'company_band');
   perform pg_temp.expect_error(format('select public.make_private_offer(%L, %L, %L, 0)', 'business', s, lid), 'invalid_amount');
   perform pg_temp.expect_error(format('select public.make_private_offer(%L, %L, %L, 100000)', 'business', b, lid), 'own_listing');
   perform pg_temp.as_user(f);
@@ -78,24 +96,43 @@ begin
   if private.money_balance(s) <> sb + 110000 - fee then raise exception 'seller got %', private.money_balance(s) - sb; end if;
   if public.answer_private_offer(off, 'accept_counter') ->> 'repeated' <> 'true' then raise exception 'accepted twice'; end if;
   if private.money_balance(b) <> bb - 110000 * (1 + tax) then raise exception 'paid twice'; end if;
-  if not exists (select 1 from public.settlements where recipient_id = b and kind = 'company_purchase' and meta ->> 'paidFromAccount' = 'true')
-     or not exists (select 1 from public.settlements where recipient_id = s and kind = 'company_sale' and meta ->> 'paidToAccount' = 'true') then
-    raise exception 'sale settlements not marked';
+  if not exists (select 1 from public.settlements where recipient_id = b and kind = 'company_purchase' and meta ? 'package')
+     or not exists (select 1 from public.settlements where recipient_id = s and kind = 'company_sale' and meta ->> 'package' = 'true') then
+    raise exception 'sale settlements missing';
+  end if;
+  if to_regprocedure('private.company_buy_as(uuid, uuid, uuid)') is not null then raise exception 'the old way round the rules is still there'; end if;
+  if exists (select 1 from public.player_holdings where owner_id = s and item_id = 101) or exists (select 1 from public.company_profit_records where owner_id = s and company_id = 1) then
+    raise exception 'the sold company stayed with the seller';
   end if;
 
   bb := private.money_balance(b);
   off := (public.make_private_offer('company', s, 'own.7', 50000) ->> 'id')::uuid;
   perform pg_temp.as_user(s);
   perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L)', off, 'accept'), 'invalid_listing');
-  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept',
-    jsonb_build_object('key', 'seed1.C7', 'name', 'Something Else', 'trade', 'cafe', 'country', 'NO', 'currency', 'NOK', 'value', 60000, 'ownership', 1, 'snapshot', snap)), 'changed_meanwhile');
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept', pg_temp.sale(7, 'Something Else')), 'changed_meanwhile');
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept', pg_temp.sale(8, 'Sela Cafe')), 'changed_meanwhile');
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept', pg_temp.sale(7, 'Sela Cafe')), 'pair_limit');
+  update public.company_offers set answered_at = now() - interval '31 days' where status = 'accepted';
+  delete from public.player_holdings where owner_id = s and item_id = 701;
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept', pg_temp.sale(7, 'Sela Cafe')), 'not_held');
+  perform pg_temp.company(s, 7, 240000, 20000, 0);
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept', pg_temp.sale(7, 'Sela Cafe')), 'company_band');
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept', pg_temp.sale(7, 'Sela Cafe') || '{"value":50000}'), 'company_band');
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, 60000)', off, 'counter'), 'company_band');
+  perform pg_temp.company(s, 7, 24000, 20000, 0);
+  perform public.publish_company_listing('seed1.C7', 7, 'Sela Cafe', 'cafe', 'NO', 'NOK', 80000, 14, snap, 1, 1, pg_temp.pack(7));
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L, null, %L)', off, 'accept', pg_temp.sale(7, 'Sela Cafe')), 'company_listed');
+  perform public.withdraw_company_listing('seed1.C7');
   if private.money_balance(b) <> bb - 50000 * (1 + tax) then raise exception 'a failed accept moved the hold'; end if;
   sb := private.money_balance(s);
-  r := public.answer_private_offer(off, 'accept', null,
-    jsonb_build_object('key', 'seed1.C7', 'name', 'Sela Cafe', 'trade', 'cafe', 'country', 'NO', 'currency', 'NOK', 'value', 60000, 'ownership', 1,
-                       'snapshot', snap || '{"name":"Sela Cafe","trade":"cafe"}'::jsonb));
+  r := public.answer_private_offer(off, 'accept', null, pg_temp.sale(7, 'Sela Cafe'));
   if r ->> 'status' <> 'accepted' then raise exception 'company accept: %', r; end if;
+  if public.answer_private_offer(off, 'accept', null, pg_temp.sale(7, 'Sela Cafe')) ->> 'repeated' <> 'true' then raise exception 'company accepted twice'; end if;
   if private.money_balance(b) <> bb - 50000 * (1 + tax) or private.money_balance(s) <> sb + 50000 - private.pm_fee(50000) then raise exception 'company money wrong'; end if;
+  if (select count(*) from public.settlements where recipient_id = b and kind = 'company_purchase') <> 2
+     or exists (select 1 from public.player_holdings where owner_id = s and item_id = 701) then raise exception 'company not moved once'; end if;
+  off := (public.publish_company_listing('seed1.C8', 8, 'Sela Kiosk', 'kiosk', 'NO', 'NOK', 80000, 14, snap, 1, 1, pg_temp.pack(8)) ->> 'id')::uuid;
+  perform public.withdraw_company_listing('seed1.C8');
 
   perform pg_temp.as_user(b);
   bb := private.money_balance(b);
@@ -122,6 +159,27 @@ begin
   if private.money_balance(b) <> bb then raise exception 'decline did not refund'; end if;
 
   perform pg_temp.as_user(b);
+  off := (public.make_private_offer('company', s, 'own.8', 40000) ->> 'id')::uuid;
+  perform pg_temp.as_user(s);
+  lid := (public.publish_company_listing('seed1.C8', 8, 'Sela Kiosk', 'kiosk', 'NO', 'NOK', 80000, 14, snap, 1, 1, pg_temp.pack(8)) ->> 'id')::uuid;
+  perform pg_temp.as_user(o);
+  r := public.place_company_bid(lid, 80000, gen_random_uuid());
+  perform pg_temp.as_user(s);
+  perform public.answer_company_bid((r ->> 'offerID')::uuid, true);
+  if private.money_balance(b) <> bb or (select status from public.private_offers where id = off) <> 'declined' then
+    raise exception 'an offer for a company sold elsewhere stayed open';
+  end if;
+
+  perform pg_temp.as_user(b);
+  perform pg_temp.expect_error(format('select public.make_private_offer(%L, %L, %L, 5000000)', 'company', s, 'own.8'), 'insufficient_funds');
+  off := (public.make_private_offer('company', s, 'own.8', 40000) ->> 'id')::uuid;
+  perform pg_temp.as_user(s);
+  perform public.answer_private_offer(off, 'counter', 900000000);
+  perform pg_temp.as_user(b);
+  perform pg_temp.expect_error(format('select public.answer_private_offer(%L, %L)', off, 'accept_counter'), 'insufficient_funds');
+  if private.money_balance(b) <> bb - 40000 * (1 + tax) then raise exception 'a refused counter accept moved money'; end if;
+  perform public.answer_private_offer(off, 'withdraw');
+
   off := (public.make_private_offer('company', s, 'own.8', 40000) ->> 'id')::uuid;
   insert into public.blocks (blocker_id, blocked_id) values (s, b);
   if private.money_balance(b) <> bb then raise exception 'a block did not refund'; end if;

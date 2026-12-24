@@ -30,7 +30,7 @@ extension GameStore {
     }
 
     func postSeriousEvents() {
-        guard let e = engine, tutorialStep == nil, dayReport == nil, recap == nil, !isDayTurning, let ctx = eventContext(.day) else { return }
+        guard let e = engine, tutorialStep == nil, dayReport == nil, !isDayTurning, let ctx = eventContext(.day) else { return }
         for q in e.queuedEvents where q.severity == .serious && q.message.isOwnerAddressed && q.message.status == "open" {
             guard postedSerious.insert(q.message.id).inserted else { continue }
             post(MBSeriousDecisionEvents.build(q.message, ctx))

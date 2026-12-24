@@ -14,10 +14,10 @@ struct StoreHero: View {
     var stock: [BoxKind] = []
     var openAll: () -> Void = {}
 
-    static let artHeight: CGFloat = 372
-    static let personWidth: CGFloat = 270
-    static let chestSize: CGFloat = 138
-    static let orbSize: CGFloat = 74
+    static let artHeight: CGFloat = 326
+    static let personWidth: CGFloat = 232
+    static let chestSize: CGFloat = 120
+    static let orbSize: CGFloat = 68
     private static let bleed: CGFloat = 140
 
     @ObservedObject private var local = ProfileLocal.shared
@@ -94,10 +94,10 @@ struct StoreHero: View {
                 .mbDrop(0.5, radius: 12, y: 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
-            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 26)
-            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 54)
-            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 172)
-            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 180)
+            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 20)
+            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 42)
+            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 140)
+            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 148)
         }
         .frame(height: Self.artHeight)
         .frame(maxWidth: .infinity)
@@ -206,7 +206,7 @@ struct StoreHero: View {
 
     private var links: some View {
         VStack(spacing: MB.Space.xs) {
-            HStack(spacing: MB.Space.s) {
+            linkRow {
                 Button("See every prize") { MBHaptics.play(.tick); see(chosen) }
                     .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch))
                     .accessibilityIdentifier("store-hero-prizes")
@@ -218,6 +218,10 @@ struct StoreHero: View {
                 Text("Next: " + next).storeText(.note, MBStoreTone.faint).accessibilityIdentifier("store-event-next")
             }
         }
+    }
+
+    private var linkRow: AnyLayout {
+        type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
     }
 
     private var quiet: some View {

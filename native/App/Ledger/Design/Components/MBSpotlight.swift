@@ -40,7 +40,7 @@ struct MBSpotlight: View {
             let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: bubbleHeight, top: top, bottom: bottom, gap: halo + room)
             let lit: CGRect? = place.hole
             ZStack {
-                if let lit { light(lit, atBottom: place.atBottom) }
+                if let lit { ZStack { light(lit, atBottom: place.atBottom) }.accessibilityHidden(true) }
                 bubble(maxHeight: max(MB.Space.touch, place.maxHeight))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place.atBottom ? .bottom : .top)
                     .padding(place.atBottom ? .bottom : .top, place.atBottom ? geo.size.height - bottom : top)
@@ -50,7 +50,7 @@ struct MBSpotlight: View {
             .animation(motion.reduceMotion ? nil : MBMotion.enter, value: lit)
         }
         .allowsHitTesting(visible)
-        .accessibilityHidden(!visible)
+        .accessibilityHidden(true, isEnabled: !visible)
         .onChange(of: help, initial: true) { _, _ in restartBreathing() }
     }
 

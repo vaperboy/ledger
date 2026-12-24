@@ -16,6 +16,7 @@ struct StockSection: View {
                 Text("Nothing in stock.").mbText(.body, color: MB.inkSoft)
             }
             ForEach(building.stock) { (item: BuildStockRead) in
+                MBHairline()
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(item.name).mbText(.name)
@@ -34,7 +35,6 @@ struct StockSection: View {
                             .accessibilityIdentifier("stock-move-\(item.id)")
                     }
                 }
-                .padding(.vertical, MB.Space.xs)
             }
             if building.isCold {
                 Text("Cold storage installed. Food keeps.").mbText(.caption, color: MB.gain)

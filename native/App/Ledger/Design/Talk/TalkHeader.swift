@@ -53,7 +53,7 @@ struct TalkHeader: View {
         } else {
             MBIconView(party.icon ?? model.kind.icon, size: MB.Icon.m, color: MB.brass)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(MB.well))
+                .background(Circle().fill(MBInk(MB.well)))
         }
     }
 
@@ -65,8 +65,8 @@ struct TalkHeader: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 3)
         .frame(minHeight: 22)
-        .background(Capsule().fill(MB.well))
-        .overlay(Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair))
+        .background(Capsule().fill(MBInk(MB.well)))
+        .overlay(Capsule().strokeBorder(MBInk(MB.hairStrong), lineWidth: MB.Stroke.hair))
         .animation(MBMotion.fade, value: model.status)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Status: \(statusText)")
@@ -77,13 +77,13 @@ struct TalkHeader: View {
             Text("Patience").mbText(.caption, color: MB.inkSoft)
             GeometryReader { (geo: GeometryProxy) in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well)
-                    Capsule().fill(patience.fraction > 0.34 ? MB.brass : MB.loss)
+                    Capsule().fill(MBInk(MB.well))
+                    Capsule().fill(MBInk(patience.fraction > 0.34 ? MB.brass : MB.loss))
                         .frame(width: geo.size.width * patience.fraction)
                 }
             }
             .frame(height: 6)
-            .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+            .overlay(Capsule().strokeBorder(MBInk(MB.hair), lineWidth: MB.Stroke.hair))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Patience \(patience.left) of \(patience.total)")

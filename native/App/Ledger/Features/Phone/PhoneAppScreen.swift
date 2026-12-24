@@ -38,6 +38,8 @@ struct PhoneAppContent: View {
             LuxuryView()
         case .marketplace, .rankings, .inbox:
             PhoneTabHost(app: app, tab: tab, memory: store.dayMemory)
+        case .homes:
+            HomesApp()
         case .airStay:
             AirStayApp()
         case .goals:

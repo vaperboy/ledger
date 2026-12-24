@@ -402,13 +402,6 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-event-\(event.rawValue)", title: eventTitle(event.rawValue), note: event.rawValue, changesGame: event.changesGame,
                              run: { s, _ in _ = TestHookRunner.fire(event, store: s) })
             }),
-            GallerySection(id: "recap", title: "Recap", entries: [
-                GalleryEntry(id: "gallery-recap-replay", title: "Week recap", note: "The last closed week, replayed.", changesGame: false,
-                             run: { s, _ in
-                                 guard let id = s.engine?.reports(.week).last?.id else { return }
-                                 s.replayRecap(kind: .week, reportID: id)
-                             }),
-            ]),
             GallerySection(id: "haptics", title: "Haptics", entries: [], page: .haptics),
             GallerySection(id: "sounds", title: "Sounds", entries: [], page: .sounds),
             GallerySection(id: "motion", title: "Motion", entries: [

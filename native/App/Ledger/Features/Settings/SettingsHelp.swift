@@ -29,7 +29,7 @@ struct SettingsHelp: View {
                             identifier: "settings-acknowledgements", action: { showAcknowledgements = true })
         }
         .mbConfirm($pending)
-        .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .full) { (m: FeedbackModel) in
+        .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .page) { (m: FeedbackModel) in
             FeedbackSheet(model: m, onSent: { store.tell("", "Feedback sent. Thank you.", tone: "good") })
         }
         .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {

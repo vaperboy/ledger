@@ -89,25 +89,6 @@ final class PopupShotsTests: FeatureTourCase {
 
     func testPopupsDays() {
         popupStep("day-result") { self.playDay() && self.find(wait: 6, { $0.id == "report-continue" || $0.id == "popup-card" }) != nil }
-        step("popup week-report") {
-            var days = 0
-            var found = false
-            while days < 9 && !found {
-                self.clearPopups()
-                guard self.playDayToReport() else { break }
-                days += 1
-                found = self.has("period-report", wait: 2)
-            }
-            guard found else { return .fail("no week report after \(days) days: \(self.signature().text)") }
-            self.pause(2.0)
-            return self.health("week-report", title: false)
-        }
-        step("popup week-report-detail") {
-            guard self.has("recap-day", wait: 4) else { return .fail("the week report has no day table: \(self.signature().text)") }
-            self.dragPage(-300)
-            guard self.has("period-report", wait: 2) else { return .fail("scrolling the week report closed it: \(self.signature().text)") }
-            return self.health("week-report-detail", title: false)
-        }
     }
 
     func testPopupsDecisions() {
@@ -219,10 +200,6 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     func testPopupsCompany() {
-        popupStep("sales-item") {
-            guard self.openAnyCompany(), self.tapID("company-tab-sales") else { return false }
-            return self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" })
-        }
         func openHiring() -> Bool {
             guard self.openAnyCompany(), self.tapID("company-tab-team") else { return false }
             return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)

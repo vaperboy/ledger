@@ -6,6 +6,7 @@ enum AtlasMetrics {
     static let headline: CGFloat = 34
     static let heading: CGFloat = 20
     static let tile: CGFloat = 46
+    static let art: CGFloat = 64
     static let segment: CGFloat = 6
     static let segmentStep: Double = 0.08
 }
@@ -24,57 +25,6 @@ struct AtlasTitle: View {
     }
 }
 
-struct AtlasTabs: View {
-    @Binding var selection: AtlasTab
-    var openClaims: Int
-    @Namespace private var space
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.mbPalette) private var palette
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(AtlasTab.allCases, id: \.self) { (t: AtlasTab) in button(t) }
-        }
-        .padding(MB.Space.xs)
-        .background(Capsule().fill(palette.well))
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.bottom, MB.Space.s)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Insurance")
-    }
-
-    private func button(_ tab: AtlasTab) -> some View {
-        let on: Bool = tab == selection
-        let count: Int = tab == .claims ? openClaims : 0
-        return Button {
-            guard !on else { return }
-            MBHaptics.play(.select)
-            MBSound.play(.select)
-            withAnimation(reduceMotion ? nil : MBMotion.pill) { selection = tab }
-        } label: {
-            HStack(spacing: MB.Space.xs) {
-                Text(tab.rawValue)
-                    .mbText(.buttonL, color: on ? MB.brass : MB.inkSoft)
-                    .mbOneLine(shrinkTo: 0.7)
-                if count > 0 { MBBadge(count: count) }
-            }
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-            .background {
-                if on {
-                    Capsule().fill(palette.surface)
-                        .matchedGeometryEffect(id: "atlas-tab-mark", in: space)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBScalePressStyle())
-        .accessibilityLabel(tab.rawValue)
-        .accessibilityValue(count > 0 ? "\(count) open" : "")
-        .accessibilityIdentifier("atlas-tab-\(tab.rawValue)")
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
 struct AtlasRow: View {
     var icon: MBIcon
     var filled: Bool
@@ -87,15 +37,15 @@ struct AtlasRow: View {
     @Environment(\.mbAccent) private var accent
 
     static func icon(_ product: String) -> MBIcon {
-        switch product {
-        case "prop": return .flame
-        case "liab": return .person
-        case "prof": return .signature
-        case "cyber": return .lock
-        case "bi": return .store
-        case "key": return .team
-        case "stock": return .truck
-        default: return .shield
+        switch CoverKind(rawValue: product) {
+        case .fire?: return .flame
+        case .theft?: return .lock
+        case .injury?: return .person
+        case .vehicles?: return .truck
+        case .claims?: return .team
+        case .closed?: return .store
+        case .cyber?: return .globe
+        case nil: return .shield
         }
     }
 
@@ -143,6 +93,7 @@ struct AtlasRow: View {
             Text(trailing).mbText(.name, color: trailing == "Add" ? MB.brass : MB.ink)
             if let trailingNote { Text(trailingNote).mbText(.micro, color: MB.inkSoft) }
         }
+        .fixedSize()
     }
 }
 
@@ -151,14 +102,16 @@ struct AtlasClaimCard: View {
     var today: Int
     var currency: Currency
 
-    private static let names: [String] = ["Reported", "Checked", "Approved", "Paid"]
+    static let names: [String] = ["Sent", "Checked", "Approved", "Paid"]
 
     private var reached: Int { claim.stage(on: today).rawValue }
 
-    private var expected: String {
-        let days: Int = max(0, claim.due - today)
-        if days == 0 { return "Payment expected today" }
-        return "Payment expected in \(days) \(days == 1 ? "day" : "days")"
+    static func expected(_ claim: InsuranceClaim, today: Int) -> String {
+        let answered: Bool = today >= claim.approvedDay
+        let days: Int = max(0, (answered ? claim.due : claim.approvedDay) - today)
+        let what: String = answered ? "Payment" : "Answer"
+        if days == 0 { return what + " expected today" }
+        return "\(what) expected in \(days) \(days == 1 ? "day" : "days")"
     }
 
     var body: some View {
@@ -175,7 +128,7 @@ struct AtlasClaimCard: View {
                 }
             }
             AtlasStages(names: Self.names, reached: reached)
-            Text(expected).mbText(.body, color: MB.inkSoft)
+            Text(Self.expected(claim, today: today)).mbText(.body, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
@@ -184,11 +137,11 @@ struct AtlasClaimCard: View {
     }
 
     private var name: some View {
-        Text(claim.title + ", " + claim.place).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+        Text(claim.title).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
     }
 
     private var amount: some View {
-        Text(currency.compact(claim.approved)).mbText(.cardTitle)
+        Text(currency.amount(today >= claim.approvedDay ? claim.approved : claim.damage)).mbText(.cardTitle).fixedSize()
     }
 }
 

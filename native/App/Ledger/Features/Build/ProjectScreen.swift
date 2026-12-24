@@ -43,7 +43,12 @@ struct ProjectScreen: View {
     private var finished: some View {
         VStack(spacing: MB.Space.l) {
             BuildNote(text: "This build is finished. Find the building on your map.")
-            Button("Back to the Map") { store.selectTab(.build, resetRoot: true) }
+            if let key = store.engine?.builtHome(), let id = HomeKey.buildingID(key) {
+                Button("Open it in Homes") { store.openHome(buildingID: id) }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("project-open-home")
+            }
+            Button("Back to Map") { store.selectTab(.build, resetRoot: true) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("project-done-back")
         }

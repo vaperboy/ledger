@@ -15,9 +15,9 @@ final class HomeLayoutTests: XCTestCase {
     }
 
     func testContentBelowTheBarIsLiftedAboveIt() {
-        XCTAssertEqual(MBClearsTabBarModifier.overlap(bottomEdge: 852, barTop: 770), 90)
-        XCTAssertEqual(MBClearsTabBarModifier.overlap(bottomEdge: 700, barTop: 770), 0)
-        XCTAssertEqual(MBClearsTabBarModifier.overlap(bottomEdge: 852, barTop: nil), 0)
+        XCTAssertEqual(MBClearsTabBarModifier<EmptyView>.overlap(bottomEdge: 852, barTop: 770), 90)
+        XCTAssertEqual(MBClearsTabBarModifier<EmptyView>.overlap(bottomEdge: 700, barTop: 770), 0)
+        XCTAssertEqual(MBClearsTabBarModifier<EmptyView>.overlap(bottomEdge: 852, barTop: nil), 0)
     }
 }
 
@@ -30,7 +30,7 @@ final class HomeWorthCardTests: XCTestCase {
 
     private func size(width: CGFloat, amount: Double) -> CGSize {
         let card = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: summary(amount, cash: amount), width: width, openRecords: {}, openBank: {})
-        return UIHostingController(rootView: card).sizeThatFits(in: CGSize(width: width, height: 10_000))
+        return UIHostingController(rootView: card.fixedSize(horizontal: false, vertical: true)).sizeThatFits(in: CGSize(width: width, height: 10_000))
     }
 
     func testNetWorthSitsInASlimCard() {

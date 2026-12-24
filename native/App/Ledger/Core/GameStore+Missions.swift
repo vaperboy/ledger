@@ -69,7 +69,7 @@ extension GameStore {
 
     func runFirstStep(_ step: FirstSteps.Step) {
         guard step.link == nil else { return openFirstStep(step) }
-        guard !isDayTurning, !isAdvancing else { return }
+        guard !isDayTurning, !isAdvancing, !nextDayShut else { return }
         if let hold = dayHold { pointAt(hold) } else { nextDay() }
     }
 }

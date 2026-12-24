@@ -73,27 +73,14 @@ extension FeatureToursTests {
                 return .pass()
             }
             if label == "Cafe" {
-                step("sheets: the Perks sheet closes with the X") {
+                step("pages: Perks opens as a page and Back returns to Team") {
                     guard opened else { return .skip("company not opened") }
                     guard tapID("company-tab-team") else { return .fail("no company-tab-team button") }
                     guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
-                    guard has("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
-                    guard tapID("popup-close", wait: 2) else { return .fail("no X on the Perks sheet") }
-                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after the X")
-                }
-                step("sheets: the Perks sheet closes with a swipe down") {
-                    guard opened else { return .skip("company not opened") }
-                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
-                    guard let card = hit("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
-                    swipeSheetDown(card)
-                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after a swipe down")
-                }
-                step("sheets: the Perks sheet closes with a tap outside") {
-                    guard opened else { return .skip("company not opened") }
-                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
-                    guard let card = hit("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
-                    screenPoint(win().midX, max(win().minY + 60, card.frame.minY / 2)).tap()
-                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after a tap outside")
+                    guard find(wait: 4, { $0.id.hasPrefix("perk-") }) != nil else { return .fail("the Perks page did not open: \(signature().text)") }
+                    let h: R = health("perks")
+                    guard tapBack() else { return .fail("no Back on the Perks page") }
+                    return isSelected("company-tab-team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
                 }
                 do {
                     step("sheets: the manager and prices sheets close when present") {
@@ -222,13 +209,11 @@ extension FeatureToursTests {
                 guard let worker = bringIn(workerTile, wait: 1, search: true) else { return .fail("the roster shows no role group and no worker: \(signature().text)") }
                 touch(worker)
             }
-            guard popupUp(3) else { return .fail("the worker profile did not open: \(signature().text)") }
+            guard has("worker-discuss", wait: 3) else { return .fail("the worker profile did not open: \(signature().text)") }
             let h: R = health("worker profile")
-            closePopup()
-            guard waitPopupGone(3) else { return .fail("the worker profile did not close with its button") }
-            return isSelected("company-tab-team") ? h : .fail("closing the profile did not return to the Team section: \(signature().text)")
+            guard tapBack() else { return .fail("no Back on the worker profile") }
+            return isSelected("company-tab-team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
         }
-        roundTrip("team: Perks popup closes and keeps Team", prepare: { openCompany("Caf") && tapID("company-tab-team") }) { tapLabel("Perks") }
     }
 
     private func openManage() -> Bool { openCompany("Caf") && tapID("company-tab-manage") }
@@ -276,7 +261,7 @@ extension FeatureToursTests {
     }
 
     private func openFirstItem() -> Bool {
-        let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.popupUp(3) }
+        let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.has("item-price-done", wait: 3) }
         if open() { return true }
         guard tapWhere(wait: 3, search: true, { ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }) else { return false }
         pause(1)
@@ -377,27 +362,18 @@ extension FeatureToursTests {
             closePopup(prefer: ["item-price-done"]); _ = waitPopupGone(3)
             return changed ? .pass() : .fail("typing a price and return did not change the item popup")
         }
-        roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapID("sales-marketing", search: true) }
-        step("marketing: switching a channel on shows its effect, switching it off again") {
-            guard openCompany("Caf"), tapID("company-tab-sales"), tapID("sales-marketing", search: true), popupUp(2) else { return .skip("Marketing not reachable") }
-            let toggle: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .switch || h.type == .button }
-            guard let sw = bringIn({ toggle($0) && $0.value == "Off" && $0.enabled }, wait: 2, search: true) else { closePopup(); return .fail("Marketing shows no channel that can be switched on: \(signature().text)") }
-            let before: String = readout()
-            touch(sw)
-            pause(1)
-            if tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Spend it") }) { log.note("marketing asked to confirm the spend; tapped Spend it"); pause(1) }
-            let on: Bool = find(wait: 1, { toggle($0) && $0.value == "On" }) != nil
-            if !on {
-                log.note("marketing after tapping '\(sw.label)' at \(rectText(sw.frame)): " + hits().filter { (h: Hit) -> Bool in toggle(h) && !h.value.isEmpty }.map { (h: Hit) -> String in "'\(h.label)'=\(h.value)\(h.enabled ? "" : " disabled")" }.joined(separator: " "))
-                log.note("marketing texts: " + allTexts().map { $0.text }.prefix(30).joined(separator: " | "))
-            }
-            let changed: Bool = readout() != before
-            if let back = find({ toggle($0) && $0.value == "On" }) { touch(back); pause(0.8) }
-            let raw: [String] = rawProblems("marketing")
-            closePopup(); _ = waitPopupGone(3)
-            if !on { return .fail("the switch did not turn on (blocked without a reason?)") }
-            if !changed { return .fail("turning a channel on changed no figure in the popup") }
-            return raw.isEmpty ? .pass() : .fail(raw.joined(separator: "; "))
+        step("marketing: it is a page, agencies answer, one is chosen and it runs") {
+            guard openCompany("Caf"), tapID("company-tab-sales"), tapID("sales-marketing", search: true) else { return .skip("Marketing not reachable") }
+            guard find(wait: 4, { $0.id.hasPrefix("marketing-") }) != nil else { return .fail("Marketing did not open: \(signature().text)") }
+            if popupUp() { return .fail("Marketing opened from below") }
+            if bringIn({ $0.id == "marketing-new" }, wait: 1) != nil { _ = tapID("marketing-new") }
+            guard tapID("marketing-ask", wait: 3) else { return .waiting("a campaign is already running") }
+            guard let choose = find(wait: 4, { $0.id.hasPrefix("marketing-offer-") }) else { return .fail("no agency answered: \(signature().text)") }
+            let h: R = health("marketing offers")
+            tapCenter(choose)
+            if has("confirm-go", wait: 2) { closePopup(prefer: ["confirm-go"]) }
+            guard find(wait: 4, { $0.id == "marketing-stop" }) != nil else { return .fail("the campaign did not start: \(signature().text)") }
+            return h
         }
         step("sales: Add item opens and closes back to Sales") {
             guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("no company / Sales section") }
@@ -412,6 +388,11 @@ extension FeatureToursTests {
     }
 
     func testT14_CompanyPopups() {
-        roundTrip("company sales: a product's price sheet closes and keeps the factory page", prepare: { openCompany("Fact") && tapID("company-tab-sales") }) { tapPrefix("sales-item-") }
+        step("company sales: a product's price page goes back to the factory") {
+            guard openCompany("Fact"), tapID("company-tab-sales"), tapPrefix("sales-item-") else { return .skip("no factory product to open") }
+            guard has("item-price-done", wait: 4) else { return .fail("no price page: \(signature().text)") }
+            guard tapBack() else { return .fail("no Back on the price page") }
+            return isSelected("company-tab-sales") ? .pass() : .fail("Back did not return to Sales: \(signature().text)")
+        }
     }
 }

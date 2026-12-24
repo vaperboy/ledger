@@ -101,17 +101,10 @@ final class DayTurnTests: XCTestCase {
 
     func testTheCoverStaysUntilItHasFadedAndThenGoes() async throws {
         let s = await makeStore()
-        let cover = DayCover.make(try XCTUnwrap(s.engine))
-        var stage = DayCoverStage()
-        stage.follow(cover)
-        XCTAssertTrue(stage.running)
-        stage.clear()
-        XCTAssertEqual(stage.shown, cover)
-        stage.follow(nil)
-        XCTAssertFalse(stage.running)
-        XCTAssertEqual(stage.shown, cover)
-        stage.clear()
-        XCTAssertNil(stage.shown)
+        s.nextDay()
+        XCTAssertNotNil(s.dayCover)
+        await finishTurn(s)
+        XCTAssertNil(s.dayCover)
     }
 
     func testTheDateTurnsInTheMiddleOfTheCover() {
@@ -130,5 +123,135 @@ final class DayTurnTests: XCTestCase {
         film.stop()
         XCTAssertEqual(NextDayFilmPlayer.playing, before)
         XCTAssertEqual(film.player.rate, 0)
+    }
+
+    func testTheDayFilmPlaysOnceAndHoldsItsLastFrame() {
+        let film = NextDayFilmPlayer(item: AVPlayerItem(asset: AVMutableComposition()))
+        XCTAssertFalse(film.player is AVQueuePlayer)
+        XCTAssertEqual(film.player.actionAtItemEnd, .pause)
+    }
+
+    private func absoluteDay(_ s: GameStore) -> Int {
+        (s.engine?.state.week ?? 0) * 7 + (s.engine?.state.day ?? 0)
+    }
+
+    private func finishTurn(_ s: GameStore) async {
+        let deadline = Date().addingTimeInterval(10)
+        while s.isDayTurning && Date() < deadline { try? await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertFalse(s.isDayTurning)
+    }
+
+    private func quietStore() async -> GameStore {
+        let s = await makeStore()
+        s.tutorialFinish(quiet: true)
+        return s
+    }
+
+    func testASecondTapOnContinueCannotStartAnotherDay() async throws {
+        let s = await quietStore()
+        s.nextDay()
+        await finishTurn(s)
+        XCTAssertNotNil(s.dayReport)
+        let day: Int = absoluteDay(s)
+        s.finishDayReport()
+        s.tapNextDay()
+        s.nextDay()
+        XCTAssertFalse(s.isDayTurning)
+        XCTAssertFalse(s.isAdvancing)
+        XCTAssertNil(s.dayCover)
+        XCTAssertEqual(absoluteDay(s), day)
+        try await Task.sleep(for: .seconds(DayTurnTiming.afterClose + 0.2))
+        s.nextDay()
+        XCTAssertTrue(s.isDayTurning)
+        await finishTurn(s)
+        XCTAssertEqual(absoluteDay(s), day + 1)
+    }
+
+    func testTapsAreShutForAMomentAfterAClose() {
+        var taps = DayTapGuard()
+        let now = Date()
+        XCTAssertFalse(taps.isShut(at: now))
+        taps.close(at: now)
+        XCTAssertTrue(taps.isShut(at: now.addingTimeInterval(DayTurnTiming.afterClose - 0.05)))
+        XCTAssertFalse(taps.isShut(at: now.addingTimeInterval(DayTurnTiming.afterClose + 0.05)))
+        XCTAssertFalse(taps.isShut(at: now.addingTimeInterval(-3600)))
+    }
+
+    func testClosingAnAlertShutsNextDayForAMoment() {
+        let c = MBEventCenter()
+        c.post(MBEvent(id: "shut", level: .moment, family: .reward, title: "Trophy", text: ""))
+        XCTAssertFalse(c.stageTaps.isShut())
+        c.resolve("shut")
+        XCTAssertTrue(c.stageTaps.isShut())
+    }
+
+    func testATurnSkippedMidWayIsNotFinishedASecondTimeByItsOldTask() async throws {
+        let s = await quietStore()
+        let day: Int = absoluteDay(s)
+        s.nextDay()
+        let deadline = Date().addingTimeInterval(10)
+        while !s.dayTurn.canSkip && Date() < deadline { try? await Task.sleep(nanoseconds: 5_000_000) }
+        s.skipDayTurn()
+        XCTAssertNil(s.dayCover)
+        try await Task.sleep(for: .seconds(DayCoverTiming.minimum + 1))
+        XCTAssertNil(s.dayCover)
+        XCTAssertFalse(s.isDayTurning)
+        XCTAssertEqual(s.dayTurn.phase, .idle)
+        XCTAssertEqual(absoluteDay(s), day + 1)
+    }
+
+    func testADaySlowToWorkOutKeepsOneStillCoverAndMovesOneDay() async throws {
+        let s = await quietStore()
+        let start: GameEngine = try XCTUnwrap(s.engine)
+        let day: Int = absoluteDay(s)
+        s.isAdvancing = true
+        s.beginDayTurn()
+        let cover: DayCover? = s.dayCover
+        try await Task.sleep(for: .seconds(DayCoverTiming.minimum + 2))
+        XCTAssertEqual(s.dayCover, cover)
+        XCTAssertEqual(absoluteDay(s), day)
+        s.arrive(DayTurnPayload.make(DayCompute.run(start, paysDrops: false), local: HomeLocal.current(start), seasonReady: 0))
+        await finishTurn(s)
+        XCTAssertNil(s.dayCover)
+        XCTAssertEqual(absoluteDay(s), day + 1)
+    }
+
+    func testTheWeekEndMovesExactlyOneDayPerTap() async throws {
+        let s = await quietStore()
+        for _ in 0..<8 {
+            s.events.surfaceAlarm()
+            while let stage = s.events.stage {
+                s.events.resolve(stage.id)
+                s.events.surfaceAlarm()
+            }
+            try await Task.sleep(for: .seconds(DayTurnTiming.afterClose + 0.1))
+            guard s.dayHold == nil else { break }
+            let day: Int = absoluteDay(s)
+            s.nextDay()
+            await finishTurn(s)
+            XCTAssertEqual(absoluteDay(s), day + 1)
+            XCTAssertNil(s.dayCover)
+            s.finishDayReport()
+        }
+        XCTAssertGreaterThanOrEqual(s.engine?.state.week ?? 0, 1)
+    }
+
+    func testTimeInTheBackgroundDoesNotCountAsAStalledDay() {
+        var watch = DayTurnWatch()
+        watch.pass(DayTurnTiming.stall * 100)
+        XCTAssertFalse(watch.stalled)
+        for _ in 0..<Int(DayTurnTiming.stall / DayTurnTiming.longestTick) + 2 { watch.pass(DayTurnTiming.longestTick) }
+        XCTAssertTrue(watch.stalled)
+    }
+
+    func testEveryWaitOfTheCoverHasAHardEnd() {
+        XCTAssertEqual(DayCoverTiming.remaining(shownFor: -100_000, reduceMotion: false), DayCoverTiming.minimum)
+        XCTAssertEqual(DayCoverTiming.remaining(shownFor: 100_000, reduceMotion: false), DayCoverTiming.afterDay)
+        XCTAssertEqual(DayCoverTiming.remaining(shownFor: 0, reduceMotion: false), DayCoverTiming.minimum)
+        XCTAssertEqual(DayCoverTiming.remaining(shownFor: 100_000, reduceMotion: true), 0)
+    }
+
+    func testTheNewDateStaysOnScreenAfterASlowDay() {
+        XCTAssertGreaterThanOrEqual(DayCoverTiming.remaining(shownFor: 30, reduceMotion: false), 0.6)
     }
 }

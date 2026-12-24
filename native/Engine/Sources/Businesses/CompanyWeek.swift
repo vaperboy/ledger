@@ -21,6 +21,7 @@ public enum CompanyWeek {
             var m = $0; m["w"] = .number($0["w"].double - 1); return m["w"].double > 0 ? m : nil
         }))
         Documents.weekly(&s, companyIndex: i, data: data)
+        Stores.weekly(&s, companyIndex: i, data: data)
         Satisfaction.closeIfNobodyWorks(&s, i, bd)
 
         switch s.companies[i].status {
@@ -36,13 +37,44 @@ public enum CompanyWeek {
             Satisfaction.buzzWeek(&s, i)
             Satisfaction.reachCap(&s, i, data: data)
             Reviews.weekly(&s, i, bd, data: data)
-            KeyAccounts.weekly(&s, i, bd, data: data)
-            SalesWays.weekly(&s, i, bd, data: data)
-            VolumeContracts.weekly(&s, i, bd, data: data)
-            PrivateDeals.weekly(&s, i, bd, data: data)
+            if !FarmFactory.handles(bd.id) {
+                KeyAccounts.weekly(&s, i, bd, data: data)
+                SalesWays.weekly(&s, i, bd, data: data)
+                VolumeContracts.weekly(&s, i, bd, data: data)
+                PrivateDeals.weekly(&s, i, bd, data: data)
+            }
             CustomerMix.closeWeek(&s, i, bd)
             if bd.family == "project" { ProjectWeek.afterWeek(&s, i, bd, data: data) }
         }
+    }
+
+    static func madeWeek(_ s: inout GameState, _ i: Int, _ bd: Trade) -> WeekContext {
+        let co = s.companies[i]
+        let sales = FarmFactory.made(co)
+        var capacity = 0.0
+        var used = 0.0
+        var possible = 0.0
+        for line in FarmFactory.lines(s, companyID: co.id) {
+            guard let recipe = GoodsUse.catalogue?.recipe(line.recipeID) else { continue }
+            let batches = FarmFactory.machineCapacity(s, line: line, recipe: recipe)
+            capacity += Double(batches) * recipe.outputs.reduce(0) { $0 + $1.quantity }
+            possible += Double(batches)
+            used += Double(line.lastBatches)
+        }
+        let price = sales.units > 0 ? sales.revenue / sales.units : 0
+        let context = WeekContext(units: sales.units, rev: sales.revenue, cogs: sales.cost, D: sales.units, cap: capacity, util: possible > 0 ? min(1, used / possible) : 0, price: price, paidDuringWeek: sales.revenue)
+        var next = s.companies[i]
+        next.raw[FarmFactory.madeKey] = nil
+        next.lastWeek = WeekResult(units: context.units, revenue: context.rev, accountRevenue: 0, cogs: context.cogs, demand: context.D, capacity: context.cap, utilization: context.util, bottleneck: nil)
+        var books = next.activity
+        books.addUnits(context.units)
+        books.addCustomers(context.D)
+        next.activity = books
+        var history: [JSONValue] = next.value(CompanyKey.weekHistory).array
+        history.append(.object(["w": .number(Double(s.week)), "D": .number(context.D), "cap": .number(context.cap), "u": .number(context.units)]))
+        next.set(CompanyKey.weekHistory, .array(Array(history.suffix(8))))
+        s.companies[i] = next
+        return context
     }
 
     static func adviserFees(_ s: inout GameState, _ i: Int, data: GameData) {
@@ -81,6 +113,11 @@ public enum CompanyWeek {
     }
 
     static func openWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData, _ marketing: MarketingTables) {
+        if FarmFactory.handles(bd.id) {
+            let ctx = madeWeek(&s, i, bd)
+            weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
+            return
+        }
         if RentalFinance.handles(bd) {
             let ctx = RentalFinance.week(&s, i, bd, data: data)
             book(&s, i, bd, ctx, data: data)
@@ -157,11 +194,6 @@ public enum CompanyWeek {
         }
         var cogs = (acctOrders.units > 0 ? walkInRev + acctOrders.units * price : rev) * costRate / Pricing.markup(co, bd, w)
         if acctOrders.units > 0 { cogs *= 1 - 0.05 * acctOrders.units / max(1, units) }
-        let townFactor = CustomerMix.townPriceFactor(bd)
-        if townFactor < 1 {
-            rev -= walkInRev * (1 - townFactor)
-            walkInRev *= townFactor
-        }
         let goodsValue = cogs * (GoodsFlow.plan(co)?.share ?? 0)
         cogs -= goodsValue
         let goodsUsed = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: goodsValue, availability: availability, w)
@@ -410,14 +442,7 @@ public enum CompanyWeek {
         let fixed = OverheadShape.settle(&s, i, bd, base: CompanyCosts.fixedOverhead(co, bd, w), util: ctx.util, w)
         Vat.input(&s, companyIndex: i, net: fixed, data: data)
         adviserFees(&s, i, data: data)
-        let w2 = World(state: s, data: data)
-        let co2 = s.companies[i]
-        var premium = 0.0
-        for (k, on) in co2.value("ins").object.sorted(by: { $0.key < $1.key }) where on.bool {
-            if let p = marketing.insuranceProducts[k], p.count > 3 { premium += CompanyCosts.insurancePremium(co2, product: k, rate: p[3].double, w2) }
-        }
-        if premium > 0, co2.value("flags")["premUntil"].double > Double(s.week) { premium *= 1 + co2.value("flags")["premUp"].double }
-        if premium > 0 { Payments.companyPays(&s, companyID: id, amount: premium, category: "ins"); Advisers.premiumsPaid(&s, i, total: premium) }
+        Cover.weeklyCharge(&s, i, rates: marketing.coverRates, data: data)
         CompanyCosts.leaseInstalments(&s, companyIndex: i, data: data)
         CompanyCosts.premisesValue(&s, companyIndex: i, data: data)
         Marketing.weekly(&s, companyIndex: i, bd, data: data, tables: marketing)

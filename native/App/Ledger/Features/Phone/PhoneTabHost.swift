@@ -64,6 +64,11 @@ struct PhoneTabHost: View {
     }
 
     private func take() {
+        if app == .marketplace, let mode = store.takeMarketModeRequest() {
+            selection.tab = .buy
+            selection.marketMode = mode
+            return
+        }
         guard let request = store.appRequest, let tab = PhoneTab.requested(by: request), tab.app == app, tab != selection.tab else { return }
         selection.tab = tab
     }

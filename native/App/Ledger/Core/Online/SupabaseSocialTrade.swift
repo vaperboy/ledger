@@ -64,5 +64,4 @@ extension SupabaseOnlineService {
     func privateOffers() async throws -> [PrivateOffer] {
         try decode([PrivateOffer].self, try await rpcData("read_private_offers"))
     }
-
 }
