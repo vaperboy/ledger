@@ -418,8 +418,6 @@ private struct PlayerProfileHeader: View {
             if let data { PlayerCardShareButton(data: data, label: "Share this card") }
             MBAppTools(place: title)
         }
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, MB.Space.snug)
-        .padding(.bottom, MB.Space.s)
+        .mbHeaderRow()
     }
 }

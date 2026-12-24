@@ -20,8 +20,8 @@ struct TalkChipStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(Capsule().fill(selected ? MB.selectedTop : MB.well))
-            .overlay(Capsule().strokeBorder(selected ? MB.brass : MB.hairStrong, lineWidth: selected ? 1.5 : MB.Stroke.hair))
+            .background(Capsule().fill(selected ? MB.selectedTop : MB.well).padding(.vertical, MB.Space.snug))
+            .overlay(Capsule().strokeBorder(selected ? MB.brass : MB.hairStrong, lineWidth: selected ? 1.5 : MB.Stroke.hair).padding(.vertical, MB.Space.snug))
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
             .contentShape(Capsule())
@@ -83,7 +83,7 @@ struct TalkChipRow: View {
                         Text(c.label)
                             .mbText(.buttonS, color: c.blockedReason != nil ? MB.inkFaint : picked ? MB.brass : MB.ink)
                             .lineLimit(1)
-                            .padding(.horizontal, MB.Space.l)
+                            .padding(.horizontal, MB.Space.m)
                             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                     }
                     .buttonStyle(TalkChipStyle(selected: picked))

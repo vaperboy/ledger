@@ -88,7 +88,6 @@ struct MarketStockPage: View {
                 Text(b).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

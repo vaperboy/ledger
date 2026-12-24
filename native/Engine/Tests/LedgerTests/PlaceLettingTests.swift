@@ -47,9 +47,42 @@ final class PlaceLettingTests: XCTestCase {
     func testAnOverpricedPlaceStaysUnrented() throws {
         var (e, building) = try lettable()
         let rent = try fairRent(e, building)
-        _ = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 1.9, termMonths: 12).listingID)
+        let id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent, termMonths: 12).listingID)
+        let dear = try XCTUnwrap(e.guestRent(building: building)).fairRent * 1.9
+        reprice(&e, id, dear)
         for _ in 0..<(30 * 7) { e.nextDay() }
         XCTAssertTrue(e.state.leases.isEmpty)
+    }
+
+    private func reprice(_ e: inout GameEngine, _ id: Int, _ price: Double) {
+        e.update { s, _, _ in
+            var world = s.marketWorld
+            if let i = world.market.listingIndex(id) { world.market.listings[i].unitPrice = price }
+            s.marketWorld = world
+        }
+    }
+
+    func testAPlaceIsNotOfferedAboveWhatAGuestCanPay() throws {
+        var (e, building) = try lettable()
+        let rule = try XCTUnwrap(e.guestRent(building: building))
+        let place = try XCTUnwrap(e.placeLettables().first { $0.ref == building })
+        XCTAssertLessThanOrEqual(place.rentBand.highestPrice, rule.highestRent + 0.001)
+        XCTAssertNil(place.block)
+        XCTAssertTrue(e.letPlace(building: building, monthlyRent: rule.fairRent * 1.3, termMonths: 12).isRefused)
+        XCTAssertNil(e.rentOffer(building))
+        XCTAssertNotNil(e.letPlace(building: building, monthlyRent: rule.highestRent, termMonths: 12).listingID)
+    }
+
+    func testADearOfferInAnOldSaveStaysAndCanBeLowered() throws {
+        var (e, building) = try lettable()
+        let rule = try XCTUnwrap(e.guestRent(building: building))
+        let id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rule.fairRent, termMonths: 12).listingID)
+        reprice(&e, id, rule.fairRent * 1.9)
+        let offer = try XCTUnwrap(e.rentOffer(building))
+        XCTAssertEqual(rule.outlook(offer.monthlyRent), .never)
+        XCTAssertTrue(e.repriceMarketListing(id, unitPrice: rule.fairRent * 1.5).isRefused)
+        XCTAssertFalse(e.repriceMarketListing(id, unitPrice: rule.fairRent).isRefused)
+        XCTAssertEqual(try XCTUnwrap(e.rentOffer(building)).monthlyRent, rule.fairRent, accuracy: 0.01)
     }
 
     func testAnOldSaveLeaseKeepsPayingTheLandlordWithoutComputerPlayers() throws {

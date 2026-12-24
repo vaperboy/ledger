@@ -60,26 +60,28 @@ struct WardrobeBusinessPart: View {
         let now: BusinessLook = current(e, co)
         let shown: BusinessLook = trial ?? now
         let picked: WardrobeItem = chosen(e, co, shown) ?? (shown == now ? placeholder : newLook)
-        LookEditor(item: tab == .name ? nil : picked, changed: shown != now, onUse: { commit(e, co, now, shown) }) {
-            VStack(spacing: MB.Space.m) {
-                chips(e, co)
+        VStack(spacing: 0) {
+            chips(e, co)
+                .padding(.horizontal, MB.Space.page)
+            LookEditor(item: tab == .name ? nil : picked, heading: co.name, note: note, changed: shown != now, onUse: { commit(e, co, now, shown) }) {
                 CompanyLookPreview(engine: e, company: co, look: shown)
-                share(CompanyLookPreview.face(e, co, shown))
-                if !note.isEmpty { Text(note).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true) }
-            }
-        } tabs: {
-            VStack(spacing: MB.Space.m) {
-                if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
+            } tabs: {
                 MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.title }, style: .tabs, label: "Business look",
                             identifier: { (t: BusinessTab) -> String in "company-look-" + t.rawValue.lowercased() })
+            } choices: {
+                choices(e, co, now, shown)
+                share(CompanyLookPreview.face(e, co, shown))
+                if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
             }
-        } choices: {
-            switch tab {
-            case .name: nameSection(e, co)
-            case .colour: row(colourItems(shown), now, shown)
-            case .icon: row(iconItems(e, co, shown) + WardrobeOrder.sorted(logoItems(e, shown)), now, shown)
-            case .banner: row(bannerItems(e, shown), now, shown)
-            }
+        }
+    }
+
+    @ViewBuilder private func choices(_ e: GameEngine, _ co: Company, _ now: BusinessLook, _ shown: BusinessLook) -> some View {
+        switch tab {
+        case .name: nameSection(e, co)
+        case .colour: row(colourItems(shown), now, shown)
+        case .icon: row(iconItems(e, co, shown) + WardrobeOrder.sorted(logoItems(e, shown)), now, shown)
+        case .banner: row(bannerItems(e, shown), now, shown)
         }
     }
 
@@ -234,8 +236,8 @@ struct CompanyLookPreview: View {
             CompanyCardFace(face: Self.face(engine, company, look), width: 300)
                 .accessibilityIdentifier("wardrobe-business-preview")
             HStack(alignment: .top, spacing: MB.Space.s) {
-                page
-                block
+                VStack(spacing: MB.Space.xxs) { page; caption("Company page") }
+                VStack(spacing: MB.Space.xxs) { block; caption("Block in Group") }
             }
             .frame(width: 300)
         }
@@ -250,7 +252,7 @@ struct CompanyLookPreview: View {
             Capsule().fill(colours.accent).frame(width: 70, height: 16)
         }
         .padding(MB.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 104)
+        .frame(maxWidth: .infinity, minHeight: 84)
         .background {
             ZStack {
                 LinearGradient(colors: [colours.top, colours.bottom], startPoint: .top, endPoint: .bottom)
@@ -258,7 +260,6 @@ struct CompanyLookPreview: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        .overlay(alignment: .bottom) { caption("Company page") }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of the company page")
     }
@@ -271,27 +272,15 @@ struct CompanyLookPreview: View {
             Spacer(minLength: 16)
         }
         .padding(MB.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
-        .background {
-            colours.bottom
-                .overlay { CompanyBackdrop(backdropID: look.banner, tradeID: company.type) }
-                .overlay { colours.bottom.opacity(0.86) }
-                .clipped()
-        }
+        .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+        .background(TradeTint.of(company.type, hue: look.hue))
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        .overlay(alignment: .bottom) { caption("Block in Group") }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of the block in Group")
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text)
-            .mbText(.micro, color: .white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, MB.Space.snug)
-            .background(Capsule().fill(LookTone.scrimColour.color.opacity(0.7)))
-            .padding(.bottom, MB.Space.xs)
+        Text(text).mbText(.caption, color: MB.inkSoft).lineLimit(1)
     }
 }
 

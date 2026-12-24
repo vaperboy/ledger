@@ -42,7 +42,7 @@ struct MBCardFill<S: Shape>: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        if palette.isPhone {
+        if palette.isPhone || palette.player != nil {
             shape.fill(palette.surface)
         } else if paper {
             shape.fill(MB.cardBottom)

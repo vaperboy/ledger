@@ -361,11 +361,12 @@ final class FeatureToursTests: FeatureTourCase {
             guard tapBack() else { return .fail("no Back on Records") }
             return homeVisible(4) ? .pass() : .fail("Back from Records did not return to Home (\(signature().text))")
         }
-        step("the phone Home button goes to the app grid from a page inside an app") {
+        step("the Phone tab goes to the app grid from a page inside an app, with no second home button") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
             guard has("bank-tab-Account", wait: 4), tapID("bank-tab-Loans"), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
-            guard tapID("phone-home-button", wait: 3) else { return .fail("no Home button on a page inside the Bank") }
-            return gridUp(3) ? .pass() : .fail("the Home button did not show the app grid (\(signature().text))")
+            if has("phone-home-button", wait: 1) { return .fail("a home button crowds the header while the bottom bar is showing") }
+            guard tapID("tab-Phone", wait: 3) else { return .fail("no Phone tab on a page inside the Bank") }
+            return gridUp(3) ? .pass() : .fail("the Phone tab did not show the app grid (\(signature().text))")
         }
     }
 

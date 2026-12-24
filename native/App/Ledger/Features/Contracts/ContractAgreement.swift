@@ -244,26 +244,26 @@ struct ContractAgreementScreen: View {
 
     private func head(_ s: ContractAgreementSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            if s.isLate { Text(s.headCaption).mbFace(18, 700, MB.loss, .title) }
+            if s.isLate { Text(s.headCaption).mbFace(16, 700, MB.loss, .title) }
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     amount(s)
                     Spacer(minLength: MB.Space.s)
-                    Text(s.isLate ? s.headNote : "left to pay").mbFace(16, 400, MB.ink, .title)
+                    Text(s.isLate ? s.headNote : "left to pay").mbFace(14, 400, MB.ink, .title)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     amount(s)
-                    Text(s.isLate ? s.headNote : "left to pay").mbFace(16, 400, MB.ink, .title)
+                    Text(s.isLate ? s.headNote : "left to pay").mbFace(14, 400, MB.ink, .title)
                 }
             }
-            if !s.isLate { Text(s.headNote).mbFace(14, 600, s.headTone == "good" ? MB.gain : MB.caution) }
+            if !s.isLate { Text(s.headNote).mbFace(12, 600, s.headTone == "good" ? MB.gain : MB.caution) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("contract-status")
     }
 
     private func amount(_ s: ContractAgreementSummary) -> some View {
-        Text(s.headAmount).mbFace(30, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+        Text(s.headAmount).mbFace(26, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
     }
 
     @ViewBuilder private func late(_ s: ContractAgreementSummary) -> some View {
@@ -271,11 +271,11 @@ struct ContractAgreementScreen: View {
             ForEach(s.lateRows) { (l: ContractRowLine) in PaperRow(line: l) }
         }
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Frozen until you catch up").mbFace(18, 700, MB.ink, .title)
+            Text("Frozen until you catch up").mbFace(16, 700, MB.ink, .title)
             ForEach(s.frozen, id: \.self) { (line: String) in
-                Text(line).mbFace(16, 400, MB.ink, .title).fixedSize(horizontal: false, vertical: true)
+                Text(line).mbFace(14, 400, MB.ink, .title).fixedSize(horizontal: false, vertical: true)
             }
-            Text(s.keeps).mbFace(16, 700, MB.ink, .title)
+            Text(s.keeps).mbFace(14, 700, MB.ink, .title)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("contract-frozen")
@@ -302,14 +302,14 @@ struct ContractAgreementScreen: View {
         let amount: Double = extra > 0 ? limits.clamped(extra) : limits.start
         let text: String = store.engine?.homeCurrency.amount(amount) ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Pay extra now").mbFace(18, 700, MB.ink, .title)
-            Text(text).mbFace(26, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+            Text("Pay extra now").mbFace(16, 700, MB.ink, .title)
+            Text(text).mbFace(22, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
             MBSlider(value: Binding(get: { amount }, set: { extra = $0 }), range: limits.range, step: limits.step, label: "Pay extra")
                 .accessibilityIdentifier("contract-extra-slider")
-            Text(limits.finishes(amount)).mbFace(15, 500, MB.inkSoft)
+            Text(limits.finishes(amount)).mbFace(13, 500, MB.inkSoft)
                 .accessibilityIdentifier("contract-finishes")
             if !s.canPay(amount) {
-                Text(ContractRefusal.notEnoughCash.message).mbFace(14, 600, MB.caution)
+                Text(ContractRefusal.notEnoughCash.message).mbFace(12, 600, MB.caution)
             }
             Button("Pay \(text)") { pay(amount) }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -330,7 +330,7 @@ struct ContractAgreementScreen: View {
         let text: String = store.engine?.homeCurrency.amount(s.owed) ?? ""
         return VStack(spacing: MB.Space.s) {
             if !s.canCatchUp {
-                Text(ContractRefusal.notEnoughCash.message).mbFace(14, 600, MB.caution)
+                Text(ContractRefusal.notEnoughCash.message).mbFace(12, 600, MB.caution)
             }
             Button("Pay \(text) and unfreeze") { pay(s.owed) }
                 .buttonStyle(BuildButtonStyle())

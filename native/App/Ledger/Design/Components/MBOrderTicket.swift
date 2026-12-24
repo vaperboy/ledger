@@ -90,7 +90,6 @@ struct MBOrderTicket<Extra: View>: View {
             if !lines.isEmpty { linesView }
             message
         }
-        .padding(MB.Space.l)
         .mbCard(lift: .flat)
         .overlay(alignment: .topTrailing) {
             if filled, let sealText {

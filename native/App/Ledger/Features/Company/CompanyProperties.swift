@@ -59,7 +59,6 @@ struct CompanyProperties: View {
                 Text("Mortgages " + s.currency.compact(pf.mortgages)).mbText(.caption, color: pf.mortgages > 0 ? MB.loss : MB.inkSoft)
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

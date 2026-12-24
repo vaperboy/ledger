@@ -26,7 +26,7 @@ struct TermsView: View {
             HStack(spacing: MB.Space.m) {
                 MBIconView(.ledgerMark, size: 28, color: MB.brass)
                     .frame(width: 44, height: 44)
-                    .mbWell(radius: 22)
+                    .mbFixedWell(radius: 22)
                 Text("Before you start").mbText(.screenTitle, color: MB.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
@@ -42,7 +42,6 @@ struct TermsView: View {
                     }
                 }
             }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .cardIn(shown: shown)

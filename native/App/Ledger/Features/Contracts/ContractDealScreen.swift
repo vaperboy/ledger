@@ -47,7 +47,7 @@ struct ContractDealScreen: View {
     @ViewBuilder private func readPage(_ s: ContractDealSummary) -> some View {
         PaperTitle(title: s.paper.heading, line: s.paper.about, seal: true)
         (Text("Between ") + Text(s.paper.seller).bold() + Text(", the seller, and ") + Text(s.paper.buyer).bold() + Text(", the buyer."))
-            .mbFace(16, 400, MB.ink, .title)
+            .mbFace(14, 400, MB.ink, .title)
             .fixedSize(horizontal: false, vertical: true)
         VStack(spacing: 0) {
             ForEach(s.paper.lines) { (l: ContractRowLine) in PaperRow(line: l) }
@@ -63,7 +63,7 @@ struct ContractDealScreen: View {
                 pay = ContractPayChoice(rawValue: id) ?? .contract
             }
         }
-        if !s.note.isEmpty { Text(s.note).mbFace(14, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+        if !s.note.isEmpty { Text(s.note).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         reason(s)
         Button(s.actionTitle) { proceed(s) }
             .buttonStyle(BuildButtonStyle())
@@ -77,10 +77,10 @@ struct ContractDealScreen: View {
             ForEach(s.paper.signRows) { (l: ContractRowLine) in PaperRow(line: l) }
         }
         HStack(spacing: MB.Space.s) {
-            Text("Draw your signature").mbFace(16, 600, MB.ink, .title)
+            Text("Draw your signature").mbFace(14, 600, MB.ink, .title)
             Spacer(minLength: MB.Space.s)
             Button("Start over") { signing.ink = SignatureInk() }
-                .mbFace(15, 600, MB.brass)
+                .mbFace(13, 600, MB.brass)
                 .frame(minHeight: MB.Space.touch)
                 .disabled(sealed != nil)
                 .accessibilityIdentifier("contract-sign-clear")
@@ -94,9 +94,9 @@ struct ContractDealScreen: View {
                 .accessibilityIdentifier("contract-stamped")
         }
         HStack(spacing: MB.Space.s) {
-            Text("\(s.paper.buyer), buyer").mbFace(16, 400, MB.inkSoft, .title)
+            Text("\(s.paper.buyer), buyer").mbFace(14, 400, MB.inkSoft, .title)
             Spacer(minLength: MB.Space.s)
-            Text(today).mbFace(16, 400, MB.inkSoft, .title)
+            Text(today).mbFace(14, 400, MB.inkSoft, .title)
         }
         reason(s)
         Button(s.paper.button) { sign(s) }
@@ -109,7 +109,7 @@ struct ContractDealScreen: View {
 
     @ViewBuilder private func reason(_ s: ContractDealSummary) -> some View {
         if let why = s.blocked {
-            Text(why).mbFace(14, 600, MB.caution)
+            Text(why).mbFace(12, 600, MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("contract-why-not")
         }

@@ -42,13 +42,13 @@ struct MBSegmented<T: Hashable>: View {
         return CGRect(x: a.minX + (b.minX - a.minX) * share, y: a.minY, width: a.width + (b.width - a.width) * share, height: a.height)
     }
 
-    private var selectedText: Color { palette.isPhone ? MB.ink : (accent == .brass ? MB.brass : accent.color) }
-    private var selectedRing: Color { palette.isPhone ? Color.clear : (accent == .brass ? MB.selectedEdge : accent.color.opacity(0.55)) }
+    private var selectedText: Color { palette.isPhone ? MB.ink : (accent == .brass ? palette.onPage(MB.brass) : accent.color) }
+    private var selectedRing: Color { palette.isPhone ? Color.clear : (accent == .brass ? palette.onPage(MB.selectedEdge) : accent.color.opacity(0.55)) }
     private var containerRadius: CGFloat { palette.isPhone ? palette.look.radii.control : MB.Radius.control }
     private var pillRadius: CGFloat { palette.isPhone ? palette.look.radii.segment : MB.Radius.thumb }
-    private var containerFill: Color { palette.isPhone ? (palette.look.isLight ? palette.well : palette.surface) : MB.well }
-    private var containerEdge: Color { palette.isPhone ? (palette.look.isLight ? Color.clear : palette.edge) : MB.hair }
-    private var pillFill: Color { palette.isPhone ? palette.look.selected : MB.selectedTop }
+    private var containerFill: Color { palette.isPhone ? (palette.look.isLight ? palette.well : palette.surface) : palette.onPage(MB.well) }
+    private var containerEdge: Color { palette.isPhone ? (palette.look.isLight ? Color.clear : palette.edge) : palette.onPage(MB.hair) }
+    private var pillFill: Color { palette.isPhone ? palette.look.selected : palette.onPage(MB.selectedTop) }
 
     var body: some View {
         Group {
@@ -69,7 +69,7 @@ struct MBSegmented<T: Hashable>: View {
                 }
             }
         }
-        .padding(palette.isPhone ? MB.Space.xs : 3)
+        .padding(MB.Space.xxs)
         .background(RoundedRectangle(cornerRadius: containerRadius, style: .continuous).fill(containerFill))
         .overlay(RoundedRectangle(cornerRadius: containerRadius, style: .continuous).strokeBorder(containerEdge, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .contain)

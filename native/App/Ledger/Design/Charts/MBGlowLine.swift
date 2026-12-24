@@ -7,11 +7,17 @@ struct MBGlowLine: View {
     var height: CGFloat = 128
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.mbPalette) private var palette
     @State private var drawn: CGFloat = 0
 
     private static let marker: CGFloat = 7
 
     private var hasLine: Bool { points.count >= 2 }
+    private var lineColour: Color { palette.player?.chart.first ?? MB.chartLine }
+    private var glowColour: Color { palette.player == nil ? MB.chartGlow : lineColour.opacity(0.55) }
+    private var fillColours: [Color] { palette.player == nil ? [MB.chartFillTop, MB.chartFillBottom] : [lineColour.opacity(0.2), lineColour.opacity(0)] }
+    private var lossColour: Color { palette.player.map { (p: PlayerLook) -> Color in p.loss.opacity(0.55) } ?? MB.chartLossLine }
+    private var dotColour: Color { palette.player?.solid ?? MB.ground }
 
     var body: some View {
         Canvas { context, size in draw(context, size) }
@@ -74,27 +80,27 @@ struct MBGlowLine: View {
             var base = Path()
             base.move(to: CGPoint(x: rect.minX, y: zero))
             base.addLine(to: CGPoint(x: rect.maxX, y: zero))
-            ctx.stroke(base, with: .color(MB.chartLossLine), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+            ctx.stroke(base, with: .color(lossColour), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
         }
 
         var area = line
         area.addLine(to: CGPoint(x: last.x, y: size.height))
         area.addLine(to: CGPoint(x: pts[0].x, y: size.height))
         area.closeSubpath()
-        ctx.fill(area, with: .linearGradient(Gradient(colors: [MB.chartFillTop, MB.chartFillBottom]),
+        ctx.fill(area, with: .linearGradient(Gradient(colors: fillColours),
                                              startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: size.height)))
 
         ctx.drawLayer { layer in
             layer.addFilter(.blur(radius: 6))
-            layer.stroke(line, with: .color(MB.chartGlow), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            layer.stroke(line, with: .color(glowColour), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
         }
-        ctx.stroke(line, with: .color(MB.chartLine), style: StrokeStyle(lineWidth: MB.Stroke.chart, lineCap: .round, lineJoin: .round))
+        ctx.stroke(line, with: .color(lineColour), style: StrokeStyle(lineWidth: MB.Stroke.chart, lineCap: .round, lineJoin: .round))
 
         let r = Self.marker
         let halo = Path(ellipseIn: CGRect(x: last.x - r * 1.9, y: last.y - r * 1.9, width: r * 3.8, height: r * 3.8))
-        ctx.fill(halo, with: .radialGradient(Gradient(colors: [MB.chartGlow, .clear]), center: last, startRadius: 0, endRadius: r * 1.9))
+        ctx.fill(halo, with: .radialGradient(Gradient(colors: [glowColour, .clear]), center: last, startRadius: 0, endRadius: r * 1.9))
         let ring = Path(ellipseIn: CGRect(x: last.x - r, y: last.y - r, width: r * 2, height: r * 2))
-        ctx.fill(ring, with: .color(MB.ground))
-        ctx.stroke(ring, with: .color(MB.chartLine), lineWidth: 2.4)
+        ctx.fill(ring, with: .color(dotColour))
+        ctx.stroke(ring, with: .color(lineColour), lineWidth: 2.4)
     }
 }

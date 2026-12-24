@@ -102,7 +102,6 @@ struct AbroadOptionsView: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBHeroFigure(label: "Cash and savings", amount: s.liquid, currency: cur, unit: s.homeCurrencyCode, delta: nil,
                          deltaCaption: "Registration and share capital come from this.")
-                .padding(MB.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
 
@@ -112,7 +111,6 @@ struct AbroadOptionsView: View {
                     Text("Build \(s.companyName)'s reputation at home first. A new company starts low, so this usually clears after its first weeks of trading.")
                         .mbText(.body, color: MB.inkSoft)
                 }
-                .padding(MB.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
             }
@@ -126,7 +124,6 @@ struct AbroadOptionsView: View {
                     }
                 }
             }
-            .padding(MB.Space.s)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
 
@@ -195,7 +192,6 @@ struct AbroadOptionsView: View {
                     .accessibilityIdentifier("abroad-blocked")
             }
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

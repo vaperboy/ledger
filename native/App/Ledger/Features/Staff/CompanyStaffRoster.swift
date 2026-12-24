@@ -170,7 +170,6 @@ struct TeamWall: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
         .onAppear { visible = true; apply(summary, delay: 0.42) }
         .onDisappear { visible = false }
@@ -264,7 +263,7 @@ struct TeamWall: View {
                     }
                     .padding(MB.Space.s)
                     .frame(maxWidth: .infinity)
-                    .mbWell()
+                    .mbFixedWell()
                     .transition(.opacity)
                 }
             }
@@ -388,14 +387,14 @@ struct LayoffSheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(MB.Space.m)
-                    .mbWell()
+                    .mbFixedWell()
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Severance now").mbText(.caption)
                         MBRollingFigure(value: preview.severance, currency: currency, role: .cardFigure, kind: .cost, feedback: false)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(MB.Space.m)
-                    .mbWell()
+                    .mbFixedWell()
                 }
                 Text("The mood of the rest drops.").mbText(.caption, color: MB.caution)
             }

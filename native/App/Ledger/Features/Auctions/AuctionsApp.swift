@@ -139,7 +139,6 @@ struct AuctionsApp: View {
                         Text("\(session.money(session.heldCash)) held in bids").mbText(.caption, color: MB.inkSoft)
                         Spacer(minLength: 0)
                     }
-                    .padding(MB.Space.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .mbCard(lift: .flat)
                 }
@@ -545,7 +544,6 @@ struct AuctionLadder: View, Equatable {
             }
             ForEach(rungs) { (r: AuctionRung) in rung(r) }
         }
-        .padding(MB.Space.s)
         .frame(maxWidth: .infinity)
         .mbCard(lift: .flat)
         .animation(motion.reduceMotion ? MBMotion.fade : MBMotion.enter, value: rungs)

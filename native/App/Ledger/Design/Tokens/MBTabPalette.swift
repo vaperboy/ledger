@@ -22,7 +22,7 @@ struct TabPalette: Equatable, Sendable {
     }
 
     init(player look: PlayerLook) {
-        self.init(bar: look.panel, ink: look.ink, accent: look.accent, accentInk: look.accentInk, ground: look.ground)
+        self.init(bar: look.panel, ink: look.ink, accent: look.accent, accentInk: look.buttonInk, ground: look.ground)
     }
 
     init(company look: CompanyLook) {

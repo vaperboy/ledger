@@ -191,6 +191,7 @@ struct CompanyEquipmentScreen: View {
         }
         .navigationDestination(item: $detail) { (t: EquipmentTarget) in
             EquipmentDetailScreen(companyID: companyID, target: t)
+                .modifier(CompanyColours(companyID: companyID))
         }
         .mbScreen(title: "Equipment", subtitle: summary?.companyName ?? "")
     }

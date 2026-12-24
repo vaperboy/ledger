@@ -67,8 +67,8 @@ struct ProjectScreen: View {
 
     private func percent(_ project: BuildProjectRead) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(Figures.percent(project.progress, decimals: 0)).mbFace(44, 700, MB.ink, .figure)
-            Text(project.weeksText).mbFace(14, 500, MB.inkSoft)
+            Text(Figures.percent(project.progress, decimals: 0)).mbFace(38, 700, MB.ink, .figure)
+            Text(project.weeksText).mbFace(12, 500, MB.inkSoft)
         }
         .lineLimit(1)
         .padding(.bottom, MB.Space.s)
@@ -78,7 +78,7 @@ struct ProjectScreen: View {
 
     private func headline(_ project: BuildProjectRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(project.statusText).mbFace(15, 600, project.wait == .none ? MB.inkSoft : MB.caution)
+            Text(project.statusText).mbFace(13, 600, project.wait == .none ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("project-status")
             if project.wait == .materials { BuildNote(text: "Work stops where the delivered materials run out. Buy the missing ones below.") }
@@ -264,9 +264,9 @@ struct SiteSteps: View {
                 let now: Bool = stage.status == .now
                 HStack(spacing: MB.Space.m) {
                     mark(stage.status)
-                    Text(stage.kind.title).mbFace(15, now ? 700 : 500)
+                    Text(stage.kind.title).mbFace(13, now ? 700 : 500)
                     Spacer(minLength: MB.Space.s)
-                    Text(Self.note(stage)).mbFace(14, now ? 700 : 500, now ? MB.brass : MB.inkSoft).multilineTextAlignment(.trailing)
+                    Text(Self.note(stage)).mbFace(12, now ? 700 : 500, now ? MB.brass : MB.inkSoft).multilineTextAlignment(.trailing)
                 }
                 .frame(minHeight: MB.Space.xxl)
                 .accessibilityElement(children: .combine)

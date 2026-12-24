@@ -46,7 +46,6 @@ struct CompanyPerformance: View {
                 legend
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .accessibilityIdentifier("manage-busy")

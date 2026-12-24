@@ -233,7 +233,7 @@ struct RacePodium: View {
                     Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
                         .frame(maxWidth: .infinity)
                         .frame(height: Self.heights[place] ?? 44)
-                        .mbWell()
+                        .mbFixedWell()
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)

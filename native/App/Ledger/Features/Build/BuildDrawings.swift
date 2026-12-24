@@ -147,8 +147,8 @@ struct PlotSurvey: View {
         .overlay { sides }
         .overlay {
             VStack(spacing: MB.Space.xxs) {
-                if !headline.isEmpty { Text(headline).mbFace(26, 800, MBLandTone.label, .figure).lineLimit(1) }
-                if !caption.isEmpty { Text(caption).mbFace(14, 600, MBLandTone.labelSoft).lineLimit(1) }
+                if !headline.isEmpty { Text(headline).mbFace(22, 800, MBLandTone.label, .figure).lineLimit(1) }
+                if !caption.isEmpty { Text(caption).mbFace(12, 600, MBLandTone.labelSoft).lineLimit(1) }
             }
             .minimumScaleFactor(0.6)
             .frame(maxWidth: 160)
@@ -261,7 +261,7 @@ struct TowerDrawing: View {
     var floors: Int
     var bays: Int = 6
     var look: TowerLook
-    var height: CGFloat = 250
+    var height: CGFloat = 200
 
     private var shownFloors: Int { min(max(floors, 1), Self.mostFloors) }
 

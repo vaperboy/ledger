@@ -49,6 +49,7 @@ struct GroupEntityManagement: View {
     @ViewBuilder private func people(_ co: Company) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("People").mbText(.cardTitle, color: MB.inkBright)
+            crewDots(co)
             if let sentence = store.summary("groupMgmt", { (e: GameEngine) -> GroupDelegationSummary in GroupDelegationSummary.make(e) })?.sentences[co.id] {
                 Text(sentence)
                     .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -57,6 +58,19 @@ struct GroupEntityManagement: View {
             CompanyManagement(engine: engine, company: co, showAll: true)
             hireRow(co)
             openPosts(co)
+        }
+    }
+
+    @ViewBuilder private func crewDots(_ co: Company) -> some View {
+        let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e) }
+        if let crew = sum?.crews.first(where: { (c: GroupCrewSummary.Crew) -> Bool in c.id == co.id }) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(crew.empty > 0 ? "\(crew.staff) of \(crew.staff + crew.empty) places filled" : "\(crew.staff) on the team")
+                    .mbText(.caption, color: MB.inkSoft)
+                PeopleDots(staff: crew.staff, empty: crew.empty)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("management-people")
         }
     }
 
@@ -82,7 +96,6 @@ struct GroupEntityManagement: View {
                     OpenPostRow(engine: engine, vacancy: v, first: n == 0)
                 }
             }
-            .padding(MB.Space.xs)
             .mbCard(radius: MB.Radius.stage)
         }
     }

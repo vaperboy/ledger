@@ -1,0 +1,46 @@
+import XCTest
+import SwiftUI
+import Observation
+@testable import Ledger
+
+@MainActor
+final class NavigationCostTests: XCTestCase {
+    private final class Flag: @unchecked Sendable {
+        var raised = false
+    }
+
+    func testAPushInOneTabLeavesAnotherTabsPageAlone() {
+        let store: GameStore = GameStore(showcase: true)
+        let flag = Flag()
+        withObservationTracking {
+            _ = store.path(for: .group)
+        } onChange: {
+            flag.raised = true
+        }
+        store.setPhonePath([.gallery])
+        XCTAssertEqual(store.phonePath, [.gallery])
+        XCTAssertFalse(flag.raised)
+    }
+
+    func testARestingPageIsNotCutAndAMovingOneKeepsItsCornersOverTheSafeAreas() {
+        let page = CGRect(x: 0, y: 0, width: 390, height: 763)
+        let insets = EdgeInsets(top: 47, leading: 0, bottom: 34, trailing: 0)
+        let resting: Path = MBTabStage(turn: 0, insets: insets).path(in: page)
+        XCTAssertTrue(resting.contains(CGPoint(x: 1, y: -46)))
+        XCTAssertTrue(resting.contains(CGPoint(x: 1, y: 796)))
+        let moving: Path = MBTabStage(turn: 1, insets: insets).path(in: page)
+        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: -46)))
+        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: 796)))
+        XCTAssertFalse(moving.contains(CGPoint(x: 1, y: -46)))
+    }
+
+    func testEveryTabIsBuiltWhileIdleSoNoneIsBuiltDuringASlide() {
+        let travel = TabTravel(settled: .company, drives: false)
+        travel.configure(stops: MBTabOrder.barOrder, locked: [])
+        for _ in 0..<MBTabOrder.barOrder.count {
+            if let tab = travel.nextToWarm { travel.mount(tab) }
+        }
+        XCTAssertNil(travel.nextToWarm)
+        XCTAssertEqual(travel.mounted, Set(MBTabOrder.barOrder))
+    }
+}

@@ -13,14 +13,20 @@ enum MBArtKey: Hashable, Sendable {
 struct MBArt: View {
     let key: MBArtKey
     let contentMode: ContentMode
+    let anchor: UnitPoint
     @State private var size: CGSize = .zero
 
-    init(_ key: MBArtKey, contentMode: ContentMode = .fill) {
+    init(_ key: MBArtKey, contentMode: ContentMode = .fill, anchor: UnitPoint = .center) {
         self.key = key
         self.contentMode = contentMode
+        self.anchor = anchor
     }
 
     var body: some View {
+        MBWithinProposal(active: contentMode == .fill, anchor: anchor) { art }
+    }
+
+    private var art: some View {
         ArtLoaded(source: source, size: size) { phase in
             if let picture = phase.image {
                 picture
@@ -61,13 +67,33 @@ struct MBArt: View {
     }
 }
 
+struct MBWithinProposal: Layout {
+    var active = true
+    var anchor: UnitPoint = .center
+
+    static func clamped(_ wanted: CGSize, to proposal: ProposedViewSize) -> CGSize {
+        CGSize(width: proposal.width.map { (limit: CGFloat) -> CGFloat in min(wanted.width, limit) } ?? wanted.width,
+               height: proposal.height.map { (limit: CGFloat) -> CGFloat in min(wanted.height, limit) } ?? wanted.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let wanted: CGSize = subviews.first?.sizeThatFits(proposal) ?? .zero
+        return active ? Self.clamped(wanted, to: proposal) : wanted
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let point = CGPoint(x: bounds.minX + bounds.width * anchor.x, y: bounds.minY + bounds.height * anchor.y)
+        subviews.first?.place(at: point, anchor: anchor, proposal: proposal)
+    }
+}
+
 struct MBArtCover: View {
     let key: MBArtKey
     var alignment: Alignment = .center
 
     var body: some View {
         Color.clear
-            .overlay(alignment: alignment) { MBArt(key) }
+            .overlay(alignment: alignment) { MBArt(key, anchor: alignment == .top ? .top : alignment == .bottom ? .bottom : .center) }
             .clipped()
     }
 }

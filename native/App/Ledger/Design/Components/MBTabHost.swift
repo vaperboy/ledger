@@ -120,6 +120,7 @@ private struct TabPageMotion: ViewModifier {
     let travel: TabTravel
     let slides: Bool
     let active: Bool
+    let insets: EdgeInsets
 
     func body(content: Content) -> some View {
         let offset: Double? = slides ? travel.offset(of: tab) : (active ? 0 : nil)
@@ -127,7 +128,7 @@ private struct TabPageMotion: ViewModifier {
         let lane: CGFloat = shown ? CGFloat(offset ?? 0) : 0
         let turn: CGFloat = min(1, abs(lane) * 2.2)
         content
-            .mask { RoundedRectangle(cornerRadius: MB.Radius.stage * 1.5 * turn, style: .continuous).ignoresSafeArea() }
+            .clipShape(MBTabStage(turn: turn, insets: insets))
             .visualEffect { (view, proxy) in
                 view
                     .scaleEffect(1 - 0.05 * turn * turn * (3 - 2 * turn))
@@ -135,6 +136,25 @@ private struct TabPageMotion: ViewModifier {
             }
             .opacity(shown ? 1 : 0)
             .animation(slides ? nil : MBMotion.fade, value: shown)
+    }
+}
+
+struct MBTabStage: Shape {
+    static let slack: CGFloat = 2000
+
+    var turn: CGFloat
+    var insets: EdgeInsets
+
+    var animatableData: CGFloat {
+        get { turn }
+        set { turn = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        guard turn > 0 else { return Path(rect.insetBy(dx: -Self.slack, dy: -Self.slack)) }
+        let page: CGRect = CGRect(x: rect.minX - insets.leading, y: rect.minY - insets.top,
+                                  width: rect.width + insets.leading + insets.trailing, height: rect.height + insets.top + insets.bottom)
+        return Path(roundedRect: page, cornerRadius: MB.Radius.stage * 1.5 * turn, style: .continuous)
     }
 }
 
@@ -158,6 +178,7 @@ struct MBTabHost<Content: View>: View {
 
     let travel: TabTravel
     let content: (AppTab) -> Content
+    @State private var insets = EdgeInsets()
 
     init(travel: TabTravel, @ViewBuilder content: @escaping (AppTab) -> Content) {
         self.travel = travel
@@ -177,7 +198,7 @@ struct MBTabHost<Content: View>: View {
                 page(tab)
             }
         }
-        .mask { Rectangle().ignoresSafeArea() }
+        .onGeometryChange(for: EdgeInsets.self) { (g: GeometryProxy) -> EdgeInsets in g.safeAreaInsets } action: { (now: EdgeInsets) in insets = now }
         .background { TabGround(travel: travel) }
         .onAppear {
             travel.rest(at: store.tab)
@@ -192,7 +213,7 @@ struct MBTabHost<Content: View>: View {
         .task(id: TabWarmKey(settled: travel.settled, mounted: travel.mounted.count, still: still)) {
             guard still, !TestHooks.shared.calm else { return }
             await MBMotion.sleep(1.2)
-            guard !Task.isCancelled, still, let next = travel.neighbourToWarm else { return }
+            guard !Task.isCancelled, still, let next = travel.nextToWarm else { return }
             travel.mount(next)
         }
     }
@@ -212,7 +233,7 @@ struct MBTabHost<Content: View>: View {
             .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
                 if !active { value = [:] }
             }
-            .modifier(TabPageMotion(tab: tab, travel: travel, slides: slides, active: active))
+            .modifier(TabPageMotion(tab: tab, travel: travel, slides: slides, active: active, insets: insets))
             .zIndex(active ? 1 : 0)
     }
 }

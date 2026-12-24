@@ -54,21 +54,27 @@ struct CompanyHeaderGround: View {
 
 struct CompanyTitle: View {
     var face: CompanyFace
+    var standing: CompanyStanding? = nil
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let layout: AnyLayout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
-            : AnyLayout(HStackLayout(alignment: .bottom, spacing: MB.Space.l))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.m))
         layout {
-            LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: 92)
+            LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: 64)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(face.name)
-                    .mbText(.pageTitle, color: MB.ink)
+                    .mbText(.momentTitle, color: MB.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
-                Text(face.detail).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(face.detail).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                if let standing, standing.isKnown {
+                    MBStatusPill(text: standing.word, state: standing.pillState)
+                        .background(Capsule().fill(Color(hex: LookContrast.ground, opacity: 0.72)))
+                        .accessibilityIdentifier("company-status")
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,6 +180,8 @@ struct CompanyBars: View {
     @Environment(\.mbAccent) private var accent
     @Environment(\.mbPalette) private var palette
 
+    static let height: CGFloat = 72
+
     private var peak: Double { max(values.map { (v: Double) -> Double in abs(v) }.max() ?? 0, 1) }
 
     var body: some View {
@@ -190,7 +198,7 @@ struct CompanyBars: View {
                 }
             }
         }
-        .padding(MB.Space.l)
+        .padding(MB.Space.m)
         .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(palette.surface))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -200,13 +208,13 @@ struct CompanyBars: View {
         HStack(alignment: .bottom, spacing: MB.Space.xs) {
             ForEach(Array(values.enumerated()), id: \.offset) { (_: Int, value: Double) in bar(value) }
         }
-        .frame(height: 112, alignment: .bottom)
+        .frame(height: Self.height, alignment: .bottom)
     }
 
     private func bar(_ value: Double) -> some View {
         RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
             .fill(value < 0 ? MB.loss : accent.color)
-            .frame(height: max(3, 112 * CGFloat(abs(value) / peak)))
+            .frame(height: max(3, Self.height * CGFloat(abs(value) / peak)))
             .frame(maxWidth: .infinity)
     }
 }
@@ -223,7 +231,7 @@ struct CompanyTileFace: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             HStack(alignment: .top) {
-                MBIconView(icon, size: 23, color: MB.ink)
+                MBIconView(icon, size: MB.Icon.m, color: MB.ink)
                 Spacer(minLength: MB.Space.xs)
                 if warning { Circle().fill(palette.look.loss).frame(width: 10, height: 10) }
             }
@@ -232,8 +240,8 @@ struct CompanyTileFace: View {
                 Text(state).mbText(.caption, color: warning ? MB.loss : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, minHeight: 100, maxHeight: .infinity, alignment: .topLeading)
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(palette.surface))
         .overlay(shape.strokeBorder(warning ? palette.look.loss : Color.clear, lineWidth: 2))
         .contentShape(shape)

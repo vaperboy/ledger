@@ -174,7 +174,7 @@ struct AssistantSheet: View {
         TeamGroup(title: "Jobs", trailing: {
             HStack(spacing: MB.Space.xs) {
                 ForEach(0..<2, id: \.self) { i in
-                    Capsule().fill(i < picked ? MB.brass : MB.hair).frame(width: 18, height: 4)
+                    Capsule().fill(MBPageInk(i < picked ? MB.brass : MB.hair)).frame(width: 18, height: 4)
                 }
                 Text("\(picked) of 2").mbText(.caption, color: MB.inkSoft).padding(.leading, MB.Space.xs)
             }

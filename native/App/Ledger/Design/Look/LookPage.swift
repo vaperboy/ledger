@@ -24,6 +24,7 @@ struct LookPage<Content: View>: View {
         }
         .mbClearsTabBar()
         .background(LookBackdrop(backgroundID: background))
+        .environment(\.mbSheetLook, look)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
@@ -45,16 +46,15 @@ struct LookPage<Content: View>: View {
             .accessibilityIdentifier("back-button")
             Text(title)
                 .mbText(.pageTitle, color: .white)
-                .lineLimit(2)
+                .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .mbPictureText()
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             if !detail.isEmpty {
-                Text(detail).mbText(.body, color: .white).lineLimit(2).mbPictureText()
+                Text(detail).mbText(.body, color: .white).lineLimit(1).mbPictureText()
             }
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.s)
+        .mbHeaderRow()
     }
 }

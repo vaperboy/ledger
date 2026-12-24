@@ -27,9 +27,14 @@ struct PlotPayments: ScreenSummary {
     var share: Double = 0
     var daysLeft: Int = 0
     var daily: Double = 0
+    var buildDetail: String = ""
 
     static func make(_ e: GameEngine, plot: AssetRef) -> PlotPayments {
         var s = PlotPayments()
+        if let land = e.buildPlot(plot.id),
+           let choice = PlotTrial.choices(e, plot: plot).first(where: { $0.kind == land.intendedKind }) {
+            s.buildDetail = "\(choice.kind.title), \(BuildText.floorRange(choice.floorsLow, max(choice.floorsHigh, choice.floorsLow)))"
+        }
         let ids = Set(e.state.openContracts(on: plot).map(\.id))
         if let status = e.contractStatuses.first(where: { ids.contains($0.id) && $0.financing == .sellerContract }) {
             s.contractID = status.id
@@ -70,26 +75,26 @@ struct PlotScreen: View {
             .padding(.horizontal, -MB.Space.page)
             .overlay(alignment: .topLeading) { BuildFloatingBack() }
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text("Your plot in \(plot.district)").mbFace(26, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
-            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, bought for \(store.buildMoney(plot.paid))")
+            Text("Your plot in \(plot.district)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
+            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, the price you paid was \(store.buildMoney(plot.paid))")
             if let letting {
-                Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(15, 700, MB.gain)
+                Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(13, 700, MB.gain)
             }
         }
-        payments
+        let target: AssetRef = ref
+        let s: PlotPayments = store.summary("build.plotPayments.\(plotID)") { (e: GameEngine) -> PlotPayments in PlotPayments.make(e, plot: target) } ?? PlotPayments()
+        payments(s)
         FrozenNotice(asset: plot.ref)
         if let projectID = plot.projectID {
             Button("Open the build") { store.push(.buildProject(projectID)) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("plot-open-project")
         } else {
-            ways(plot, letting: letting)
+            ways(plot, letting: letting, buildDetail: s.buildDetail)
         }
     }
 
-    @ViewBuilder private var payments: some View {
-        let target: AssetRef = ref
-        let s: PlotPayments = store.summary("build.plotPayments.\(plotID)") { (e: GameEngine) -> PlotPayments in PlotPayments.make(e, plot: target) } ?? PlotPayments()
+    @ViewBuilder private func payments(_ s: PlotPayments) -> some View {
         if let id = s.contractID {
             Button {
                 MBHaptics.play(.tick)
@@ -97,9 +102,9 @@ struct PlotScreen: View {
             } label: {
                 VStack(spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                        Text("\(Figures.percent(s.share, decimals: 0)) paid, \(s.daysLeft) days left").mbFace(14, 600)
+                        Text("\(Figures.percent(s.share, decimals: 0)) paid, \(s.daysLeft) days left").mbFace(12, 600)
                         Spacer(minLength: MB.Space.s)
-                        Text("\(store.buildMoney(s.daily)) a day").mbFace(14, 700).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("\(store.buildMoney(s.daily)) a day").mbFace(12, 700).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     MBProgressBar(fraction: s.share, tint: MB.brass, height: 8)
                 }
@@ -112,18 +117,29 @@ struct PlotScreen: View {
         }
     }
 
-    private func ways(_ plot: BuildPlotRead, letting: PlotLetRead?) -> some View {
+    static func rentDetail(farm: Bool) -> String {
+        let names: [String] = PlotUse.allCases.filter { $0.needsFarmLand == farm }.map { (use: PlotUse) -> String in
+            switch use {
+            case .parking: return "parking"
+            case .storageYard: return "storage"
+            case .grazing: return "grazing"
+            }
+        }
+        return "As " + names.joined(separator: " or ")
+    }
+
+    private func ways(_ plot: BuildPlotRead, letting: PlotLetRead?, buildDetail: String) -> some View {
         let frozen: Bool = store.engine?.frozenReason(plot.ref) != nil
         let best: PlotUseRead? = store.engine?.plotUses(ref).first { $0.blocked == nil }
         let rent: String = letting.map { (l: PlotLetRead) -> String in store.compact(l.monthlyRent) + "/mo" }
             ?? best.map { (u: PlotUseRead) -> String in store.compact(u.fairRent) + "/mo" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("What will you do with it?").mbFace(16, 700).accessibilityAddTraits(.isHeader)
-            BuildWayRow(icon: .wrench, title: "Build on it", detail: letting == nil ? plot.intendedKind.title : "End the letting first", value: "Design", main: true, identifier: "plot-build") {
+            Text("What will you do with it?").mbFace(14, 700).accessibilityAddTraits(.isHeader)
+            BuildWayRow(icon: .wrench, title: "Build on it", detail: letting != nil ? "End the letting first" : (buildDetail.isEmpty ? plot.intendedKind.title : buildDetail), value: "Design", main: true, identifier: "plot-build") {
                 store.push(.designBuilding(plotID))
             }
             .disabled(frozen || letting != nil)
-            BuildWayRow(icon: .exchange, title: letting == nil ? "Rent it out" : "See the letting", detail: "As parking, storage or grazing", value: rent, identifier: "plot-rent") {
+            BuildWayRow(icon: .exchange, title: letting == nil ? "Rent it out" : "See the letting", detail: Self.rentDetail(farm: plot.intendedKind == .farm), value: rent, identifier: "plot-rent") {
                 store.push(.rentPlot(plotID))
             }
             .disabled(frozen && letting == nil)

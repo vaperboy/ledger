@@ -69,7 +69,7 @@ struct WardrobeSettingsPart: View {
         HStack(spacing: MB.Space.m) {
             MBIconView(icon, size: 18, color: MB.brass)
                 .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
+                .mbFixedWell(radius: 18)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(title).mbText(.cardTitle, color: MB.ink)
                 Text(caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

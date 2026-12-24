@@ -672,7 +672,7 @@ struct RewardRevealCard: View {
         VStack(spacing: MB.Space.m) {
             MBIconView(MBEventFamily.reward.glyph, size: MB.Icon.l, color: MB.brass)
                 .frame(width: MBPortrait.Size.l.rawValue, height: MBPortrait.Size.l.rawValue)
-                .mbWell(radius: MBPortrait.Size.l.rawValue / 2)
+                .mbFixedWell(radius: MBPortrait.Size.l.rawValue / 2)
                 .scaleEffect(!isClaim || landed || reduceMotion ? 1 : 0.5)
                 .opacity(!isClaim || landed ? 1 : 0)
             if items.count > 1 {

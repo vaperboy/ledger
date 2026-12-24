@@ -319,6 +319,7 @@ struct StartView: View {
             return
         }
         state.phase = .drawing
+        Perf.launchStep("first view")
         flow = .home
         cover = 1
         drawn = 0
@@ -332,6 +333,7 @@ struct StartView: View {
         }
         await MBMotion.sleep(motion.reduceMotion ? 0.05 : 0.3)
         state.phase = .holding
+        Perf.launchStep("drawn, save \(store.isLoadingSave ? "loading" : "ready"), online \(onlineReady ? "ready" : "waiting")")
         var waited = 0.0
         while store.isLoadingSave || !onlineReady {
             await MBMotion.sleep(0.05)
@@ -340,6 +342,7 @@ struct StartView: View {
             if waited >= waitLimit { timedOut = true }
         }
         finishing = true
+        Perf.launchStep("save and online done")
         await MBMotion.sleep(0.2)
         state.phase = .revealing
         if state.menuOpen || !loadedGame {
