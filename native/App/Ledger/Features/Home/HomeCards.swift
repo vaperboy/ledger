@@ -239,7 +239,7 @@ struct HomeCompanyTile: View, Equatable {
                     .frame(width: width, height: 62)
                     .background(TradeTint.of(summary.identity.tradeID))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(summary.name).mbText(.name, color: look.ink).lineLimit(type.isAccessibilitySize ? 3 : 1)
+                    Text(summary.name).mbText(.name, color: look.ink).lineLimit(type.isAccessibilitySize ? 3 : 2, reservesSpace: true)
                     Text(summary.currency.change(summary.weekProfit, compact: true)).mbText(.rowFigure, color: look.money(summary.weekProfit)).lineLimit(1).minimumScaleFactor(0.6)
                     Text(summary.isOpen ? "this week" : summary.statusText).mbText(.micro, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
                 }
