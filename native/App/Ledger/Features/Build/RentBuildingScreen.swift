@@ -54,7 +54,7 @@ struct RentBuildingScreen: View {
         }
         .buildPage(print: true)
         .onAppear { if store.engine?.rentOffer(ref) != nil || store.engine?.placeLease(ref) != nil { way = .whole } }
-        .mbSheet(isPresented: $listing, title: "Let out a place", detent: .full) {
+        .mbSheet(isPresented: $listing, title: "Let out a place", detent: .page) {
             TradeListingEditor(target: .place(ref), listed: {}).environment(store)
         }
     }
