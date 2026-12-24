@@ -61,6 +61,7 @@ struct CityMapLook: Equatable, Sendable {
     var yellowCentre = false
     var yellowEdge = false
     var cycleTracks = false
+    var keepsLeft = false
 }
 
 enum CityMapDraw: Equatable, Sendable {
@@ -425,7 +426,7 @@ final class CityMapScene: Sendable {
         index = Dictionary(made.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
         roads = lanes
         junctions = crossings
-        look = CityMapLook(yellowCentre: plan.road.centreLine == "yellow", yellowEdge: plan.road.edgeLine == "yellow", cycleTracks: plan.road.cycleTracks)
+        look = CityMapLook(yellowCentre: plan.road.centreLine == "yellow", yellowEdge: plan.road.edgeLine == "yellow", cycleTracks: plan.road.cycleTracks, keepsLeft: keepLeft)
         ground = greens
         terrain = ground3
         waterways = ground3.waterways() + tracks

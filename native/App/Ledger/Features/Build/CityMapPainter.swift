@@ -29,6 +29,7 @@ struct CityMapPainter {
         drawRoads(bridges: false, context)
         drawJunctions(context)
         drawRoads(bridges: true, context)
+        drawCars(context)
         drawSites(context)
         for what in scene.order {
             switch what {
@@ -193,6 +194,35 @@ struct CityMapPainter {
         for shift in [-0.24 * tile, 0.24 * tile] { pave(main, edge, width: 0.6, shift: CGFloat(shift), context) }
         pave(main, colour(scene.look.yellowCentre ? CityMapTones.lineYellow : CityMapTones.lineWhite), width: 1, dash: [5, 4], context)
         if scene.look.cycleTracks { pave(main, colour(CityMapTones.cycle), width: 1.6, shift: CGFloat(0.32 * tile), context) }
+    }
+
+    private func drawCars(_ context: CGContext) {
+        if !detailed { return }
+        for road in scene.roads {
+            let mixed: Int = CityMapMetrics.hash(Int(road.from.x * 97), Int(road.from.y * 89) &+ Int(road.to.x * 13))
+            if mixed % (road.main ? 3 : 9) != 0 { continue }
+            let t: Double = 0.25 + Double(mixed / 11 % 50) / 100, s: Double = 1 - t
+            let bendX: Double = 2 * road.bend.x - (road.from.x + road.to.x) / 2, bendY: Double = 2 * road.bend.y - (road.from.y + road.to.y) / 2
+            let x: Double = s * s * road.from.x + 2 * s * t * bendX + t * t * road.to.x
+            let y: Double = s * s * road.from.y + 2 * s * t * bendY + t * t * road.to.y
+            if !reach.contains(scene.point(x, y)) { continue }
+            var dx: Double = road.to.x - road.from.x, dy: Double = road.to.y - road.from.y
+            let length: Double = max((dx * dx + dy * dy).squareRoot(), 0.001)
+            dx /= length
+            dy /= length
+            let lane: Double = (mixed / 7 % 2 == 0) == (scene.look.keepsLeft) ? -0.11 : 0.11
+            let cx: Double = x - dy * lane, cy: Double = y + dx * lane
+            func corner(_ along: Double, _ across: Double, _ z: Double) -> CGPoint {
+                scene.point(cx + dx * along - dy * across, cy + dy * along + dx * across, z)
+            }
+            func slab(_ long: Double, _ wide: Double, _ z: Double) -> [CGPoint] {
+                [corner(-long, -wide, z), corner(long, -wide, z), corner(long, wide, z), corner(-long, wide, z)]
+            }
+            let paint: UInt32 = CityMapTones.coats[mixed / 17 % CityMapTones.coats.count]
+            fill(slab(0.22, 0.1, 0.02), colour(CityMapTones.ink, alpha: 0.25), context)
+            fill(slab(0.2, 0.09, 0.09), colour(paint), context)
+            fill(slab(0.09, 0.075, 0.15), colour(paint, 0.72), context)
+        }
     }
 
     private func disc(_ x: Double, _ y: Double, _ radius: Double, _ colour: CGColor, _ context: CGContext) {
