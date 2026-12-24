@@ -45,6 +45,28 @@ public struct ProductionFlow: Equatable, Sendable {
     public var inputWeeks: Double?
 }
 
+public struct NewItemPreview: Equatable, Sendable {
+    public var refusal: String?
+    public var marketPrice = 0.0
+    public var price = 0.0
+    public var unitCost = 0.0
+    public var materialCost = 0.0
+    public var prices: [Double] = []
+    public var weeklyUnits: [Double] = []
+    public var uses: [String] = []
+}
+
+public struct BusinessRequest: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var customer: String
+    public var name: String
+    public var weeklyUnits: Double?
+    public var discountPercent: Double
+    public var weeks: Int?
+    public var monthly: Double?
+    public var declineLabel: String?
+}
+
 public extension GameEngine {
     func lostCustomers(companyID: Int) -> LostCustomers {
         guard let co = state.company(companyID), co.status == .open else {
@@ -58,6 +80,56 @@ public extension GameEngine {
         return LostCustomers(soldOutToday: Int(saturating: (facts?.stockLost ?? 0).rounded()), queueToday: Int(saturating: (facts?.leaving ?? 0).rounded()),
                              soldOutLastWeek: Int(saturating: lost.rounded()), soldOutDays: Int(saturating: last["so"].double),
                              queueLastWeek: Int(saturating: queue.rounded()))
+    }
+
+    func newItemPreview(companyID: Int, name: String, isService: Bool, retailID: String?, points: Int = 12) -> NewItemPreview? {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return nil }
+        var trial = self
+        let added: SettingResult
+        if let retailID {
+            added = trial.addRetailItem(companyID: companyID, defID: retailID)
+        } else {
+            added = trial.addSalesItem(companyID: companyID, name: name, isService: isService)
+        }
+        if case .refused(let why) = added { return NewItemPreview(refusal: why) }
+        guard let item = trial.salesItems(companyID: companyID).first(where: { $0.name.lowercased() == name.lowercased() }),
+              let page = trial.itemPage(companyID: companyID, itemID: item.id) else { return nil }
+        let range = trial.itemPriceRange(companyID: companyID)
+        let lo = item.marketPrice * range.lowerBound, hi = item.marketPrice * range.upperBound
+        let count = max(2, points)
+        let prices = (0..<count).map { lo + (hi - lo) * Double($0) / Double(count - 1) }
+        let units = prices.map { trial.itemForecast(companyID: companyID, itemID: item.id, price: $0, discountPercent: 0).units }
+        let uses = ProductNeeds.need(trade: bd.id, itemName: name).equipment.compactMap { id in bd.allEquipment.first { $0.id == id }?.name }
+        return NewItemPreview(refusal: nil, marketPrice: item.marketPrice, price: item.price, unitCost: page.unitCost, materialCost: page.record?.cost ?? 0,
+                              prices: prices, weeklyUnits: units, uses: uses)
+    }
+
+    func businessRequests(companyID: Int) -> [BusinessRequest] {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return [] }
+        let ticket = Pricing.ticket(co, bd, World(state: state, data: data))
+        return openDecisions.compactMap { m -> BusinessRequest? in
+            guard m.companyID == companyID else { return nil }
+            let decline = m.options.indices.contains(1) ? localized(m.options[1]["l"].string, companyID: companyID) : nil
+            let d = m.value("data")
+            if m.actionID == VolumeContracts.action {
+                let units = d["u"].double, discount = d["d"].double
+                return BusinessRequest(id: m.id, customer: d["who"].string, name: d["name"].string, weeklyUnits: units, discountPercent: discount * 100,
+                                       weeks: d["wk"].int, monthly: ticket * (1 - discount) * units * 52 / 12, declineLabel: decline)
+            }
+            if m.actionID == "acct" {
+                let a = d["a"]
+                return BusinessRequest(id: m.id, customer: a["name"].string, name: m.title, weeklyUnits: nil, discountPercent: a["disc"].double,
+                                       weeks: nil, monthly: nil, declineLabel: decline)
+            }
+            return nil
+        }
+    }
+
+    func accountMonthly(companyID: Int, accountID: Int) -> Double? {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type],
+              let a = co.value(CompanyKey.keyAccounts).array.first(where: { $0["id"].int == accountID }), a["lastU"].double > 0 else { return nil }
+        let factor = a["lastPm"].isNull ? 1 - a["disc"].double / 100 : a["lastPm"].double
+        return a["lastU"].double * Pricing.ticket(co, bd, World(state: state, data: data)) * factor * 52 / 12
     }
 
     func complaintItems(companyID: Int) -> [Complaints.Item] {

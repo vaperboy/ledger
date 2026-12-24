@@ -8,6 +8,7 @@ struct CustomersSummary: ScreenSummary {
     struct Account: Equatable, Identifiable {
         var account: KeyAccounts.Account
         var profile: KeyAccounts.Profile
+        var monthly: Double?
         var id: Int { account.id }
     }
 
@@ -26,21 +27,63 @@ struct CustomersSummary: ScreenSummary {
     var accountLimit: Int
     var accounts: [Account]
     var lost: LostCustomers
+    var salesADay: Int
+    var openComplaints: Int
+    var contractCount: Int
+    var requests: [BusinessRequest]
 
     static func make(_ e: GameEngine, company co: Company) -> CustomersSummary {
         let companyID: Int = co.id
         let info = e.keyAccountInfo(co)
         return CustomersSummary(
             performance: PerformanceSummary.make(e.operationsFigures(companyID: companyID)),
-            review: e.reviewSummary(co, limit: 1),
+            review: e.reviewSummary(co, limit: 12),
             reputationWord: StandingWords.reputation(co.reputation).lowercased(),
             mix: e.customerMix(co).map { (m: (kind: CustomerMix.Kind, consumerShare: Double, weeks: [CustomerMix.Week])) -> Mix in
                 Mix(kind: m.kind, consumerShare: m.consumerShare, consumers: m.weeks.suffix(12).map { $0.consumers }, businesses: m.weeks.suffix(12).map { $0.businesses })
             },
             accountsAllowed: info.allowed,
             accountLimit: info.limit,
-            accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0)) },
-            lost: e.lostCustomers(companyID: companyID))
+            accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0), monthly: e.accountMonthly(companyID: companyID, accountID: $0.id)) },
+            lost: e.lostCustomers(companyID: companyID),
+            salesADay: Int(saturating: (co.lastWeekUnits / 7).rounded()),
+            openComplaints: e.complaintItems(companyID: companyID).count,
+            contractCount: e.volumeContracts(companyID: companyID).count,
+            requests: e.businessRequests(companyID: companyID))
+    }
+
+    struct Leaving: Equatable {
+        var today: Bool
+        var queue: Int
+        var soldOut: Int
+        var total: Int { queue + soldOut }
+    }
+
+    var leaving: Leaving {
+        let today: Bool = lost.queueToday + lost.soldOutToday > 0
+        return Leaving(today: today, queue: today ? lost.queueToday : lost.queueLastWeek, soldOut: today ? lost.soldOutToday : lost.soldOutLastWeek)
+    }
+
+    var headline: String {
+        let why: Leaving = leaving
+        let liked: Bool = review.enough && review.rating >= 3.8
+        if why.total > 0 {
+            if why.queue >= why.soldOut { return liked ? "They like you, not the queue" : "The queue is turning people away" }
+            return liked ? "They like you, but things sell out" : "Selling out is turning people away"
+        }
+        if !review.enough { return "No reviews yet" }
+        if review.rating < 3 { return "Customers are not happy" }
+        return "Nobody was turned away"
+    }
+
+    var businessCount: Int { accounts.count + contractCount }
+
+    var businessHeadline: String {
+        switch businessCount {
+        case 0: return "No business customers yet"
+        case 1: return "One business buys from you"
+        default: return "\(businessCount) businesses buy from you"
+        }
     }
 }
 
@@ -48,27 +91,111 @@ struct CompanyCustomers: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
+    @State private var showReviews = false
+    @State private var showBusiness = false
 
     var body: some View {
         let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
-                CustomerRatingCard(review: s.review, reputationWord: s.reputationWord)
-                if let mix = s.mix { WhoBuysCard(mix: mix) }
-                WhyTheyLeftSection(lost: s.lost)
-                CompanyComplaints(engine: engine, company: company)
+                Text(s.headline).mbText(.screenTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("customers-headline")
+                if let mix = s.mix { WhoBuysCard(mix: mix, salesADay: s.salesADay) }
+                WhyTheyLeftSection(leaving: s.leaving, lost: s.lost)
+                MBRowStack {
+                    reviewsRow(s)
+                    businessRow(s)
+                }
                 CompanyPerformance(figures: s.performance)
                 if let mix = s.mix { CustomerSalesCard(mix: mix, currency: engine.currency(for: company)) }
-                if s.accountsAllowed || !s.accounts.isEmpty { KeyAccountsSection(engine: engine, company: company, summary: s) }
             }
-            CompanyContracts(engine: engine, company: company)
         }
+        .navigationDestination(isPresented: $showReviews) {
+            CompanyReviewsPage(companyID: company.id)
+                .modifier(CompanyColours(companyID: company.id))
+        }
+        .navigationDestination(isPresented: $showBusiness) {
+            CompanyBusinessPage(companyID: company.id)
+                .modifier(CompanyColours(companyID: company.id))
+        }
+    }
+
+    private func reviewsRow(_ s: CustomersSummary) -> some View {
+        let waiting: String = s.openComplaints == 0 ? "Reputation " + s.reputationWord : "\(s.openComplaints) need\(s.openComplaints == 1 ? "s" : "") an answer"
+        return Button { MBHaptics.play(.tick); showReviews = true } label: {
+            MBRow(title: s.review.count.countText("review"), subtitle: waiting, chevron: true,
+                  leading: { MBIconView(.star, size: MB.Icon.m, color: MB.brass) },
+                  trailing: {
+                      if s.review.enough {
+                          Text(NumberStyle.home.number(s.review.rating, decimals: 1) + " of 5").mbText(.rowFigure, color: MB.ink)
+                      }
+                  })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("customers-reviews")
+    }
+
+    private func businessRow(_ s: CustomersSummary) -> some View {
+        let asking: String = s.requests.isEmpty ? "" : " \u{00B7} \(s.requests.count) asking"
+        let detail: String = (s.accountsAllowed ? "\(s.accounts.count) of \(s.accountLimit) key accounts" : s.businessCount.countText("agreement")) + asking
+        return Button { MBHaptics.play(.tick); showBusiness = true } label: {
+            MBRow(title: "Business customers", subtitle: detail, chevron: true,
+                  leading: { MBIconView(.handshake, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("customers-business")
+    }
+}
+
+struct CompanyReviewsPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var companyID: Int
+
+    var body: some View {
+        if let e = store.engine, let co = e.state.company(companyID) {
+            let s: CustomersSummary = store.summary("customers.\(co.id)") { CustomersSummary.make($0, company: co) }
+                ?? CustomersSummary.make(e, company: co)
+            MBScroll {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    score(s)
+                    CompanyComplaints(engine: e, company: co, titled: false)
+                    ForEach(s.review.lines) { (line: ReviewLine) in review(line) }
+                    CustomerRatingCard(review: s.review)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .mbScreen(title: "Reviews", subtitle: co.name)
+        } else {
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .mbScreen(title: "Reviews")
+        }
+    }
+
+    private func score(_ s: CustomersSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(s.review.enough ? NumberStyle.home.number(s.review.rating, decimals: 1) : "\u{2013}").mbText(.bigFigure, color: MB.inkBright)
+            Text(s.review.count == 0 ? "Reviews arrive once customers come" : "of 5, from \(s.review.count.countText("review")) \u{00B7} reputation \(s.reputationWord)")
+                .mbText(.caption, color: MB.inkSoft)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func review(_ line: ReviewLine) -> some View {
+        let when: String = line.weeksAgo == 0 ? "this week" : line.weeksAgo.weeksText + " ago"
+        let who: String = line.flag.isEmpty ? line.who : line.flag + " " + line.who
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            ReviewBubble(who: line.who, text: line.text)
+            Text("\(who) \u{00B7} \(line.stars) of 5 \u{00B7} \(when)").mbText(.caption, color: MB.inkSoft)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
 private struct CustomerRatingCard: View {
     var review: ReviewSummary
-    var reputationWord: String
 
     var body: some View {
         let total: Double = Double(max(1, review.count))
@@ -77,14 +204,8 @@ private struct CustomerRatingCard: View {
         let neutral: Double = Double(h.count > 2 ? h[2] : 0) / total
         let unhappy: Double = Double(h.count > 1 ? h[0] + h[1] : 0) / total
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Rating").mbText(.overline, color: MB.inkSoft)
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
-                Text(review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "\u{2013}").mbText(.bigFigure, color: MB.inkBright)
-                StarRow(rating: review.enough ? review.rating : 0)
-            }
-            Text(review.count == 0 ? "Reviews arrive once customers come" : "\(review.count.countText("review")) \u{00B7} reputation \(reputationWord)")
-                .mbText(.caption, color: MB.inkSoft)
             if review.count > 0 {
+                StarRow(rating: review.enough ? review.rating : 0)
                 RatioBar(parts: [(happy, MB.gain), (neutral, MB.inkFaint), (unhappy, MB.loss)], track: false, height: 8)
                     .padding(.top, MB.Space.s)
                 HStack {
@@ -184,62 +305,106 @@ private struct RatioBar: View {
 
 private struct WhoBuysCard: View {
     var mix: CustomersSummary.Mix
+    var salesADay: Int
+    @Environment(\.mbAccent) private var accent
+
+    private static let ring: CGFloat = 120
+    private static let thickness: CGFloat = 20
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Who buys").mbText(.overline, color: MB.inkSoft)
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
-                if mix.kind != .businesses { group("Consumers", mix.consumerShare) }
-                if mix.kind != .consumers { group("Businesses", 1 - mix.consumerShare) }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.l) {
+                donut
+                legend
                 Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                donut
+                legend
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(spoken)
+        .accessibilityIdentifier("customers-who")
     }
 
-    private func group(_ title: String, _ share: Double) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(Figures.percent(share, decimals: 0)).mbText(.rowFigure, color: MB.ink)
-            Text(title).mbText(.caption, color: MB.inkSoft)
+    private var people: Double { min(1, max(0, mix.consumerShare)) }
+
+    private var spoken: String {
+        "Who buys: people \(Figures.percent(people, decimals: 0)), businesses \(Figures.percent(1 - people, decimals: 0)). \(salesADay) sales a day."
+    }
+
+    private var donut: some View {
+        ZStack {
+            Circle().trim(from: 0, to: people).stroke(accent.color, lineWidth: Self.thickness).rotationEffect(.degrees(-90))
+            Circle().trim(from: people, to: 1).stroke(MB.caution, lineWidth: Self.thickness).rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text("\(salesADay)").mbText(.cardFigure).monospacedDigit()
+                Text("sales a day").mbText(.micro, color: MB.inkSoft)
+            }
+        }
+        .padding(Self.thickness / 2)
+        .frame(width: Self.ring, height: Self.ring)
+    }
+
+    private var legend: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if mix.kind != .businesses { key("People", people, accent.color) }
+            if mix.kind != .consumers { key("Businesses", 1 - people, MB.caution) }
+        }
+    }
+
+    private func key(_ title: String, _ share: Double, _ tint: Color) -> some View {
+        HStack(spacing: MB.Space.s) {
+            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(tint).frame(width: 12, height: 12)
+            Text(title + " " + Figures.percent(share, decimals: 0)).mbText(.body, color: MB.ink)
         }
     }
 }
 
 private struct WhyTheyLeftSection: View {
+    var leaving: CustomersSummary.Leaving
     var lost: LostCustomers
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Why some left").mbText(.overline, color: MB.inkSoft).padding(.bottom, MB.Space.s)
-            if lost.queueLastWeek + lost.soldOutLastWeek + lost.queueToday + lost.soldOutToday == 0 {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(leaving.total == 0 ? "Why some left" : "Why some left " + (leaving.today ? "today" : "last week")).mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                if leaving.total > 0 {
+                    Text(Figures.counted(leaving.total, "person", "people")).mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            if leaving.total == 0 {
                 Text("Nobody was turned away.").mbText(.body, color: MB.inkSoft)
             } else {
-                row("Queue too long", today: lost.queueToday, week: lost.queueLastWeek, days: 0)
-                row("Sold out", today: lost.soldOutToday, week: lost.soldOutLastWeek, days: lost.soldOutDays)
+                bar("Queue too long", leaving.queue, note: leaving.today && lost.queueLastWeek > 0 ? "\(lost.queueLastWeek) last week" : nil)
+                bar("Sold out", leaving.soldOut, note: soldOutNote)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("customers-lost")
     }
 
-    @ViewBuilder private func row(_ title: String, today: Int, week: Int, days: Int) -> some View {
-        if today + week > 0 {
-            MBHairline()
-            MBRow(title: title, subtitle: detail(today: today, days: days), leading: { EmptyView() }, trailing: {
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text("\(week > 0 ? week : today)").mbText(.rowFigure, color: MB.ink)
-                    Text(week > 0 ? "last week" : "today").mbText(.caption, color: MB.inkSoft)
-                }
-            })
-        }
+    private var soldOutNote: String? {
+        if leaving.today { return lost.soldOutLastWeek > 0 ? "\(lost.soldOutLastWeek) last week" : nil }
+        return lost.soldOutDays > 0 ? "on " + Figures.counted(lost.soldOutDays, "day", "days") : nil
     }
 
-    private func detail(today: Int, days: Int) -> String? {
-        var parts: [String] = []
-        if today > 0 { parts.append("\(today) today") }
-        if days > 0 { parts.append("on " + Figures.counted(days, "day", "days")) }
-        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
+    @ViewBuilder private func bar(_ title: String, _ count: Int, note: String?) -> some View {
+        if count > 0 {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).mbText(.body, color: MB.ink)
+                    if let note { Text(note).mbText(.caption, color: MB.inkSoft) }
+                    Spacer(minLength: MB.Space.s)
+                    Text("\(count)").mbText(.rowFigure, color: MB.ink)
+                }
+                RatioBar(parts: [(Double(count) / Double(max(1, leaving.total)), MB.loss)], track: true, height: 8)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -274,26 +439,134 @@ private struct CustomerSalesCard: View {
     }
 }
 
-private struct KeyAccountsSection: View {
-    var engine: GameEngine
-    var company: Company
-    var summary: CustomersSummary
+struct CompanyBusinessPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var companyID: Int
+    @State private var openAccount: Int?
+    @State private var pending: PendingAction?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            HStack {
-                Text("Key accounts").mbText(.cardTitle, color: MB.ink)
-                Spacer()
-                Text("\(summary.accounts.count) of \(summary.accountLimit)").mbText(.caption, color: MB.inkSoft)
+        if let e = store.engine, let co = e.state.company(companyID) {
+            let s: CustomersSummary = store.summary("customers.\(co.id)") { CustomersSummary.make($0, company: co) }
+                ?? CustomersSummary.make(e, company: co)
+            MBScroll {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    Text(s.businessHeadline).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    if s.accountsAllowed || !s.accounts.isEmpty { accounts(e, co, s) }
+                    ForEach(s.requests) { (r: BusinessRequest) in request(r, e.currency(for: co)) }
+                    CompanyContracts(engine: e, company: co)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if summary.accounts.isEmpty {
-                MBEmptyState(drawing: .emptyCustomers, title: "No business accounts yet. Companies that want to buy from you send a request.")
-                    .mbCard()
-                    .accessibilityIdentifier("empty-customers")
+            .mbScreen(title: "Business customers", subtitle: co.name)
+            .mbConfirm($pending)
+        } else {
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .mbScreen(title: "Business customers")
+        }
+    }
+
+    @ViewBuilder private func accounts(_ e: GameEngine, _ co: Company, _ s: CustomersSummary) -> some View {
+        HStack {
+            Text("Key accounts").mbText(.overline, color: MB.inkSoft)
+            Spacer()
+            Text("\(s.accounts.count) of \(s.accountLimit)").mbText(.caption, color: MB.inkSoft)
+        }
+        if s.accounts.isEmpty {
+            MBEmptyState(drawing: .emptyCustomers, title: "No business accounts yet. Companies that want to buy from you send a request.")
+                .accessibilityIdentifier("empty-customers")
+        } else {
+            VStack(spacing: 0) {
+                ForEach(s.accounts) { (a: CustomersSummary.Account) in
+                    MBHairline()
+                    accountRow(a, e.currency(for: co))
+                    if openAccount == a.id {
+                        CustomerAccountCard(engine: e, company: co, entry: a).transition(.opacity)
+                    }
+                }
             }
-            ForEach(summary.accounts) { (a: CustomersSummary.Account) in
-                CustomerAccountCard(engine: engine, company: company, entry: a)
+        }
+    }
+
+    private func accountRow(_ a: CustomersSummary.Account, _ cur: Currency) -> some View {
+        let open: Bool = openAccount == a.id
+        let what: String = a.profile.tradeName + " \u{00B7} " + KeyAccounts.relationshipWord(a.account.relationship).lowercased()
+            + (a.account.discount > 0 ? " \u{00B7} \(Figures.percentPoints(Double(a.account.discount), decimals: 0)) off" : "")
+        return Button {
+            MBHaptics.play(.select)
+            withAnimation(MBMotion.enter) { openAccount = open ? nil : a.id }
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                LogoTile(logoID: "", tradeID: a.account.tradeID, hue: "", mark: "", size: 44)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(a.account.name).mbText(.name, color: MB.ink)
+                    Text(what).mbText(.caption, color: a.account.lateRun > 0 ? MB.caution : MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+                if let monthly = a.monthly {
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        Text("+" + cur.compact(monthly)).mbText(.rowFigure, color: MB.gain)
+                        Text("a month").mbText(.caption, color: MB.inkSoft)
+                    }
+                }
             }
+            .padding(.vertical, MB.Space.m)
+            .frame(minHeight: MB.Space.row)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityAddTraits(open ? .isSelected : [])
+        .accessibilityIdentifier("key-account-\(a.id)")
+    }
+
+    private func request(_ r: BusinessRequest, _ cur: Currency) -> some View {
+        let wants: String = r.weeklyUnits.map { (u: Double) -> String in
+            r.customer + " wants " + NumberStyle.home.number(u, decimals: u == u.rounded() ? 0 : 1) + " " + r.name.lowercased() + " a week"
+        } ?? r.name
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text(wants).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    term(Figures.percentPoints(r.discountPercent, decimals: 0), "discount asked")
+                    if let monthly = r.monthly { term("+" + cur.compact(monthly), "a month") }
+                    if let weeks = r.weeks { term(weeks.weeksText, "contract") }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            HStack(spacing: MB.Space.m) {
+                if let decline = r.declineLabel {
+                    Button(decline) { answer(r, 1) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("business-request-decline")
+                }
+                Button("Sign") { askSign(r) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("business-request-sign")
+            }
+        }
+    }
+
+    private func term(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(value).mbText(.cardFigure).monospacedDigit()
+            Text(label).mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func askSign(_ r: BusinessRequest) {
+        pending = PendingAction(title: "Sign with \(r.customer)?", message: "Their orders start under this agreement.", button: "Sign", alwaysAsk: true,
+                                tone: .info, icon: "signature", run: { answer(r, 0) })
+    }
+
+    private func answer(_ r: BusinessRequest, _ option: Int) {
+        if store.answer(messageID: r.id, option: option) {
+            MBHaptics.play(option == 0 ? .outcomeGood : .tick)
+        } else {
+            store.show("That offer is no longer open.", tone: "warn")
         }
     }
 }
@@ -311,21 +584,15 @@ private struct CustomerAccountCard: View {
         let cur = engine.currency(for: company)
         let runs: String = "Runs a \(profile.tradeName.lowercased())" + (profile.inputName.map { profile.canBuy ? ". You can buy \($0.lowercased()) from them." : ". Get to know them to buy \($0.lowercased()) from them." } ?? "")
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                MBPortrait(face: nil, name: account.name, mood: account.relationship, size: .m, label: account.name)
-                    .mbGaugeSettle(account.relationship)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(account.name).mbText(.name, color: MB.ink)
-                    Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.compact(account.totalPaid))")
-                        .mbText(.caption, color: MB.inkSoft)
-                    if account.owed > 0 || account.lateRun > 0 {
-                        Text((account.owed > 0 ? "Still owes you \(cur.compact(account.owed)) on invoices" : "Nothing owed now")
-                             + (account.lateRun > 0 ? " \u{00B7} paid late \(account.lateRun) time\(account.lateRun == 1 ? "" : "s") in a row" : ""))
-                            .mbText(.caption, color: account.lateRun > 0 ? MB.caution : MB.inkSoft)
-                    }
-                    Text(runs).mbText(.caption, color: MB.inkSoft)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.compact(account.totalPaid))")
+                    .mbText(.caption, color: MB.inkSoft)
+                if account.owed > 0 || account.lateRun > 0 {
+                    Text((account.owed > 0 ? "Still owes you \(cur.compact(account.owed)) on invoices" : "Nothing owed now")
+                         + (account.lateRun > 0 ? " \u{00B7} paid late \(account.lateRun) time\(account.lateRun == 1 ? "" : "s") in a row" : ""))
+                        .mbText(.caption, color: account.lateRun > 0 ? MB.caution : MB.inkSoft)
                 }
-                Spacer(minLength: 0)
+                Text(runs).mbText(.caption, color: MB.inkSoft)
             }
             Text("Discount for this buyer").mbText(.overline, color: MB.inkSoft)
             MBSegmented(
@@ -343,7 +610,7 @@ private struct CustomerAccountCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .padding(.bottom, MB.Space.m)
         .mbConfirm($pending)
     }
 
