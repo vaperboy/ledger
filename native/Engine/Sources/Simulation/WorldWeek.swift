@@ -8,8 +8,9 @@ import Investments
 public enum WorldWeek {
     public static func economy(_ s: inout GameState, data: GameData) {
         var E = s.economy
-        E.weeksLeftInPhase -= 1
-        if E.weeksLeftInPhase <= 0 {
+        let shared = SharedEconomy.isShared(s)
+        if !shared { E.weeksLeftInPhase -= 1 }
+        if !shared && E.weeksLeftInPhase <= 0 {
             var next: [String: [String]] = [:]
             next["boom"] = ["steady", "slowdown"]
             next["steady"] = ["boom", "slowdown", "steady"]
@@ -21,17 +22,18 @@ public enum WorldWeek {
         }
         let targets: [String: Double] = ["boom": 1.05, "steady": 1.0, "slowdown": 0.96, "recession": 0.9]
         let tgt = targets[E.phase] ?? 1
-        E.demand += (tgt - E.demand) * 0.04 + s.random.gauss() * 0.002
+        if !shared { E.demand += (tgt - E.demand) * 0.04 + s.random.gauss() * 0.002 }
         func meanRevert(_ x: Double, _ m: Double, _ k: Double, _ v: Double, _ r: inout DeterministicRandom) -> Double { x + (m - x) * k + r.gauss() * v }
         E.power = EnergyMarket.step(index: E.power, target: EnergyMarket.prepare(&s, data: data), noise: s.random.gauss(), band: s.worldRules.powerBand)
         CommodityMarket.step(&s, economy: &E)
+        if let home = SharedEconomy.country(s, s.homeCountryCode) { E.fuel = home.fuel }
         E.freight = clamp(meanRevert(E.freight, E.demand, 0.04, 0.03, &s.random), 0.5, 2.2)
         E.housing = clamp(E.housing * (1 + 0.0007 + (E.demand - 1) * 0.004 - (E.policyRate - 0.04) * 0.012 / 4 + s.random.gauss() * 0.0025), 0.6, 2.2)
-        E.inflation = clamp(E.inflation + (0.025 + (E.demand - 1) * 0.15 - E.inflation) * 0.01 + s.random.gauss() * 0.0003, 0.0, 0.1)
+        if !shared { E.inflation = clamp(E.inflation + (0.025 + (E.demand - 1) * 0.15 - E.inflation) * 0.01 + s.random.gauss() * 0.0003, 0.0, 0.1) }
         E.inflationIndex *= pow(1 + E.inflation, 1.0 / 52)
         s.economy = E
         EnergyMarket.record(&s)
-        if GameCalendar.isMonthEnd(week: s.week) {
+        if !shared && GameCalendar.isMonthEnd(week: s.week) {
             let home = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
             let want = clamp(home.startingPolicyRate + (E.inflation - 0.03) * 0.9 + (E.demand - 1) * 0.5, 0.0025, 0.2)
             if abs(want - s.economy.policyRate) > 0.0035 && s.random.chance(0.35) {
