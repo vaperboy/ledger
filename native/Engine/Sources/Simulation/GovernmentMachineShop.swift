@@ -180,7 +180,7 @@ public extension GameEngine {
             guard let index = world.market.listingIndex(listingID) else { result = .refused(MarketError.listingNotFound.refusalText); return }
             var listing = world.market.listings[index]
             guard listing.seller == s.playerOwner else { result = .refused(MarketError.notTheSeller.refusalText); return }
-            guard listing.kind == .equipmentOrVehicle || listing.kind == .buildingForSale || listing.kind == .plot else {
+            guard listing.kind == .equipmentOrVehicle || listing.kind == .buildingForSale || listing.kind == .plot || listing.kind.isRent else {
                 result = .refused("The price of this listing cannot be changed. Withdraw it and list it again.")
                 return
             }
@@ -188,6 +188,7 @@ public extension GameEngine {
             let reference = world.market.bandReference(for: listing, basePrice: base)
             let price = CentRounding.cents(unitPrice)
             guard price > 0, PriceBand.contains(price, reference: reference) else { result = .refused(MarketError.priceOutsideBand(reference: reference).refusalText); return }
+            if listing.kind.isRent, !GuestRentRule(fairRent: base).accepts(price) { result = .refused(BuildRefusal.rentNobodyPays.message); return }
             listing.unitPrice = price
             world.market.listings[index] = listing
             s.marketWorld = world

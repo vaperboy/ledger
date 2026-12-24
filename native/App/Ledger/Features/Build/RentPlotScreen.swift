@@ -18,7 +18,7 @@ struct RentPlotScreen: View {
         MBScroll {
             if let engine, let plot {
                 if let letting = engine.plotLetting(ref) {
-                    current(plot, letting)
+                    current(plot, letting, rule: engine.guestRent(plot: ref, use: letting.use), lowest: engine.rentOffer(ref)?.lowestRent)
                 } else {
                     offer(plot, uses: engine.plotUses(ref))
                 }
@@ -30,7 +30,7 @@ struct RentPlotScreen: View {
         .buildPage()
     }
 
-    private func current(_ plot: BuildPlotRead, _ letting: PlotLetRead) -> some View {
+    private func current(_ plot: BuildPlotRead, _ letting: PlotLetRead, rule: GuestRentRule?, lowest: Double?) -> some View {
         VStack(spacing: MB.Space.l) {
             PlotSurvey(tenant: letting.use.tenant, headline: BuildText.size(plot.sizeM2), caption: letting.use.buildTitle)
                 .padding(.horizontal, -MB.Space.page)
@@ -43,13 +43,21 @@ struct RentPlotScreen: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("plot-letting")
+            if offered(letting), let rule, let lowest {
+                RentOfferControls(current: letting.monthlyRent, lowest: lowest, rule: rule) { (value: Double) in change(value) }
+            }
             if !ending(letting) {
-                BuildNote(text: "You can't build while the land is let. Ending takes 4 weeks.")
-                Button("End the letting") { end() }
+                BuildNote(text: offered(letting) ? "You can't build while the land is offered. You can withdraw the offer at once." : "You can't build while the land is let. Ending takes 4 weeks.")
+                Button(offered(letting) ? "Withdraw the offer" : "End the letting") { end() }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("plot-let-end")
             }
         }
+    }
+
+    private func offered(_ letting: PlotLetRead) -> Bool {
+        if case .offered = letting.state { return true }
+        return false
     }
 
     private func tenant(_ letting: PlotLetRead) -> String {
@@ -74,7 +82,9 @@ struct RentPlotScreen: View {
         let open: [PlotUseRead] = uses.filter { $0.blocked == nil }
         let chosen: PlotUseRead? = open.first { $0.use == use } ?? open.first
         let fair: Double = max(chosen?.fairRent ?? 0, 1)
-        let price: Double = rent ?? fair.rounded()
+        let rule: GuestRentRule? = chosen.flatMap { (u: PlotUseRead) -> GuestRentRule? in store.engine?.guestRent(plot: ref, use: u.use) }
+        let top: Double = (rule?.highestRent ?? fair).rounded(.down)
+        let price: Double = min(rent ?? fair.rounded(), top)
         return VStack(spacing: MB.Space.l) {
             PlotSurvey(tenant: chosen?.use.tenant ?? .bare, headline: BuildText.size(plot.sizeM2), caption: chosen?.use.buildTitle ?? plot.district)
                 .padding(.horizontal, -MB.Space.page)
@@ -92,14 +102,15 @@ struct RentPlotScreen: View {
                     .accessibilityElement(children: .combine)
                     Spacer(minLength: MB.Space.s)
                     BuildSquareButton(icon: .minus, label: "Lower rent", identifier: "plot-let-less") {
-                        rent = max((fair * 0.5).rounded(), (price - step(fair)).rounded())
+                        rent = max((fair * 0.5).rounded(.up), (price - step(fair)).rounded())
                     }
                     BuildSquareButton(icon: .plus, label: "Higher rent", identifier: "plot-let-more") {
-                        rent = min((fair * 1.5).rounded(), (price + step(fair)).rounded())
+                        rent = min(top, (price + step(fair)).rounded())
                     }
                 }
+                if let rule { GuestOutlookLine(outlook: rule.outlook(price)) }
                 BuildNote(text: "You can't build while the land is let. Ending takes 4 weeks.")
-                Button("Offer it in AirStay") { apply(chosen.use, price) }
+                Button(store.appOpen(.airStay) ? "Offer it in AirStay" : "Offer it for rent") { apply(chosen.use, price) }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("plot-let-apply")
             } else {
@@ -167,6 +178,13 @@ struct RentPlotScreen: View {
         let target: AssetRef = ref
         store.buildAction("The land is offered for rent.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
             e.letPlot(target, use: use, monthlyRent: value)
+        })
+    }
+
+    private func change(_ value: Double) {
+        let target: AssetRef = ref
+        store.buildAction("The rent was changed.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
+            e.changePlotRent(target, monthlyRent: value)
         })
     }
 
