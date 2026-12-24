@@ -53,7 +53,7 @@ public enum PremisesProposals {
     }
 
     public static func plan(_ s: GameState, companyID: Int, data: GameData) -> Plan? {
-        guard let unmet = unmetDemand(s, companyID: companyID, data: data), let co = s.company(companyID), let bd = data.catalog[co.type], !s.premises(of: co).owned else { return nil }
+        guard !Stores.isMoving(s, businessID: companyID), let unmet = unmetDemand(s, companyID: companyID, data: data), let co = s.company(companyID), let bd = data.catalog[co.type], !s.premises(of: co).owned else { return nil }
         let w = World(state: s, data: data)
         let cur = w.currency(co)
         let lw = co.lastWeek

@@ -13,18 +13,21 @@ public enum BusinessLocations {
         public var owned: Bool
         public var monthlyRent: Double
         public var isFlagship: Bool
+        public var status: Stores.Status
     }
 
     public static func lines(_ s: GameState, businessID: Int, data: GameData) -> [Line] {
         guard let co = s.company(businessID) else { return [] }
-        return s.locationRecords(ofBusiness: businessID).enumerated().map { index, record in
+        let main = s.premises(of: co).building
+        return s.locationRecords(ofBusiness: businessID).map { record in
             let p = s.premises(of: record)
             let cityID = s.cityID(ofBuilding: record, fallback: co.cityID)
             let country = s.countryCode(ofBuilding: record, fallback: co.countryCode)
             return Line(id: record.ref.id, building: record.ref, title: p.title, cityID: cityID,
                         cityName: data.countries.city(cityID, preferring: country)?.city.name ?? "",
                         squareMetres: p.squareMetres, owned: p.owned, monthlyRent: p.owned ? 0 : p.monthlyRent,
-                        isFlagship: index == 0)
+                        isFlagship: record.ref == main,
+                        status: Stores.status(s, businessID: businessID, building: record.ref, data: data))
         }
     }
 
@@ -40,8 +43,8 @@ public enum BusinessLocations {
     }
 
     @discardableResult
-    public static func open(_ s: inout GameState, businessID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false, data: GameData) -> CompanySetup.PremisesResult {
+    public static func open(_ s: inout GameState, businessID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false, pace: Stores.FitOutPace = .standard, data: GameData) -> CompanySetup.PremisesResult {
         guard let co = s.company(businessID), co.status == .open || co.status == .setup else { return .bad }
-        return CompanySetup.setPremises(&s, companyID: businessID, listing: listing, buy: buy, data: data, additionalLocationIn: cityID)
+        return CompanySetup.setPremises(&s, companyID: businessID, listing: listing, buy: buy, data: data, additionalLocationIn: cityID, pace: pace)
     }
 }
