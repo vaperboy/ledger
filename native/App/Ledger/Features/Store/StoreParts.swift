@@ -61,7 +61,7 @@ struct BoxOddsTable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            let rarities: [(rarity: BoxRarity, percent: Double)] = BoxOdds.rarityPercent(kind)
+            let rarities: [(rarity: BoxRarity, percent: Double)] = StoreOdds.shares(kind)
             VStack(spacing: MB.Space.xs) {
                 ForEach(0..<rarities.count, id: \.self) { (i: Int) in
                     let tone: MBRarity = MBRarity(rarities[i].rarity)
@@ -78,7 +78,7 @@ struct BoxOddsTable: View {
             .frame(maxWidth: .infinity)
             .mbCard(lift: .flat)
             if showRows {
-                let lines: [(title: String, percent: Double)] = BoxOdds.disclosure(kind, cash: StoreSession.shared.cashText)
+                let lines: [(title: String, percent: Double)] = StoreOdds.prizes(kind, cash: StoreSession.shared.cashText)
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text("Every prize").mbText(.cardTitle)
                     ForEach(0..<lines.count, id: \.self) { (i: Int) in

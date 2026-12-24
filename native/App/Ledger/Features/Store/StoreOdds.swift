@@ -7,6 +7,10 @@ enum StoreOdds {
         BoxOdds.rarityPercent(kind).filter { (share: (rarity: BoxRarity, percent: Double)) -> Bool in share.percent > 0 }
     }
 
+    static func prizes(_ kind: BoxKind, cash: ((Int) -> String)? = nil) -> [(title: String, percent: Double)] {
+        BoxOdds.disclosure(kind, cash: cash).filter { (line: (title: String, percent: Double)) -> Bool in line.percent > 0 }
+    }
+
     static func percentText(_ percent: Double) -> String {
         let whole: Bool = abs(percent - percent.rounded()) < 0.001
         return Figures.percentPoints(percent, decimals: whole ? 0 : 2)
