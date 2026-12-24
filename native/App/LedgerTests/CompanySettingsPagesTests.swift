@@ -7,7 +7,6 @@ import Simulation
 final class CompanySettingsPagesTests: XCTestCase {
     private func terms(sale: Double, loans: Double, bills: Double, from: Double, owner: Double) -> GameEngine.WindUpTerms? {
         guard var e = try? GameEngine.showcase(wealthy: false), let id = e.state.liveCompanies.first?.id, var t = e.windUpTerms(companyID: id) else { return nil }
-        _ = e.takeCelebrations()
         t.saleValue = sale
         t.loans = loans
         t.bills = bills
