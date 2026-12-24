@@ -2,35 +2,42 @@ import SwiftUI
 import GameCore
 import Simulation
 
-struct SeasonTrackSection: View {
+struct BattlePassPage: View {
+    let celebrated: (ClaimMomentContent) -> Void
+
     private enum Tab: String, CaseIterable, Hashable {
         case track = "Track", collection = "Collection"
     }
 
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
+    @Environment(PurchaseManager.self) private var purchases
     @ObservedObject private var model = SeasonModel.shared
     @State private var pending: PendingAction?
     @State private var tab: Tab = .track
     @State private var summary: SeasonSummary?
     @State private var focus: Int?
     @State private var claiming = false
+    @State private var showOdds = false
 
     private var premium: Bool { model.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) }
     private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.isPlus, founder: ent.isFounder) }
     private var buildKey: SeasonBuildKey { SeasonBuildKey(pass: model.pass, premium: premium, settled: model.settledNote) }
 
+    private var tint: Color { SeasonColor.of(model.pass.seasonNumber) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let s = summary {
-                header(s)
-                claimAllButton(s)
+                hero(s)
+                nextCard(s)
                 MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections", identifier: { (t: Tab) -> String in "season-tab-\(t.rawValue)" })
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     switch tab {
                     case .track:
-                        MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, focus: $focus)
+                        MBSeasonTrack(summary: s, tint: tint, onClaim: claim, onPreview: preview, focus: $focus)
                         if let b = s.bonus { bonusTrack(b) }
+                        if hasBoxRewards(s) { oddsButton }
                     case .collection:
                         collection(s)
                     }
@@ -38,9 +45,10 @@ struct SeasonTrackSection: View {
                 .transition(.opacity)
                 .id(tab)
                 .animation(MBMotion.fade, value: tab)
-                if premiumWaiting { premiumNote } else if !premium { unlockButton(ready: s.ready > 0) }
+                if premiumWaiting { premiumNote } else if !premium, s.daysLeft > 0 { premiumBlock }
             }
         }
+        .mbSheet(isPresented: $showOdds, title: "Box odds", detent: .full) { LootBoxInfoSheet(kind: .free) }
         .mbConfirm($pending)
         .mbSheet(isPresented: $claiming, title: claimTitle, detent: .fit, paper: true) {
             SeasonClaimSheet(rows: summary.map(SeasonClaimRow.ready) ?? [], onClaim: claimAll)
@@ -62,39 +70,108 @@ struct SeasonTrackSection: View {
         }
     }
 
-    private func header(_ s: SeasonSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBPictureBand(art: .file("offer.battlepass"), kind: "Season \(s.season)", height: 112)
-                .padding(.top, -MB.Space.l)
-                .padding(.horizontal, -MB.Space.l)
-            Text(s.name).mbText(.cardTitle)
+    private func hero(_ s: SeasonSummary) -> some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Spacer(minLength: 56)
+            Text(s.name).mbText(.cardTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text("Tier \(s.tier)").mbText(.bigFigure).monospacedDigit().contentTransition(.numericText())
-                Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
+                Text("Tier \(s.tier)").mbText(.bigFigure, color: .white).monospacedDigit().contentTransition(.numericText())
+                Text("of \(s.tierCount)").mbText(.caption, color: .white.opacity(0.85))
                 Spacer(minLength: MB.Space.s)
-                Text(s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left").mbText(.caption, color: MB.inkSoft).monospacedDigit()
+                Text(s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left").mbText(.caption, color: .white.opacity(0.85)).monospacedDigit()
             }
-            MBProgressBar(fraction: Double(s.xpIntoTier) / Double(max(1, s.xpPerTier)), tint: MB.brass, height: 4)
-            Text("\(s.xpIntoTier) of \(s.xpPerTier) XP to the next tier")
-                .mbText(.caption, color: MB.inkSoft)
+            MBProgressBar(fraction: min(1, s.markerPosition / Double(max(1, s.tierCount))), tint: SeasonColor.gold, height: 8)
+            Text(s.tier >= s.tierCount ? "Every tier reached" : "\(s.xpPerTier - s.xpIntoTier) XP to tier \(s.tier + 1)")
+                .mbText(.caption, color: .white.opacity(0.85))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(MBMotion.roll, value: s.xpIntoTier)
-            if let ending = s.ending { MBStatusPill(text: ending, state: .tight) }
-            else if let settled = s.settled { MBStatusPill(text: settled, state: .live) }
+            if let ending = s.ending { MBStatusPill(text: ending, state: .tight, overPicture: true) }
+            else if let settled = s.settled { MBStatusPill(text: settled, state: .live, overPicture: true) }
         }
+        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .background {
+            ZStack {
+                tint
+                MBArt(.file("offer.battlepass"), contentMode: .fill).accessibilityHidden(true)
+                LinearGradient(colors: [tint.opacity(0.25), tint.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .clipShape(shape)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("season-hero")
     }
 
-    @ViewBuilder private func claimAllButton(_ s: SeasonSummary) -> some View {
-        if s.ready > 0 {
-            Button("Claim all \(s.ready)") { claiming = true }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("season-claim-all")
-                .transition(.opacity)
+    private func upcoming(_ s: SeasonSummary) -> (tier: Int, reward: NodeReward, premium: Bool)? {
+        for n in s.nodes where n.id > s.tier {
+            if premium, let p = n.premium { return (n.id, p, true) }
+            if let f = n.free { return (n.id, f, false) }
+            if let p = n.premium { return (n.id, p, true) }
         }
+        return nil
+    }
+
+    private func readyReward(_ s: SeasonSummary) -> NodeReward? {
+        for n in s.nodes {
+            if let p = n.premium, p.state == .ready { return p }
+            if let f = n.free, f.state == .ready { return f }
+        }
+        return nil
+    }
+
+    @ViewBuilder private func nextCard(_ s: SeasonSummary) -> some View {
+        let next = upcoming(s)
+        if let shown = readyReward(s) ?? next?.reward {
+            VStack(spacing: MB.Space.s) {
+                Text(s.ready > 0 ? (s.ready == 1 ? "1 REWARD READY" : "\(s.ready) REWARDS READY") : "NEXT REWARD")
+                    .mbText(.overline, color: MB.brassHi)
+                Button { preview(shown.item, nil) } label: {
+                    ZStack {
+                        Circle().fill(RadialGradient(colors: [MB.brassHi.opacity(0.5), tint.opacity(0.35), .clear], center: .center, startRadius: 6, endRadius: 100))
+                            .frame(width: 196, height: 196)
+                        if let skin = shown.skin { SkinFace(item: skin, width: 140) }
+                        else { RewardPicture(item: shown.item, size: 140) }
+                    }
+                    .contentShape(Circle())
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityLabel(shown.title)
+                .accessibilityHint("Shows what it is")
+                Text(shown.title).mbText(.name).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                if s.ready > 0 {
+                    Button("Claim all \(s.ready)") { claiming = true }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("season-claim-all")
+                } else if let next {
+                    Text("Tier \(next.tier)\(next.premium ? " premium" : "") \u{00B7} \((next.tier - s.tier) * s.xpPerTier - s.xpIntoTier) XP to go")
+                        .mbText(.caption, color: MB.inkSoft).monospacedDigit()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .mbCard()
+            .animation(MBMotion.enter, value: s.ready)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("season-next")
+        }
+    }
+
+    private func hasBoxRewards(_ s: SeasonSummary) -> Bool {
+        s.nodes.contains { (n: TierNode) -> Bool in
+            [n.free, n.premium].contains { (r: NodeReward?) -> Bool in
+                if case .reward(let item, _)? = r?.item { return item.kind == .box }
+                return false
+            }
+        }
+    }
+
+    private var oddsButton: some View {
+        Button("Box odds") { showOdds = true }
+            .buttonStyle(MBQuietButtonStyle(textOnly: true))
+            .frame(minHeight: MB.Space.touch)
+            .accessibilityIdentifier("season-box-odds")
     }
 
     private func bonusTrack(_ b: BonusTrackSummary) -> some View {
@@ -151,23 +228,37 @@ struct SeasonTrackSection: View {
             .accessibilityIdentifier("season-premium-waiting")
     }
 
-    private func unlockButton(ready: Bool) -> some View {
-        VStack(spacing: MB.Space.m) {
+    private var premiumBlock: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(PlanPerks.premiumUnlockLine(season: model.pass.seasonNumber, ownsPro: ent.ownsPro))
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("season-premium-how")
-            if ready {
-                Button("Unlock the premium track", action: openStoreOffer)
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                    .accessibilityIdentifier("unlock-battle-pass")
-            } else {
-                Button("Unlock the premium track", action: openStoreOffer)
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("unlock-battle-pass")
-            }
+            buy(.seasonBundle, label: "Unlock premium", primary: true, identifier: "unlock-battle-pass")
+            terms(GoldStore.seasonBundle)
+            buy(.seasonLevels, label: "Pass and \(GoldStore.seasonLevels.tiers) tiers at once", primary: false, identifier: "season-buy-levels")
+            terms(GoldStore.seasonLevels)
+            Button("Other ways in the Store", action: openStoreOffer)
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .frame(minHeight: MB.Space.touch)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    @ViewBuilder private func buy(_ item: PurchaseItem, label: String, primary: Bool, identifier: String) -> some View {
+        let price: String = purchases.price(item) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
+        let button = Button(label + " \u{00B7} " + price) { MBHaptics.play(.tick); purchases.request(item) }
+            .disabled(purchases.isBusy || purchases.price(item) == nil)
+            .accessibilityIdentifier(identifier)
+        if primary { button.buttonStyle(MBPrimaryButtonStyle(size: .large)) }
+        else { button.buttonStyle(MBSecondaryButtonStyle(size: .large)) }
+    }
+
+    private func terms(_ bundle: SeasonBundle) -> some View {
+        Text(StorePassShelf.termsLine(bundle))
+            .mbText(.caption, color: MB.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func openStoreOffer() {
@@ -209,8 +300,7 @@ struct SeasonTrackSection: View {
         case .claimed(let r):
             rebuildNow()
             store.payOwedXP()
-            MBHaptics.play(.rewardRise)
-            MBSound.play(.reward)
+            celebrate(r, more: 0)
             if let line = wearLine(r) { post(line, tone: .good, link: .customise) }
         case .noReward:
             refuse()
@@ -224,11 +314,16 @@ struct SeasonTrackSection: View {
         guard !got.isEmpty else { refuse(); return }
         rebuildNow()
         store.payOwedXP()
-        MBHaptics.play(.rewardRise)
-        MBSound.play(.reward)
+        celebrate(got[0], more: got.count - 1)
         let worn: [SeasonReward] = got.filter { (r: SeasonReward) -> Bool in wearLine(r) != nil }
         if worn.count == 1, let line = wearLine(worn[0]) { post(line, tone: .good, link: .customise) }
         else if worn.count > 1 { post("\(worn.count) new items are in your wardrobe.", tone: .good, link: .customise) }
+    }
+
+    private func celebrate(_ r: SeasonReward, more: Int) {
+        MBHaptics.play(.rewardRise)
+        MBSound.play(.reward)
+        celebrated(ClaimMomentContent(item: Unlockable(r), title: r.title, more: more))
     }
 
     private func rebuildNow() {
