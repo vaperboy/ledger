@@ -3,7 +3,7 @@ create function pg_temp.person(p_link text default null) returns uuid language p
 declare u uuid := gen_random_uuid();
 begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
-  insert into public.profiles (id, display_name, adult_confirmed, created_at, country_code, last_seen_at) values (u, left('T ' || u::text, 20), true, now() - interval '40 days', 'NO', now());
+  insert into public.profiles (id, display_name, adult_confirmed, created_at, country_code, last_seen_at) values (u, left('T ' || translate(u::text, '0123456789abcdef-', 'bcdghjkmnpqrvlyz'), 20), true, now() - interval '40 days', 'NO', now());
   if p_link is not null then update public.profiles set link_key = p_link where id = u; end if;
   return u;
 end $$;
