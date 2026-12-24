@@ -18,7 +18,8 @@ enum PriceWords {
             let d = GameCalendar.date(week: stamp / 7, dayOffset: stamp % 7)
             return daily ? "\(d.day) \(GameCalendar.monthNames[d.month])" : "\(GameCalendar.monthNames[d.month]) \(d.year)"
         }
-        return [word(first), word(last)]
+        let ends: (String, String) = (word(first), word(last))
+        return ends.0 == ends.1 ? [ends.1] : [ends.0, ends.1]
     }
 
     static func spoken(_ bar: PriceBar, daily: Bool, money: (Double) -> String) -> String {
