@@ -47,6 +47,16 @@ final class HomesTests: XCTestCase {
         XCTAssertEqual(all, try offers(e))
     }
 
+    func testHomesCanBeBoughtInAnotherCountry() throws {
+        var e = try game()
+        let other = try XCTUnwrap(e.data.countries.countries.first { $0.code != e.homeCountry.code && !e.homeCities(countryCode: $0.code).isEmpty })
+        let city = try XCTUnwrap(e.homeCities(countryCode: other.code).first)
+        let o = try XCTUnwrap(e.homeOffers(countryCode: other.code, cityID: city.id).first)
+        let key = try e.buyHome(offerID: o.id).get()
+        XCTAssertEqual(e.home(key)?.countryCode, other.code)
+        balanced(e, "abroad")
+    }
+
     func testBuyingTakesTheCashOnceAndTheHomeIsOwned() throws {
         var e = try game()
         let o = try offer(e, .house)

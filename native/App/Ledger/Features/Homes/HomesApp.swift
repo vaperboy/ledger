@@ -28,12 +28,17 @@ struct HomeCard: Equatable, Identifiable, Sendable {
 }
 
 struct HomesBrowseSummary: ScreenSummary {
+    var countries: [HomeCityChoice]
+    var country: String
     var cities: [HomeCityChoice]
     var city: String
     var offers: [HomeCard]
 
-    static func make(_ e: GameEngine, city: String) -> HomesBrowseSummary {
-        let country: String = e.homeCountry.code
+    static func make(_ e: GameEngine, country wanted: String, city: String) -> HomesBrowseSummary {
+        let home: String = e.homeCountry.code
+        let countries: [HomeCityChoice] = e.data.countries.countries.map { HomeCityChoice(id: $0.code, name: $0.name) }
+            .sorted { ($0.id == home ? 0 : 1, $0.name) < ($1.id == home ? 0 : 1, $1.name) }
+        let country: String = countries.contains { $0.id == wanted } ? wanted : home
         let cities: [HomeCityChoice] = e.homeCities(countryCode: country).map { HomeCityChoice(id: $0.id, name: $0.name) }
         let chosen: String = cities.contains { $0.id == city } ? city : (cities.first?.id ?? "")
         let cur: Currency = e.homeCurrency
@@ -41,7 +46,7 @@ struct HomesBrowseSummary: ScreenSummary {
             HomeCard(id: o.id, title: o.title, line: "\(o.district) \u{00B7} \(Int(o.area)) m\u{00B2} \u{00B7} " + HomeWords.spaces(o.driveSpaces + o.garageSpaces),
                      price: cur.compact(o.price), countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier, luxuryItemID: "")
         }
-        return HomesBrowseSummary(cities: cities, city: chosen, offers: offers)
+        return HomesBrowseSummary(countries: countries, country: country, cities: cities, city: chosen, offers: offers)
     }
 }
 
@@ -81,6 +86,7 @@ struct HomesApp: View {
 
     @DayKept("homes") private var tab: HomesTab = .browse
     @State private var city = ""
+    @State private var country = ""
     @State private var opened: HomesRoute?
     @State private var listings: [HomeListingRow] = []
 
@@ -93,7 +99,7 @@ struct HomesApp: View {
             .navigationDestination(item: $opened) { (route: HomesRoute) in destination(route) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
-            .task(id: store.engine?.state.week ?? 0) { await refresh() }
+            .task(id: "\(store.engine?.state.week ?? 0).\(country)") { await refresh() }
     }
 
     private func take() {
@@ -103,10 +109,10 @@ struct HomesApp: View {
     }
 
     private func refresh() async {
-        guard online.isSignedIn, let country = store.engine?.homeCountry.code else { return }
+        guard online.isSignedIn, let home = store.engine?.homeCountry.code else { return }
         await online.bookSettlements(store: store)
         await HomeSales.recover(store: store, service: online.service)
-        listings = (try? await online.service.browseHomes(country: country)) ?? []
+        listings = (try? await online.service.browseHomes(country: country.isEmpty ? home : country)) ?? []
     }
 
     @ViewBuilder private func destination(_ route: HomesRoute) -> some View {
@@ -127,8 +133,17 @@ struct HomesApp: View {
 
     @ViewBuilder private var browse: some View {
         let wanted: String = city
-        if let s = store.summary("homes.browse.\(wanted)", { HomesBrowseSummary.make($0, city: wanted) }) {
+        let land: String = country
+        if let s = store.summary("homes.browse.\(land).\(wanted)", { HomesBrowseSummary.make($0, country: land, city: wanted) }) {
             MBScroll {
+                MBHScroll {
+                    ForEach(s.countries) { (c: HomeCityChoice) in
+                        MBChip(title: c.name, isSelected: c.id == s.country) {
+                            country = c.id
+                            city = ""
+                        }
+                    }
+                }
                 MBHScroll {
                     ForEach(s.cities) { (c: HomeCityChoice) in
                         MBChip(title: c.name, isSelected: c.id == s.city) { city = c.id }
