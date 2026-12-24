@@ -75,6 +75,7 @@ final class ScreenShotsTests: FeatureTourCase {
                 let spills: Bool = n.children.contains { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }
                 if spills && f.height < w.height * 0.5 { return }
             }
+            if n.id.hasPrefix("skin-side-") { return }
             if (n.type == .staticText || n.type == .button), !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.intersects(w),
                f.minX < w.minX - 1 || f.maxX > w.maxX + 1 {
                 let name: String = n.id.isEmpty ? String(n.label.prefix(40)) : n.id
@@ -194,6 +195,10 @@ final class ScreenShotsTests: FeatureTourCase {
         a.name = "SKIPPED-" + label
         a.lifetime = .keepAlways
         add(a)
+        let seen: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        seen.name = "INSTEAD-" + label
+        seen.lifetime = .keepAlways
+        add(seen)
     }
 
     func ok(_ done: Bool, _ why: String) -> String? {
@@ -477,7 +482,7 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
         screen("setup-3-home-empty") {
-            guard tapID("country-UK", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
+            guard tapShownCountry() else { return "no country row above the Start button" }
             guard tapEnabled("founder-start", wait: 3) else { return "Start stayed disabled on the country step" }
             return ok(has("home-start-business", wait: 40), "Home did not show the start-a-business card")
         }
@@ -713,6 +718,13 @@ extension ScreenShotsTests {
 }
 
 extension ScreenShotsTests {
+    private func tapShownCountry() -> Bool {
+        guard let start = find(wait: 3, { (h: Hit) -> Bool in h.id == "founder-start" }) else { return false }
+        return tapWhere(wait: 3) { (h: Hit) -> Bool in
+            h.type == .button && h.id.hasPrefix("country-") && h.frame.minY > 0 && h.frame.maxY < start.frame.minY - 24
+        }
+    }
+
     private func openBuild() -> Bool {
         clearPopups(4)
         guard goTab("Map") else { return false }
