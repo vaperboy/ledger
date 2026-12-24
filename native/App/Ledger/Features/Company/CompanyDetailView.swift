@@ -45,6 +45,7 @@ struct CompanyDetailView: View {
     @State private var appliedPart = false
     @State private var peers: GroupPeers?
     @State private var switcherOpen = false
+    @State private var growthOpen = false
     @State private var scrolled = false
     @State private var titleGone = false
     @Environment(\.dismiss) private var dismiss
@@ -131,6 +132,7 @@ struct CompanyDetailView: View {
         .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
             if let peers { switcherSheet(peers, e) }
         }
+        .companyGrowthPage(isPresented: $growthOpen, companyID: companyID)
         .mbPhoneStyle(palette.appLook)
         .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
     }
@@ -329,6 +331,7 @@ struct CompanyDetailView: View {
         case .stock: openStock()
         case .marketing: store.openCompany(companyID, section: .marketing)
         case .station(let st): openStation(st)
+        case .growth: growthOpen = true
         }
     }
 

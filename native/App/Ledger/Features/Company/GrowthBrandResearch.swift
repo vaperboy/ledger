@@ -46,15 +46,37 @@ struct ResearchRow: View {
         return Button { open = true } label: {
             MBRow(title: "Research", leading: { MBIconView(.stats, size: MB.Icon.m, color: MB.inkSoft) }, trailing: { Text(value).mbText(.caption, color: waiting > 0 ? MB.gain : MB.inkSoft) })
         }.buttonStyle(MBPressStyle())
-            .mbSheet(isPresented: $open, title: "Growth", detent: .page) {
-                GrowthPage(companyID: company.id, tab: .research, close: { open = false })
-                    .environment(store)
-            }
+            .companyGrowthPage(isPresented: $open, companyID: company.id, tab: .research)
     }
 }
 
 enum GrowthTab: String, CaseIterable, Hashable {
     case brand = "Brand", research = "Research"
+}
+
+private struct GrowthPagePresenter: ViewModifier {
+    @Environment(GameStore.self) var store
+    @Binding var isPresented: Bool
+    var companyID: Int
+    var tab: GrowthTab
+
+    func body(content: Content) -> some View {
+        content.background {
+            Color.clear
+                .mbSheet(isPresented: $isPresented, title: "Growth", detent: .page) {
+                    GrowthPage(companyID: companyID, tab: tab, close: { isPresented = false })
+                        .environment(store)
+                }
+                .modifier(CompanyColours(companyID: companyID))
+                .environment(\.mbSheetForced, nil)
+        }
+    }
+}
+
+extension View {
+    func companyGrowthPage(isPresented: Binding<Bool>, companyID: Int, tab: GrowthTab = .brand) -> some View {
+        modifier(GrowthPagePresenter(isPresented: isPresented, companyID: companyID, tab: tab))
+    }
 }
 
 struct KnownPlace: Equatable, Sendable, Identifiable {
