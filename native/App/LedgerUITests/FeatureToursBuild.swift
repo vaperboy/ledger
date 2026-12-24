@@ -13,6 +13,17 @@ extension FeatureToursTests {
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) != nil else { return .fail("no finished building in the list: " + signature().text) }
             return health("build tab")
         }
+        step("build: the list button shows every property and the pin goes back to the map") {
+            guard openBuildTab() else { return .fail("the Map tab did not open") }
+            guard let list = find(wait: 3, { (h: Hit) -> Bool in h.id == "build-show-list" }) else { return .fail("no list button: " + tabState()) }
+            let real: XCUIElement = app.buttons["build-show-list"].firstMatch
+            guard tapID("build-show-list") else { return .fail("the list button could not be tapped at \(list.frame), shown \(list.shown)") }
+            guard has("build-show-map", wait: 5) else {
+                return .fail("the list did not open after a tap at \(list.frame), hittable \(real.isHittable), now: " + tabState())
+            }
+            guard tapID("build-show-map"), has("build-buy-plot", wait: 5) else { return .fail("the map did not come back") }
+            return health("property list")
+        }
         step("build: Buy land shows the districts and buys the plot for cash") {
             guard openBuildTab(), tapID("build-buy-plot", wait: 4) else { return .fail("Buy land did not open") }
             guard bringIn({ (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }, wait: 6, search: true) != nil else { return .fail("no districts on the land map: " + signature().text) }
