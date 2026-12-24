@@ -63,6 +63,16 @@ struct TabLeg: Equatable {
     var jumps: Bool { abs(toPosition - fromPosition) > 1.01 }
 }
 
+struct TabSlideRecord: Equatable, Sendable {
+    private(set) var frames: Int = 0
+    private(set) var largest: Double = 0
+
+    mutating func add(_ step: Double) {
+        frames += 1
+        largest = max(largest, abs(step))
+    }
+}
+
 struct TabBlend: Equatable {
     var from: AppTab
     var to: AppTab
@@ -87,6 +97,7 @@ final class TabTravel {
     static let damping: Double = 34
     static let catchRate: Double = 18
     static let commitDistance: Double = 0.04
+    static let primeFrames: Int = 2
 
     private(set) var stops: [AppTab] = MBTabOrder.barOrder
     private(set) var position: Double
@@ -112,6 +123,8 @@ final class TabTravel {
     @ObservationIgnored private var sample: (finger: Double, time: TimeInterval)?
     @ObservationIgnored private var passed: Int = 0
     @ObservationIgnored private var ticking: Bool = false
+    @ObservationIgnored private var priming: Int = 0
+    @ObservationIgnored private(set) var record = TabSlideRecord()
 
     init(settled: AppTab = AppTab.launch, drives: Bool = true) {
         self.drives = drives
@@ -190,6 +203,7 @@ final class TabTravel {
         leg = nil
         target = nil
         dragging = false
+        priming = 0
         strip = index(of: tab) == nil ? [tab: at] : nil
         moving = false
     }
@@ -200,6 +214,7 @@ final class TabTravel {
     }
 
     func go(to tab: AppTab, animated: Bool) {
+        let unbuilt: Bool = !mounted.contains(tab)
         mount(tab)
         dragging = false
         guard animated, let i = index(of: tab) else {
@@ -207,6 +222,10 @@ final class TabTravel {
             rest(at: tab)
             if changed { onArrive(tab) }
             return
+        }
+        if !moving {
+            record = TabSlideRecord()
+            if unbuilt { priming = Self.primeFrames }
         }
         head(to: i)
     }
@@ -247,6 +266,10 @@ final class TabTravel {
     }
 
     func beginDrag(finger at: Double) {
+        if !moving { record = TabSlideRecord() }
+        priming = 0
+        mount(stop(Int(position.rounded()) - 1))
+        mount(stop(Int(position.rounded()) + 1))
         dragging = true
         target = nil
         finger = at
@@ -293,7 +316,9 @@ final class TabTravel {
         let next: Double = TabSettle.resisted(finger + gap, reachable: reachable)
         if let leg, !leg.holds(next) { drop(leg, leavingAt: next) }
         position = next
+        let before: Double = camera
         camera = (leg?.camera(next) ?? next) + slack
+        if camera != before { record.add(camera - before) }
         let near: Int = Int(next.rounded())
         if near != passed {
             passed = near
@@ -318,6 +343,10 @@ final class TabTravel {
 
     @discardableResult
     func step(_ seconds: Double) -> Bool {
+        if priming > 0 {
+            priming -= 1
+            return true
+        }
         if slack != 0 {
             slack *= exp(-seconds * Self.catchRate)
             if abs(slack) < 0.0005 { slack = 0 }
@@ -340,11 +369,14 @@ final class TabTravel {
         }
         position = p
         velocity = v
+        let before: Double = camera
         camera = (leg?.camera(p) ?? p) + slack
+        record.add(camera - before)
         let tab: AppTab = stops[target]
         if abs(p - goal) < 0.001 && abs(v) < 0.02 && slack == 0 {
             let changed: Bool = settled != tab
             rest(at: tab)
+            NavMeter.slid(to: tab, record)
             if changed { onArrive(tab) }
             return moving
         }

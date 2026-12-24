@@ -27,4 +27,40 @@ extension FilmTests {
         XCTAssertTrue(home.exists)
         XCTAssertFalse(app.buttons["tab-Store"].isSelected)
     }
+
+    private func slideMeter() -> [String] {
+        app.descendants(matching: .any)["tab-meter"].firstMatch.label.components(separatedBy: ";")
+    }
+
+    private func tapTab(_ name: String) {
+        if name == "Home" && app.buttons["next-day"].exists { return }
+        let button = app.buttons["tab-" + name]
+        if button.waitForExistence(timeout: 4) { button.tap() }
+    }
+
+    func testEveryTabPairSlidesWithoutAJump() {
+        app = XCUIApplication()
+        app.launchArguments = ScreenShotsTests.showcaseArguments.filter { $0 != "-ui-calm" } + ["-ui-perf", "-ui-coach-off", "-ui-no-prompts"]
+        app.launch()
+        expect(app.buttons["next-day"], 420)
+        hold(4)
+        let names: [String] = ["Map", "Group", "Home", "Phone", "Store"]
+        var problems: [String] = []
+        for from in names {
+            for to in names where to != from {
+                tapTab(from)
+                hold(1)
+                let before: String = slideMeter().first ?? ""
+                tapTab(to)
+                hold(1.2)
+                let meter: [String] = slideMeter()
+                guard meter.count == 4, meter[0] != before, meter[1] == to else {
+                    problems.append("\(from) to \(to): no slide \(meter)")
+                    continue
+                }
+                if (Int(meter[2]) ?? 0) < 10 || (Double(meter[3]) ?? 9) > 0.25 { problems.append("\(from) to \(to): \(meter)") }
+            }
+        }
+        XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
+    }
 }

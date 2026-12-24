@@ -129,6 +129,26 @@ final class NavigationRoutingTests: XCTestCase {
         XCTAssertTrue(store.phonePath.isEmpty)
     }
 
+    func testTheLeftPageStaysUntilTheSlideToThePhoneIsOver() {
+        let store = GameStore()
+        store.tab = .company
+        store.holdsLeftPages = true
+        store.setPath([.company(1), .app(.bank)], for: .company)
+        store.goPhoneHome()
+        XCTAssertEqual(store.tab, .phone)
+        XCTAssertEqual(store.path(for: .company), [.company(1), .app(.bank)])
+        store.clearLeftPages()
+        XCTAssertTrue(store.path(for: .company).isEmpty)
+    }
+
+    func testResettingATabAlreadyAtItsRootDoesNotRebuildIt() {
+        let store = GameStore()
+        store.tab = .phone
+        let token = store.rootToken(.company)
+        store.selectTab(.company, resetRoot: true)
+        XCTAssertEqual(store.rootToken(.company), token)
+    }
+
     func testProfilePagesAreRoutesAndOpenUnderTheProfile() {
         let store = GameStore()
         store.tab = .phone

@@ -290,7 +290,10 @@ struct SidebarShell: View {
             .navigationTitle("Ledger")
             .background(MB.chromeTop)
         } detail: {
-            TabContent(tab: store.tab).id(store.tab)
+            ZStack {
+                TabContent(tab: store.tab).id(store.tab).transition(.opacity)
+            }
+            .animation(MBMotion.fade, value: store.tab)
         }
     }
 
