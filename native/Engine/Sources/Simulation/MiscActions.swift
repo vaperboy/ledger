@@ -25,7 +25,7 @@ public extension GameEngine {
         let n = newName.trimmingCharacters(in: .whitespaces)
         var r = RenameResult.unknown
         let cost = renameCost(companyID: companyID)
-        update { s, _, _ in
+        update { s, d, _ in
             guard let i = s.companyIndex(companyID) else { return }
             if !skipCooldown, let last = s.companies[i].value("nameLog").array.last, last["w"].int + Self.renameCooldownWeeks > s.week { r = .cooldown; return }
             if n.count < 2 || n == s.companies[i].name { r = .tooShort; return }
@@ -33,7 +33,7 @@ public extension GameEngine {
             guard Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: "New name and signs") else { r = .notEnoughCash; return }
             let old = s.companies[i].name
             s.companies[i].name = n
-            s.companies[i].awareness = jsRound(s.companies[i].awareness * 0.68 * 10) / 10
+            s.companies[i].awareness = jsRound(s.companies[i].awareness * d.balance.oneName.rebrandKeeps * 10) / 10
             var log = s.companies[i].value("nameLog").array ?? []
             log.append(.object(["w": .number(Double(s.week)), "from": .string(old)]))
             s.companies[i].set("nameLog", .array(log))

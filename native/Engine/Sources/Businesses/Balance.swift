@@ -21,6 +21,7 @@ public struct Balance: Sendable {
     public var salesWays: [String: [SalesWay]]
     public var cityMarket: CityMarketTables
     public var mastery: Mastery
+    public var oneName: OneName
 
     public struct Mastery: Sendable {
         public var organicScale = 1.0
@@ -31,6 +32,23 @@ public struct Balance: Sendable {
             func n(_ k: String, _ d: Double) -> Double { j[k].isNull ? d : j[k].double }
             organicScale = n("organicScale", organicScale); rivalMoat = n("rivalMoat", rivalMoat); chainReach = n("chainReach", chainReach)
             overlapScale = n("overlapScale", overlapScale)
+        }
+    }
+
+    public struct OneName: Sendable {
+        public var shared: Double
+        public var pull: Double
+        public var badWeek: Double
+        public var damage: Double
+        public var worstWeek: Double
+        public var outlookWeeks: Int
+        public var rebrandKeeps: Double
+        public var words: [String: String]
+        public var endings: Set<String>
+        init(json j: JSONValue) {
+            shared = j["shared"].double; pull = j["pull"].double; badWeek = j["badWeek"].double; damage = j["damage"].double
+            worstWeek = j["worstWeek"].double; outlookWeeks = j["outlookWeeks"].int; rebrandKeeps = j["rebrandKeeps"].isNull ? 1 : j["rebrandKeeps"].double
+            words = j["words"].object.mapValues { $0.string }; endings = Set(j["endings"].array.map { $0.string })
         }
     }
 
@@ -45,6 +63,7 @@ public struct Balance: Sendable {
     public init(json j: JSONValue, weatherJSON: JSONValue, waysJSON: JSONValue, marketJSON: JSONValue = .null) {
         cityMarket = CityMarketTables(json: marketJSON)
         mastery = Mastery(json: j["mastery"])
+        oneName = OneName(json: j["oneName"])
         weather = WeatherTables(json: weatherJSON)
         salesWays = waysJSON["W"].object.mapValues { list in
             list.array.map { w in
