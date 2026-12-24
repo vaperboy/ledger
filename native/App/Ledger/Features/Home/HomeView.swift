@@ -32,9 +32,8 @@ struct HomeScreen: View {
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                HomeNetWorth(summary: summary.card)
+                worthCard
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
-                bankCard
                 if summary.isReady {
                     LookPanel(look: look) { panel(look) }
                         .padding(.horizontal, -MB.Space.page)
@@ -75,21 +74,18 @@ struct HomeScreen: View {
         }
     }
 
-    private var bankCard: some View {
-        let card: MBGlossCardSummary = summary.card
-        return Button {
+    private var worthCard: some View {
+        WorthCard(cardID: cardID, summary: summary.card, width: cardWidth, openRecords: {
+            MBHaptics.play(.tick)
+            store.openApp(.profile, request: .stats)
+        }, openBank: {
             MBHaptics.play(.tick)
             store.openApp(.bank)
-        } label: {
-            BankCardFace(cardID: cardID, balance: card.currency.amount(card.cash), digits: card.digits, width: cardWidth)
-        }
-        .buttonStyle(MBScalePressStyle(scale: 0.985))
-        .accessibilityHint("Opens the bank")
-        .accessibilityIdentifier("home-card")
+        }, recordsFrame: { (frame: CGRect) in store.events.heroFrame = frame })
     }
 
     private func panel(_ look: PlayerLook) -> some View {
-        VStack(spacing: MB.Space.m) {
+        VStack(spacing: MB.Space.s) {
             if let debt = summary.debt { HomeDebtCard(summary: debt) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }

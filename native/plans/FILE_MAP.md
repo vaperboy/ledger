@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 772, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
-- Shared infrastructure files (design system, core, test kits; not a feature): 314.
+- Files read: app 773, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
+- Shared infrastructure files (design system, core, test kits; not a feature): 315.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -99,7 +99,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursTests, FeatureToursCompany, FeatureToursKit, FilmTests+10, FilmTests, PopupShotsTests (+16 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursCompany, FeatureToursKit, FeatureToursTests, FilmTests, PopupShotsTests, ScreenShotsApps (+16 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -570,7 +570,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Gallery/`: MBGallery, MBSample
   - `A:Design/Icons/`: MBGlyph, MBIcon
   - `A:Design/Identity/`: CompanyBanner, CompanyCrest, CompanyIdentity, CompanyStanding, PlayerBadgeLine, PlayerIdentity, PlayerRow, SenderMark
-  - `A:Design/Look/`: LookPage, PlayerLook, TradeTint
+  - `A:Design/Look/`: LookPage, PlayerLook, TradeTint, WorthCard
   - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBLetterSet, MBLivePulse, MBMotion, MBRewardFlight, MBRollingFigure, MBSkySweep
   - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, SwipeBack
   - `A:Design/Sound/`: MBSound, MBSoundCue

@@ -103,7 +103,7 @@ struct LookPanel<Content: View>: View {
     var body: some View {
         content
             .padding(.horizontal, MB.Space.page)
-            .padding(.top, 18)
+            .padding(.top, MB.Space.l)
             .padding(.bottom, MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .top)
             .foregroundStyle(look.ink)

@@ -13,15 +13,17 @@ enum MBArtKey: Hashable, Sendable {
 struct MBArt: View {
     let key: MBArtKey
     let contentMode: ContentMode
+    let anchor: UnitPoint
     @State private var size: CGSize = .zero
 
-    init(_ key: MBArtKey, contentMode: ContentMode = .fill) {
+    init(_ key: MBArtKey, contentMode: ContentMode = .fill, anchor: UnitPoint = .center) {
         self.key = key
         self.contentMode = contentMode
+        self.anchor = anchor
     }
 
     var body: some View {
-        MBWithinProposal(active: contentMode == .fill) { art }
+        MBWithinProposal(active: contentMode == .fill, anchor: anchor) { art }
     }
 
     private var art: some View {
@@ -67,6 +69,7 @@ struct MBArt: View {
 
 struct MBWithinProposal: Layout {
     var active = true
+    var anchor: UnitPoint = .center
 
     static func clamped(_ wanted: CGSize, to proposal: ProposedViewSize) -> CGSize {
         CGSize(width: proposal.width.map { (limit: CGFloat) -> CGFloat in min(wanted.width, limit) } ?? wanted.width,
@@ -79,7 +82,8 @@ struct MBWithinProposal: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: proposal)
+        let point = CGPoint(x: bounds.minX + bounds.width * anchor.x, y: bounds.minY + bounds.height * anchor.y)
+        subviews.first?.place(at: point, anchor: anchor, proposal: proposal)
     }
 }
 
@@ -89,7 +93,7 @@ struct MBArtCover: View {
 
     var body: some View {
         Color.clear
-            .overlay(alignment: alignment) { MBArt(key) }
+            .overlay(alignment: alignment) { MBArt(key, anchor: alignment == .top ? .top : alignment == .bottom ? .bottom : .center) }
             .clipped()
     }
 }
