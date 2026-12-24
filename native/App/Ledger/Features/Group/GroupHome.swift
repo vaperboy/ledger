@@ -425,12 +425,20 @@ struct GroupResultsPage: View {
                 Text("Group value, last \(sum.trend.count) days").mbText(.cardTitle, color: MB.ink)
                 MBSparkline(points: sum.trend, tone: (sum.trend.last ?? 0) >= (sum.trend.first ?? 0) ? .gain : .loss,
                             spoken: "Low \(currency.compact(low)), high \(currency.compact(high))")
-                Text("Low \(currency.compact(low)), high \(currency.compact(high)), \(Figures.counted(sum.companies, "company", "companies"))")
-                    .mbText(.caption, color: look.soft)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityIdentifier("group-value-chart")
         }
+        MBFigureList(rows: valueRows(sum, low: low, high: high), identifier: "group-value-figures")
+    }
+
+    private func valueRows(_ sum: GroupHomeSummary, low: Double, high: Double) -> [MBFigureItem] {
+        let currency: Currency = engine.homeCurrency
+        var rows: [MBFigureItem] = [MBFigureItem(label: "Companies", value: "\(sum.companies)")]
+        if sum.trend.count >= 2 {
+            rows.append(MBFigureItem(label: "Lowest in \(sum.trend.count) days", value: currency.compact(low)))
+            rows.append(MBFigureItem(label: "Highest in \(sum.trend.count) days", value: currency.compact(high)))
+        }
+        return rows
     }
 }
 
