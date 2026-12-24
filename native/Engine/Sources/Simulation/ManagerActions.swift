@@ -70,6 +70,17 @@ public extension GameEngine {
         applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in ManagerModel.setRatingTarget(&s, companyID: companyID, rating: rating) }
     }
 
+    func managerWeeklyLimit(toAllow messageID: Int, companyID: Int) -> Double? {
+        ManagerModel.weeklyLimit(toAllow: messageID, state, companyID: companyID, data: data)
+    }
+
+    @discardableResult
+    mutating func letManagerDecide(companyID: Int, messageID: Int) -> Bool {
+        guard let weekly = managerWeeklyLimit(toAllow: messageID, companyID: companyID) else { return false }
+        update { s, d, _ in ManagerModel.allow(&s, companyID: companyID, weekly: weekly, data: d) }
+        return answer(messageID: messageID, option: 0)
+    }
+
     func managerDesk(companyID: Int) -> ManagerDesk? { ManagerModel.desk(state, companyID: companyID, data: data) }
 
     mutating func searchAssistants(companyID: Int) -> [Person]? {

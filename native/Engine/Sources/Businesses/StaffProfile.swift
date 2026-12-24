@@ -64,6 +64,11 @@ public enum StaffProfile {
         Wages.market(role: m.role, company: co, state: s, data: data) * m.partTimeShare
     }
 
+    public static func cityPay(_ s: GameState, companyID: Int, staffID: Int, data: GameData) -> Double? {
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == staffID }) else { return nil }
+        return marketPay(s, co, m, data: data)
+    }
+
     public static func courses(_ co: Company, data: GameData) -> [Course] {
         guard let bd = data.catalog[co.type] else { return [] }
         let cur = Currency(country: data.countries[co.countryCode] ?? data.countries.countries[0], rates: ExchangeRates())

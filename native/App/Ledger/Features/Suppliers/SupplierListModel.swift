@@ -2,6 +2,18 @@ import Foundation
 import Countries
 import Simulation
 
+enum SupplierSort: Hashable, CaseIterable {
+    case reliability, price, delivery
+
+    var title: String {
+        switch self {
+        case .reliability: return "Reliability"
+        case .price: return "Price"
+        case .delivery: return "Delivery"
+        }
+    }
+}
+
 struct SupplierRowModel: Equatable, Identifiable {
     var id: String
     var name: String
@@ -14,9 +26,72 @@ struct SupplierRowModel: Equatable, Identifiable {
     var source: SupplierSourceKind
     var companyID: Int?
     var isService: Bool
+    var reliability: Double?
+    var deliveryDays: Int
+    var comparison: String?
 }
 
 enum SupplierListModel {
+    static func missingFirst(_ rows: [SupplierGoodRow]) -> [SupplierGoodRow] {
+        rows.sorted { (a: SupplierGoodRow, b: SupplierGoodRow) -> Bool in
+            (a.isCovered ? 1 : 0, a.daysOfStock, a.name) < (b.isCovered ? 1 : 0, b.daysOfStock, b.name)
+        }
+    }
+
+    static func headline(_ missing: [String]) -> String {
+        switch missing.count {
+        case 0: return "Every need has a supplier."
+        case 1: return "\(missing[0]) needs a supplier"
+        default: return "\(missing.count) needs have no supplier"
+        }
+    }
+
+    static func bar(_ row: SupplierGoodRow) -> Double {
+        if row.isService { return row.contracts.first?.coverage ?? 0 }
+        return min(1, max(0, Double(row.daysOfStock) / 7))
+    }
+
+    static func needLine(_ row: SupplierGoodRow) -> String {
+        let stock: String? = row.isService ? nil : row.daysOfStock == 1 ? "Lasts 1 day" : "Lasts \(row.daysOfStock) days"
+        var seller: String? = nil
+        if let c = row.contracts.first {
+            seller = c.isOwn ? "Your own production" : c.sellerName
+            if let weeks = c.noticeWeeksLeft { seller = noticeLine(weeks: weeks) }
+            else if c.coverage < 1 { seller = (seller ?? "") + ", covers \(Figures.percent(c.coverage, decimals: 0))" }
+        }
+        return [seller, stock].compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+
+    static func comparison(_ price: Double, average: Double?) -> String? {
+        guard let average, average > 0 else { return nil }
+        let percent: Int = Int(((price / average - 1) * 100).rounded())
+        if percent == 0 { return "Average price" }
+        let size: String = Figures.percentPoints(Double(abs(percent)), decimals: 0)
+        return size + (percent < 0 ? " below average" : " above average")
+    }
+
+    static func sorted(_ rows: [SupplierRowModel], by sort: SupplierSort, offers: [SupplierOffer]) -> [SupplierRowModel] {
+        let price: [String: Double] = Dictionary(offers.map { ($0.sellerID, $0.priceAfterGroup) }, uniquingKeysWith: { a, _ in a })
+        return rows.enumerated().sorted { (a: (offset: Int, element: SupplierRowModel), b: (offset: Int, element: SupplierRowModel)) -> Bool in
+            let x: SupplierRowModel = a.element
+            let y: SupplierRowModel = b.element
+            if x.isFull != y.isFull { return y.isFull }
+            switch sort {
+            case .reliability:
+                let p: Double = x.reliability ?? -1
+                let q: Double = y.reliability ?? -1
+                if p != q { return p > q }
+            case .price:
+                let p: Double = price[x.id] ?? 0
+                let q: Double = price[y.id] ?? 0
+                if p != q { return p < q }
+            case .delivery:
+                if x.deliveryDays != y.deliveryDays { return x.deliveryDays < y.deliveryDays }
+            }
+            return a.offset < b.offset
+        }.map { (p: (offset: Int, element: SupplierRowModel)) -> SupplierRowModel in p.element }
+    }
+
     static func rank(_ source: SupplierSourceKind) -> Int {
         switch source {
         case .ownCompany: return 0
@@ -44,11 +119,13 @@ enum SupplierListModel {
     }
 
     static func rows(offers: [SupplierOffer], current: SupplierContractRow?, cur: Currency) -> [SupplierRowModel] {
-        ordered(offers).map { (o: SupplierOffer) -> SupplierRowModel in
+        let average: Double? = GameEngine.averageSupplierPrice(offers)
+        return ordered(offers).map { (o: SupplierOffer) -> SupplierRowModel in
             let isCurrent: Bool = current?.sellerID == o.sellerID && current?.sellerID != nil
             return SupplierRowModel(id: o.sellerID, name: o.sellerName, tag: tag(o.source), priceText: priceText(o, cur), stars: stars(quality: o.quality),
                                     isCurrent: isCurrent, noticeWeeksLeft: isCurrent ? current?.noticeWeeksLeft : nil, isFull: o.isFull, source: o.source,
-                                    companyID: o.companyID, isService: o.isService)
+                                    companyID: o.companyID, isService: o.isService, reliability: o.reliability, deliveryDays: o.deliveryDays,
+                                    comparison: comparison(o.priceAfterGroup, average: average))
         }
     }
 
