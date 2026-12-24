@@ -22,6 +22,7 @@ struct PerksSummary: ScreenSummary {
     var total: Double
     var subtitle: String
     var rows: [Row]
+    var picture: MBArtKey
 
     static func make(_ e: GameEngine, companyID: Int) -> PerksSummary? {
         guard let co = e.state.company(companyID) else { return nil }
@@ -45,7 +46,38 @@ struct PerksSummary: ScreenSummary {
         return PerksSummary(
             currencyCode: cur.country.currencyCode, total: total,
             subtitle: total > 0 ? "\(cur.compact(total)) a month for everyone who works here." : "A perk is for every worker and starts the moment you switch it on.",
-            rows: rows)
+            rows: rows,
+            picture: hero(e, co))
+    }
+}
+
+extension PerksSummary {
+    static func hero(_ e: GameEngine, _ co: Company) -> MBArtKey {
+        let trade = e.tradeInfo(companyID: co.id)
+        let premises = e.state.premises(of: co)
+        let squareMetres: Double = premises.squareMetres > 0 ? premises.squareMetres : (trade?.premisesM2 ?? 0)
+        return TradeArt.hero(tradeID: co.type, premisesKind: premises.kind ?? trade?.premisesKind, squareMetres: squareMetres, companyID: co.id)
+    }
+
+    static func icon(_ perk: String) -> MBIcon {
+        switch perk {
+        case "car": return .truck
+        case "gym": return .flame
+        case "health": return .cross
+        case "trips": return .sun
+        case "lunch": return .cafe
+        default: return .gift
+        }
+    }
+
+    static func headline(_ preview: StaffPerksPreview) -> String {
+        preview.quitChange < 0 ? "People stay longer" : "Nothing extra yet"
+    }
+
+    static func signedPercent(_ change: Double) -> String {
+        let percent: Int = Int((change * 100).rounded())
+        let size: String = Figures.percentPoints(Double(abs(percent)), decimals: 0)
+        return percent < 0 ? "\u{2212}" + size : size
     }
 }
 
@@ -54,34 +86,63 @@ struct CompanyPerksPopup: View {
     var companyID: Int
     var onClose: () -> Void
 
+    @State private var chosen: Set<String>?
+    @State private var preview: StaffPerksPreview?
+
     var body: some View {
         let id = companyID
         if let summary = store.summary("perks.\(id)", { PerksSummary.make($0, companyID: id) }) ?? nil {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text(summary.subtitle).mbText(.body, color: MB.inkSoft)
+            let saved: Set<String> = Set(summary.rows.filter { $0.isOn }.map { $0.id })
+            let picked: Set<String> = chosen ?? saved
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                MBArtCover(key: summary.picture)
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Tap what everyone gets. You see the price and the effect before you say yes.")
+                        .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
                 VStack(spacing: 0) {
-                    ForEach(Array(summary.rows.enumerated()), id: \.element.id) { n, p in
-                        if n > 0 { MBHairline() }
-                        row(p)
+                    ForEach(summary.rows) { (p: PerksSummary.Row) in
+                        MBHairline()
+                        row(p, picked: picked)
                     }
                 }
+                if let preview, let currency: Currency = store.memo("team-currency.\(id)", { (e: GameEngine) -> Currency? in e.state.company(id).map { (co: Company) -> Currency in e.currency(for: co) } }) ?? nil {
+                    totals(preview, currency)
+                }
+                Button { save(summary, saved: saved, picked: picked) } label: { Text("Save").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .disabled(picked == saved)
+                    .accessibilityIdentifier("perks-save")
             }
-            .mbSheetTitle("Perks")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .task(id: picked) { preview = store.engine?.staffPerksPreview(companyID: id, on: picked) }
         } else {
             Color.clear.onAppear { onClose() }
         }
     }
 
-    private func row(_ p: PerksSummary.Row) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
+    private func row(_ p: PerksSummary.Row, picked: Set<String>) -> some View {
+        let on: Bool = picked.contains(p.id)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .top, spacing: MB.Space.m) {
+                MBIconView(PerksSummary.icon(p.id), size: MB.Icon.m, color: MB.brass)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name).mbText(.name)
-                    Text(p.detail).mbText(.caption)
+                    Text(p.detail).mbText(.caption, color: MB.inkSoft)
                     Text(p.costLine + " \u{00B7} " + p.quitWord + " people leave").mbText(.caption, color: p.isOn ? MB.gain : MB.inkSoft)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                MBSwitch(isOn: Binding(get: { p.isOn }, set: { _ in toggle(p) }), label: p.name)
+                MBSwitch(isOn: Binding(get: { on }, set: { (v: Bool) in
+                    var next: Set<String> = picked
+                    if v { next.insert(p.id) } else { next.remove(p.id) }
+                    chosen = next
+                }), label: p.name)
                     .accessibilityIdentifier("perk-" + p.id)
             }
             ForEach(Array(p.carRecipients.enumerated()), id: \.offset) { n, line in
@@ -91,16 +152,46 @@ struct CompanyPerksPopup: View {
         .padding(.vertical, MB.Space.m)
     }
 
-    private func toggle(_ p: PerksSummary.Row) {
-        let r = store.act { $0.toggleStaffPerk(companyID: companyID, perk: p.id) } ?? nil
-        if r == true {
-            store.show("\(p.name) is on for everyone: \(p.costText) a month.", tone: "good")
-        } else if r == false {
-            store.show("\(p.name) switched off.", tone: "n")
-        } else {
+    private func totals(_ preview: StaffPerksPreview, _ currency: Currency) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: MB.Space.m) { figures(preview, currency) }
+            VStack(alignment: .leading, spacing: MB.Space.m) { figures(preview, currency) }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbFixedWell()
+    }
+
+    @ViewBuilder private func figures(_ preview: StaffPerksPreview, _ currency: Currency) -> some View {
+        figure(currency.compact(preview.monthly), "a month")
+        figure(PerksSummary.signedPercent(preview.quitChange), "chance to quit")
+        figure(PerksSummary.signedPercent(preview.askChange), "pay applicants ask")
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(value).mbText(.cardFigure).lineLimit(1)
+            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func save(_ summary: PerksSummary, saved: Set<String>, picked: Set<String>) {
+        var failed = false
+        var lines: [String] = []
+        for p in summary.rows where saved.contains(p.id) != picked.contains(p.id) {
+            let r = store.act { $0.toggleStaffPerk(companyID: companyID, perk: p.id) } ?? nil
+            if r == true { lines.append("\(p.name) on") } else if r == false { lines.append("\(p.name) off") } else { failed = true }
+        }
+        chosen = nil
+        if failed {
             MBHaptics.play(.refuse)
             store.show("Not possible right now.", tone: "warn")
+            return
         }
+        store.show(lines.joined(separator: ", ") + ".", tone: "good")
+        onClose()
     }
 }
 

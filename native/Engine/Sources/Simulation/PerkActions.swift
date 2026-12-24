@@ -4,6 +4,18 @@ import Countries
 import Finance
 import Businesses
 
+public struct StaffPerksPreview: Equatable, Sendable {
+    public var monthly = 0.0
+    public var quitChange = 0.0
+    public var askChange = 0.0
+
+    public init(monthly: Double = 0, quitChange: Double = 0, askChange: Double = 0) {
+        self.monthly = monthly
+        self.quitChange = quitChange
+        self.askChange = askChange
+    }
+}
+
 public extension GameEngine {
     var staffPerkOptions: [StaffPerks.Perk] { StaffPerks.all }
     func staffPerkIsOn(companyID: Int, perk: String) -> Bool { state.company(companyID).map { StaffPerks.isOn($0, perk) } ?? false }
@@ -15,6 +27,23 @@ public extension GameEngine {
     func staffPerksMonthlyTotal(companyID: Int) -> Double {
         guard let co = state.company(companyID) else { return 0 }
         return StaffPerks.onPerks(co).reduce(0) { $0 + staffPerkMonthlyCost(companyID: companyID, perk: $1.id) }
+    }
+    func staffPerksPreview(companyID: Int, on: Set<String>) -> StaffPerksPreview {
+        guard let co = state.company(companyID) else { return StaffPerksPreview() }
+        var probe = state
+        for p in StaffPerks.all where StaffPerks.isOn(co, p.id) != on.contains(p.id) {
+            StaffPerks.set(&probe, companyID: companyID, perk: p.id, on: on.contains(p.id))
+        }
+        guard let after = probe.company(companyID) else { return StaffPerksPreview() }
+        let currency = World(state: probe, data: data).currency(after)
+        let monthly = StaffPerks.onPerks(after).reduce(0.0) { sum, p in
+            sum + (p.id == "car" ? CompanyCarPerk.monthlyCost(probe, after, data: data) : StaffPerks.monthlyCost(after, p, currency: currency, state: probe))
+        }
+        let staff = probe.staff(of: after)
+        let count = Double(max(1, staff.count))
+        let stay = staff.isEmpty ? 1 : staff.reduce(0.0) { $0 + StaffPerks.quitFactor(after, $1) } / count
+        let pull = staff.isEmpty ? StaffPerks.pull(after) : staff.reduce(0.0) { $0 + StaffPerks.pull(after, role: $1.role) } / count
+        return StaffPerksPreview(monthly: monthly, quitChange: stay - 1, askChange: -Hiring.askCutPerPull * pull)
     }
     func companyCarRecipients(companyID: Int) -> [CompanyCarPerk.Recipient] { CompanyCarPerk.recipients(state, companyID: companyID) }
     @discardableResult mutating func toggleStaffPerk(companyID: Int, perk: String) -> Bool? {
