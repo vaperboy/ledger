@@ -7,10 +7,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 63 (tabs 5, phone apps 12, systems 46, screens 0).
+- Features mapped: 64 (tabs 5, phone apps 12, systems 46, screens 1).
 - Features with no files: 1.
-- Files read: app 815, engine 911, tours 77, migrations 165, server functions 12, SQL tests 93.
-- Shared infrastructure files (design system, core, test kits; not a feature): 325.
+- Files read: app 817, engine 911, tours 77, migrations 165, server functions 12, SQL tests 93.
+- Shared infrastructure files (design system, core, test kits; not a feature): 326.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -78,6 +78,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
 | Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
 | World: elections, president | system | 12 | 0 | 3 | 0 |
+| Company look | screen | 1 | 0 | 0 | 0 |
 
 ## Features
 
@@ -589,6 +590,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0011_elections, 0012_convictions, 0059_world_auto
 - Server SQL tests: world_reset, world_reset_rollback
 
+### Company look (screen)
+- Screens and app logic:
+  - `A:Features/Wardrobe/`: CompanyLookStudio
+
 ## Features with no files
 
 - Homes
@@ -611,7 +616,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, CompanyCardFace, CompanyChrome, CompanyLook, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PictureFill, PlayerCardFace, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PictureFill, PlayerCardFace, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -654,7 +659,6 @@ Found by reading the code on `engine/player-company` (13 Dec 2026). Nothing is d
 
 **Features implemented twice** (still open; save slots, the store shelf and the Admin Bots naming are done)
 - Rivals: done 20 Dec 2026. One system, `E:Businesses/Competitors.swift` and `RealPlayers.swift`, fed by `E:ComputerPlayers`, shown in `A:Features/Market/MarketCompetitors.swift`. Server bots (migrations 0017, 0071 to 0078, 0115 retires them) against `computer_players` (0111 to 0114).
-- Business money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift` and `Payments.swift` against the one account in `E:GameCore/State/PlayerBooks.swift` (GAME_MAP section 8, item 2).
 - Save slot items: gone from the app and the engine catalogue (GoldBoxesTests guards it). Only the server rows remain: three `saveSlot` gold items (gold.slot.1 to 3), the season reward slot.extra and the price table (migrations 0081 and 0155). Removing them needs a new migration.
 
 **Screens and files no route or type reaches**
