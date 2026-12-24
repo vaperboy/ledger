@@ -102,6 +102,7 @@ public enum KnobChange {
         }
         if value == old { q.blocked = "That is already the way you sell." }
         else if let why = governedBy(s, co, knob: knobID) { q.blocked = why }
+        else if knobID == "hedge", isOpen, let end = EnergyModel.fixedUntil(co), s.week < end { q.blocked = "The price is fixed for \(Figures.counted(end - s.week, "more week", "more weeks"))." }
         else if !k.isMulti, isOpen, !co.value("hys56c").isNull, co.value("hys56c")["k"].string == knobID, Double(s.week) < co.value("hys56c")["end"].double {
             q.blocked = "Still changing over: wait until week \(co.value("hys56c")["end"].int) before changing this again."
         }
@@ -140,6 +141,7 @@ public enum KnobChange {
         knobs[knobID] = .number(Double(value))
         t.companies[i].set(CompanyKey.knobs, knobs)
         t.companies[i].set("chose", 1)
+        if knobID == "hedge", value > 0, t.companies[i].status == .open { EnergyModel.startFixedTerm(&t.companies[i], week: t.week, inflationIndex: t.economy.inflationIndex) }
         if q.transitionWeeks > 0 {
             PriceMoves.addModifier(&t, i, key: "cap", multiplier: capacityDuringChangeover, weeks: Double(q.transitionWeeks + 1))
             t.companies[i].set("hys56c", .object(["n": .number(Double(q.transitionWeeks)), "end": .number(Double(t.week + q.transitionWeeks)), "k": .string(knobID), "to": .string(name)]))

@@ -34,16 +34,20 @@ final class CompanyEnergyPageTests: XCTestCase {
         XCTAssertEqual(s.readyValue, 0)
     }
 
+    func testTheWorstPenAndTheSellablePenAreNamed() {
+        var s = pens([(1000, 1.6), (1000, 5.2)], weeks: [40, 0])
+        s.pens[0].illness = 0.2
+        XCTAssertEqual(s.lousiest?.id, 0)
+        XCTAssertEqual(s.sellable?.id, 1)
+        s.pens[0].weeksOut = 2
+        XCTAssertNil(s.lousiest)
+    }
+
     private func founded(_ trade: String) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
-        var id = 0
-        e.update { s, data, ctx in
-            Ledger.move(&s, 500_000_000, why: "Test funds")
-            if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
-            let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
-            Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
-            _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
-        }
+        e.update { s, _, _ in Payments.playerReceives(&s, 5_000_000_000, label: "Test funds") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw CocoaError(.featureUnsupported) }
+        _ = e.quickSetup(companyID: id)
         return (e, id)
     }
 
