@@ -280,7 +280,7 @@ struct CityPlaceScreen: View {
             defer { sending = false }
             switch await store.cityDeal(order, at: picked, online: online) {
             case .done:
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("\(picked.address) is yours.", tone: "good")
             case .refused(let why): store.show(why, tone: "warn")
             }
