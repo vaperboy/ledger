@@ -45,6 +45,7 @@ struct CityMapView: View {
             }
         }
         .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
+        .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
         .task(id: key) {
             aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
             store.act { (e: inout GameEngine) in e.settleCity() }

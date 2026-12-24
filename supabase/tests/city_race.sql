@@ -71,6 +71,14 @@ begin
     raise exception 'a deposit was charged twice';
   end if;
 
+  perform pg_temp.act_as('b', ben);
+  place := spots[8];
+  said := pg_temp.value('s', format('select (private.money_balance(%L))::text', ben));
+  other := pg_temp.race(format('select public.city_buy(%L, %L)::text', gen_random_uuid(), place), format('select public.city_buy(%L, %L)::text', gen_random_uuid(), place));
+  if other not like '%place_taken%' then raise exception 'two buyers: %', other; end if;
+  if pg_temp.value('s', format('select (private.money_balance(%L))::text', ben)) <> said then raise exception 'the loser paid'; end if;
+  if pg_temp.value('s', format('select count(*)::text from public.city_holds where place_id = %L and owner_id = %L', place, ann)) <> '1' then raise exception 'wrong owner'; end if;
+
   perform dblink_disconnect('a');
   perform dblink_disconnect('b');
   perform dblink_disconnect('s');
