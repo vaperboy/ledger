@@ -58,6 +58,28 @@ struct ProductionSection: View {
     }
 }
 
+struct CompanyProductionCard: View {
+    let companyID: Int
+    @Environment(GameStore.self) private var store
+    @State private var starting: ProductionSiteSheet?
+
+    var body: some View {
+        let sites: [BuildBuildingRead] = store.engine?.productionSites(companyID: companyID) ?? []
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            ForEach(sites) { (site: BuildBuildingRead) in
+                ProductionSection(building: site, open: { (_: BuildingSheet) in starting = ProductionSiteSheet(id: site.id) })
+            }
+        }
+        .mbSheet(item: $starting, title: { (_: ProductionSiteSheet) -> String in "Start a production line" }, detent: .full) { (s: ProductionSiteSheet) in
+            RecipeSheet(buildingID: s.id)
+        }
+    }
+}
+
+struct ProductionSiteSheet: Identifiable {
+    let id: Int
+}
+
 private struct FactoryFlow: View {
     var flow: ProductionFlow
     var worth: String

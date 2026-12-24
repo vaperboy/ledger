@@ -260,6 +260,7 @@ struct CompanyDetailView: View {
                          openPage: { (p: CompanyLanding) in openPage(p, co, e) },
                          openTab: { (t: CompanyTab) in show(t) },
                          openOps: { (p: OpsPart) in openOps(p) })
+        if FarmFactory.handles(co.type) { CompanyProductionCard(companyID: co.id) }
         ContractRowsCard(source: .business(co.id))
         if JointVenturePartnersCard.applies(co, e) {
             if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }

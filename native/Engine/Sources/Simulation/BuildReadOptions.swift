@@ -1,3 +1,4 @@
+import Finance
 import Foundation
 import GameCore
 import PlayerMarket
@@ -212,17 +213,19 @@ public extension GameEngine {
 
     func productionRecipes(building ref: AssetRef) -> [RecipeRead] {
         let rules = BuildRules(state: state, data: data)
-        guard let building = state.building(ref), [.factory, .farm].contains(building.kind) else { return [] }
+        let site = state.productionSite(ref)
+        guard let country = site?.countryCode ?? state.building(ref).flatMap({ [.factory, .farm].contains($0.kind) ? $0.plot.country : nil }) else { return [] }
+        let grows = site?.isFarm ?? (state.building(ref)?.kind == .farm)
         return rules.production.recipes
-            .filter { !$0.isExternal && (!$0.isExtraction || building.kind == .farm) }
+            .filter { !$0.isExternal && (!$0.isExtraction || grows) }
             .sorted { ($0.chain, $0.step) < ($1.chain, $1.step) }
-            .map { rules.recipeRead($0, state, countryCode: building.plot.country, countries: data.countries) }
+            .map { rules.recipeRead($0, state, countryCode: country, countries: data.countries) }
     }
 
     func productionWorkers(line lineID: Int) -> [ProductionWorkerRead] {
         guard let line = state.productionLine(lineID), let business = state.businessUsing(line.buildingRef) else { return [] }
         return state.staff(ofBusiness: business).sorted { $0.id < $1.id }.map { member in
-            ProductionWorkerRead(id: member.id, name: state.people[member.id]?.name ?? member.str("name", "Worker"), lineID: member.int(WorkerDetail.line) == 0 ? nil : member.int(WorkerDetail.line))
+            ProductionWorkerRead(id: member.id, name: state.people[member.id]?.name ?? member.str("name", "Worker"), lineID: member.int(ProductionWorkerDetail.line) == 0 ? nil : member.int(ProductionWorkerDetail.line))
         }
     }
 

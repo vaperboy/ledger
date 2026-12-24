@@ -44,8 +44,8 @@ begin
   if (select count(*) from private.computer_players c join public.leaderboard_entries e on e.user_id = c.user_id) <> 46 then raise exception 'computer players must be ranked'; end if;
   if (select count(*) from private.computer_players c join public.player_accounts a on a.owner_id = c.user_id) <> 46 then raise exception 'computer players need an account row'; end if;
   if exists (select 1 from private.computer_players where slot = 0 and boldness > 0.5) or exists (select 1 from private.computer_players where slot = 1 and boldness < 0.5) then raise exception 'temperaments by slot'; end if;
-  select count(*) into bad from (select c.user_id from private.computer_players c left join public.player_holdings h on h.owner_id = c.user_id and h.kind = 'stockLot' group by c.user_id having count(h.*) <> 31) x;
-  if bad <> 0 then raise exception 'every computer player needs stock of all 31 goods'; end if;
+  select count(*) into bad from (select c.user_id from private.computer_players c left join public.player_holdings h on h.owner_id = c.user_id and h.kind = 'stockLot' group by c.user_id having count(h.*) <> 47) x;
+  if bad <> 0 then raise exception 'every computer player needs stock of all 47 goods'; end if;
   if exists (select 1 from private.computer_players c where (select count(*) from private.computer_player_assets a where a.user_id = c.user_id and a.kind = 'equipment') <> 4
       or (select count(*) from private.computer_player_assets a where a.user_id = c.user_id and a.kind = 'vehicle') <> 2 or (select count(*) from private.computer_player_assets a where a.user_id = c.user_id and a.kind = 'building') <> 3) then
     raise exception 'assets per computer player';
@@ -160,7 +160,7 @@ begin
   perform private.cp_seed_holdings(cp1);
   if (select runs from private.computer_players where user_id = cp1) <> 0 or (select last_run_at from private.computer_players where user_id = cp1) is not null then raise exception 'reset must clear the run counters'; end if;
   select count(*) into n from public.player_holdings where owner_id = cp1;
-  if n <> 31 + 9 then raise exception 'reset holdings wrong: %', n; end if;
+  if n <> 47 + 9 then raise exception 'reset holdings wrong: %', n; end if;
 end $$;
 
 do $$

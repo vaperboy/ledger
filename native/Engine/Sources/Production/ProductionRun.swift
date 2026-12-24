@@ -9,12 +9,12 @@ public struct ProductionRunResult: Sendable, Equatable {
 }
 
 public enum ProductionRun {
-    public static func week(line: ProductionLine, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue) -> ProductionRunResult {
+    public static func week(line: ProductionLine, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, wanted: Int = .max) -> ProductionRunResult {
         guard let recipeID = line.recipeID, let recipe = catalogue.recipe(recipeID) else {
             return idle(line, warehouse, .noRecipe, [.noRecipeChosen])
         }
         let season = ProductionSeason(week: week)
-        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season)
+        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season, wanted: wanted)
         guard capacity.batches > 0 else {
             return idle(line, warehouse, capacity.limit, idleNotices(line, recipe, warehouse, capacity, catalogue))
         }

@@ -90,12 +90,11 @@ public extension GameEngine {
     func productionFlow(line lineID: Int) -> ProductionFlow? {
         let rules = BuildRules(state: state, data: data)
         guard let record = state.productionLine(lineID), let recipe = rules.production.recipe(record.recipeID),
-              let building = state.storageBuilding(record.buildingRef), let output = recipe.outputs.first else { return nil }
+              let warehouse = state.warehouse(at: record.buildingRef, tuning: rules.property), let output = recipe.outputs.first else { return nil }
         let workers = state.businessUsing(record.buildingRef).map {
-            state.workers(inLine: record.id, business: $0, wagePerHourBasis: rules.production.workerHoursPerWeek)
+            state.lineWorkers(record, business: $0, hoursPerWeek: rules.production.workerHoursPerWeek)
         } ?? []
         let line = ProductionLine(id: record.id, building: record.buildingRef, machines: state.machines(inLine: record.id), workers: workers, recipeID: record.recipeID)
-        let warehouse = state.warehouse(of: building, tuning: rules.property)
         let season = ProductionSeason(week: state.week)
         let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: rules.production, season: season)
         let machines = line.workingMachines(of: recipe.machine).count
@@ -113,7 +112,7 @@ public extension GameEngine {
         case .noWorkers, .workers: slowest = .workers
         case .noInputs, .inputs: slowest = .inputs
         case .noStorage, .storage: slowest = .storage
-        case .noRecipe: slowest = nil
+        case .noRecipe, .demand: slowest = nil
         }
         let info = rules.production.good(output.good)
         let perBatch = output.quantity * recipe.yieldFactor(in: season)
