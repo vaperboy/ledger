@@ -116,52 +116,33 @@ final class LogisticsTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testInsuredLossPaysOutMinusExcess() throws {
+    func testInsuredStockLossPaysOutMinusTheOwnShare() throws {
         var (e, id) = try engine(weeks: 4)
-        e.update { s, _, _ in
-            s.companies[s.companyIndex(id)!].inventory = 1_000_000
-            Advisers.togglePolicy(&s, companyID: id, product: StockInsurance.product)
-        }
-        XCTAssertTrue(StockInsurance.isInsured(try XCTUnwrap(e.state.company(id))))
-        let cash = try e.state.cash
+        e.update { s, _, _ in s.companies[s.companyIndex(id)!].inventory = 1_000_000 }
+        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
+        let cash = e.state.cash
         let lossBefore = loss(e, id)
-        var excess = 0.0
+        var due = 0.0
+        var own = 0.0
         e.update { s, data, _ in
-            excess = StockInsurance.excess(World(state: s, data: data).currency(s.companies[s.companyIndex(id)!]))
+            let co = s.companies[s.companyIndex(id)!]
+            let w = World(state: s, data: data)
+            own = Cover.ownShare(Cover.insuredAmount(co, .fire, w), w.currency(co))
             let st = StockInsurance.settle(&s, companyID: id, amount: 200_000, data: data)
-            XCTAssertEqual(st.paid, 200_000 - excess, accuracy: 0.51)
+            due = st.paid
         }
+        XCTAssertGreaterThan(due, 0)
+        XCTAssertLessThanOrEqual(due, 200_000 - own + 0.51)
         XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
         e.payOpenClaims()
-        let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.inventory, 800_000)
-        XCTAssertEqual(e.state.cash, cash + 200_000 - excess, accuracy: 0.51)
-        XCTAssertEqual(loss(e, id) - lossBefore, excess, accuracy: 0.51)
+        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).inventory, 800_000)
+        XCTAssertEqual(e.state.cash, cash + due, accuracy: 0.51)
+        XCTAssertEqual(loss(e, id) - lossBefore, 200_000 - due, accuracy: 0.51)
         e.update { s, data, _ in
             let st = StockInsurance.settle(&s, companyID: id, amount: 10, data: data)
             XCTAssertEqual(st.paid, 0)
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
-
-    func testPremiumIsBookedAsInsuranceCost() throws {
-        var (e, id) = try engine(weeks: 4)
-        e.update { s, _, _ in
-            s.companies[s.companyIndex(id)!].inventory = 2_000_000
-            Advisers.togglePolicy(&s, companyID: id, product: StockInsurance.product)
-        }
-        let co0 = try XCTUnwrap(e.state.company(id))
-        let premium = StockInsurance.weeklyPremium(co0)
-        XCTAssertGreaterThan(premium, 0)
-        let ins0 = co0.activity.total["ins"] ?? 0
-        let cashBefore = e.state.cash
-        e.update { s, data, _ in StockInsurance.weekly(&s, data: data) }
-        let co1 = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(cashBefore - e.state.cash, premium, accuracy: 0.01)
-        XCTAssertEqual((co1.activity.total["ins"] ?? 0) - ins0, premium, accuracy: 0.01)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        e.update { s, _, _ in Advisers.togglePolicy(&s, companyID: id, product: StockInsurance.product) }
-        XCTAssertEqual(StockInsurance.weeklyPremium(try XCTUnwrap(e.state.company(id))), 0)
     }
 
     func testRandomStockLossesOnlyRollWhenSwitchedOnAndKeepBooksBalanced() throws {

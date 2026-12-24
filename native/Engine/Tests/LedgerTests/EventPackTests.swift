@@ -197,7 +197,7 @@ final class EventPackTests: XCTestCase {
                 guard let i = s.companyIndex(id) else { return }
                 s.companies[i].set("lastW", .object(["rev": .number(400_000), "units": .number(100)]))
                 s.companies[i].activityHistory = []
-                s.companies[i].set("ins", .object(["prop": .bool(insured)]))
+                s.companies[i].set("ins", .object(["fire": .bool(insured)]))
                 before = s.cash
             }
             let top: Int = e.state.messages.map { $0.id }.max() ?? 0

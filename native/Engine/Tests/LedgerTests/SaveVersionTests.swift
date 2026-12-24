@@ -79,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v23_cafe"
+        let name = "save_native_v24_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -112,8 +112,43 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(NativeSaveFormat.currentVersion, 23)
+        XCTAssertEqual(NativeSaveFormat.currentVersion, 24)
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testASaveWithTheOldPoliciesAndOpenClaimsMovesToTheNewCoversWithoutLosingAnything() throws {
+        let name = "save_native_v23_policies"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 23, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let oldCompany = try XCTUnwrap(raw["cos"]?.array.first)
+        let oldClaims = try XCTUnwrap(raw["clm"]?.array)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+        let company = try XCTUnwrap(loaded.company(oldCompany["id"].int))
+        XCTAssertEqual(Set(Cover.held(company)), [.fire, .theft, .injury, .claims, .closed, .cyber])
+        for old in ["prop", "liab", "prof", "key", "bi", "stock"] {
+            XCTAssertTrue(company.value(CompanyKey.insurance)[old].isNull, old)
+            XCTAssertTrue(company.value(Cover.records)[old].isNull, old)
+        }
+        func price(_ kind: CoverKind) -> Double { Cover.record(company, kind)["p"].double }
+        let oldPrices = oldCompany["polNo"].object.values.reduce(0) { $0 + $1["p"].double }
+        XCTAssertEqual(CoverKind.allCases.reduce(0) { $0 + price($1) }, oldPrices, accuracy: 3)
+        XCTAssertEqual(Cover.record(company, .fire)["r"].int, oldCompany["polNo"]["prop"]["r"].int)
+        XCTAssertEqual(Cover.record(company, .fire)["w"].int, oldCompany["polNo"]["prop"]["w"].int)
+        XCTAssertEqual(Cover.record(company, .cyber)["no"].string, "AT-2026-00006")
+        let claims = Claims.all(loaded)
+        XCTAssertEqual(claims.map(\.product), ["fire", "theft", "claims"])
+        XCTAssertEqual(claims.map(\.approved), oldClaims.map { $0["ok"].double })
+        XCTAssertEqual(claims.map(\.due), oldClaims.map { $0["d3"].int })
+        var paying = loaded
+        let cash = paying.cash
+        paying.week += 3
+        Claims.runDay(&paying)
+        XCTAssertEqual(paying.cash - cash, oldClaims.reduce(0) { $0 + $1["ok"].double }, accuracy: 1)
     }
 
     func testAVersionTwentyTwoSaveWithAPendingDecisionLoadsIntoTheEventQueue() throws {

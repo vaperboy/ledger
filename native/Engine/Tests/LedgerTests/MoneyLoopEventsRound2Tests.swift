@@ -115,7 +115,7 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
         let amounts: [Double] = [-1, 0, .nan, .infinity, 1e15, 50_000, 5_000_000]
         for amount in amounts {
             var (e, id) = try shopWithStock()
-            XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: StockInsurance.product), .done)
+            XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
             for claim in 1...2 {
                 let stockBefore = try XCTUnwrap(e.state.company(id)).inventory
                 let cashBefore = e.state.cash
@@ -134,7 +134,7 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
     func testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing() throws {
         for amount in [1_000_000.0, 1e9, .infinity, .nan] {
             var (e, id) = try shopWithStock(inventory: 0)
-            XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: StockInsurance.product), .done)
+            XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
             let a = MoneyLoop.book(e)
             e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, data: d) }
             MoneyLoop.noGain("a claim of \(MoneyLoop.money(amount)) with no stock held", from: a, to: MoneyLoop.book(e))

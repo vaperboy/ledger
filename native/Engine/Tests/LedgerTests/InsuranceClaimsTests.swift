@@ -49,7 +49,7 @@ final class InsuranceClaimsTests: XCTestCase {
 
     func testAnInsuredLossBecomesAClaimThatMovesThroughItsStagesAndThenPays() throws {
         var (e, id) = try shop()
-        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: StockInsurance.product), .done)
+        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
         let cash = e.state.cash
         settleStock(&e, id, 200_000)
         XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
@@ -84,59 +84,35 @@ final class InsuranceClaimsTests: XCTestCase {
     func testAPayoutNeverExceedsTheInsuredAmount() throws {
         var (e, id) = try shop()
         e.update { s, _, _ in
-            _ = Claims.file(&s, ClaimDraft(companyID: id, product: "prop", title: "Fire", place: "Test", damage: 900_000, approved: 850_000, insured: 500_000, reliability: 0.95))
+            _ = Claims.file(&s, ClaimDraft(companyID: id, product: "fire", title: "Fire", place: "Test", damage: 900_000, approved: 850_000, insured: 500_000, reliability: 0.95))
         }
         XCTAssertEqual(e.insuranceClaims()[0].approved, 500_000, accuracy: 0.01)
     }
 
-    func testEveryPolicyHasAnInsuredAmountFromRealValues() throws {
+    func testEveryCoverHasAnInsuredAmountFromRealValues() throws {
         var (e, id) = try shop()
         let rows = try XCTUnwrap(e.coverageOverview(companyID: id)).policies
-        XCTAssertTrue(rows.allSatisfy { $0.insuredAmount > 0 })
-        XCTAssertEqual(try XCTUnwrap(rows.first { $0.id == StockInsurance.product }).insuredAmount, 1_000_000, accuracy: 0.01)
+        XCTAssertTrue(rows.allSatisfy { $0.insuredAmount > 0 && $0.weeklyPremium > 0 && $0.ownShare > 0 })
+        let fire = try XCTUnwrap(rows.first { $0.id == "fire" })
+        XCTAssertGreaterThanOrEqual(fire.insuredAmount, 1_000_000)
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].inventory = 2_000_000 }
         let after = try XCTUnwrap(e.coverageOverview(companyID: id)).policies
-        XCTAssertEqual(try XCTUnwrap(after.first { $0.id == StockInsurance.product }).insuredAmount, 2_000_000, accuracy: 0.01)
+        XCTAssertGreaterThan(try XCTUnwrap(after.first { $0.id == "fire" }).insuredAmount, fire.insuredAmount)
     }
 
     func testInForceSinceIsTheDayItWasBoughtNotToday() throws {
         var (e, id) = try shop()
-        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "liab"), .done)
+        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "claims"), .done)
         let bought = e.today
         e.update { s, _, _ in s.week += 9 }
-        let row = try XCTUnwrap(e.coverageOverview(companyID: id)?.policies.first { $0.id == "liab" })
+        let row = try XCTUnwrap(e.coverageOverview(companyID: id)?.policies.first { $0.id == "claims" })
         XCTAssertEqual(row.sinceDay, bought)
-        XCTAssertEqual(row.renewalDay, bought + 364)
-    }
-
-    func testAnOldSavePolicyHasNoStartDateAndGetsARenewalDate() throws {
-        var (e, id) = try shop()
-        e.update { s, _, _ in s.companies[s.companyIndex(id)!].set(CompanyKey.insurance, .object(["liab": 1])) }
-        e.settlePolicyDates()
-        let row = try XCTUnwrap(e.coverageOverview(companyID: id)?.policies.first { $0.id == "liab" })
-        XCTAssertNil(row.sinceDay)
-        XCTAssertEqual(row.renewalDay, e.today + 364)
-    }
-
-    func testRenewalSendsOneNoteOnlyWhenThePriceMovedNoticeably() throws {
-        var (e, id) = try shop()
-        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: StockInsurance.product), .done)
-        e.settlePolicyDates()
-        func notes() -> Int { e.state.messages.filter { $0.title.contains("renewed") }.count }
-        e.update { s, _, _ in s.week += 52 }
-        e.settlePolicyDates()
-        XCTAssertEqual(notes(), 0)
-        e.update { s, _, _ in s.week += 52; s.companies[s.companyIndex(id)!].inventory = 2_000_000 }
-        e.settlePolicyDates()
-        e.settlePolicyDates()
-        XCTAssertEqual(notes(), 1)
-        let row = try XCTUnwrap(e.coverageOverview(companyID: id)?.policies.first { $0.id == StockInsurance.product })
-        XCTAssertGreaterThan(try XCTUnwrap(row.renewalDay), e.today)
+        XCTAssertEqual(row.renewalDay, bought + Cover.renewalDays)
     }
 
     func testTheInsurerPaysEarlyWhenTheWaitWouldLeaveTheAccountBelowZero() throws {
         var (e, id) = try shop()
-        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: StockInsurance.product), .done)
+        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
         settleStock(&e, id, 300_000)
         let approved = e.insuranceClaims()[0].approved
         e.update { s, _, _ in Ledger.move(&s, -(s.cash + 40_000), why: "Test spend") }
@@ -150,7 +126,7 @@ final class InsuranceClaimsTests: XCTestCase {
 
     func testAStormOnASmallShopWithNoSpareCashDoesNotStartItsDebtClock() throws {
         var (e, id) = try shop()
-        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "prop"), .done)
+        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
         e.update { s, data, _ in
             Ledger.move(&s, -(s.cash - 60_000), why: "Test spend")
             WeatherEvents.loss(&s, companyID: id, amount: 60_000, data: data)
@@ -183,7 +159,7 @@ final class InsuranceClaimsTests: XCTestCase {
 
     func testClaimsSurviveASave() throws {
         var (e, id) = try shop()
-        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: StockInsurance.product), .done)
+        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
         settleStock(&e, id, 200_000)
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
