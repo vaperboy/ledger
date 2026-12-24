@@ -4,13 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       which:
-        description: 'Manual job: check (error finder on a standard Mac, not proof), build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
+        description: 'Manual job: engine (engine package tests on the rented Mac, see filter), check (error finder on a standard Mac, not proof), build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
         default: 'popup'
       only:
         description: 'proof: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf: PerfMetricsTests methods to run (empty runs all); popup: small or large (empty runs both); screens: small or pro (empty is large)'
         default: ''
       units:
         description: 'proof only: LedgerTests classes to run, separated by spaces (empty runs every unit test and the accessibility audit)'
+        default: ''
+      filter:
+        description: 'engine only: LedgerTests classes of the engine package, separated by spaces (empty runs all but BalanceProbe and PriceCeiling); runs on the rented Mac'
         default: ''
       runner:
         description: 'Mac for build and proof: github (xcode-27) or ledger-mac (rented Mac, build and test only, never signing)'
@@ -53,80 +56,62 @@ jobs:
         run: python3 native/tools/ops/file_map.py --check
 
   engine-tests:
-    if: github.event_name == 'never'
+    if: github.event_name == 'workflow_dispatch' && inputs.which == 'engine'
     concurrency:
-      group: native-engine-tests-${{ github.ref }}
-      cancel-in-progress: true
-    runs-on: macos-15
+      group: ledger-mac-engine
+      cancel-in-progress: false
+    runs-on: [ self-hosted, ledger-mac ]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Use the newest installed Xcode
-        run: |
-          X=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -n 1)
-          sudo xcode-select -s "$X/Contents/Developer"
       - name: Swift version
         run: swift --version
+      - name: Build the engine and its tests (build folder kept between runs)
+        working-directory: native/Engine
+        run: |
+          B="$HOME/ledger-ci/engine-build"
+          mkdir -p "$B"
+          echo "B=$B" >> "$GITHUB_ENV"
+          T0=$(date +%s)
+          swift build --build-tests --build-path "$B" > build.log 2>&1; c=$?
+          grep "error:" build.log | sort -u | head -n 60
+          tail -n 3 build.log
+          echo "engine build $(( $(date +%s) - T0 )) s, exit $c"
+          exit $c
       - name: Test the game engine
-        timeout-minutes: 110
         working-directory: native/Engine
         env:
-          LEDGER_PROGRESS: "1"
+          FILTER: ${{ inputs.filter }}
           LEDGER_DEBUG_TOOLS: "1"
         run: |
-          set -o pipefail
-          # Failures and suite starts are shown as they happen, so a run that times out still says where it was.
-          SHOW="error: -\[|error:|Test Suite '[A-Za-z]+' started|Fatal error|signal code"
-          FAILED=0
-          swift test -c release -Xswiftc -enable-testing 2>&1 | tee test.log | grep --line-buffered -E "$SHOW" || FAILED=1
-          # A crash ends the whole run: carry on with the suites after the one that crashed, so one trap never hides the rest.
-          cp test.log part.log
-          for round in 1 2 3 4 5 6; do
-            grep -q "unexpected signal code" part.log || break
-            LAST=$(grep -oE "Test Suite '[A-Za-z0-9_]+' started" part.log | tail -n 1 | cut -d"'" -f2 || true)
-            REST=$(swift test -c release -Xswiftc -enable-testing list 2>/dev/null | grep -oE "^LedgerTests\.[A-Za-z0-9_]+" | cut -d. -f2 | LC_ALL=C sort -u | LC_ALL=C awk -v last="$LAST" '$0 > last' | paste -sd'|' - || true)
-            if [ -z "$LAST" ] || [ -z "$REST" ]; then break; fi
-            echo "== crashed in $LAST; continuing after it"
-            swift test -c release -Xswiftc -enable-testing --filter "LedgerTests\.($REST)/" 2>&1 | tee part.log | grep --line-buffered -E "$SHOW" || true
-            cat part.log >> test.log
-          done
-          if [ "$FAILED" = 1 ]; then
-            { grep -E "error:" test.log | grep -v "error: -\[" | sed -E "s#.*/native/##" | sort -u | head -n 60; } || true
-            { grep -E "error: -\[" test.log | sed -E "s#.*Tests/LedgerTests/##" | head -n 400; } || true
-            # Failure messages that run over several lines, and the tables the balance tests print.
-            { grep -E -A14 "error: -\[.* - $" test.log | cut -c1-400 | head -n 120; } || true
-            { grep -E -A16 "^STARTERS " test.log | head -n 40; } || true
-            { grep -E "^(ROLE|FIRST90|NEGO) " test.log | head -n 60; } || true
-            { grep -E "^(STARTTRACE|DIAG|YEAR) " test.log | cut -c1-900 | head -n 170; } || true
-            { grep -E -A24 "^PLAYTEST (passive|hoarder)" test.log | head -n 60; } || true
-            { grep -nE "Fatal error|fatalError|Exited with|signal|crash" test.log | tail -n 10; } || true
-            { grep -n "PROGRESS" test.log | tail -n 8; } || true
-            tail -n 40 test.log
-            R=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -n 1)
-            if [ -n "$R" ]; then echo "== crash report $R"; python3 -c "
-          import json,sys
-          t=open(sys.argv[1]).read().split('\\n',1)[1]; d=json.loads(t)
-          print('exception:', d.get('exception'), d.get('termination',{}).get('indicator'))
-          imgs=d.get('usedImages',[])
-          for th in d.get('threads',[]):
-              if th.get('triggered'):
-                  for f in th.get('frames',[])[:40]:
-                      im=imgs[f.get('imageIndex',0)].get('name','?') if imgs else '?'
-                      print(' ', im, f.get('symbol','?'), f.get('sourceFile',''), f.get('sourceLine',''))
-          " "$R" || head -c 4000 "$R"; fi
+          BUNDLE=$(find "$B" -name "LedgerEnginePackageTests.xctest" -maxdepth 4 | head -n 1)
+          X=$(xcrun -f xctest)
+          [ -n "$BUNDLE" ] || { echo "no test bundle in $B"; exit 1; }
+          C="$FILTER"
+          [ -n "$C" ] || C=$(grep -rhoE "class [A-Za-z0-9_]+: XCTestCase" Tests/LedgerTests | sed 's/class //;s/:.*//' | grep -vE "BalanceProbe|PriceCeiling" | LC_ALL=C sort -u | tr '\n' ' ')
+          O="$RUNNER_TEMP/engine-out"; rm -rf "$O"; mkdir -p "$O"
+          one() {
+            T0=$(date +%s)
+            "$X" -XCTest "LedgerTests.$1" "$BUNDLE" > "$O/$1.txt" 2>&1; c=$?
+            echo "$1 exit=$c $(( $(date +%s) - T0 ))s $(grep Executed "$O/$1.txt" | tail -n 1 | sed 's/^[ \t]*//' | cut -c1-70)"
+          }
+          export -f one; export X BUNDLE O
+          echo $C | tr ' ' '\n' | grep -v '^$' | xargs -P 4 -I{} bash -c 'one "$@"' _ {} | tee "$O/all"
+          echo "classes $(wc -l < "$O/all" | tr -d ' '), failed: $(grep -vc 'exit=0' "$O/all")"
+          if grep -qv "exit=0" "$O/all"; then
+            grep -v "exit=0" "$O/all"
+            grep -h "error:" "$O"/*.txt | sed -E "s#.*Tests/LedgerTests/##" | sort -u | cut -c1-400 | head -n 200
+            grep -hE "Fatal error|signal" "$O"/*.txt | sort -u | head -n 20
             exit 1
           fi
-          tail -n 5 test.log
-
-      - name: Backtrace of the crashing test (only if the tests failed)
-        if: failure()
-        timeout-minutes: 6
-        working-directory: native/Engine
-        run: |
-          B=$(find .build -name "LedgerEnginePackageTests.xctest" -maxdepth 4 | head -n 1)
-          X=$(xcrun -f xctest)
-          echo "bundle=$B xctest=$X"
-          LEDGER_PROGRESS=1 lldb --batch -o "process handle SIGILL SIGTRAP SIGSEGV SIGBUS SIGABRT -s true -n true" -o run -o "bt 60" -o "thread list" \
-            -- "$X" -XCTest LedgerTests.BalanceGuardTests/testCapitalHeavyTradesEarnModestReturns "$B" 2>&1 | grep -vE "^PROGRESS" | tail -n 90
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-tests
+          path: ${{ runner.temp }}/engine-out
+          retention-days: 3
+          if-no-files-found: ignore
 
   quick-compile:
     needs: design-guard
