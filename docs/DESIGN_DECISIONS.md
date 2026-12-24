@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, decided by Claude within the owner's rule "factory and farm companies earn only from goods their lines make": the company's rented premises becomes a production site with lines, machines and stock. Nobody is given property. The town buyer goes only when this works, so no company drops to zero.
 - 24 Dec 2026, owner: buildings are not photo-realistic but stylised-realistic like Cities: Skylines 2. The style and height a player picks, and the company type, decide the building picture, in the build screen, on the building page and on the map. Pictures are made as large sprite posters per style with all heights in one picture. Replaces the photo look for buildings; rooms, cars and products stay realistic.
 - 24 Dec 2026, owner, permissions for working alone:
   - Live server: Claude may apply migrations and deploy functions with the Supabase migrate job, only after a database backup and passing server tests, and only to add or update features. Never a world reset, never deleting accounts.

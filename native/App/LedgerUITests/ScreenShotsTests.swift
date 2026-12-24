@@ -713,7 +713,7 @@ extension ScreenShotsTests {
 extension ScreenShotsTests {
     private func openBuild() -> Bool {
         clearPopups(4)
-        guard goTab("Build") else { return false }
+        guard goTab("Map") else { return false }
         toRoot()
         return has("build-buy-plot", wait: 6) || has("build-filter-All", wait: 2)
     }

@@ -319,10 +319,7 @@ struct CompanyDetailView: View {
                 CompanyDashboardSummary.make(held, companyID: id, team: store.teamOverviewNow)
             })
         } ?? ManageTilesSummary.make(e, companyID: id)
-        let shown: [ManageTile] = summary.tiles.filter { (t: ManageTile) -> Bool in
-            t.target != .marketing || store.levelOpen(.marketing) || store.featureVisibility(.marketing).lockText != nil
-        }
-        return CompanyManageGrid(tiles: shown, open: { (t: ManageTile.Target) in open(t) })
+        return CompanyManageGrid(tiles: summary.tiles, open: { (t: ManageTile.Target) in open(t) })
     }
 
     private func open(_ target: ManageTile.Target) {
@@ -332,7 +329,7 @@ struct CompanyDetailView: View {
         case .customers: salesPart = .customers; show(.sales)
         case .work: salesPart = .work; show(.sales)
         case .stock: openStock()
-        case .marketing: openMarketing()
+        case .marketing: marketingOpen = true
         case .station(let st): openStation(st)
         }
     }
@@ -344,14 +341,6 @@ struct CompanyDetailView: View {
         } else {
             salesPart = .sales
             show(.sales)
-        }
-    }
-
-    private func openMarketing() {
-        if store.featureVisibility(.marketing).lockText != nil {
-            store.tell("Marketing", LevelGates.explained(.marketing))
-        } else {
-            marketingOpen = true
         }
     }
 

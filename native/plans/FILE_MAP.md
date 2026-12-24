@@ -9,15 +9,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 783, engine 860, tours 78, migrations 145, server functions 12, SQL tests 76.
+- Files read: app 783, engine 860, tours 78, migrations 146, server functions 12, SQL tests 76.
 - Shared infrastructure files (design system, core, test kits; not a feature): 319.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Build | tab | 20 | 0 | 1 | 3 |
+| Map | tab | 20 | 0 | 1 | 3 |
 | Group | tab | 15 | 0 | 0 | 2 |
-| Home | tab | 47 | 0 | 1 | 27 |
+| Home | tab | 47 | 0 | 2 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 43 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
@@ -39,7 +39,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
-| Build: plots, construction, buildings, letting empty land | system | 0 | 33 | 2 | 0 |
+| Map: plots, construction, buildings, letting empty land | system | 0 | 33 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 19 | 0 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 1 | 1 | 0 | 0 |
@@ -76,7 +76,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Features
 
-### Build (tab)
+### Map (tab)
 - Screens and app logic:
   - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, LandPlotScreen, PlotScreen, PlotTrial, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land
@@ -97,7 +97,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Reports/`: AnnualReportBook, BusinessResultsSummary, BusinessResultsView, DayReportScreen, RecapScreen, RecapSummary, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, PhoneStatusBar, RootView
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
-- Server migrations: 0116_feature_levels
+- Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
 - Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, HomeArrangeUITests, FeatureToursCompany, FeatureToursKit, FeatureToursTests, FilmTests, PopupShotsTests (+17 more)
 
@@ -294,7 +294,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0009_news_feed, 0067_live_feed
 - Server SQL tests: live_feed
 
-### Build: plots, construction, buildings, letting empty land (system)
+### Map: plots, construction, buildings, letting empty land (system)
 - Engine rules:
   - `E:Property/`: Building, BuildingCondition, BuildingKind, BuildingSpec, BuildingUse, BuildingValuation, ConstructionCompletion, ConstructionPlan, ConstructionProject, ConstructionRules, District, GoodID+BuildingMaterials, Plot, PropertyEffect, PropertyLoanRule, PropertyTuning+Scaling, PropertyTuning, TownTenants
   - `E:Property/Resources/`: buildings.json

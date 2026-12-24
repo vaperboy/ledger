@@ -81,9 +81,7 @@ struct MarketingSheet: View {
     @State private var note: MarketingNote?
 
     var body: some View {
-        if !store.levelOpen(.marketing) {
-            LevelLockCard(feature: .marketing)
-        } else if let e = store.engine, let co = e.state.company(companyID) {
+        if let e = store.engine, let co = e.state.company(companyID) {
             content(store.memo("marketing-\(companyID)") { (engine: GameEngine) -> MarketingSummary in MarketingSummary.make(engine, co, companyID: companyID) }
                     ?? MarketingSummary.make(e, co, companyID: companyID))
                 .mbConfirm($pending)
