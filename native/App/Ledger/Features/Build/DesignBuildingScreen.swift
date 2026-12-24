@@ -139,7 +139,6 @@ struct DesignBuildingScreen: View {
                                        range: Double(s.floorsLow)...Double(s.floorsHigh))
                     }
                     DesignFinishPicker(luxury: $luxury)
-                    BuildNote(text: "A higher finish costs more and takes longer, and earns more rent and value.")
                     DesignNumbers(room: s.capacity.map { BuildText.room($0, unit: s.unit) } ?? "", roomTitle: BuildText.unitTitle(s.unit),
                                   days: s.days, price: s.price.map { store.buildMoney($0) } ?? "No price")
                     if let why = s.refusal { BuildNote(text: why, color: MB.caution) }

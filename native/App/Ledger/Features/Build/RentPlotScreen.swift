@@ -138,7 +138,7 @@ struct RentPlotScreen: View {
                     Text("\(store.buildMoney(u.fairRent)) a month").mbFace(15, 700, MB.gain, .figure).lineLimit(1).minimumScaleFactor(0.6)
                 }
             }
-            .padding(MB.Space.page)
+            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .background(shape.fill(palette.surface))
             .overlay(shape.strokeBorder(selected ? palette.look.accent : palette.hair, lineWidth: selected ? MB.Stroke.rim : MB.Stroke.hair))
