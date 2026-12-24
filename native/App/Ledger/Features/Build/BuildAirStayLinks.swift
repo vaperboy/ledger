@@ -4,7 +4,7 @@ import Countries
 import Businesses
 import Simulation
 
-struct CityPlace: Equatable, Sendable, Identifiable {
+struct OfferedPlace: Equatable, Sendable, Identifiable {
     var id: String
     var cityID: String
     var cityName: String
@@ -15,24 +15,24 @@ struct CityPlace: Equatable, Sendable, Identifiable {
     var isSale: Bool
     var rentedByCity: Bool
 
-    static func all(_ e: GameEngine) -> [CityPlace] {
-        e.placeDirectory().map { (o: PlaceMarket.Offer) -> CityPlace in
-            CityPlace(id: o.id, cityID: o.cityID, cityName: o.cityName, title: o.title,
-                      district: BuildMapLayout.district(of: o.listing.building, city: o.cityID),
-                      squareMetres: o.listing.squareMetres, price: o.price, isSale: o.isSale, rentedByCity: o.fromLandlord)
+    static func all(_ e: GameEngine) -> [OfferedPlace] {
+        e.placeDirectory().map { (o: PlaceMarket.Offer) -> OfferedPlace in
+            OfferedPlace(id: o.id, cityID: o.cityID, cityName: o.cityName, title: o.title,
+                      district: o.fromCity ? o.listing.name : BuildMapLayout.district(of: o.listing.building, city: o.cityID),
+                      squareMetres: o.listing.squareMetres, price: o.price, isSale: o.isSale, rentedByCity: o.fromCity)
         }
     }
 }
 
 struct CityPlaceRows: View {
-    var places: [CityPlace]
+    var places: [OfferedPlace]
     var focus: String?
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(places) { (p: CityPlace) in
+            ForEach(places) { (p: OfferedPlace) in
                 Button { open(p) } label: {
                     HStack(spacing: MB.Space.m) {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -56,7 +56,7 @@ struct CityPlaceRows: View {
         }
     }
 
-    private func open(_ p: CityPlace) {
+    private func open(_ p: OfferedPlace) {
         MBHaptics.play(.tick)
         popupClose?()
         store.openApp(.airStay, request: .airStayListing(p.id))

@@ -50,7 +50,7 @@ final class BuildingWeeklyTests: XCTestCase {
         XCTAssertEqual(afterHouse - before, e.state.buildingValue(house), accuracy: 1)
         let city = BuildTestSupport.cityID(e)
         let cashBefore = e.state.cash
-        let plot = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).get()
+        let plot = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop).get()
         let plotPrice = cashBefore - e.state.cash
         XCTAssertEqual(e.netWorth.total - afterHouse, e.state.buildingValue(plot) - plotPrice, accuracy: 1)
         let afterPlot = e.netWorth.total

@@ -15,6 +15,7 @@ enum MarketplaceRoute: Hashable {
     case deal(id: String, name: String, toSign: Bool)
     case auction(String)
     case auctionListing(ArtifactItem)
+    case home(HomesRoute)
 
     var title: String {
         switch self {
@@ -29,6 +30,7 @@ enum MarketplaceRoute: Hashable {
         case .deal(_, let name, _): return "Deal with " + name
         case .auction: return "Auction"
         case .auctionListing: return "Put it up for auction"
+        case .home: return "Home"
         }
     }
 }
@@ -119,6 +121,8 @@ struct MarketplaceApp: View {
             .task { await players.watch(online) }
             .task { await keepBusinessesFresh() }
             .task { landOnEquipment() }
+            .task { landOnHomes() }
+            .onChange(of: store.appRequest) { _, _ in landOnHomes() }
             .onAppear { recomputePlayers() }
             .onChange(of: players.listings) { _, _ in recomputePlayers() }
             .onChange(of: MBReceiptCenter.shared.current) { old, new in
@@ -154,6 +158,13 @@ struct MarketplaceApp: View {
     private func landOnEquipment() {
         guard let request = store.takeMarketEquipmentRequest() else { return }
         shopFor(companyID: request.companyID, equipmentID: request.equipmentID)
+    }
+
+    private func landOnHomes() {
+        guard store.takeMarketHomesRequest() else { return }
+        selection.marketMode = .browse
+        query = ""
+        category = .homes
     }
 
     private func shopFor(companyID: Int, equipmentID: String) {
@@ -235,6 +246,9 @@ struct MarketplaceApp: View {
 
     @ViewBuilder private func destination(_ r: MarketplaceRoute) -> some View {
         switch r {
+        case .home(let route):
+            HomesRouteView(route: route, country: browsedCountry) { opened = nil }
+                .mbPhoneStyle(PhoneApp.marketplace.look)
         case .item, .inventory, .material:
             reading(r)
         case .filter:
@@ -332,7 +346,7 @@ struct MarketplaceApp: View {
         case .sell:
             MarketSellView(model: players, onSell: { (target: TradeSheet) in open(.trade(target)) }, onOpenItem: { (id: String) in open(.inventory(id)) })
         case .mine:
-            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { open(.trade(.picker)) }, model: players)
+            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { open(.trade(.picker)) }, model: players, openHome: { (route: HomesRoute) in open(.home(route)) })
         }
     }
 
@@ -390,8 +404,15 @@ struct MarketplaceApp: View {
             shopBlock
             MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, filter: { open(.filter) })
             activeFilters
-            dealShelf(shelves)
-            if category == .materials {
+            if category == nil && !narrowed {
+                Button { category = .homes } label: { MBRow(title: "Homes", subtitle: "Ready built, from players, plots and run-down", chevron: true) }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("mk-homes")
+            }
+            if category != .homes { dealShelf(shelves) }
+            if category == .homes {
+                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: { (route: HomesRoute) in open(.home(route)) })
+            } else if category == .materials {
                 materialsList
             } else {
                 listingShelf(shelves)

@@ -14,6 +14,7 @@ public struct Plot: Codable, Equatable, Sendable, Identifiable {
     public var sizeM2: Double
     public var price: Double
     public var districtIndexAtPricing: Double
+    public var zoned: Bool?
 
     public init(id: Int, country: String, city: String, district: String, sizeM2: Double, price: Double, districtIndexAtPricing: Double = 1) {
         self.id = id

@@ -9,7 +9,6 @@ extension PhoneApp {
         case .luxury: return .diamond
         case .marketplace: return .cart
         case .airStay: return .bed
-        case .homes: return .building
         case .rankings: return .crown
         case .inbox: return .inbox
         case .profile: return .person

@@ -8,6 +8,8 @@ struct ContractDealScreen: View {
     let purchase: ContractPurchase
 
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var paying = false
     @State private var pay: ContractPayChoice = .contract
     @State private var signing = ContractSigning()
     @State private var signingSheet = false
@@ -125,16 +127,52 @@ struct ContractDealScreen: View {
         switch s.action {
         case .sign:
             MBHaptics.play(.pressMain)
-            signingSheet = true
+            permitThenSign()
         case .buyNow: buyNow()
         }
     }
 
+    private func permitThenSign() {
+        guard case .construction(let plot, let kind, let floors, _) = purchase else {
+            signingSheet = true
+            return
+        }
+        guard !paying else { return }
+        paying = true
+        Task { @MainActor in
+            defer { paying = false }
+            if let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
+                store.show(why, tone: "warn")
+                return
+            }
+            signingSheet = true
+        }
+    }
+
     private func buyNow() {
+        if case .cityPlace(let choice, _) = purchase {
+            buyFromCity(choice)
+            return
+        }
         guard case .plot(let city, let district, let kind) = purchase else { return }
         store.buildAction("Plot bought.", { (e: inout GameEngine) -> Result<AssetRef, BuildRefusal> in
             e.buyPlot(cityID: city, district: district, intendedKind: kind)
         }, then: { (ref: AssetRef) in store.replaceTop(with: .plot(ref.id)) })
+    }
+
+    private func buyFromCity(_ choice: CityPlaceChoice) {
+        guard !paying else { return }
+        paying = true
+        Task { @MainActor in
+            defer { paying = false }
+            switch await store.cityDeal(.buy, at: choice, online: online) {
+            case .done(let ref):
+                MBHaptics.play(.success)
+                store.show("\(choice.address) is yours.", tone: "good")
+                if let ref { store.replaceTop(with: ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
+            case .refused(let why): store.show(why, tone: "warn")
+            }
+        }
     }
 
     private func sign(_ s: ContractDealSummary) {

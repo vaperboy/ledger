@@ -56,7 +56,10 @@ extension GameState {
 
     func computerMarketView(countryCode: String, world: MarketWorld, catalog: MarketCatalog, assetReferences: [AssetRef: Double]) -> CountryMarketView {
         let today = marketToday
-        let listings = world.market.listings.filter { $0.countryCode == countryCode && $0.isLive(on: today) }
+        let held = Set((serverGoodsMirror.places ?? [:]).values)
+        let listings = world.market.listings.filter { listing in
+            listing.countryCode == countryCode && listing.isLive(on: today) && !(listing.seller == playerOwner && (listing.kind == .plot || listing.kind == .buildingForSale) && held.contains(listing.id))
+        }
         var infos: [GoodMarketInfo] = []
         for good in catalog.essentialGoods {
             guard let base = catalog.goodBase(good, countryCode: countryCode) else { continue }

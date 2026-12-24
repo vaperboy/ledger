@@ -154,7 +154,7 @@ struct BuildRootSummary: ScreenSummary {
     var builders: Int = 0
     var homeCityID: String = ""
     var homeCityName: String = ""
-    var places: [CityPlace] = []
+    var places: [OfferedPlace] = []
 
     var things: [PropertyThing] { cities.flatMap { $0.things } }
     var isEmpty: Bool { things.isEmpty }
@@ -165,16 +165,6 @@ struct BuildRootSummary: ScreenSummary {
         if let home = cities.first(where: { $0.id == homeCityID }), !home.things.isEmpty { return home }
         if let first = cities.first(where: { !$0.things.isEmpty }) { return first }
         return PropertyCityView(id: homeCityID, name: homeCityName, things: [])
-    }
-
-    var highlights: [PropertyThing] {
-        let all: [PropertyThing] = things
-        let urgent: [PropertyThing] = all.filter { $0.frozen }
-        let rising: [PropertyThing] = all.filter { !$0.frozen && $0.group == .goingUp }
-        let idle: [PropertyThing] = all.filter { !$0.frozen && $0.group == .needsYou }
-        var out: [PropertyThing] = Array(urgent.prefix(1)) + Array(rising.prefix(1)) + Array(idle.prefix(1))
-        for thing in all where out.count < 2 && !out.contains(thing) { out.append(thing) }
-        return Array(out.prefix(2))
     }
 
     static func make(_ e: GameEngine) -> BuildRootSummary {
@@ -189,11 +179,15 @@ struct BuildRootSummary: ScreenSummary {
             }
             return PropertyCityView(id: city.id, name: city.name, things: things)
         }
+        for company in e.state.companies where !s.cities.contains(where: { $0.id == company.cityID }) {
+            guard let found = e.data.countries[company.countryCode]?.city(company.cityID) else { continue }
+            s.cities.append(PropertyCityView(id: company.cityID, name: found.name, things: []))
+        }
         s.totalValue = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.value }
         s.monthlyRent = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.monthlyRent }
         s.dailyPayments = map.dailyPayments
         s.builders = e.buildOverview().builders.count
-        s.places = CityPlace.all(e)
+        s.places = OfferedPlace.all(e)
         s.homeCityID = e.homeBuildCityID
         s.homeCityName = e.buildCities().first { $0.id == e.homeBuildCityID }?.name ?? ""
         return s

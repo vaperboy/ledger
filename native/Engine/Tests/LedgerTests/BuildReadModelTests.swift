@@ -68,11 +68,11 @@ final class BuildReadModelTests: XCTestCase {
         XCTAssertEqual(e.startBuildRefusal(plot: plot, kind: .casino, floors: 1, luxury: 1, mode: .selfManaged), .plotTooSmall)
         let before = e.state.cash
         let plots = e.buildOverview().plots.count
-        XCTAssertNil(e.buyPlotRefusal(cityID: city, district: "Centre", kind: .house))
+        XCTAssertNil(e.buyPlotRefusal(cityID: city, district: "Centre", kind: .shop))
         XCTAssertEqual(e.state.cash, before)
         XCTAssertEqual(e.buildOverview().plots.count, plots)
         e.update { s, _, _ in Ledger.set(&s, to: 5) }
-        XCTAssertEqual(e.buyPlotRefusal(cityID: city, district: "Centre", kind: .house), .notEnoughCash)
+        XCTAssertEqual(e.buyPlotRefusal(cityID: city, district: "Centre", kind: .shop), .notEnoughCash)
         XCTAssertEqual(e.startBuildRefusal(plot: plot, kind: .house, floors: 1, luxury: 1, mode: .projectManager), .notEnoughCash)
     }
 

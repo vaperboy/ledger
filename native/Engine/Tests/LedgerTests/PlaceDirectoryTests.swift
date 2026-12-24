@@ -7,7 +7,7 @@ import Businesses
 
 final class PlaceDirectoryTests: XCTestCase {
     private func shelf(_ kinds: [String], _ offers: [PlaceMarket.Offer]) -> [PlaceMarket.Offer] {
-        offers.filter { kinds.contains($0.placeKind) && $0.fromLandlord }
+        offers.filter { kinds.contains($0.placeKind) && $0.fromCity }
     }
 
     private func cafeGame() throws -> (GameEngine, Int) {
@@ -23,24 +23,47 @@ final class PlaceDirectoryTests: XCTestCase {
         for kinds in [["shop", "gym"], ["office", "clinic"], ["kitchen"], ["warehouse", "industrial", "yard"]] {
             let n = shelf(kinds, all).count
             XCTAssertGreaterThanOrEqual(n, 4, "\(kinds)")
-            XCTAssertLessThanOrEqual(n, 8, "\(kinds)")
+            XCTAssertLessThanOrEqual(n, PlaceMarket.shelfLimit, "\(kinds)")
         }
-        let hotels = shelf(["hotel"], all).count
-        XCTAssertGreaterThanOrEqual(hotels, 2)
-        XCTAssertLessThan(hotels, 4)
+        XCTAssertGreaterThanOrEqual(shelf(["hotel"], all).count, 1)
         XCTAssertEqual(all.map(\.id), e.placeDirectory().map(\.id))
-        XCTAssertTrue(all.filter(\.fromLandlord).allSatisfy { $0.price > 0 && !$0.isSale })
+        XCTAssertTrue(all.filter(\.fromCity).allSatisfy { $0.price > 0 && !$0.isSale })
+    }
+
+    func testListedPlacesAreTheFreeOnesOnTheMap() throws {
+        let (e, _) = try cafeGame()
+        let read = try XCTUnwrap(e.cityMap(cityID: e.state.player.cityID, countryCode: e.state.homeCountryCode))
+        let offers = e.placeDirectory().filter(\.fromCity)
+        XCTAssertFalse(offers.isEmpty)
+        for offer in offers {
+            let place = try XCTUnwrap(read.place(offer.cityPlaceID))
+            XCTAssertEqual(place.status, .free)
+            XCTAssertEqual(offer.title, place.place.address)
+            XCTAssertEqual(offer.price, Double(place.monthlyRent), accuracy: max(1, offer.price * 0.01))
+        }
+    }
+
+    func testAPlaceHeldByAnotherPlayerIsNotListed() throws {
+        let (e, _) = try cafeGame()
+        let first = try XCTUnwrap(e.placeDirectory().first(where: \.fromCity))
+        let holder = CityHolder(placeID: first.cityPlaceID, name: "B", mine: false, tenure: .lease)
+        let key = first.countryCode + "." + first.cityID
+        XCTAssertFalse(e.placeDirectory(towns: [key: CityTownState(holders: [holder])]).contains { $0.cityPlaceID == first.cityPlaceID })
     }
 
     func testAFittingPlaceCanBeRentedAndTheOthersCannot() throws {
         var (e, id) = try cafeGame()
         let all = e.placeDirectory()
-        let fitting = try XCTUnwrap(all.first { o in o.fromLandlord && e.placeCandidates(for: o).contains { $0.companyID == id && $0.canRent } })
-        let other = try XCTUnwrap(all.first { $0.fromLandlord && e.placeCandidates(for: $0).isEmpty })
+        let fitting = try XCTUnwrap(all.first { o in o.fromCity && e.placeCandidates(for: o).contains { $0.companyID == id && $0.canRent } })
+        let other = try XCTUnwrap(all.first { $0.fromCity && e.placeCandidates(for: $0).isEmpty })
         XCTAssertEqual(e.takePlace(companyID: id, offer: other, buy: false, receiptCompanyID: id).result, .bad)
         XCTAssertEqual(e.takePlace(companyID: id, offer: fitting, buy: true, receiptCompanyID: id).result, .bad)
-        XCTAssertEqual(e.takePlace(companyID: id, offer: fitting, buy: false, receiptCompanyID: id).result, .ok)
+        let outcome = e.takePlace(companyID: id, offer: fitting, buy: false, receiptCompanyID: id)
+        XCTAssertEqual(outcome.result, .ok)
+        XCTAssertFalse(outcome.reference.isEmpty)
         XCTAssertFalse(e.placeDirectory().contains { $0.id == fitting.id })
-        XCTAssertEqual(e.state.premises(ofBusiness: id).building, fitting.listing.building)
+        let building = try XCTUnwrap(e.state.premises(ofBusiness: id).building)
+        XCTAssertEqual(e.state.cityPlaceID(of: building), fitting.cityPlaceID)
+        XCTAssertEqual(e.cityMap(cityID: fitting.cityID, countryCode: fitting.countryCode)?.place(fitting.cityPlaceID)?.status, .mine)
     }
 }

@@ -137,6 +137,16 @@ begin
   plan := (select private.home_flip_plan(design_value, country_code, 1, private.pm_num('flip.own_labour')) from public.home_flips where id = fa);
   perform pg_temp.eq(private.money_balance(ann), w0 - (plan ->> 'total')::numeric, 'own company works without a margin');
   if exists (select 1 from public.settlements where recipient_id = ann and kind = 'home_flip_labour') then raise exception 'paid herself'; end if;
+  perform public.home_flip_stop(fa);
+  plan := (select private.home_flip_plan(design_value, country_code, 2, private.pm_num('flip.player_labour')) from public.home_flips where id = fa);
+  insert into public.player_holdings (owner_id, kind, item_id, good, quantity, value) values (ann, 'stockLot', 9001, plan -> 'materials' -> 0 ->> 'good', 3, 300);
+  w0 := private.money_balance(ann);
+  perform public.home_flip_start(fa, 2, null, null, true);
+  extra := round((plan -> 'materials' -> 0 ->> 'cost')::numeric * 3 / (plan -> 'materials' -> 0 ->> 'quantity')::numeric);
+  plan := (select private.home_flip_plan(design_value, country_code, 2, 1) from public.home_flips where id = fa);
+  perform pg_temp.eq(w0 - private.money_balance(ann), (plan ->> 'total')::numeric - extra, 'warehouse goods taken off the price');
+  if exists (select 1 from public.player_holdings where owner_id = ann and kind = 'stockLot' and quantity > 0) then raise exception 'stock still there'; end if;
+  if not exists (select 1 from public.settlements where recipient_id = ann and kind = 'home_flip_goods' and (meta -> 'goods' -> 0 ->> 'quantity')::int = 3) then raise exception 'phone not told'; end if;
 end $$;
 
 do $$

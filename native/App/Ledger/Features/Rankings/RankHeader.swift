@@ -30,10 +30,6 @@ struct RankHeader: View {
         .accessibilityLabel("Rankings sections")
     }
 
-    private var shownScopes: [LeaderboardScope] {
-        LeaderboardScope.allCases.filter { (s: LeaderboardScope) -> Bool in s != .friends || selection.boardFriends }
-    }
-
     private var tabs: some View {
         HStack(spacing: MB.Space.s) {
             ForEach(RankView.allCases, id: \.self) { (v: RankView) in

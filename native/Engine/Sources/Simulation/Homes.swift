@@ -23,6 +23,10 @@ public struct HomeSetup: Codable, Equatable, Sendable {
     public var drive: [String] = []
     public var garage: [String] = []
     public var rooms: [String: HomeRoomSetup] = [:]
+    public var garageLook: String?
+    public var ownedLooks: [String]?
+    public var garageExtended: Bool?
+    public var garageReadyWeek: Int?
 
     public init() {}
 
@@ -31,6 +35,10 @@ public struct HomeSetup: Codable, Equatable, Sendable {
         drive = try c.decodeIfPresent([String].self, forKey: .drive) ?? []
         garage = try c.decodeIfPresent([String].self, forKey: .garage) ?? []
         rooms = try c.decodeIfPresent([String: HomeRoomSetup].self, forKey: .rooms) ?? [:]
+        garageLook = try c.decodeIfPresent(String.self, forKey: .garageLook)
+        ownedLooks = try c.decodeIfPresent([String].self, forKey: .ownedLooks)
+        garageExtended = try c.decodeIfPresent(Bool.self, forKey: .garageExtended)
+        garageReadyWeek = try c.decodeIfPresent(Int.self, forKey: .garageReadyWeek)
     }
 }
 
@@ -55,6 +63,8 @@ public struct HomesRecord: Codable, Equatable, Sendable {
     public var wanted: String?
     public var landSize: Double?
     public var tenancies: [HomeTenancy] = []
+    public var auctionsOpen: Bool?
+    public var repossessions: [HomeRepossession] = []
 
     public init() {}
 
@@ -70,6 +80,8 @@ public struct HomesRecord: Codable, Equatable, Sendable {
         wanted = try c.decodeIfPresent(String.self, forKey: .wanted)
         landSize = try c.decodeIfPresent(Double.self, forKey: .landSize)
         tenancies = try c.decodeIfPresent([HomeTenancy].self, forKey: .tenancies) ?? []
+        auctionsOpen = try c.decodeIfPresent(Bool.self, forKey: .auctionsOpen)
+        repossessions = try c.decodeIfPresent([HomeRepossession].self, forKey: .repossessions) ?? []
     }
 }
 
@@ -117,7 +129,10 @@ public struct Home: Identifiable, Equatable, Sendable {
     public var rooms: [HomeRoomID]
     public var letting: HomeLetting
     public var tenancy: HomeTenancy?
+    public var garageExtended = false
 
+    public var garageBay: ParkingBay { HomeParking.garageBay(design: designID, luxury: isLuxury, extended: garageExtended) }
+    public var driveBay: ParkingBay { HomeParking.driveBay(design: designID, luxury: isLuxury) }
     public var buildingRef: AssetRef? { HomeKey.buildingID(id).map { AssetRef(kind: .building, id: $0) } }
     public var isRented: Bool { tenancy?.lease.tenant == true }
     public var carSpaces: Int { driveSpaces + garageSpaces }
@@ -174,6 +189,11 @@ public extension GameEngine {
 
     func home(buildingID: Int) -> Home? { home(HomeKey.building(buildingID)) }
 
+    func homeKey(cityPlaceID: String) -> String? {
+        guard let ref = state.cityRecord(placeID: cityPlaceID)?.ref, ref.kind == .building else { return nil }
+        return home(buildingID: ref.id)?.id
+    }
+
     func home(listed assets: [AssetRef]) -> Home? { assets.first { $0.kind == .building }.flatMap { home(buildingID: $0.id) } }
 
     private func cityName(_ country: String, _ city: String) -> String {
@@ -197,7 +217,7 @@ public extension GameEngine {
         return Home(id: key, classID: c.id, className: mansion ? "Mansion" : design.title, tier: c.tier, title: title, countryCode: b.plot.country, cityID: b.plot.city,
                     cityName: cityName(b.plot.country, b.plot.city), district: b.plot.district, area: mansion ? 500 : design.area, value: state.buildingValue(b.assetRef), paid: paid,
                     designID: design.id, isLuxury: false, luxuryItemID: "", isMain: record.main == key, driveSpaces: HomeArt.driveSpaces(countryCode: b.plot.country, tier: c.tier), garageSpaces: mansion ? 6 : design.garageSpaces,
-                    rooms: mansion ? HomeRoomID.allCases : design.rooms, letting: letting, tenancy: tenancy)
+                    rooms: mansion ? HomeRoomID.allCases : design.rooms, letting: letting, tenancy: tenancy, garageExtended: record.homes[key]?.garageExtended ?? false)
     }
 
     private func home(rented t: HomeTenancy, record: HomesRecord) -> Home {

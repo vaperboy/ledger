@@ -6,7 +6,7 @@ import PlayerMarket
 import Simulation
 
 enum MarketCategory: String, CaseIterable, Hashable, Sendable {
-    case materials = "Materials", machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury"
+    case materials = "Materials", machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury", homes = "Homes"
 }
 
 enum MarketSort: String, CaseIterable, Hashable {

@@ -10,6 +10,7 @@ public enum StateKey {
     public static let dayMode = "dmode"
     public static let districts = "dist"
     public static let buildProjects = "bprj"
+    public static let buildStyles = "bsty"
     public static let productionLines = "pline"
     public static let dayMoveCadence = "dmc"
     public static let decisionTimers = "e27"
@@ -64,6 +65,7 @@ public enum StateKey {
     public static let ventureWorld = "ven"
     public static let pitchWorld = "pit"
     public static let weatherEvents = "wx56"
+    public static let cityNeighbours = "cityNear"
     public static let weekReport = "rep"
     public static let weeklyFocus = "wfoc"
 }
@@ -76,6 +78,7 @@ public enum CompanyKey {
     public static let closedWeeksLeft = "closeW"
     public static let complaints = "compl"
     public static let cyber = "cy56"
+    public static let cityFootfall = "cityFoot"
     public static let dayAccrual = "acu"
     public static let dayLog = "dl"
     public static let dealerAddons = "dap"
