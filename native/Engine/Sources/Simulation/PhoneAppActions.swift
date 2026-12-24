@@ -28,6 +28,7 @@ public struct InsuranceOutcome: Equatable, Sendable {
 public extension GameEngine {
 
     func placeOffers() -> [PlaceMarket.Offer] { state.premisesOffers(data: data) }
+    func placeDirectory() -> [PlaceMarket.Offer] { state.premisesDirectory(data: data) }
     func placeCandidates(for offer: PlaceMarket.Offer) -> [PlaceMarket.Candidate] { state.premisesCandidates(offer: offer, data: data) }
     func rentedPlaces() -> [PlaceMarket.Rented] { PlaceMarket.rented(state, data: data) }
 

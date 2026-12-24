@@ -246,7 +246,9 @@ final class GameStore {
     }
 
     init() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Ledger/Saves", isDirectory: true)
+        let folder: String = TestHooks.shared.keepSaves ? "Ledger/TourSaves" : "Ledger/Saves"
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
+        if TestHooks.shared.keepSaves, ProcessInfo.processInfo.arguments.contains("-ui-fresh-saves") { try? FileManager.default.removeItem(at: base) }
         let store: SaveStore? = try? SaveStore(directory: base)
         saves = store
         writer = store.map { SaveWriter(store: $0) }
@@ -403,7 +405,7 @@ final class GameStore {
     }
 
     func save(backup: Bool = false) {
-        guard !isShowcase, let saves, let engine, let writer else { return }
+        guard !isShowcase || TestHooks.shared.keepSaves, let saves, let engine, let writer else { return }
         writer.schedule(engine.state, summary: saves.summary(of: engine.state, trades: engine.data.catalog), backup: backup)
         talks.save(to: saves.directory)
     }

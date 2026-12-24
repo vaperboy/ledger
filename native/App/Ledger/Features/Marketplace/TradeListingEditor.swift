@@ -42,6 +42,11 @@ struct TradeListingEditor: View {
         }
     }
 
+    private var photo: ArtSource? {
+        guard let e = store.engine, let summary = store.summary("trade.sell", { TradeSellSummary.make($0) }) else { return nil }
+        return MarketPictures.sell(target, summary, e)
+    }
+
     private func spec(_ s: TradeSellSummary) -> TradeEditorSpec? {
         switch target {
         case .good(let id):
@@ -92,9 +97,12 @@ struct TradeListingEditor: View {
         let fee: Double = spec.isRent ? 0 : (store.engine?.marketSaleFee(on: total) ?? 0)
         let reason: String? = refusal ?? spec.block
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(spec.title).mbText(.cardTitle)
-                Text(spec.detail).mbText(.caption, color: MB.inkSoft)
+            HStack(spacing: MB.Space.m) {
+                MarketThumb(source: photo, icon: .cart, width: 96, height: 72)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(spec.title).mbText(.cardTitle)
+                    Text(spec.detail).mbText(.caption, color: MB.inkSoft)
+                }
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Market price \(store.unitPrice(spec.band.referencePrice)). You can ask \(store.unitPrice(range.lowerBound)) to \(store.unitPrice(range.upperBound)).").mbText(.caption, color: MB.inkSoft)

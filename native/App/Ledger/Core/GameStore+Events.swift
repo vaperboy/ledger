@@ -72,7 +72,7 @@ extension GameStore {
     }
 
     func postUnlocks() {
-        guard var e = engine else { return }
+        guard tutorialStep == nil, var e = engine else { return }
         var prompts: [UnlockPrompt] = []
         for u in e.pendingUnlocks() {
             let name: String = e.state.company(u.companyID)?.name ?? "This company"

@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 778, engine 860, tours 78, migrations 145, server functions 12, SQL tests 76.
-- Shared infrastructure files (design system, core, test kits; not a feature): 317.
+- Files read: app 783, engine 860, tours 78, migrations 145, server functions 12, SQL tests 76.
+- Shared infrastructure files (design system, core, test kits; not a feature): 319.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -19,12 +19,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 15 | 0 | 0 | 2 |
 | Home | tab | 47 | 0 | 1 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 42 | 0 | 5 | 7 |
+| Store | tab | 43 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 6 | 4 | 0 | 2 |
 | Invest (market) | phone app | 17 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 26 | 34 | 28 | 3 |
+| Marketplace | phone app | 28 | 34 | 28 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 14 | 0 | 2 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
@@ -32,7 +32,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 17 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 8 | 9 |
-| Run a business (sales, prices, products, customers, marketing) | system | 73 | 240 | 0 | 11 |
+| Run a business (sales, prices, products, customers, marketing) | system | 73 | 240 | 0 | 10 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 5 | 3 | 1 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 20 | 0 | 0 |
@@ -111,7 +111,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Entitlements/`: Entitlements
   - `A:Core/Online/`: StoreLocal, StoreService, StoreSession, StoreVault, SupabaseStore
   - `A:Core/Purchases/`: PurchaseManager
-  - `A:Features/Auctions/`: AuctionsApp
+  - `A:Features/Auctions/`: AuctionCover, AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
   - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreParts, StorePassShelf, StorePrizeArt, StorePurchase, StoreShelves, StoreSummary
 - Server migrations: 0155_store_catalog, 0183_auctions_real_players
@@ -153,7 +153,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: MarketCards, MarketChrome, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, MissingOfferFiller, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
@@ -242,7 +242,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, ScreenShotsTests, FeatureToursUx, FeatureToursNavHome, FilmTests7CC, FilmTests7CF, PopupShotsTests, TutorialTour (+1 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, ScreenShotsTests, FeatureToursUx, FeatureToursNavHome, FilmTests7CC, FilmTests7CF, PopupShotsTests, CompanyBatchTourTests
 
 ### Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying (system)
 - Screens and app logic:
@@ -553,6 +553,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - App:
   - `A:/`: LedgerApp
   - `A:Core/`: GameStore, ScreenSummary, TabStack
+  - `A:Core/Coach/`: CoachDirector, CoachScript
   - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
   - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql

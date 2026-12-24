@@ -15,6 +15,10 @@ enum MarketPhoto {
         "medsupplies": ["dental_products"], "paper": ["newspapers_and_magazines"], "fuel": ["premium_fuel_grade"], "car": ["cardealer.everyday_range"],
         "van": ["vans_and_light_commercials"], "truck": ["trucking.standard_run"], "legal": ["legal_templates_pack"], "accounting": ["annual_accounts_and_tax"],
         "marketing": ["event_marketing"], "tempstaff": ["temp_staffing"], "guards": ["guarding_contract"], "power": ["power.standard_supply"],
+        "sand": ["building_supplies"], "clay": ["building_supplies"], "limestone": ["building_supplies"], "cement": ["building_supplies"],
+        "bricks": ["building_supplies"], "glass": ["building_supplies"], "windows": ["building_supplies"],
+        "copper": ["fixings_and_ironmongery"], "wiring": ["electrical_and_plumbing_fittings"], "pipes": ["electrical_and_plumbing_fittings"],
+        "oliveOil": ["fresh_fruit_and_vegetables"],
     ]
 
     static func source(listing: MarketListing) -> ArtSource? {
@@ -39,6 +43,9 @@ enum MarketPhoto {
     private static let luxuryFallback: [String] = ["watches-1", "watches-2", "jewellery-1", "art-1", "yachtjet-1", "homes-2"]
 
     static func player(kind: String, family: String, ref: String, seed: String) -> ArtSource? {
+        for id in [ref, family] where Luxury.item(id) != nil {
+            if let found = ArtLibrary.luxurySource(itemID: id) { return found }
+        }
         if kind == "luxury" {
             for id in [ref, family] where !id.isEmpty {
                 if let found = ArtLibrary.luxurySource(itemID: id) { return found }
@@ -55,8 +62,9 @@ enum MarketPhoto {
         return ArtLibrary.cellSource(.items, pool[Int(ArtLibrary.stableHash(seed) % UInt64(pool.count))])
     }
 
-    static func engineEquipment(family: String, isVehicle: Bool, seed: String) -> ArtSource? {
-        source(family: family, art: "", seed: seed) ?? player(kind: isVehicle ? "van" : "equipment", family: "", ref: "", seed: seed)
+    static func engineEquipment(family: String, trade: String = "", isVehicle: Bool, seed: String) -> ArtSource? {
+        if !trade.isEmpty, let own = ArtAsset.source(ArtAsset.equipment(family, trade: trade)) { return own }
+        return source(family: family, art: "", seed: seed) ?? player(kind: isVehicle ? "van" : "equipment", family: "", ref: "", seed: seed)
     }
 
     static func business(seed: String) -> ArtSource? {

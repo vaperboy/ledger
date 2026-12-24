@@ -191,7 +191,7 @@ extension GameStore {
         if let r = turnPayload?.recap {
             recap = r
             events.setCovered(true)
-        } else if tutorialStep == nil, let d = turnPayload?.day {
+        } else if let d = turnPayload?.day {
             dayReport = d
             events.setCovered(true)
         }

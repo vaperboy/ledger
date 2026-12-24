@@ -135,6 +135,7 @@ struct HomeShortcuts: View {
             MBIconView(icon, size: 22, color: look.ink)
             Text(title)
         }
+        .coachAnchor(id == "home-bank" ? .homeBank : .homeGoals, enabled: id == "home-bank" || id == "home-goals")
         .accessibilityIdentifier(id)
     }
 
