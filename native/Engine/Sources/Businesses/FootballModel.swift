@@ -18,6 +18,29 @@ public enum FootballModel {
         ("Squad player", 0.04, 1.2, 0.006), ("First-team starter", 0.1, 3, 0.015), ("Star signing", 0.25, 7, 0.035),
     ]
 
+    public static let safeWageShare = 0.75
+
+    public struct Gate: Equatable, Sendable {
+        public var fill: Double
+        public var money: Double
+    }
+
+    static func gate(strength: Double, reputation: Double, tickets: Double, revenue: Double, matchWeeks: Int) -> Gate {
+        let fill = clamp(0.5 + strength / 250 + (reputation - 50) / 250 - tickets * 0.07, 0.3, 1)
+        return Gate(fill: fill, money: revenue * 0.20 / (Double(matchWeeks) / 2) * (fill / 0.75) * (1 + tickets * 0.15))
+    }
+
+    public static func weeklyWages(share: Double, revenue: Double) -> Double { share * revenue / 52 }
+
+    public static func gateForecast(_ s: GameState, companyID: Int, level: Int) -> Gate? {
+        guard let co = s.company(companyID), let lg = readLeague(s, co.countryCode) else { return nil }
+        let fm = co.value(CompanyKey.tradeModel)
+        guard let club = findClub(s, id: fm["club"].string) else { return nil }
+        return gate(strength: fm["s"].isNull ? 50 : fm["s"].double, reputation: co.reputation,
+                    tickets: Double(min(1, max(-1, level))) + VenueItems.clubTixShift(co),
+                    revenue: clubRevenue(clubValue: club["val"].double, div: fm["div"].int), matchWeeks: lg.matchWeeks)
+    }
+
     public struct LeagueInfo: Equatable { public var name: String; public var clubs: Int; public var low: Double; public var high: Double }
 
     public static func leagueInfo(_ c: Country) -> LeagueInfo? {
@@ -614,16 +637,15 @@ public enum FootballModel {
         rev += spons
         let merch = R * 0.12 / 52 * (0.7 + strengthNow / 200 + (co.reputation - 50) / 400)
         rev += merch
-        let M = Double(lg.matchWeeks)
         var md = 0.0
         let tix = fm["tix"].double + VenueItems.clubTixShift(co)
         if let r = res, r.home {
-            let fill = clamp(0.5 + strengthNow / 250 + (co.reputation - 50) / 250 - tix * 0.07, 0.3, 1)
-            md = R * 0.20 / (M / 2) * (fill / 0.75) * (1 + tix * 0.15)
+            let home = gate(strength: strengthNow, reputation: co.reputation, tickets: tix, revenue: R, matchWeeks: lg.matchWeeks)
+            md = home.money
             rev += md
-            fm["fill"] = .number(fill)
+            fm["fill"] = .number(home.fill)
         }
-        let wages = fm["wage"].double * R / 52
+        let wages = weeklyWages(share: fm["wage"].double, revenue: R)
         let coachW = (fm["coach"].isNull ? 0 : fm["coach"]["wage"].double) + (fm["asst"].isNull ? 0 : fm["asst"]["wage"].double)
         let ops = R * 0.3 / 52
         var cogs = ops

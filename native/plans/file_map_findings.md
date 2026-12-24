@@ -2,7 +2,6 @@ Found by reading the code on `engine/player-company` (13 Dec 2026). Nothing is d
 
 **Features implemented twice** (still open; save slots, the store shelf and the Admin Bots naming are done)
 - Rivals: done 20 Dec 2026. One system, `E:Businesses/Competitors.swift` and `RealPlayers.swift`, fed by `E:ComputerPlayers`, shown in `A:Features/Market/MarketCompetitors.swift`. Server bots (migrations 0017, 0071 to 0078, 0115 retires them) against `computer_players` (0111 to 0114).
-- Business money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift` and `Payments.swift` against the one account in `E:GameCore/State/PlayerBooks.swift` (GAME_MAP section 8, item 2).
 - Save slot items: gone from the app and the engine catalogue (GoldBoxesTests guards it). Only the server rows remain: three `saveSlot` gold items (gold.slot.1 to 3), the season reward slot.extra and the price table (migrations 0081 and 0155). Removing them needs a new migration.
 
 **Screens and files no route or type reaches**

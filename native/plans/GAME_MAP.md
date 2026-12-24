@@ -64,6 +64,7 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
 - Wardrobe: Profile > Wardrobe. Parts: You, App, Businesses, Settings (`A:Features/Wardrobe/Wardrobe*`). The Store only sells and links there.
+- Company look: the brush on a company page, or Wardrobe > Businesses: Colour, Logo, Banner, Name and sign, Where it shows (`A:Features/Wardrobe/WardrobeBusinessPart`, `CompanyLookStudio`).
 - Settings: Phone > You > Settings. Sounds and haptics are in Settings and in Wardrobe > Settings (the same controls).
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
@@ -181,7 +182,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 8. Code that contradicts the plan on this branch
 
 1. Company value: `E:Businesses/Valuation.swift` uses `youngCompanyWeeks = 8` and a goals cap on owner net flow, not the 26 week and 2.5 times rule. The rule is on `engine/stage10-balance`.
-2. Businesses still carry money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift`, `Payments.companyPays`, per-company `ownership`, `ownerNetFlow`, bills and tax. The plan says businesses hold no money.
+2. Businesses hold no money (checked 24 Dec): all cash is `GameState.cash`. Per business there are only records of money moved (`E:Finance/AccountingLedger.swift`), results (`Company.activity`), bills and ownership. Guard: `BusinessMoneyStoresTests`.
 3. Rivals are one system (`E:Businesses/Competitors`, `RealPlayers`): computer players and real players compete near a business; `LevelFeature.rivals` (level 4) is shown as "Competing players".
 4. AirStay still runs on `E:Businesses/PlaceMarket.swift`, not on Marketplace buildings.
 5. Marketplace is one screen: Browse, Auctions, Deals, Sell, My listings (done 20 Dec).
