@@ -201,25 +201,27 @@ public extension GameEngine {
         return GoodsPageRead(row: row, history: Array(history.dropLast()) + [row.price], sellers: sellers, recipeID: recipe?.id)
     }
 
-    func buildNeeds() -> [BuildNeedRead] {
+    func buildNeeds(countryCode: String? = nil) -> [BuildNeedRead] {
+        let code = countryCode ?? state.homeCountryCode
         var missing: [GoodID: Int] = [:]
-        for project in buildOverview().projects where project.mode != .projectManager {
-            for material in project.materials where material.missing > 0 { missing[material.good, default: 0] += material.missing }
+        for project in buildOverview().projects where project.mode != .projectManager && project.countryCode == code {
+            for material in project.materials where material.toBuy > 0 { missing[material.good, default: 0] += material.toBuy }
         }
         return missing.keys.sorted { $0.rawValue < $1.rawValue }.compactMap { good in
-            guard let info = GoodsMarket.good(good), let quantity = missing[good], let quote = importQuote(good, quantity: quantity) else { return nil }
+            guard let info = GoodsMarket.good(good), let quantity = missing[good], let quote = importQuote(good, quantity: quantity, countryCode: code) else { return nil }
             return BuildNeedRead(good: good, name: info.name, unit: info.unit, quantity: quantity, unitPrice: quote.unitPrice)
         }
     }
 
     @discardableResult
-    mutating func importBuildNeeds() -> Result<Double, BuildRefusal> {
-        let needs = buildNeeds()
+    mutating func importBuildNeeds(countryCode: String? = nil) -> Result<Double, BuildRefusal> {
+        let code = countryCode ?? state.homeCountryCode
+        let needs = buildNeeds(countryCode: code)
         guard !needs.isEmpty else { return .failure(.unknownGood) }
         guard state.cash >= needs.reduce(0, { $0 + Double($1.quantity) * $1.unitPrice }) else { return .failure(.notEnoughCash) }
         var total = 0.0
         for need in needs {
-            if case .success(let quote) = importGoods(need.good, quantity: need.quantity) { total += quote.total }
+            if case .success(let quote) = importGoods(need.good, quantity: need.quantity, countryCode: code) { total += quote.total }
         }
         return total > 0 ? .success(total) : .failure(.notEnoughCash)
     }
