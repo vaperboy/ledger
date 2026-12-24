@@ -13,7 +13,7 @@ extension GameState {
 
     func sellableUnits(of good: GoodID, countryCode: String? = nil, building: AssetRef? = nil) -> Double {
         let free = saleLots(of: good, countryCode: countryCode, building: building).reduce(0) { $0 + $1.lot.quantity }
-        return max(0, min(free, stockHeld(of: good) - Double(SupplierBook.promisedOwn(self, good: good))))
+        return max(0, min(free, stockHeld(of: good) - Double(SupplierBook.promisedOwn(self, good: good)) - ForwardSales.promised(self, good: good)))
     }
 
     mutating func sellOnMarket(good: GoodID, quantity: Double, countryCode: String, building: AssetRef? = nil, data: GameData, automatic: Bool = false, export: ExportQuote? = nil) -> (units: Double, revenue: Double) {

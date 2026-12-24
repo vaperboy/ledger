@@ -252,7 +252,8 @@ public extension GameEngine {
         } ?? []
         let line = ProductionLine(id: record.id, building: record.buildingRef, machines: state.machines(inLine: record.id), workers: workers, recipeID: record.recipeID)
         let season = ProductionSeason(week: state.week)
-        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: rules.production, season: season)
+        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: rules.production, season: season,
+                                                 machineHoursFactor: NightShift.isOn(state, lineID: lineID) ? NightShift.machineHoursFactor : 1)
         let machines = line.workingMachines(of: recipe.machine).count
         func bounded(_ v: Int) -> Int? { v == Int.max ? nil : v }
         var steps: [ProductionStep] = []
@@ -271,7 +272,8 @@ public extension GameEngine {
         case .noRecipe, .demand: slowest = nil
         }
         let info = rules.production.good(output.good)
-        let perBatch = output.quantity * recipe.yieldFactor(in: season)
+        let field: Double = recipe.isExtraction ? FieldRules.soil(state, lineID: lineID).quality * FieldRules.weather(state, countryCode: state.storageCountry(record.buildingRef) ?? state.homeCountryCode, data: data).factor : 1
+        let perBatch = output.quantity * recipe.yieldFactor(in: season) * field
         let inputWeeks: Double? = capacity.batches > 0 && !recipe.inputs.isEmpty && capacity.byInputs != Int.max ? Double(capacity.byInputs) / Double(capacity.batches) : nil
         return ProductionFlow(steps: steps, slowest: slowest, batches: capacity.batches, outputName: info?.name ?? output.good.rawValue,
                               outputPerWeek: perBatch * Double(capacity.batches), outputStock: warehouse.quantity(of: output.good), outputUnit: info?.unit ?? .piece,

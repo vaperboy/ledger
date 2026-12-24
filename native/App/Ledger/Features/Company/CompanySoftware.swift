@@ -50,6 +50,27 @@ enum SoftwareWords {
 
     static func priceUnit(model: String) -> String { model == "once" ? "once" : "a month" }
 
+    static func testers(type: String) -> String {
+        switch type {
+        case "crm": return "estate agents"
+        case "book": return "barbers"
+        case "acct": return "accountants"
+        case "shop": return "caf\u{00E9}s"
+        case "job": return "builders"
+        case "fleet": return "couriers"
+        case "cad": return "engineers"
+        case "health": return "dentists"
+        case "ticket": return "event companies"
+        default: return "wholesalers"
+        }
+    }
+
+    static func testSplit(own: Int, others: Int) -> String {
+        if own == 0 { return "All outside companies" }
+        if others == 0 { return "All your own companies" }
+        return "\(own) of yours, \(others) outside"
+    }
+
     static func ownTitle(companies: Int) -> String {
         if companies == 0 { return "Your own companies" }
         return companies == 1 ? "1 of your companies uses it" : "\(companies) of your companies use it"
@@ -212,6 +233,9 @@ struct CompanySoftwareSection: View {
                 store.act { $0.setSoftwareInternalPercent(companyID: co.id, percent: pct) }
                 store.saved("\(Figures.percentPoints(Double(pct), decimals: 0)) of the product's capacity goes to your own companies.")
             }), items: [0, 50, 100], title: { (pct: Int) -> String in "\(Figures.percentPoints(Double(pct), decimals: 0))" }, style: .range, label: "Your companies pay")
+            testing(co, p, outlook: outlook, cur: cur)
+            MBRow(title: "Spent so far", leading: { MBIconView(.bank, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { Text(cur.compact(p.spent)).mbText(.rowFigure, color: MB.ink) })
             MBFigureGrid(items: [
                 MBFigureItem(label: p.phase == .beta ? "Want to try it" : "Customers", value: "\(p.customers)"),
                 MBFigureItem(label: "Sales last week", value: cur.compact(p.weeklyRevenue)),
@@ -227,5 +251,29 @@ struct CompanySoftwareSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(SoftwareLaunchWatch(companyID: co.id, phase: p.phase, name: p.name, store: store))
+    }
+
+    @ViewBuilder private func testing(_ co: Company, _ p: SoftwareProducts.Product, outlook: SoftwareOutlook?, cur: Currency) -> some View {
+        let group: String = "\(SoftwareProducts.testers) \(SoftwareWords.testers(type: p.type))"
+        if let left = p.trialWeeksLeft {
+            MBRow(title: "Testing with \(group)", subtitle: "\(BuildText.weeks(left)) left",
+                  leading: { MBIconView(.check, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+        } else if p.trialBoost > 0 {
+            MBRow(title: "Tested with \(group)", subtitle: "It sells better for it",
+                  leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) }, trailing: { EmptyView() })
+        } else if SoftwareProducts.canTrial(p), let outlook {
+            let cost: String = outlook.testCost > 0 ? ", \(cur.compact(outlook.testCost))" : ""
+            MBRow(title: "Test with \(group)", subtitle: SoftwareWords.testSplit(own: outlook.testOwn, others: outlook.testOthers) + cost,
+                  leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+            MBConfirmButton(title: "Start testing", doneTitle: "Started") {
+                if store.act({ (e: inout GameEngine) -> Bool in e.startSoftwareTrial(companyID: co.id) }) == true {
+                    MBHaptics.play(.outcomeGood)
+                } else {
+                    MBHaptics.play(.refuse)
+                    store.show("There is not enough cash for the test.", tone: "warn")
+                }
+            }
+            .accessibilityIdentifier("software-test")
+        }
     }
 }

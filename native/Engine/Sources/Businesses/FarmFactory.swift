@@ -285,7 +285,7 @@ extension GameState {
         for first in [true, false] {
             for l in lines {
                 guard let recipe = GoodsUse.catalogue?.recipe(l.recipeID) else { continue }
-                let target = first ? recipe.workers : recipe.workers * 2 * max(1, machineCount(inLine: l.id))
+                let target = first ? recipe.workers : recipe.workers * (NightShift.isOn(self, lineID: l.id) ? 3 : 2) * max(1, machineCount(inLine: l.id))
                 while (given[l.id]?.count ?? 0) < target, !pool.isEmpty { given[l.id, default: []].append(pool.removeFirst()) }
             }
         }
