@@ -260,6 +260,16 @@ struct WorkerProfileSheet: View {
         }
     }
 
+    private func showHome() {
+        let route: NavRoute = .workerHome(companyID, employeeID)
+        let s: GameStore = store
+        dismiss()
+        Task { @MainActor in
+            await MBMotion.sleep(0.6)
+            s.push(route)
+        }
+    }
+
     private func go(_ s: Step) {
         withAnimation(MBMotion.fade) { step = s }
     }
@@ -268,7 +278,7 @@ struct WorkerProfileSheet: View {
         ZStack {
             switch step {
             case .profile:
-                WorkerProfileBody(companyID: companyID, employeeID: employeeID, onDiscuss: { discuss(nil) }, onRaise: { discuss(.payRise) }, onStep: go)
+                WorkerProfileBody(companyID: companyID, employeeID: employeeID, onDiscuss: { discuss(nil) }, onRaise: { discuss(.payRise) }, onHome: showHome, onStep: go)
                     .transition(.opacity)
             case .course:
                 stepPage { WorkerCourseStep(companyID: companyID, employeeID: employeeID, back: { go(.profile) }) }
@@ -378,6 +388,7 @@ struct WorkerProfileBody: View {
     var employeeID: Int
     var onDiscuss: () -> Void
     var onRaise: () -> Void
+    var onHome: () -> Void = {}
     var onStep: (WorkerProfileSheet.Step) -> Void = { _ in }
 
     static func standard(_ value: Double, beside other: Double) -> String {
@@ -407,7 +418,7 @@ struct WorkerProfileBody: View {
             }
             figures(s, cur)
             mood(s)
-            WorkerHomeBlock(companyID: companyID, employeeID: employeeID, currency: cur, onRaise: onRaise)
+            WorkerHomeBlock(companyID: companyID, employeeID: employeeID, open: onHome)
             if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             if let line = s.problemText { Text(line).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             if let says = s.says { bubble(says, name: s.firstName) }

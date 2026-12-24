@@ -56,6 +56,10 @@ struct CityPlacePanel: View {
     var close: () -> Void
     @Environment(GameStore.self) private var store
 
+    private func open() {
+        store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             title
@@ -63,10 +67,10 @@ struct CityPlacePanel: View {
             if place.place.residents() > 0 { residents }
             if choose != nil {
                 chooser
+            } else if place.status == .free && place.place.floorM2 == 0 {
+                CityWantsHome(place: place, build: open)
             } else {
-                Button(place.status == .free ? (place.place.floorM2 > 0 ? "See the place" : "See the plot") : "Open") {
-                    store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id))
-                }
+                Button(place.status == .free ? "See the place" : "Open", action: open)
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-see")
             }
