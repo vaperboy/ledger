@@ -16,11 +16,8 @@ final class MissingMockupPartsTests: XCTestCase {
     }
 
     func testOnlyEstimatedActionsCount() {
-        let known = ManagerAction(id: 1, week: 1, kind: "hire", title: "A", amount: 0, reason: "", digested: false, weekly: 0, weeklyGain: 310)
-        let cost = ManagerAction(id: 2, week: 1, kind: "service", title: "B", amount: 0, reason: "", digested: false, weekly: 0, weeklyGain: -60)
-        let old = ManagerAction(id: 3, week: 1, kind: "ads", title: "C", amount: 0, reason: "", digested: false)
-        XCTAssertEqual(ManagerGains.total([known, cost, old]), 250)
-        XCTAssertNil(ManagerGains.total([old]))
+        XCTAssertEqual(ManagerGains.total([310, -60, nil]), 250)
+        XCTAssertNil(ManagerGains.total([nil]))
     }
 
     func testStartWordsUseRealHours() {

@@ -1,10 +1,9 @@
 import Foundation
 import Countries
-import Businesses
 
 enum ManagerGains {
-    static func total(_ actions: [ManagerAction]) -> Double? {
-        let known: [Double] = actions.compactMap { (a: ManagerAction) -> Double? in a.weeklyGain }
+    static func total(_ gains: [Double?]) -> Double? {
+        let known: [Double] = gains.compactMap { (g: Double?) -> Double? in g }
         return known.isEmpty ? nil : known.reduce(0, +)
     }
 

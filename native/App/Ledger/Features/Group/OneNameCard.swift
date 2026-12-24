@@ -133,7 +133,7 @@ struct OneNameCard: View {
         }
     }
 
-    private func finish(_ result: RenameResult?, done: String) {
+    private func finish(_ result: GameEngine.RenameResult?, done: String) {
         switch result {
         case .ok?: MBHaptics.play(.outcomeGood); store.show(done, tone: "good")
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You do not have the cash for new signs.", tone: "warn")

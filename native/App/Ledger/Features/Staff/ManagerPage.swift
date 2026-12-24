@@ -457,7 +457,7 @@ struct ManagerPage: View {
         if desk.actions.isEmpty {
             Text("Nothing yet. Everything they do on their own shows here with its reason.").mbText(.body, color: MB.inkSoft)
         } else {
-            if let gain = ManagerGains.total(desk.actions) {
+            if let gain = ManagerGains.total(desk.actions.map { (a: ManagerAction) -> Double? in a.weeklyGain }) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(ManagerGains.text(gain, cur) + " a week").mbText(.cardFigure, color: gain < 0 ? MB.loss : MB.ink)
                         .fixedSize(horizontal: false, vertical: true)
