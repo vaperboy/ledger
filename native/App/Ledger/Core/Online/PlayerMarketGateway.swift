@@ -70,13 +70,19 @@ final class PlayerMarketGateway {
 
     private func sendWeek(store: GameStore, service: PlayerMarketService) async {
         let feed = GoodsPriceFeed.shared
-        guard let report = store.engine?.goodsWeekReport, report.week != feed.reportedWeek else { return }
+        guard let report = store.engine?.goodsWeekReport else { return }
+        guard report.week != feed.reportedWeek else {
+            store.act { (e: inout GameEngine) in e.markGoodsReported(week: report.week) }
+            return
+        }
         do {
             try await service.reportGoodsWeek(report)
-            feed.reportedWeek = report.week
         } catch OnlineError.rejected(let why) where why == "already_reported" {
-            feed.reportedWeek = report.week
-        } catch {}
+        } catch {
+            return
+        }
+        feed.reportedWeek = report.week
+        store.act { (e: inout GameEngine) in e.markGoodsReported(week: report.week) }
     }
 
     private var businessService: PlayerBusinessMarketService? {

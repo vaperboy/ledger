@@ -51,6 +51,10 @@ extension GameEngine {
 
     public var goodsWeekReport: GoodsWeekReport? { GoodsMarket.weekReport(state, countryCode: state.homeCountryCode) }
 
+    public mutating func markGoodsReported(week: Int) {
+        update { s, _, _ in GoodsMarket.markReported(&s, week: week) }
+    }
+
     public mutating func applyGoodsMarketQuotes(_ quotes: [GoodsMarketQuote]) {
         update { s, _, _ in GoodsMarket.apply(&s, quotes: quotes) }
     }

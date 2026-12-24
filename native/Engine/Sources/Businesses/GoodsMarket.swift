@@ -94,6 +94,7 @@ public enum GoodsMarket {
     static let salesKey = "gsl"
     static let tallyKey = "gwk"
     static let closedTallyKey = "gwl"
+    static let reportedWeeksLimit = 12
 
     public struct WeekSales: Equatable, Sendable {
         public var autoUnits = 0.0
@@ -178,7 +179,7 @@ public enum GoodsMarket {
         guard units > 0, !countryCode.isEmpty, priceClass(of: good) != nil else { return }
         var record = s.rest[tallyKey]?.object ?? [:]
         if let open = record["w"]?.int, open != s.week {
-            s.rest[closedTallyKey] = .object(record)
+            s.rest[closedTallyKey] = merged(s.rest[closedTallyKey], .object(record))
             record = [:]
         }
         var goods = record["g"]?.object ?? [:]
@@ -191,16 +192,34 @@ public enum GoodsMarket {
     }
 
     public static func weekReport(_ s: GameState, countryCode: String) -> GoodsWeekReport? {
-        let open = s.rest[tallyKey] ?? .null
-        let record = !open.isNull && open["w"].int < s.week ? open : s.rest[closedTallyKey] ?? .null
-        guard !record.isNull else { return nil }
+        var record = s.rest[closedTallyKey]
+        if let open = s.rest[tallyKey], open["w"].int < s.week { record = merged(record, open) }
+        guard let record, !record.isNull else { return nil }
+        let weeks = Double(min(reportedWeeksLimit, max(1, s.week - record["f"].int)))
         var goods: [String: GoodsWeekReport.Line] = [:]
         for (name, line) in record["g"].object {
             let parts = name.split(separator: "|").map(String.init)
             guard parts.count == 2, parts[1] == countryCode else { continue }
-            goods[parts[0]] = GoodsWeekReport.Line(json: line)
+            goods[parts[0]] = GoodsWeekReport.Line(json: .object(line.object.mapValues { .number($0.double / weeks) }))
         }
         return GoodsWeekReport(week: record["w"].int, countryCode: countryCode, goods: goods)
+    }
+
+    public static func markReported(_ s: inout GameState, week: Int) {
+        if let closed = s.rest[closedTallyKey], closed["w"].int <= week { s.rest[closedTallyKey] = nil }
+        if let open = s.rest[tallyKey], open["w"].int <= week, open["w"].int < s.week { s.rest[tallyKey] = nil }
+    }
+
+    private static func merged(_ closed: JSONValue?, _ open: JSONValue) -> JSONValue {
+        var older = closed?.object ?? [:]
+        if let from = older["f"]?.int, open["w"].int - from >= reportedWeeksLimit { older = [:] }
+        var goods = older["g"]?.object ?? [:]
+        for (name, line) in open["g"].object {
+            var sum = goods[name]?.object ?? [:]
+            for (field, units) in line.object { sum[field] = .number((sum[field]?.double ?? 0) + units.double) }
+            goods[name] = .object(sum)
+        }
+        return .object(["f": older["f"] ?? older["w"] ?? open["w"], "w": open["w"], "g": .object(goods)])
     }
 
     public static func offered(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {

@@ -9,6 +9,10 @@ begin
               where abs(s.base - b.price) > 0.01 * b.price or abs(s.price - s.base) > 0.01 * s.base) then
     raise exception 'market prices do not start at the new base';
   end if;
+  if (select baseline from private.goods_prices where country_code = 'NO' and good = 'salmon') <> trunc(40000 * 5.5 / 84)
+     or (select baseline from private.goods_prices where country_code = 'NO' and good = 'car') <> greatest(1, trunc(40000 * 5.5 / 350000)) then
+    raise exception 'server baselines differ from household demand in the game';
+  end if;
 end $$;
 
 do $$

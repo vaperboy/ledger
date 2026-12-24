@@ -54,4 +54,27 @@ final class GoodsMarketServerPriceTests: XCTestCase {
         GoodsMarket.bought(&game, timber, "NO", units: 1)
         XCTAssertEqual(GoodsMarket.weekReport(game, countryCode: "NO"), report)
     }
+
+    func testWeeksOlderThanTheReportWindowAreDropped() throws {
+        var game = try state()
+        for _ in 0 ..< 40 {
+            GoodsMarket.bought(&game, timber, "NO", units: 12)
+            game.week += 1
+        }
+        let report = try XCTUnwrap(GoodsMarket.weekReport(game, countryCode: "NO"))
+        XCTAssertEqual(try XCTUnwrap(report.goods["timber"]).bought, 12, accuracy: 0.0001)
+    }
+
+    func testEveryFinishedWeekSinceTheLastReportIsCounted() throws {
+        var game = try state()
+        GoodsMarket.bought(&game, timber, "NO", units: 6)
+        game.week += 1
+        GoodsMarket.bought(&game, timber, "NO", units: 3)
+        game.week += 2
+        let report = try XCTUnwrap(GoodsMarket.weekReport(game, countryCode: "NO"))
+        XCTAssertEqual(report.week, game.week - 2)
+        XCTAssertEqual(try XCTUnwrap(report.goods["timber"]).bought, 3, accuracy: 0.0001)
+        GoodsMarket.markReported(&game, week: report.week)
+        XCTAssertNil(GoodsMarket.weekReport(game, countryCode: "NO"))
+    }
 }
