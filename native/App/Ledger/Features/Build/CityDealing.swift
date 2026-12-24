@@ -30,7 +30,7 @@ extension CityKey {
 extension CityShared {
     var states: [String: CityTownState] {
         Dictionary(towns.map { (entry: (key: CityKey, value: Town)) -> (String, CityTownState) in
-            (entry.key.townKey, CityTownState(holders: entry.value.browse.cityHolders, openBlocks: entry.value.browse.openBlocks, taxPercent: entry.value.browse.taxPercent))
+            (entry.key.townKey, CityTownState(holders: entry.value.browse.cityHolders, openBlocks: entry.value.browse.openBlocks, taxPercent: entry.value.browse.taxPercent, demandMille: entry.value.browse.demandMille))
         }, uniquingKeysWith: { first, _ in first })
     }
 }
