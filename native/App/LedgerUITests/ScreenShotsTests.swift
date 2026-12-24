@@ -594,6 +594,16 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show")
         }
+        var lower = 0
+        for step in 1...4 {
+            let shown: Bool = screen("home-down-" + String(step)) {
+                guard goTab("Home") else { return "no Home tab" }
+                dragPage(-420)
+                return ok(!has("home-arrange", wait: 1), "Home still offers Arrange")
+            }
+            if shown { lower += 1 }
+        }
+        act { for _ in 0..<lower { dragPage(420) } }
         page("home-goals") { ok(tapID("home-goals", wait: 2), "no goal strip on Home") }
         page("home-new-company") {
             toRoot()
