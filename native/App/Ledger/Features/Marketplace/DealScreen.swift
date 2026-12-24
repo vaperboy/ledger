@@ -114,7 +114,7 @@ struct CompanyDealScreen: View {
             if let refusal { Text(refusal).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(MB.Space.page)
-        .mbSheet(isPresented: $signing, detent: .fit) {
+        .mbSheet(isPresented: $signing, detent: .card) {
             SignPopup(title: "Sell \(listing.name)", to: bid.name, note: "Staff, stock, equipment, leases, loans and unpaid tax go with it.",
                       fee: store.amount(bid.price * listing.feeRate), wait: "at once", button: "Sign and sell", closesFirst: false,
                       onSend: { signing = false; answer(bid, accept: true) }, onClose: { signing = false })
@@ -161,6 +161,7 @@ struct DealScreen: View {
     @State private var countering = false
     @State private var signing = false
     @State private var talking = false
+    @State private var askedToSign = false
 
     private var deal: MarketDeal? { (model.state.incoming + model.state.outgoing).first { $0.id == dealID } }
 
@@ -193,14 +194,23 @@ struct DealScreen: View {
             actions(d, ask: ask)
         }
         .padding(MB.Space.page)
-        .mbSheet(isPresented: $talking, detent: .full) { DealChatHost(deal: d.id, otherName: d.otherName) }
-        .mbSheet(isPresented: $signing, detent: .fit) {
+        .navigationDestination(isPresented: $talking) {
+            DealChatHost(deal: d.id, otherName: d.otherName)
+                .environment(store)
+                .environment(online)
+                .mbPhoneStyle(PhoneApp.marketplace.look)
+        }
+        .mbSheet(isPresented: $signing, detent: .card) {
             SignPopup(title: "Sell \(d.title)", to: d.otherName, note: "The sale is final once you sign.",
                       fee: money((store.engine?.marketFeeRate ?? 0) * d.price, d), wait: "at once", button: "Sign and sell", closesFirst: false,
                       onSend: { signing = false; run("Sold to \(d.otherName).") { await model.respond(d, reply: .accept, price: nil, store: store, online: online) } },
                       onClose: { signing = false })
         }
-        .onAppear { if toSign && !d.isBuyer && d.status == "pending" { signing = true } }
+        .onAppear {
+            guard toSign, !askedToSign, !d.isBuyer, d.status == "pending" else { return }
+            askedToSign = true
+            signing = true
+        }
         .accessibilityIdentifier("deal-screen")
     }
 
