@@ -230,3 +230,26 @@ final class GroupBlockTests: XCTestCase {
         assertFits(CompanyTitle(face: face), height: 130)
     }
 }
+
+@MainActor final class OwnerStakesTests: XCTestCase {
+    private func height(_ parts: [OwnerPart], width: CGFloat) -> CGSize {
+        let view = OwnerStakes(parts: parts, total: 4_250_000, money: { (v: Double) -> String in "£\(Int(v))" }, accent: .yellow)
+        return UIHostingController(rootView: view.environment(GameStore())).sizeThatFits(in: CGSize(width: width, height: 2000))
+    }
+
+    func testASoleOwnerSeesOneLine() {
+        let you: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: 100)]
+        for width in [CGFloat(288), 343, 408] {
+            XCTAssertLessThanOrEqual(height(you, width: width).height, 40, "at \(width)")
+        }
+    }
+
+    func testSharedOwnershipStaysSlimAndFits() {
+        let parts: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: 60), OwnerPart(id: "a", name: "Albionstone Partners and Daughters", percent: 40)]
+        for width in [CGFloat(288), 343, 408] {
+            let size: CGSize = height(parts, width: width)
+            XCTAssertLessThanOrEqual(size.width, width + 0.5, "at \(width)")
+            XCTAssertLessThanOrEqual(size.height, 100, "at \(width)")
+        }
+    }
+}

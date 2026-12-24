@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Events
+import Businesses
 import Simulation
 
 struct OwnershipSummary: ScreenSummary {
@@ -24,6 +25,7 @@ struct OwnershipSummary: ScreenSummary {
     var boardSeats: Int
     var shareCount: Int
     var holders: [HolderLine]
+    var value: Double
 
     static func make(_ e: GameEngine, companyID: Int) -> OwnershipSummary {
         let you = e.state.company(companyID)?.ownership ?? 100
@@ -42,7 +44,8 @@ struct OwnershipSummary: ScreenSummary {
             otherOwners: Figures.percent((max(0, 100 - you)) / 100, decimals: 1),
             boardSeats: lines.filter { $0.boardSeat }.count,
             shareCount: table?.total ?? 0,
-            holders: lines
+            holders: lines,
+            value: e.state.company(companyID).map { Valuation.companyValue($0, state: e.state, trades: e.data.catalog) } ?? 0
         )
     }
 }
@@ -60,67 +63,39 @@ struct CompanyOwnershipSection: View {
         let cur = engine.currency(for: company)
         let s = store.summary("ownership.\(id)") { OwnershipSummary.make($0, companyID: id) } ?? OwnershipSummary.make(engine, companyID: id)
         let live = s.holders.filter { !gone.contains($0.name) }
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            summaryCard(s)
-            if !live.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(live) { h in
-                        holderRow(h, cur: cur)
-                            .transition(.opacity.combined(with: .offset(x: 24)))
-                    }
-                }
-                .animation(MBMotion.exit, value: live.map { $0.name })
-                .mbCard()
-            }
-        }
-        .mbConfirm($pending)
-    }
-
-    private func summaryCard(_ s: OwnershipSummary) -> some View {
-        let bought: Double = s.holders.filter { gone.contains($0.name) }.reduce(0) { $0 + $1.percent }
-        let youPercent: Double = s.youPercent + bought
-        var parts: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: youPercent)]
-        parts += s.holders.filter { !gone.contains($0.name) }.map { (h: OwnershipSummary.HolderLine) -> OwnerPart in
-            OwnerPart(id: h.name, name: h.name, percent: h.percent)
-        }
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("\(company.name) \u{00B7} 100 squares, 100%").mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            OwnerSquares(parts: parts, accent: MB.brass, highlight: highlight)
-                .animation(MBMotion.roll.delay(MBMotion.long), value: youPercent)
-            if s.holders.isEmpty {
-                Text("You are the only owner.").mbText(.caption, color: MB.inkSoft)
-                    .accessibilityIdentifier("empty-owners")
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Owners \u{00B7} \(company.name)").mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            if live.isEmpty {
+                OwnerSoleLine(value: store.compact(s.value))
             } else {
-                Text(s.power).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 0) {
-                    MBRow(title: "Your votes") { Text(s.votes).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
-                    MBHairline()
-                    MBRow(title: "Other owners") { Text(s.otherOwners).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
-                    MBHairline()
-                    MBRow(title: "Board seats") { Text("\(s.boardSeats)").mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
-                }
+                stakes(s, live: live, cur: cur)
             }
         }
         .mbCard()
+        .mbConfirm($pending)
     }
 
-    private func holderRow(_ h: OwnershipSummary.HolderLine, cur: Currency) -> some View {
+    @ViewBuilder private func stakes(_ s: OwnershipSummary, live: [OwnershipSummary.HolderLine], cur: Currency) -> some View {
+        let bought: Double = s.holders.filter { gone.contains($0.name) }.reduce(0) { $0 + $1.percent }
+        let youPercent: Double = s.youPercent + bought
+        let parts: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: youPercent)]
+            + live.map { (h: OwnershipSummary.HolderLine) -> OwnerPart in OwnerPart(id: h.name, name: h.name, percent: h.percent) }
+        OwnerStake.bar(parts, accent: MB.brass, highlight: highlight)
+            .animation(MBMotion.gauge, value: highlight)
+        OwnerRow(colour: OwnerStake.colour(0, accent: MB.brass), name: "You", percent: youPercent, value: store.compact(s.value * youPercent / 100))
+        ForEach(Array(live.enumerated()), id: \.element.id) { (n: Int, h: OwnershipSummary.HolderLine) in
+            holderRow(h, colour: OwnerStake.colour(n + 1, accent: MB.brass), value: store.compact(s.value * h.percent / 100), cur: cur)
+                .transition(.opacity.combined(with: .offset(x: 24)))
+        }
+        .animation(MBMotion.exit, value: live.map { $0.name })
+        Text(s.boardSeats > 0 ? "\(s.power) Board seats: \(s.boardSeats)." : s.power).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func holderRow(_ h: OwnershipSummary.HolderLine, colour: Color, value: String, cur: Currency) -> some View {
         let id = company.id
+        let detail: String = [h.profileWord, h.moodWord, h.boardSeat ? "board seat" : ""].filter { (t: String) -> Bool in !t.isEmpty }.joined(separator: " \u{00B7} ")
         return VStack(alignment: .leading, spacing: 0) {
-            MBRow(title: h.name, subtitle: "\(h.profileWord) \u{00B7} \(h.moodWord)", leading: {
-                let glyph = EmpireBuyerGlyph.icon(forBuyer: h.name)
-                if glyph != .person {
-                    MBIconView(glyph, size: 18, color: MB.brass)
-                        .mbSlotWell(radius: MB.Radius.slot)
-                } else {
-                    MBPortrait(face: nil, name: h.name, mood: nil, size: .s, label: h.name, ring: .none)
-                }
-            }, trailing: {
-                HStack(spacing: MB.Space.s) {
-                    if h.boardSeat { MBStatusPill(text: "Board seat", state: .ok) }
-                    Text(Figures.percentPoints(h.percent, decimals: 1)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
-                }
-            })
+            OwnerRow(colour: colour, name: h.name, detail: detail, percent: h.percent, value: value)
             if let p = h.buyBackPrice {
                 Button("Buy back for " + cur.compact(p)) {
                     pending = PendingAction(title: "Buy back \(h.name)'s \(Figures.percentPoints(h.percent, decimals: 1))?", message: "\(cur.amount(p)) from your own cash. Their votes and dividends come back to you.", button: "Buy back", amount: p, currency: cur) {
@@ -142,7 +117,7 @@ struct CompanyOwnershipSection: View {
                     }
                 }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .padding(.bottom, MB.Space.m)
+                .padding(.bottom, MB.Space.xs)
             }
         }
     }
