@@ -78,8 +78,12 @@ struct BuildingScreen: View {
         overview(building, lets)
         FrozenNotice(asset: ref)
         ContractRowsCard(source: .asset(ref))
-        actions(building)
-        useCard(building)
+        if let row = store.publishedListing(ref) {
+            PublishedPlaceCard(row: row)
+        } else {
+            actions(building)
+            useCard(building)
+        }
         insuranceCard(building)
         if building.isProduction { ProductionSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
         if building.isStorage { StockSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }

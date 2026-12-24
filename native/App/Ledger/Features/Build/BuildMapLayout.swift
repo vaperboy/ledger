@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 
 struct BuildMapDistrict: Equatable, Sendable {
     var name: String
@@ -55,6 +56,11 @@ enum BuildMapLayout {
             let top: Double = points.map { Double($0.y) }.min() ?? 0
             return BuildMapDistrict(name: name, points: points, labelAt: CGPoint(x: middle.x, y: top + 14))
         }
+    }
+
+    static func district(of place: AssetRef, city: String) -> String {
+        let inland: [String] = districtNames.filter { $0 != "Outskirts" }
+        return inland[abs(place.id) % inland.count]
     }
 
     static func centre(_ points: [CGPoint]) -> CGPoint {

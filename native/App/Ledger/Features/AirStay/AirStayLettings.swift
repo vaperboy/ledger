@@ -14,6 +14,7 @@ struct AirStayLettingsSummary: ScreenSummary {
 }
 
 struct AirStayLettingsPage: View {
+    var focus = 0
     @Environment(GameStore.self) private var store
     @State private var letting: LettingPick?
     @State private var refusals: [Int: String] = [:]
@@ -27,9 +28,12 @@ struct AirStayLettingsPage: View {
                 if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")
                 } else {
+                    let picked: [MarketListingRow] = summary.listings.filter { $0.id == focus }
+                    if !picked.isEmpty { listings(picked, title: "Your listing") }
                     income(summary)
                     if !summary.places.isEmpty { places(summary.places) }
-                    if !summary.listings.isEmpty { listings(summary.listings) }
+                    let others: [MarketListingRow] = summary.listings.filter { $0.id != focus }
+                    if !others.isEmpty { listings(others, title: "Waiting for a tenant") }
                     if !summary.leases.isEmpty { leases(summary.leases) }
                 }
             }
@@ -74,8 +78,8 @@ struct AirStayLettingsPage: View {
         }
     }
 
-    private func listings(_ rows: [MarketListingRow]) -> some View {
-        MBCardSection("Waiting for a tenant") {
+    private func listings(_ rows: [MarketListingRow], title: String) -> some View {
+        MBCardSection(title) {
             MBRowStack(inset: 0) {
                 ForEach(rows) { (row: MarketListingRow) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {

@@ -30,3 +30,5 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testRandomStockLossesOnlyRollWhenSwitchedOnAndKeepBooksBalanced`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAccidentsHappenOverTheYearsOnceInsuranceIsOpen.
 - `test testStockInsuranceClaimLargerThanTheLossPaysOnlyTheStockLost`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
 - `test testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
+- `native/Engine/Sources/Businesses/LocationDemand.swift`: owner, 24 Dec 2026, opening a new store follows the same principle as buying or renting a place. Replaced by Stores.swift.
+- `test testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding`: same request, a store now sells only when fitted out, staffed and equipped. Now testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace.
