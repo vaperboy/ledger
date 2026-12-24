@@ -110,7 +110,7 @@ struct StorePassShelf: View {
             .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
             .disabled(purchases.isBusy || purchases.price(.seasonLevels) == nil)
             .accessibilityIdentifier("plan-season-levels")
-            if termsLine(GoldStore.seasonLevels) != termsLine(GoldStore.seasonBundle) { terms(GoldStore.seasonLevels) }
+            if Self.termsLine(GoldStore.seasonLevels) != Self.termsLine(GoldStore.seasonBundle) { terms(GoldStore.seasonLevels) }
         }
     }
 
