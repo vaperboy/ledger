@@ -698,7 +698,7 @@ jobs:
           capped() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           stop() {
             for P in "$@"; do kill -INT "$P" 2>/dev/null || true; done
-            for _ in $(seq 1 480); do
+            for _ in $(seq 1 90); do
               ALIVE=""
               for P in "$@"; do if kill -0 "$P" 2>/dev/null; then ALIVE=1; fi; done
               [ -z "$ALIVE" ] && break
@@ -756,17 +756,19 @@ jobs:
               reboot_sim
               start_recorders || echo "film $M: recorder did not start after a reboot"
             fi
+            TEST_FAILED=""
             : > "$FILM/$M.log"
             "$GITHUB_WORKSPACE/native/tools/ci/hang-watch.sh" "$FILM/$M.log" "$FILM/hang/$M" 60 3 &
             WATCH=$!
             run_film() {
               rm -rf "$RUNNER_TEMP/$M.xcresult"
-              capped 900 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+              capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
                 -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
                 -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
+                -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
                 -resultBundlePath "$RUNNER_TEMP/$M.xcresult" >> "$FILM/$M.log" 2>&1
             }
-            run_film || { grep -q "Timed out while launching application" "$FILM/$M.log" && echo "film $M: the simulator did not launch the app, trying once more" && run_film; } || { echo "film $M: test failed or ran over 15 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
+            run_film || { grep -q "Timed out while launching application" "$FILM/$M.log" && echo "film $M: the simulator did not launch the app, trying once more" && run_film; } || { echo "film $M: test failed or ran over 10 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; TEST_FAILED=1; }
             kill "$WATCH" 2>/dev/null || true
             wait "$WATCH" 2>/dev/null || true
             stop $RECS
@@ -775,6 +777,7 @@ jobs:
           }
           for CLIP in $CLIPS; do
             film "$CLIP"
+            [ -n "$TEST_FAILED" ] && continue
             plays "$FILM/$CLIP.mp4" && continue
             echo "film $CLIP: the video is empty, filming it once more"
             rm -rf "$RUNNER_TEMP/$CLIP.xcresult" "$FILM/$CLIP-att" "$FILM/$CLIP".mp4*
