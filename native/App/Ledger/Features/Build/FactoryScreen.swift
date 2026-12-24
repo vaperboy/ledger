@@ -72,7 +72,7 @@ struct FactoryScreen: View {
         MBPictureBand(art: art(company: company, building: building, farm: farm), kind: "", height: 220)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(headline(factory, flow: flow, outlook: outlook))
-                .mbText(.screenTitle, color: MB.ink)
+                .mbText(.pageTitle, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if farm {
@@ -86,8 +86,11 @@ struct FactoryScreen: View {
         .accessibilityIdentifier("factory-status")
         if !farm { makes(factory, lines: lines) }
         facts(factory, outlook: outlook)
+        if farm { resting(factory) }
         selling(factory)
+        ahead(factory, company: company)
         machines(factory)
+        if !farm { night(factory.line) }
         workers(factory.line)
         actions(factory)
     }
@@ -135,14 +138,19 @@ struct FactoryScreen: View {
         let best: Double = outlook?.bestYield ?? 1
         let now: Double = outlook?.seasonYield ?? 1
         let isShown: Bool = line.id == shown
+        let read: FieldRead? = store.engine?.field(line: line.id)
+        let rest: Int? = read?.restingWeeksLeft
+        let value: String = rest.map { (w: Int) -> String in MakingWords.resting(weeksLeft: w) }
+            ?? MakingWords.fieldValue(seasonYield: now, perWeek: flow?.outputPerWeek ?? 0, unit: flow?.outputUnit.title ?? "", limit: line.limit)
+        let season: String = outlook.map { (o: LineOutlook) -> String in MakingWords.fieldNote(season: o.season, yield: o.seasonYield, best: o.bestSeason, bestYield: o.bestYield) } ?? ""
+        let ground: String = read.map { (f: FieldRead) -> String in MakingWords.fieldLine(days: f.harvestInDays, weather: f.weatherKind, soil: f.soil) } ?? ""
         return Button {
             MBHaptics.play(.select)
             chosen = line.id
         } label: {
-            MBMeterRow(title: line.outputName,
-                       value: MakingWords.fieldValue(seasonYield: now, perWeek: flow?.outputPerWeek ?? 0, unit: flow?.outputUnit.title ?? "", limit: line.limit),
-                       detail: outlook.map { (o: LineOutlook) -> String in MakingWords.fieldNote(season: o.season, yield: o.seasonYield, best: o.bestSeason, bestYield: o.bestYield) } ?? "",
-                       fraction: best > 0 ? now / best : 0, tint: line.limit.isStuck ? MB.caution : MB.brass)
+            MBMeterRow(title: MakingWords.fieldTitle(name: read?.name, crop: line.outputName), value: value,
+                       detail: rest == nil ? "\(season). \(ground)" : ground,
+                       fraction: rest == nil && best > 0 ? now / best : 0, tint: line.limit.isStuck && rest == nil ? MB.caution : MB.brass)
         }
         .buttonStyle(MBPressStyle())
         .accessibilityAddTraits(isShown ? .isSelected : [])
@@ -204,6 +212,55 @@ struct FactoryScreen: View {
         }
     }
 
+    @ViewBuilder private func resting(_ factory: FactoryLineRead) -> some View {
+        let id: Int = factory.line.id
+        if let field = store.engine?.field(line: id) {
+            let rests: Bool = field.restingWeeksLeft != nil
+            Button(rests ? "Work \(field.name.lowercased()) again" : "Rest \(field.name.lowercased()) for a season") {
+                if store.act({ (e: inout GameEngine) -> Bool in
+                    e.setFieldResting(line: id, resting: !rests)
+                    return true
+                }) == true {
+                    MBHaptics.play(.select)
+                }
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("farm-rest")
+        }
+    }
+
+    @ViewBuilder private func ahead(_ factory: FactoryLineRead, company: Company?) -> some View {
+        let orders: [ForwardSales.Order] = company.flatMap { (c: Company) -> [ForwardSales.Order]? in store.engine?.forwardOrders(companyID: c.id) }?
+            .filter { $0.good == factory.good } ?? []
+        let week: Int = store.engine?.state.week ?? 0
+        ForEach(orders) { (o: ForwardSales.Order) in
+            MBRow(title: "\(o.buyer) buys \(o.units.buildQuantity) \(factory.unit.title)",
+                  subtitle: "\(MakingWords.due(weeks: o.dueWeek - week)), \(store.unitPrice(o.price)) each",
+                  leading: { MBIconView(.group, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { Text(store.compact(o.units * o.price)).mbText(.rowFigure, color: MB.ink) })
+            .accessibilityIdentifier("forward-order")
+        }
+        if let offer = store.engine?.forwardOffer(line: factory.line.id) {
+            MBRow(title: "\(offer.buyer) wants \(offer.units.buildQuantity) \(factory.unit.title)",
+                  subtitle: "\(MakingWords.due(weeks: offer.dueWeek - week)), \(store.unitPrice(offer.price)) each",
+                  leading: { MBIconView(.group, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { EmptyView() })
+            MBConfirmButton(title: "Sell ahead", doneTitle: "Agreed") { sellAhead(factory.line.id) }
+                .accessibilityIdentifier("forward-agree")
+        }
+    }
+
+    private func night(_ line: BuildLineRead) -> some View {
+        let on: Bool = store.engine?.nightShift(line: line.id) ?? false
+        return MBRow(title: "Night shift",
+                     subtitle: "Longer hours, more wear, night pay \(Figures.percent(NightShift.premium, decimals: 0)) higher",
+                     leading: { MBIconView(.factory, size: MB.Icon.m, color: MB.brass) },
+                     trailing: {
+                         MBSwitch(isOn: Binding(get: { on }, set: { (value: Bool) in setNight(line.id, value) }), label: "Night shift")
+                             .accessibilityIdentifier("factory-night")
+                     })
+    }
+
     private func machines(_ factory: FactoryLineRead) -> some View {
         let line: BuildLineRead = factory.line
         let cash: Double = store.engine?.state.cash ?? 0
@@ -258,6 +315,21 @@ struct FactoryScreen: View {
     private func setAutoSell(_ good: GoodID, _ on: Bool) {
         if store.act({ (e: inout GameEngine) -> Bool in
             e.setAutoSell(good, on: on)
+            return true
+        }) == true {
+            MBHaptics.play(.select)
+        }
+    }
+
+    private func sellAhead(_ id: Int) {
+        if store.act({ (e: inout GameEngine) -> Bool in e.agreeForwardSale(line: id) }) == true {
+            MBHaptics.play(.outcomeGood)
+        }
+    }
+
+    private func setNight(_ id: Int, _ on: Bool) {
+        if store.act({ (e: inout GameEngine) -> Bool in
+            e.setNightShift(line: id, on: on)
             return true
         }) == true {
             MBHaptics.play(.select)

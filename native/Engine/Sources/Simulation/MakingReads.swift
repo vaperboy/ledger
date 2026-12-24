@@ -10,6 +10,9 @@ public struct SoftwareOutlook: Equatable, Sendable {
     public var weeksSavedByOneMore: Int?
     public var ownCompanies: Int
     public var ownMonthly: Double
+    public var testOwn: Int
+    public var testOthers: Int
+    public var testCost: Double
 }
 
 public struct LineOutlook: Equatable, Sendable {
@@ -21,6 +24,13 @@ public struct LineOutlook: Equatable, Sendable {
 }
 
 public extension GameEngine {
+    @discardableResult
+    mutating func startSoftwareTrial(companyID: Int) -> Bool {
+        var done = false
+        update { s, d, _ in done = SoftwareProducts.startTrial(&s, companyID: companyID, data: d) }
+        return done
+    }
+
     func softwareOutlook(companyID: Int) -> SoftwareOutlook? {
         guard let co = state.company(companyID), let product = SoftwareProducts.product(state, companyID: companyID) else { return nil }
         let quality = min(1, max(0, co.reputation / 100))
@@ -41,7 +51,10 @@ public extension GameEngine {
             users += 1
             monthly += uses.reduce(0) { $0 + ($1["sub"].isNull ? 0 : $1["sub"]["fee"].double) }
         }
-        return SoftwareOutlook(weeksLeft: left, weeksSavedByOneMore: saved, ownCompanies: users, ownMonthly: monthly)
+        let group = SoftwareProducts.trialGroup(state, type: product.type, makerID: companyID)
+        return SoftwareOutlook(weeksLeft: left, weeksSavedByOneMore: saved, ownCompanies: users, ownMonthly: monthly,
+                               testOwn: group.own, testOthers: group.others,
+                               testCost: SoftwareProducts.trialCost(others: group.others, scale: currency(for: co).scaledPrice))
     }
 
     func lineOutlook(line lineID: Int) -> LineOutlook? {

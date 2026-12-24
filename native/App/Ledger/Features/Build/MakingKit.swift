@@ -3,6 +3,7 @@ import Countries
 import GameCore
 import Production
 import Simulation
+import Businesses
 
 struct MakingBar: Equatable, Identifiable {
     enum Tone: Equatable { case fine, full, part }
@@ -84,4 +85,26 @@ enum MakingWords {
         if yield >= bestYield { return "Best season now" }
         return "Gives most in \(season(best))"
     }
+
+    static func fieldTitle(name: String?, crop: String) -> String {
+        guard let name else { return crop }
+        return "\(name), \(crop.lowercased())"
+    }
+
+    static func harvest(days: Int) -> String { days == 1 ? "Harvest tomorrow" : "Harvest in \(days) days" }
+
+    static func resting(weeksLeft: Int) -> String { "Resting, \(BuildText.weeks(weeksLeft)) left" }
+
+    static func soil(_ quality: Double) -> String {
+        if quality > 1.001 { return "rested soil" }
+        return quality < 0.999 ? "tired soil" : "good soil"
+    }
+
+    static func weather(kind: String) -> String { WeatherEvents.kindWords[kind] ?? kind.capitalized }
+
+    static func fieldLine(days: Int, weather kind: String, soil quality: Double) -> String {
+        "\(harvest(days: days)). \(weather(kind: kind)), \(soil(quality))."
+    }
+
+    static func due(weeks: Int) -> String { weeks <= 0 ? "Due now" : "Due in " + BuildText.weeks(weeks) }
 }
