@@ -620,7 +620,7 @@ private struct MBMomentScene: View {
             .frame(width: w - 60)
             .opacity(shown ? 1 : 0)
             .animation(curve(MBMotion.timed(.easeOut, MBMotion.quick).speed(MBMotion.speed)), value: shown)
-            .accessibilityHidden(text.isEmpty)
+            .accessibilityHidden(true, isEnabled: text.isEmpty)
     }
 
     private func styled(_ text: String, bold: [String]) -> AttributedString {

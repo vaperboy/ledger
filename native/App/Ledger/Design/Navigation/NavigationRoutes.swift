@@ -102,6 +102,13 @@ enum NavRoute: Hashable {
         }
     }
 
+    var coloursOf: Int? {
+        switch self {
+        case .ops(let id, _), .hire(let id): return id
+        default: return companyID
+        }
+    }
+
     func with(company id: Int) -> NavRoute {
         switch self {
         case .companyAt(_, let s): return .companyAt(id, s)

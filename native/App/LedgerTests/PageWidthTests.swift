@@ -82,8 +82,8 @@ final class PageWidthTests: XCTestCase {
         XCTAssertEqual(LookEditorMetrics.previewScale(natural: 120, height: 232), 1)
     }
 
-    private func game() -> GameStore {
-        var engine: GameEngine = GameEngine.newGame(countryCode: "UK", playerName: long, seed: 7, story: .fresh, tradeID: "cafe")
+    private func game() throws -> GameStore {
+        var engine: GameEngine = try GameEngine.newGame(countryCode: "UK", playerName: long, seed: 7, story: .fresh, tradeID: "cafe")
         _ = engine.startCompany(tradeID: "cafe", cityID: "london", name: long)
         let store = GameStore()
         store.engine = engine
@@ -107,7 +107,7 @@ final class PageWidthTests: XCTestCase {
     }
 
     func testHomeFits() throws {
-        let store = game()
+        let store = try game()
         let engine: GameEngine = try XCTUnwrap(store.engine)
         let summary: HomeSummary = HomeSummary.make(engine, cards: [], seasonReady: 0)
         let look: PlayerLook = PlayerLook.forBackground(id: MBSkinCatalog.background(nil).id)
@@ -123,7 +123,7 @@ final class PageWidthTests: XCTestCase {
     }
 
     func testPhoneFits() throws {
-        let store = game()
+        let store = try game()
         var summary: PhoneHomeSummary = PhoneHomeSummary.make(try XCTUnwrap(store.engine))
         summary.balance = 9_876_543_210
         summary.bill = PhoneBillLine(title: "Payroll \u{00B7} " + long, amount: 9_876_543, whenText: "tomorrow", isDue: true)
@@ -131,8 +131,8 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(page(PhoneWidgetRows(s: summary, open: { _ in })), store), "phone lines")
     }
 
-    func testHeadersFit() {
-        let store = game()
+    func testHeadersFit() throws {
+        let store = try game()
         assertFits(hosted(MBHeader(title: long, subtitle: long, trailing: { MBHeaderTools(place: "Bank", feedback: .constant(nil)) }), store), "shared header")
         assertFits(hosted(PeopleHeader(title: long, subtitle: long), store), "people header")
         assertFits(hosted(AirStayHeader(title: long, subtitle: long), store), "airstay header")

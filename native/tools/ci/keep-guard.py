@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import subprocess
 import sys
@@ -77,6 +78,11 @@ def removed(old, new):
     return gone + [f"test {name}" for name in sorted(tests_before - tests_after)]
 
 
+def merging():
+    head = git("rev-parse", "-q", "--verify", "MERGE_HEAD").stdout.strip()
+    return head or next((name[8:] for name in os.environ if name.startswith("GITHEAD_")), "")
+
+
 def main():
     staged = "--staged" in sys.argv
     refs = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -84,8 +90,13 @@ def main():
     if git("rev-parse", "--verify", old).returncode:
         print(f"keep-guard: {old} not found")
         return 2
+    lost = removed(old, new)
+    other = merging() if staged else ""
+    if other:
+        base = git("merge-base", old, other).stdout.strip()
+        lost = [item for item in lost if item not in set(removed(base, other))]
     allowed = set(re.findall(r"^- `([^`]+)`: \S", text(new, LEDGER), re.M))
-    missing = [item for item in removed(old, new) if not any(
+    missing = [item for item in lost if not any(
         item == a or a.endswith("*") and item.startswith(a[:-1]) for a in allowed)]
     for item in missing:
         print(f"REMOVED WITHOUT APPROVAL: {item}")

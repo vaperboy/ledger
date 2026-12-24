@@ -13,7 +13,7 @@ struct StoreGoldShelf: View {
         let packs: [GoldPack] = GoldStore.packs.sorted { (a: GoldPack, b: GoldPack) -> Bool in a.gold > b.gold }
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let lead = packs.first { featured(lead, first: first) }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 1 : 3), spacing: MB.Space.s) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 1 : StoreGrid.columns(count: packs.count - 1, most: 3)), spacing: MB.Space.s) {
                 ForEach(packs.dropFirst().reversed()) { (pack: GoldPack) in small(pack, first: first) }
             }
             if let problem = purchases.catalogError {

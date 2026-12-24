@@ -492,6 +492,7 @@ struct AirStayApp: View {
             Text(s?.resultsLine ?? "").stayType(13, 400, MB.inkSoft).lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
             if let s {
                 exploreList(s)
             } else {
@@ -725,7 +726,7 @@ struct AirStayApp: View {
             MBHeadline(label: "Rent you pay") {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     MBMoney(amount: s.monthly, currency: s.currency, role: .dashFigure)
-                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                    Text("a month").mbText(.caption, color: MB.ink)
                 }
             }
             Text(s.placesLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

@@ -92,6 +92,7 @@ private struct TalkSheet: ViewModifier {
                         .fill(look.ground)
                         .ignoresSafeArea(edges: .bottom)
                 }
+                .preference(key: MBBarBackingKey.self, value: look.well)
                 .mbPhoneStyle(look)
         } else {
             content

@@ -93,4 +93,5 @@ struct BankHomeSummary: ScreenSummary {
 final class BankDisplay {
     static let shared = BankDisplay()
     var heldBalance: Double?
+    var offSheet: Bool = false
 }
