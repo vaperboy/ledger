@@ -48,6 +48,42 @@ final class ScreenShotsTests: FeatureTourCase {
     var companyOpen: Bool = false
     var testKey: String = "X"
     var relaunched: Bool = false
+    var wideLines: [String] = []
+
+    override func tearDown() {
+        if !wideLines.isEmpty {
+            let lines: String = wideLines.joined(separator: "\n")
+            let a: XCTAttachment = XCTAttachment(string: lines)
+            a.name = "WIDE-" + testKey
+            a.lifetime = .keepAlways
+            add(a)
+            XCTFail("\(wideLines.count) texts or buttons reach past the side of the screen:\n" + lines)
+            wideLines = []
+        }
+        super.tearDown()
+    }
+
+    func wideElements(_ label: String) -> [String] {
+        treeCache = nil
+        let tree: TreeNode = readTree()
+        let w: CGRect = windowRect(tree)
+        var out: [String] = []
+        func visit(_ n: TreeNode) {
+            let f: CGRect = n.frame
+            if n.type == .scrollView || n.type == .collectionView {
+                let spills: Bool = n.children.contains { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }
+                if spills && f.height < w.height * 0.5 { return }
+            }
+            if (n.type == .staticText || n.type == .button), !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.intersects(w),
+               f.minX < w.minX - 1 || f.maxX > w.maxX + 1 {
+                let name: String = n.id.isEmpty ? String(n.label.prefix(40)) : n.id
+                out.append("\(label): \(name) runs from \(Int(f.minX)) to \(Int(f.maxX)) on a screen \(Int(w.width)) wide")
+            }
+            for c in n.children { visit(c) }
+        }
+        visit(tree)
+        return out
+    }
 
     override func setUp() {
         continueAfterFailure = true
@@ -149,6 +185,7 @@ final class ScreenShotsTests: FeatureTourCase {
         a.name = label
         a.lifetime = .keepAlways
         add(a)
+        wideLines += wideElements(label)
     }
 
     func skipped(_ label: String, _ why: String) {
