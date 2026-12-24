@@ -32,7 +32,7 @@ struct PhoneHomeSummary: ScreenSummary {
             return currency.compact(e.state.accountBalance)
         case .atlas:
             let active: Int = e.state.companies.filter { $0.status.isLive }.reduce(0) { $0 + (e.coverageOverview(companyID: $1.id)?.activeCount ?? 0) }
-            return counted(active, "policy", "policies", none: "No cover")
+            return counted(active, "cover", "covers", none: "No cover")
         case .market:
             let value: Double = e.bankAccounts().rows.first { $0.kind == .investments }?.balance ?? 0
             return value > 0 ? currency.compact(value) : "Nothing yet"
