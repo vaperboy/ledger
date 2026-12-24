@@ -86,10 +86,9 @@ struct HomeLookPreview: View {
     var cardID: String
     @Environment(GameStore.self) private var store
 
-    private static let panelTop: CGFloat = 260
+    private static let panelTop: CGFloat = 228
 
     var body: some View {
-        let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         let e: GameEngine? = store.engine
         let currency: Currency? = e?.homeCurrency
         let worth: String = e.map { (g: GameEngine) -> String in g.homeCurrency.compact(g.netWorth.total) } ?? ""
@@ -107,19 +106,8 @@ struct HomeLookPreview: View {
             .foregroundStyle(LookTone.white.color)
             .padding(.horizontal, MB.Space.l)
             .padding(.top, MB.Space.stageFoot)
-            VStack(spacing: MB.Space.m) {
-                HStack(spacing: 0) {
-                    ForEach(0..<4, id: \.self) { _ in
-                        Circle().fill(look.tile).frame(width: 30, height: 30).frame(maxWidth: .infinity)
-                    }
-                }
-                Capsule().fill(look.accent).frame(height: 22)
-                RoundedRectangle(cornerRadius: MB.Radius.thumb).fill(look.tile).frame(height: 40)
-            }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20, style: .continuous).fill(look.panel))
-            .padding(.top, Self.panelTop)
+            LookMiniPanel(backgroundID: backgroundID, height: 372 - Self.panelTop)
+                .padding(.top, Self.panelTop)
         }
         .frame(width: 240, height: 372)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
