@@ -71,7 +71,7 @@ final class PageChromeTests: XCTestCase {
     }
 
     func testExpectedAndDeliveredWorkNeverReadTheSameWhenTheyDiffer() {
-        XCTAssertNotEqual(WorkerProfileSheet.standard(0.74, beside: 0.66), WorkerProfileSheet.standard(0.66, beside: 0.74))
-        XCTAssertEqual(WorkerProfileSheet.standard(0.95, beside: 0.10), Words.level(95, scale: .quality))
+        XCTAssertNotEqual(WorkerProfileBody.standard(0.74, beside: 0.66), WorkerProfileBody.standard(0.66, beside: 0.74))
+        XCTAssertEqual(WorkerProfileBody.standard(0.95, beside: 0.10), Words.level(95, scale: .quality))
     }
 }
