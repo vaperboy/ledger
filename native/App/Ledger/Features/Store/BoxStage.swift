@@ -486,7 +486,7 @@ struct BoxStage: View {
             MBRoundButton(icon: .close, label: "Close") { leave { } }
                 .opacity(model.canClose ? 1 : 0)
                 .allowsHitTesting(model.canClose)
-                .accessibilityHidden(!model.canClose)
+                .accessibilityHidden(true, isEnabled: !model.canClose)
             Spacer()
             Text(headerLine).mbText(.micro, color: MB.inkFaint)
                 .opacity(model.showsHeader ? 1 : 0)
@@ -494,7 +494,7 @@ struct BoxStage: View {
             MBGoldPill(id: "box", showsPlus: false)
                 .opacity(model.showsHeader ? 1 : 0)
                 .allowsHitTesting(model.showsHeader)
-                .accessibilityHidden(!model.showsHeader)
+                .accessibilityHidden(true, isEnabled: !model.showsHeader)
         }
         .animation(MBMotion.timed(.easeOut, MBMotion.short), value: model.showsHeader)
         .padding(.horizontal, MB.Space.page)

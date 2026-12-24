@@ -71,7 +71,7 @@ struct NextDayCoverHost: ViewModifier {
                         .id(cover.started)
                         .opacity(visible ? 1 : 0)
                         .allowsHitTesting(stage.running)
-                        .accessibilityHidden(!stage.running)
+                        .accessibilityHidden(true, isEnabled: !stage.running)
                         .transition(.identity)
                 }
             }

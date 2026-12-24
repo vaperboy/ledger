@@ -35,7 +35,7 @@ struct MBTabLiveModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .allowsHitTesting(active)
-            .accessibilityHidden(!active)
+            .accessibilityHidden(true, isEnabled: !active)
     }
 }
 

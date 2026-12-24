@@ -230,7 +230,7 @@ struct MBPopupLayer: View {
                 let covered: Bool = e.key != top
                 entryView(e)
                     .allowsHitTesting(!covered)
-                    .accessibilityHidden(covered)
+                    .accessibilityHidden(true, isEnabled: covered)
                     .transition(transition(for: e))
                     .zIndex(covered ? Double(n) : depth)
             }

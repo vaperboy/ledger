@@ -26,7 +26,7 @@ struct RootView: View {
                 }
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
-            .accessibilityHidden(startShown)
+            .accessibilityHidden(true, isEnabled: startShown)
             if startShown { StartView().transition(.opacity).zIndex(5) }
             if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
