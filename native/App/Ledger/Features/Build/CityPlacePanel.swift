@@ -60,6 +60,7 @@ struct CityPlacePanel: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             title
             if let read = summary.read { CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3))) }
+            if place.place.residents() > 0 { residents }
             if choose != nil {
                 chooser
             } else {
@@ -72,6 +73,12 @@ struct CityPlacePanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-place")
+    }
+
+    private var residents: some View {
+        Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("city-residents")
     }
 
     private var title: some View {
@@ -127,6 +134,11 @@ struct CityPlaceScreen: View {
                     VStack(alignment: .leading, spacing: MB.Space.m) {
                         facts(place, currency: held.currency)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
+                        if place.place.residents() > 0 {
+                            Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }
+                                .buttonStyle(BuildButtonStyle(kind: .outline))
+                                .accessibilityIdentifier("city-page-residents")
+                        }
                         actions(place, held: held)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
