@@ -87,7 +87,7 @@ struct ManageSummary: ScreenSummary {
         }
         if sections.contains(.energy) {
             out.append(StationSummary(id: "manage-plant", picture: TradeArt.hero(tradeID: co.type, premisesKind: nil, squareMetres: 0, companyID: companyID), icon: .factory,
-                                      name: CompanySection.energy.rawValue, detail: "The plant", gauge: gauge.map { (g: TradeGauge) -> MBObjectGauge in MBObjectGauge(value: g.fraction, label: g.label, tone: .brass) },
+                                      name: CompanySection.energy.rawValue, detail: CompanySectionScreen.title(.energy, tradeID: co.type), gauge: gauge.map { (g: TradeGauge) -> MBObjectGauge in MBObjectGauge(value: g.fraction, label: g.label, tone: .brass) },
                                       statusText: nil, statusState: nil, target: nil, sheet: false, leaf: .energy))
         }
         if sections.contains(.salmon) {
