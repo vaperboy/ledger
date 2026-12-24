@@ -29,6 +29,7 @@ struct FriendsScreen: View {
     @State private var searching = false
     @State private var failure: String?
     @State private var chat: PlayerProfile?
+    @State private var safety: PlayerProfile?
     @State private var avatarFrames: [String: CGRect] = [:]
     @State private var flight: GiftFlight?
     @State private var flightStart = false
@@ -239,10 +240,12 @@ struct FriendsScreen: View {
         let talk: MBTalk = MBTalkRouter.friendTalk(f, thread: thread?.messages ?? [])
         let live: MBTalk? = thread.map { (t: ServerChatThread) -> MBTalk in MBTalkRouter.friendTalk(f, thread: t.messages) }
         return TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) },
-                                                         sendText: { (text: String) in Task { await thread?.send(text) } }), live: live)
+                                                         sendText: { (text: String) in Task { await thread?.send(text) } },
+                                                         report: { safety = f }), live: live)
             .id(f.id)
             .onAppear { thread?.open() }
             .onDisappear { thread?.close() }
+            .navigationDestination(item: $safety) { (p: PlayerProfile) in PlayerProfileView(playerID: p.id, preset: p) }
     }
 
     private func giftChoices(_ f: PlayerProfile) -> MBTalkStep {

@@ -377,6 +377,10 @@ struct FoundCompanyScreen: View {
         guard let e = store.engine, let s = summary, let plan = s.plan, !founding else { return }
         refusal = nil
         let name: String = draft.name.trimmingCharacters(in: .whitespaces)
+        if NameFilter.isBlocked(name) {
+            refusal = "That name is not allowed."
+            return
+        }
         if let pick = draft.pick, pick.buy {
             MBHaptics.play(.pressMain)
             store.push(.contractDeal(.founding(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name.isEmpty ? nil : name,
