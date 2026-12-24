@@ -210,7 +210,7 @@ struct CompanyBidBar: View {
                 MBRoundButton(icon: .plus, label: "Raise bid", size: 44) { price = min(high, amount + step) }
             }
             if offer.isWhole {
-                Toggle("Team stays 90 days", isOn: $keepsTeam).mbText(.body).frame(minHeight: 44).accessibilityIdentifier("mk-keep-team")
+                MBRow(title: "Team stays 90 days") { MBSwitch(isOn: $keepsTeam, label: "Team stays 90 days").accessibilityIdentifier("mk-keep-team") }
             }
             Text("Held until answered: \(store.amount(amount + tax)) with transfer tax.").mbText(.caption, color: MB.inkSoft)
             if let rounds, rounds > 0 { Text("\(Figures.counted(rounds, "price round", "price rounds")) left").mbText(.caption, color: MB.inkSoft) }

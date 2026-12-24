@@ -86,7 +86,7 @@ struct CompanyDealScreen: View {
                 .accessibilityIdentifier("deal-accept")
             if countering {
                 MarketPriceField(symbol: e.homeCurrency.country.currencySymbol, value: $counter)
-                if whole { Toggle("Team stays 90 days", isOn: $keepsTeam).mbText(.body).frame(minHeight: 44) }
+                if whole { MBRow(title: "Team stays 90 days") { MBSwitch(isOn: $keepsTeam, label: "Team stays 90 days") } }
                 if let counterProblem { Text(counterProblem).mbText(.caption, color: MB.inkSoft) }
                 Button("Send price") { send(bid) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
