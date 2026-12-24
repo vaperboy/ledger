@@ -93,12 +93,14 @@ struct CompanyManageGrid: View {
         return type.isAccessibilitySize ? [one] : [one, one]
     }
 
-    private static let anchors: [String: CoachStop] = ["manage-equipment": .manageEquipment, "manage-suppliers": .manageSuppliers]
+    private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices, "manage-customers": .manageCustomers,
+                                                       "manage-stock": .manageStock, "manage-suppliers": .manageSuppliers]
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
             ForEach(tiles) { (tile: ManageTile) in card(tile) }
         }
+        .coachAnchor(.manageGrid)
     }
 
     private func card(_ tile: ManageTile) -> some View {
@@ -111,6 +113,6 @@ struct CompanyManageGrid: View {
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(tile.id)
-        .coachAnchor(Self.anchors[tile.id] ?? .manageEquipment, enabled: Self.anchors[tile.id] != nil)
+        .coachAnchor(Self.anchors[tile.id] ?? .manageGrid, enabled: Self.anchors[tile.id] != nil)
     }
 }

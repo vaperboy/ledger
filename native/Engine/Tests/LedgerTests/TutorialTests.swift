@@ -32,26 +32,35 @@ final class TutorialTests: XCTestCase {
     private func walk(_ e: inout GameEngine, trade: String) throws -> [TutorialStep] {
         let id = try companyID(e)
         var shown: [TutorialStep] = []
-        while let step = e.tutorialStep, shown.count < 12 {
+        while let step = e.tutorialStep, shown.count < 20 {
             shown.append(step)
             switch step {
             case .chooseTrade, .setUpCompany, .signCompany: XCTFail("a company is open: \(step)")
             case .setPrice:
                 let item = try XCTUnwrap(e.salesItems(companyID: id).first { $0.priceSetter.isOwner }, trade)
                 XCTAssertFalse(e.setItemPrice(companyID: id, itemID: item.id, price: item.price).isRefused, trade)
-            case .hire: e.tutorialSaw(.hiring)
-            case .equipment: e.tutorialSaw(.equipment)
-            case .suppliers: e.tutorialSaw(.suppliers)
             case .nextDay: e.nextDay()
+            default: e.tutorialAdvance(from: step)
             }
             XCTAssertNotEqual(e.tutorialStep, step, "\(trade): \(step) did not complete")
         }
         return shown
     }
 
+    private func addWorker(_ e: inout GameEngine) {
+        e.update { s, _, _ in
+            var m = StaffMember(raw: ["name": .string("Kim")])
+            m.id = 990_001
+            m.role = "barista"
+            m.monthlyWage = 1_000
+            s[staffAt: 0].append(m)
+        }
+    }
+
     func testStepsTeachTheLoopInOrder() {
-        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .hire, .equipment, .suppliers, .nextDay])
-        XCTAssertEqual(Tutorial.stepCount, 8)
+        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .nextDay, .customers, .suppliers, .hire, .team,
+                                               .money, .phone, .bank, .tax, .insurance, .goal, .finish])
+        XCTAssertEqual(Tutorial.stepCount, 16)
     }
 
     func testFreshGameStartsOnPricingAndOtherStartsHaveNone() throws {
@@ -69,23 +78,53 @@ final class TutorialTests: XCTestCase {
             let shown: [TutorialStep] = try walk(&e, trade: trade)
             XCTAssertTrue(e.tutorialComplete, trade)
             XCTAssertEqual(shown.first, .setPrice, trade)
-            XCTAssertTrue(shown.last == .nextDay, "\(trade): \(shown)")
+            XCTAssertTrue(shown.last == .finish, "\(trade): \(shown)")
             for step in TutorialStep.allCases where !shown.contains(step) && !step.isFounding {
                 XCTAssertTrue(e.tutorialCannotBeDoneReason(step, trade: trade), "\(trade) skipped \(step)")
             }
         }
     }
 
-    func testCafeShowsEveryStepOfAnOpenCompany() throws {
+    func testCafeShowsTheWholeStoryOfAnOpenCompany() throws {
         var e = try fresh()
-        XCTAssertEqual(try walk(&e, trade: "cafe"), [.setPrice, .hire, .equipment, .suppliers, .nextDay])
+        let shown = try walk(&e, trade: "cafe")
+        XCTAssertEqual(Array(shown.prefix(3)), [.setPrice, .nextDay, .customers])
+        for step in [TutorialStep.suppliers, .hire, .money, .bank, .tax, .goal] { XCTAssertTrue(shown.contains(step), "\(step): \(shown)") }
+        XCTAssertEqual(shown.last, .finish)
         XCTAssertTrue(e.tutorialComplete)
+    }
+
+    func testHiringSomeoneCompletesTheHireStep() throws {
+        var e = try at(.hire)
+        e.settleTutorial()
+        XCTAssertEqual(e.tutorialStep, .hire)
+        addWorker(&e)
+        XCTAssertTrue(e.tutorialNeedsSettle)
+        e.settleTutorial()
+        XCTAssertEqual(e.tutorialStep, .team)
+    }
+
+    func testHireCanBePutOffAndAnEmptyTeamIsNotShown() throws {
+        var e = try at(.hire)
+        e.tutorialAdvance(from: .hire)
+        let id = try companyID(e)
+        let empty: Bool = e.state.company(id).map { e.state.staff(of: $0).isEmpty } ?? true
+        XCTAssertEqual(e.tutorialStep, empty ? .money : .team)
+    }
+
+    func testPhoneAndInsuranceAreOnlyTaughtWhenOpen() throws {
+        let e = try fresh()
+        XCTAssertEqual(e.tutorialCannotBeDone(.phone), !FeatureUnlocks.isUnlocked(.phone, e.state))
+        XCTAssertEqual(e.tutorialCannotBeDone(.insurance), !FeatureUnlocks.isUnlocked(.insurance, e.state) || !FeatureUnlocks.isUnlocked(.phone, e.state))
+        XCTAssertFalse(e.tutorialCannotBeDone(.bank))
+        XCTAssertFalse(e.tutorialCannotBeDone(.tax))
+        XCTAssertFalse(e.tutorialCannotBeDone(.goal))
     }
 
     func testKeepingTheShownPriceCounts() throws {
         var e = try fresh()
         try priced(&e)
-        XCTAssertEqual(e.tutorialStep, .hire)
+        XCTAssertEqual(e.tutorialStep, .nextDay)
     }
 
     func testARefusedPriceKeepsTheStep() throws {
@@ -98,9 +137,9 @@ final class TutorialTests: XCTestCase {
 
     func testAPlaceSeenOutOfTurnChangesNothing() throws {
         var e = try fresh()
-        e.tutorialSaw(.hiring)
-        e.tutorialSaw(.equipment)
-        e.tutorialSaw(.suppliers)
+        e.tutorialSaw(.tradeList)
+        e.tutorialSaw(.setupForm)
+        e.tutorialAdvance(from: .hire)
         XCTAssertEqual(e.tutorialStep, .setPrice)
         e.nextDay()
         XCTAssertEqual(e.tutorialStep, .setPrice, "a day played never stands in for pricing")
@@ -112,8 +151,20 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(e.tutorialStep, .hire)
     }
 
-    func testNextDayEndsTheTutorial() throws {
+    func testNextDayMovesOnToTheCustomers() throws {
         var e = try at(.nextDay)
+        e.nextDay()
+        XCTAssertEqual(e.tutorialStep, .customers)
+    }
+
+    func testTheLastStepEndsTheTutorial() throws {
+        var e = try at(.finish)
+        e.tutorialAdvance(from: .finish)
+        XCTAssertTrue(e.tutorialComplete)
+    }
+
+    func testPlayingADayOnTheLastStepAlsoEndsTheTutorial() throws {
+        var e = try at(.finish)
         e.nextDay()
         XCTAssertTrue(e.tutorialComplete)
     }
@@ -123,12 +174,12 @@ final class TutorialTests: XCTestCase {
         let id = try companyID(e)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         e.settleTutorial()
-        XCTAssertEqual(e.tutorialStep, .hire, "a manager sets the prices, so there is nothing for the player to set")
+        XCTAssertEqual(e.tutorialStep, .nextDay, "a manager sets the prices, so there is nothing for the player to set")
     }
 
     func testOldSavesResumeOnTheNearestStep() throws {
         var e = try fresh()
-        let old: [(String, TutorialStep)] = [("pickSupplier", .setPrice), ("openCompany", .setPrice), ("buyStock", .hire)]
+        let old: [(String, TutorialStep)] = [("pickSupplier", .setPrice), ("openCompany", .setPrice), ("buyStock", .hire), ("equipment", .team)]
         for (raw, step) in old {
             e.update { s, _, _ in s.rest[Tutorial.key] = .object(["step": .string(raw)]) }
             XCTAssertEqual(e.tutorialStep, step, raw)
@@ -156,10 +207,10 @@ final class TutorialTests: XCTestCase {
     }
 
     func testStateSurvivesASaveRoundTrip() throws {
-        let e = try at(.equipment)
+        let e = try at(.money)
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
-        XCTAssertEqual(Tutorial.step(back), .equipment)
+        XCTAssertEqual(Tutorial.step(back), .money)
     }
 
     func testStandardTeamAndExtraEquipmentAreNeverBoughtForThePlayer() throws {
@@ -229,7 +280,7 @@ final class TutorialTests: XCTestCase {
         try found(&e)
         shown = try walk(&e, trade: "cafe")
         XCTAssertEqual(shown.first, .setPrice)
-        XCTAssertEqual(shown.last, .nextDay)
+        XCTAssertEqual(shown.last, .finish)
         XCTAssertTrue(shown.contains(.suppliers) && shown.contains(.nextDay))
         XCTAssertTrue(e.tutorialComplete)
     }
@@ -255,16 +306,14 @@ final class TutorialTests: XCTestCase {
 
     func testSuppliersStepWaitsForTheSupplierList() throws {
         var e = try at(.suppliers)
-        e.tutorialSaw(.hiring)
-        XCTAssertEqual(e.tutorialStep, .suppliers)
         e.nextDay()
         XCTAssertEqual(e.tutorialStep, .suppliers)
-        e.tutorialSaw(.suppliers)
-        XCTAssertEqual(e.tutorialStep, .nextDay)
+        e.tutorialAdvance(from: .suppliers)
+        XCTAssertEqual(e.tutorialStep, .hire)
     }
 
     func testOldSavesInTheirOwnStepsKeepThem() throws {
-        for step in [TutorialStep.setPrice, .hire, .equipment, .nextDay] {
+        for step in [TutorialStep.setPrice, .hire, .money, .nextDay] {
             var e = try fresh()
             e.update { s, _, _ in s.rest[Tutorial.key] = .object(["step": .string(step.rawValue)]) }
             e.settleTutorial()
@@ -313,13 +362,7 @@ final class TutorialTests: XCTestCase {
 
 private extension GameEngine {
     func tutorialCannotBeDoneReason(_ step: TutorialStep, trade: String) -> Bool {
-        guard let co = tutorialCompany else { return false }
-        switch step {
-        case .hire: return hireBlock(companyID: co.id) != nil
-        case .equipment:
-            let r = equipmentRelevance(companyID: co.id)
-            return !(r.machines || r.vehicles || r.software)
-        default: return false
-        }
+        guard tutorialCompany != nil else { return false }
+        return tutorialCannotBeDone(step) || step == .team
     }
 }

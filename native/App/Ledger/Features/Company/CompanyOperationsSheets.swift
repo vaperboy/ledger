@@ -14,7 +14,6 @@ struct OpsPageDestination: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             page(e, co)
                 .modifier(CompanyColours(companyID: companyID))
-                .onAppear { if part == .equipment { store.tutorialSaw(.equipment) } }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)

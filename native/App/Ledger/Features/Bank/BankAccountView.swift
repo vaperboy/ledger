@@ -74,7 +74,7 @@ struct BankAccountScreen: View {
 
     private func account(_ s: BankHomeSummary, active: Bool) -> some View {
         BankPage(active: active) {
-            balance(s)
+            balance(s).coachAnchor(.bankAccount, enabled: active)
         } sheet: {
             if let debt = s.debt { BankDebtNotice(summary: debt) }
             if s.taxBill > 0 { taxBill(s) } else if let title = s.nextBillTitle { nextBill(title, s) }

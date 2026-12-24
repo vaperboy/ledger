@@ -195,7 +195,7 @@ struct CompanyDetailView: View {
         return CompanyPartsBar(parts: parts, selected: part(of: current).id) { (id: String) in
             if let t = CompanyTab.allCases.first(where: { (t: CompanyTab) -> Bool in t.id == id }) { show(t) }
         }
-        .coachAnchor(.companyTabs, enabled: store.showsCompanyPage(companyID) && part(of: current) != .manage)
+        .coachAnchor(.companyBar)
     }
 
     private func switcherSheet(_ peers: GroupPeers, _ e: GameEngine) -> some View {
@@ -251,6 +251,7 @@ struct CompanyDetailView: View {
             salesContent(co, e, summary)
         case .results:
             BusinessResultsView(engine: e, company: co)
+                .coachAnchor(.results)
         }
     }
 
@@ -287,14 +288,12 @@ struct CompanyDetailView: View {
             .frame(maxWidth: 220)
             Spacer(minLength: 0)
         }
-        .coachAnchor(.companyTabs, enabled: store.showsCompanyPage(companyID))
     }
 
     @ViewBuilder private func manage(_ co: Company, _ e: GameEngine) -> some View {
         if Self.availableSections(co, e).contains(.operations) {
             runner(co, e)
             tiles(co, e)
-                .coachAnchor(.companyTabs, enabled: store.showsCompanyPage(companyID))
         } else {
             if Self.availableSections(co, e).contains(.staff) {
                 CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team)],
@@ -389,7 +388,7 @@ struct CompanyDetailView: View {
         switch current {
         case .sales: CompanySales(engine: e, company: co)
         case .work: CompanyProjectsPage(engine: e, company: co)
-        case .customers: CompanyCustomers(engine: e, company: co)
+        case .customers: CompanyCustomers(engine: e, company: co).coachAnchor(.customersPage)
         }
     }
 

@@ -253,6 +253,7 @@ public struct GameEngine: Sendable {
         DayMoves.assignManagers(&state, data: data)
         DayMoves.openCard(&state, data: data)
         Tutorial.advance(&state, from: .nextDay)
+        Tutorial.advance(&state, from: .finish)
         settleTutorial()
         let fresh = state.messages.filter { !before.contains($0.id) }
         return DayOutcome(newMessages: fresh, completedWeek: completed, gameOver: state.isGameOver)

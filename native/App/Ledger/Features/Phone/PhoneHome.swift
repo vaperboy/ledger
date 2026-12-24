@@ -63,6 +63,7 @@ struct PhoneHome: View {
                     PhoneWidgetRows(s: s, open: openApp)
                 }
                 icons(ordered, states: states, badges: badges, progress: s?.progress ?? [:])
+                    .coachAnchor(.phoneHome)
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.top, MB.Space.m)
@@ -122,6 +123,7 @@ struct PhoneHome: View {
                 .mbShake(shake[app] ?? 0)
         }
         .buttonStyle(MBScalePressStyle(scale: 0.94))
+        .coachAnchor(.phoneApp(app.title))
         .accessibilityIdentifier("phone-app-\(app.title)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)

@@ -184,6 +184,7 @@ struct BankTabs: View {
         }
         .buttonStyle(MBScalePressStyle())
         .accessibilityLabel(tab.rawValue)
+        .coachAnchor(tab == .tax ? .bankTaxTab : .bankAccountTab, enabled: tab == .tax || tab == .account)
         .accessibilityIdentifier("bank-tab-\(tab.rawValue)")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }

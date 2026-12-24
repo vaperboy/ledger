@@ -13,8 +13,14 @@ extension GameStore {
         noteTutorialDone()
     }
 
+    func tutorialPass(_ step: TutorialStep) {
+        guard tutorialStep == step else { return }
+        act { (e: inout GameEngine) in e.tutorialAdvance(from: step) }
+        noteTutorialDone()
+    }
+
     func tutorialSettle() {
-        guard tutorialActive else { return }
+        guard engine?.tutorialNeedsSettle == true else { return }
         act { (e: inout GameEngine) in e.settleTutorial() }
         noteTutorialDone()
     }
@@ -41,6 +47,7 @@ extension GameStore {
         Analytics.shared.tutorialDone()
         MBHaptics.play(.outcomeGood)
         MBSound.play(.outcomeGood)
-        tell("", "Tutorial done. Play out your first week.", tone: "good")
+        tell("", "You did it! Now run your business.", tone: "good")
+        postUnlocks()
     }
 }
