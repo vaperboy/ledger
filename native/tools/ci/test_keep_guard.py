@@ -81,5 +81,36 @@ class KeepGuard(unittest.TestCase):
         (self.root / "native/Engine/Sources/Suppliers.swift").unlink()
         self.assertEqual(self.guard()[0], 0)
 
+    def branches(self):
+        self.git("branch", "-M", "one")
+        self.git("checkout", "-qb", "two")
+
+    def merge_check(self):
+        run = subprocess.run(["python3", str(SCRIPT), "--staged"], cwd=self.root, capture_output=True, text=True)
+        return run.returncode, run.stdout
+
+    def test_a_merge_accepts_what_the_other_side_removed(self):
+        self.branches()
+        (self.root / "native/Engine/Sources/Suppliers.swift").unlink()
+        self.commit()
+        self.git("checkout", "-q", "one")
+        self.write("native/Engine/Sources/New.swift", "struct New {}\n")
+        self.commit()
+        self.git("merge", "--no-commit", "--no-ff", "two")
+        self.assertEqual(self.merge_check()[0], 0)
+
+    def test_a_merge_that_drops_our_own_work_stops(self):
+        self.branches()
+        self.write("native/Engine/Sources/Other.swift", "struct Other {}\n")
+        self.commit()
+        self.git("checkout", "-q", "one")
+        self.write("native/Engine/Sources/New.swift", "struct New {}\n")
+        self.commit()
+        self.git("merge", "--no-commit", "--no-ff", "two")
+        self.git("rm", "-qf", "native/Engine/Sources/New.swift")
+        code, said = self.merge_check()
+        self.assertEqual(code, 1)
+        self.assertIn("New.swift", said)
+
 
 unittest.main()
