@@ -646,3 +646,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec 2026: "Take a franchise" is gone from Group (add menu and Brand page) and stays in starting a company; every popup, the day report and alarm cards take the chosen backdrop colours (phone apps keep their own); small text stays and the space between things is larger. Not seen on an iPhone yet.
 - 24 Dec 2026: joined on the work branch, not seen on an iPhone yet: the tutorial that waits for menus, highlights and shows the way back (16 steps); Bank, Rankings, Invest, Marketplace pictures and AirStay city rentals. 11 goods still use a category photo and need their own picture.
 - 24 Dec 2026: mockups for suppliers, equipment and talking with the manager drawn at the real text sizes with more space (docs/mockups/suppliers-equipment-manager.html). Waiting for the owner's view; not built.
+- 24 Dec 2026, owner: "All mockups look fantastic, what more important screens are missing?"
