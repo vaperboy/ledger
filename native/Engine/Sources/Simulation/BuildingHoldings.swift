@@ -86,7 +86,7 @@ extension GameState {
     }
 
     private static func clearBusinessKeys(_ detail: inout [String: JSONValue]) {
-        for key in [BuildingDetail.placeKind, BuildingDetail.squareMetres, BuildingDetail.city, BuildingDetail.country, BuildingDetail.title] { detail[key] = nil }
+        for key in [BuildingDetail.placeKind, BuildingDetail.squareMetres, BuildingDetail.city, BuildingDetail.country, BuildingDetail.title, BuildingDetail.fitReady, BuildingDetail.movingIn] { detail[key] = nil }
     }
 
     mutating func setCold(_ ref: AssetRef, _ cold: Bool) {

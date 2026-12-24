@@ -46,14 +46,22 @@ extension GameState {
         }
         if r.owner != playerOwner { endLease(on: ref) }
         setBuildingDetail(ref, BuildingDetail.main, nil)
+        setBuildingDetail(ref, BuildingDetail.fitReady, nil)
+        setBuildingDetail(ref, BuildingDetail.movingIn, nil)
         try? holdings.unassign(ref)
         refreshFlagship(ofBusiness: businessID)
     }
 
     public mutating func ensureMainLocation(ofBusiness businessID: Int) {
-        let places = locationRecords(ofBusiness: businessID)
+        var places = locationRecords(ofBusiness: businessID)
+        if !places.contains(where: { $0.detail[BuildingDetail.fitReady] == nil }),
+           let oldest = places.filter({ $0.detail[BuildingDetail.movingIn] == nil }).min(by: { ($0.detail[BuildingDetail.fitReady]?.int ?? 0, $0.ref.id) < ($1.detail[BuildingDetail.fitReady]?.int ?? 0, $1.ref.id) }) {
+            setBuildingDetail(oldest.ref, BuildingDetail.fitReady, nil)
+            places = locationRecords(ofBusiness: businessID)
+        }
         guard !places.isEmpty, !places.contains(where: { $0.detail[BuildingDetail.main]?.bool == true }) else { return }
-        guard let chosen = places.first(where: { $0.detail[BuildingDetail.builtKind] == nil }) ?? places.first else { return }
+        guard let chosen = places.first(where: { $0.detail[BuildingDetail.fitReady] == nil && $0.detail[BuildingDetail.builtKind] == nil })
+                ?? places.first(where: { $0.detail[BuildingDetail.fitReady] == nil }) else { return }
         setBuildingDetail(chosen.ref, BuildingDetail.main, .bool(true))
     }
 

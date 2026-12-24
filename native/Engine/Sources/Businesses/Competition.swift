@@ -57,8 +57,8 @@ public enum Competition {
 
     public static func chainOutlets(_ co: Company, _ w: World) -> Int {
         var n = 0
-        for c in w.state.companies where c.type == co.type && c.status.isLive {
-            n += max(1, w.state.locationCount(ofBusiness: c.id))
+        for c in w.state.companies where c.type == co.type && (c.status == .open || c.id == co.id) {
+            n += Stores.tradingCount(c, w)
             let fr = c.value("fr")
             if fr["on"].bool {
                 n += fr["units"].array.count

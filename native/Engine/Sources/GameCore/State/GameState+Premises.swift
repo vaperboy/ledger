@@ -3,7 +3,8 @@ import Foundation
 extension GameState {
     public func premisesRecord(ofBusiness businessID: Int) -> HoldingRecord? {
         let places = holdings.used(by: businessID, kind: .building).filter { $0.detail[BuildingDetail.placeKind] != nil }
-        return places.first { $0.detail[BuildingDetail.main]?.bool == true } ?? places.first { $0.detail[BuildingDetail.builtKind] == nil } ?? places.first
+        return places.first { $0.detail[BuildingDetail.main]?.bool == true } ?? places.first { $0.detail[BuildingDetail.fitReady] == nil && $0.detail[BuildingDetail.builtKind] == nil }
+            ?? places.first { $0.detail[BuildingDetail.fitReady] == nil } ?? places.first
     }
 
     public func lease(on building: AssetRef) -> Lease? { leases.first { $0.building == building } }
