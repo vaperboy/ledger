@@ -17,7 +17,6 @@ struct BusinessResultsView: View {
                 resultsCard(s)
                 if !s.warnings.isEmpty { warningsCard(s) }
                 CompanyCostsCard(stats: s.stats, currency: s.currency, period: $period)
-                CompanyLabourCard(engine: engine, company: company)
             }
         }
     }

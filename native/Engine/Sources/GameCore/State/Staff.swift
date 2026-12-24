@@ -13,6 +13,7 @@ public struct StaffMember: JSONRecord, Identifiable {
     public var skillGain: Double { get { num("skillGain") } set { set("skillGain", newValue) } }
     public var partTimeShare: Double { get { num("pt", 1) } set { set("pt", newValue) } }
     public var weeklyHours: Double? { get { value("hrs").isNull ? nil : num("hrs") } set { raw["hrs"] = newValue.map { .number($0) } ?? .null } }
+    public var lastWeekHours: Double? { get { value("wkh").isNull ? nil : num("wkh") } set { if let newValue { raw["wkh"] = .number(newValue) } else { raw.removeValue(forKey: "wkh") } } }
     public var tiredness: Double { get { num("tired") } set { set("tired", newValue) } }
     public var sickUntilWeek: Int? { get { value("sick").isNull ? nil : int("sick") } set { raw["sick"] = newValue.map { .number(Double($0)) } ?? .null } }
     public var isOffSeason: Bool { flag("off") }

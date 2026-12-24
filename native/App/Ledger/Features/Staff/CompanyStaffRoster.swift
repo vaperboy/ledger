@@ -373,6 +373,11 @@ struct LayoffPage: View {
         return store.memo("team-currency.\(id)") { e in e.state.company(id).map { e.currency(for: $0) } } ?? nil
     }
 
+    static func timeHere(_ weeks: Int) -> String {
+        let months: Int = weeks * 12 / 52
+        return months < 2 ? "\(weeks.weeksText) here" : "\(months) months here"
+    }
+
     static func letGoTitle(_ n: Int) -> String {
         if n == 1 { return "Let them go" }
         return n == 2 ? "Let both go" : "Let all \(n) go"
@@ -430,7 +435,7 @@ struct LayoffPage: View {
             MBPortrait(face: p.faceKey.map { MBArtKey.face($0) }, name: p.name, mood: nil, size: .m, label: p.name, ring: .none)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(p.name).mbText(.name)
-                Text("\(p.skillBand), \(p.weeksHere.weeksText) here").mbText(.caption, color: MB.inkSoft)
+                Text("\(WorkerProfileSummary.skillText(p.skillStars)) skill, \(Self.timeHere(p.weeksHere))").mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: MB.Space.s)
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {

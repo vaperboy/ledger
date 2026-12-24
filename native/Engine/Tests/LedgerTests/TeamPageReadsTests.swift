@@ -51,4 +51,23 @@ final class TeamPageReadsTests: XCTestCase {
         _ = e.toggleStaffPerk(companyID: id, perk: "lunch")
         XCTAssertEqual(preview.monthly, e.staffPerksMonthlyTotal(companyID: id), accuracy: 0.01)
     }
+
+    func testSkillStarsAndBandComeFromTheSameSteps() {
+        let expected: [(Double, Int, String)] = [(0, 1, "Entry level"), (28, 2, "Developing"), (45, 3, "Capable"), (65, 4, "Strong"), (80, 5, "Outstanding")]
+        for (value, stars, band) in expected {
+            XCTAssertEqual(StaffProfile.stars(value), stars)
+            XCTAssertEqual(StaffProfile.band(value), band)
+        }
+    }
+
+    func testAWeekRecordsTheHoursEachPersonWorked() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        let id = try cafe(&e)
+        XCTAssertNil(e.workerProfile(companyID: id, employeeID: 9003)?.lastWeekHours)
+        for _ in 0..<8 { _ = e.nextDay() }
+        let worked = try XCTUnwrap(e.workerProfile(companyID: id, employeeID: 9003)?.lastWeekHours)
+        XCTAssertGreaterThanOrEqual(worked, 0)
+        XCTAssertLessThan(worked, 120)
+        XCTAssertEqual(e.workerProfile(companyID: id, employeeID: 9003)?.skillStars, 5)
+    }
 }

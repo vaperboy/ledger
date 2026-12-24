@@ -37,6 +37,9 @@ final class TeamPagesTests: XCTestCase {
         XCTAssertEqual(PerksSummary.signedPercent(-0.31), "\u{2212}31%")
         XCTAssertEqual(PerksSummary.signedPercent(0), "0%")
         XCTAssertEqual(LayoffPage.letGoTitle(1), "Let them go")
+        XCTAssertEqual(LayoffPage.timeHere(3), "3 weeks here")
+        XCTAssertEqual(LayoffPage.timeHere(18), "4 months here")
+        XCTAssertEqual(WorkerProfileSummary.skillText(4), "4 of 5")
         XCTAssertEqual(LayoffPage.letGoTitle(2), "Let both go")
         XCTAssertEqual(LayoffPage.letGoTitle(3), "Let all 3 go")
     }

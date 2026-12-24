@@ -327,6 +327,8 @@ public struct WorkerProfile: Equatable, Sendable {
     public var expectedPerformance: Double
     public var meetsExpectation: Bool
     public var performanceNote: String
+    public var skillStars: Int
+    public var lastWeekHours: Double?
 }
 
 public enum WorkerProfiles {
@@ -347,6 +349,7 @@ public enum WorkerProfiles {
                              contract: EmploymentContract.summary(s, companyID: companyID, personID: employeeID, data: data), hoursPerWeek: hours,
                              hoursWorked: Double(weeks) * hours, weeksEmployed: weeks, promises: PromiseReminders.promises(s, personID: employeeID, companyID: companyID),
                              mood: mood?.word ?? "Content", moodGood: mood?.good ?? [], moodBad: mood?.bad ?? [], performance: perf, expectedPerformance: exp,
-                             meetsExpectation: met, performanceNote: note)
+                             meetsExpectation: met, performanceNote: note,
+                             skillStars: StaffProfile.stars(perf), lastWeekHours: m.lastWeekHours)
     }
 }
