@@ -92,6 +92,15 @@ public enum CompanySetup {
         return base
     }
 
+    static func ownerFillsPost(_ co: Company, _ bd: Trade) -> Bool {
+        bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id) && co.managerID == nil && co.ownerHours >= 20
+    }
+
+    public static func minimumTeam(_ co: Company, _ bd: Trade) -> (role: String, count: Int)? {
+        guard !bd.hasTrait("noStaff"), bd.family != "rent", let first = openingStaff(bd, co, size: co.size).first else { return nil }
+        return (first.role, max(0, first.count - (ownerFillsPost(co, bd) ? 1 : 0)))
+    }
+
     static func openingStaff(_ bd: Trade, _ co: Company, size: Double) -> [(role: String, count: Int)] {
         var team = standardStaff(bd, size: size)
         if FarmFactory.handles(bd.id) && !team.isEmpty { team[0].count = max(team[0].count, FarmFactory.recipes(for: co).reduce(0) { $0 + $1.workers }) }
@@ -338,6 +347,7 @@ public enum CompanySetup {
             hireStandardTeam(&s, companyID: companyID, bd: bd, data: data, faithfulHiring: faithfulHiring, options: options, report: &rep)
         }
         RentalFinance.finishSetup(&s, companyID: companyID, data: data)
+        if !options.teamInPlace, let j = s.companyIndex(companyID) { OpeningChecklist.orderStock(&s, companyIndex: j, data: data) }
         return rep
     }
 
@@ -387,7 +397,7 @@ public enum CompanySetup {
         for (idx, st) in openingStaff(bd, s.companies[i], size: s.companies[i].size).enumerated() {
             let have = s[staffAt: i].filter { $0.role == st.role }.count
             var n = st.count - have
-            if idx == 0 && bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id) && s.companies[i].managerID == nil && s.companies[i].ownerHours >= 20 { n = max(0, n - 1) }
+            if idx == 0 && ownerFillsPost(s.companies[i], bd) { n = max(0, n - 1) }
             let roleName = data.catalog.tables.roles[st.role]?.name ?? st.role
             let wage = Wages.market(role: st.role, company: s.companies[i], state: s, data: data) * factor
             if options.team == .minimum && idx > 0 {
