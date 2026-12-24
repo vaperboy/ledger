@@ -355,6 +355,16 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertNotNil(buyer.dismissStaff(companyID: new, staffID: member.id))
     }
 
+    func testEverySaleKeepsTheTeamForNinetyDaysWhateverTheBidSaid() throws {
+        var (seller, id) = try shop()
+        var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
+        let new = try sold(&seller, &buyer, id, keepTeam: false)
+        let team = buyer.state.staff(of: try XCTUnwrap(buyer.state.company(new)))
+        XCTAssertFalse(team.isEmpty)
+        for member in team { XCTAssertEqual(buyer.teamPromiseDays(personID: member.id), 90) }
+        XCTAssertTrue(buyer.layOffStaff(companyID: new, count: team.count).isEmpty)
+    }
+
     func testABoughtShareIsRecordedOnceInTheBuyersHoldings() throws {
         var (e, _) = try shop()
         let bought = settlement("company_stake_purchase", "st-9", ["offerID": "o-4", "price": 5_000, "transferTax": 100, "name": "Cy's Cafe", "seller": "Cy", "share": 0.2])

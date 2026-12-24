@@ -21,6 +21,17 @@ public struct Balance: Sendable {
     public var salesWays: [String: [SalesWay]]
     public var cityMarket: CityMarketTables
     public var mastery: Mastery
+    public var closure: Closure
+
+    public struct Closure: Sendable {
+        public var regularsLost = 0.02
+        public var regularsBack = 0.2
+        public var regularsFloor = 10.0
+        init(json j: JSONValue) {
+            func n(_ k: String, _ d: Double) -> Double { j[k].isNull ? d : j[k].double }
+            regularsLost = n("regularsLost", regularsLost); regularsBack = n("regularsBack", regularsBack); regularsFloor = n("regularsFloor", regularsFloor)
+        }
+    }
 
     public struct Mastery: Sendable {
         public var organicScale = 1.0
@@ -45,6 +56,7 @@ public struct Balance: Sendable {
     public init(json j: JSONValue, weatherJSON: JSONValue, waysJSON: JSONValue, marketJSON: JSONValue = .null) {
         cityMarket = CityMarketTables(json: marketJSON)
         mastery = Mastery(json: j["mastery"])
+        closure = Closure(json: j["closure"])
         weather = WeatherTables(json: weatherJSON)
         salesWays = waysJSON["W"].object.mapValues { list in
             list.array.map { w in

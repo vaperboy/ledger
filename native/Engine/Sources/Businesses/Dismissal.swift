@@ -93,7 +93,7 @@ public enum Dismissal {
     @discardableResult
     public static func dismissManager(_ s: inout GameState, companyID: Int, reason: Reason = .redundancy, noticeServed: Bool = false, data: GameData) -> Quote? {
         guard let ci = s.companyIndex(companyID), let mid = s.companies[ci].managerID else { return nil }
-        if reason != .resignation && promisedDays(s, personID: mid) > 0 { return nil }
+        if (reason == .redundancy || reason == .unjustified) && promisedDays(s, personID: mid) > 0 { return nil }
         let hired = s.companies[ci].value(CompanyKey.managerStartWeek).isNull ? Double(s.week - 52) : s.companies[ci].num(CompanyKey.managerStartWeek)
         let q = quote(World(state: s, data: data), s.companies[ci], monthlyWage: s.managerWage(ofBusiness: s.companies[ci].id), tenureWeeks: Double(s.week) - hired, reason: reason,
                       onNotice: noticeServed)
@@ -110,6 +110,24 @@ public enum Dismissal {
 
     public static func promisedDays(_ s: GameState, personID: Int) -> Int {
         max(0, (s.people[personID]?.int(teamPromiseKey) ?? 0) - s.contractDay)
+    }
+
+    public static func promiseTeam(_ s: inout GameState, companyID: Int) {
+        guard let i = s.companyIndex(companyID) else { return }
+        let ids: [Int] = s.staff(of: s.companies[i]).map { $0.id } + (s.companies[i].managerID.map { [$0] } ?? [])
+        let until: Int = s.week * 7 + s.day + teamPromiseLength
+        for id in ids {
+            guard var person = s.people[id] else { continue }
+            person.set(teamPromiseKey, max(person.int(teamPromiseKey), until))
+            s.people[id] = person
+        }
+    }
+
+    public static func promiseRefusal(_ s: GameState, personID: Int) -> String? {
+        let left: Int = promisedDays(s, personID: personID)
+        guard left > 0 else { return nil }
+        let until: Int = s.week * 7 + s.day + left
+        return "They came with the company. You cannot lay them off before \(GameCalendar.dateString(week: until / 7, dayOffset: until % 7))."
     }
 
     public static func monthOfPay(wage: Double, employerSocial: Double) -> Double { wage * (1 + employerSocial) }
