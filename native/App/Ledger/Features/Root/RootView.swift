@@ -16,6 +16,43 @@ struct RootView: View {
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
+        layers
+        .overlay(alignment: .bottom) { MBToastHost() }
+        .overlay { MBReceiptHost() }
+        .modifier(CoachTourHost())
+        .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
+        .overlay(alignment: .bottomLeading) { if NavMeter.isOn { NavMeterProbe() } }
+        #if DEBUG
+        .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
+        #endif
+        .environment(\.mbPopupHost, popups)
+        .environment(\.outcomeStore, store)
+        .environment(store.events)
+        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
+            MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
+                         onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
+        }
+        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .fit) {
+            ReminderPromptSheet(close: { store.reminderPromptOpen = false })
+        }
+        .onChange(of: popups.hasVisible, initial: true) { _, open in
+            MBAmbient.shared.covered = open
+            if open { store.events.beginTask("sheet") } else { store.events.endTask("sheet") }
+        }
+        .onChange(of: store.tab == .company && store.depth(.company) == 0, initial: true) { _, home in store.events.onHome = home }
+        .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
+        .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
+        .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
+        .task(id: online.isSignedIn && scenePhase == .active) {
+            guard online.isSignedIn, scenePhase == .active else { return }
+            await LaunchGuard.shared.check(service: online.service)
+            await CrashReporter.shared.flush(service: online.service)
+        }
+        .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
+        .mbInputGated()
+    }
+
+    private var layers: some View {
         @Bindable var store = store
         return ZStack {
             Group {
@@ -55,39 +92,6 @@ struct RootView: View {
         .overlay { MBMomentStage() }
         .overlay { MBAlarmStage() }
         .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
-        .overlay(alignment: .bottom) { MBToastHost() }
-        .overlay { MBReceiptHost() }
-        .modifier(CoachTourHost())
-        .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
-        .overlay(alignment: .bottomLeading) { if NavMeter.isOn { NavMeterProbe() } }
-        #if DEBUG
-        .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
-        #endif
-        .environment(\.mbPopupHost, popups)
-        .environment(\.outcomeStore, store)
-        .environment(store.events)
-        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
-            MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
-                         onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
-        }
-        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .fit) {
-            ReminderPromptSheet(close: { store.reminderPromptOpen = false })
-        }
-        .onChange(of: popups.hasVisible, initial: true) { _, open in
-            MBAmbient.shared.covered = open
-            if open { store.events.beginTask("sheet") } else { store.events.endTask("sheet") }
-        }
-        .onChange(of: store.tab == .company && store.depth(.company) == 0, initial: true) { _, home in store.events.onHome = home }
-        .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
-        .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
-        .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
-        .task(id: online.isSignedIn && scenePhase == .active) {
-            guard online.isSignedIn, scenePhase == .active else { return }
-            await LaunchGuard.shared.check(service: online.service)
-            await CrashReporter.shared.flush(service: online.service)
-        }
-        .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
-        .mbInputGated()
     }
 
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
