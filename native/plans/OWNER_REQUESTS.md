@@ -773,3 +773,6 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
 
+
+## 25 Dec: building together (branch b-together1, screens wait for the approved mockup, app not compiled, in no build)
+- A shop rented in a shopping centre is where that business trades: its customers come from the centre's place, more with each let shop and much more with an anchor, in the one footfall system (engine; server 0350 adds the reads). Joint builds and new tenants send a push.

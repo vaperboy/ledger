@@ -66,6 +66,7 @@ struct CityMapView: View {
             if CityShared.shared.town(key) != nil {
                 await CityShared.shared.register(store)
                 await store.cityRelink(key)
+                await store.syncCentreTenancies()
             }
         }
         .onChange(of: focus) { _, new in

@@ -79,6 +79,7 @@ public enum CompanyKey {
     public static let complaints = "compl"
     public static let cyber = "cy56"
     public static let cityFootfall = "cityFoot"
+    public static let cityCentre = "cityCtr"
     public static let dayAccrual = "acu"
     public static let dayLog = "dl"
     public static let dealerAddons = "dap"
