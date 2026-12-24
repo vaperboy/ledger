@@ -37,6 +37,7 @@ enum AppRequest: Equatable {
     case marketEquipment(companyID: Int, equipmentID: String)
     case airStay(companyID: Int)
     case airStayListing(String)
+    case airStayLetting(Int)
     case atlas(companyID: Int)
     case ventures
     case friends
@@ -48,7 +49,7 @@ enum AppRequest: Equatable {
 
     var servesCompany: Bool {
         switch self {
-        case .airStay, .airStayListing, .bank: return true
+        case .airStay, .airStayListing, .airStayLetting, .bank: return true
         default: return false
         }
     }
@@ -989,6 +990,16 @@ final class GameStore {
         if tab != .custom { switchTab(.custom) }
     }
 
+    func showOnMap(offerID: String) {
+        if tab != .build, let reason = tabLockReason(.build) { MBHaptics.play(.refuse); tellTabLocked(.build, reason: reason); return }
+        mapFocus = offerID
+        if !path(for: .build).isEmpty {
+            clearStack(.build)
+            rootTokens[.build] = rootToken(.build) + 1
+        }
+        if tab != .build { switchTab(.build) }
+    }
+
     func openStoreGold() {
         StoreFocus.shared.target = "store-gold"
         openStore()
@@ -1003,6 +1014,7 @@ final class GameStore {
     }
 
     var pendingLoanApply: Double?
+    var mapFocus: String?
 
     func openMarket(companyID: Int? = nil) {
         openApp(.market, request: .market(companyID: companyID ?? 0))
@@ -1088,6 +1100,11 @@ final class GameStore {
     }
     func takeAirStayListingRequest() -> String? {
         guard case .airStayListing(let id)? = appRequest else { return nil }
+        appRequest = nil
+        return id
+    }
+    func takeAirStayLettingRequest() -> Int? {
+        guard case .airStayLetting(let id)? = appRequest else { return nil }
         appRequest = nil
         return id
     }
