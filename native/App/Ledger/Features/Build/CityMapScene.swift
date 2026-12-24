@@ -86,6 +86,8 @@ struct CityMapSite: Equatable, Sendable {
     var y: Double
     var width: Double
     var depth: Double
+    var art: ArtShape? = nil
+    var opened: Bool = false
 }
 
 enum CityMapDetail: Int, Comparable, Sendable {
@@ -181,7 +183,7 @@ final class CityMapScene: Sendable {
     let terrain: CityTerrain
     let heart: CGPoint
     let labels: [CityMapAreaLabel]
-    let sites: [CityMapSite]
+    var sites: [CityMapSite]
     let props: [CityMapProp]
     let people: [CityMapPerson]
     let houses: Set<String>
