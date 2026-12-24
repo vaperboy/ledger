@@ -187,7 +187,6 @@ struct AccountChoiceHost: ViewModifier {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.m)
         .mbCard(lift: .flat)
     }
 

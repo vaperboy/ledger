@@ -33,25 +33,18 @@ struct PaywallView: View {
     }
 
     private func page<A: View>(@ViewBuilder trailing: () -> A) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             if !request.lead.isEmpty {
                 Text(request.lead).mbText(.body, color: MB.inkSoft)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            card
+            ProMemberCard(name: memberName, price: purchases.price(.plan(.pro)), perks: Self.perks, sheen: sheen)
                 .opacity(risen ? 1 : 0)
                 .offset(y: risen || reduceMotion ? 0 : 16)
-            Text(request.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                ForEach(Self.perks, id: \.self) { perk in
-                    MBRow(title: perk) {
-                        MBIconView(.check, size: 16, color: MB.gain)
-                    } trailing: {
-                        EmptyView()
-                    }
-                }
+            if request.title != "Ledger Pro" {
+                Text(request.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             }
             Text("Comfort and looks, never game progress.").mbText(.caption, color: MB.inkSoft)
             trailing()
@@ -64,7 +57,7 @@ struct PaywallView: View {
             ent.paywall = nil
             StorePurchase.afterPopup { store.openStore() }
         }
-        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("paywall-store")
         passLink
@@ -73,54 +66,7 @@ struct PaywallView: View {
             .frame(maxWidth: .infinity)
     }
 
-    private var card: some View {
-        Group {
-            if type.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text("LEDGER PRO").mbText(.overline, color: MB.brassHi)
-                    priceText
-                    Text(profile.name).mbText(.screenTitle, color: MB.inkBright)
-                    Text("Member card").mbText(.caption, color: MB.ink)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbFeatureCard(sheenPhase: sheen)
-            } else {
-                ZStack {
-                    VStack {
-                        HStack(alignment: .top) {
-                            Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
-                            Spacer()
-                            priceText
-                        }
-                        Spacer()
-                        HStack(alignment: .bottom) {
-                            Text("Member card").mbText(.caption, color: MB.ink)
-                            Spacer()
-                            MBIconView(.ledgerMark, size: 28, color: MB.brass)
-                        }
-                    }
-                    Text(profile.name)
-                        .mbText(.screenTitle, color: MB.inkBright)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbFeatureCard(sheenPhase: sheen)
-                .aspectRatio(1.586, contentMode: .fit)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Ledger Pro member card, \(profile.name)")
-    }
-
-    @ViewBuilder private var priceText: some View {
-        if let price = purchases.price(.plan(.pro)) {
-            Text(price).mbText(.bigFigure, color: MB.brassHi)
-        } else {
-            Text("Price in the Store").mbText(.caption, color: MB.ink)
-        }
-    }
+    private var memberName: String { profile.shown(store.engine?.state.player.name ?? "") }
 
     private func enter() async {
         try? await Task.sleep(for: .milliseconds(150))
@@ -139,6 +85,68 @@ struct PaywallView: View {
             .frame(maxWidth: .infinity)
             .disabled(ads.isShowing || purchases.isBusy)
             .accessibilityIdentifier("paywall-pass")
+        }
+    }
+}
+
+struct ProMemberCard: View {
+    var name: String
+    var price: String?
+    var perks: [String]
+    var sheen: CGFloat = -0.4
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            top
+            member
+            perkList
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbFeatureCard(sheenPhase: sheen)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Ledger Pro member card, \(name). " + perks.joined(separator: ", "))
+    }
+
+    private var top: some View {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MB.Space.s))
+        return layout {
+            Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
+            if !type.isAccessibilitySize { Spacer(minLength: MB.Space.s) }
+            priceText
+        }
+    }
+
+    private var member: some View {
+        HStack(spacing: MB.Space.m) {
+            PlayerFace(identity: PlayerIdentity(id: name, name: name, isYou: true), size: 56)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(name).mbText(.momentTitle, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.6)
+                Text("Member card").mbText(.caption, color: MB.ink)
+            }
+            Spacer(minLength: MB.Space.s)
+            MBIconView(.ledgerMark, size: 28, color: MB.brass)
+        }
+    }
+
+    private var perkList: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            ForEach(perks, id: \.self) { (perk: String) in
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    MBIconView(.check, size: MB.Icon.s, color: MB.gain)
+                    Text(perk).mbText(.body, color: MB.inkBright).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var priceText: some View {
+        if let price {
+            Text(price).mbText(.bigFigure, color: MB.brassHi)
+        } else {
+            Text("Price in the Store").mbText(.caption, color: MB.ink)
         }
     }
 }

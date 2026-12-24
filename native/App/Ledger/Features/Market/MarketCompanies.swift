@@ -79,7 +79,6 @@ struct CompanyInMarketPage: View {
                         if let t = l.trend { MBPill(text: MarketFormat.points(t), direction: t > 0.05 ? .up : (t < -0.05 ? .down : .flat)) }
                     }
                 }
-                .padding(MB.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
                 if s.history.count >= 2 {
@@ -90,7 +89,6 @@ struct CompanyInMarketPage: View {
                     Text("Your share").mbText(.caption, color: MB.inkSoft)
                     Text("It shows once this company has sold something.").mbText(.body, color: MB.ink)
                 }
-                .padding(MB.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
             }
@@ -117,7 +115,6 @@ struct CompanyInMarketPage: View {
                         compareRow(pair.element)
                     }
                 }
-                .padding(.horizontal, MB.Space.m)
                 .mbCard()
             }
         }
@@ -164,7 +161,6 @@ struct CompanyInMarketPage: View {
     private var exchangeLink: some View {
         Button { next = .prices } label: {
             MBRow(title: "Raw materials and energy", chevron: true)
-                .padding(.horizontal, MB.Space.m)
                 .mbCard()
         }
         .buttonStyle(MBPressStyle())

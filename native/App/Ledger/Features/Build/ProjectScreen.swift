@@ -55,7 +55,8 @@ struct ProjectScreen: View {
         TowerDrawing(floors: extra.floors, look: .site(progress: project.progress))
             .overlay(alignment: .bottomTrailing) { percent(project) }
         headline(project)
-        SiteSteps(state: SiteSteps.step(permitWeeksLeft: project.permitWeeksLeft, progress: project.progress), permitWeeksLeft: project.permitWeeksLeft)
+        SiteSteps(state: SiteSteps.step(permitWeeksLeft: project.permitWeeksLeft, progress: project.progress), permitWeeksLeft: project.permitWeeksLeft,
+                  progress: project.progress, floors: extra.floors)
         ContractRowsCard(source: .project(projectID))
         if project.mode == .selfManaged {
             materialsCard(project)
@@ -66,8 +67,8 @@ struct ProjectScreen: View {
 
     private func percent(_ project: BuildProjectRead) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(Figures.percent(project.progress, decimals: 0)).mbFace(44, 700, MB.ink, .figure)
-            Text(project.weeksText).mbFace(14, 500, MB.inkSoft)
+            Text(Figures.percent(project.progress, decimals: 0)).mbFace(38, 700, MB.ink, .figure)
+            Text(project.weeksText).mbFace(12, 500, MB.inkSoft)
         }
         .lineLimit(1)
         .padding(.bottom, MB.Space.s)
@@ -77,7 +78,7 @@ struct ProjectScreen: View {
 
     private func headline(_ project: BuildProjectRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(project.statusText).mbFace(15, 600, project.wait == .none ? MB.inkSoft : MB.caution)
+            Text(project.statusText).mbFace(13, 600, project.wait == .none ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("project-status")
             if project.wait == .materials { BuildNote(text: "Work stops where the delivered materials run out. Buy the missing ones below.") }
@@ -212,6 +213,8 @@ struct SiteSteps: View {
 
     var state: Int
     var permitWeeksLeft: Int
+    var progress: Double = 0
+    var floors: Int = 1
     @Environment(\.mbPalette) private var palette
 
     static func step(permitWeeksLeft: Int, progress: Double) -> Int {
@@ -222,7 +225,13 @@ struct SiteSteps: View {
     private func note(_ index: Int) -> String {
         if index < state { return "Done" }
         if index > state { return index == Self.names.count - 1 ? "Last" : "Next" }
-        return state == 0 ? BuildText.weeks(permitWeeksLeft) : "Now"
+        if state == 0 { return BuildText.weeks(permitWeeksLeft) }
+        return state == 1 && floors > 1 ? Self.floorNow(progress: progress, floors: floors) : "Now"
+    }
+
+    static func floorNow(progress: Double, floors: Int) -> String {
+        let built: Int = Int(saturating: (progress * Double(floors)).rounded(.down))
+        return "Floor \(min(floors, built + 1)) of \(floors)"
     }
 
     var body: some View {
@@ -230,9 +239,9 @@ struct SiteSteps: View {
             ForEach(Array(Self.names.enumerated()), id: \.offset) { (index: Int, name: String) in
                 HStack(spacing: MB.Space.m) {
                     mark(index)
-                    Text(name).mbFace(15, index == state ? 700 : 500)
+                    Text(name).mbFace(13, index == state ? 700 : 500)
                     Spacer(minLength: MB.Space.s)
-                    Text(note(index)).mbFace(14, index == state ? 700 : 500, index == state ? MB.brass : MB.inkSoft)
+                    Text(note(index)).mbFace(12, index == state ? 700 : 500, index == state ? MB.brass : MB.inkSoft)
                 }
                 .frame(minHeight: MB.Space.xxl)
                 .accessibilityElement(children: .combine)

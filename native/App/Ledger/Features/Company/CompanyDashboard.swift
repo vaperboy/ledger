@@ -328,7 +328,7 @@ struct CompanyDashboard: View {
     @ViewBuilder private func ratingWords(_ s: CompanyDashboardSummary, _ alignment: HorizontalAlignment) -> some View {
         if let rating = s.rating {
             VStack(alignment: alignment, spacing: 0) {
-                Text(Words.level(rating, scale: .quality, of: 5)).mbText(.body, color: MB.ink)
+                Text(rating.formatted(.number.precision(.fractionLength(1))) + " of 5").mbText(.body, color: MB.ink)
                 Text(s.reviews.countText("review")).mbText(.caption, color: MB.inkSoft)
             }
             .fixedSize()

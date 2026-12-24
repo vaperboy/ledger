@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import Ledger
 
 final class LookToneTests: XCTestCase {
@@ -16,16 +17,70 @@ final class LookToneTests: XCTestCase {
     func testTextOnEveryBackgroundIsReadable() {
         for (id, t) in tones() {
             XCTAssertGreaterThanOrEqual(LookTone.white.contrast(t.headlineUnder), 4.5, id)
-            for panel in t.panels {
-                for colour in [t.ink, t.soft, t.gain, t.loss, t.accent] {
-                    XCTAssertGreaterThanOrEqual(colour.contrast(panel), 4.5, id)
+            let backs: [LookRGB] = t.panels + [t.tile]
+            for back in backs {
+                for colour in [t.ink, t.soft, t.gain, t.loss, t.accent, t.second] {
+                    XCTAssertGreaterThanOrEqual(colour.contrast(back), 4.5, id)
+                }
+                for colour in t.chart {
+                    XCTAssertGreaterThanOrEqual(colour.contrast(back), 3, id)
                 }
             }
-            for tile in t.tiles {
-                XCTAssertGreaterThanOrEqual(t.ink.contrast(tile), 4.5, id)
-            }
-            XCTAssertGreaterThanOrEqual(t.accentInk.contrast(t.accent), 4.5, id)
+            XCTAssertEqual(t.chart.count, 4, id)
+            XCTAssertGreaterThanOrEqual(t.buttonInk.contrast(t.button), 4.5, id)
         }
+    }
+
+    func testGainsAndLossesStayGreenAndRed() {
+        for (id, t) in tones() {
+            XCTAssertGreaterThan(t.gain.g, t.gain.r, id)
+            XCTAssertGreaterThan(t.loss.r, t.loss.g, id)
+            XCTAssertGreaterThanOrEqual(distance(t.gain, t.loss), 0.12, id)
+        }
+    }
+
+    func testAnyTwoPalettesDifferClearly() {
+        let table: [String: LookTone] = tones()
+        let ids: [String] = table.keys.sorted()
+        for (n, a) in ids.enumerated() {
+            for b in ids.dropFirst(n + 1) {
+                guard let x = table[a], let y = table[b] else { continue }
+                let apart: Double = hypot(distance(x.panelBase, y.panelBase), distance(x.accent, y.accent))
+                XCTAssertGreaterThanOrEqual(apart, 0.075, a + " " + b)
+            }
+        }
+    }
+
+    @MainActor func testTheEquippedPaletteRecoloursTheSharedTokens() {
+        let look: PlayerLook = PlayerLook.forBackground(id: "screen.fog")
+        let palette: MBPalette = MBPalette.dressed(look)
+        XCTAssertEqual(palette.ink(MB.ink, .brass), look.ink)
+        XCTAssertEqual(palette.ink(MB.brass, .brass), look.accent)
+        XCTAssertEqual(palette.ink(MB.gain, .brass), look.gain)
+        XCTAssertEqual(palette.surface, look.tile)
+        XCTAssertEqual(MBPalette.game.ink(MB.ink, .brass), MB.ink)
+    }
+
+    private func oklab(_ c: LookRGB) -> (Double, Double, Double) {
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        let r: Double = linear(c.r)
+        let g: Double = linear(c.g)
+        let b: Double = linear(c.b)
+        let l: Double = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+        let m: Double = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        let s: Double = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+    }
+
+    private func distance(_ one: LookRGB, _ two: LookRGB) -> Double {
+        let a = oklab(one)
+        let b = oklab(two)
+        let dl: Double = a.0 - b.0
+        let da: Double = a.1 - b.1
+        let db: Double = a.2 - b.2
+        return (dl * dl + da * da + db * db).squareRoot()
     }
 }
 
@@ -113,5 +168,142 @@ final class HomeOrderTests: XCTestCase {
         let layout = HomeLayout(order: [.profit, .profit], hidden: []).normalised
         XCTAssertEqual(layout.order.count, HomePart.allCases.count)
         XCTAssertEqual(layout.order.first, .profit)
+    }
+}
+
+final class GroupBlockTests: XCTestCase {
+    private let measure: (String, CGFloat) -> CGFloat = { (s: String, size: CGFloat) -> CGFloat in CGFloat(s.count) * size * 0.6 }
+
+    func testANameIsNeverSplitInsideAWord() {
+        for width in stride(from: CGFloat(80), through: 320, by: 8) {
+            let fit = BlockName.fit("Albionstone Partners", width: width, base: 15, floor: 11, maxLines: 2, measure: measure)
+            for word in fit.text.split(separator: " ") {
+                XCTAssertTrue(["Albionstone", "Partners"].contains(String(word)))
+                XCTAssertLessThanOrEqual(measure(String(word), fit.size), width + 0.5, "\(word) at \(width)")
+            }
+            XCTAssertGreaterThanOrEqual(fit.size, 11)
+        }
+    }
+
+    @MainActor func testVeryDifferentValuesStillGiveUsableBlocks() {
+        for width in [CGFloat(288), 343, 358, 370, 408] {
+            let size = CGSize(width: width, height: GroupTreemap.height(count: 2))
+            let tiles = TreemapLayout.tiles([(id: 1, value: 149_200), (id: 2, value: 34_800)], in: size, minSide: GroupTreemap.minSide(count: 2))
+            XCTAssertEqual(tiles.count, 2)
+            for t in tiles {
+                XCTAssertGreaterThanOrEqual(min(t.frame.width, t.frame.height), 127.5)
+                XCTAssertLessThan(max(t.frame.width, t.frame.height) / min(t.frame.width, t.frame.height), 2.1)
+            }
+            let three = TreemapLayout.tiles([(id: 1, value: 900_000), (id: 2, value: 3_000), (id: 3, value: 10)],
+                                            in: CGSize(width: width, height: GroupTreemap.height(count: 3)), minSide: GroupTreemap.minSide(count: 3))
+            XCTAssertEqual(three.map { $0.ids }, [[1], [2], [3]])
+            XCTAssertTrue(three.allSatisfy { min($0.frame.width, $0.frame.height) >= 95.5 })
+        }
+    }
+
+    func testEveryCompanyBlockHasItsOwnColour() {
+        let same = TradeTint.pale(0xC08A3E)
+        let out = BlockTint.assign(Array(repeating: same, count: 6))
+        for (n, a) in out.enumerated() {
+            for b in out.dropFirst(n + 1) { XCTAssertGreaterThanOrEqual(BlockTint.distance(a, b), BlockTint.apart) }
+            XCTAssertGreaterThanOrEqual(LookRGB(0x1B1A22).contrast(a), 4.5)
+        }
+    }
+}
+
+@MainActor final class CompactPageTests: XCTestCase {
+    private func height<V: View>(_ view: V, width: CGFloat) -> CGFloat {
+        UIHostingController(rootView: view.frame(width: width)).sizeThatFits(in: CGSize(width: width, height: 2000)).height
+    }
+
+    func testAManageTileStaysCompact() {
+        XCTAssertLessThanOrEqual(height(CompanyTileFace(icon: .team, title: "Team", state: "5 of 7 places filled", warning: false), width: 170), 92)
+    }
+
+    func testAWorldRoomRowNeverNeedsATallTile() {
+        let row = CivicRoomTile(room: .donate, line: "A gift to the treasury. It buys nothing.", action: {})
+        XCTAssertLessThanOrEqual(height(row, width: 343), 100)
+    }
+
+    func testADecisionIconStaysInsideItsCircle() {
+        let option = DecisionOptionSummary(id: 0, title: "Accept", effect: "Bonus if you reach it.", holds: false)
+        let other = DecisionOptionSummary(id: 1, title: "Not now", effect: "No cost.", holds: false)
+        let summary = DecisionCardSummary(id: 1, sender: "Ava Brown", role: "Customer", companyID: 1, question: "A special order?",
+                                          options: [other, option], waiting: 0, isStrategic: false, look: .plain)
+        let card = MBDecisionCard(summary: summary, state: .asked, currencyCode: "GBP", onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
+        XCTAssertLessThanOrEqual(height(card, width: 343), 260)
+    }
+}
+
+@MainActor final class PhoneWidthTests: XCTestCase {
+    private let widths: [CGFloat] = [320, 375, 390, 402, 440]
+
+    private func size<V: View>(_ view: V, width: CGFloat) -> CGSize {
+        UIHostingController(rootView: hosted(view)).sizeThatFits(in: CGSize(width: width, height: 2000))
+    }
+
+    private func hosted<V: View>(_ view: V) -> some View {
+        let store = GameStore()
+        let entitlements = Entitlements()
+        return view
+            .environment(store)
+            .environment(store.events)
+            .environment(entitlements)
+            .environment(PurchaseManager(entitlements: entitlements))
+            .environment(AdCoordinator(entitlements: entitlements))
+            .environment(OnlineSession())
+    }
+
+    private func assertFits<V: View>(_ view: V, height: CGFloat, file: StaticString = #filePath, line: UInt = #line) {
+        for width in widths {
+            let got: CGSize = size(view, width: width)
+            XCTAssertLessThanOrEqual(got.width, width + 0.5, "width at \(width)", file: file, line: line)
+            XCTAssertLessThanOrEqual(got.height, height, "height at \(width)", file: file, line: line)
+        }
+    }
+
+    func testTheProCardShowsTheMemberAndFits() {
+        let perks: [String] = ["No adverts", "1,000 gold, once", "An exclusive profile icon"]
+        let card = ProMemberCard(name: "Maximilian Featherstonehaugh", price: "US$ 24.99", perks: perks)
+        assertFits(card, height: 300)
+        XCTAssertGreaterThan(size(card, width: 375).height, 150)
+    }
+
+    func testTheHireSwitchFits() {
+        assertFits(CompanySwitchRow(items: HireWorkersView.ApplicantSort.allCases, selected: HireWorkersView.ApplicantSort.best,
+                                    title: { (x: HireWorkersView.ApplicantSort) -> String in x.rawValue }, pick: { _ in }), height: 72)
+    }
+
+    func testTheBuildTopControlsFitWithALongCityName() {
+        assertFits(BuildTopControls(cityName: "Newcastle upon Tyne", showsList: true, pickCity: {}, showList: {}), height: 64)
+    }
+
+    func testTheCompanyHeaderFitsWithALongName() {
+        let face = CompanyFace(name: "Albionstone Partners and Daughters", detail: "Restaurant in Newcastle upon Tyne", tradeID: "cafe",
+                               logoID: "", hue: "", mark: "A", backdropID: "", rating: "")
+        assertFits(CompanyTitle(face: face), height: 130)
+    }
+}
+
+@MainActor final class OwnerStakesTests: XCTestCase {
+    private func height(_ parts: [OwnerPart], width: CGFloat) -> CGSize {
+        let view = OwnerStakes(parts: parts, total: 4_250_000, money: { (v: Double) -> String in "£\(Int(v))" }, accent: .yellow)
+        return UIHostingController(rootView: view.environment(GameStore())).sizeThatFits(in: CGSize(width: width, height: 2000))
+    }
+
+    func testASoleOwnerSeesOneLine() {
+        let you: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: 100)]
+        for width in [CGFloat(288), 343, 408] {
+            XCTAssertLessThanOrEqual(height(you, width: width).height, 40, "at \(width)")
+        }
+    }
+
+    func testSharedOwnershipStaysSlimAndFits() {
+        let parts: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: 60), OwnerPart(id: "a", name: "Albionstone Partners and Daughters", percent: 40)]
+        for width in [CGFloat(288), 343, 408] {
+            let size: CGSize = height(parts, width: width)
+            XCTAssertLessThanOrEqual(size.width, width + 0.5, "at \(width)")
+            XCTAssertLessThanOrEqual(size.height, 100, "at \(width)")
+        }
     }
 }

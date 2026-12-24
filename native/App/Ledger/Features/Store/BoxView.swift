@@ -63,14 +63,14 @@ struct BoxView: View {
         let ten: BoxPlan = BoxPlan(kind: current, count: 10, stock: stock, gold: session.available)
         VStack(spacing: 0) {
             ScrollView {
-                VStack(spacing: MB.Space.l) {
+                VStack(spacing: MB.Space.m) {
                     counter(stock: stock)
                     tiers
                     odds
                     prizes
                 }
                 .padding(.horizontal, MB.Space.page)
-                .padding(.vertical, MB.Space.l)
+                .padding(.vertical, MB.Space.s)
             }
             .scrollIndicators(.hidden)
             buttons(one: one, ten: ten, stock: stock)
@@ -141,48 +141,43 @@ struct BoxView: View {
 
     @ViewBuilder private var prizes: some View {
         if EventBoxes.box(current) != nil {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                ForEach(StoreOdds.shares(current).map { $0.rarity }.reversed(), id: \.self) { (rarity: BoxRarity) in
-                    prizeGroup(rarity)
+            let rarities: [BoxRarity] = StoreOdds.shares(current).map { $0.rarity }.reversed()
+            let all: [GoldCosmetic] = rarities.flatMap { (rarity: BoxRarity) -> [GoldCosmetic] in items(rarity) }
+            let rest: [GoldCosmetic] = Array(all.dropFirst())
+            VStack(alignment: .leading, spacing: MBStoreTone.gap) {
+                if let lead = all.first { prizeTile(lead, height: 140, width: 140) }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), spacing: MBStoreTone.gap) {
+                    ForEach(rest) { (c: GoldCosmetic) in prizeTile(c, height: 128, width: 100) }
+                }
+                if rarities.contains(where: { (rarity: BoxRarity) -> Bool in items(rarity).isEmpty }) {
+                    Text("Other rarities give cosmetics and pieces from the everyday boxes.").storeText(.note, MBStoreTone.faint)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             BoxOddsTable(kind: current)
         }
     }
 
-    @ViewBuilder private func prizeGroup(_ rarity: BoxRarity) -> some View {
-        let percent: Double = StoreOdds.shares(current).first { $0.rarity == rarity }?.percent ?? 0
-        let list: [GoldCosmetic] = items(rarity)
-        let tone: MBRarity = MBRarity(rarity)
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(tone.title + " " + StoreOdds.percentText(percent)).storeText(.section, tone.color).accessibilityAddTraits(.isHeader)
-            if list.isEmpty {
-                Text("Cosmetics and pieces of this rarity from the everyday boxes.").storeText(.note, MBStoreTone.faint)
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), spacing: MBStoreTone.gap) {
-                    ForEach(list) { (c: GoldCosmetic) in prizeTile(c) }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func prizeTile(_ c: GoldCosmetic) -> some View {
+    private func prizeTile(_ c: GoldCosmetic, height: CGFloat, width: CGFloat) -> some View {
         let tone: MBRarity = MBRarity(c.rarity)
         return Button { MBHaptics.play(.tick); tryOn = TryOnRequest(c.item, rarity: tone) } label: {
-            VStack(spacing: MB.Space.s) {
-                ZStack {
-                    RadialGradient(colors: [tone.vivid.opacity(0.4), MBStoreTone.shelf], center: .center, startRadius: 0, endRadius: 110)
-                    StorePrizeArt(reward: c.item, width: 110, height: 130)
+            ZStack(alignment: .bottomLeading) {
+                RadialGradient(colors: [tone.vivid.opacity(0.45), MBStoreTone.shelf], center: .center, startRadius: 0, endRadius: 140)
+                StorePrizeArt(reward: c.item, width: width, height: height)
+                    .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(c.item.title).storeText(.note).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(tone.title).storeText(.note, tone.color)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: 140)
-                Text(c.item.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
-                    .padding(.horizontal, MB.Space.s)
-                    .padding(.bottom, MB.Space.s)
+                .padding(MB.Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(LinearGradient(colors: [.clear, MBStoreTone.navy.opacity(0.92)], startPoint: .top, endPoint: .bottom))
             }
-            .storeTile(edge: tone.vivid.opacity(0.6))
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .storeTile(edge: tone.vivid.opacity(0.7))
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
@@ -192,15 +187,15 @@ struct BoxView: View {
     }
 
     private func counter(stock: Int) -> some View {
-        let height: CGFloat = scan != nil && xray ? 120 : 160
+        let height: CGFloat = scan != nil && xray ? 96 : 120
         return VStack(spacing: MB.Space.m) {
             ZStack {
-                MBStoreRays(color: MBStoreTone.gold, size: 340, strength: 0.25)
+                MBStoreRays(color: MBStoreTone.gold, size: 300, strength: 0.25)
                 BoxPicture(kind: current, size: height)
                     .overlay { if working && xray && scan == nil { sweep(height: height) } }
                     .animation(MBMotion.enter, value: height)
             }
-            .frame(height: height + MB.Space.xl)
+            .frame(height: height + MB.Space.s)
             .clipped()
             if xray, let scan, let entry = xrayEntry(scan.result) {
                 VStack(spacing: MB.Space.xs) {
@@ -245,7 +240,7 @@ struct BoxView: View {
             }
         } else {
             VStack(spacing: MB.Space.s) {
-                Button { tap(one) } label: { Text(primaryTitle(one, stock: stock)) }
+                Button { tap(one) } label: { primaryLabel(one, stock: stock) }
                     .buttonStyle(MBStoreGoldButtonStyle(wide: true))
                     .disabled(!current.isPaid && stock == 0)
                     .accessibilityHint(!current.isPaid && stock == 0 ? "You have no Season boxes right now." : "")
@@ -260,9 +255,16 @@ struct BoxView: View {
         }
     }
 
-    private func primaryTitle(_ plan: BoxPlan, stock: Int) -> String {
-        if plan.needsGold { return "Get gold" }
-        return stock > 0 || !current.isPaid ? "Open box" : "Open box · \(StoreText.gold(current.price))"
+    @ViewBuilder private func primaryLabel(_ plan: BoxPlan, stock: Int) -> some View {
+        if plan.needsGold {
+            Text("Get gold")
+        } else if stock > 0 || !current.isPaid {
+            Text("Open box")
+        } else {
+            StoreCoinLabel(lead: "Open for", amount: current.price)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Open box for " + StoreText.gold(current.price))
+        }
     }
 
     private func tenTitle(_ plan: BoxPlan) -> String {

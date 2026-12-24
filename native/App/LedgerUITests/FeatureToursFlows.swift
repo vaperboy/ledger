@@ -66,6 +66,24 @@ extension FeatureToursTests {
         }
     }
 
+    func testT20d_TheDayFilmEndsWithTheDay() {
+        for day in 1...4 {
+            step("home: day \(day): Continue leaves Home free and no film running") {
+                guard goTab("Home") else { return .fail("no Home tab") }
+                guard tapID("next-day", wait: 4) else { return .fail("Next day cannot be tapped: \(signature().text)") }
+                guard has("day-report", wait: 10) else { return .fail("no day report") }
+                guard tapID("report-continue", wait: 3) else { return .fail("no Continue") }
+                pause(1.6)
+                snap("after-day-\(day)")
+                let state: String = probe()
+                guard state.contains("films=0") else { return .fail("the day film still runs: \(state)") }
+                guard !has("next-day-cover", wait: 0) else { return .fail("the day cover is still up") }
+                let d = drainPopups(firstWait: 1)
+                return d.problems.isEmpty ? .pass() : .fail(d.problems.prefix(3).joined(separator: "; "))
+            }
+        }
+    }
+
     func testT20_DayAndReports() {
         for day in 1...3 {
             step("home: Next day #\(day): report popups close and Home stays") {

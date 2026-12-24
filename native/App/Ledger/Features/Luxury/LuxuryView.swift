@@ -101,20 +101,17 @@ struct LuxuryHeader<Switch: View>: View {
             MBAppBack()
             Text(title)
                 .font(MBFont.custom(size: 20, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
-                .tracking(MB.Space.xxs)
+                .tracking(MB.Space.xs)
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .foregroundStyle(palette.look.ink)
-                .frame(maxWidth: .infinity)
                 .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
                 .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
             switcher()
             MBAppTools(place: "Luxury")
         }
-        .frame(height: MB.Space.touch)
-        .padding(.horizontal, MB.Space.m)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .frame(maxWidth: .infinity)
+        .mbHeaderRow(inset: MB.Space.s)
         .background {
             palette.look.ground
                 .opacity(solid ? 1 : 0)

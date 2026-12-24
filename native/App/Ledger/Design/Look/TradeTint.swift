@@ -10,9 +10,11 @@ enum TradeTint {
     static let gain = Color(hex: 0x0E6A3C)
     static let loss = Color(hex: 0xA3201A)
 
-    @MainActor static func of(_ tradeID: String, hue: String = "") -> Color {
+    @MainActor static func of(_ tradeID: String, hue: String = "") -> Color { tone(tradeID, hue: hue).color }
+
+    @MainActor static func tone(_ tradeID: String, hue: String = "") -> LookRGB {
         let base: UInt32 = EmblemCatalog.families[hue]?.top ?? EmblemCatalog.trade(tradeID)?.top ?? 0x8A93A0
-        return pale(base).color
+        return pale(base)
     }
 
     static func pale(_ hex: UInt32) -> LookRGB { LookRGB(0xFFFFFF).over(LookRGB(hex), alpha: 0.74) }

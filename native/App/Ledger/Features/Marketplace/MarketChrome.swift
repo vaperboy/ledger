@@ -101,15 +101,13 @@ private struct MarketHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
+        HStack(spacing: MB.Space.s) {
             MBAppBack()
             titleBlock.frame(maxWidth: .infinity, alignment: .leading)
             trailing
             MBAppTools(place: title)
         }
-        .frame(height: MB.Space.touch)
-        .padding(.horizontal, MB.Space.m)
-        .padding(.vertical, MB.Space.xxs)
+        .mbHeaderRow()
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
@@ -118,10 +116,10 @@ private struct MarketHeader<Trailing: View>: View {
             Text(title)
                 .marketType(17, 700)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             if !subtitle.isEmpty {
-                Text(subtitle).marketType(11, 400, MB.inkSoft).lineLimit(1)
+                Text(subtitle).marketType(12, 400, MB.inkSoft).lineLimit(1)
             }
         }
     }

@@ -473,12 +473,9 @@ struct AirStayApp: View {
             AirStaySearchPill(query: $query, hint: StayWords.searchHint(cities: s?.cities ?? []))
             AirStayCategoryTabs(items: categoryTabs)
                 .padding(.horizontal, MB.Space.page)
-            HStack(spacing: MB.Space.s) {
-                Text(s?.resultsLine ?? "").stayType(13, 400, MB.inkSoft).lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                MBAppTools(place: "AirStay")
-            }
-            .padding(.horizontal, MB.Space.page)
+            Text(s?.resultsLine ?? "").stayType(13, 400, MB.inkSoft).lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, MB.Space.page)
             if let s {
                 exploreList(s)
             } else {

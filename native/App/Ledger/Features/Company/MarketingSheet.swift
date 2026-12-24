@@ -158,7 +158,6 @@ struct MarketingSheet: View {
                 }
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .animation(MBMotion.enter, value: r.value > 0)

@@ -193,7 +193,7 @@ extension FeatureToursTests {
             if gridUp() || !has("back-button", wait: 1) { return .fail("a diagonal drag left the page: \(signature().text)") }
             attachSettledScreen("ux3-after-drag")
             swipeBackFromEdge()
-            return has("bank-tab-Account", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
+            return has("bank-balance", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
         }
     }
 }

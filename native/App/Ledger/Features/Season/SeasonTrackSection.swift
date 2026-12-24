@@ -123,7 +123,6 @@ struct SeasonTrackSection: View {
             if b.ready > 0 { MBStatusPill(text: "Ready: " + b.prize, state: .ok) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard()
         .animation(MBMotion.enter, value: b.ready)
         .accessibilityElement(children: .contain)
@@ -148,7 +147,6 @@ struct SeasonTrackSection: View {
             .mbText(.caption, color: MB.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.l)
             .mbCard()
             .accessibilityIdentifier("season-premium-waiting")
     }
@@ -198,7 +196,6 @@ struct SeasonTrackSection: View {
                     })
                 }
             }
-            .padding(.horizontal, MB.Space.l)
             .mbCard()
         }
     }

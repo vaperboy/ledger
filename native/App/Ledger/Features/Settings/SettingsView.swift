@@ -26,12 +26,12 @@ struct SettingsView: View {
     private var screen: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
-                HStack(spacing: 0) {
+                HStack(spacing: MB.Space.s) {
                     MBAppBack(color: MB.brass)
-                    Spacer(minLength: 0)
+                    SettingsTitle(title: "Settings")
                     MBAppTools(place: "Settings")
                 }
-                SettingsTitle(title: "Settings")
+                .mbHeaderRow(inset: 0)
                 root
             }
             .padding(.horizontal, MB.Space.page)

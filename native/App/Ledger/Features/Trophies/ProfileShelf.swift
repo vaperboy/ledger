@@ -34,8 +34,8 @@ struct ProfileShelfSection: View {
     @State private var showCollections = false
     @State private var expanded = false
 
-    private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), count: 3)
-    private let collapsed = 6
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 80), spacing: MB.Space.gutter, alignment: .top)]
+    private let collapsed = 4
 
     private var collectionsDone: Int { summary?.collections.filter { (c: ShelfSummary.CollectionSummary) -> Bool in c.done }.count ?? 0 }
 
@@ -130,7 +130,7 @@ struct ProfileShelfStrip: View {
     var defIDs: [String]
     var trophies: Int
 
-    private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), count: 3)
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 80), spacing: MB.Space.gutter, alignment: .top)]
 
     var body: some View {
         if !defIDs.isEmpty || trophies > 0 {
@@ -166,15 +166,14 @@ struct ProfileCollectionRow: View {
                     ForEach(itemIDs, id: \.self) { (id: String) in
                         LuxuryPicture(source: ArtLibrary.luxurySource(itemID: id), fit: true)
                             .padding(MB.Space.xxs)
-                            .frame(width: 56, height: 56)
-                            .mbWell(radius: MB.Radius.well)
+                            .frame(width: 44, height: 44)
+                            .mbFixedWell(radius: MB.Radius.well)
                             .accessibilityLabel(Luxury.item(id)?.name ?? "Luxury item")
                     }
                     Spacer(minLength: 0)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.l)
             .mbCard()
             .accessibilityIdentifier("profile-collection")
         }

@@ -9,17 +9,17 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 775, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
-- Shared infrastructure files (design system, core, test kits; not a feature): 314.
-- Orphans (match no feature and no shared group): 0.
+- Files read: app 781, engine 860, tours 78, migrations 145, server functions 12, SQL tests 76.
+- Shared infrastructure files (design system, core, test kits; not a feature): 316.
+- Orphans (match no feature and no shared group): 1.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Build | tab | 19 | 0 | 1 | 2 |
-| Group | tab | 14 | 0 | 0 | 2 |
-| Home | tab | 46 | 0 | 1 | 26 |
+| Build | tab | 20 | 0 | 1 | 3 |
+| Group | tab | 15 | 0 | 0 | 2 |
+| Home | tab | 47 | 0 | 1 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 42 | 0 | 5 | 7 |
+| Store | tab | 43 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 6 | 4 | 0 | 2 |
 | Invest (market) | phone app | 17 | 0 | 1 | 3 |
@@ -27,17 +27,17 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Marketplace | phone app | 28 | 34 | 28 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 14 | 0 | 2 | 0 |
-| Inbox | phone app | 17 | 0 | 1 | 3 |
-| Profile | phone app | 19 | 0 | 0 | 0 |
+| Inbox | phone app | 16 | 0 | 1 | 3 |
+| Profile | phone app | 19 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 17 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 8 | 9 |
-| Run a business (sales, prices, products, customers, marketing) | system | 73 | 239 | 0 | 12 |
+| Run a business (sales, prices, products, customers, marketing) | system | 73 | 240 | 0 | 11 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 5 | 3 | 1 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
-| Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 1 |
+| Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
 | Build: plots, construction, buildings, letting empty land | system | 0 | 33 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 19 | 0 | 0 |
@@ -50,7 +50,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Joint ventures | system | 7 | 3 | 2 | 1 |
 | Pitch and ventures (replaces Startups) | system | 6 | 40 | 6 | 1 |
 | Stock exchange, funds, prices | system | 1 | 4 | 5 | 0 |
-| Bank, loans, tax | system | 10 | 18 | 3 | 5 |
+| Bank, loans, tax | system | 10 | 18 | 3 | 3 |
 | Rankings, reviews | system | 0 | 2 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
@@ -78,28 +78,28 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Build (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, LandPlotScreen, PlotScreen, PlotTrial, ProjectScreen, RentBuildingScreen, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
+  - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, LandPlotScreen, PlotScreen, PlotTrial, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land
 - Server SQL tests: shared_land
-- Tours: FeatureToursBuild, FeatureToursContracts
+- Tours: ScreenShotsTests, FeatureToursBuild, FeatureToursContracts
 
 ### Group (tab)
 - Screens and app logic:
-  - `A:Features/Group/`: GroupAddMenu, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupPeoplePage, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
+  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupPeoplePage, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
 - Tours: FeatureToursLayout, FeatureToursTests
 
 ### Home (tab)
 - Screens and app logic:
   - `A:Core/`: DayCompute, DayMemory, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
   - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPanel, DecisionPopup
-  - `A:Features/Home/`: CoachTourHost, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeLayout, HomeOfferCard, HomeSummary, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
+  - `A:Features/Home/`: CoachTourHost, HomeArrange, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeLayout, HomeOfferCard, HomeSummary, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: AnnualReportBook, BusinessResultsSummary, BusinessResultsView, DayReportScreen, RecapScreen, RecapSummary, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, PhoneStatusBar, RootView
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursTests, FeatureToursCompany, FeatureToursKit, FilmTests+10, FilmTests, PopupShotsTests (+16 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, HomeArrangeUITests, FeatureToursCompany, FeatureToursKit, FeatureToursTests, FilmTests, PopupShotsTests (+17 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -113,7 +113,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Purchases/`: PurchaseManager
   - `A:Features/Auctions/`: AuctionCover, AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
-  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreParts, StorePassShelf, StorePrizeArt, StorePurchase, StoreShelves, StoreSummary
+  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreParts, StorePassShelf, StorePrizeArt, StorePurchase, StoreShelves, StoreSummary
 - Server migrations: 0155_store_catalog, 0183_auctions_real_players
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, ScreenShotsApps, FilmTests, PopupShotsTests, FeatureToursKit
@@ -180,7 +180,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Inbox (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: LiveFeedClient, MockNewsFeedService, NewsFeedService
-  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxKindChips, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
+  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news
@@ -191,6 +191,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
   - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange, YourCardView
+- Tours: FeatureToursWardrobe
 
 ### Settings (phone app)
 - Screens and app logic:
@@ -228,12 +229,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Company/`: CarDealerBrand, CarDealerSection, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyEnergy, CompanyEquipment, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySaleSection, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySettingsScreen, CompanySetupScreen, CompanySoftware, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPriceSheet, MarketingSheet, NewItemSheet, PaperSignSheet, ProjectTimelineViews, ProjectsTabs, PromiseMaker, UsedCarPageView, UsedCarYardView, VehiclePhotos
   - `A:Features/Franchise/`: CompanyFranchise
-  - `A:Features/Group/`: CompaniesView, EmpireKit, OwnerSquares, TreemapLayout
+  - `A:Features/Group/`: CompaniesView, EmpireKit, OwnerStakes, TreemapLayout
   - `A:Features/Marketplace/`: PlayerDealsViews
   - `A:Features/PlayerGroups/`: PlayerGroupJoin, PlayerGroupPage, PlayerGroupsScreen
   - `A:Features/Staff/`: CompanyLabourCard, CompanyPeopleActions, CompanyStaffRoster, CompanyTeam, HiringApplicantCard, ManagerHomeRow, ManagerSheet, OpenPostRow, PeopleKit, StaffingPlanView, TeamRosterParts, TeamThinRow, WorkerProfileSheet
 - Engine rules:
-  - `E:Simulation/`: AccountRewards, AccountingReads, Advisor, AnnualReport, ApplicantAskRead, BoxAgain, BoxMoney, BoxSequence, BoxStock, BusinessBids, BusinessHold, BusinessMarketOnline, BusinessResultsReads, BusinessSaleNotice, BusinessShareListings, CarDealerActions, CardCatalog, CompanyAssembly, CompanyCoverageReads, CompanyLookActions, CompanyScreenReads, CompanySeizure, CompanyStatsReads, CompanyTabActions, ContractActions, ContractTalkActions, CosmeticCatalog, CreditorPressure, CustomerActions, DailyOrders, DayAccrual, DayDrops, DayLoop, DayMoves, DayReport, DayReportLines, DealerAddonActions, DecisionAnswers, DecisionPopups, DecisionRouting, DelegationReads, Demo, DocumentForms, EmploymentReads, EngagementActions, EquipmentReads, EventBoxes, EventExpiry, EventJournalActions, EventRows, ExchangeActions, FinanceManagerActions, FinanceReport, FirstRunQuote, FirstSteps, ForcedSale, ForcedSaleCandidates, FranchiseActions, FriendPlay, GameEngine, GoalClaims, GoldBoxes, GoldCosmetics, GoldPrices, GoldStore, GoldValue, GoldWallet, Government, GovernmentBridge, GovernmentCore, GovernmentMachineShop, GracePurchaseGuard, GroupReview, HiringNegotiation, HiringReads, HiringRebuildReads, HiringTalkReads, History, HomeShortcuts, IllegalRoutes, InboxAndReportReads, Insights, InventoryActions, InvestReads, ItemPageActions, ItemThemes, JointVentureActions, Justice, LandRules, LevelGates, LevelRewards, LifeStories, LoanApplication, LoanFlow, LocationActions, LuxuryAccess, MachineFinance, ManagerActions, ManagerDirectionActions, ManagerHiringActions, MarketActions, MarketCompare, MarketEventsReads, MarketListingGrouping, MarketMachineSupplier, MarketOverview, MarketPortfolio, MarketPriceActions, MarketTips, MarketTrading, MasteryReads, Milestones, MiscActions, MiscWeekly, Monetisation, MonetisationCosmetics, MoneyPacks, MoneyProjectsReadModels, MonthEnd, NeedsMemo, NegotiationReads, NewCompanyPlan, NewPlayerStart, OfficeActions, OnlineSettlementActions, OnlineWallet, OwnerMeetingActions, Payday, PayrollReads, PerkActions, PhoneAppActions, PitchReads, PitchStateActions, PitchWeek, PitchWorldEffects, PlaceLettings, PlayMissions, PlayerAccountSnapshot, PlayerActions, PlayerBankReads, PlayerCompanyDeals, PlayerDealsActions, PlayerDebt, PlayerDebtReads, PlayerGameOver, PlayerGoals, PlayerLevel, PlayerMarketActions, PlayerMarketAttach, PlayerMarketCatalog, PlayerMarketDeliveries, PlayerMarketEffects, PlayerMarketLeaseWeek, PlayerMarketMoney, PlayerMarketOperations, PlayerMarketPricing, PlayerMarketReads, PlayerMarketRentSettlements, PlayerMarketScreenReads, PlayerMarketSellReads, PlayerMarketServerGoods, PlayerMarketWeek, PlayerMarketWorld, PlayerRanks, PlotHoldings, PlotLettings, Politics, PremisesActions, PremisesMarketOffers, ProductionActions, ProductionHoldings, ProductionWeek, ProjectActions, ProjectMilestones, PropertyMapReads, PurchaseCatalog, RatingPrompt, ReachActions, ReadModels, RealPlayers, RealRulesActions, RentalFinanceActions, ReportDigest, ReportModels, ReportSummary, Reports, RetailItemActions, RetiredCosmetics, Rewards, SalesItemActions, SalesWayActions, SaveTrim, SeasonBonusTrack, SeasonCatalog, SeasonPass, SessionHooks, SettingResult, SetupFunding, SpecialActions, StaffTermsGate, StaffingActions, StartEstimate, StartLoanSizing, StartWarm, StockHoldings, StoreRotation, StructureTree, TargetActions, TaxSettlement, TeamMetrics, TeamOverview, TradeAffordability, TradeGauge, TradePickerReads, TradeRules, TrustedClock, Tutorial, UnbookedTakings, UnlockActions, UsedCarActions, UsedCarMarketBuying, UsedCarYardActions, UsedVehicleSupply, VacancyHiring, WeekStory, WorldAndGivingActions, WorldRecap, WorldRulesActions, WorldSceneAccess, WorldWeek
+  - `E:Simulation/`: AccountRewards, AccountingReads, Advisor, AnnualReport, ApplicantAskRead, BoxAgain, BoxMoney, BoxSequence, BoxStock, BusinessBids, BusinessHold, BusinessMarketOnline, BusinessResultsReads, BusinessSaleNotice, BusinessShareListings, CarDealerActions, CardCatalog, CompanyAssembly, CompanyCoverageReads, CompanyLookActions, CompanyScreenReads, CompanySeizure, CompanyStatsReads, CompanyTabActions, ContractActions, ContractTalkActions, CosmeticCatalog, CreditorPressure, CustomerActions, DailyOrders, DayAccrual, DayDrops, DayLoop, DayMoves, DayReport, DayReportLines, DealerAddonActions, DecisionAnswers, DecisionPopups, DecisionRouting, DelegationReads, Demo, DocumentForms, EmploymentReads, EngagementActions, EquipmentReads, EventBoxes, EventExpiry, EventJournalActions, EventRows, ExchangeActions, FinanceManagerActions, FinanceReport, FirstRunQuote, FirstSteps, ForcedSale, ForcedSaleCandidates, FranchiseActions, FriendPlay, GameEngine, GoalClaims, GoldBoxes, GoldCosmetics, GoldPrices, GoldStore, GoldValue, GoldWallet, Government, GovernmentBridge, GovernmentCore, GovernmentMachineShop, GracePurchaseGuard, GroupReview, GuestRentRule, HiringNegotiation, HiringReads, HiringRebuildReads, HiringTalkReads, History, HomeShortcuts, IllegalRoutes, InboxAndReportReads, Insights, InventoryActions, InvestReads, ItemPageActions, ItemThemes, JointVentureActions, Justice, LandRules, LevelGates, LevelRewards, LifeStories, LoanApplication, LoanFlow, LocationActions, LuxuryAccess, MachineFinance, ManagerActions, ManagerDirectionActions, ManagerHiringActions, MarketActions, MarketCompare, MarketEventsReads, MarketListingGrouping, MarketMachineSupplier, MarketOverview, MarketPortfolio, MarketPriceActions, MarketTips, MarketTrading, MasteryReads, Milestones, MiscActions, MiscWeekly, Monetisation, MonetisationCosmetics, MoneyPacks, MoneyProjectsReadModels, MonthEnd, NeedsMemo, NegotiationReads, NewCompanyPlan, NewPlayerStart, OfficeActions, OnlineSettlementActions, OnlineWallet, OwnerMeetingActions, Payday, PayrollReads, PerkActions, PhoneAppActions, PitchReads, PitchStateActions, PitchWeek, PitchWorldEffects, PlaceLettings, PlayMissions, PlayerAccountSnapshot, PlayerActions, PlayerBankReads, PlayerCompanyDeals, PlayerDealsActions, PlayerDebt, PlayerDebtReads, PlayerGameOver, PlayerGoals, PlayerLevel, PlayerMarketActions, PlayerMarketAttach, PlayerMarketCatalog, PlayerMarketDeliveries, PlayerMarketEffects, PlayerMarketLeaseWeek, PlayerMarketMoney, PlayerMarketOperations, PlayerMarketPricing, PlayerMarketReads, PlayerMarketRentSettlements, PlayerMarketScreenReads, PlayerMarketSellReads, PlayerMarketServerGoods, PlayerMarketWeek, PlayerMarketWorld, PlayerRanks, PlotHoldings, PlotLettings, Politics, PremisesActions, PremisesMarketOffers, ProductionActions, ProductionHoldings, ProductionWeek, ProjectActions, ProjectMilestones, PropertyMapReads, PurchaseCatalog, RatingPrompt, ReachActions, ReadModels, RealPlayers, RealRulesActions, RentalFinanceActions, ReportDigest, ReportModels, ReportSummary, Reports, RetailItemActions, RetiredCosmetics, Rewards, SalesItemActions, SalesWayActions, SaveTrim, SeasonBonusTrack, SeasonCatalog, SeasonPass, SessionHooks, SettingResult, SetupFunding, SpecialActions, StaffTermsGate, StaffingActions, StartEstimate, StartLoanSizing, StartWarm, StockHoldings, StoreRotation, StructureTree, TargetActions, TaxSettlement, TeamMetrics, TeamOverview, TradeAffordability, TradeGauge, TradePickerReads, TradeRules, TrustedClock, Tutorial, UnbookedTakings, UnlockActions, UsedCarActions, UsedCarMarketBuying, UsedCarYardActions, UsedVehicleSupply, VacancyHiring, WeekStory, WorldAndGivingActions, WorldRecap, WorldRulesActions, WorldSceneAccess, WorldWeek
   - `E:Simulation/Resources/Content/artifacts/`: artifacts.json
   - `E:Simulation/Resources/Content/cards/`: cards.json
   - `E:Simulation/Resources/Content/cosmetics/`: badges_themes.json, gold_cosmetics.json, retired.json
@@ -241,7 +242,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, ScreenShotsTests, FeatureToursUx, FeatureToursNavHome, PopupShotsTests, TutorialTour, DeviceCheckTour, FilmTests7CC (+2 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, ScreenShotsTests, FeatureToursUx, FeatureToursNavHome, FilmTests7CC, FilmTests7CF, PopupShotsTests, TutorialTour (+1 more)
 
 ### Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying (system)
 - Screens and app logic:
@@ -282,7 +283,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:GameCore/State/`: PaymentContract
   - `E:Simulation/`: PaymentContractActions, PaymentContractReads
-- Tours: FeatureToursContracts
+- Tours: FeatureToursContracts, ScreenShotsTests
 
 ### Decisions, events, news (system)
 - Screens and app logic:
@@ -383,7 +384,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Finance/`: AccountingLedger, Annuity, Banking, BankingInstalments, BusinessStatementLines, CompanyFigures, ContractPayments, FinanceContext, Ledger, LossCarry, MachineLeases, Payments, PersonalFinance, ProfitTax, ReportCounters, TaxBills
   - `E:Simulation/`: BankReads, BankruptcyRestart
 - Server migrations: 0002_money_core, 0068_device_lease, 0133_settle_through_wallet
-- Tours: FeatureToursHomeBank, FeatureToursFlows, FeatureToursTests, FeatureToursUx, FilmTests
+- Tours: FeatureToursHomeBank, FeatureToursFlows, FilmTests
 
 ### Rankings, reviews (system)
 - Engine rules:
@@ -552,7 +553,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - App:
   - `A:/`: LedgerApp
   - `A:Core/`: GameStore, ScreenSummary
-  - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog
+  - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
   - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql
 
@@ -570,7 +571,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Gallery/`: MBGallery, MBSample
   - `A:Design/Icons/`: MBGlyph, MBIcon
   - `A:Design/Identity/`: CompanyBanner, CompanyCrest, CompanyIdentity, CompanyStanding, PlayerBadgeLine, PlayerIdentity, PlayerRow, SenderMark
-  - `A:Design/Look/`: LookPage, PlayerLook, TradeTint
+  - `A:Design/Look/`: LookPage, PlayerLook, TradeTint, WorthCard
   - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBLetterSet, MBLivePulse, MBMotion, MBRewardFlight, MBRollingFigure, MBSkySweep
   - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, SwipeBack
   - `A:Design/Sound/`: MBSound, MBSoundCue
@@ -597,7 +598,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**App (1)**
+- `A:Core/`: TabStack
 
 ## Duplicates and dead code
 

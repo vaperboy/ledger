@@ -65,7 +65,7 @@ struct ProPlansView: View {
         Button { MBHaptics.play(.tick); pick = p } label: {
             HStack(spacing: MB.Space.l) {
                 Color.clear
-                    .frame(width: 72, height: 72)
+                    .frame(width: 52, height: 52)
                     .overlay { MBArt(.file(art(p)), contentMode: .fill) }
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                     .accessibilityHidden(true)
@@ -78,7 +78,7 @@ struct ProPlansView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.m)
             .storeTile()
         }
         .buttonStyle(MBPressStyle())

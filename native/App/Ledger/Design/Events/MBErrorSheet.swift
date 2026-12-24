@@ -11,7 +11,7 @@ struct MBErrorSheet: View {
         VStack(spacing: MB.Space.l) {
             MBIconView(.warning, size: 28, color: MB.caution)
                 .frame(width: 64, height: 64)
-                .mbWell(radius: 32)
+                .mbFixedWell(radius: 32)
             Text(title).mbText(.cardTitle, color: MB.ink)
             Text(text).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: MB.Space.m) {

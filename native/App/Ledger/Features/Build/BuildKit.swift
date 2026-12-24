@@ -239,16 +239,15 @@ struct BuildHeader: View {
         HStack(spacing: MB.Space.xs) {
             MBAppBack()
             Text(title)
-                .mbFace(24, 800, MB.ink, .title)
-                .lineLimit(2)
+                .mbFace(16, 800, MB.ink, .title)
+                .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
-            if !trailing.isEmpty { Text(trailing).mbFace(15, 500, MB.inkSoft).lineLimit(1) }
+            if !trailing.isEmpty { Text(trailing).mbFace(13, 500, MB.inkSoft).lineLimit(1) }
             MBAppTools(place: place)
         }
-        .padding(.horizontal, MB.Space.s)
-        .padding(.vertical, MB.Space.xs)
+        .mbHeaderRow(inset: MB.Space.s)
     }
 }
 
@@ -271,13 +270,13 @@ private struct BuildButtonFace: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
         configuration.label
-            .mbFace(17, 700, kind == .main ? MB.brassInk : MB.brass)
+            .mbFace(14, 700, kind == .main ? MB.brassInk : MB.brass)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, MB.Space.l)
             .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .frame(maxWidth: .infinity, minHeight: 48)
             .background(shape.fill(kind == .main ? palette.look.accent : Color.clear))
             .overlay(shape.strokeBorder(palette.look.accent, lineWidth: kind == .main ? 0 : MB.Stroke.rim))
             .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
@@ -291,7 +290,7 @@ struct BuildNote: View {
 
     var body: some View {
         Text(text)
-            .mbFace(15, 500, color)
+            .mbFace(13, 500, color)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -307,9 +306,9 @@ struct BuildLine: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text(label).mbFace(15, 500, MB.inkSoft)
+                Text(label).mbFace(13, 500, MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                Text(value).mbFace(15, 700, tint).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
+                Text(value).mbFace(13, 700, tint).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
             }
             .frame(minHeight: MB.Space.touch)
             if ruled { Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair) }
@@ -334,7 +333,7 @@ struct BuildChip: View {
             action()
         } label: {
             Text(title)
-                .mbFace(15, 700, selected ? (inverted ? palette.look.ground : palette.look.onAccent) : MB.ink)
+                .mbFace(13, 700, selected ? (inverted ? palette.look.ground : palette.look.onAccent) : MB.ink)
                 .lineLimit(1)
                 .padding(.horizontal, MB.Space.page)
                 .frame(minHeight: MB.Space.touch)
@@ -442,11 +441,11 @@ struct BuildWayRow: View {
             HStack(spacing: MB.Space.page) {
                 MBIconView(icon, size: MB.Icon.l, color: ink)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbFace(17, 700, ink)
-                    Text(detail).mbFace(14, 500, ink).fixedSize(horizontal: false, vertical: true)
+                    Text(title).mbFace(15, 700, ink)
+                    Text(detail).mbFace(12, 500, ink).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(value).mbFace(15, 700, ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
+                Text(value).mbFace(13, 700, ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, MB.Space.page)

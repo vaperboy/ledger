@@ -18,10 +18,9 @@ struct ProfileLevelButton: View {
             MBHaptics.play(.tick)
             onOpen()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 top
                 bar
-                Text(summary.xpLine).mbText(.caption, color: MB.inkSoft)
             }
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
             .contentShape(Rectangle())
@@ -35,30 +34,30 @@ struct ProfileLevelButton: View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 level
-                rank
+                toNext
                 Spacer(minLength: MB.Space.s)
-                Text(progressText).mbText(.cardFigure).fixedSize()
+                Text(progressText).mbText(.rowFigure).fixedSize()
             }
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            VStack(alignment: .leading, spacing: 0) {
                 level
-                rank
-                Text(progressText).mbText(.cardFigure)
+                toNext
+                Text(progressText).mbText(.rowFigure)
             }
         }
     }
 
     private var level: some View {
-        Text("Level \(summary.level.level)").mbText(.momentTitle).scaleEffect(seal)
+        Text("Level \(summary.level.level)").mbText(.cardTitle).scaleEffect(seal)
     }
 
-    private var rank: some View {
-        Text(summary.rank).mbText(.caption, color: MB.inkSoft)
+    private var toNext: some View {
+        Text(summary.xpLine).mbText(.caption, color: MB.inkSoft)
     }
 
     private var bar: some View {
         let shown: CGFloat = CGFloat(min(max(summary.level.progress.isFinite ? summary.level.progress : 0, 0), 1))
         return Capsule().fill(palette.track)
-            .frame(height: MB.Space.gutter)
+            .frame(height: MB.Space.snug)
             .overlay(alignment: .leading) {
                 GeometryReader { (geo: GeometryProxy) in
                     Capsule().fill(MBInk(MB.brass)).frame(width: geo.size.width * shown)
@@ -95,7 +94,7 @@ struct ProfileLinks: View {
             store.push(.trophies)
         } label: {
             MBRow(title: "\(Figures.counted(summary.trophyCount, "trophy", "trophies"))", subtitle: "of \(summary.trophyTotal)", chevron: true,
-                  leading: { MBIconWell(icon: .trophy) }, trailing: { EmptyView() })
+                  leading: { MBIconView(.trophy, size: 20, color: MB.brass) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-trophies-tile")
@@ -105,12 +104,12 @@ struct ProfileLinks: View {
         if online.isSignedIn {
             NavigationLink { FriendsScreen() } label: {
                 MBRow(title: friendsTitle, subtitle: friends?.isEmpty == true ? "Add your first friend" : "Requests, search and gifts", chevron: true,
-                      leading: { MBIconWell(icon: .team) }, trailing: { strip })
+                      leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { strip })
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("profile-add-friend")
         } else {
-            MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconWell(icon: .team) }, trailing: { EmptyView() })
+            MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { EmptyView() })
         }
     }
 

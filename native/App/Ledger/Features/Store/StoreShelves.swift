@@ -36,24 +36,28 @@ struct StoreItemTile: View {
     var rarity: MBRarity
     var price: Int
     var was: Int? = nil
+    var tint: Color? = nil
     var action: () -> Void
+
+    private var glowColor: Color { tint ?? rarity.vivid.opacity(0.7) }
 
     var body: some View {
         Button { MBHaptics.play(.tick); action() } label: {
             VStack(spacing: 0) {
                 ZStack {
-                    RadialGradient(colors: [rarity.vivid.opacity(0.5), MBStoreTone.shelf], center: .center, startRadius: 0, endRadius: 90)
-                    StorePrizeArt(reward: reward, width: 100, height: 112)
+                    RadialGradient(colors: [glowColor, MBStoreTone.shelf], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 104)
+                    ViewThatFits(in: .horizontal) {
+                        StorePrizeArt(reward: reward, width: 108, height: 118)
+                        StorePrizeArt(reward: reward, width: 84, height: 96)
+                    }
+                    .padding(.top, MB.Space.m)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 124)
+                .frame(height: 134)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(reward.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
-                    HStack(spacing: MB.Space.xs) {
-                        MBCoin(size: 16)
-                        Text(price.formatted()).storeText(.name).monospacedDigit()
-                        if let was { Text(was.formatted()).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit() }
-                    }
+                    prices
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(MB.Space.s)
@@ -64,6 +68,19 @@ struct StoreItemTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var prices: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.xs) { MBCoin(size: 16); now; before }
+            VStack(alignment: .leading, spacing: 0) { HStack(spacing: MB.Space.xs) { MBCoin(size: 16); now }; before }
+        }
+    }
+
+    private var now: some View { Text(price.formatted()).storeText(.name).monospacedDigit().fixedSize() }
+
+    @ViewBuilder private var before: some View {
+        if let was { Text(was.formatted()).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit().fixedSize() }
     }
 
     private var spoken: String {
@@ -87,6 +104,7 @@ private struct StoreTileGrid<Content: View>: View {
 }
 
 struct StoreTodayShelf: View {
+    private static let tints: [UInt32] = [0xC98A3A, 0xD9603F, 0x2E9A72]
     var deals: [StoreDeal]
     var ends: Date
     var ask: (GoldGood) -> Void
@@ -98,18 +116,23 @@ struct StoreTodayShelf: View {
 
     var body: some View {
         if !deals.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: "Today only", ends: ends)
                 StoreTileGrid(columns: 3) {
-                    ForEach(deals) { (d: StoreDeal) in
-                        StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d)) { ask(.deal(d)) }
-                            .accessibilityIdentifier("store-deal-" + d.id)
+                    ForEach(Array(deals.enumerated()), id: \.element.id) { (entry: EnumeratedSequence<[StoreDeal]>.Element) in
+                        tile(entry.element, at: entry.offset)
                     }
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("store-deals")
         }
+    }
+
+    private func tile(_ d: StoreDeal, at index: Int) -> some View {
+        let tint: Color = MB.swatch(Self.tints[index % Self.tints.count])
+        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint) { ask(.deal(d)) }
+            .accessibilityIdentifier("store-deal-" + d.id)
     }
 }
 
@@ -120,9 +143,9 @@ struct StorePicksShelf: View {
 
     var body: some View {
         if !picks.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: "Season picks", note: daysLeft == 1 ? "1 day left" : "\(daysLeft) days left")
-                StoreTileGrid(columns: 2) {
+                StoreTileGrid(columns: 3) {
                     ForEach(picks) { (p: SeasonPick) in
                         StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price) { ask(.limited(p)) }
                             .accessibilityIdentifier("store-season-" + p.id)
@@ -148,7 +171,7 @@ struct StoreBundleRow<Picture: View>: View {
     var body: some View {
         Button(action: tap) {
             HStack(spacing: MB.Space.l) {
-                picture().frame(width: 72, height: 64).accessibilityHidden(true)
+                picture().frame(width: 56, height: 52).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(name).storeText(.name)
                     Text(fact).storeText(.note, MBStoreTone.soft)
@@ -163,7 +186,7 @@ struct StoreBundleRow<Picture: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.m)
             .storeTile()
             .saturation(back == nil ? 1 : 0.3)
         }
@@ -208,7 +231,7 @@ struct StoreBundleShelf: View {
     private func starterRow(_ s: StarterPack) -> some View {
         StoreBundleRow(name: "Starter pack", fact: StorePurchase.boxText(s) + ". " + off(s.percent, was: s.singlesPrice) + ". One per player.",
                        price: s.price, action: { ask(.starter(s)) }) {
-            BoxPicture(kind: s.boxes.first?.kind ?? .cabinet, size: 60)
+            BoxPicture(kind: s.boxes.first?.kind ?? .cabinet, size: 50)
         }
         .accessibilityIdentifier("store-starter")
     }
@@ -216,9 +239,9 @@ struct StoreBundleShelf: View {
     private func setRow(_ b: ItemBundle) -> some View {
         let count: String = b.items.count == GoldDeals.bundleSize ? "\(b.items.count) items" : "\(b.items.count) items you do not have"
         return StoreBundleRow(name: b.title, fact: count + ". " + off(b.percent, was: b.singlesPrice), price: b.price, action: { ask(.itemSet(b)) }) {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: MB.Space.xs), count: 2), spacing: MB.Space.xs) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(26), spacing: MB.Space.xxs), count: 2), spacing: MB.Space.xs) {
                 ForEach(b.items.prefix(4)) { (c: GoldCosmetic) in
-                    StorePrizeArt(reward: c.item, width: 32, height: 30)
+                    StorePrizeArt(reward: c.item, width: 26, height: 24)
                         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                 }
             }
@@ -229,7 +252,7 @@ struct StoreBundleShelf: View {
     private func boxRow(_ s: BundleSummary) -> some View {
         let b: BoxBundle = s.bundle
         return StoreBundleRow(name: s.title, fact: s.fact + " than single boxes", counter: s.counter, price: b.price, back: s.back, action: { ask(.boxBundle(b)) }) {
-            BoxPicture(kind: b.kind, size: 60)
+            BoxPicture(kind: b.kind, size: 50)
         }
         .accessibilityIdentifier("store-bundle-" + b.id)
     }

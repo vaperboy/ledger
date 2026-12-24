@@ -128,11 +128,7 @@ struct CosmeticTryOn: View {
                 MBPager(items: surfaces, selection: $surface) { (s: TryOnSurface) in
                     TryOnPage(reward: r, surface: s, look: r.isWearable ? dressed : local.avatar)
                 }
-                if surfaces.count > 1 {
-                    MBSegmented(selection: $surface, items: surfaces, title: { (s: TryOnSurface) -> String in s == .item ? "Try on" : s.rawValue }, style: .tabs, label: "Preview on",
-                                identifier: { (s: TryOnSurface) -> String in "tryon-surface-" + s.rawValue.lowercased() })
-                        .padding(.horizontal, MB.Space.page)
-                }
+                if surfaces.count > 1 { surfacePicker }
                 panel
             }
         }
@@ -141,38 +137,97 @@ struct CosmeticTryOn: View {
         .accessibilityIdentifier("cosmetic-tryon")
     }
 
+    private var surfacePicker: some View {
+        MBSegmented(selection: $surface, items: surfaces, title: { (s: TryOnSurface) -> String in s == .item ? "Try on" : s.rawValue }, style: .tabs, label: "Preview on",
+                    identifier: { (s: TryOnSurface) -> String in "tryon-surface-" + s.rawValue.lowercased() })
+            .padding(.horizontal, MB.Space.page)
+    }
+
     private var topBar: some View {
         HStack(spacing: MB.Space.s) {
-            MBRoundButton(icon: .close, label: "Close preview", size: 40) { MBHaptics.play(.close); close() }
+            MBRoundButton(icon: .back, label: "Close preview", size: 44) { MBHaptics.play(.close); close() }
                 .accessibilityIdentifier("popup-close")
             Spacer(minLength: 0)
-            MBStatusPill(text: "Preview", state: .live, overPicture: true)
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.s)
     }
 
     private var panel: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(r.title).storeText(.title).lineLimit(2).minimumScaleFactor(0.8)
-                Text(request.rarity.title).storeText(.body, request.rarity.color)
-            }
-            Text(r.effectLine).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
-            action.frame(minHeight: 54)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            headline
             if !related.isEmpty { relatedRow }
         }
-        .padding(MBStoreTone.side)
+        .padding(.horizontal, MBStoreTone.side)
+        .padding(.top, MB.Space.page)
+        .padding(.bottom, MB.Space.s)
+        .frame(maxWidth: .infinity)
         .background {
-            RoundedRectangle(cornerRadius: MBStoreTone.sheetRadius, style: .continuous)
-                .fill(MBStoreTone.navy.opacity(0.94))
+            UnevenRoundedRectangle(topLeadingRadius: MBStoreTone.sheetRadius, topTrailingRadius: MBStoreTone.sheetRadius, style: .continuous)
+                .fill(MBStoreTone.navy)
                 .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private var oneButton: Bool {
+        guard step == .look else { return false }
+        if owned { return !worn && equippable }
+        return price != nil || (eventKind != nil && onBox != nil)
+    }
+
+    @ViewBuilder private var headline: some View {
+        if oneButton {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.l) {
+                    names.frame(idealWidth: 140, maxWidth: .infinity, alignment: .leading)
+                    button(wide: false).fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    names
+                    button(wide: true)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                names
+                action.frame(minHeight: MB.Space.touch)
+            }
+        }
+    }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(r.title).storeText(.section).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+            Text(sourceLine).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
+            if !r.effectLine.isEmpty { Text(r.effectLine).storeText(.note, MBStoreTone.faint).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    private var sourceLine: String {
+        guard let set = EventBoxes.currentSet(), set.items.contains(r.id) else { return request.rarity.title }
+        return request.rarity.title + ", from " + set.title + " boxes"
+    }
+
+    @ViewBuilder private func button(wide: Bool) -> some View {
+        if owned {
+            Button(r.isWearable ? "Wear it" : "Equip") { equip() }
+                .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
+                .accessibilityIdentifier("tryon-equip")
+        } else if let price {
+            Button { ask(price) } label: { StoreCoinLabel(lead: "Buy,", amount: price) }
+                .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
+                .accessibilityLabel("Buy for " + StoreText.gold(price))
+                .accessibilityIdentifier("tryon-buy")
+        } else if let kind = eventKind, let onBox {
+            Button("See the box") { MBHaptics.play(.tick); onBox(kind) }
+                .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
+                .accessibilityIdentifier("tryon-box")
         }
     }
 
     private var relatedRow: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.m) {
                 relatedTile(r, rarity: request.rarity, selected: true) {}
                 ForEach(related) { (c: GoldCosmetic) in
                     relatedTile(c.item, rarity: MBRarity(c.rarity), selected: false) { show(c) }
@@ -185,11 +240,16 @@ struct CosmeticTryOn: View {
     }
 
     private func relatedTile(_ reward: SeasonReward, rarity: MBRarity, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            StorePrizeArt(reward: reward, width: 72, height: 80)
-                .storeTile(edge: selected ? MBStoreTone.gold : rarity.vivid.opacity(0.4), glow: selected, radius: MBStoreTone.tileRadius)
+        let shape = RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous)
+        return Button(action: action) {
+            MBStoreTone.well
+                .frame(height: 92)
+                .overlay(alignment: .top) { StorePrizeArt(reward: reward, width: 82, height: 92) }
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(selected ? MBStoreTone.gold : rarity.vivid.opacity(0.4), lineWidth: selected ? 3 : 1))
         }
         .buttonStyle(MBPressStyle())
+        .containerRelativeFrame(.horizontal, count: 4, span: 1, spacing: MB.Space.m)
         .accessibilityLabel(reward.title + ", " + rarity.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("tryon-related-" + reward.id)
@@ -227,30 +287,12 @@ struct CosmeticTryOn: View {
                     Spacer(minLength: 0)
                     Button("Done") { close() }.buttonStyle(MBStoreQuietButtonStyle()).accessibilityIdentifier("tryon-done")
                 }
-            } else if equippable {
-                Button(r.isWearable ? "Wear it" : "Equip") { equip() }
-                    .buttonStyle(MBStoreGoldButtonStyle(wide: true))
-                    .accessibilityIdentifier("tryon-equip")
             } else {
                 MBStatusPill(text: "Owned", state: .ok)
             }
-        } else if let price {
-            Button { ask(price) } label: { StoreCoinLabel(lead: "Buy for", amount: price) }
-                .buttonStyle(MBStoreGoldButtonStyle(wide: true))
-                .accessibilityLabel("Buy for " + StoreText.gold(price))
-                .accessibilityIdentifier("tryon-buy")
         } else {
-            VStack(spacing: MB.Space.s) {
-                Text(WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                if let kind = eventKind, let onBox {
-                    Button("See the box") { MBHaptics.play(.tick); onBox(kind) }
-                        .buttonStyle(MBStoreGoldButtonStyle(wide: true))
-                        .accessibilityIdentifier("tryon-box")
-                }
-            }
+            Text(WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -301,13 +343,28 @@ private struct TryOnBackground: View {
     var surface: TryOnSurface
     @ObservedObject private var season = SeasonModel.shared
 
-    private var tone: Color { MBRarity(reward.rarity ?? .rare).vivid }
+    private var event: EventSet? { EventBoxes.currentSet().flatMap { (set: EventSet) -> EventSet? in set.items.contains(reward.id) ? set : nil } }
+
+    private var tone: Color {
+        if let colour = event?.colors.first { return MB.swatch(colour) }
+        return MBRarity(reward.rarity ?? .rare).vivid
+    }
+
+    private var hall: SeasonReward? {
+        event?.items.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
+            .first { (c: GoldCosmetic) -> Bool in c.item.kind == .backdrop && c.id != reward.id }?.item
+    }
 
     private var stage: some View {
         ZStack {
             MBStoreTone.navy
-            RadialGradient(colors: [tone.opacity(0.45), .clear], center: .init(x: 0.5, y: 0.35), startRadius: 0, endRadius: 320)
-            MBStoreRays(color: tone, size: 760, strength: 0.35)
+            if let hall {
+                BackdropPicture(reward: hall, tall: true, moving: false)
+                LinearGradient(colors: [MBStoreTone.navy.opacity(0.4), MBStoreTone.navy.opacity(0.1), MBStoreTone.navy.opacity(0.1), MBStoreTone.navy],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            RadialGradient(colors: [tone.opacity(0.4), .clear], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 320)
+            MBStoreRays(color: tone, size: 640, strength: 0.4)
         }
     }
 
@@ -346,6 +403,16 @@ private struct TryOnPage: View {
     private var name: String { local.shown(store.engine.map { (e) -> String in PlayerCardData.founderSummary(e, store: store).name } ?? "You") }
 
     var body: some View {
+        if surface == .item {
+            item
+                .padding(.horizontal, MB.Space.page)
+                .allowsHitTesting(false)
+        } else {
+            places
+        }
+    }
+
+    private var places: some View {
         ScrollView {
             VStack(spacing: MB.Space.gutter) {
                 switch surface {
@@ -353,14 +420,13 @@ private struct TryOnPage: View {
                 case .profile: profile
                 case .rankings: rankings
                 case .company: company
-                case .item: item
+                case .item: EmptyView()
                 }
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.s)
         }
         .scrollIndicators(.hidden)
-        .allowsHitTesting(surface != .item)
     }
 
     private var level: Int { store.engine?.playerLevel.level ?? 1 }
@@ -379,18 +445,10 @@ private struct TryOnPage: View {
             .background(LookBackdrop(backgroundID: homeBackground))
             .padding(.horizontal, -MB.Space.page)
             .allowsHitTesting(false)
-        BankCardFace(cardID: homeCard, balance: balancePreview, digits: digitsPreview, width: 320)
+        fittingCard(homeCard, balance: figures.balance, digits: figures.digits)
             .allowsHitTesting(false)
-        ghostCard(height: 132)
-        ghostCard(height: 96)
+        LookMiniPanel(backgroundID: homeBackground, height: 228)
     }
-
-    private var balancePreview: String {
-        let card: MBBankCardSummary = GameStore.skinPreviewCard(engine: store.engine)
-        return card.currency.amount(store.engine.map { (e: GameEngine) -> Double in e.state.accountBalance } ?? 0)
-    }
-
-    private var digitsPreview: String { store.engine.map { (e: GameEngine) -> String in HomeSummary.cardDigits(e) } ?? "0000" }
 
     @ViewBuilder private var profile: some View {
         MBFounderCard(summary: summary, stage: .live, backdrop: backdrop.map { FounderBackdrop.picture($0) } ?? FounderBackdrop(worn: season.pass.equipped),
@@ -420,7 +478,6 @@ private struct TryOnPage: View {
             rankRow(rank: 12, name: name, you: true)
             rankRow(rank: 13, name: "Teo Vance", you: false)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         Text("Other players see this next to your name.").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
@@ -458,19 +515,33 @@ private struct TryOnPage: View {
 
     @ViewBuilder private var item: some View {
         if reward.isWearable {
-            HalfBodyAvatar(look: look, width: 300)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("Your character wearing " + reward.title)
+            GeometryReader { (g: GeometryProxy) in
+                HalfBodyAvatar(look: look, width: max(120, min(380, g.size.width, g.size.height / AvatarArt.aspect)))
+                    .mbGlow(MBStoreTone.ink.opacity(0.35), radius: 20)
+                    .frame(width: g.size.width, height: g.size.height, alignment: .bottom)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Your character wearing " + reward.title)
         } else if reward.kind == .bankCard {
-            BankCardFace(cardID: reward.id, balance: "", digits: "", width: 320)
-                .padding(.top, MB.Space.xxl)
+            fittingCard(reward.id, balance: figures.balance, digits: figures.digits)
+                .frame(maxHeight: .infinity)
                 .accessibilityLabel(reward.title + " bank card")
         } else {
             CosmeticScene(reward: reward)
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                 .mbRarityFrame(MBRarity(reward.rarity ?? .common))
-                .padding(.top, MB.Space.xl)
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var figures: (balance: String, digits: String) { StoreLooks.homeFigures(store.engine) }
+
+    private func fittingCard(_ id: String, balance: String, digits: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            BankCardFace(cardID: id, balance: balance, digits: digits, width: 320)
+            BankCardFace(cardID: id, balance: balance, digits: digits, width: 288)
+            BankCardFace(cardID: id, balance: balance, digits: digits, width: 256)
         }
     }
 

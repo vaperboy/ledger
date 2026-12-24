@@ -23,8 +23,8 @@ struct InboxList: View {
         if let o = store.summary("inbox.overview", { (e: GameEngine) -> InboxOverview in InboxOverview.make(e) }) {
             InboxOverviewLine(overview: o)
         }
-        if summary.kinds.count > 1 || kind != nil { InboxKindChips(kinds: summary.kinds, selection: $kind) }
-        if let f = companyFilter { filterLine(f) }
+        if let k = kind { filterLine(k.rawValue) { kind = nil } }
+        if let f = companyFilter { filterLine(summary.companies.first { $0.id == f }?.name ?? "A former company") { companyFilter = nil } }
         if summary.isEmpty { InboxEmpty(tab: tab, kind: kind, query: query) }
         ForEach(Array(summary.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
         if !summary.pinned.isEmpty { group(title: "Pinned", rows: summary.pinned, index: 0) }
@@ -48,11 +48,11 @@ struct InboxList: View {
         .mbCard()
     }
 
-    private func filterLine(_ filter: Int) -> some View {
+    private func filterLine(_ name: String, clear: @escaping () -> Void) -> some View {
         HStack {
-            Text("Only " + (summary.companies.first { $0.id == filter }?.name ?? "A former company")).mbText(.caption, color: MB.inkSoft)
+            Text("Only " + name).mbText(.caption, color: MB.inkSoft)
             Spacer()
-            InboxTextButton(title: "Show all") { companyFilter = nil }
+            InboxTextButton(title: "Show all", action: clear)
         }
     }
 }

@@ -21,10 +21,9 @@ struct RankHeader: View {
                 Spacer(minLength: 0)
                 MBAppTools(place: "Rankings")
             }
-            .frame(height: MB.Space.touch)
-            tabs
+            .mbHeaderRow()
+            tabs.padding(.horizontal, MB.Space.stageSide)
         }
-        .padding(.horizontal, MB.Space.stageSide)
         .padding(.bottom, MB.Space.xxs)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .contain)

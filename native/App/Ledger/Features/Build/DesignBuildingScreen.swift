@@ -66,8 +66,8 @@ struct DesignNumbers: View {
 
     private func figure(_ title: String, _ value: String, _ identifier: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).mbFace(14, 500, MB.inkSoft).lineLimit(1)
-            Text(value).mbFace(30, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.4)
+            Text(title).mbFace(12, 500, MB.inkSoft).lineLimit(1)
+            Text(value).mbFace(21, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -75,34 +75,33 @@ struct DesignNumbers: View {
     }
 }
 
+struct FinishLevel: Hashable {
+    var value: Int
+}
+
 struct DesignFinishPicker: View {
     @Binding var luxury: Int
     var levels: [Int] = [1, 2, 3]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Finish").mbFace(15, 600, MB.inkSoft)
-            HStack(spacing: MB.Space.s) {
-                ForEach(levels, id: \.self) { (level: Int) in
-                    BuildChip(title: BuildText.finish(level), selected: level == luxury, identifier: "build-luxury-\(level)") { luxury = level }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        MBSegmented(selection: Binding<FinishLevel>(get: { FinishLevel(value: luxury) }, set: { (level: FinishLevel) in luxury = level.value }),
+                    items: levels.map { (level: Int) -> FinishLevel in FinishLevel(value: level) },
+                    title: { (level: FinishLevel) -> String in BuildText.finish(level.value) }, style: .range, label: "Finish",
+                    identifier: { (level: FinishLevel) -> String in "build-luxury-\(level.value)" })
     }
 }
 
 struct DesignCountRow: View {
     var title: String
-    var caption: String
+    var caption: String = ""
     @Binding var value: Double
     var range: ClosedRange<Double>
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).mbFace(17, 600)
-                Text(caption).mbFace(13, 500, MB.inkSoft)
+                Text(title).mbFace(15, 600)
+                if !caption.isEmpty { Text(caption).mbFace(11, 500, MB.inkSoft) }
             }
             Spacer(minLength: MB.Space.s)
             MBStepper(value: $value, range: range, label: title)
@@ -134,12 +133,11 @@ struct DesignBuildingScreen: View {
                     TowerDrawing(floors: s.floors, look: .design(finish: finish))
                     kinds(s)
                     if s.floorsHigh > s.floorsLow {
-                        DesignCountRow(title: "Floors", caption: "\(s.floorsLow) to \(s.floorsHigh) allowed",
+                        DesignCountRow(title: "Floors",
                                        value: Binding(get: { Double(s.floors) }, set: { (v: Double) in floors = v }),
                                        range: Double(s.floorsLow)...Double(s.floorsHigh))
                     }
                     DesignFinishPicker(luxury: $luxury)
-                    BuildNote(text: "A higher finish costs more and takes longer, and earns more rent and value.")
                     DesignNumbers(room: s.capacity.map { BuildText.room($0, unit: s.unit) } ?? "", roomTitle: BuildText.unitTitle(s.unit),
                                   days: s.days, price: s.price.map { store.buildMoney($0) } ?? "No price")
                     if let why = s.refusal { BuildNote(text: why, color: MB.caution) }

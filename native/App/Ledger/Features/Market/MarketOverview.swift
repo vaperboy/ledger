@@ -52,7 +52,7 @@ struct MarketOverviewPage: View {
         HStack(spacing: MB.Space.m) {
             MBIconView(.chartUp, size: 18, color: MB.brass)
                 .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
+                .mbFixedWell(radius: 18)
             Text("Prices move at each day's close.").mbText(.caption, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
             Button("Got it") {
@@ -61,7 +61,6 @@ struct MarketOverviewPage: View {
             }
             .buttonStyle(MBQuietButtonStyle())
         }
-        .padding(.horizontal, MB.Space.m)
         .frame(maxWidth: .infinity, minHeight: 64)
         .mbCard()
         .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -82,7 +81,6 @@ struct MarketOverviewPage: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .accessibilityElement(children: .contain)
@@ -172,7 +170,6 @@ struct MarketOverviewPage: View {
             }, trailing: {
                 Text(a == nil ? "Hire" : "Hired").mbText(.caption, color: MB.inkSoft)
             })
-            .padding(.horizontal, MB.Space.m)
             .mbCard()
         }
         .buttonStyle(MBPressStyle())
@@ -212,7 +209,7 @@ struct MarketSignalCard: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 MBIconView(MBIcon(path: signal.glyph) ?? .chartUp, size: 18, color: tint)
                     .frame(width: 36, height: 36)
-                    .mbWell(radius: 18)
+                    .mbFixedWell(radius: 18)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(signal.title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                     Text(signal.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -220,7 +217,6 @@ struct MarketSignalCard: View {
                 Spacer(minLength: 0)
                 if opens { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
             }
-            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .overlay {

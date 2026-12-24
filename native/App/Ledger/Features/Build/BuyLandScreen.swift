@@ -77,28 +77,30 @@ struct BuyLandScreen: View {
         let summary: BuyLandSummary = store.summary("build.land.\(city).\(chosen.rawValue).\(area)") { (e: GameEngine) -> BuyLandSummary in
             BuyLandSummary.make(e, city: city, kind: chosen, district: area)
         } ?? BuyLandSummary()
-        ScrollView {
-            VStack(spacing: 0) {
-                map(summary)
-                    .overlay(alignment: .top) { header(summary) }
-                panel(summary).padding(.top, -MB.Space.stageSide)
+        GeometryReader { (screen: GeometryProxy) in
+            ScrollView {
+                VStack(spacing: 0) {
+                    map(summary)
+                        .overlay(alignment: .top) { header(summary, top: screen.safeAreaInsets.top) }
+                    panel(summary).padding(.top, -MB.Space.stageSide)
+                }
             }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .top)
         }
-        .scrollIndicators(.hidden)
-        .ignoresSafeArea(edges: .top)
         .buildPage()
         .mbSheet(isPresented: $choosingCity, title: "Choose a city", detent: .full) {
             BuildCityPicker(cities: summary.cities, chosen: summary.city) { (id: String) in cityID = id }
         }
     }
 
-    private func header(_ summary: BuyLandSummary) -> some View {
+    private func header(_ summary: BuyLandSummary, top: CGFloat) -> some View {
         HStack(spacing: MB.Space.xs) {
             MBAppBack()
-            Text("Land in \(summary.cityName)").mbFace(17, 800, MB.ink, .title).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+            Text("Land in \(summary.cityName)").mbFace(15, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             Button("Change city") { choosingCity = true }
-                .mbFace(15, 700, MB.brass)
+                .mbFace(13, 700, MB.brass)
                 .frame(minHeight: MB.Space.touch)
                 .accessibilityIdentifier("land-city")
         }
@@ -107,7 +109,7 @@ struct BuyLandScreen: View {
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.surface))
         .mbMapShadow()
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.xxl + MB.Space.stageSide)
+        .padding(.top, max(top, MB.Space.l) + MB.Space.xs)
     }
 
     private var kinds: some View {
@@ -159,7 +161,7 @@ struct BuyLandScreen: View {
 
     private func panel(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("What should fit on it?").mbFace(15, 700)
+            Text("What should fit on it?").mbFace(13, 700)
             kinds
             if let offer = summary.offer(district) {
                 ViewThatFits(in: .horizontal) {
@@ -173,7 +175,6 @@ struct BuyLandScreen: View {
                         offerPrice(offer)
                     }
                 }
-                BuildNote(text: "\(store.buildMoney(offer.price / max(offer.sizeM2, 1))) per m\u{00B2} of land")
             }
             landLeft(summary)
             if let why = summary.refusal { BuildNote(text: why, color: MB.caution) }
@@ -192,24 +193,29 @@ struct BuyLandScreen: View {
 
     private func offerTitle(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(district).mbFace(22, 800, MB.ink, .title)
+            Text(district).mbFace(21, 800, MB.ink, .title)
             if let offer = summary.offer(district) {
                 let room: String = summary.floorsHigh > 0 ? ", room for \(BuildText.floorRange(summary.floorsLow, summary.floorsHigh))" : ""
-                Text(BuildText.size(offer.sizeM2) + room).mbFace(14, 500, MB.inkSoft)
+                Text(BuildText.size(offer.sizeM2) + room).mbFace(12, 500, MB.inkSoft)
             }
         }
         .lineLimit(2)
     }
 
     private func offerPrice(_ offer: LandOffer) -> some View {
-        Text(store.compact(offer.price)).mbFace(28, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(store.compact(offer.price)).mbFace(21, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+            Text("\(store.buildMoney(offer.price / max(offer.sizeM2, 1))) per m\u{00B2} of land").mbFace(12, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func landLeft(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Land on sale in \(summary.countryName): \(Figures.percent(summary.landShare, decimals: 0)) left").mbFace(14, 500, MB.inkSoft)
-                .accessibilityIdentifier("land-left")
             MBProgressBar(fraction: summary.landShare, tint: MB.brass, height: 6)
+            Text("\(Figures.percent(summary.landShare, decimals: 0)) of \(summary.countryName)'s building land is on sale now").mbFace(12, 500, MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("land-left")
         }
     }
 }

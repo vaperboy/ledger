@@ -542,7 +542,6 @@ struct AuctionLadder: View, Equatable {
             }
             ForEach(rungs) { (r: AuctionRung) in rung(r) }
         }
-        .padding(MB.Space.s)
         .frame(maxWidth: .infinity)
         .mbCard(lift: .flat)
         .animation(motion.reduceMotion ? MBMotion.fade : MBMotion.enter, value: rungs)

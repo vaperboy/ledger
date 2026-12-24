@@ -17,6 +17,7 @@ struct CompanySectionScreen: View {
                 content(co, e)
             }
             .mbScreen(title: title(co), subtitle: co.name)
+            .modifier(CompanyColours(companyID: companyID))
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)

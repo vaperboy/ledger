@@ -259,19 +259,18 @@ struct WorldOverview: View {
     }
 
     private func hero(_ s: WorldOverviewSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack {
                 Text("The treasury").mbText(.cardTitle)
                 Spacer(minLength: MB.Space.s)
                 Text(s.date).mbText(.caption, color: MB.inkSoft)
             }
-            MBRollingFigure(value: s.balance, currency: s.currency, role: .heroFigure, kind: .amount, start: .value(seenTreasury))
-            stat("In circulation") { MBMoney(amount: s.supply, currency: s.currency, role: .cardFigure, countsUp: true) }
-            HStack(spacing: MB.Space.s) {
-                stat("Inflation") { Text(s.inflation).mbText(.cardFigure) }
-                stat("Price level") {
-                    MBRollingFigure(value: s.priceLevel, format: { (v: Double) -> String in NumberStyle.home.number(v, decimals: 3) }, start: .zero)
-                }
+            MBRollingFigure(value: s.balance, currency: s.currency, role: .pageTitle, kind: .amount, start: .value(seenTreasury))
+            stat("In circulation") { MBMoney(amount: s.supply, currency: s.currency, role: .bodyStrong, countsUp: true) }
+            stat("Inflation") { Text(s.inflation).mbText(.bodyStrong) }
+            stat("Price level") {
+                MBRollingFigure(value: s.priceLevel, format: { (v: Double) -> String in NumberStyle.home.number(v, decimals: 3) }, start: .zero)
+                    .mbText(.bodyStrong)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -280,18 +279,23 @@ struct WorldOverview: View {
     }
 
     private func stat<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.micro, color: MB.inkFaint)
-            value()
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label).mbText(.caption, color: MB.inkSoft).fixedSize()
+                Spacer(minLength: MB.Space.s)
+                value().fixedSize()
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(label).mbText(.caption, color: MB.inkSoft)
+                value()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbWell()
     }
 
     private func rooms(_ s: WorldOverviewSummary) -> some View {
         let list: [WorldRoom] = [.donate, .election, .president, .record]
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), GridItem(.flexible(), alignment: .top)],
-                         spacing: MB.Space.gutter) {
+        return VStack(spacing: MB.Space.s) {
             ForEach(list) { (w: WorldRoom) in
                 CivicRoomTile(room: w, line: line(w, s)) { open(w) }
             }
@@ -316,7 +320,7 @@ struct WorldOverview: View {
                 Spacer(minLength: MB.Space.s)
                 MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
             }
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
             .mbCard()
             .contentShape(Rectangle())
         }

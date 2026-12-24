@@ -228,6 +228,19 @@ struct InboxView: View {
                     }
                 }
             }
+            if let s, s.kinds.count > 1 || kind != nil {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("About").mbText(.caption, color: MB.inkFaint)
+                    WrapRow(spacing: MB.Space.s) {
+                        MBChip(title: "Everything", isSelected: kind == nil) { kind = nil }
+                            .accessibilityIdentifier("inbox-kind-everything")
+                        ForEach(s.kinds) { (k: InboxKind) in
+                            MBChip(title: k.rawValue, isSelected: kind == k) { kind = k }
+                                .accessibilityIdentifier("inbox-kind-" + k.rawValue)
+                        }
+                    }
+                }
+            }
             Button("Mark all read") { markAllRead() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                 .disabled((s?.unread ?? 0) == 0)
