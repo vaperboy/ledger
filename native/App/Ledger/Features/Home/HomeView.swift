@@ -16,6 +16,7 @@ struct HomeScreen: View {
     @State private var showAll = false
     @State private var scrolled = false
     @State private var pageWidth: CGFloat = 390
+    @State private var arranging = false
     @DayKept("home.range") private var range: HomeProfitRange = .month
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
@@ -32,9 +33,8 @@ struct HomeScreen: View {
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                HomeNetWorth(summary: summary.card)
+                worthCard
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
-                bankCard
                 if summary.isReady {
                     LookPanel(look: look) { panel(look) }
                         .padding(.horizontal, -MB.Space.page)
@@ -43,8 +43,8 @@ struct HomeScreen: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
-        .mbClearsTabBar()
-        .background(LookBackdrop(backgroundID: backgroundID))
+        .onChange(of: store.tab) { _, _ in arranging = false }
+        .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
@@ -55,6 +55,7 @@ struct HomeScreen: View {
             })
             .environment(store)
         }
+        .environment(\.mbSheetLook, look)
         .task(id: store.revision) { refresh() }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
@@ -75,31 +76,48 @@ struct HomeScreen: View {
         }
     }
 
-    private var bankCard: some View {
-        let card: MBGlossCardSummary = summary.card
-        return Button {
+    private var worthCard: some View {
+        WorthCard(cardID: cardID, summary: summary.card, width: cardWidth, openRecords: {
+            MBHaptics.play(.tick)
+            store.openApp(.profile, request: .stats)
+        }, openBank: {
             MBHaptics.play(.tick)
             store.openApp(.bank)
-        } label: {
-            BankCardFace(cardID: cardID, balance: card.currency.amount(card.cash), digits: card.digits, width: cardWidth)
-        }
-        .buttonStyle(MBScalePressStyle(scale: 0.985))
-        .accessibilityHint("Opens the bank")
-        .accessibilityIdentifier("home-card")
+        }, recordsFrame: { (frame: CGRect) in store.events.heroFrame = frame })
     }
 
     private func panel(_ look: PlayerLook) -> some View {
-        VStack(spacing: MB.Space.m) {
+        VStack(spacing: MB.Space.s) {
             if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
             if let debt = summary.debt { HomeDebtCard(summary: debt) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
                 if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
             }
-            ForEach(HomeLayoutStore.shared.layout.shown) { (part: HomePart) in section(part, look) }
-            if summary.companies.isEmpty && HomeLayoutStore.shared.layout.hidden.contains(.businesses) && summary.firstSteps?.asksForFirstBusiness != true { businesses(look) }
-            if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+            if arranging {
+                HomeArrangeArea(look: look, done: { arrange(false) }) { (part: HomePart) in section(part, look) }
+            } else {
+                parts(look)
+            }
         }
+    }
+
+    @ViewBuilder private func parts(_ look: PlayerLook) -> some View {
+        ForEach(HomeLayoutStore.shared.layout.shown) { (part: HomePart) in
+            section(part, look)
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { (_: Bool) in arrange(true) })
+        }
+        if summary.companies.isEmpty && HomeLayoutStore.shared.layout.hidden.contains(.businesses) && summary.firstSteps?.asksForFirstBusiness != true { businesses(look) }
+        if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+        Button("Arrange") { arrange(true) }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .accessibilityHint("Change the order of Home")
+            .accessibilityIdentifier("home-arrange")
+    }
+
+    private func arrange(_ on: Bool) {
+        MBHaptics.play(.select)
+        withAnimation(MBMotion.enter) { arranging = on }
     }
 
     @ViewBuilder private func section(_ part: HomePart, _ look: PlayerLook) -> some View {

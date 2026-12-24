@@ -56,7 +56,7 @@ struct BuildingScreen: View {
     private var isFrozen: Bool { store.engine?.frozenReason(ref) != nil }
 
     var body: some View {
-        let building: BuildBuildingRead? = store.engine?.buildBuilding(buildingID)
+        let building: BuildBuildingRead? = store.buildBuildingNow(buildingID)
         let place: PremisesPlace? = building == nil ? premises : nil
         VStack(spacing: 0) {
             BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? place.map { "\($0.item.kind.title) in \($0.district)" } ?? "Building")
@@ -94,8 +94,12 @@ struct BuildingScreen: View {
         overview(building, lets)
         FrozenNotice(asset: ref)
         ContractRowsCard(source: .asset(ref))
-        useCard(building)
-        actions(building)
+        if let row = store.publishedListing(ref) {
+            PublishedPlaceCard(row: row)
+        } else {
+            actions(building)
+            useCard(building)
+        }
         insuranceCard(building)
         if building.isProduction { ProductionSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
         if building.isStorage { StockSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
@@ -111,9 +115,9 @@ struct BuildingScreen: View {
             BuildNote(text: "\(BuildText.floors(building.floors)), \(building.unitCountText), \(building.finishText.lowercased()) finish")
             BuildNote(text: "\(building.size.footprintText), \(building.size.heightText), \(building.size.areaText)")
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                if lets.taken > 0 { Text("\(lets.taken) of \(lets.total) let").mbFace(16, 700) }
+                if lets.taken > 0 { Text("\(lets.taken) of \(lets.total) let").mbFace(14, 700) }
                 Spacer(minLength: MB.Space.s)
-                Text("Condition \(building.conditionText)").mbFace(15, 500, building.condition < 25 ? MB.caution : MB.inkSoft)
+                Text("Condition \(building.conditionText)").mbFace(13, 500, building.condition < 25 ? MB.caution : MB.inkSoft)
             }
             BuildLine(label: "Rent coming in", value: "\(store.buildMoney(building.monthlyRent)) a month")
             BuildLine(label: building.insured ? "Upkeep and insurance" : "Upkeep", value: "\(store.buildMoney(costs)) a month")
@@ -126,7 +130,7 @@ struct BuildingScreen: View {
 
     private func useCard(_ building: BuildBuildingRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(building.usage.title).mbFace(17, 700).accessibilityIdentifier("building-usage")
+            Text(building.usage.title).mbFace(15, 700).accessibilityIdentifier("building-usage")
             switch building.usage {
             case .townTenants:
                 BuildNote(text: "\(store.buildMoney(building.rentPerUnit)) a month per \(building.unitSingular), \(Figures.percent(building.occupancy, decimals: 0)) full")
@@ -170,7 +174,7 @@ struct BuildingScreen: View {
         BuildSection(title: "Insurance") {
             HStack {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(building.insured ? "Insured" : "Not insured").mbFace(17, 700)
+                    Text(building.insured ? "Insured" : "Not insured").mbFace(15, 700)
                     BuildNote(text: "\(store.buildMoney(building.monthlyPremium)) a month. Pays for fire and storm damage, minus a deductible.")
                 }
                 Spacer(minLength: MB.Space.s)
@@ -236,8 +240,8 @@ struct BuildTile: View {
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 MBIconView(icon, size: MB.Icon.l, color: ink)
-                Text(title).mbFace(17, 700, ink)
-                Text(detail).mbFace(13, 500, ink)
+                Text(title).mbFace(15, 700, ink)
+                Text(detail).mbFace(11, 500, ink)
             }
             .multilineTextAlignment(.leading)
             .padding(MB.Space.l)

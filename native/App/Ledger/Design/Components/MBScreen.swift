@@ -58,25 +58,29 @@ extension EnvironmentValues {
     }
 }
 
-struct MBHeaderHelpButton: View {
+struct MBHeaderMenuButton: View {
     let help: MBHeaderHelp
+    let onFeedback: (() -> Void)?
     @State private var open = false
+    @State private var wantsFeedback = false
     @State private var seen: Bool
     @State private var dim = false
 
-    init(help: MBHeaderHelp) {
+    init(help: MBHeaderHelp, onFeedback: (() -> Void)? = nil) {
         self.help = help
+        self.onFeedback = onFeedback
         _seen = State(initialValue: FirstRunFlags.seen(help.key))
     }
 
     var body: some View {
-        MBRoundButton(icon: .info, label: "What this app does", size: 32) {
+        MBRoundButton(icon: .more, label: "More", size: 32) {
             FirstRunFlags.mark(help.key)
             seen = true
             open = true
         }
+        .accessibilityIdentifier("header-menu")
         .overlay {
-            if !seen {
+            if !seen && !CoachFocus.shared.guiding {
                 Circle()
                     .strokeBorder(MBInk(MB.brassHi), lineWidth: 1.5)
                     .opacity(dim ? 0.4 : 1)
@@ -87,14 +91,67 @@ struct MBHeaderHelpButton: View {
                     }
             }
         }
-        .mbSheet(isPresented: $open, title: help.title, detent: .fit) {
+        .mbSheet(isPresented: $open, title: help.title, detent: .fit, onDismiss: leave) {
             Text(help.text).mbText(.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .mbSheetFooter {
-                    Button("Got it") { open = false }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                }
+                .mbSheetFooter { footer }
         }
+    }
+
+    private var footer: some View {
+        VStack(spacing: MB.Space.s) {
+            Button("Got it") { open = false }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            if onFeedback != nil {
+                Button("Send feedback") {
+                    wantsFeedback = true
+                    open = false
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("header-feedback")
+            }
+        }
+    }
+
+    private func leave() {
+        guard wantsFeedback else { return }
+        wantsFeedback = false
+        onFeedback?()
+    }
+}
+
+struct MBHeaderTools: View {
+    let place: String
+    @Binding var feedback: FeedbackModel?
+    @Environment(\.mbHeaderHelp) private var help
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    private let access = FeedbackAccess.shared
+
+    var body: some View {
+        if let help {
+            MBHeaderMenuButton(help: help, onFeedback: send)
+        } else {
+            FeedbackHeaderButton(place: place, model: $feedback)
+        }
+    }
+
+    private var send: (() -> Void)? {
+        guard let online, access.canSend else { return nil }
+        let target: Binding<FeedbackModel?> = $feedback
+        let from: String = place
+        return {
+            target.wrappedValue = FeedbackModel(service: online.service, device: FeedbackDevice.current(),
+                                                screenshot: FeedbackScreenMemory.shared.take(), place: from)
+        }
+    }
+}
+
+extension View {
+    func mbHeaderRow(inset: CGFloat = MB.Space.page) -> some View {
+        frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .padding(.horizontal, inset)
+            .padding(.vertical, MB.Space.xxs)
+            .frame(minHeight: MBHeader.height)
     }
 }
 
@@ -103,7 +160,7 @@ struct MBHeader: View {
         case plain(title: String, subtitle: String, trail: [String], showsBack: Bool, titleVisible: Bool, trailing: AnyView)
     }
 
-    static let height: CGFloat = 50
+    static let height: CGFloat = 48
 
     private let content: Content
     var scrolled: Bool
@@ -112,7 +169,7 @@ struct MBHeader: View {
     @Environment(\.mbBack) private var back
     @Environment(\.mbHidesBack) private var hidesBack
     @Environment(\.mbPhoneHome) private var phoneHome
-    @Environment(\.mbHeaderHelp) private var help
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
     @State private var feedback: FeedbackModel?
@@ -130,11 +187,7 @@ struct MBHeader: View {
 
     var body: some View {
         row
-            .frame(minHeight: MB.Space.touch)
-            .padding(.horizontal, MB.Space.page)
-            .padding(.top, MB.Space.snug)
-            .padding(.bottom, MB.Space.xxs)
-            .frame(minHeight: Self.height, alignment: .bottom)
+            .mbHeaderRow()
             .mbFeedbackHost($feedback)
             .overlay(alignment: .bottom) {
                 Rectangle()
@@ -150,17 +203,17 @@ struct MBHeader: View {
         switch content {
         case let .plain(title, subtitle, _, asked, titleVisible, trailing):
             let showsBack: Bool = asked && !hidesBack
-            let caption: String = [subtitle].filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
             let showsArea: Bool = showsBack && area != .home
             let titleBlock = VStack(alignment: .leading, spacing: 0) {
                 Text(title)
                     .mbText(.screenTitle)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityValue(showsArea ? "In " + area.title : "")
                     .accessibilityIdentifier(showsArea ? "area-" + area.rawValue : "")
-                if !caption.isEmpty {
-                    Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                if !subtitle.isEmpty {
+                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(type.isAccessibilitySize ? 2 : 1)
                 }
             }
             .opacity(titleVisible ? 1 : 0)
@@ -172,49 +225,34 @@ struct MBHeader: View {
                         .coachAnchor(.back)
                 }
             }
-            let homeButton = Group {
+            let tools = HStack(spacing: MB.Space.xs) {
+                trailing
+                MBHeaderTools(place: title, feedback: $feedback)
                 if showsBack, let phoneHome {
                     MBRoundButton(icon: .home, label: "Phone home screen", size: 32) { phoneHome() }
                         .accessibilityIdentifier("phone-home-button")
                 }
             }
-            let tools = HStack(spacing: MB.Space.m) {
-                if let help { MBHeaderHelpButton(help: help) }
-                trailing
-                FeedbackHeaderButton(place: title, model: $feedback)
-            }
-            ViewThatFits(in: .horizontal) {
-                if palette.isPhone {
-                    HStack(spacing: MB.Space.s) {
-                        HStack(spacing: 0) {
-                            backButton
-                            Spacer(minLength: 0)
-                        }
-                        .frame(maxWidth: .infinity)
-                        titleBlock.fixedSize(horizontal: true, vertical: false)
-                        HStack(spacing: MB.Space.s) {
-                            Spacer(minLength: 0)
-                            tools
-                            homeButton
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                } else {
-                    HStack(spacing: MB.Space.m) {
-                        backButton
-                        titleBlock.fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: MB.Space.s)
-                        tools
-                        homeButton
-                    }
-                }
+            if type.isAccessibilitySize {
                 VStack(alignment: .trailing, spacing: MB.Space.xs) {
-                    HStack(spacing: MB.Space.m) {
+                    HStack(spacing: MB.Space.s) {
                         backButton
                         titleBlock.minimumScaleFactor(0.6)
-                        Spacer(minLength: MB.Space.s)
-                        homeButton
+                        Spacer(minLength: 0)
                     }
+                    tools
+                }
+            } else if palette.isPhone {
+                HStack(spacing: MB.Space.s) {
+                    backButton.frame(maxWidth: .infinity, alignment: .leading)
+                    titleBlock.layoutPriority(1)
+                    tools.frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            } else {
+                HStack(spacing: MB.Space.s) {
+                    backButton
+                    titleBlock
+                    Spacer(minLength: MB.Space.xs)
                     tools
                 }
             }
@@ -293,8 +331,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             .zIndex(1)
             page(content)
         }
-        .mbClearsTabBar()
-        .background { MBGround() }
+        .mbClearsTabBar { MBGround() }
         .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)

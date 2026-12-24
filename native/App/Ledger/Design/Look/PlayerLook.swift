@@ -8,26 +8,35 @@ struct LookTone: Equatable, Sendable {
     var low: LookRGB
     var high: LookRGB
     var floor: LookRGB
+    var panelBase: LookRGB
+    var panelAlpha: Double
+    var tile: LookRGB
+    var line: LookRGB
     var accent: LookRGB
+    var second: LookRGB
+    var ink: LookRGB
+    var soft: LookRGB
+    var gain: LookRGB
+    var loss: LookRGB
+    var button: LookRGB
+    var buttonInk: LookRGB
+    var chart: [LookRGB]
+    var blocks: [LookRGB]
 
     static let scrimColour = LookRGB(0x060912)
     static let white = LookRGB(0xFFFFFF)
 
-    static let fallback = LookTone(isDark: true, scrim: 0.5, bright: LookRGB(0xFFFFFF), low: LookRGB(0x000000), high: LookRGB(0xFFFFFF),
-                                   floor: LookRGB(0x0B0F18), accent: LookRGB(0xF2C14E))
+    static let fallback = LookTone(isDark: true, scrim: 0.5, bright: white, low: LookRGB(0x000000), high: white, floor: LookRGB(0x0B0F18),
+                                   panelBase: LookRGB(0x0D1730), panelAlpha: 0.93, tile: LookRGB(0x1A2640), line: LookRGB(0x363E53),
+                                   accent: LookRGB(0xF2C14E), second: LookRGB(0x8DC4FF), ink: LookRGB(0xF0F3FC), soft: LookRGB(0xBDC7DF),
+                                   gain: LookRGB(0x7FE0A8), loss: LookRGB(0xFF9C8F), button: LookRGB(0xF2C14E), buttonInk: LookRGB(0x231903),
+                                   chart: [LookRGB(0xF2C14E), LookRGB(0x8DC4FF), LookRGB(0x75D7FF), LookRGB(0xBDC7DF)],
+                                   blocks: [LookRGB(0xF8DEA8), LookRGB(0xA7CFFA), LookRGB(0xACECFF), LookRGB(0xB3CAFD)])
 
-    var ink: LookRGB { LookRGB(isDark ? 0xFFFFFF : 0x1B1A22) }
-    var soft: LookRGB { LookRGB(isDark ? 0xC9CDD8 : 0x54525E) }
-    var panelBase: LookRGB { LookRGB(isDark ? 0x0D111C : 0xFFFCFA) }
-    var panelAlpha: Double { isDark ? 0.86 : 0.94 }
-    var tileAlpha: Double { isDark ? 0.09 : 1 }
-    var gain: LookRGB { LookRGB(isDark ? 0x7FE0A8 : 0x0E7443) }
-    var loss: LookRGB { LookRGB(isDark ? 0xFF9C8F : 0xB3261E) }
-    var accentInk: LookRGB { LookRGB(isDark ? 0x15131B : 0xFFFFFF) }
     var ground: LookRGB { panelBase.over(floor, alpha: panelAlpha) }
     var headlineUnder: LookRGB { Self.scrimColour.over(bright, alpha: scrim) }
     var panels: [LookRGB] { [panelBase.over(low, alpha: panelAlpha), panelBase.over(high, alpha: panelAlpha)] }
-    var tiles: [LookRGB] { panels.map { (p: LookRGB) -> LookRGB in LookTone.white.over(p, alpha: tileAlpha) } }
+    var dots: [LookRGB] { [panelBase, accent, second] }
 
     static let table: [String: LookTone] = load(Bundle.main.resourcePath.map { $0 + "/Content/look-tones.json" })
 
@@ -44,11 +53,29 @@ struct LookTone: Equatable, Sendable {
         var low: String
         var high: String
         var floor: String
+        var panel: String
+        var alpha: Double
+        var tile: String
+        var line: String
         var accent: String
+        var second: String
+        var ink: String
+        var soft: String
+        var gain: String
+        var loss: String
+        var button: String
+        var buttonInk: String
+        var chart: [String]
+        var blocks: [String]
 
         var tone: LookTone {
             func rgb(_ s: String) -> LookRGB { LookRGB(UInt32(s, radix: 16) ?? 0) }
-            return LookTone(isDark: dark, scrim: scrim, bright: rgb(bright), low: rgb(low), high: rgb(high), floor: rgb(floor), accent: rgb(accent))
+            let series: [LookRGB] = chart.map { (s: String) -> LookRGB in rgb(s) }
+            let tints: [LookRGB] = blocks.map { (s: String) -> LookRGB in rgb(s) }
+            return LookTone(isDark: dark, scrim: scrim, bright: rgb(bright), low: rgb(low), high: rgb(high), floor: rgb(floor),
+                            panelBase: rgb(panel), panelAlpha: alpha, tile: rgb(tile), line: rgb(line),
+                            accent: rgb(accent), second: rgb(second), ink: rgb(ink), soft: rgb(soft),
+                            gain: rgb(gain), loss: rgb(loss), button: rgb(button), buttonInk: rgb(buttonInk), chart: series, blocks: tints)
         }
     }
 
@@ -57,7 +84,8 @@ struct LookTone: Equatable, Sendable {
 
 struct PlayerLook: Equatable, Sendable {
     var isDark: Bool
-    var ink, soft, panel, tile, line, accent, accentInk, gain, loss: Color
+    var ink, soft, panel, solid, tile, line, accent, second, button, buttonInk, gain, loss: Color
+    var chart: [Color]
     var ground: Color
 
     var scheme: ColorScheme { isDark ? .dark : .light }
@@ -67,12 +95,16 @@ struct PlayerLook: Equatable, Sendable {
         ink = t.ink.color
         soft = t.soft.color
         panel = t.panelBase.color.opacity(t.panelAlpha)
-        tile = t.isDark ? Color.white.opacity(t.tileAlpha) : Color.white
-        line = t.ink.color.opacity(t.isDark ? 0.14 : 0.12)
+        solid = t.panelBase.color
+        tile = t.tile.color
+        line = t.line.color
         accent = t.accent.color
-        accentInk = t.accentInk.color
+        second = t.second.color
+        button = t.button.color
+        buttonInk = t.buttonInk.color
         gain = t.gain.color
         loss = t.loss.color
+        chart = t.chart.map { (c: LookRGB) -> Color in c.color }
         ground = t.ground.color
     }
 
@@ -85,6 +117,94 @@ struct PlayerLook: Equatable, Sendable {
     static func forBackground(id: String) -> PlayerLook { PlayerLook(tone: LookTone.of(id)) }
 
     func money(_ v: Double) -> Color { v > 0.5 ? gain : (v < -0.5 ? loss : soft) }
+}
+
+struct LookDots: View {
+    private let backgroundID: String
+    private let size: CGFloat
+
+    init(backgroundID: String, size: CGFloat = 12) {
+        self.backgroundID = backgroundID
+        self.size = size
+    }
+
+    var body: some View {
+        let dots: [LookRGB] = LookTone.of(backgroundID).dots
+        HStack(spacing: -size / 4) {
+            ForEach(dots.indices, id: \.self) { (i: Int) in
+                Circle()
+                    .fill(dots[i].color)
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.75), lineWidth: 1))
+                    .frame(width: size, height: size)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct LookMiniPanel: View {
+    private let backgroundID: String
+    private let height: CGFloat
+
+    init(backgroundID: String, height: CGFloat) {
+        self.backgroundID = backgroundID
+        self.height = height
+    }
+
+    private var unit: CGFloat { height / 112 }
+
+    var body: some View {
+        let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
+        VStack(spacing: 8 * unit) {
+            shortcuts(look)
+            line(look)
+            HStack(spacing: 6 * unit) {
+                figure(look, tint: look.gain)
+                figure(look, tint: look.loss)
+            }
+            Capsule().fill(look.button)
+                .overlay(Capsule().fill(look.buttonInk).frame(width: 44 * unit, height: 3 * unit))
+                .frame(height: 16 * unit)
+        }
+        .padding(10 * unit)
+        .frame(maxWidth: .infinity)
+        .frame(height: height, alignment: .top)
+        .background(UnevenRoundedRectangle(topLeadingRadius: 16 * unit, topTrailingRadius: 16 * unit, style: .continuous).fill(look.panel))
+        .accessibilityHidden(true)
+    }
+
+    private func shortcuts(_ look: PlayerLook) -> some View {
+        HStack(spacing: 0) {
+            ForEach(0..<4, id: \.self) { _ in
+                Circle().fill(look.tile)
+                    .overlay(Circle().fill(look.second).padding(5 * unit))
+                    .frame(width: 18 * unit, height: 18 * unit)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func line(_ look: PlayerLook) -> some View {
+        Path { (p: inout Path) in
+            let heights: [CGFloat] = [13, 9, 11, 6, 8, 3, 5, 0]
+            for (i, y) in heights.enumerated() {
+                let point = CGPoint(x: CGFloat(i) * 13 * unit, y: y * unit)
+                if i == 0 { p.move(to: point) } else { p.addLine(to: point) }
+            }
+        }
+        .stroke(look.chart.first ?? look.accent, style: StrokeStyle(lineWidth: max(1.5, 2 * unit), lineCap: .round, lineJoin: .round))
+        .frame(width: 91 * unit, height: 13 * unit)
+    }
+
+    private func figure(_ look: PlayerLook, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4 * unit) {
+            Capsule().fill(look.ink).frame(width: 22 * unit, height: 3 * unit)
+            Capsule().fill(tint).frame(width: 30 * unit, height: 4 * unit)
+        }
+        .padding(7 * unit)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8 * unit, style: .continuous).fill(look.tile))
+    }
 }
 
 struct LookPanel<Content: View>: View {
@@ -103,11 +223,13 @@ struct LookPanel<Content: View>: View {
     var body: some View {
         content
             .padding(.horizontal, MB.Space.page)
-            .padding(.top, 18)
+            .padding(.top, MB.Space.l)
             .padding(.bottom, MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .top)
             .foregroundStyle(look.ink)
+            .tint(look.accent)
             .environment(\.colorScheme, look.scheme)
+            .environment(\.mbPalette, MBPalette.dressed(look))
             .background(alignment: .top) {
                 shape.fill(look.panel)
                     .shadow(color: .black.opacity(0.22), radius: 12, x: 0, y: -6)
@@ -211,7 +333,7 @@ struct BankCardFace: View {
     @ViewBuilder private var picture: some View {
         if let art = MBSkinCatalog.skin(cardID).art {
             ZStack {
-                MBArt(art).frame(width: width, height: height).blur(radius: 8).clipped()
+                MBArt(art).frame(width: width, height: height).blur(radius: 8).drawingGroup().clipped()
                 MBArt(art, contentMode: .fit).frame(width: width, height: height)
             }
             .frame(width: width, height: height)

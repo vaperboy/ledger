@@ -57,7 +57,9 @@ struct RootView: View {
         .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
         .overlay(alignment: .bottom) { MBToastHost() }
         .overlay { MBReceiptHost() }
+        .modifier(CoachTourHost())
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
+        .overlay(alignment: .bottomLeading) { if NavMeter.isOn { NavMeterProbe() } }
         #if DEBUG
         .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
         #endif
@@ -125,8 +127,8 @@ struct GameShell: View {
             if sizeClass == .regular { SidebarShell() } else { PhoneShell() }
         }
         .onAppear { Perf.launchEnded() }
-        .modifier(CoachTourHost())
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
+        .task(id: SeasonModel.shared.pass.equipped) { await NamePlateFace.prepare(worn: SeasonModel.shared.pass.equipped) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine, trigger: .weekPlayed) }
     }
 }
@@ -190,7 +192,7 @@ struct TabDock: View {
     }
 
     private func companyPalette(_ tab: AppTab) -> TabPalette? {
-        guard let id = store.path(for: tab).last?.companyID, let e = store.engine, let co = e.state.company(id) else { return nil }
+        guard let id = store.path(for: tab).last?.coloursOf, let e = store.engine, let co = e.state.company(id) else { return nil }
         return TabPalette(company: CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type))
     }
 
@@ -235,6 +237,7 @@ struct TabDock: View {
         } else {
             MBHaptics.play(.select)
             MBSound.play(.select)
+            NavMeter.begin("tab")
             travel.go(to: tab, animated: slides)
         }
     }

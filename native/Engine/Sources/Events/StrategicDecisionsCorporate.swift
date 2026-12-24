@@ -55,11 +55,11 @@ extension StrategicDecisions {
                      title: { co, d, _ in "A good site for a second \(co.name) in \(d["cn"].string)" },
                      body: { co, d, _ in "A landlord in \(d["cn"].string) offers a site \(Figures.percentPoints(Double(d["disc"].int), decimals: 0)) below normal rent for the first two years if you sign soon. A second location would share your brand, but it ties up money and management time." },
                      opts: [
-                        Opt(label: "Sign now", detail: "The site becomes another location of the same business.") { s, x in
+                        Opt(label: "Sign now", detail: "You sign the lease and pay the fit-out. It needs its own staff and equipment.") { s, x in
                             let co = s.companies[x.i], cityName = x.d["cn"].string
                             let listing = BusinessLocations.listings(s, businessID: co.id, cityID: x.d["city"].string, data: x.data).first
                             if let listing, BusinessLocations.open(&s, businessID: co.id, cityID: x.d["city"].string, listing: listing, data: x.data) == .ok {
-                                s.note("\(co.name) now also trades in \(cityName).", tone: "good", companyID: co.id)
+                                s.note("\(co.name) has signed a site in \(cityName). It opens once it is fitted out, staffed and equipped.", tone: "good", companyID: co.id)
                             } else {
                                 s.note("Could not open in \(cityName): the money or the permits are not there.", tone: "bad", companyID: co.id)
                             } },

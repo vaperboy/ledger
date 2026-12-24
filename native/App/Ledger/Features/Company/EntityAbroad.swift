@@ -49,7 +49,6 @@ struct EntityAbroadSection: View {
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("grow-abroad")
-            .padding(.horizontal, MB.Space.l)
             .mbCard()
         }
     }

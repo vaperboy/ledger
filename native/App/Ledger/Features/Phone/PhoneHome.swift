@@ -50,31 +50,30 @@ struct PhoneHome: View {
         let states: [PhoneApp: GateVisibility] = Dictionary(uniqueKeysWithValues: PhoneApp.launcher.map { (a: PhoneApp) in (a, state(a, s)) })
         let ordered: [PhoneApp] = order.filter { (a: PhoneApp) -> Bool in states[a] != .hidden }
         let openApps: Set<PhoneApp> = Set(ordered.filter { (a: PhoneApp) -> Bool in states[a] == .open })
-        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.l, alignment: .top),
-                                        count: type.isAccessibilitySize ? 1 : PhoneHomeFit.columns)
         return ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                Text("Phone")
-                    .mbText(.pageTitle)
-                    .padding(.horizontal, MB.Space.xs)
-                    .accessibilityAddTraits(.isHeader)
-                LazyVGrid(columns: columns, spacing: MB.Space.l) {
-                    ForEach(Array(ordered.enumerated()), id: \.element.id) { (i: Int, app: PhoneApp) in
-                        cell(app, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered)
-                            .modifier(PhoneEntrance(index: i, active: entering))
-                    }
+                if let s {
+                    Text(s.dayTitle + " \u{00B7} " + s.dayLine)
+                        .mbText(.screenTitle)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, MB.Space.xs)
+                        .accessibilityLabel(s.daySpoken)
+                        .accessibilityAddTraits(.isHeader)
+                    PhoneWidgetRows(s: s, open: openApp)
                 }
+                icons(ordered, states: states, badges: badges, progress: s?.progress ?? [:])
+                    .coachAnchor(.phoneHome)
             }
             .padding(.horizontal, MB.Space.page)
-            .padding(.top, MB.Space.stageSide)
+            .padding(.top, MB.Space.m)
             .padding(.bottom, MB.Space.l)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .mbClearsTabBar()
-        .background(MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))))
+        .mbClearsTabBar { MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))) }
         .mbPhoneStyle(.phoneHome)
         .id(store.rootToken(.phone))
         .onAppear { if tabActive { arrive(openApps) } }
@@ -96,15 +95,19 @@ struct PhoneHome: View {
         store.openApp(app)
     }
 
-    private func figure(_ app: PhoneApp, state: GateVisibility, badge: Int, s: PhoneHomeSummary?) -> String {
-        if state.lockText != nil { return "Locked" }
-        if app == .inbox && badge > 0 { return "\(badge) to read" }
-        return s?.figures[app] ?? ""
+    private func icons(_ ordered: [PhoneApp], states: [PhoneApp: GateVisibility], badges: [PhoneApp: Int], progress: [PhoneApp: Double]) -> some View {
+        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top),
+                                        count: type.isAccessibilitySize ? 1 : PhoneHomeFit.columns)
+        return LazyVGrid(columns: columns, spacing: MB.Space.page) {
+            ForEach(Array(ordered.enumerated()), id: \.element.id) { (i: Int, app: PhoneApp) in
+                cell(app, state: states[app] ?? .open, badge: badges[app] ?? 0, progress: progress[app], ordered: ordered)
+                    .modifier(PhoneEntrance(index: i, active: entering))
+            }
+        }
     }
 
-    private func cell(_ app: PhoneApp, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
+    private func cell(_ app: PhoneApp, state: GateVisibility, badge: Int, progress: Double?, ordered: [PhoneApp]) -> some View {
         let reason: String? = state.lockText
-        let line: String = figure(app, state: state, badge: badge, s: s)
         return Button {
             if let reason {
                 shake[app, default: 0] += 1
@@ -114,17 +117,17 @@ struct PhoneHome: View {
                 openApp(app)
             }
         } label: {
-            PhoneTile(app: app, line: line, badge: badge, locked: reason != nil, rim: rim.contains(app),
-                      unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
+            PhoneIconLabel(app: app, badge: badge, locked: reason != nil, rim: rim.contains(app),
+                           unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
                 .mbShake(shake[app] ?? 0)
         }
-        .buttonStyle(MBScalePressStyle())
+        .buttonStyle(MBScalePressStyle(scale: 0.94))
+        .coachAnchor(.phoneApp(app.title))
         .accessibilityIdentifier("phone-app-\(app.title)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
-        .accessibilityValue(reason.map { (r: String) -> String in "Locked. " + r }
-                            ?? (badge > 0 ? "\(badge) new, " + line : line))
-        .accessibilityHint(reason == nil ? "" : (s?.progress[app].map { (p: Double) -> String in "\(Figures.percent(p, decimals: 0)) of the way" } ?? ""))
+        .accessibilityValue(reason.map { (r: String) -> String in "Locked. " + r } ?? (badge > 0 ? "\(badge) new" : ""))
+        .accessibilityHint(reason == nil ? "" : (progress.map { (p: Double) -> String in "\(Figures.percent(p, decimals: 0)) of the way" } ?? ""))
         .accessibilityAddTraits(.isButton)
         .draggable(app.rawValue)
         .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in
@@ -141,7 +144,8 @@ enum PhoneHomeEntrance {
 }
 
 enum PhoneHomeFit {
-    static let columns = 2
+    static let columns = 4
+    static let icon: CGFloat = 58
 }
 
 private struct PhoneEntrance: ViewModifier {
@@ -154,83 +158,76 @@ private struct PhoneEntrance: ViewModifier {
     }
 }
 
-private struct PhoneTile: View {
+private struct PhoneIconLabel: View {
     let app: PhoneApp
-    let line: String
     let badge: Int
     let locked: Bool
     let rim: Bool
     let unlocking: Bool
     let reduceMotion: Bool
+    @Environment(\.dynamicTypeSize) private var type
     @State private var grey: Double = 1
     @State private var sheen: CGFloat = -0.4
     @State private var sheenOn = false
 
-    private var colour: Double {
-        if locked { return 0 }
-        return unlocking ? 1 - grey : 1
+    var body: some View {
+        if type.isAccessibilitySize {
+            HStack(spacing: MB.Space.m) {
+                icon
+                title
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .contentShape(Rectangle())
+        } else {
+            VStack(spacing: MB.Space.xs) {
+                icon
+                title
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
     }
 
-    var body: some View {
-        let accent: MBAccent = app.mbAccent
-        let shape = RoundedRectangle(cornerRadius: MBAppLook.phoneHome.radii.card, style: .continuous)
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .top) {
-                MBIconView(app.mbIcon, size: MB.Icon.l + MB.Space.snug, color: accent.color)
-                Spacer(minLength: MB.Space.s)
-                if locked {
-                    MBIconView(.lock, size: MB.Icon.m, color: MBAppLook.phoneHome.inkSoft)
-                } else if badge > 0 {
-                    MBBadge(count: badge)
+    private var title: some View {
+        Text(app.title).mbText(.caption, color: locked ? MB.inkSoft : MB.ink)
+    }
+
+    private var icon: some View {
+        let size: CGFloat = PhoneHomeFit.icon
+        let shape = RoundedRectangle(cornerRadius: MBAppIcon.corner(size), style: .continuous)
+        return ZStack {
+            MBAppIcon(app: app, size: size, locked: locked)
+            if unlocking {
+                MBAppIcon(app: app, size: size, locked: true)
+                    .opacity(grey)
+                    .allowsHitTesting(false)
+                if sheenOn && !reduceMotion {
+                    LinearGradient(colors: [.clear, MB.sheen, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: size * 0.42, height: size)
+                        .rotationEffect(.degrees(15))
+                        .offset(x: size * sheen)
+                        .blendMode(.plusLighter)
+                        .frame(width: size, height: size)
+                        .clipShape(shape)
+                        .allowsHitTesting(false)
                 }
             }
-            Spacer(minLength: 0)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(app.title)
-                    .mbText(.cardTitle, color: locked ? MB.inkSoft : MB.ink)
-                    .mbOneLine()
-                Text(line)
-                    .mbText(.caption, color: MB.inkSoft)
-                    .mbOneLine()
-            }
-        }
-        .padding(MB.Space.page)
-        .frame(maxWidth: .infinity, minHeight: MBPhoneGlass.tileHeight, alignment: .leading)
-        .background {
-            ZStack(alignment: .topLeading) {
-                shape.fill(MBAppLook.phoneHome.surface)
-                Circle()
-                    .fill(RadialGradient(colors: [accent.color.opacity(MBPhoneGlass.tileGlow), accent.color.opacity(0)],
-                                         center: .center, startRadius: 0, endRadius: MBPhoneGlass.tileHeight / 2))
-                    .frame(width: MBPhoneGlass.tileHeight, height: MBPhoneGlass.tileHeight)
-                    .offset(x: -MBPhoneGlass.tileHeight / 4, y: -MBPhoneGlass.tileHeight / 3)
-            }
-            .clipShape(shape)
-            .mbDrop(MBAppLook.phoneHome.shadow, radius: MBPhoneGlass.shadowRadius, y: MBPhoneGlass.shadowDrop)
-        }
-        .overlay { shape.strokeBorder(MBAppLook.phoneHome.edge, lineWidth: MB.Stroke.hair) }
-        .overlay {
             if rim && !locked {
-                shape.strokeBorder(accent.color, lineWidth: MB.Stroke.rim)
-                    .mbGlow(accent.color.opacity(MBPhoneGlass.tileGlow), radius: MB.Space.m)
+                shape.strokeBorder(app.mbAccent.color, lineWidth: MB.Stroke.rim)
+                    .frame(width: size, height: size)
+                    .mbGlow(app.mbAccent.color.opacity(0.4), radius: MB.Space.m)
                     .allowsHitTesting(false)
             }
         }
-        .overlay {
-            if sheenOn && !reduceMotion {
-                GeometryReader { geo in
-                    LinearGradient(colors: [.clear, MB.sheen, .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: geo.size.width * 0.42)
-                        .rotationEffect(.degrees(15))
-                        .offset(x: geo.size.width * sheen)
-                        .blendMode(.plusLighter)
-                }
-                .clipShape(shape)
-                .allowsHitTesting(false)
+        .overlay(alignment: .topTrailing) {
+            if badge > 0 && !locked {
+                MBBadge(count: badge).mbCornerPin(MBAppIcon.corner(size) * 0.3)
             }
         }
-        .saturation(colour)
-        .contentShape(shape)
         .task(id: unlocking) {
             guard unlocking else { return }
             grey = 1
@@ -244,6 +241,90 @@ private struct PhoneTile: View {
             sheenOn = true
             withAnimation(MBMotion.timed(.easeOut, MBMotion.long)) { sheen = 1.4 }
         }
+    }
+}
+
+struct PhoneWidgetRows: View {
+    let s: PhoneHomeSummary
+    let open: (PhoneApp) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            balance
+            divider
+            bill
+            if let mover = s.mover {
+                divider
+                moverRow(mover)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .mbCard()
+    }
+
+    private var divider: some View {
+        Rectangle().fill(MB.hairFaint).frame(height: MB.Stroke.hair)
+    }
+
+    private func line<Trailing: View>(_ icon: MBIcon, _ title: String, _ detail: String, @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(spacing: MB.Space.m) {
+            MBIconView(icon, size: MB.Icon.s, color: MB.brass)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).mbText(.bodyStrong, color: MB.ink).lineLimit(1)
+                if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing().fixedSize()
+        }
+        .frame(minHeight: MB.Space.touch)
+        .contentShape(Rectangle())
+    }
+
+    private var balance: some View {
+        let tone: MBSparkline.Tone = (s.balanceSpark.last ?? 0) >= (s.balanceSpark.first ?? 0) ? .gain : .loss
+        let spoken: String = MBMoneyFormat.parts(s.balance, currency: s.currency, signed: false, short: false).spoken
+        return Button { open(.bank) } label: {
+            line(.bank, "Bank balance", "") {
+                HStack(spacing: MB.Space.s) {
+                    MBSparkline(points: s.balanceSpark, tone: tone)
+                        .frame(width: 32, height: 16)
+                        .accessibilityHidden(true)
+                    MBRollingFigure(value: s.balance, currency: s.currency, role: .rowFigure, kind: .amount)
+                }
+            }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Bank balance, \(spoken)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("phone-widget-bank")
+    }
+
+    private var bill: some View {
+        Button { open(.bank) } label: {
+            if let bill = s.bill {
+                line(.calendar, bill.title, "Next bill, " + bill.whenText) {
+                    HStack(spacing: MB.Space.s) {
+                        if bill.isDue { MBStatusPill(text: "Due", state: .tight) }
+                        MBMoney(amount: bill.amount, currency: s.currency, role: .rowFigure, kind: .cost)
+                    }
+                }
+            } else {
+                line(.check, "No bills due", "") { EmptyView() }
+            }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("phone-widget-bill")
+    }
+
+    private func moverRow(_ mover: PhoneMoverLine) -> some View {
+        Button { open(.market) } label: {
+            line(.chartUp, mover.title, "Market mover, " + mover.detail) {
+                MBPill(text: mover.text, direction: mover.isGain ? .up : .down)
+            }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("phone-widget-market")
     }
 }
 

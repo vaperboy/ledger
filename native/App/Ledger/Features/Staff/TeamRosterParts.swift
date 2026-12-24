@@ -10,6 +10,7 @@ import Simulation
 struct TeamInitials: View {
     var name: String?
     var size: CGFloat = 42
+    @Environment(\.mbPalette) private var palette
     @Environment(\.dynamicTypeSize) private var type
 
     private var grown: CGFloat {
@@ -27,11 +28,12 @@ struct TeamInitials: View {
 
     var body: some View {
         if name == nil {
-            MBIconView(.plus, size: MB.Icon.m, color: MB.inkSoft).frame(width: size, height: size).mbWell(radius: MB.Radius.control)
+            MBIconView(.plus, size: MB.Icon.m, color: MB.inkSoft).frame(width: size, height: size).background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBPageInk(MB.well)))
         } else {
-            let mark = Text(letters).font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: type)).foregroundStyle(MB.brass)
+            let mark = Text(letters).font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: type)).foregroundStyle(palette.onPage(MB.brass))
+            let wash: Color = palette.onPage(MB.brassWash)
             Canvas { context, canvas in
-                context.fill(Path(ellipseIn: CGRect(origin: .zero, size: canvas)), with: .color(MB.brassWash))
+                context.fill(Path(ellipseIn: CGRect(origin: .zero, size: canvas)), with: .color(wash))
                 context.draw(mark, at: CGPoint(x: canvas.width / 2, y: canvas.height / 2))
             }
             .frame(width: grown, height: grown)

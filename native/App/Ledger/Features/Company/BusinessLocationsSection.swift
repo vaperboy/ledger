@@ -21,7 +21,7 @@ struct BusinessLocationsSection: View {
                         Button { MBHaptics.play(.tick); picked = l } label: {
                             MBRow(title: l.title, subtitle: subtitle(l, e), chevron: true,
                                   leading: { MBIconView(.store, size: 20, color: MB.brass) },
-                                  trailing: { if l.isFlagship { MBStatusPill(text: "Main", state: .live) } })
+                                  trailing: { pill(l) })
                         }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("location-\(l.id)")
@@ -29,7 +29,6 @@ struct BusinessLocationsSection: View {
                 }
                 addRow(e)
             }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .accessibilityIdentifier("business-locations")
@@ -38,9 +37,26 @@ struct BusinessLocationsSection: View {
                     .environment(store)
             }
             .mbSheet(isPresented: $adding, title: "Add a location", detent: .full) {
-                AddLocationSheet(companyID: companyID, done: { adding = false })
+                OpenStoreFlow(companyID: companyID, done: { adding = false })
                     .environment(store)
             }
+        }
+    }
+
+    @ViewBuilder private func pill(_ l: BusinessLocations.Line) -> some View {
+        switch l.status {
+        case .trading: if l.isFlagship { MBStatusPill(text: "Main", state: .live) }
+        case .fittingOut: MBStatusPill(text: "Not open", state: .tight)
+        case .noStaff, .noEquipment: MBStatusPill(text: "Closed", state: .bad)
+        }
+    }
+
+    private func why(_ status: Stores.Status) -> String? {
+        switch status {
+        case .trading: return nil
+        case .fittingOut(let weeks): return "Opens in \(weeks) \(weeks == 1 ? "week" : "weeks")"
+        case .noStaff(let role): return "Needs a spare \(role.lowercased())"
+        case .noEquipment(let name): return "Needs a spare \(name.lowercased())"
         }
     }
 
@@ -48,6 +64,7 @@ struct BusinessLocationsSection: View {
         let cur: Currency = e.homeCurrency
         let place: String = l.cityName.isEmpty ? "" : l.cityName + " \u{00B7} "
         let tenure: String = l.owned ? "owned" : cur.compact(l.monthlyRent) + " / month"
+        if let why = why(l.status) { return place + why }
         return place + "\(Int(l.squareMetres.rounded())) m\u{00B2} \u{00B7} " + tenure
     }
 
@@ -87,7 +104,6 @@ private struct LocationSheet: View {
                 FrozenNotice(asset: building)
                 if !isLast { closing(e) }
             }
-            .padding(MB.Space.l)
         }
     }
 
@@ -115,88 +131,6 @@ private struct LocationSheet: View {
         switch store.act({ (e: inout GameEngine) in e.closeLocation(companyID: companyID, building: building) }) {
         case .success?: store.show("The location is closed.", tone: "good")
         default: MBHaptics.play(.refuse); store.show("This location cannot be closed.", tone: "warn")
-        }
-    }
-}
-
-private struct AddLocationSheet: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var done: () -> Void
-    @State private var cityID = ""
-    @State private var buy = false
-    @State private var listingIndex = 0
-
-    var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
-            let cities = e.data.countries[co.countryCode]?.cities ?? []
-            let city: String = cityID.isEmpty ? (cities.first?.id ?? "") : cityID
-            let listings: [CompanySetup.Listing] = e.locationListings(companyID: companyID, cityID: city)
-            let listing: CompanySetup.Listing? = listings.first(where: { (l: CompanySetup.Listing) -> Bool in l.index == listingIndex }) ?? listings.first
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                ScrollView(.horizontal) {
-                    HStack(spacing: MB.Space.s) {
-                        ForEach(cities) { c in
-                            MBChip(title: c.name, isSelected: c.id == city) { cityID = c.id; listingIndex = 0 }
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
-                if listings.isEmpty {
-                    Text("No building is available in this city.").mbText(.caption, color: MB.inkFaint)
-                } else {
-                    MBRowStack {
-                        ForEach(listings) { (l: CompanySetup.Listing) in
-                            Button { MBHaptics.play(.select); listingIndex = l.index } label: {
-                                MBRow(title: l.title.isEmpty ? l.name : l.title, subtitle: "\(Int(l.squareMetres.rounded())) m\u{00B2} \u{00B7} \(l.landlord)",
-                                      leading: { MBIconView(l.index == listing?.index ? .check : .store, size: 18, color: MB.brass) })
-                            }
-                            .buttonStyle(MBRowButtonStyle())
-                        }
-                    }
-                    if let listing, let t = e.locationTerms(companyID: companyID, cityID: city, listing: listing) { terms(e, listing, t, city) }
-                }
-            }
-            .padding(MB.Space.l)
-        }
-    }
-
-    @ViewBuilder private func terms(_ e: GameEngine, _ listing: CompanySetup.Listing, _ t: CompanySetup.PremisesTerms, _ city: String) -> some View {
-        let cur: Currency = e.homeCurrency
-        let upfront: Double = t.deposit + t.fitOut
-        MBSegmented(selection: $buy, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
-        if buy {
-            MBFigureList(rows: [
-                MBFigureItem(label: "Price", value: cur.compact(t.purchasePrice)),
-                MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
-            ], identifier: "location-terms")
-            Button("Continue") {
-                let purchase: ContractPurchase = .premises(company: companyID, listing: listing.index, city: city)
-                done()
-                store.push(.contractDeal(purchase))
-            }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .accessibilityIdentifier("location-continue")
-        } else {
-            MBFigureList(rows: [
-                MBFigureItem(label: "Deposit", value: cur.compact(t.deposit)),
-                MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
-                MBFigureItem(label: "Rent a month", value: cur.compact(t.monthlyRent)),
-                MBFigureItem(label: "Needed now", value: cur.compact(upfront)),
-            ], identifier: "location-terms")
-            MBConfirmButton(title: "Open", doneTitle: "Opening", tone: .gold, identifier: "location-open") { open(listing, city) }
-                .disabled(Payments.liquid(e.state) < upfront)
-        }
-    }
-
-    private func open(_ listing: CompanySetup.Listing, _ city: String) {
-        switch store.act({ (e: inout GameEngine) in e.openLocation(companyID: companyID, cityID: city, listing: listing, buy: false) }) {
-        case .ok?:
-            MBHaptics.play(.cardLand)
-            store.show("The new location is open.", tone: "good")
-            done()
-        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You don't have enough for a new location.", tone: "warn")
-        default: MBHaptics.play(.refuse); store.show("A new location is not possible here.", tone: "warn")
         }
     }
 }

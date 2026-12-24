@@ -45,11 +45,6 @@ struct PrivateOffer: Decodable, Equatable, Identifiable, Sendable {
     var isLive: Bool { ["open", "countered", "agreed"].contains(status) }
 }
 
-struct BoardChanges: Decodable, Equatable, Sendable {
-    var netWorth: [String: Int] = [:]
-    var tradingResult: [String: Int] = [:]
-}
-
 extension SupabaseOnlineService {
     func profileExtras(id: String) async throws -> ProfileExtras {
         try decode(ProfileExtras.self, try await rpcData("player_profile_extras", ["p_player": id], read: true))
@@ -68,13 +63,5 @@ extension SupabaseOnlineService {
 
     func privateOffers() async throws -> [PrivateOffer] {
         try decode([PrivateOffer].self, try await rpcData("read_private_offers"))
-    }
-
-    func friendLeaderboard() async throws -> [LeaderboardRow] {
-        try decode([LeaderboardRow].self, try await rpcData("read_friend_leaderboard", read: true))
-    }
-
-    func boardChanges(scope: String) async throws -> BoardChanges {
-        try decode(BoardChanges.self, try await rpcData("read_board_changes", ["p_scope": scope]))
     }
 }

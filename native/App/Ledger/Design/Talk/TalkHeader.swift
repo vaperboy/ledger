@@ -26,20 +26,17 @@ struct TalkHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.gutter) {
+            HStack(spacing: MB.Space.s) {
                 avatar
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(model.party.name).mbText(.cardTitle, color: MB.ink).lineLimit(1)
-                    Text(model.title).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(model.title).mbText(.bodyStrong, color: MB.ink).lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if !typeSize.isAccessibilitySize { pill }
             }
             if typeSize.isAccessibilitySize { pill }
             if let patience = model.patience { meter(patience) }
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.bottom, MB.Space.gutter)
+        .padding(.bottom, MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) { MBHairline() }
         .accessibilityElement(children: .contain)
@@ -50,14 +47,13 @@ struct TalkHeader: View {
     private var avatar: some View {
         let party: MBTalkParty = model.party
         if let face = party.face {
-            MBPortrait(face: face, name: party.name, mood: party.mood, size: .m, label: party.name, ring: .none)
+            MBPortrait(face: face, name: party.name, mood: party.mood, size: .s, label: party.name, ring: .none)
         } else if let crest = party.crest {
             CompanyCrest(art: crest, size: .s44, label: party.name)
         } else {
-            MBIconView(party.icon ?? model.kind.icon, size: MB.Icon.l, color: MB.brass)
-                .frame(width: 40, height: 40)
-                .mbWell(radius: 20)
-                .overlay(Circle().strokeBorder(MB.brass.opacity(0.4), lineWidth: 1.5))
+            MBIconView(party.icon ?? model.kind.icon, size: MB.Icon.m, color: MB.brass)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(MB.well))
         }
     }
 

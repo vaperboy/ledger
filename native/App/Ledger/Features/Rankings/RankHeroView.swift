@@ -14,7 +14,7 @@ extension RankRowLine {
 struct RankHeroView: View {
     let rank: Int?
     let count: Int
-    let climbed: Int?
+    let moved: Int?
     let you: RankRowLine?
     let next: RankNext?
     let caption: String
@@ -23,10 +23,10 @@ struct RankHeroView: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
 
-    private static let numberSize: CGFloat = 150
+    private static let numberSize: CGFloat = 88
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(caption).mbText(.caption, color: MB.inkSoft)
             standing
             if let next { nextLine(next) }
@@ -59,17 +59,15 @@ struct RankHeroView: View {
             .accessibilityLabel("Place \(rank)")
     }
 
-    private var headline: String {
-        if rank == nil { return "Not placed" }
-        if let climbed, climbed > 0 { return climbed == 1 ? "Up 1 place" : "Up \(climbed) places" }
-        return count == 1 ? "of 1 player" : "of \(count) players"
-    }
+    private var total: String { count == 1 ? "of 1 player" : "of \(count) players" }
 
     private var words: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(headline).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
-            if rank != nil, (climbed ?? 0) > 0 {
-                Text(count == 1 ? "of 1 player" : "of \(count) players").mbText(.body, color: MB.inkSoft)
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(rank == nil ? "Not placed" : RankWeek.words(moved, count: count))
+                .mbText(.momentTitle)
+                .fixedSize(horizontal: false, vertical: true)
+            if rank != nil, moved != nil {
+                Text(total).mbText(.body, color: MB.inkSoft)
             }
             if let you {
                 Text(you.valueText).mbText(.bigFigure, color: tradingResult ? MB.change(you.value) : MB.ink)
@@ -78,9 +76,9 @@ struct RankHeroView: View {
     }
 
     private func nextLine(_ next: RankNext) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(next.line).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
-            if let fraction = next.fraction { RankBar(fraction: fraction) }
+            if let fraction = next.fraction { RankBar(fraction: fraction, height: MB.Space.s) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("board-next")

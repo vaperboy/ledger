@@ -60,7 +60,8 @@ struct GroupEntityOwnership: View {
     @ViewBuilder private func offers(_ s: GroupDealsSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if s.asks.isEmpty && s.franchisorIDs.isEmpty && (engine.hostingVenues.isEmpty || engine.hostingGuests.isEmpty) {
-                MBEmptyState.nothingYet(title: "No offers right now", action: nil)
+                Text("No offers right now").mbText(.caption, color: MB.inkSoft)
+                    .accessibilityIdentifier("empty-offers")
             }
             if !s.asks.isEmpty { GroupBids(engine: engine, asks: s.asks) }
             if !s.franchisorIDs.isEmpty { applicants(s.franchisorIDs) }

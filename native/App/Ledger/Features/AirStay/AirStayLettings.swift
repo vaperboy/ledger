@@ -14,6 +14,7 @@ struct AirStayLettingsSummary: ScreenSummary {
 }
 
 struct AirStayLettingsPage: View {
+    var focus = 0
     @Environment(GameStore.self) private var store
     @State private var letting: LettingPick?
     @State private var refusals: [Int: String] = [:]
@@ -27,9 +28,12 @@ struct AirStayLettingsPage: View {
                 if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")
                 } else {
+                    let picked: [MarketListingRow] = summary.listings.filter { $0.id == focus }
+                    if !picked.isEmpty { listings(picked, title: "Your listing") }
                     income(summary)
                     if !summary.places.isEmpty { places(summary.places) }
-                    if !summary.listings.isEmpty { listings(summary.listings) }
+                    let others: [MarketListingRow] = summary.listings.filter { $0.id != focus }
+                    if !others.isEmpty { listings(others, title: "Waiting for a tenant") }
                     if !summary.leases.isEmpty { leases(summary.leases) }
                 }
             }
@@ -74,13 +78,14 @@ struct AirStayLettingsPage: View {
         }
     }
 
-    private func listings(_ rows: [MarketListingRow]) -> some View {
-        MBCardSection("Waiting for a tenant") {
+    private func listings(_ rows: [MarketListingRow], title: String) -> some View {
+        MBCardSection(title) {
             MBRowStack(inset: 0) {
                 ForEach(rows) { (row: MarketListingRow) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
                         Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
+                        if let rule = store.engine?.guestRent(listingID: row.id) { outlook(row, rule) }
                         HStack(spacing: MB.Space.s) {
                             Button("Renew") { renew(row) }
                                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -95,6 +100,21 @@ struct AirStayLettingsPage: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private func outlook(_ row: MarketListingRow, _ rule: GuestRentRule) -> some View {
+        GuestOutlookLine(outlook: rule.outlook(row.unitPrice))
+        if !rule.accepts(row.unitPrice) {
+            let top: Double = rule.highestRent.rounded(.down)
+            Button("Lower the rent to \(store.unitPrice(top))") { lower(row, to: top) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("stay-lower-\(row.id)")
+        }
+    }
+
+    private func lower(_ row: MarketListingRow, to value: Double) {
+        let id: Int = row.id
+        refusals[id] = store.tradeAct("The rent was changed.", { (e: inout GameEngine) -> MarketActionResult in e.repriceMarketListing(id, unitPrice: value) })
     }
 
     private func leases(_ rows: [MarketLeaseRow]) -> some View {

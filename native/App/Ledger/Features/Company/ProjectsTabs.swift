@@ -133,8 +133,7 @@ struct ActiveVentureCard: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 MBIconView(v.icon, size: MB.Icon.m, color: v.late ? MB.caution : MB.brass)
-                    .frame(width: 36, height: 36)
-                    .mbWell(radius: 18)
+                    .mbSlotWell(radius: MBRowMetrics.slot / 2)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(v.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
                     Text(v.kindWord + " · " + v.line).mbText(.caption)
@@ -158,7 +157,7 @@ struct ActiveVentureCard: View {
                     }
                     .padding(MB.Space.s)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .mbWell()
+                    .mbFixedWell()
                 }
             }
         }

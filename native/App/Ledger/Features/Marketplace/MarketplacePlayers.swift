@@ -661,7 +661,11 @@ struct MarketDealsView: View {
                                                face: .seeded(colour: AvatarCatalog.colour(for: d.otherName), seed: ArtLibrary.initials(d.otherName), look: nil))) {
                 if d.otherOnline { MBStatusPill(text: "Online", state: .live) } else { MBStatusPill(text: "Offline", state: .closed) }
             }
-            Text(d.title).mbText(.name).lineLimit(2)
+            HStack(spacing: MB.Space.m) {
+                MarketThumb(source: MarketPictures.deal(d, listings: model.listings), icon: .cart)
+                Text(d.title).mbText(.name).lineLimit(2)
+                Spacer(minLength: 0)
+            }
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 if let currency { MBMoney(amount: amount, currency: currency, role: .cardFigure, kind: .cost) }
                 Text("Asking " + store.marketShort(d.listingPrice, code: d.currency)).mbText(.caption)
@@ -670,7 +674,6 @@ struct MarketDealsView: View {
             }
             actions(d)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .mbPending(model.sending.contains(d.id))
@@ -845,7 +848,6 @@ struct InventoryItemPage: View {
                             MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
                         }
                     }
-                    .padding(.vertical, MB.Space.s)
                     .mbCard()
                     repairSection(e, i)
                     stockSection(e, i)
@@ -885,7 +887,6 @@ struct InventoryItemPage: View {
                             .buttonStyle(MBPressStyle())
                         }
                     }
-                    .padding(.vertical, MB.Space.s)
                     .mbCard()
                 }
             }

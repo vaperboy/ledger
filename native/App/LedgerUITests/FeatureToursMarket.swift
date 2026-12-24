@@ -10,9 +10,9 @@ extension FeatureToursTests {
     }
 
     func testT33_PlayerMarket() {
-        step("market: Marketplace opens on Browse with search and category chips") {
+        step("market: Marketplace opens on Browse with search and a filter button") {
             guard openSection("Browse", marker: "mk-search") else { return .fail("no Browse page in the Marketplace: \(signature().text)") }
-            for control in ["mk-search", "mk-chip-All"] {
+            for control in ["mk-search", "mk-filter"] {
                 guard has(control, wait: 2) else { return .fail("no \(control): \(signature().text)") }
             }
             snap("market-browse")

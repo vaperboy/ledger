@@ -20,7 +20,6 @@ struct ManagerSheetSummary: ScreenSummary {
     var wrongType: Bool
     var advisory: Bool
     var fee: Double
-    var levelOpen: Bool
 }
 
 struct ManagerSheet: View {
@@ -56,15 +55,15 @@ struct ManagerSheet: View {
     }
 
     private var summary: ManagerSheetSummary? {
-        store.summary("manager.\(companyID)") { (e: GameEngine) -> ManagerSheetSummary in Self.build(e, companyID, store.levelOpen(.management)) }
+        store.summary("manager.\(companyID)") { (e: GameEngine) -> ManagerSheetSummary in Self.build(e, companyID) }
     }
 
     private static func firstName(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? "The manager" }
 
-    private static func build(_ e: GameEngine, _ id: Int, _ levelOpen: Bool) -> ManagerSheetSummary {
+    private static func build(_ e: GameEngine, _ id: Int) -> ManagerSheetSummary {
         guard let co = e.state.company(id) else {
             return ManagerSheetSummary(exists: false, companyName: "", managerID: nil, managerName: "", firstName: "", face: nil, role: "", wage: 0, notice: nil,
-                                       desk: nil, wrongType: false, advisory: false, fee: 0, levelOpen: levelOpen)
+                                       desk: nil, wrongType: false, advisory: false, fee: 0)
         }
         let cur: Currency = e.currency(for: co)
         let bd = e.tradeInfo(companyID: id)
@@ -76,14 +75,14 @@ struct ManagerSheet: View {
                                    notice: notice.isNull ? nil : notice["w"].int, desk: e.managerDesk(companyID: id),
                                    wrongType: m.map { (p: Person) -> Bool in bd.map { p.str("mtype") != $0.managerType } ?? false } ?? false,
                                    advisory: !(e.boardKey(companyID: id).map { (k: String) -> Bool in e.boardIsActive(key: k) } ?? false),
-                                   fee: ManagerModel.searchFee(currency: cur), levelOpen: levelOpen)
+                                   fee: ManagerModel.searchFee(currency: cur))
     }
 
     @ViewBuilder private var mainPage: some View {
         if let s = summary, s.exists, let e = store.engine, let co = e.state.company(companyID) {
             let cur: Currency = e.currency(for: co)
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                if s.managerID != nil, let desk = s.desk { manage(s, desk, e, co, cur) } else if s.levelOpen { hire(s, e, co, cur) } else { locked(e) }
+                if s.managerID != nil, let desk = s.desk { manage(s, desk, e, co, cur) } else { hire(s, e, co, cur) }
             }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
@@ -91,11 +90,6 @@ struct ManagerSheet: View {
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-companyGone")
         }
-    }
-
-    private func locked(_ e: GameEngine) -> some View {
-        MBLockedCard(title: LevelGates.title(.management), requirement: LevelGates.explained(.management),
-                     progress: LevelGates.progress(.management, e.state).fraction)
     }
 
 
@@ -222,7 +216,6 @@ struct ManagerSheet: View {
                     .accessibilityIdentifier("manager-power-" + p.id)
                 }
             }
-            .padding(.horizontal, MB.Space.l)
             .mbCard(lift: .flat)
         }
     }
@@ -247,7 +240,6 @@ struct ManagerSheet: View {
                 .accessibilityIdentifier("manager-budget-used")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
         .mbCard(lift: .flat)
     }
 
@@ -282,7 +274,6 @@ struct ManagerSheet: View {
                 .accessibilityIdentifier("manager-target-rating")
             }
         }
-        .padding(.horizontal, MB.Space.l)
         .mbCard(lift: .flat)
     }
 
@@ -300,7 +291,6 @@ struct ManagerSheet: View {
                 }
                 progressRow(title: "Budget used", value: cur.amount(desk.spent), goal: "of " + cur.amount(desk.weeklyBudget), fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), good: desk.budgetOnTrack)
             }
-            .padding(MB.Space.l)
             .mbCard(lift: .flat)
             if !desk.managerLine.isEmpty {
                 Text("\u{201C}\(desk.managerLine)\u{201D}").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -395,7 +385,6 @@ struct ManagerSheet: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.l)
                 .mbCard(lift: .flat)
             }
         }

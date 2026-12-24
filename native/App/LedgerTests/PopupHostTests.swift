@@ -17,6 +17,19 @@ final class PopupHostTests: XCTestCase {
         return MBPopupQueue.visible(items)
     }
 
+    @MainActor func testEveryKindOfPopupTakesTheChosenBackdropsColours() {
+        let host = MBPopupHost()
+        let chosen: PlayerLook = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+        for (i, p) in MBPopupPriority.allCases.enumerated() { put(host, "p\(i)", p) }
+        for e in host.entries.values { XCTAssertEqual(MBPopupLayer.look(of: e), chosen, e.key) }
+    }
+
+    @MainActor func testAPopupInsideAPhoneAppKeepsThatAppsColours() throws {
+        let host = MBPopupHost()
+        host.upsert(key: "app", priority: .alert, draw: .raw, area: .home, phone: .phoneHome, content: { AnyView(EmptyView()) }, onClose: {})
+        XCTAssertNil(MBPopupLayer.look(of: try XCTUnwrap(host.entries["app"])))
+    }
+
     func testEntriesGetIncreasingArrivalNumbers() {
         let host = MBPopupHost()
         put(host, "a")

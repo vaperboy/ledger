@@ -40,9 +40,14 @@ struct JointVenturePartnersCard: View {
                 MBRoundButton(icon: .info, label: "How partners work", size: 32) { rulesOpen = true }
             }
             if solo {
-                MBEmptyState(drawing: .emptyPartners, title: "You own it alone. Invite a friend to take a share.", actionTitle: "Invite a friend", action: { inviteOpen = true })
-                    .mbCard()
-                    .accessibilityIdentifier("empty-partners")
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("You own it alone. Invite a friend to take a share.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("jv-invite-first")
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("empty-partners")
             } else {
                 OwnershipBar(segments: stakes.map { (s: JointVenture.Stake) -> OwnershipBar.Segment in
                     OwnershipBar.Segment(id: s.id, label: s.isYou ? "You" : jvFirstName(s.name), percent: s.pct, isYou: s.isYou)
@@ -52,7 +57,7 @@ struct JointVenturePartnersCard: View {
                     ForEach(sent) { (inv: JointVenture.Invite) in
                         MBRow(title: inv.name,
                               subtitle: "Offered \(Figures.percentPoints(inv.pct, decimals: 0)) for \(cur.amount(inv.price)) · until \(GameCalendar.dateString(week: inv.expires))",
-                              leading: { Circle().strokeBorder(MB.hairStrong, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 36, height: 36) },
+                              leading: { Circle().strokeBorder(MBPageInk(MB.hairStrong), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 36, height: 36) },
                               trailing: { MBStatusPill(text: "Invited", state: .live) })
                     }
                     if let st { meetingsRow(st, waiting: waiting) }

@@ -18,6 +18,11 @@ struct RankingsBoards: View {
     @Environment(PhoneTabSelection.self) private var selection
 
     @DayKept("rankings.kind") private var kind: LeaderboardKind = .netWorth
+    @DayKept("rankings.view") private var view: RankView = .nearby
+    @State private var friends: [PlayerProfile] = []
+    @State private var friendRows: [LeaderboardSubmission]?
+    @State private var changes = BoardChanges()
+    @State private var moved: Int?
     @State private var others: [LeaderboardSubmission] = []
     @State private var loaded = false
     @State private var realCount: Int?
@@ -25,7 +30,6 @@ struct RankingsBoards: View {
     @State private var replay: RankReplay?
     @State private var showBefore = false
     @State private var heroShown: Int?
-    @State private var climbed: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
     @State private var changes = BoardChanges()
@@ -33,7 +37,7 @@ struct RankingsBoards: View {
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
 
-    private var scope: LeaderboardScope { selection.boardScope }
+    private var scope: LeaderboardScope { view == .friends ? .friends : selection.boardScope }
 
     var body: some View {
         if let e = store.engine {
@@ -41,6 +45,10 @@ struct RankingsBoards: View {
                 .task(id: e.state.week) { await load(e) }
                 .onChange(of: kind) { _, _ in Task { await refresh(e) } }
                 .onChange(of: selection.boardScope) { _, _ in
+                    loaded = false
+                    Task { await load(e) }
+                }
+                .onChange(of: view) { _, _ in
                     loaded = false
                     Task { await load(e) }
                 }
@@ -59,9 +67,34 @@ struct RankingsBoards: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, MB.Space.page)
+        .padding(.top, MB.Space.s)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Ranked by")
+    }
+
+    private var places: some View {
+        HStack(spacing: MB.Space.l) {
+            ForEach([LeaderboardScope.global, .city, .country], id: \.self) { (s: LeaderboardScope) in
+                let on: Bool = selection.boardScope == s
+                Button {
+                    guard !on else { return }
+                    MBHaptics.play(.select)
+                    MBSound.play(.select)
+                    selection.boardScope = s
+                } label: {
+                    Text(s.title)
+                        .underline(on)
+                        .mbText(on ? .bodyStrong : .body, color: on ? MB.ink : MB.inkSoft)
+                        .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("board-scope-\(s.rawValue)")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
     }
 
     private func kindButton(_ k: LeaderboardKind) -> some View {
@@ -95,11 +128,14 @@ struct RankingsBoards: View {
                 hero
                 RankRule()
                 selectors
+                if view != .friends { places }
                 if loaded, realCount == 0, online.offline {
                     MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
                 }
                 if loaded, let b = board {
+                    if b.count <= 1 && (view != .friends || friends.isEmpty) { alone }
                     board(b)
+                    unlisted
                 } else if !loaded {
                     MBSkeletonCard(kind: .half)
                         .padding(.horizontal, MB.Space.stageSide)
@@ -110,10 +146,45 @@ struct RankingsBoards: View {
         }
     }
 
+    @ViewBuilder private var unlisted: some View {
+        let rest: [PlayerProfile] = view == .friends ? RankWeek.unlisted(friends: friends, rows: RankWeek.friendRows(all: others, ids: Set(friends.map(\.id)), server: friendRows)) : []
+        if !rest.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                RankHeading(title: "Not ranked yet")
+                ForEach(rest) { (p: PlayerProfile) in
+                    Button { opened = RankOpened(id: p.id, name: p.displayName) } label: {
+                        Text(p.displayName)
+                            .mbText(.bodyStrong)
+                            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                            .padding(.horizontal, MB.Space.stageSide)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier("board-unranked-\(p.id)")
+                }
+            }
+        }
+    }
+
+    private var alone: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(view == .friends ? "None of your friends are on this board yet." : "You are the only player on this board so far.")
+                .mbText(.bodyStrong)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Find friends") { store.openFriends() }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("board-find-friends")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.top, MB.Space.page)
+    }
+
     @ViewBuilder private func board(_ b: RankBoardSummary) -> some View {
-        RankBoardList(lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
+        RankBoardList(title: view == .world ? "Top players" : view.rawValue,
+                      lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
                       tradingResult: kind == .tradingResult, onOpen: { (o: RankOpened) in opened = o })
-            .id("\(kind.rawValue).\(scope.rawValue)")
+            .id("\(kind.rawValue).\(scope.rawValue).\(view.rawValue)")
         Text(kind == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
                                : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
             .mbText(.caption, color: MB.inkSoft)
@@ -125,6 +196,7 @@ struct RankingsBoards: View {
     }
 
     private var scopeLine: String {
+        if view == .friends { return "Among your friends" }
         switch scope {
         case .global: return "In the whole world"
         case .city: return "In your city"
@@ -135,7 +207,7 @@ struct RankingsBoards: View {
 
     @ViewBuilder private var hero: some View {
         if loaded, let b = board {
-            RankHeroView(rank: heroShown, count: b.count, climbed: climbed, you: b.you, next: b.next,
+            RankHeroView(rank: heroShown, count: b.count, moved: moved, you: b.you, next: b.next,
                          caption: scopeLine, tradingResult: kind == .tradingResult)
         } else {
             MBSkeletonCard(kind: .hero)
@@ -156,22 +228,25 @@ struct RankingsBoards: View {
 
     private func summarise(_ e: GameEngine, _ me: LeaderboardSubmission) -> RankBoardSummary {
         let cur: Currency = e.homeCurrency
-        let view: LeaderboardView = Leaderboards.view(kind, me: me, others: others)
+        let shownView: RankView = view
+        let shownOthers: [LeaderboardSubmission] = shownView == .friends
+            ? RankWeek.friendRows(all: others, ids: Set(friends.map(\.id)), server: friendRows) : others
+        let standing: LeaderboardView = Leaderboards.view(kind, me: me, others: shownOthers, topCount: shownView == .nearby ? Int.max : 10)
         let k: LeaderboardKind = kind
         let lines: (LeaderboardEntry) -> RankRowLine = { (x: LeaderboardEntry) -> RankRowLine in
             line(x, cur: cur, kind: k, profiles: profiles)
         }
-        let you: RankRowLine? = view.you.map(lines)
-        let top: [RankRowLine] = view.top.map(lines)
-        let around: [RankRowLine] = view.around.map(lines)
+        let you: RankRowLine? = standing.you.map(lines)
+        let top: [RankRowLine] = (shownView == .nearby ? RankWeek.nearby(standing.top) : standing.top).map(lines)
+        let around: [RankRowLine] = standing.around.map(lines)
         let next: RankNext? = RankNext.make(you: you, rows: top + around) { (gap: Double) -> String in
             k == .netWorth ? cur.compact(gap) : MarketFormat.money(gap, cur)
         }
-        return RankBoardSummary(heroRank: view.you?.rank, count: view.count, top: top, around: around, you: you, next: next)
+        return RankBoardSummary(heroRank: standing.you?.rank, count: standing.count, top: top, around: around, you: you, next: next)
     }
 
     private func climb(_ b: RankBoardSummary, week: Int) -> RankReplay? {
-        guard scope == .global, let you = b.you else { return nil }
+        guard view == .world, scope == .global, let you = b.you else { return nil }
         let d = UserDefaults.standard
         let rankKey = BoardRankMemory.rankKey(kind)
         let weekKey = "rankings.lastWeek.\(kind.rawValue)"
@@ -194,9 +269,12 @@ struct RankingsBoards: View {
         let me: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
         let b: RankBoardSummary = summarise(e, me)
         board = b
-        climbed = nil
+        let stored: Int? = view == .friends ? nil : b.you.flatMap { (you: RankRowLine) -> Int? in RankWeek.moved(kind, scope: scope, week: e.state.week, rank: you.rank) }
+        moved = RankWeek.playerMoved(server: b.you?.moved, stored: stored)
+        if view != .world, scope == .global, view != .friends, let you = b.you {
+            UserDefaults.standard.set(you.rank, forKey: BoardRankMemory.rankKey(kind))
+        }
         if let r = climb(b, week: e.state.week) {
-            climbed = b.you.map { (you: RankRowLine) -> Int in r.oldRank - you.rank }
             replay = r
             heroShown = r.oldRank
             showBefore = true
@@ -238,10 +316,20 @@ struct RankingsBoards: View {
         selection.boardFriends = friendRows != nil
         if friendRows == nil, scope == .friends { selection.boardScope = .global }
         let wanted: LeaderboardScope = scope
+        let shownView: RankView = view
+        var mine: [PlayerProfile] = []
+        var rows: [LeaderboardSubmission]?
+        if shownView == .friends {
+            mine = (try? await online.service.friends())?.friends ?? []
+            rows = await Self.service.friends()
+        }
         let moves: BoardChanges = await Self.service.changes(scope: wanted)
-        let real: [LeaderboardSubmission] = await Self.service.submissions(scope: wanted).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
-        guard wanted == scope else { return }
+        let listed: LeaderboardScope = wanted == .friends ? .global : wanted
+        let real: [LeaderboardSubmission] = await Self.service.submissions(scope: listed).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
+        guard wanted == scope, shownView == view else { return }
         others = real
+        friends = mine
+        friendRows = rows
         changes = moves
         realCount = real.count
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })

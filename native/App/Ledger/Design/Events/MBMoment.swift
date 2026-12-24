@@ -408,7 +408,7 @@ struct MBMomentCard: View {
         }
         .padding(.horizontal, 14)
         .frame(width: width - 32, height: 58)
-        .mbWell()
+        .mbFixedWell()
         .frame(width: width - 32, height: 58)
         .opacity(shown ? 1 : 0)
         .offset(y: shown ? 0 : 8)

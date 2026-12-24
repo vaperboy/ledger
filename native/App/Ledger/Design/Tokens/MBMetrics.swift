@@ -10,12 +10,12 @@ extension MB {
         static let gutter: CGFloat = 10
         static let m: CGFloat = 10
         static let fieldInset: CGFloat = 12
-        static let l: CGFloat = 12
-        static let page: CGFloat = 16
+        static let l: CGFloat = 14
+        static let page: CGFloat = 18
         static let stageSide: CGFloat = 20
-        static let xl: CGFloat = 24
-        static let xxl: CGFloat = 32
-        static let stageFoot: CGFloat = 40
+        static let xl: CGFloat = 26
+        static let xxl: CGFloat = 34
+        static let stageFoot: CGFloat = 32
         static let touch: CGFloat = 44
         static let row: CGFloat = 44
     }

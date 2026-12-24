@@ -7,7 +7,7 @@ on:
         description: 'Manual job: build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
         default: 'popup'
       only:
-        description: 'proof: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf: PerfMetricsTests methods to run (empty runs all); popup: small or large (empty runs both)'
+        description: 'proof: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf: PerfMetricsTests methods to run (empty runs all); popup: small or large (empty runs both); screens: small or pro (empty is large)'
         default: ''
       units:
         description: 'proof only: LedgerTests classes to run, separated by spaces (empty runs every unit test and the accessibility audit)'
@@ -39,6 +39,11 @@ jobs:
           python3 native/tools/ci/test_design_guard.py
           python3 native/tools/test_perf_compare.py
           python3 native/tools/ci/design-guard.py
+      - name: "Keep guard: no rule, feature, picture, file or test leaves without an entry in REMOVALS.md"
+        run: |
+          python3 native/tools/ci/test_keep_guard.py
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          python3 native/tools/ci/keep-guard.py origin/main
       - name: "File map: native/plans/FILE_MAP.md matches the code"
         run: python3 native/tools/ops/file_map.py --check
 
@@ -193,17 +198,25 @@ jobs:
           echo "CADisableMinimumFrameDurationOnPhone = $(/usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist")"
           echo "MinimumOSVersion = $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
           /usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist" | grep -q true || { echo "120 Hz key missing"; exit 1; }
-          xcrun simctl launch --terminate-running-process "$DEV" "$BID" || echo "LAUNCH CALL FAILED"
-          MENU=""
-          DEADLINE=$((SECONDS + 180))
-          while [ $SECONDS -lt $DEADLINE ]; do
-            MENU=$(xcrun simctl spawn "$DEV" log show --last 6m --style compact --predicate 'subsystem == "Ledger" AND category == "Launch"' 2>/dev/null | grep "Start menu after" | tail -n 1 || true)
-            if [ -n "$MENU" ]; then break; fi
-            sleep 5
+          for TRY in first second; do
+            FROM=$(date "+%Y-%m-%d %H:%M:%S")
+            xcrun simctl launch --terminate-running-process "$DEV" "$BID" -ui-watchdog || echo "LAUNCH CALL FAILED"
+            MENU=""
+            DEADLINE=$((SECONDS + 180))
+            while [ $SECONDS -lt $DEADLINE ]; do
+              STEPS=$(xcrun simctl spawn "$DEV" log show --start "$FROM" --style compact --predicate 'subsystem == "Ledger" AND category == "Launch"' 2>/dev/null || true)
+              MENU=$(echo "$STEPS" | grep "Start menu after" | tail -n 1 || true)
+              if [ -n "$MENU" ]; then break; fi
+              sleep 5
+            done
+            echo "== $TRY start"
+            echo "$STEPS" | grep -oE "(Launch step|Start menu after).*" || true
+            xcrun simctl spawn "$DEV" log show --start "$FROM" --style compact --predicate 'subsystem == "Ledger" AND category == "Watchdog"' 2>/dev/null | cut -c1-220 | sed 's/^/STALL /' | head -n 400 || true
+            if [ -z "$MENU" ]; then break; fi
           done
           sleep 3
           xcrun simctl io "$DEV" screenshot "$GITHUB_WORKSPACE/start-menu.png" || true
-          if [ -n "$MENU" ]; then echo "$MENU" | grep -o "Start menu after.*"; else echo "THE START MENU NEVER CAME"; fi
+          if [ -z "$MENU" ]; then echo "THE START MENU NEVER CAME"; fi
           if xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID"; then echo "RUNNING"; else echo "NOT RUNNING"; touch notrunning; fi
           xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Ledger" OR eventMessage CONTAINS "Fatal error" OR eventMessage CONTAINS "com.matasdovyda.ledger"' 2>&1 | tail -80 || true
           find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer notrunning 2>/dev/null | head -3 || true
@@ -401,7 +414,7 @@ jobs:
               testC_Company testD_AppsMoneyAndMarket testI_WorldAndOnline testJ_Empire testL_GalleryAndPaywall testN_IdentityLarge testP_FirstImpression testP2_StartMenuSaved testP3_StartMenuNew testQ_Identity testS9_RewardsAndStore testS11_Online
           - shard: 3
             tests: >-
-              testE_AppsShopsAndWorld testF_AppsDailyAndYou testM_PhoneAndBank testM2_PhoneLocked testX_TextAX1 testY_TextAX5 testZ_States testZ1_EmptyDaily testZ2_EmptyMoney
+              testE_AppsShopsAndWorld testF_AppsDailyAndYou testM_PhoneAndBank testM2_PhoneLocked testX_TextAX1 testY_TextAX5 testZ_States testZ1_EmptyDaily testZ2_EmptyMoney testR_Build testR2_BuildLand
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
@@ -437,17 +450,22 @@ jobs:
           fi
           if [ "$FIRST" = "1" ]; then echo "game server unreachable from this runner: the first-run screens are on"; else echo "game server still reachable: the first-run screens are left out"; fi
           echo "first=$FIRST" >> "$GITHUB_OUTPUT"
-      - name: Run this shard of ScreenShotsTests on one large iPhone
+      - name: Run this shard of ScreenShotsTests on one iPhone (large unless only is small or pro)
         env:
           TEST_RUNNER_SCREENS_FIRST_RUN: ${{ steps.server.outputs.first }}
           TESTS: ${{ matrix.tests }}
+          ONLY_INPUT: ${{ inputs.only }}
         run: |
           mkdir -p "$RUNNER_TEMP/products"
           tar -C "$RUNNER_TEMP/products" -xzf "$RUNNER_TEMP/build/screen-shots-build.tgz"
           RUN=$(ls "$RUNNER_TEMP"/products/Products/*.xctestrun | head -n 1)
           ONLY=""
           for t in $TESTS; do ONLY="$ONLY -only-testing:LedgerUITests/ScreenShotsTests/$t"; done
-          LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" large)
+          case "$ONLY_INPUT" in
+            small|pro) SIZE="$ONLY_INPUT" ;;
+            *) SIZE=large ;;
+          esac
+          LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" "$SIZE")
           DEV=$(echo "$LINE" | cut -f1)
           echo "== $DEV"
           xcrun simctl boot "$(echo "$LINE" | cut -f2)" || true

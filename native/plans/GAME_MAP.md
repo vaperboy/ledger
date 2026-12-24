@@ -16,18 +16,18 @@ Words in brackets like [plan] mean "owner decided it, the code may not match yet
 ## 2. Navigation, exactly as in the code
 
 ### Bottom bar (`A:Features/Root/RootView.swift`, `AppTab` in `A:Core/GameStore.swift`)
-Order: Build, Group, round Home button, Phone, Store.
+Order: Map, Group, round Home button, Phone, Store.
 The round middle button is Home on inner screens and Next day only on Home.
 
 | Tab | Opens at level | Contains |
 |---|---|---|
-| Build | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. Sizes in metres, building stages with dates, and rent, costs and payback for each building type. |
-| Group | 10 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Take a franchise, Buy a company (`A:Features/Group/Group*`). |
+| Map | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. Sizes in metres, building stages with dates, and rent, costs and payback for each building type. |
+| Group | 7 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Buy a company (a franchise is chosen while starting a company) (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
-| Phone | 5 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
-| Store | 3 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). |
+| Phone | 1 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
+| Store | 2 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). |
 
-Locked tabs show a lock screen with "Unlocks at level N". There is no Companies tab any more: Build replaced it; businesses live on Home.
+Locked tabs show a lock screen with "Unlocks at level N". There is no Companies tab any more: Map (raw value `build`) replaced it; businesses live on Home.
 
 ### Home (`A:Features/Home/HomeView.swift`, `HomeCards.swift`)
 - Top bar: avatar (opens Profile), gold pill (when Store is open), bell (opens Inbox, with unread badge).
@@ -47,12 +47,12 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | App | Section | One line |
 |---|---|---|
 | Bank | Money | The one account. Tabs: Account, Loans, Tax, Statements. Opens on the account. |
-| Insurance (atlas) | Money | Two pages. Cover: how many policies are on, price a month, insured amounts, yearly renewal, insurer, law firm and cyber. Claims: every insurance payout as a claim (Reported, Checked, Approved, Paid over 7 to 14 days). The one home for insurance. Level 6. |
+| Insurance (atlas) | Money | Two pages. Cover: how many policies are on, price a month, insured amounts, yearly renewal, insurer, law firm and cyber. Claims: every insurance payout as a claim (Reported, Checked, Approved, Paid over 7 to 14 days). The one home for insurance. Level 1. |
 | Invest (market) | Invest | Tabs: Overview, Invest, Exchange, Prices, Players. Pitch and ventures live here. Level 1. |
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
-| Marketplace | Shops | Player to player. Sections: Browse, Auctions, Deals, Sell, My listings. Browse is one search bar plus category chips (Machines, Vehicles, Places, Businesses, Luxury) over every listing, your own tagged Your listing; the government shop is one In stock card with a quantity picker. Level 13 (Auctions level 7). |
-| AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
-| Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
+| Marketplace | Shops | Player to player. Sections: Browse, Auctions, Deals, Sell, My listings. Browse is one search bar plus category chips (Machines, Vehicles, Places, Businesses, Luxury) over every listing, your own tagged Your listing; the government shop is one In stock card with a quantity picker. Level 1 (Auctions level 3). |
+| AirStay | Shops | Rent out rooms and homes to guests. Level 1. |
+| Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 9. |
 | Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). |
 | Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; Wardrobe, who can see my profile, Settings. |
 | Settings | You | Spending confirmations, reminders and alerts, sound and motion, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
@@ -72,43 +72,43 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 
 ## 3. Every feature, its ONE home, engine, server, level
 
-Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 = open at start. "-" = no gate. Level 15 opens nothing.
+Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 = open at start (`startingFeatures`): Invest, Exchange, Ventures, Suppliers, Phone, Marketing, Managers, Insurance, Marketplace, AirStay. "-" = no gate. Levels 2 to 5 each open one thing, then 7, 9, 11, 14, 16 to 19, 21 and 22.
 
 | Feature | Home (screen folder) | Engine source | Server | Level |
 |---|---|---|---|---|
 | Found a business, trades (72) | Home > Start a business, also at first run (guided by the tutorial); `A:Features/Founding` | `E:Businesses` (CompanySetup, trades.json) | player_accounts, save_blobs | 1 |
-| Run a business (sales, prices, products, customers, marketing) | `A:Features/Company/BusinessLocationsSection.swift` `A:Features/Company/CarDealerBrand.swift` `A:Features/Company/CarDealerSection.swift` `A:Features/Company/CompanyCloseForGood.swift` `A:Features/Company/CompanyClub.swift` `A:Features/Company/CompanyComplaints.swift` `A:Features/Company/CompanyCostsCard.swift` `A:Features/Company/CompanyCustomers.swift` `A:Features/Company/CompanyDashboard.swift` `A:Features/Company/CompanyDetailView.swift` `A:Features/Company/CompanyEnergy.swift` `A:Features/Company/CompanyEquipment.swift` `A:Features/Company/CompanyHeaderBand.swift` `A:Features/Company/CompanyInventorySection.swift` `A:Features/Company/CompanyManagement.swift` `A:Features/Company/CompanyOfferedItems.swift` `A:Features/Company/CompanyOperations.swift` `A:Features/Company/CompanyOperationsSheets.swift` `A:Features/Company/CompanyOwnership.swift` `A:Features/Company/CompanyPageSummary.swift` `A:Features/Company/CompanyPerformance.swift` `A:Features/Company/CompanyProjects.swift` `A:Features/Company/CompanyProperties.swift` `A:Features/Company/CompanyPublic.swift` `A:Features/Company/CompanyRename.swift` `A:Features/Company/CompanySaleSection.swift` `A:Features/Company/CompanySales.swift` `A:Features/Company/CompanySectionScreen.swift` `A:Features/Company/CompanySellSheet.swift` `A:Features/Company/CompanySettings.swift` `A:Features/Company/CompanySettingsScreen.swift` `A:Features/Company/CompanySetupScreen.swift` `A:Features/Company/CompanySoftware.swift` `A:Features/Company/DealerAddonsView.swift` `A:Features/Company/DividendPolicySheet.swift` `A:Features/Company/DocumentSignSheet.swift` `A:Features/Company/EntityAbroad.swift` `A:Features/Company/EntityExpansion.swift` `A:Features/Company/EquipmentDetailScreen.swift` `A:Features/Company/EquipmentKit.swift` `A:Features/Company/GivingView.swift` `A:Features/Company/GrowthBrandResearch.swift` `A:Features/Company/ItemPriceControls.swift` `A:Features/Company/ItemPriceSheet.swift` `A:Features/Company/MarketingSheet.swift` `A:Features/Company/NewItemSheet.swift` `A:Features/Company/PaperSignSheet.swift` `A:Features/Company/ProjectTimelineViews.swift` `A:Features/Company/ProjectsTabs.swift` `A:Features/Company/PromiseMaker.swift` `A:Features/Company/UsedCarPageView.swift` `A:Features/Company/UsedCarYardView.swift` `A:Features/Company/VehiclePhotos.swift` `A:Features/Contracts` `A:Features/Franchise` `A:Features/Group` `A:Features/JointVentures` `A:Features/Marketplace/PlayerDealsViews.swift` `A:Features/PlayerGroups` `A:Features/Staff` `A:Features/Suppliers` | `E:Businesses`, `E:Simulation` | - | 1 (Marketing 2) |
-| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | Business > Manage > Suppliers (CompanySuppliers), pick list with Choose; `A:Features/Suppliers/Supplier*`, `A:Features/Suppliers/CompanySuppliers.swift` | `E:Businesses/Supplier*`, `E:Simulation/Supplier*` | none yet (stage 4: contract offers between players) | 6 |
+| Run a business (sales, prices, products, customers, marketing) | `A:Features/Company/BusinessLocationsSection.swift` `A:Features/Company/CarDealerBrand.swift` `A:Features/Company/CarDealerSection.swift` `A:Features/Company/CompanyCloseForGood.swift` `A:Features/Company/CompanyClub.swift` `A:Features/Company/CompanyComplaints.swift` `A:Features/Company/CompanyCostsCard.swift` `A:Features/Company/CompanyCustomers.swift` `A:Features/Company/CompanyDashboard.swift` `A:Features/Company/CompanyDetailView.swift` `A:Features/Company/CompanyEnergy.swift` `A:Features/Company/CompanyEquipment.swift` `A:Features/Company/CompanyHeaderBand.swift` `A:Features/Company/CompanyInventorySection.swift` `A:Features/Company/CompanyManagement.swift` `A:Features/Company/CompanyOfferedItems.swift` `A:Features/Company/CompanyOperations.swift` `A:Features/Company/CompanyOperationsSheets.swift` `A:Features/Company/CompanyOwnership.swift` `A:Features/Company/CompanyPageSummary.swift` `A:Features/Company/CompanyPerformance.swift` `A:Features/Company/CompanyProjects.swift` `A:Features/Company/CompanyProperties.swift` `A:Features/Company/CompanyPublic.swift` `A:Features/Company/CompanyRename.swift` `A:Features/Company/CompanySaleSection.swift` `A:Features/Company/CompanySales.swift` `A:Features/Company/CompanySectionScreen.swift` `A:Features/Company/CompanySellSheet.swift` `A:Features/Company/CompanySettings.swift` `A:Features/Company/CompanySettingsScreen.swift` `A:Features/Company/CompanySetupScreen.swift` `A:Features/Company/CompanySoftware.swift` `A:Features/Company/DealerAddonsView.swift` `A:Features/Company/DividendPolicySheet.swift` `A:Features/Company/DocumentSignSheet.swift` `A:Features/Company/EntityAbroad.swift` `A:Features/Company/EntityExpansion.swift` `A:Features/Company/EquipmentDetailScreen.swift` `A:Features/Company/EquipmentKit.swift` `A:Features/Company/GivingView.swift` `A:Features/Company/GrowthBrandResearch.swift` `A:Features/Company/ItemPriceControls.swift` `A:Features/Company/ItemPriceSheet.swift` `A:Features/Company/MarketingSheet.swift` `A:Features/Company/NewItemSheet.swift` `A:Features/Company/PaperSignSheet.swift` `A:Features/Company/ProjectTimelineViews.swift` `A:Features/Company/ProjectsTabs.swift` `A:Features/Company/PromiseMaker.swift` `A:Features/Company/UsedCarPageView.swift` `A:Features/Company/UsedCarYardView.swift` `A:Features/Company/VehiclePhotos.swift` `A:Features/Contracts` `A:Features/Franchise` `A:Features/Group` `A:Features/JointVentures` `A:Features/Marketplace/PlayerDealsViews.swift` `A:Features/PlayerGroups` `A:Features/Staff` `A:Features/Suppliers` | `E:Businesses`, `E:Simulation` | - | 1 |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | Business > Manage > Suppliers (CompanySuppliers), pick list with Choose; `A:Features/Suppliers/Supplier*`, `A:Features/Suppliers/CompanySuppliers.swift` | `E:Businesses/Supplier*`, `E:Simulation/Supplier*` | none yet (stage 4: contract offers between players) | 1 |
 | Hiring, staff, wages | Business > Team; `A:Features/Staff/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
-| Managers | Business > Manage; `A:Features/Staff/ManagerHire` | `E:Businesses/Manager*` | - | 4 |
+| Managers | Business > Manage; `A:Features/Staff/ManagerHire` | `E:Businesses/Manager*` | - | 1 |
 | Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | From Buy land, Who builds it (new and extend), Add a location, founding with Buy, franchise start and Expand abroad; running contracts in Bank > Loans and on the plot, building, project and business; `A:Features/Contracts/Contract*` (not `CompanyContracts`), `A:Design/Components/MBSignaturePad.swift` | `E:Simulation/PaymentContract*`, `E:GameCore/State/PaymentContract.swift` | - | as the thing bought |
 | Decisions, events, news | Home popup, Inbox; `A:Features/Decisions/DecisionCards.swift` `A:Features/Decisions/DecisionPanel.swift` `A:Features/Decisions/DecisionPopup.swift` `A:Features/Goals/LevelLadder.swift` `A:Features/Goals/LevelLock.swift` `A:Features/Home`, `Inbox` | `E:Events` | live_feed, player_events | 1 |
-| Build: plots, construction, buildings, letting empty land | Build tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*`, `E:Simulation` plot letting and property map | player_holdings | 1 |
-| Factories, farms, production chains, stock, warehouse | Build > building; `ProductionSection`, `StockSection` | `E:Production` | - | 16 (big trades) |
-| More businesses | Home > Start a business | `E:Businesses/Gates` | - | 9 |
-| Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
-| Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 10 |
-| Marketplace (machines, buildings, plots and whole businesses, the one place to sell a business; goods sell through Suppliers; renting out is in AirStay) | Phone > Marketplace; `A:Features/Marketplace` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
+| Map: plots, construction, buildings, letting empty land | Map tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*`, `E:Simulation` plot letting and property map | player_holdings | 1 |
+| Factories, farms, production chains, stock, warehouse | Map > building; `ProductionSection`, `StockSection` | `E:Production` | - | 16 (big trades) |
+| More businesses | Home > Start a business | `E:Businesses/Gates` | - | 5 |
+| Chains (more locations) | Business > Locations; `BusinessLocationsSection`, `A:Features/Company/OpenStoreFlow.swift` | `E:Businesses/BusinessLocations` `E:Businesses/Stores` `E:Businesses/StorePlans` | - | 17 |
+| Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 7 |
+| Marketplace (machines, buildings, plots and whole businesses, the one place to sell a business; goods sell through Suppliers; renting out is in AirStay) | Phone > Marketplace; `A:Features/Marketplace` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 1 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
-| Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Auctions/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
-| AirStay | Phone > AirStay; its rent offers are also listed in Build > Rent a place, and a whole building is let from Build > building > Rent | `E:Businesses/PlaceMarket` | market_listings | 20 |
-| Franchising | Business > Growth; Group > Take a franchise; `FranchiseBrandsView` | `E:Businesses/Franchis*` | franchise_listings, franchise_applications | 18 |
+| Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Auctions/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 3 |
+| AirStay | Phone > AirStay; its rent offers are also listed in Map > Rent a place, and a whole building is let from Map > building > Rent | `E:Businesses/PlaceMarket` | market_listings | 1 |
+| Franchising | Business > Growth; starting a company; `FranchiseBrandsView` | `E:Businesses/Franchis*` | franchise_listings, franchise_applications | 18 |
 | Joint ventures | Group; `A:Features/JointVentures/JointVenture*` | `E:Events/JointVenture*` | ventures, venture_partners, venture_votes | 19 |
 | Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Ventures/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |
 | Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |
 | Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
-| Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Claims`, `E:Businesses/Cyber`, `E:Simulation/CoverRenewal` | - | 6 |
+| Insurance | Phone > Insurance; `Atlas*` | `E:Property/PropertyInsurance`, `E:Businesses/Claims`, `E:Businesses/Cyber`, `E:Simulation/CoverRenewal` | - | 1 |
 | Private offers | A player's profile (Make an offer); answers in Inbox > Private offers; `A:Features/Friends/PrivateOffers*` | `E:Simulation/PlayerCompanyDeals` | private_offers | 1 |
-| Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
-| Market research | Business > Market | `E:Businesses/MarketResearch` | - | 12 |
+| Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 9 |
+| Market research | Business > Market | `E:Businesses/MarketResearch` | - | 11 |
 | Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |
 | Luxury | Phone > Luxury | `E:Businesses/Luxury*` | - | 22 |
 | Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
 | Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
 | Goals, missions, level ladder, streak | Home > Goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
-| Battle Pass (seasons 1 to 3) | Goals > Season; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 3) |
-| Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 3 |
+| Battle Pass (seasons 1 to 3) | Goals > Season; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 2) |
+| Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 2 |
 | What's new | Once after an update over Home; older updates in Settings > What's new; `A:Features/WhatsNew` (content: `Resources/Content/whats-new.json`, one entry per build that players get, `fromBuild` = first build with it) | - | - | 1 |
 | Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
@@ -178,7 +178,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 
 1. Company value: `E:Businesses/Valuation.swift` uses `youngCompanyWeeks = 8` and a goals cap on owner net flow, not the 26 week and 2.5 times rule. The rule is on `engine/stage10-balance`.
 2. Businesses still carry money: `E:Finance/AccountingLedger.swift`, `CompanyFigures.swift`, `Payments.companyPays`, per-company `ownership`, `ownerNetFlow`, bills and tax. The plan says businesses hold no money.
-3. Rivals are one system (`E:Businesses/Competitors`, `RealPlayers`): computer players and real players compete near a business; `LevelFeature.rivals` (level 8) is shown as "Competing players".
+3. Rivals are one system (`E:Businesses/Competitors`, `RealPlayers`): computer players and real players compete near a business; `LevelFeature.rivals` (level 4) is shown as "Competing players".
 4. AirStay still runs on `E:Businesses/PlaceMarket.swift`, not on Marketplace buildings.
 5. Marketplace is one screen: Browse, Auctions, Deals, Sell, My listings (done 20 Dec).
 6. World has no player entry (admin only). Matches the plan, but the news Government tab is read-only.

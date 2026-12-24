@@ -212,7 +212,7 @@ private struct WeatherIconWell: View {
     var body: some View {
         MBIconView(WeatherText.icon(kind), size: MB.Icon.m, color: tint)
             .frame(width: 36, height: 36)
-            .mbWell(radius: 18)
+            .mbFixedWell(radius: 18)
     }
 }
 
@@ -225,7 +225,7 @@ private struct WeatherWarningCard: View {
         HStack(spacing: MB.Space.m) {
             MBIconView(icon, size: MB.Icon.l, color: MB.caution)
                 .frame(width: 44, height: 44)
-                .mbWell(radius: 22)
+                .mbFixedWell(radius: 22)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(spacing: MB.Space.s) {
                     MBStatusPill(text: "Warning", state: .tight)

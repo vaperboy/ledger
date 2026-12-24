@@ -37,9 +37,9 @@ struct RentBuildingScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BuildHeader(title: store.engine?.buildBuilding(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
+            BuildHeader(title: store.buildBuildingNow(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
             MBScroll {
-                if let engine = store.engine, let building = engine.buildBuilding(buildingID) {
+                if let engine = store.engine, let building = store.buildBuildingNow(buildingID) {
                     MBSegmented(selection: $way, items: RentWay.allCases, title: { (w: RentWay) -> String in w.rawValue }, style: .range, label: "Way to rent",
                                 identifier: { (w: RentWay) -> String in w == .homes ? "rent-homes" : "rent-whole" })
                     if way == .homes {
@@ -53,6 +53,7 @@ struct RentBuildingScreen: View {
             }
         }
         .buildPage(print: true)
+        .onAppear { if store.engine?.rentOffer(ref) != nil || store.engine?.placeLease(ref) != nil { way = .whole } }
         .mbSheet(isPresented: $listing, title: "Let out a place", detent: .full) {
             TradeListingEditor(target: .place(ref), listed: {}).environment(store)
         }
@@ -64,20 +65,20 @@ struct RentBuildingScreen: View {
             let current: Double = rent ?? (building.rentPerUnit > 0 ? building.rentPerUnit : fair)
             let forecast: RentForecastRead? = engine.rentForecast(building: ref, rentPerUnit: current)
             let occupancy: Double = forecast?.occupancy ?? 0
-            BuildNote(text: "People in town rent one \(building.unitSingular) each. They fill up over a few weeks.")
+            BuildNote(text: "People in town rent one \(building.unitSingular) each. \(building.unitLabel.prefix(1).uppercased() + building.unitLabel.dropFirst()) fill up over a few weeks.")
             units(building, occupancy: occupancy)
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(store.buildMoney(current)).mbFace(34, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
-                    Text("per \(building.unitSingular), a month").mbFace(15, 500, MB.inkSoft)
+                    Text(store.buildMoney(current)).mbFace(29, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("per \(building.unitSingular), a month").mbFace(13, 500, MB.inkSoft)
                 }
                 MBSlider(value: Binding(get: { current }, set: { (v: Double) in rent = v.rounded() }), range: (fair * 0.4).rounded()...(fair * 2).rounded(),
                          step: max(1, (fair / 50).rounded()), marks: [MBSliderMark(value: fair.rounded(), label: "Fair")], label: "Rent per unit")
                     .accessibilityIdentifier("rent-slider")
                 HStack(spacing: MB.Space.s) {
-                    Text("Cheaper, fills faster").mbFace(13, 500, MB.inkSoft)
+                    Text("Cheaper, fills faster").mbFace(11, 500, MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
-                    Text("Dearer, more stand empty").mbFace(13, 500, MB.inkSoft).multilineTextAlignment(.trailing)
+                    Text("Dearer, more stand empty").mbFace(11, 500, MB.inkSoft).multilineTextAlignment(.trailing)
                 }
             }
             VStack(spacing: 0) {
@@ -102,20 +103,24 @@ struct RentBuildingScreen: View {
                     RoundedRectangle(cornerRadius: MBLandShape.cell, style: .continuous)
                         .fill(index < grid.filled ? palette.look.accent : Color.clear)
                         .overlay(RoundedRectangle(cornerRadius: MBLandShape.cell, style: .continuous).strokeBorder(MBPrintTone.lineSoft, lineWidth: MB.Stroke.hair))
-                        .aspectRatio(1, contentMode: .fit)
+                        .aspectRatio(1.5, contentMode: .fit)
                 }
             }
-            Text("About \(Int((Double(total) * occupancy).rounded())) of \(building.unitCountText) let").mbFace(17, 700)
-            if grid.each > 1 { Text("Each square is \(grid.each)").mbFace(12, 500, MB.inkSoft) }
+            Text("About \(Int((Double(total) * occupancy).rounded())) of \(building.unitCountText) let").mbFace(15, 700)
+            if grid.each > 1 { Text("Each square is \(grid.each)").mbFace(11, 500, MB.inkSoft) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(building.unitCountText), about \(Figures.percent(occupancy, decimals: 0)) let at this rent")
     }
 
     @ViewBuilder private func whole(_ engine: GameEngine) -> some View {
-        if let place = engine.placeLettables().first(where: { $0.ref == ref }) {
+        if let lease = engine.placeLease(ref) {
+            leased(lease)
+        } else if let offer = engine.rentOffer(ref), let rule = engine.guestRent(building: ref) {
+            offered(offer, rule)
+        } else if let place = engine.placeLettables().first(where: { $0.ref == ref }) {
             VStack(spacing: 0) {
-                BuildLine(label: "Listed in", value: "AirStay")
+                if store.appOpen(.airStay) { BuildLine(label: "Listed in", value: "AirStay") }
                 BuildLine(label: "Fair rent", value: "\(store.buildMoney(place.rentBand.referencePrice)) a month", tint: MB.gain, ruled: false)
             }
             if let block = place.block { BuildNote(text: block, color: MB.caution) }
@@ -126,6 +131,43 @@ struct RentBuildingScreen: View {
         } else {
             BuildNote(text: "This building cannot be listed now.", color: MB.caution)
         }
+    }
+
+    private func leased(_ lease: PlaceLeaseRead) -> some View {
+        VStack(spacing: MB.Space.l) {
+            VStack(spacing: 0) {
+                BuildLine(label: "Rent", value: "\(store.buildMoney(lease.monthlyRent)) a month", tint: MB.gain)
+                BuildLine(label: "Tenant", value: lease.tenantName)
+                BuildLine(label: "Now", value: lease.endsInWeeks.map { "Ends in \(BuildText.weeks($0))" } ?? "Let", ruled: false)
+            }
+            if lease.endsInWeeks == nil {
+                Button("End the letting") { end(lease.leaseID) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("rent-end")
+            }
+        }
+    }
+
+    private func offered(_ offer: PlaceOfferRead, _ rule: GuestRentRule) -> some View {
+        VStack(spacing: MB.Space.l) {
+            BuildNote(text: store.appOpen(.airStay) ? "The whole building is offered in AirStay." : "The whole building is offered for rent.")
+            RentOfferControls(current: offer.monthlyRent, lowest: offer.lowestRent, rule: rule) { (value: Double) in change(offer.listingID, value) }
+            Button("Withdraw the offer") { withdraw(offer.listingID) }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("rent-withdraw")
+        }
+    }
+
+    private func change(_ listingID: Int, _ value: Double) {
+        _ = store.tradeAct("The rent was changed.", { (e: inout GameEngine) -> MarketActionResult in e.repriceMarketListing(listingID, unitPrice: value) })
+    }
+
+    private func withdraw(_ listingID: Int) {
+        _ = store.tradeAct("The offer was withdrawn.", { (e: inout GameEngine) -> MarketActionResult in e.withdrawMarketListing(listingID) })
+    }
+
+    private func end(_ leaseID: Int) {
+        _ = store.tradeAct("The letting is ending.", { (e: inout GameEngine) -> MarketActionResult in e.giveMarketLeaseNotice(leaseID: leaseID) })
     }
 
     private func apply(_ value: Double) {

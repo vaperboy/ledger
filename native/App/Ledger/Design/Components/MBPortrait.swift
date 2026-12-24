@@ -102,7 +102,7 @@ struct MBPortrait: View {
                 Text("+\(count)")
                     .mbText(.smallFigure, color: MB.ink)
                     .padding(4)
-                    .background(Circle().fill(palette.isPhone ? palette.look.raised : MB.chromeTop))
+                    .background(Circle().fill(palette.isPhone ? palette.look.raised : palette.onPage(MB.chromeTop)))
             }
         }
         .opacity(state == .leaving ? 0.5 : 1)

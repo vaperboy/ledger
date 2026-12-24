@@ -123,7 +123,6 @@ struct FranchisesView: View {
             Text("\(shelf.lines.count) \(shelf.lines.count == 1 ? "brand" : "brands") in \(shelf.groups.count) \(shelf.groups.count == 1 ? "trade" : "trades") take franchisees. Apply, meet them to agree the terms, then start under the brand.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -219,7 +218,6 @@ struct FranchiseBrandRow: View {
             FranchiseStepsList(steps: line.steps)
             next(b)
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
     }
@@ -586,9 +584,8 @@ struct StartFranchisedView: View {
                 .textFieldStyle(.plain)
                 .mbText(.body, color: MB.ink)
                 .padding(MB.Space.m)
-                .mbWell()
+                .frame(minHeight: MB.Space.touch).mbFixedWell()
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -610,7 +607,6 @@ struct StartFranchisedView: View {
             MBHeroFigure(label: "Total to find", amount: f.total, currency: cur)
             Text("Estimate plus entry fee, before the brand's cover.").mbText(.caption, color: MB.inkSoft)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         costs(t, fp, f, cur)
@@ -632,7 +628,6 @@ struct StartFranchisedView: View {
             MBRow(title: "You have") { Text(cur.compact(f.available)).mbText(.rowFigure, color: MB.ink) }
             MBRow(title: "Left afterwards") { Text(cur.compact(f.left)).mbText(.rowFigure, color: f.left > 0 ? MB.gain : MB.caution) }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -651,7 +646,6 @@ struct StartFranchisedView: View {
             }
             risk("It earns nothing until it is set up and open.", MB.caution)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

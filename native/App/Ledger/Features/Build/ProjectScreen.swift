@@ -24,10 +24,10 @@ struct ProjectScreen: View {
     @State private var showingCrew = false
 
     var body: some View {
-        let project: BuildProjectRead? = store.engine?.buildProject(projectID)
-        let overview: BuildOverview? = store.engine?.buildOverview()
+        let project: BuildProjectRead? = store.buildProjectNow(projectID)
+        let overview: BuildOverview? = store.buildOverviewNow
         VStack(spacing: 0) {
-            BuildHeader(title: project.map { $0.isUpgrade ? "\($0.kind.title) upgrade" : "\($0.kind.title) in \($0.district)" } ?? "Build")
+            BuildHeader(title: project.map { $0.isUpgrade ? "\($0.kind.title) upgrade" : "\($0.kind.title) in \($0.district)" } ?? "Map")
             MBScroll {
                 if let project {
                     content(project, overview)
@@ -43,7 +43,7 @@ struct ProjectScreen: View {
     private var finished: some View {
         VStack(spacing: MB.Space.l) {
             BuildNote(text: "This build is finished. Find the building on your map.")
-            Button("Back to Build") { store.selectTab(.build, resetRoot: true) }
+            Button("Back to Map") { store.selectTab(.build, resetRoot: true) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("project-done-back")
         }
@@ -67,8 +67,8 @@ struct ProjectScreen: View {
 
     private func percent(_ project: BuildProjectRead) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(Figures.percent(project.progress, decimals: 0)).mbFace(44, 700, MB.ink, .figure)
-            Text(project.weeksText).mbFace(14, 500, MB.inkSoft)
+            Text(Figures.percent(project.progress, decimals: 0)).mbFace(38, 700, MB.ink, .figure)
+            Text(project.weeksText).mbFace(12, 500, MB.inkSoft)
         }
         .lineLimit(1)
         .padding(.bottom, MB.Space.s)
@@ -78,7 +78,7 @@ struct ProjectScreen: View {
 
     private func headline(_ project: BuildProjectRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(project.statusText).mbFace(15, 600, project.wait == .none ? MB.inkSoft : MB.caution)
+            Text(project.statusText).mbFace(13, 600, project.wait == .none ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("project-status")
             if project.wait == .materials { BuildNote(text: "Work stops where the delivered materials run out. Buy the missing ones below.") }
@@ -174,7 +174,7 @@ struct BuilderCrewSheet: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        let overview: BuildOverview? = store.engine?.buildOverview()
+        let overview: BuildOverview? = store.buildOverviewNow
         VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("Builders are on your payroll every week, whether they work or not. Self-run builds need them. A project manager brings his own crew.")
                 .mbText(.caption, color: MB.inkSoft)
@@ -269,9 +269,9 @@ struct SiteSteps: View {
                 let now: Bool = stage.status == .now
                 HStack(spacing: MB.Space.m) {
                     mark(stage.status)
-                    Text(stage.kind.title).mbFace(15, now ? 700 : 500)
+                    Text(stage.kind.title).mbFace(13, now ? 700 : 500)
                     Spacer(minLength: MB.Space.s)
-                    Text(Self.note(stage)).mbFace(14, now ? 700 : 500, now ? MB.brass : MB.inkSoft).multilineTextAlignment(.trailing)
+                    Text(Self.note(stage)).mbFace(12, now ? 700 : 500, now ? MB.brass : MB.inkSoft).multilineTextAlignment(.trailing)
                 }
                 .frame(minHeight: MB.Space.xxl)
                 .accessibilityElement(children: .combine)

@@ -250,10 +250,85 @@ final class PerfMetricsTests: XCTestCase {
         waitForHome()
         clearMoments()
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
-            for title in ["Build", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
+            for title in ["Map", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
                 app.buttons["tab-" + title].tap()
             }
         }
+    }
+
+    private func navLine() -> [String] {
+        app.descendants(matching: .any)["nav-meter"].firstMatch.label.components(separatedBy: ";")
+    }
+
+    private func navigate(_ first: inout [Double], _ hitch: inout [Double], _ step: () -> Void) {
+        let before: String = navLine().first ?? ""
+        step()
+        Thread.sleep(forTimeInterval: 1.4)
+        let after: [String] = navLine()
+        guard after.count == 4, after[0] != before, let f = Double(after[2]), let h = Double(after[3]) else {
+            XCTFail("the move was not measured: \(after)")
+            return
+        }
+        first.append(f)
+        hitch.append(h)
+    }
+
+    private func report(_ name: String, _ first: [Double], _ hitch: [Double]) {
+        guard !first.isEmpty, !hitch.isEmpty else { return XCTFail("nothing was measured for " + name) }
+        let frame: Double = first.reduce(0, +) / Double(first.count)
+        let lost: Double = hitch.reduce(0, +) / Double(hitch.count)
+        print("measured [FirstFrame \(name), ms] average: \(String(format: "%.2f", frame))")
+        print("measured [HitchRatio \(name), ms per s] average: \(String(format: "%.2f", lost))")
+    }
+
+    private func openForMoves() {
+        launch(Self.threeBusinesses + ["-ui-perf", "-ui-coach-off", "-ui-no-prompts"], calm: false)
+        waitForHome()
+        clearMoments()
+    }
+
+    private func measureMoves(there: String, back: () -> Void, thereName: String, backName: String, element: () -> XCUIElement) {
+        var thereFirst: [Double] = [], thereHitch: [Double] = [], backFirst: [Double] = [], backHitch: [Double] = []
+        for _ in 0..<6 {
+            let target: XCUIElement = element()
+            XCTAssertTrue(target.waitForExistence(timeout: 10), there)
+            navigate(&thereFirst, &thereHitch) { target.tap() }
+            navigate(&backFirst, &backHitch) { back() }
+        }
+        report(thereName, thereFirst, thereHitch)
+        report(backName, backFirst, backHitch)
+    }
+
+    func testMoveTabSlide() {
+        openForMoves()
+        var first: [Double] = [], hitch: [Double] = []
+        for _ in 0..<3 {
+            for title in ["Group", "Phone", "Map", "Home"] {
+                let tab = app.buttons["tab-" + title]
+                XCTAssertTrue(tab.waitForExistence(timeout: 10), title)
+                navigate(&first, &hitch) { tab.tap() }
+            }
+        }
+        report("tabSlide", first, hitch)
+    }
+
+    func testMoveAppOpen() {
+        openForMoves()
+        app.buttons["tab-Phone"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        measureMoves(there: "Bank", back: { self.goBack() }, thereName: "appOpen", backName: "appClose") { self.app.buttons["phone-app-Bank"] }
+    }
+
+    func testMovePushPop() {
+        openForMoves()
+        measureMoves(there: "company", back: { self.goBack() }, thereName: "push", backName: "pop") { self.firstCompany() }
+    }
+
+    func testMoveSubTab() {
+        openForMoves()
+        firstCompany().tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        measureMoves(there: "Manage", back: { self.app.buttons["company-tab-dashboard"].tap() }, thereName: "subTabThere", backName: "subTabBack") { self.app.buttons["company-tab-manage"] }
     }
 
     func testRosterScroll() {

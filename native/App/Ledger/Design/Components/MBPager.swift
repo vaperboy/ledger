@@ -136,6 +136,7 @@ struct MBPager<T: Hashable, Content: View>: View {
         }
         .onChange(of: selection) { _, new in
             MBHaptics.play(.select)
+            NavMeter.begin("section")
             guard position != new else { return }
             if TestHooks.shared.calm {
                 position = new

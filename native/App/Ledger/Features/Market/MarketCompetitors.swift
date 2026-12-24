@@ -78,7 +78,6 @@ struct PlayerCompetitorsSection: View {
         HStack(spacing: MB.Space.m) {
             Text(emptyTitle).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity)
         .mbCard()
         .accessibilityIdentifier("competitors-offline")
@@ -106,7 +105,6 @@ struct PlayerCompetitorsSection: View {
                             .transition(.opacity.combined(with: .offset(y: 6)).animation(MBMotion.enter.delay(Double(max(pair.offset - Self.shown, 0)) * MBMotion.stagger)))
                     }
                 }
-                .padding(.horizontal, MB.Space.m)
                 .mbCard()
                 if list.count > Self.shown {
                     Button(open ? "Show fewer" : "Show all \(list.count)") {
@@ -216,7 +214,6 @@ struct CompetitorCompanyPage: View {
                     .accessibilityIdentifier("rival-owner")
                 }
             }
-            .padding(.horizontal, MB.Space.m)
             .mbCard()
         }
         .mbScreen(title: company.name, subtitle: company.city)

@@ -117,7 +117,7 @@
     "redeem_gift_only.sql"
    ]
   },
-  "Build": {
+  "Map": {
    "migrations": [
     "0179_shared_land.sql",
     "0200_city_tables.sql",
@@ -271,7 +271,8 @@
     "Features/Root"
    ],
    "migrations": [
-    "0116_feature_levels.sql"
+    "0116_feature_levels.sql",
+    "0196_open_company_apps_feature_levels.sql"
    ],
    "sqltests": [
     "feature_levels.sql"
@@ -597,6 +598,8 @@
     "Core/GameStore+*.swift",
     "Core/Online",
     "Core/ScreenSummary.swift",
+    "Core/TabStack.swift",
+    "Core/Coach",
     "Core/Diagnostics"
    ],
    "functions": [],

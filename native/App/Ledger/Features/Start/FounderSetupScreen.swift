@@ -172,23 +172,27 @@ struct FounderSetupScreen: View {
         case .face:
             Button("Next") { MBHaptics.play(.tick); Analytics.shared.funnel(.funnelFace); advance(to: .name) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .coachAnchor(.founderFace)
                 .accessibilityIdentifier("avatar-continue")
         case .name:
             Button("Next") { MBHaptics.play(.tick); Analytics.shared.funnel(.funnelName); commitName(); advance(to: .country) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(!nameOK)
+                .coachAnchor(.founderName)
                 .accessibilityIdentifier("founder-next-name")
         case .country:
             Button("Start") { MBHaptics.play(.tick); begin() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(country == nil || signing)
+                .coachAnchor(.founderCountry)
                 .accessibilityIdentifier("founder-start")
         }
     }
 
     private var faceStep: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            MBSegmented(selection: $part, items: FounderPart.allCases, title: { (p: FounderPart) -> String in p.title }, style: .tabs, label: "Look")
+            MBSegmented(selection: $part, items: FounderPart.allCases, title: { (p: FounderPart) -> String in p.title }, style: .tabs, label: "Look",
+                        identifier: { (p: FounderPart) -> String in "avatar-part-" + p.rawValue })
             switch part {
             case .face: AvatarFacePicker(look: draft.look, skins: owned(wardrobe?.skins), faces: owned(wardrobe?.faces), onPick: pickLook)
             case .hair: AvatarHairPicker(look: draft.look, styles: owned(wardrobe?.hairStyles), colours: owned(wardrobe?.hairColours), onPick: pickLook)

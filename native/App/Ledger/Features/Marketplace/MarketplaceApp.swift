@@ -67,7 +67,6 @@ struct MarketplaceApp: View {
     @State private var recentOnly = false
     @State private var onlineOnly = false
     @State private var countryCode: String?
-    @State private var sorting = false
     @State private var filtering = false
     @State private var sheet: TradeSheet?
     @State private var landing = false
@@ -77,7 +76,13 @@ struct MarketplaceApp: View {
     @State private var needsOpen = false
     @State private var remembered: [String: MarketItem] = [:]
 
+    @Environment(\.mbHeaderHelp) private var help
+
     private var mode: MarketMode { selection.marketMode }
+
+    private var sectionHelp: MBHeaderHelp? {
+        currentSection == .auctions ? MBHeaderHelp(title: "Auction rules", text: AuctionsApp.rulesText, key: help?.key ?? "") : help
+    }
 
     private var currentSection: MarketSection { selection.tab == .auctions ? .auctions : selection.marketMode.section }
 
@@ -95,12 +100,18 @@ struct MarketplaceApp: View {
                            choose: { (m: MarketSection) in selection.open(m) })
                     .padding(.bottom, MB.Space.xs)
             }, trailing: {
-                if currentSection == .auctions { AuctionsCashPill() }
                 MarketSellButton(selected: currentSection == .sell) { selection.open(.sell) }
             })
+            .environment(\.mbHeaderHelp, sectionHelp)
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
-            .mbSheet(isPresented: $sorting, title: "Sort", detent: .fit) { sortSheet }
-            .mbSheet(isPresented: $filtering, title: "Filter", detent: .fit) { filterSheet }
+            .mbSheet(isPresented: $filtering, title: "Filter", detent: .fit) {
+                MarketFilterSheet(category: $category, sort: $sort, recentOnly: $recentOnly, onlineOnly: $onlineOnly,
+                                  countryName: store.engine?.marketCountryName(browsedCountry) ?? "",
+                                  chooseCountry: {
+                                      filtering = false
+                                      sheet = .country
+                                  })
+            }
             .mbSheet(isPresented: $needsOpen, title: "What you need", detent: .fit) { needsSheet }
             .mbSheet(item: $sheet, title: sheetTitle, detent: .full) { (item: TradeSheet) in sheetBody(item).environment(store) }
             .task { await players.watch(online) }
@@ -292,50 +303,14 @@ struct MarketplaceApp: View {
         .padding(MB.Space.page)
     }
 
-    private var filterOn: Bool { recentOnly || onlineOnly }
-
-    private var categoryChips: some View {
-        MBHScroll {
-            MBChip(title: "All", isSelected: category == nil) { category = nil }
-                .accessibilityIdentifier("mk-chip-All")
-            ForEach(MarketCategory.allCases, id: \.self) { (c: MarketCategory) in
-                MBChip(title: c.rawValue, isSelected: category == c) { category = category == c ? nil : c }
-                    .accessibilityIdentifier("mk-chip-" + c.rawValue)
-            }
-        }
-    }
-
-    private var sortSheet: some View {
-        VStack(spacing: MB.Space.xs) {
-            ForEach(MarketSort.allCases, id: \.self) { (s: MarketSort) in
-                MBChoiceRow(title: s.rawValue, selected: s == sort) {
-                    sort = s
-                    sorting = false
-                }
-            }
-        }
-        .padding(MB.Space.page)
-    }
-
-    private var filterSheet: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: "Posted in the last 3 days") { MBSwitch(isOn: $recentOnly, label: "Posted in the last 3 days") }
-            MBRow(title: "Online sellers only") { MBSwitch(isOn: $onlineOnly, label: "Online sellers only") }
-            Button {
-                filtering = false
-                sheet = .country
-            } label: {
-                MBRow(title: "Country", subtitle: store.engine?.marketCountryName(browsedCountry) ?? "", chevron: true)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("mk-country")
-        }
-        .padding(MB.Space.page)
-    }
-
-    private func countLine(_ n: Int) -> String { n == 1 ? "1 listing" : "\(n) listings" }
+    private var filterOn: Bool { recentOnly || onlineOnly || category != nil || sort != .newest }
 
     @ViewBuilder private var activeFilters: some View {
+        if let category {
+            MBChip(title: category.rawValue, icon: .close, isSelected: true) { self.category = nil }
+                .accessibilityLabel("Showing " + category.rawValue + ". Show all listings")
+                .accessibilityIdentifier("mk-chip-on")
+        }
         if let focus {
             MBChip(title: focus.name, icon: .close, isSelected: true) { self.focus = nil }
                 .accessibilityLabel("Showing " + focus.name + ". Show all listings")
@@ -359,7 +334,7 @@ struct MarketplaceApp: View {
     @ViewBuilder private var browsePage: some View {
         let code: String = browsedCountry
         if let summary = store.summary("mk.browse.\(code)", { MarketEngineSummary.make($0, countryCode: code) }) {
-            browseScroll(countryName: summary.countryName, shelves: browseShelves(summary.items + playerItems))
+            browseScroll(shelves: browseShelves(summary.items + playerItems))
         } else {
             skeleton
         }
@@ -377,17 +352,16 @@ struct MarketplaceApp: View {
         return MarketShelves(total: all.count, shown: shown.count, deals: deals, rest: rest)
     }
 
-    private func browseScroll(countryName: String, shelves: MarketShelves) -> some View {
+    private func browseScroll(shelves: MarketShelves) -> some View {
         MBScroll {
             shopBlock
-            MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, sort: { sorting = true }, filter: { filtering = true })
-            categoryChips
+            MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, filter: { filtering = true })
             activeFilters
             dealShelf(shelves)
             if category == .materials {
                 materialsList
             } else {
-                listingShelf(countryName: countryName, shelves: shelves)
+                listingShelf(shelves)
             }
         }
         .refreshable { await refreshAll() }
@@ -410,13 +384,7 @@ struct MarketplaceApp: View {
         }
     }
 
-    @ViewBuilder private func listingShelf(countryName: String, shelves: MarketShelves) -> some View {
-        HStack(spacing: MB.Space.s) {
-            Text(countLine(shelves.shown)).marketType(13, 400, MB.inkSoft)
-            Spacer(minLength: MB.Space.s)
-            MBChip(title: countryName, icon: .globe) { sheet = .country }
-                .accessibilityIdentifier("mk-country-chip")
-        }
+    @ViewBuilder private func listingShelf(_ shelves: MarketShelves) -> some View {
         if shelves.shown == 0 {
             emptyState(totalCount: shelves.total)
         } else if !shelves.rest.isEmpty {
@@ -425,8 +393,8 @@ struct MarketplaceApp: View {
     }
 
     private func grid(_ items: [MarketItem]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .top), count: type.isAccessibilitySize ? 1 : 2),
-                  alignment: .leading, spacing: MB.Space.stageSide) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.m, alignment: .top), count: type.isAccessibilitySize ? 1 : 2),
+                  alignment: .leading, spacing: MB.Space.l) {
             ForEach(Array(items.enumerated()), id: \.element.id) { (index: Int, item: MarketItem) in
                 Button { open(item) } label: { MarketCard(item: item) }
                     .buttonStyle(MBPressStyle())

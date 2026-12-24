@@ -31,6 +31,9 @@ public enum PlaceMarket {
         public var price: Double = 0
         public var isSale: Bool = false
         public var contractAvailable: Bool = false
+        public var fromLandlord: Bool = false
+        public var wantedSquareMetres: Double = 0
+        public var countryCode: String = ""
 
         public init(id: String, originCompanyID: Int, listing: CompanySetup.Listing, placeKind: String, category: Category, buildingType: String, cityID: String, cityName: String,
                     canBuy: Bool, title: String, photoSlot: Int, listingID: Int, price: Double, isSale: Bool, contractAvailable: Bool = false) {
@@ -166,6 +169,21 @@ public enum PlaceMarket {
 }
 
 extension PlaceMarket {
+    public struct Shelf: Sendable {
+        public var kinds: [String]
+        public var sizes: [(kind: String, squareMetres: Double)]
+    }
+
+    public static let shelves: [Shelf] = [
+        Shelf(kinds: ["shop", "gym"], sizes: [("shop", 60), ("shop", 160)]),
+        Shelf(kinds: ["office", "clinic"], sizes: [("office", 40), ("office", 120)]),
+        Shelf(kinds: ["kitchen"], sizes: [("kitchen", 90), ("kitchen", 180)]),
+        Shelf(kinds: ["warehouse", "industrial", "yard"], sizes: [("warehouse", 200), ("industrial", 300)]),
+        Shelf(kinds: ["hotel"], sizes: [("hotel", 800)])
+    ]
+    public static let shelfTiers: Set<Int> = [1, 2, 3]
+    public static let shelfLimit = 8
+
     public struct RentOutcome: Equatable {
         public var result: CompanySetup.PremisesResult
         public var reference: String

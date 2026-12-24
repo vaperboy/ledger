@@ -676,7 +676,6 @@ struct MarketOrderTicket: View {
                         .mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                     MBConfirmButton(title: "Sell for \(cu.compact(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }.direct()
                 }
-                .padding(MB.Space.l)
                 .mbCard(lift: .flat)
                 .transition(.opacity.combined(with: .offset(y: 12)))
                 .onAppear {
@@ -689,7 +688,6 @@ struct MarketOrderTicket: View {
                 Circle().fill(MBInk(MB.loss)).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                 Text(why).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(MB.Space.l)
             .mbCard(lift: .flat)
             .transition(.opacity.combined(with: .offset(y: 12)))
             .onAppear {

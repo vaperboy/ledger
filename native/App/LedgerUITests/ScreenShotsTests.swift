@@ -29,6 +29,7 @@ final class ScreenShotsTests: FeatureTourCase {
         case "N": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         case "P2": return ["-ui-menu", "-ui-away"]
         case "P3": return ["-ui-menu", "-showcase-no-game"]
+        case "R", "R2": return ["-ui-signed-in", "-ui-tour-world", "-ui-no-prompts", "-ui-tour-build", "-ui-tour-build-funds"]
         case "X": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         case "Y": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         case "Z1", "Z2": return ["-showcase-new", "-showcase-unlock-all"]
@@ -48,6 +49,43 @@ final class ScreenShotsTests: FeatureTourCase {
     var companyOpen: Bool = false
     var testKey: String = "X"
     var relaunched: Bool = false
+    var wideLines: [String] = []
+
+    override func tearDown() {
+        if !wideLines.isEmpty {
+            let lines: String = wideLines.joined(separator: "\n")
+            let a: XCTAttachment = XCTAttachment(string: lines)
+            a.name = "WIDE-" + testKey
+            a.lifetime = .keepAlways
+            add(a)
+            XCTFail("\(wideLines.count) texts or buttons reach past the side of the screen:\n" + lines)
+            wideLines = []
+        }
+        super.tearDown()
+    }
+
+    func wideElements(_ label: String) -> [String] {
+        treeCache = nil
+        let tree: TreeNode = readTree()
+        let w: CGRect = windowRect(tree)
+        var out: [String] = []
+        func visit(_ n: TreeNode) {
+            let f: CGRect = n.frame
+            if n.type == .scrollView || n.type == .collectionView {
+                let spills: Bool = n.children.contains { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }
+                if spills && f.height < w.height * 0.5 { return }
+            }
+            if n.id.hasPrefix("skin-side-") { return }
+            if (n.type == .staticText || n.type == .button), !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.intersects(w),
+               f.minX < w.minX - 1 || f.maxX > w.maxX + 1 {
+                let name: String = n.id.isEmpty ? String(n.label.prefix(40)) : n.id
+                out.append("\(label): \(name) runs from \(Int(f.minX)) to \(Int(f.maxX)) on a screen \(Int(w.width)) wide")
+            }
+            for c in n.children { visit(c) }
+        }
+        visit(tree)
+        return out
+    }
 
     override func setUp() {
         continueAfterFailure = true
@@ -149,6 +187,7 @@ final class ScreenShotsTests: FeatureTourCase {
         a.name = label
         a.lifetime = .keepAlways
         add(a)
+        wideLines += wideElements(label)
     }
 
     func skipped(_ label: String, _ why: String) {
@@ -156,6 +195,10 @@ final class ScreenShotsTests: FeatureTourCase {
         a.name = "SKIPPED-" + label
         a.lifetime = .keepAlways
         add(a)
+        let seen: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        seen.name = "INSTEAD-" + label
+        seen.lifetime = .keepAlways
+        add(seen)
     }
 
     func ok(_ done: Bool, _ why: String) -> String? {
@@ -370,6 +413,8 @@ final class ScreenShotsTests: FeatureTourCase {
     func companyTab(_ name: String, _ tab: String) {
         screen(name) {
             inCompany("no company-tab-\(tab) button") {
+                var pulls = 0
+                while !buttonUp(prefix: "company-tab-", wait: 0.4) && pulls < 4 { dragPage(420); pulls += 1 }
                 if !buttonUp(prefix: "company-tab-", wait: 0) { _ = tapBack() }
                 return tapInStrip("company-tab-" + tab, stripPrefix: "company-tab-")
             }
@@ -437,7 +482,7 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
         screen("setup-3-home-empty") {
-            guard tapID("country-UK", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
+            guard tapShownCountry() else { return "no country row above the Start button" }
             guard tapEnabled("founder-start", wait: 3) else { return "Start stayed disabled on the country step" }
             return ok(has("home-start-business", wait: 40), "Home did not show the start-a-business card")
         }
@@ -669,5 +714,91 @@ extension ScreenShotsTests {
             guard !has("start-continue", wait: 3) else { return "this simulator has a saved game" }
             return ok(has("start-new", wait: 10), "the start menu did not show")
         }
+    }
+}
+
+extension ScreenShotsTests {
+    private func tapShownCountry() -> Bool {
+        guard let start = find(wait: 3, { (h: Hit) -> Bool in h.id == "founder-start" }) else { return false }
+        return tapWhere(wait: 3) { (h: Hit) -> Bool in
+            h.type == .button && h.id.hasPrefix("country-") && h.frame.minY > 0 && h.frame.maxY < start.frame.minY - 24
+        }
+    }
+
+    private func openBuild() -> Bool {
+        clearPopups(4)
+        guard goTab("Map") else { return false }
+        toRoot()
+        return has("build-buy-plot", wait: 6) || has("build-filter-All", wait: 2)
+    }
+
+    private func buildMap() -> Bool {
+        guard openBuild() else { return false }
+        if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
+        return has("build-buy-plot", wait: 6)
+    }
+
+    private func buildList() -> Bool {
+        guard openBuild() else { return false }
+        if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
+        return has("build-show-map", wait: 6)
+    }
+
+    private func buildRow(_ prefix: String) -> Bool {
+        buildList() && tapWhere(wait: 4, search: true) { (h: Hit) -> Bool in h.id.hasPrefix(prefix) && h.type == .button }
+    }
+
+    private func landContract() -> Bool {
+        guard buildMap(), tapID("build-buy-plot", wait: 4), has("plot-continue", wait: 8) else { return false }
+        guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true) else { return false }
+        return has("contract-continue", wait: 8)
+    }
+
+    private func drawOnPad() -> Bool {
+        guard let pad = bringIn({ (h: Hit) -> Bool in h.id == "signature-pad" }, wait: 4, search: true) else { return false }
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        let from: XCUICoordinate = origin.withOffset(CGVector(dx: pad.frame.minX + pad.frame.width * 0.15, dy: pad.frame.midY - 20))
+        let to: XCUICoordinate = origin.withOffset(CGVector(dx: pad.frame.minX + pad.frame.width * 0.85, dy: pad.frame.midY + 20))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        pause(0.4)
+        return true
+    }
+
+    func testR_Build() {
+        letter = "R"
+        screen("build-overview") { ok(buildMap(), "the Build overview did not open") }
+        screen("build-list") { ok(buildList(), "the property list did not open") }
+        screen("build-finished-building") { ok(buildRow("build-building-") && has("building-overview", wait: 6), "no finished building to open") }
+        screen("build-rent-building") { ok(tapID("building-rent", wait: 3, search: true) && has("rent-slider", wait: 6), "the rent page did not open") }
+        screen("build-extend") {
+            ok(buildRow("build-building-") && tapID("building-upgrade", wait: 3, search: true) && has("upgrade-continue", wait: 6), "the extend page did not open")
+        }
+        screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("back-button", wait: 6), "the places to rent did not open") }
+    }
+
+    func testR2_BuildLand() {
+        letter = "R"
+        shotNumber = 6
+        screen("build-buy-land") { ok(buildMap() && tapID("build-buy-plot", wait: 4) && has("plot-continue", wait: 8), "Buy land did not open") }
+        screen("build-land-plot") { ok(tapID("plot-continue", wait: 3, search: true) && has("plot-read", wait: 6), "the plot for sale did not open") }
+        screen("build-land-contract") { ok(tapID("plot-read", wait: 3, search: true) && has("contract-continue", wait: 8), "the contract did not open") }
+        screen("build-signing") { ok(tapID("contract-continue", wait: 3, search: true) && has("contract-sign", wait: 6), "the signing sheet did not open") }
+        screen("build-payments", settle: 3) {
+            guard drawOnPad(), tapID("contract-sign", wait: 3, search: true) else { return "could not sign" }
+            return ok(has("contract-status", wait: 10), "the contract page did not open after signing")
+        }
+        screen("build-own-plot") {
+            guard landContract(), tapID("contract-pay-cash", wait: 4, search: true), tapID("contract-continue", wait: 3, search: true) else { return "could not buy a plot for cash" }
+            return ok(has("plot-build", wait: 8), "the plot page did not open")
+        }
+        screen("build-rent-plot") {
+            ok(tapID("plot-rent", wait: 3, search: true) && has("plot-let-apply", wait: 6), "the plot letting page did not open")
+        }
+        screen("build-design") {
+            ok(buildRow("build-plot-") && tapID("plot-build", wait: 4, search: true) && has("build-continue", wait: 8), "the design page did not open")
+        }
+        screen("build-who-builds") { ok(tapID("build-continue", wait: 3, search: true) && has("contract-runner-myself", wait: 6), "the builder choice did not open") }
+        screen("build-site") { ok(tapID("contract-runner-myself", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
+        screen("build-list-with-site") { ok(buildList(), "the property list did not open") }
     }
 }

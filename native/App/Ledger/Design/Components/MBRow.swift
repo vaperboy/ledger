@@ -101,7 +101,7 @@ extension MBRow where Leading == EmptyView, Trailing == EmptyView {
 }
 
 enum MBRowMetrics {
-    static let slot: CGFloat = 34
+    static let slot: CGFloat = 30
     static let separatorInset: CGFloat = slot + MB.Space.m
 }
 
@@ -133,7 +133,7 @@ struct MBIconWell: View {
         let shape = RoundedRectangle(cornerRadius: palette.isPhone ? min(MBPhoneGlass.iconWellRadius, palette.look.radii.control) : MBPhoneGlass.iconWellRadius, style: .continuous)
         MBIconView(icon, size: MB.Icon.m, color: color)
             .frame(width: MBPhoneGlass.iconWellSize, height: MBPhoneGlass.iconWellSize)
-            .background(shape.fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.well))
+            .background(shape.fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : palette.onPage(MB.well)))
     }
 }
 

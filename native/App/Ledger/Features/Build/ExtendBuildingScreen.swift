@@ -29,7 +29,7 @@ struct ExtendBuildingScreen: View {
         VStack(spacing: 0) {
             BuildHeader(title: "Extend")
             MBScroll {
-                if let engine = store.engine, let building = engine.buildBuilding(buildingID) {
+                if let engine = store.engine, let building = store.buildBuildingNow(buildingID) {
                     content(engine, building)
                 } else {
                     MBEmptyState.nothingYet(title: "This building is gone.")

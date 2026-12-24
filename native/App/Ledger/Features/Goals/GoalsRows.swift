@@ -52,7 +52,7 @@ struct GoalLeadWell: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.iconWellRadius : MB.Radius.thumb, style: .continuous)
-                .fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.well)
+                .fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : palette.onPage(MB.well))
             MBIconView(icon, size: 18, color: color)
         }
         .accessibilityHidden(true)
@@ -152,10 +152,9 @@ struct MissionRow: View {
 
     private var progressWords: String {
         if summary.done { return "Done" }
-        let shown: Double = summary.progress.rounded(.down)
-        let goal: Double = summary.target.rounded(.up)
-        if summary.entry.money, let currency = store.engine?.homeCurrency { return currency.amount(shown) + " of " + currency.amount(goal) }
-        return "\(Int(shown).formatted()) of \(Int(goal).formatted())"
+        return MissionCardSummary.words(progress: summary.progress, target: summary.target, money: summary.entry.money) { (v: Double) -> String in
+            store.engine?.homeCurrency.amount(v) ?? Int(v).formatted()
+        }
     }
 
     private func claim() {
