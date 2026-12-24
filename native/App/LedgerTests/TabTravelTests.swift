@@ -107,6 +107,113 @@ final class TabTravelTests: XCTestCase {
         XCTAssertEqual(passes, 1)
     }
 
+    private let largestStep: Double = 0.12
+
+    private func lane(_ travel: TabTravel, _ tab: AppTab) -> Double? {
+        travel.offset(of: tab).map { (d: Double) -> Double in min(max(d, -1), 1) }
+    }
+
+    private func settledTravel(_ tab: AppTab, built: Bool) -> TabTravel {
+        let bar: TabTravel = travel()
+        if built { for each in MBTabOrder.barOrder { bar.mount(each) } }
+        bar.go(to: tab, animated: false)
+        return bar
+    }
+
+    private func watch(_ bar: TabTravel, to tab: AppTab, frames: Int = 240) -> (largest: Double, moved: Int) {
+        var last: Double? = lane(bar, tab)
+        var largest: Double = 0
+        var moved: Int = 0
+        for _ in 0..<frames {
+            bar.step(1.0 / 120)
+            let now: Double? = lane(bar, tab)
+            if let now, let last {
+                largest = max(largest, abs(now - last))
+                if now != last { moved += 1 }
+            }
+            last = now ?? last
+        }
+        return (largest, moved)
+    }
+
+    private var pairs: [(AppTab, AppTab)] {
+        MBTabOrder.barOrder.flatMap { (a: AppTab) -> [(AppTab, AppTab)] in
+            MBTabOrder.barOrder.filter { $0 != a }.map { (a, $0) }
+        }
+    }
+
+    private func check(_ result: (largest: Double, moved: Int), _ bar: TabTravel, _ to: AppTab, _ name: String) {
+        XCTAssertGreaterThan(result.moved, 10, name)
+        XCTAssertLessThan(result.largest, largestStep, name)
+        XCTAssertEqual(bar.settled, to, name)
+        XCTAssertEqual(bar.offset(of: to) ?? 9, 0, accuracy: 0.0001, name)
+    }
+
+    func testEveryWayOfChangingTabMoves() {
+        XCTAssertEqual(pairs.count, 20)
+        for (from, to) in pairs {
+            for built in [true, false] {
+                let tapped: TabTravel = settledTravel(from, built: built)
+                tapped.go(to: to, animated: true)
+                check(watch(tapped, to: to), tapped, to, "tap \(from.title) \(to.title) built \(built)")
+
+                let linked: TabTravel = settledTravel(from, built: built)
+                linked.follow(to, animated: true)
+                check(watch(linked, to: to), linked, to, "link \(from.title) \(to.title) built \(built)")
+            }
+        }
+    }
+
+    func testDraggingToAnyTabFollowsTheFingerWithoutAJump() {
+        for (from, to) in pairs {
+            let bar: TabTravel = settledTravel(from, built: false)
+            var finger: Double = Double(MBTabOrder.index(from))
+            let goal: Double = Double(MBTabOrder.index(to))
+            var last: Double? = nil
+            var largest: Double = 0
+            var time: Double = 0
+            bar.beginDrag(finger: finger)
+            while finger != goal {
+                finger += min(max(goal - finger, -0.04), 0.04)
+                time += 1.0 / 120
+                bar.drag(finger: finger, time: time)
+                bar.step(1.0 / 120)
+                if let now = lane(bar, to) {
+                    if let last { largest = max(largest, abs(now - last)) }
+                    last = now
+                }
+            }
+            for _ in 0..<60 {
+                time += 1.0 / 120
+                bar.drag(finger: goal, time: time)
+                bar.step(1.0 / 120)
+            }
+            bar.endDrag()
+            run(bar)
+            XCTAssertLessThan(largest, largestStep, "\(from.title) \(to.title)")
+            XCTAssertEqual(bar.settled, to, "\(from.title) \(to.title)")
+        }
+    }
+
+    func testAPageNotYetBuiltIsBuiltBeforeItMoves() {
+        let bar: TabTravel = travel()
+        bar.go(to: .custom, animated: true)
+        XCTAssertTrue(bar.mounted.contains(.custom))
+        for _ in 0..<TabTravel.primeFrames {
+            bar.step(1.0 / 120)
+            XCTAssertEqual(bar.position, Double(MBTabOrder.index(.company)), accuracy: 0.0001)
+        }
+        bar.step(1.0 / 120)
+        XCTAssertGreaterThan(bar.position, Double(MBTabOrder.index(.company)))
+    }
+
+    func testTheTabsBesideAFingerAreBuiltAtTouchDown() {
+        let bar: TabTravel = travel()
+        bar.beginDrag(finger: 2)
+        XCTAssertTrue(bar.mounted.contains(.group))
+        XCTAssertTrue(bar.mounted.contains(.phone))
+    }
+
     private var palettes: [TabShades] {
         var all: [TabPalette] = MBAppLook.all.map { (look: MBAppLook) -> TabPalette in TabPalette(look: look) }
         all.append(.store)

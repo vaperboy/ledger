@@ -12,6 +12,8 @@ final class NavMeter {
     static var isOn: Bool { ProcessInfo.processInfo.arguments.contains(argument) }
 
     private(set) var line: String = "0;none;0;0"
+    private(set) var slide: String = "0;none;0;0"
+    @ObservationIgnored private var slides: Int = 0
     @ObservationIgnored private var count: Int = 0
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var kind: String = ""
@@ -24,6 +26,17 @@ final class NavMeter {
         #if DEBUG
         if isOn { shared.start(kind) }
         #endif
+    }
+
+    static func slid(to tab: AppTab, _ record: TabSlideRecord) {
+        #if DEBUG
+        if isOn { shared.noteSlide(tab, record) }
+        #endif
+    }
+
+    private func noteSlide(_ tab: AppTab, _ record: TabSlideRecord) {
+        slides += 1
+        slide = "\(slides);\(tab.title);\(record.frames);\(record.largest)"
     }
 
     nonisolated static func hitch(interval: Double, expected: Double) -> Double {
@@ -71,11 +84,18 @@ private final class NavMeterTicker: NSObject {
 
 struct NavMeterProbe: View {
     var body: some View {
+        HStack(spacing: 0) {
+            mark(NavMeter.shared.line, id: "nav-meter")
+            mark(NavMeter.shared.slide, id: "tab-meter")
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func mark(_ text: String, id: String) -> some View {
         Color.clear
             .frame(width: 1, height: 1)
-            .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(NavMeter.shared.line)
-            .accessibilityIdentifier("nav-meter")
+            .accessibilityLabel(text)
+            .accessibilityIdentifier(id)
     }
 }

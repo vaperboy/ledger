@@ -36,6 +36,31 @@ enum DayHold: Equatable, Sendable {
 
 enum DayTurnTiming {
     static let stall: Double = 20
+    static let tick: Double = 0.03
+    static let longestTick: Double = 0.25
+    static let afterClose: Double = 0.6
+}
+
+struct DayTurnWatch: Equatable, Sendable {
+    private(set) var waited: Double = 0
+
+    var stalled: Bool { waited > DayTurnTiming.stall }
+
+    mutating func pass(_ seconds: Double) {
+        waited += min(max(seconds, 0), DayTurnTiming.longestTick)
+    }
+}
+
+struct DayTapGuard: Equatable, Sendable {
+    private(set) var opensAt: Date = .distantPast
+
+    mutating func close(at now: Date = Date()) {
+        opensAt = now.addingTimeInterval(DayTurnTiming.afterClose)
+    }
+
+    func isShut(at now: Date = Date()) -> Bool {
+        now < opensAt && opensAt.timeIntervalSince(now) <= DayTurnTiming.afterClose
+    }
 }
 
 struct DayTurnPayload: Sendable {
@@ -54,11 +79,20 @@ extension GameStore {
     func finishDayReport(ads: AdCoordinator? = nil) {
         let closed: Bool = dayReport?.closedWeek == true
         dayReport = nil
+        holdNextDay()
         events.setCovered(false)
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         if closed { weekClosed(ads: ads) }
         requestRatingIfDue()
+    }
+
+    func holdNextDay() {
+        dayTaps.close()
+    }
+
+    var nextDayShut: Bool {
+        dayTaps.isShut() || events.stageTaps.isShut()
     }
 
     var holdsHomeFigures: Bool {
@@ -98,20 +132,22 @@ extension GameStore {
 
     private func playDayTurn() async {
         let reduced: Bool = motion?.reduceMotion == true
-        let started: Date = Date()
+        var watch = DayTurnWatch()
+        var seen: Date = Date()
         while turnPayload == nil && !Task.isCancelled {
-            if MBMotion.elapsed(Date(), since: started) > DayTurnTiming.stall {
+            if watch.stalled {
                 recoverStalledTurn()
                 return
             }
-            await MBMotion.sleep(0.03)
+            await MBMotion.sleep(DayTurnTiming.tick)
+            watch.pass(MBMotion.elapsed(Date(), since: seen))
+            seen = Date()
         }
         guard !Task.isCancelled, turnPayload != nil else { return }
         swapInDay()
         dayTurn.set(.posting)
         if let cover = dayCover {
-            let hold: Double = reduced ? DayCoverTiming.reduced : DayCoverTiming.minimum
-            await MBMotion.sleep(max(0, hold - MBMotion.elapsed(Date(), since: cover.started)))
+            await MBMotion.sleep(DayCoverTiming.remaining(shownFor: MBMotion.elapsed(Date(), since: cover.started), reduceMotion: reduced))
         }
         guard !Task.isCancelled else { return }
         dayTurn.set(.dawn)

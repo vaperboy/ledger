@@ -32,7 +32,7 @@ struct AccountSettingsGroup: View {
             if online.isLinked { linked } else { unlinked }
         }
         .mbConfirm($pending)
-        .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: { (issue: LeaseIssue) -> String in issue == .otherDevice ? "Open on another device" : "A newer saved game" }, detent: .fit) { (issue: LeaseIssue) in
+        .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: { (issue: LeaseIssue) -> String in issue == .otherDevice ? "Open on another device" : "A newer saved game" }, detent: .card) { (issue: LeaseIssue) in
             DeviceLeaseSheet(issue: issue)
         }
     }

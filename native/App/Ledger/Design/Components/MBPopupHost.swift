@@ -243,8 +243,12 @@ struct MBPopupLayer: View {
     }
 
     private func transition(for e: MBPopupEntry) -> AnyTransition {
-        if case .drawer = e.draw { return .mbSheet }
+        if case .drawer(_, let detent, _, _) = e.draw, Self.detent(detent, priority: e.priority) != .card { return .mbSheet }
         return e.priority == .celebration ? .mbReward : .mbCard
+    }
+
+    static func detent(_ asked: MBSheetDetent, priority: MBPopupPriority) -> MBSheetDetent {
+        priority == .confirm ? .card : asked
     }
 
     private static func registration(_ key: String) -> String {
@@ -280,7 +284,7 @@ struct MBPopupLayer: View {
         Group {
             switch e.draw {
             case .drawer(let title, let detent, let bleed, let paper):
-                MBSheet(title: title, detent: detent, bleed: bleed, paper: paper, onClose: e.onClose) { e.content() }
+                MBSheet(title: title, detent: Self.detent(detent, priority: e.priority), bleed: bleed, paper: paper, onClose: e.onClose) { e.content() }
             case .raw:
                 e.content().environment(\.popupClose, e.onClose).mbPopupCard()
             }
