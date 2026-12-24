@@ -1861,7 +1861,7 @@
    "outputs": [
     {
      "good": "machineParts",
-     "quantity": 55
+     "quantity": 105
     }
    ],
    "machine": "press",

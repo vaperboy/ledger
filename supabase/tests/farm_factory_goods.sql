@@ -11,5 +11,5 @@ begin
   end if;
   if (select price from public.player_market_base_prices where country_code = 'NO' and subject = 'good:machineParts') <> 380 then raise exception 'server base price differs from the catalogue'; end if;
   if (select baseline from private.goods_prices where country_code = 'NO' and good = 'potatoes') <> trunc(40000 * 5.5 / 4) then raise exception 'server demand differs from household demand in the game'; end if;
-  if (select output_quantity from private.computer_player_recipes where output = 'machineParts') <> 55 then raise exception 'computer players lack the new recipes'; end if;
+  if (select output_quantity from private.computer_player_recipes where output = 'machineParts') <> 105 then raise exception 'computer players lack the new recipes'; end if;
 end $$;

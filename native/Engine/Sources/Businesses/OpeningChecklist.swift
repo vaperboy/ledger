@@ -61,6 +61,11 @@ public enum OpeningChecklist {
                 out.append(Item(id: "eq:\(e.id)", title: e.name, isDone: done, detail: done ? "" : "From \(w.currency(co).amount(price))", cost: price))
             }
         }
+        if FarmFactory.handles(bd.id) {
+            let missing = FarmFactory.missingRecipes(w.state, co)
+            let cost = FarmFactory.lineCost(w.state, co)
+            out.append(Item(id: "line", title: "Production line", isDone: missing.isEmpty, detail: missing.isEmpty ? "" : "From \(w.currency(co).amount(cost))", cost: cost))
+        }
         out += RentalFinance.checklist(co, bd, w)
         out += SpecialFamilies.checklist(co, bd, w)
         let stock = openingStockCost(co, bd, w)

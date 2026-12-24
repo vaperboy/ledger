@@ -95,6 +95,12 @@ public enum CompanySetup {
         return base
     }
 
+    static func openingStaff(_ bd: Trade, _ co: Company, size: Double) -> [(role: String, count: Int)] {
+        var team = standardStaff(bd, size: size)
+        if FarmFactory.handles(bd.id) && !team.isEmpty { team[0].count = max(team[0].count, FarmFactory.recipes(for: co).reduce(0) { $0 + $1.workers }) }
+        return team
+    }
+
     @discardableResult
     public static func buyEquipment(_ s: inout GameState, companyID: Int, equipmentID: String, quantity q: Double, data: GameData) -> Bool {
         guard let market = data.marketPurchasing, s.companyIndex(companyID) != nil else { return false }
@@ -225,6 +231,10 @@ public enum CompanySetup {
                 }
             }
         }
+        let lineCost = FarmFactory.lineCost(tmp, co)
+        r.equipment += lineCost
+        r.requiredEquipment += lineCost
+        r.requiredEquipmentUpfront += lineCost
         if let kind = bd.premisesKind, let P = data.catalog.tables.premises[kind], bd.premisesM2 > 0 {
             let m2 = jsRound(bd.premisesM2 * size)
             let rent = P.rentPerM2Year * city.rent * w.inflationIndex
@@ -236,7 +246,8 @@ public enum CompanySetup {
         }
         r.stock = bd.id == CarDealer.tradeID ? CarDealer.stockBudget(co, bd, tmp, data) : OpeningChecklist.initialStockCost(co, bd, w)
         for (i, st) in bd.standardStaff.enumerated() {
-            let n = (i == 0 && bd.ownerFillsFirstPost) ? max(0, st.count - 1) : st.count
+            let needed = FarmFactory.handles(bd.id) && i == 0 ? max(st.count, Double(FarmFactory.recipes(for: co).reduce(0) { $0 + $1.workers })) : st.count
+            let n = (i == 0 && bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id)) ? max(0, needed - 1) : needed
             let cost = n * Wages.market(role: st.role, company: co, state: tmp, data: data) * country.employerCostFactor
             r.firstPayroll += cost
             if i == 0 { r.minimumPayroll += cost }
@@ -324,6 +335,7 @@ public enum CompanySetup {
             while !ok && qq > 1 { qq = max(1, (qq / 2).rounded(.down)); ok = buyEquipment(&s, companyID: companyID, equipmentID: e.id, quantity: qq, data: data) }
             if !ok { rep.log.append("equipment \(e.id): not enough cash") }
         }
+        if FarmFactory.handles(bd.id) && !options.equipmentInPlace && !FarmFactory.setUpLines(&s, companyID: companyID) { rep.log.append("production line: not set up") }
         if options.buyProperty { RentalFinance.buyFirstProperty(&s, companyID: companyID, data: data, log: &rep.log) }
         if !bd.hasTrait("noStaff") && bd.family != "rent" && !options.teamInPlace {
             hireStandardTeam(&s, companyID: companyID, bd: bd, data: data, faithfulHiring: faithfulHiring, options: options, report: &rep)
@@ -375,17 +387,17 @@ public enum CompanySetup {
         guard let i = s.companyIndex(companyID) else { return }
         let w = World(state: s, data: data)
         let factor = w.country(s.companies[i]).employerCostFactor
-        for (idx, st) in standardStaff(bd, size: s.companies[i].size).enumerated() {
+        for (idx, st) in openingStaff(bd, s.companies[i], size: s.companies[i].size).enumerated() {
             let have = s[staffAt: i].filter { $0.role == st.role }.count
             var n = st.count - have
-            if idx == 0 && bd.ownerFillsFirstPost && s.companies[i].managerID == nil && s.companies[i].ownerHours >= 20 { n = max(0, n - 1) }
+            if idx == 0 && bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id) && s.companies[i].managerID == nil && s.companies[i].ownerHours >= 20 { n = max(0, n - 1) }
             let roleName = data.catalog.tables.roles[st.role]?.name ?? st.role
             let wage = Wages.market(role: st.role, company: s.companies[i], state: s, data: data) * factor
             if options.team == .minimum && idx > 0 {
                 if n > 0 { rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n), reason: "Not needed to open; hire when the money is coming in.")) }
                 continue
             }
-            var attempts = 0; let allowed = faithfulHiring ? max(0, n) : 6
+            var attempts = 0; let allowed = faithfulHiring || FarmFactory.handles(bd.id) ? max(6, n) : 6
             while n > 0 && attempts < allowed {
                 if let months = options.payrollMonthsReserve, !carries(s, s.companies[i], cash: s.cash, extraMonthly: wage, months: months, instalments: s.loans(onAssetsOf: companyID).reduce(0.0) { $0 + $1.monthlyPayment }) {
                     rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n),

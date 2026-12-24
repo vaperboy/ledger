@@ -115,7 +115,7 @@ insert into private.computer_player_recipes (output, output_quantity, overhead_b
   ('sugarcane', 8600, 360),
   ('wool', 220, 360),
   ('soybeans', 1100, 360),
-  ('machineParts', 55, 360),
+  ('machineParts', 105, 360),
   ('boat', 1, 3600)
 on conflict (output) do update set output_quantity = excluded.output_quantity, overhead_base = excluded.overhead_base;
 
