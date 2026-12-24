@@ -117,7 +117,7 @@ struct OpenStoreFlow: View {
             }
             .scrollIndicators(.hidden)
             BuildCityMap(city: site.cityID, tint: BuildMapTint(selected: BuildMapLayout.district(of: site.listing.building, city: site.cityID)))
-                .aspectRatio(BuildMapLayout.size.width / BuildMapLayout.size.height, contentMode: .fit)
+                .aspectRatio(BuildMapLayout.size, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous))
             VStack(spacing: 0) {
                 ForEach(sites.filter { $0.cityID == city }) { (s: StorePlans.Site) in siteRow(s, cur, isChosen: s.id == site.id) }
@@ -151,7 +151,6 @@ struct OpenStoreFlow: View {
     }
 
     private func useOwn(_ ref: AssetRef) {
-        let done: () -> Void = done
         store.buildAction("Signed. It opens when it is fitted out.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
             e.assignBusiness(building: ref, businessID: companyID)
         }, then: { (_: Void) in done() })
@@ -177,7 +176,7 @@ struct OpenStoreFlow: View {
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
-    private func site(_ e: GameEngine) -> StorePlans.Site? { e.storeSites(companyID: companyID).first { $0.id == picked } }
+    private func pickedSite(_ e: GameEngine) -> StorePlans.Site? { e.storeSites(companyID: companyID).first { $0.id == picked } }
 
     private func choice(_ title: String, _ selection: Binding<Bool>, off: String, on: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -188,7 +187,7 @@ struct OpenStoreFlow: View {
     }
 
     @ViewBuilder private func ready(_ e: GameEngine, _ co: Company) -> some View {
-        if let site = site(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
+        if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
             let cur: Currency = e.currency(for: co)
             let now: Double = p.deposit + p.fitOutCost + (buyMachines ? p.machineCost : 0)
             choice("Building work", $quick, off: "Standard", on: "Fast", detail: "\(p.fitOutWeeks) weeks \u{00B7} \(cur.compact(p.fitOutCost))")
@@ -212,7 +211,7 @@ struct OpenStoreFlow: View {
     }
 
     @ViewBuilder private func money(_ e: GameEngine, _ co: Company) -> some View {
-        if let site = site(e), let f = e.storeForecast(companyID: companyID, site: site, pace: pace, buy: buyBuilding, year: year) {
+        if let site = pickedSite(e), let f = e.storeForecast(companyID: companyID, site: site, pace: pace, buy: buyBuilding, year: year) {
             let cur: Currency = e.currency(for: co)
             let at: Int = min(max(Int(month), 1), f.cumulative.count)
             MBSegmented(selection: $year, items: StorePlans.Year.allCases,
