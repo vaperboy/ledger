@@ -22,7 +22,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 | Tab | Opens at level | Contains |
 |---|---|---|
 | Build | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. Sizes in metres, building stages with dates, and rent, costs and payback for each building type. |
-| Group | 10 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Take a franchise, Buy a company (`A:Features/Group/Group*`). |
+| Group | 10 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Buy a company (a franchise is chosen while starting a company) (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 5 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
 | Store | 3 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). |
@@ -93,7 +93,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
 | Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Auctions/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
 | AirStay | Phone > AirStay; its rent offers are also listed in Build > Rent a place, and a whole building is let from Build > building > Rent | `E:Businesses/PlaceMarket` | market_listings | 20 |
-| Franchising | Business > Growth; Group > Take a franchise; `FranchiseBrandsView` | `E:Businesses/Franchis*` | franchise_listings, franchise_applications | 18 |
+| Franchising | Business > Growth; starting a company; `FranchiseBrandsView` | `E:Businesses/Franchis*` | franchise_listings, franchise_applications | 18 |
 | Joint ventures | Group; `A:Features/JointVentures/JointVenture*` | `E:Events/JointVenture*` | ventures, venture_partners, venture_votes | 19 |
 | Pitch and ventures (replaces Startups) | Phone > Invest; `A:Features/Ventures/Pitch*`, `Venture*` | `E:Ventures` | ventures, venture_items, venture_payouts | 1 |
 | Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |

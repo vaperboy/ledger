@@ -3,7 +3,7 @@ import GameCore
 import Businesses
 
 public enum TutorialStep: String, CaseIterable, Sendable {
-    case chooseTrade, setUpCompany, signCompany, setPrice, hire, equipment, suppliers, nextDay
+    case chooseTrade, setUpCompany, signCompany, setPrice, nextDay, customers, suppliers, hire, team, money, phone, bank, tax, insurance, goal, finish
 
     public var isFounding: Bool { self == .chooseTrade || self == .setUpCompany || self == .signCompany }
 
@@ -17,21 +17,19 @@ public enum TutorialStep: String, CaseIterable, Sendable {
         switch raw {
         case "openCompany", "pickSupplier": self = .setPrice
         case "buyStock": self = .hire
+        case "equipment": self = .team
         default: self.init(rawValue: raw)
         }
     }
 }
 
 public enum TutorialPlace: Sendable {
-    case tradeList, setupForm, hiring, equipment, suppliers
+    case tradeList, setupForm
 
     var step: TutorialStep {
         switch self {
         case .tradeList: return .chooseTrade
         case .setupForm: return .setUpCompany
-        case .suppliers: return .suppliers
-        case .hiring: return .hire
-        case .equipment: return .equipment
         }
     }
 }
@@ -50,14 +48,28 @@ public enum Tutorial {
         s.companies.contains(where: { (c: Company) -> Bool in c.status.isLive })
     }
 
+    static func staffCount(_ s: GameState) -> Int {
+        s.companies.first(where: { (c: Company) -> Bool in c.status.isLive }).map { (c: Company) -> Int in s.staff(of: c).count } ?? 0
+    }
+
+    static func put(_ s: inout GameState, _ step: TutorialStep) {
+        var v: JSONValue = .object(["step": .string(step.rawValue)])
+        if step == .hire { v["staff"] = .number(Double(staffCount(s))) }
+        s.rest[key] = v
+    }
+
+    static func hiredSomeone(_ s: GameState) -> Bool {
+        guard step(s) == .hire, let v = s.rest[key], !v["staff"].isNull else { return false }
+        return staffCount(s) > v["staff"].int
+    }
+
     public static func start(_ s: inout GameState) {
-        let first: TutorialStep = hasLiveCompany(s) ? .setPrice : .chooseTrade
-        s.rest[key] = .object(["step": .string(first.rawValue)])
+        put(&s, hasLiveCompany(s) ? .setPrice : .chooseTrade)
     }
 
     public static func advance(_ s: inout GameState, from done: TutorialStep) {
         guard step(s) == done else { return }
-        if let next = done.following { s.rest[key] = .object(["step": .string(next.rawValue)]) } else { finish(&s) }
+        if let next = done.following { put(&s, next) } else { finish(&s) }
     }
 
     public static func finish(_ s: inout GameState) {
@@ -76,9 +88,11 @@ public enum Tutorial {
         guard let current = step(s) else { return }
         let live: Bool = hasLiveCompany(s)
         if current.isFounding {
-            if live { s.rest[key] = .object(["step": .string(TutorialStep.setPrice.rawValue)]) }
+            if live { put(&s, .setPrice) }
         } else if !live {
             finish(&s)
+        } else if hiredSomeone(s) {
+            advance(&s, from: .hire)
         }
     }
 }
@@ -109,24 +123,34 @@ public extension GameEngine {
         if step.isFounding { return false }
         guard let co = tutorialCompany else { return true }
         switch step {
-        case .chooseTrade, .setUpCompany, .signCompany:
+        case .chooseTrade, .setUpCompany, .signCompany, .nextDay, .money, .bank, .tax, .goal, .finish:
             return false
-        case .suppliers:
-            return supplierGoods(companyID: co.id).isEmpty
         case .setPrice:
             return co.status != .open || !salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
+        case .customers:
+            return co.status != .open
+        case .suppliers:
+            return supplierGoods(companyID: co.id).isEmpty
         case .hire:
             return hireBlock(companyID: co.id) != nil
-        case .equipment:
-            let r = equipmentRelevance(companyID: co.id)
-            return !(r.machines || r.vehicles || r.software)
-        case .nextDay:
-            return false
+        case .team:
+            return state.staff(of: co).isEmpty
+        case .phone:
+            return !FeatureUnlocks.isUnlocked(.phone, state)
+        case .insurance:
+            return !FeatureUnlocks.isUnlocked(.insurance, state) || !FeatureUnlocks.isUnlocked(.phone, state)
         }
+    }
+
+    var tutorialNeedsSettle: Bool {
+        guard let step = tutorialStep else { return false }
+        if step.isFounding { return Tutorial.hasLiveCompany(state) }
+        return !Tutorial.hasLiveCompany(state) || Tutorial.hiredSomeone(state) || tutorialCannotBeDone(step)
     }
 
     var tutorialCompany: Company? { state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }) }
     var tutorialFounding: Bool { tutorialStep?.isFounding ?? false }
+    var tutorialHoldsSetup: Bool { tutorialStep.map { (st: TutorialStep) -> Bool in st.isFounding || st == .setPrice || st == .nextDay } ?? false }
 
     mutating func markMessageRead(_ id: Int) {
         update { s, _, _ in

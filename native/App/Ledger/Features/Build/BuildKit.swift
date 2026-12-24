@@ -445,3 +445,17 @@ struct BuildWayRow: View {
         .accessibilityIdentifier(identifier)
     }
 }
+
+extension GameStore {
+    var buildOverviewNow: BuildOverview? { memo("build.overview") { (e: GameEngine) -> BuildOverview in e.buildOverview() } }
+
+    func buildPlotNow(_ id: Int) -> BuildPlotRead? { buildOverviewNow?.plots.first { (p: BuildPlotRead) -> Bool in p.id == id } }
+
+    func buildBuildingNow(_ id: Int) -> BuildBuildingRead? {
+        memo("build.building.\(id)") { (e: GameEngine) -> BuildBuildingRead? in e.buildBuilding(id) } ?? nil
+    }
+
+    func buildProjectNow(_ id: Int) -> BuildProjectRead? {
+        memo("build.project.\(id)") { (e: GameEngine) -> BuildProjectRead? in e.buildProject(id) } ?? nil
+    }
+}

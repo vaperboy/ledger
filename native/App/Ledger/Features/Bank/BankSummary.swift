@@ -12,7 +12,6 @@ struct BankHomeSummary: ScreenSummary {
     var overdraftLimit: Double
     var overdraftUsed: Double
     var chart: [Double]
-    var chartLabels: [String]
     var chartDates: [String]
     var chartPointTexts: [String]
     var dueWithin30Days: Double
@@ -35,7 +34,7 @@ struct BankHomeSummary: ScreenSummary {
             && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
             && a.balance == b.balance && a.balanceChange == b.balanceChange
             && a.overdraftLimit == b.overdraftLimit && a.overdraftUsed == b.overdraftUsed
-            && a.chart == b.chart && a.chartLabels == b.chartLabels && a.chartDates == b.chartDates && a.chartPointTexts == b.chartPointTexts
+            && a.chart == b.chart && a.chartDates == b.chartDates && a.chartPointTexts == b.chartPointTexts
             && a.dueWithin30Days == b.dueWithin30Days && a.covered == b.covered && a.investments == b.investments
             && a.fundBalance == b.fundBalance && a.moneyIn == b.moneyIn && a.moneyOut == b.moneyOut
             && a.creditWord == b.creditWord && a.taxBill == b.taxBill && a.taxBillText == b.taxBillText && a.taxBillLate == b.taxBillLate
@@ -49,7 +48,7 @@ struct BankHomeSummary: ScreenSummary {
         var summary = BankHomeSummary(
             isOpen: detail != nil, currency: e.homeCurrency,
             balance: detail?.balance ?? 0, balanceChange: detail?.monthChange, overdraftLimit: detail?.overdraftLimit ?? 0, overdraftUsed: detail?.overdraftUsed ?? 0,
-            chart: [], chartLabels: [], chartDates: [], chartPointTexts: [], dueWithin30Days: accounts.dueWithin30Days, covered: accounts.isCovered,
+            chart: [], chartDates: [], chartPointTexts: [], dueWithin30Days: accounts.dueWithin30Days, covered: accounts.isCovered,
             investments: investments, fundBalance: e.fundManager?.balance, moneyIn: 0, moneyOut: 0,
             nextBillTitle: nil, nextBillAmount: 0, nextBillDate: "", debt: HomeDebtSummary.make(e))
         summary.fill(e)
@@ -69,9 +68,6 @@ struct BankHomeSummary: ScreenSummary {
         }
         points.reverse()
         chart = points.map { $0.value }
-        chartLabels = Self.labelIndices(points.count).map { (i: Int) -> String in
-            i == points.count - 1 ? "Today" : Self.dayLabel(week: points[i].week, day: points[i].day)
-        }
         chartDates = points.indices.map { (i: Int) -> String in
             i == points.count - 1 ? "Today" : Self.dayLabel(week: points[i].week, day: points[i].day)
         }
@@ -85,10 +81,6 @@ struct BankHomeSummary: ScreenSummary {
         nextBillTitle = bill?.title
         nextBillAmount = bill?.amount ?? 0
         nextBillDate = bill?.dateText ?? ""
-    }
-
-    private static func labelIndices(_ n: Int) -> [Int] {
-        n < 2 ? [] : Array(Set([0, n / 3, 2 * n / 3, n - 1])).sorted()
     }
 
     private static func dayLabel(week: Int, day: Int) -> String {

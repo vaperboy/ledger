@@ -228,13 +228,13 @@ public extension GameEngine {
     @discardableResult
     mutating func quickSetupWithinBudget(companyID: Int) -> CompanySetup.SetupReport {
         var rep = CompanySetup.SetupReport()
-        guard tutorialComplete else { return rep }
+        guard !tutorialHoldsSetup else { return rep }
         update { s, d, _ in rep = CompanySetup.quickSetupReport(&s, companyID: companyID, data: d, options: .careful) }
         return rep
     }
     mutating func quickSetup(companyID: Int) -> [String] {
         var bought: [String] = []
-        guard tutorialComplete else { return bought }
+        guard !tutorialHoldsSetup else { return bought }
         update { s, data, _ in bought = CompanySetup.quickSetup(&s, companyID: companyID, data: data) }
         return bought
     }

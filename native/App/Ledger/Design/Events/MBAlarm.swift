@@ -17,6 +17,7 @@ struct MBAlarmStage: View {
                 ground(e)
                     .transition(.opacity)
                 MBAlarmCard(event: e)
+                    .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
                     .padding(.horizontal, MB.Space.l)
                     .transition(.mbCard)
             }
@@ -230,10 +231,10 @@ struct MBAlarmCard: View {
             GeometryReader { proxy in
                 let w = proxy.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well)
-                    Capsule().fill(MB.litBrass).frame(width: w * yes)
-                    Capsule().fill(MB.inkFaint).frame(width: w * no).frame(maxWidth: .infinity, alignment: .trailing)
-                    Rectangle().fill(MB.ink).frame(width: 2).position(x: w / 2, y: proxy.size.height / 2)
+                    Capsule().fill(MBInk(MB.well))
+                    Capsule().fill(MBInk(MB.litBrass)).frame(width: w * yes)
+                    Capsule().fill(MBInk(MB.inkFaint)).frame(width: w * no).frame(maxWidth: .infinity, alignment: .trailing)
+                    Rectangle().fill(MBInk(MB.ink)).frame(width: 2).position(x: w / 2, y: proxy.size.height / 2)
                 }
                 .clipShape(Capsule())
                 .animation(MBMotion.gauge, value: revealed)

@@ -34,7 +34,7 @@ extension View {
 
 struct AirStayPhoto: View {
     let source: ArtSource?
-    var ratio: CGFloat = 350.0 / 262.0
+    var ratio: CGFloat = 350.0 / 220.0
     var badge: String? = nil
     @Environment(\.mbPalette) private var palette
 
@@ -194,7 +194,7 @@ struct AirStayCategoryTabs: View {
     }
 
     private var strip: some View {
-        HStack(spacing: MB.Space.xl) {
+        HStack(spacing: MB.Space.s) {
             ForEach(items) { (item: AirStayCategory) in
                 tab(item).frame(maxWidth: .infinity)
             }
@@ -207,10 +207,10 @@ struct AirStayCategoryTabs: View {
             item.pick()
         } label: {
             VStack(spacing: MB.Space.xs) {
-                MBIconView(item.icon, size: 24, color: item.selected ? MB.ink : MB.inkSoft)
+                MBIconView(item.icon, size: 20, color: item.selected ? MB.ink : MB.inkSoft)
                 Text(item.title).stayType(12, 600, item.selected ? MB.ink : MB.inkSoft).lineLimit(1).fixedSize()
             }
-            .padding(.vertical, MB.Space.s)
+            .padding(.vertical, MB.Space.xs)
             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
             .overlay(alignment: .bottom) {
                 if item.selected {

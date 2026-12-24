@@ -56,7 +56,7 @@ struct BuildingScreen: View {
     private var isFrozen: Bool { store.engine?.frozenReason(ref) != nil }
 
     var body: some View {
-        let building: BuildBuildingRead? = store.engine?.buildBuilding(buildingID)
+        let building: BuildBuildingRead? = store.buildBuildingNow(buildingID)
         let place: PremisesPlace? = building == nil ? premises : nil
         VStack(spacing: 0) {
             BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? place.map { "\($0.item.kind.title) in \($0.district)" } ?? "Building")

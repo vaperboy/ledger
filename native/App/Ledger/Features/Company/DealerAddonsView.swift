@@ -38,7 +38,8 @@ struct DealerAddonsView: View {
     @State private var pending: PendingAction?
 
     var body: some View {
-        let s: DealerAddonsSummary = DealerAddonsSummary.make(engine, company)
+        let s: DealerAddonsSummary = store.memo("dealeraddons-\(company.id)") { (e: GameEngine) -> DealerAddonsSummary in DealerAddonsSummary.make(e, company) }
+            ?? DealerAddonsSummary.make(engine, company)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             previewBlock(s)
             ForEach(DealerAddon.allCases) { (a: DealerAddon) in

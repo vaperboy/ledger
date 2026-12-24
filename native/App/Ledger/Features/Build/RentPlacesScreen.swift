@@ -39,6 +39,9 @@ struct RentPlacesScreen: View {
                     Spacer(minLength: MB.Space.s)
                     if let fits = card.fits { Text(fits).mbFace(11, 700, MB.gain).lineLimit(1) }
                 }
+                if let reason = card.reason {
+                    Text(reason).mbFace(13, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(MB.Space.page)

@@ -179,6 +179,8 @@ enum TestHookRunner {
             guard let g = found else { return false }
             store.selectTab(.group)
             store.push(.entity(g.id, GroupSection.from(key: section ?? "overview")))
+        case "franchises":
+            store.push(.franchises)
         case "franchising":
             guard let e = store.engine, let arg,
                   let id = e.state.companies.first(where: { $0.type == arg && $0.status.isLive && e.isFranchisor(companyID: $0.id) })?.id else { return false }

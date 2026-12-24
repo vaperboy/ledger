@@ -597,6 +597,8 @@
     "Core/GameStore+*.swift",
     "Core/Online",
     "Core/ScreenSummary.swift",
+    "Core/TabStack.swift",
+    "Core/Coach",
     "Core/Diagnostics"
    ],
    "functions": [],

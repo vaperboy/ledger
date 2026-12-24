@@ -238,14 +238,29 @@ struct BankTransactionRow: View {
     }
 }
 
+struct BankRecentLine: Equatable, Sendable, Identifiable {
+    let id: String
+    let title: String
+    let reason: String
+    let amount: Double
+    let isToday: Bool
+
+    static func words(label: String, dateText: String) -> (title: String, reason: String) {
+        let parts: [String] = label.components(separatedBy: " \u{00B7} ")
+        guard parts.count > 1, let who = parts.last else { return (label, dateText) }
+        return (who, parts.dropLast().joined(separator: " \u{00B7} "))
+    }
+}
+
 struct BankRecentSummary: ScreenSummary {
     let currency: Currency
-    let lines: [StatementLineSummary]
+    let lines: [BankRecentLine]
 
     static func make(_ e: GameEngine) -> BankRecentSummary {
-        BankRecentSummary(currency: e.homeCurrency, lines: e.bankTransactions(.personal, limit: 8).map {
-            StatementLineSummary(id: $0.id, label: $0.label, dateText: $0.dateText, amount: $0.amount,
-                                 icon: BankTxGlyphs.icon($0.category, inflow: $0.amount >= 0), balance: nil)
+        BankRecentSummary(currency: e.homeCurrency, lines: e.bankTransactions(.personal, limit: 8).map { (t: BankTransaction) -> BankRecentLine in
+            let words = BankRecentLine.words(label: t.label, dateText: t.dateText)
+            return BankRecentLine(id: t.id, title: words.title, reason: words.reason, amount: t.amount,
+                                  isToday: t.week == e.state.week && t.day == e.state.day)
         })
     }
 }
@@ -256,27 +271,46 @@ struct BankRecentList: View {
 
     var body: some View {
         if let s = store.summary("bank.recent", { BankRecentSummary.make($0) }) {
-            BankSection(title: "Latest", trailing: {
-                Button { seeAll() } label: {
-                    Text("See all").frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .trailing).contentShape(Rectangle())
-                }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("bank-see-all")
-            }) {
+            let today: [BankRecentLine] = s.lines.filter(\.isToday)
+            let earlier: [BankRecentLine] = s.lines.filter { !$0.isToday }
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                if !today.isEmpty { section("Today", today, s.currency, offset: 0, more: true) }
+                if !earlier.isEmpty { section(today.isEmpty ? "Latest" : "Earlier", earlier, s.currency, offset: today.count, more: today.isEmpty) }
                 if s.lines.isEmpty {
-                    MBEmptyState.nothingYet(title: "Nothing has moved yet. Play a day and it shows here.", action: nil)
-                } else {
-                    MBRowStack(inset: 0) {
-                        ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in
-                            Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
-                                BankTransactionRow(line: line, currency: s.currency)
-                            }
-                            .buttonStyle(MBPressStyle())
-                            .accessibilityIdentifier("bank-recent-\(n)")
-                        }
+                    BankSection("Today") {
+                        MBEmptyState.nothingYet(title: "Nothing has moved yet. Play a day and it shows here.", action: nil)
                     }
                 }
             }
         }
+    }
+
+    private func section(_ title: String, _ lines: [BankRecentLine], _ currency: Currency, offset: Int, more: Bool) -> some View {
+        BankSection(title: title, trailing: {
+            if more {
+                Button { seeAll() } label: {
+                    Text("See all").frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .trailing).contentShape(Rectangle())
+                }
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .accessibilityIdentifier("bank-see-all")
+            }
+        }) {
+            MBRowStack(inset: 0) {
+                ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: BankRecentLine)) in
+                    row(pair.element, currency, index: offset + pair.offset)
+                }
+            }
+        }
+    }
+
+    private func row(_ line: BankRecentLine, _ currency: Currency, index: Int) -> some View {
+        Button { MBHaptics.play(.tick); store.push(.bankTransaction(line.id)) } label: {
+            MBRow(title: line.title, subtitle: line.reason) {
+                MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .change, tint: line.amount < 0 ? MB.ink : nil)
+            }
+            .frame(minHeight: BankMetrics.rowHeight)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("bank-recent-\(index)")
     }
 }

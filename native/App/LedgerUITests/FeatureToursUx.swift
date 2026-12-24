@@ -156,7 +156,7 @@ extension FeatureToursTests {
         }
         step("bank: opens straight on the account") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            guard has("bank-tab-Account", wait: 4), has("bank-balance", wait: 3) else { return .fail("the Bank did not open on the account: \(signature().text)") }
+            guard has("bank-balance", wait: 4), has("bank-tab-Loans", wait: 3) else { return .fail("the Bank did not open on the account: \(signature().text)") }
             if !ids(prefix: "bank-pick-").isEmpty { return .fail("a landing row is still there") }
             attachSettledScreen("ux3-bank-account")
             return .pass()
@@ -193,7 +193,7 @@ extension FeatureToursTests {
             if gridUp() || !has("back-button", wait: 1) { return .fail("a diagonal drag left the page: \(signature().text)") }
             attachSettledScreen("ux3-after-drag")
             swipeBackFromEdge()
-            return has("bank-tab-Loans", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
+            return has("bank-balance", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
         }
     }
 }

@@ -22,8 +22,7 @@ struct LookPage<Content: View>: View {
                     .padding(.horizontal, -MB.Space.page)
             }
         }
-        .mbClearsTabBar()
-        .background(LookBackdrop(backgroundID: background))
+        .mbClearsTabBar { LookBackdrop(backgroundID: background) }
         .environment(\.mbSheetLook, look)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)

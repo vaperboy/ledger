@@ -28,7 +28,7 @@ struct GroupHomeSummary: ScreenSummary {
     var jobs: Int
     var change: HistoryChange?
 
-    @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupHomeSummary {
+    @MainActor static func make(_ e: GameEngine, list: [GroupEntity], team: TeamOverview? = nil) -> GroupHomeSummary {
         var waiting: [Waiting] = []
         var total: Int = 0
         for g in list {
@@ -37,7 +37,7 @@ struct GroupHomeSummary: ScreenSummary {
             if n > 0 { waiting.append(Waiting(entity: g, count: n)); total += n }
         }
         let hist: DayHistory = e.dayHistory
-        let ov: TeamOverview = e.teamOverview()
+        let ov: TeamOverview = team ?? e.teamOverview()
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let profit: Double = list.reduce(0) { (a: Double, g: GroupEntity) -> Double in a + g.profit }
         let offers: Int = GroupDealsSummary.make(e, memberIDs: list.map { (g: GroupEntity) -> Int in g.companyID }).asks.count
@@ -57,7 +57,7 @@ struct GroupHome: View {
 
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list) }
+        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list, team: store.teamOverviewNow) }
         let background: String = PlayerLook.equippedBackgroundID()
         let look: PlayerLook = PlayerLook.forBackground(id: background)
         VStack(spacing: 0) {
@@ -68,8 +68,7 @@ struct GroupHome: View {
                     .padding(.horizontal, -MB.Space.page)
             }
         }
-        .mbClearsTabBar()
-        .background(LookBackdrop(backgroundID: background))
+        .mbClearsTabBar { LookBackdrop(backgroundID: background) }
         .environment(\.mbSheetLook, look)
     }
 
@@ -187,7 +186,7 @@ struct GroupHome: View {
             GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
             GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
                          identifier: "group-home-tab-Work") { onPage(.work) }
-            GroupLinkRow(icon: .storefront, title: "Brand and franchise",
+            GroupLinkRow(icon: .storefront, title: "Brand",
                          detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
                          look: look, identifier: "group-brand") { onPage(.brand) }
             if sum.companies > 1 {
@@ -205,7 +204,7 @@ struct GroupResultsPage: View {
 
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list) }
+        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list, team: store.teamOverviewNow) }
         LookPage(title: "Results") {
             if let sum { figures(sum) }
         }
@@ -274,7 +273,7 @@ struct GroupBrandPage: View {
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
         let franchisors: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in engine.isFranchisor(companyID: g.companyID) }
-        LookPage(title: "Brand and franchise") {
+        LookPage(title: "Brand") {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 GroupBrandLine(engine: engine)
                 ForEach(franchisors) { (g: GroupEntity) in
@@ -283,9 +282,6 @@ struct GroupBrandPage: View {
                         FranchisingEntry(companyID: g.companyID)
                     }
                 }
-                Button("Franchise brands") { MBHaptics.play(.tick); store.push(.franchises) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("group-franchises")
                 ForEach(list) { (g: GroupEntity) in
                     GroupEntityOffers(engine: engine, entity: g)
                 }

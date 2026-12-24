@@ -14,7 +14,7 @@ struct RentPlotScreen: View {
 
     var body: some View {
         let engine: GameEngine? = store.engine
-        let plot: BuildPlotRead? = engine?.buildPlot(plotID)
+        let plot: BuildPlotRead? = store.buildPlotNow(plotID)
         MBScroll {
             if let engine, let plot {
                 if let letting = engine.plotLetting(ref) {

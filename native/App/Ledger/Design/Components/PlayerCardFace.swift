@@ -83,11 +83,18 @@ struct NamePlateFace: View {
     var name: String
     var worn: [String: String]
     var width: CGFloat
+    var still: Bool = false
+    @State private var tried: ArtSource?
 
     static let middle = CGRect(x: 0.13, y: 0.2, width: 0.74, height: 0.6)
 
     private var height: CGFloat { width * 0.42 }
     private var reward: SeasonReward? { LookKit.item(worn[SeasonReward.Kind.namePlate.rawValue] ?? "") }
+
+    @MainActor static func prepare(worn: [String: String]) async {
+        guard let reward = LookKit.item(worn[SeasonReward.Kind.namePlate.rawValue] ?? ""), let source = CosmeticArt.source(reward) else { return }
+        await ArtTone.prepare(source)
+    }
 
     var body: some View {
         plate
@@ -97,13 +104,24 @@ struct NamePlateFace: View {
     }
 
     @ViewBuilder private var plate: some View {
-        if let reward, let source = CosmeticArt.source(reward), let reading = ArtTone.reading(source), let image = ArtTone.cropped(source) {
-            picturePlate(image, reading: reading, area: PlateInsets.of(source)?.area(in: reading.bounds) ?? Self.middle)
+        if let source = reward.flatMap({ (r: SeasonReward) -> ArtSource? in CosmeticArt.source(r) }), let found = ready(source) {
+            picturePlate(found.picture, reading: found.reading, area: PlateInsets.of(source)?.area(in: found.reading.bounds) ?? Self.middle)
+        } else if !still, let source = reward.flatMap({ (r: SeasonReward) -> ArtSource? in CosmeticArt.source(r) }), tried != source {
+            Color.clear.task(id: source) {
+                await ArtTone.prepare(source)
+                tried = source
+            }
         } else if let reward {
             drawnPlate(top: EmblemCatalog.mix(LookKit.deep(reward), LookKit.tint(reward), 0.22), bottom: LookKit.deep(reward), rim: LookKit.tint(reward))
         } else {
             drawnPlate(top: 0x232B42, bottom: 0x121829, rim: 0xD6B889)
         }
+    }
+
+    private func ready(_ source: ArtSource) -> (reading: ArtTone.Reading, picture: UIImage)? {
+        if let held = ArtTone.prepared(source) { return held }
+        guard still, let reading = ArtTone.reading(source), let picture = ArtTone.cropped(source) else { return nil }
+        return (reading, picture)
     }
 
     private func size(of image: UIImage) -> CGSize {
@@ -191,7 +209,7 @@ struct PlayerCardFace: View {
 
     private var words: some View {
         VStack(spacing: width * 0.012) {
-            NamePlateFace(name: data.name, worn: data.worn, width: width * 0.7)
+            NamePlateFace(name: data.name, worn: data.worn, width: width * 0.7, still: still)
             Text(Self.line(data))
                 .font(MBFont.fixed(size: max(12, width * 0.05), weight: 500))
                 .foregroundStyle(ink)

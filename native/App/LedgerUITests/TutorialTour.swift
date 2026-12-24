@@ -1,125 +1,209 @@
 import XCTest
 
 final class TutorialTour: LoopTourCase {
-    static let patience: TimeInterval = 8
-    static let interruptions: [String] = ["moment-continue", "alarm-choice-0", "alert-continue", "report-continue"]
+    private static let keep: [String] = ["-ui-keep-saves"]
+    private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
+    private static let taps: [String: String] = [
+        "Tap here to start your first business.": "home-start-business",
+        "Tap Continue to take this business.": "new-company-start",
+        "Pick a name and place, then tap Review.": "new-company-review",
+        "Tap Review to see the price.": "new-company-review",
+        "Tap Found to open your business.": "new-company-pay",
+        "Tap your prices.": "company-tab-sales",
+        "Tap Manage at the top.": "company-tab-manage",
+        "Tap Results to see your money.": "company-tab-results",
+        "Tap Next day and see who buys.": "next-day",
+        "Tap Customers to see who buys.": "manage-customers",
+        "Tap Suppliers to see who sends your stock.": "manage-suppliers",
+        "Tap Stock: the things you have to sell.": "manage-stock",
+        "Tap Team to hire a helper.": "company-tab-team",
+        "Tap Team to see your people.": "company-tab-team",
+        "Tap Bank to see your money.": "home-bank",
+        "Tap Bank.": "phone-app-Bank",
+        "Tap Tax.": "bank-tab-Tax",
+        "Tap Insurance.": "phone-app-Insurance",
+        "Tap Phone at the bottom.": "tab-Phone",
+        "Tap Goals to see your prizes.": "home-goals",
+        "Tap Back.": "back-button",
+        "Tap Home at the bottom.": "tab-Home",
+        "Tap the X to close this.": "popup-close",
+    ]
+    private static let prefixTaps: [String: String] = ["Tap your business to open it.": "home-company-", "Tap what you sell to set its price.": "sales-item-"]
+    private static let acknowledged: [String] = [
+        "Customers are the people who buy from you.", "Suppliers send you the things you sell.", "Tap a person to offer them work.",
+        "Look for people with this button.", "Tap Hire to find a helper.", "These are your people and what they earn.",
+        "Money in and out. Profit: money you keep.", "Your Phone holds your apps, like a real one.", "This is your Bank. Your money lives here.",
+        "Tax: money you pay the country. Pay here.", "Insurance pays you back when something bad happens.", "Goals give you prizes. Pick one to try.",
+        "Now sell, earn and hire. Tap Next day.", "Nothing to tap here. Tap Later to go on.",
+    ]
+    private static let order: [String] = [
+        "Tap your business to open it.", "Tap what you sell to set its price.", "Tap Next day and see who buys.",
+        "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Now sell, earn and hire. Tap Next day.",
+    ]
 
-    private func bubble() -> String {
+    private var heard: [String] = []
+
+    override var launchFlags: [String] { Self.freshFlags + Self.keep + ["-ui-fresh-saves"] }
+
+    private func says() -> String {
         let b: XCUIElement = element("coach-bubble")
         return b.exists ? b.label : ""
     }
 
-    private func coverage(_ step: String, over target: XCUIElement) {
+    private func expectGuide(_ words: String, _ name: String, within limit: TimeInterval = 20) {
+        let found: Bool = waitFor(name, within: limit, report: false) { says() == words } != nil
+        record(found, name, found ? words : "bubble reads '\(says())'")
+        shot("tutorial-" + name)
+    }
+
+    private func first(prefix: String) -> XCUIElement { buttons(prefix: prefix).firstMatch }
+
+    private func checkRoom(_ words: String, _ target: XCUIElement) {
         let tip: XCUIElement = element("coach-bubble")
-        let screen: CGRect = app.windows.firstMatch.frame
-        guard tip.exists, target.exists else {
-            record(false, "\(step): the tip and its target are both on screen", "tip \(tip.exists), target \(target.exists)")
-            return
-        }
+        guard tip.exists, target.exists else { return }
         let covered: CGRect = tip.frame.intersection(target.frame)
         let hidden: Bool = !covered.isNull && covered.width > 2 && covered.height > 2
-        record(!hidden, "\(step): the tip does not cover its target", hidden ? "tip \(tip.frame) covers target \(target.frame)" : "tip \(tip.frame), target \(target.frame)")
-        record(screen.insetBy(dx: -1, dy: -1).contains(target.frame), "\(step): the target is fully on screen", "target \(target.frame), screen \(screen)")
-        record(tip.frame.height >= 40 && screen.contains(tip.frame), "\(step): the tip fits on screen", "tip \(tip.frame)")
+        record(!hidden, "'\(words)' does not cover its target", "tip \(tip.frame), target \(target.frame)")
+        record(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(tip.frame), "'\(words)' fits on screen", "tip \(tip.frame)")
     }
 
-    private func noTip(_ screen: String, mentioning word: String) {
-        let text: String = bubble()
-        record(!text.localizedCaseInsensitiveContains(word), "\(screen): no tip about \(word) here", text.isEmpty ? "no tip" : "tip reads '\(text)'")
-        shot("tutorial-" + screen)
-    }
-
-    private func first(prefix: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
-    }
-
-    private func covered(_ step: String, _ target: XCUIElement) -> Bool {
-        coverage(step, over: target)
-        return true
-    }
-
-    @discardableResult
-    private func guide(_ step: String, says words: String) -> Bool {
-        let shown: Bool = waitFor("\(step): the guide asks for it", within: Self.patience, report: false) {
-            for id in Self.interruptions where app.buttons[id].exists && app.buttons[id].isHittable { app.buttons[id].tap() }
-            return bubble().localizedCaseInsensitiveContains(words)
-        } != nil
-        record(shown, "\(step): the guide says '\(words)'", shown ? bubble() : "bubble reads '\(bubble())'")
-        shot("tutorial-" + step)
-        return shown
-    }
-
-    private func press(_ target: XCUIElement, _ name: String) -> Bool {
-        guard target.waitForExistence(timeout: Self.patience) else {
-            record(false, "\(name) is on screen", "not found within \(text(Self.patience))")
-            return false
+    private func clearInterruptions() -> Bool {
+        for id in Self.interruptions where app.buttons[id].exists && app.buttons[id].isHittable {
+            app.buttons[id].tap()
+            return true
         }
+        return false
+    }
+
+    private func obey(_ words: String) -> Bool {
+        if words == "Tap the business you want to run." { return chooseFirstTrade() }
+        if words == "Pick a price, then tap Done." || words == "Tap what you sell to set its price.", element("item-price-done").exists {
+            element("item-price-done").tap()
+            return true
+        }
+        if words == "Scroll down." || words == "Scroll down to find it." { app.swipeUp(velocity: .slow); return true }
+        if words == "Scroll up." { app.swipeDown(velocity: .slow); return true }
+        if Self.acknowledged.contains(words) {
+            let next: XCUIElement = app.buttons["coach-next"]
+            guard next.waitForExistence(timeout: 4) else { return false }
+            next.tap()
+            return true
+        }
+        let target: XCUIElement
+        if let id = Self.taps[words] { target = app.buttons[id].firstMatch } else if let prefix = Self.prefixTaps[words] { target = first(prefix: prefix) } else { return false }
+        guard target.waitForExistence(timeout: 6) else { return false }
+        checkRoom(words, target)
         target.tap()
         return true
     }
 
-    private func press(_ id: String) -> Bool { press(element(id), id) }
-
-    private func back() -> Bool {
-        let button: XCUIElement = app.buttons["back-button"]
-        return press(button, "back-button")
+    private func follow(detour: (String) -> Void = { _ in }) {
+        let deadline: Date = Date().addingTimeInterval(600)
+        var quiet: Date = Date()
+        var finished: Bool = false
+        while Date() < deadline && !finished {
+            if element("item-price-done").exists { element("item-price-done").tap(); quiet = Date(); continue }
+            if clearInterruptions() { quiet = Date(); continue }
+            let words: String = says()
+            if !words.isEmpty, heard.last != words {
+                heard.append(words)
+                note("guide says: \(words)")
+                shot("tutorial-\(heard.count)")
+            }
+            detour(words)
+            let now: String = says()
+            if obey(now) {
+                quiet = Date()
+                finished = now == "Now sell, earn and hire. Tap Next day."
+                Thread.sleep(forTimeInterval: 0.8)
+            } else if seconds(since: quiet) > 45 {
+                record(false, "the guide never leaves the player stuck", "bubble reads '\(now)' after \(text(45))")
+                return
+            }
+        }
+        record(finished, "the whole tutorial can be finished by doing what it says", heard.joined(separator: " | "))
+        let gone: Bool = waitFor("the guide leaves", within: 15, report: false) { !element("coach-skip").exists } != nil
+        record(gone, "after the last step the guide leaves", says())
+        var at: Int = 0
+        for line in heard where at < Self.order.count && line == Self.order[at] { at += 1 }
+        record(at == Self.order.count, "the story comes in order", at == Self.order.count ? "all told" : "missing '\(Self.order[at])'")
     }
 
-    private func playTheDay() -> Bool {
-        record(homeHoldsNoDecision(), "tutorial day: no decision card on Home", "a decision card is on Home")
-        let nextDay: XCUIElement = app.buttons["next-day"]
-        guard waitFor("next day: the button is ready", within: Self.patience, { nextDay.exists && nextDay.isEnabled }) != nil else { return false }
-        nextDay.tap()
-        let report: XCUIElement = app.buttons["report-continue"]
-        waitFor("next day: the report shows", within: LoopBudget.result) { report.exists }
-        return waitFor("next day: the report closes", within: LoopBudget.resultGone) {
-            if element("day-event-skip").exists { app.buttons["day-event-skip"].tap() }
-            if report.exists { report.tap() }
-            return !report.exists
-        } != nil
-    }
-
-    func testEveryStepShowsAndCompletesAtLevelOne() {
+    func testTheWholeTutorialByDoingWhatItSays() {
         chooseFounderProfile()
-        guard guide("start-business", says: "start a business"), press(element("home-start-business"), "start a business button") else { return }
-        guard guide("trade", says: "pick a trade"), chooseFirstTrade() else { return }
-        guard guide("continue", says: "continue"), press("new-company-start") else { return }
-        guard guide("review", says: "review"), press("new-company-review") else { return }
-        guard guide("found", says: "found"), press("new-company-pay") else { return }
-        let moment: XCUIElement = app.buttons["founding-continue"]
-        if moment.waitForExistence(timeout: LoopBudget.founding) { moment.tap() }
-        guard reachHome() != nil else { return }
+        follow()
+    }
 
-        guard guide("open", says: "open your company"), covered("open", first(prefix: "home-company-")), press(first(prefix: "home-company-"), "home company row") else { return }
-        guard guide("price-row", says: "tap your product"), covered("price-row", first(prefix: "sales-item-")), press(first(prefix: "sales-item-"), "first product row") else { return }
-        guard element("item-price-done").waitForExistence(timeout: Self.patience) else { record(false, "price: the price sheet opened", "no item-price-done"); return }
-        record(bubble().isEmpty, "price: the tip stays off the price sheet it points at", bubble().isEmpty ? "no tip over the sheet" : "tip reads '\(bubble())'")
-        shot("tutorial-price")
-        element("item-price-done").tap()
+    func testTheWholeTutorialWithWrongTurns() {
+        for id in ["start-new", "terms-accept"] where app.buttons[id].waitForExistence(timeout: 20) { app.buttons[id].tap() }
+        expectGuide("Pick how you look, then tap Next.", "idle on the first screen", within: 25)
+        for id in Self.founderSteps.dropFirst(2) {
+            let button: XCUIElement = app.buttons[id].firstMatch
+            if button.waitForExistence(timeout: LoopBudget.screen) { button.tap() }
+        }
+        var done: Set<String> = []
+        follow { (words: String) in
+            if words == "Tap what you sell to set its price.", done.insert("idle").inserted { idleOnTheTarget() }
+            if words == "Tap Back.", done.insert("menu").inserted { openAMenu() }
+            if words == "Tap Next day and see who buys.", done.insert("page").inserted {
+                goElsewhere()
+                goToAnotherTab()
+            }
+            if words == "Customers are the people who buy from you.", done.insert("relaunch").inserted { quitAndComeBack(words) }
+        }
+        for turn in ["idle", "menu", "page", "relaunch"] { record(done.contains(turn), "the \(turn) detour was taken", done.sorted().joined(separator: ", ")) }
+    }
 
-        guard guide("hire-tab", says: "then team"), covered("hire-tab", element("company-tab-manage")), press("company-tab-manage") else { return }
-        guard press("company-tab-team") else { return }
-        guard guide("hire", says: "tap hire"), covered("hire", element("team-hire-workers")), press("team-hire-workers") else { return }
-        noTip("hire-screen", mentioning: "manage")
-        guard back(), press("company-tab-dashboard") else { return }
+    private func idleOnTheTarget() {
+        let ringed: Bool = waitFor("idle: a ring appears", within: 12, report: false) { (element("coach-bubble").value as? String) == "Highlighted" } != nil
+        record(ringed, "waiting brings a ring", "value \(String(describing: element("coach-bubble").value))")
+        Thread.sleep(forTimeInterval: 7)
+        shot("tutorial-idle-arrow")
+    }
 
-        guard guide("equipment-tab", says: "tap manage"), covered("equipment-tab", element("company-tab-manage")), press("company-tab-manage") else { return }
-        guard guide("equipment", says: "tap equipment"), covered("equipment", element("manage-equipment")), press("manage-equipment") else { return }
-        shot("tutorial-equipment-screen")
-        guard back() else { return }
+    private func openAMenu() {
+        let row: XCUIElement = first(prefix: "sales-item-")
+        guard row.waitForExistence(timeout: 6) else { record(false, "menu: a product row to open", "none"); return }
+        row.tap()
+        guard element("item-price-done").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
+        record(says() != "Tap Next day and see who buys.", "menu: the next step waits", says())
+        shot("tutorial-menu-open")
+        expectGuide("Tap the X to close this.", "menu: the way out is shown", within: 12)
+        app.buttons["popup-close"].firstMatch.tap()
+    }
 
-        guard guide("suppliers", says: "suppliers"), covered("suppliers", element("manage-suppliers")), press("manage-suppliers") else { return }
-        guard guide("suppliers-how", says: "online") , press("coach-next") else { return }
-        shot("tutorial-suppliers-screen")
-        guard back() else { return }
+    private func goElsewhere() {
+        let goals: XCUIElement = app.buttons["home-goals"]
+        guard goals.waitForExistence(timeout: 6) else { record(false, "page: Goals to open", "none"); return }
+        goals.tap()
+        expectGuide("Tap Back.", "page: the way back is shown", within: 12)
+        app.buttons["back-button"].firstMatch.tap()
+    }
 
-        _ = waitFor("after suppliers: a tip shows", within: Self.patience, report: false) { !bubble().isEmpty }
-        if bubble().localizedCaseInsensitiveContains("go home") { guard back() else { return } }
-        guard guide("next-day", says: "next day"), playTheDay() else { return }
+    private func goToAnotherTab() {
+        let others: [XCUIElement] = buttons(prefix: "tab-").allElementsBoundByIndex.filter { (b: XCUIElement) -> Bool in b.identifier != "tab-Home" && b.isHittable }
+        for tab in others {
+            tab.tap()
+            if app.buttons["tab-Home"].waitForExistence(timeout: 3) {
+                expectGuide("Tap Home at the bottom.", "tab: the way home is shown", within: 12)
+                app.buttons["tab-Home"].tap()
+                return
+            }
+        }
+        note("tab: no other tab is open at this level")
+    }
 
-        let sale: XCUIElement = app.buttons["moment-continue"]
-        for _ in 0..<4 where sale.waitForExistence(timeout: 6) { sale.tap() }
-        let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil
-        record(finished, "done: every step was shown and completed at level 1", finished ? "no bubble left" : "bubble reads '\(bubble())'")
+    private func quitAndComeBack(_ words: String) {
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+        app.launchArguments = Self.freshFlags + Self.keep
+        app.launch()
+        let resume: XCUIElement = app.buttons["start-continue"]
+        if resume.waitForExistence(timeout: 20) { resume.tap() }
+        let back: Bool = waitFor("relaunch: the guide is back", within: LoopBudget.founding, report: false) { !says().isEmpty } != nil
+        record(back, "relaunch: the tutorial goes on where it was", "before '\(words)', after '\(says())'")
+        shot("tutorial-relaunched")
     }
 }

@@ -36,6 +36,7 @@ struct AtlasApp: View {
 
     var body: some View {
         content
+            .coachAnchor(.insuranceHome)
             .mbScreen(title: "Atlas", accent: app.mbAccent, showsBack: true, pinned: {
                 AtlasTabs(selection: $tab, openClaims: summary?.openClaims.count ?? 0)
             }, trailing: { EmptyView() })

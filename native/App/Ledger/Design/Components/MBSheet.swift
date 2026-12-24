@@ -175,6 +175,7 @@ struct MBSheet<Content: View>: View {
             HStack {
                 Spacer(minLength: 0)
                 MBRoundButton(icon: .close, label: "Close") { onClose() }
+                    .coachAnchor(.sheetClose)
                     .accessibilityIdentifier("popup-close")
             }
             .padding(.horizontal, MB.Space.page)

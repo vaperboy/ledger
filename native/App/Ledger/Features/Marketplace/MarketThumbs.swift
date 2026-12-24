@@ -1,0 +1,59 @@
+import SwiftUI
+import GameCore
+import Businesses
+import PlayerMarket
+import Simulation
+
+struct MarketThumb: View {
+    var source: ArtSource?
+    var icon: MBIcon
+    var width: CGFloat = 56
+    var height: CGFloat = 44
+
+    var body: some View {
+        ArtImage(source: source, size: CGSize(width: width, height: height), shape: .rounded(0.22)) {
+            MBIconWell(icon: icon)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+enum MarketPictures {
+    static func ownedMachine(_ m: MarketOwnedMachine, _ e: GameEngine) -> ArtSource? {
+        guard let record = e.state.holdings.record(m.ref) else {
+            return MarketPhoto.engineEquipment(family: "", isVehicle: m.isVehicle, seed: String(m.id))
+        }
+        let model: [String] = (record.detail["mk"]?.string ?? "").split(separator: ".", maxSplits: 2).map(String.init)
+        let line: String = record.detail[m.isVehicle ? "model" : MachineDetail.line]?.string ?? ""
+        let family: String = line.isEmpty ? (model.last ?? "") : line
+        let trade: String = record.usedBy.flatMap { e.state.company($0)?.type } ?? (model.count == 3 ? model[1] : "")
+        return MarketPhoto.engineEquipment(family: family, trade: m.isVehicle ? "" : trade, isVehicle: m.isVehicle, seed: String(m.id))
+    }
+
+    static func property(_ p: MarketSellableProperty) -> ArtSource? {
+        TradePicture.premises(title: p.isPlot ? "Plot" : p.title, seed: String(p.id))
+    }
+
+    static func business(_ companyID: Int) -> ArtSource? { MarketPhoto.business(seed: String(companyID)) }
+
+    static func deal(_ d: MarketDeal, listings: [PlayerListing]) -> ArtSource? {
+        let listing: PlayerListing? = listings.first { (l: PlayerListing) -> Bool in l.id == d.listingID }
+        return MarketPhoto.player(kind: d.itemKind, family: listing?.family ?? d.family ?? "", ref: listing?.item["ref"].string ?? "", seed: listing?.itemID ?? d.listingID)
+    }
+
+    static func sell(_ target: TradeSellTarget, _ summary: TradeSellSummary, _ e: GameEngine) -> ArtSource? {
+        switch target {
+        case .good(let id):
+            guard let good = summary.goods.first(where: { $0.id == id }) else { return nil }
+            return ArtLibrary.productSource(MarketPhoto.goodProducts[good.good.rawValue] ?? ProductArt.keys(tradeID: "", name: good.name, brand: ""))
+        case .machine(let ref):
+            return summary.machines.first { $0.ref == ref }.flatMap { ownedMachine($0, e) }
+        case .property(let ref):
+            return summary.properties.first { $0.ref == ref }.flatMap { property($0) }
+        case .place(let ref):
+            return summary.places.first { $0.ref == ref }.flatMap { TradePicture.premises(title: $0.title, seed: String($0.ref.id)) }
+        case .business(let id):
+            return business(id)
+        }
+    }
+}

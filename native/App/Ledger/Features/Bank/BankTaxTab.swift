@@ -108,6 +108,7 @@ struct BankTaxTab: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("bank-tax-due")
+        .coachAnchor(.bankTax, enabled: active)
     }
 
     private func caption(_ a: TaxAccount) -> String {

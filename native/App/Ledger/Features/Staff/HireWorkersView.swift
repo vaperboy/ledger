@@ -115,7 +115,6 @@ struct HireWorkersView: View {
             let palette: CompanyPalette = CompanyPalette.of(hue: e.companyStyle(companyID: companyID).theme, tradeID: co.type)
             screen(s, e.currency(for: co), face(co, e), palette.appLook)
                 .mbPhoneStyle(palette.appLook)
-                .onAppear { store.tutorialSaw(.hiring) }
         } else {
             MBEmptyState.nothingFound(title: "This company is not available.").mbScreen(title: "Hire")
         }
@@ -163,9 +162,8 @@ struct HireWorkersView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(style) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground) }
-        .mbClearsTabBar()
-        .background { CompanyHeaderGround(face: look, dimmed: false) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground).coachAnchor(.hireActions, enabled: s.applicants.isEmpty) }
+        .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: false) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
@@ -273,6 +271,7 @@ struct HireWorkersView: View {
                                   onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
                                   onTalk: { talk = WorkerRef(id: a.id) })
                         .mbStagger(min(n, 12))
+                        .coachAnchor(.hireApplicant, enabled: n == 0)
                 }
             }
         }

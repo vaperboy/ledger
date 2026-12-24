@@ -70,6 +70,7 @@ struct InvestSummary: ScreenSummary {
     var day: Int
     var weekChange: Double
     var cash: Double
+    var starter: MarketUI.Asset?
 
     var sellable: [MarketUI.Position] { InvestFigures.sellable(positions) }
 
@@ -93,7 +94,8 @@ struct InvestSummary: ScreenSummary {
                              positions: p.positions, fundManagerName: e.fundManager?.name,
                              fundManagerMandate: e.fundManager.map { "\($0.mandate.title) mandate" } ?? "", bigMeetingOffer: stake, offers: offers,
                              week: e.state.week, day: e.state.day,
-                             weekChange: p.weekMove ?? 0, cash: MarketData.owners(e).first?.cash ?? 0)
+                             weekChange: p.weekMove ?? 0, cash: MarketData.owners(e).first?.cash ?? 0,
+                             starter: p.positions.isEmpty ? MarketData.assets(e).first { (a: MarketUI.Asset) -> Bool in a.kind == .indexFund } : nil)
     }
 }
 
@@ -148,9 +150,7 @@ struct MarketInvestPage: View {
 
     @ViewBuilder private func top(_ s: InvestSummary, _ cur: Currency) -> some View {
         if s.positions.isEmpty {
-            MBEmptyState(drawing: .emptyPortfolio, title: "Tap Buy to invest.")
-                .mbCard()
-                .accessibilityIdentifier("empty-portfolio")
+            firstStep(s, cur)
         } else {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 headline(s, cur)
@@ -184,6 +184,32 @@ struct MarketInvestPage: View {
         PriceChart(series: s.series, currency: cur, title: "Portfolio chart", range: $range, selection: $picked)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("invest-chart")
+    }
+
+    @ViewBuilder private func firstStep(_ s: InvestSummary, _ cur: Currency) -> some View {
+        if let a = s.starter {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                MarketValueRow(label: a.name, change: MarketFormat.percent(a.weekChange) + " this week", trend: a.weekChange, detail: nil, detailTrend: 0) {
+                    MBMoney(amount: a.price, currency: cur, role: .dashFigure)
+                }
+                if a.history.count >= 2 {
+                    MarketCandles(points: a.history, title: a.name + " price chart")
+                        .accessibilityIdentifier("invest-market-chart")
+                }
+                Text("You own nothing yet. Your cash to invest is \(cur.compact(s.cash)).")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Buy your first investment") { ticket = .buyAsset(assetID: a.id) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("invest-first-buy")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("empty-portfolio")
+        } else {
+            MBEmptyState(drawing: .emptyPortfolio, title: "Tap Buy to invest.")
+                .mbCard()
+                .accessibilityIdentifier("empty-portfolio")
+        }
     }
 
     private var buyButton: some View {
