@@ -77,10 +77,10 @@ enum ManagerStore {
             guard Double(s.week) >= (mkt[ch]["lock"].isNull ? 0 : mkt[ch]["lock"].double) else { return }
             if let lower = steps.last(where: { $0 <= room }) {
                 mkt[ch]["b"] = .number(lower)
-                ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "Cut \(name) ads to \(cur.amount(lower)) a week", reason: "to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
+                ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "Cut \(name) ads to \(cur.amount(lower)) a week", weekly: now - lower, reason: "to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
             } else {
                 mkt = Marketing.removing(mkt, ch)
-                ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "Stopped the \(name) ads", reason: "to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
+                ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "Stopped the \(name) ads", weekly: now, reason: "to stay under \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
             }
             s.companies[ci].set(CompanyKey.marketing, mkt)
             return
@@ -89,6 +89,6 @@ enum ManagerStore {
         guard co.awareness < awarenessGoal(co), util < 0.95, s.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
         if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))]) } else { mkt[ch]["b"] = .number(next) }
         s.companies[ci].set(CompanyKey.marketing, mkt)
-        ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.amount(next)) a week", reason: "only \(Figures.percentPoints(co.awareness, decimals: 0)) of people know us and the ceiling is \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
+        ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.amount(next)) a week", weekly: now - next, reason: "only \(Figures.percentPoints(co.awareness, decimals: 0)) of people know us and the ceiling is \(Figures.percentPoints(Double(share), decimals: 0)) of revenue")
     }
 }

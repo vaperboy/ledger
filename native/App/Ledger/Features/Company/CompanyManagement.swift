@@ -20,7 +20,7 @@ struct CompanyManagement: View {
         var id: String { "a" }
     }
 
-    static func showsRoster(_ co: Company) -> Bool { co.type != "club" }
+    nonisolated static func showsRoster(_ co: Company) -> Bool { co.type != "club" }
 
     var body: some View {
         thinList

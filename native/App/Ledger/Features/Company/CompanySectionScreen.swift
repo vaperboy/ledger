@@ -30,10 +30,12 @@ struct CompanySectionScreen: View {
         }
     }
 
-    private func title(_ co: Company) -> String {
+    private func title(_ co: Company) -> String { Self.title(section, tradeID: co.type) }
+
+    static func title(_ section: CompanySection, tradeID: String) -> String {
         switch section {
-        case .energy: return co.type == "power" ? "The plant" : "The fields"
-        case .salmon: return "The farm"
+        case .energy: return tradeID == "power" ? "Plant" : "Fields"
+        case .salmon: return "Pens"
         case .club: return "The club"
         default: return section.rawValue
         }

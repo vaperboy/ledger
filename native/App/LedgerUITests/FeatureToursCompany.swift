@@ -239,7 +239,7 @@ extension FeatureToursTests {
         }
         step("settings: Close down for good asks for a hold and Cancel keeps the company") {
             guard openCompany("Caf"), tapID("company-settings", wait: 3) else { return .skip("no company settings") }
-            guard bringIn({ $0.id == "company-close" }, wait: 4) != nil, tapID("company-close") else { return .fail("no Close down for good in Settings: \(signature().text)") }
+            guard bringIn({ $0.id == "settings-wind-up" }, wait: 4) != nil, tapID("settings-wind-up"), bringIn({ $0.id == "company-close" }, wait: 4) != nil, tapID("company-close") else { return .fail("no Close down for good in Settings: \(signature().text)") }
             guard has("company-close-hold", wait: 3) else { return .fail("closing did not ask for a hold") }
             guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the close sheet") }
             return has("company-close-hold", wait: 1) ? .fail("the close sheet stayed up after Cancel") : .pass()

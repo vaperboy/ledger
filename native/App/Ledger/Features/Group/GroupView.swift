@@ -68,33 +68,9 @@ struct GroupView: View {
                 PartnersPage()
             case .giving:
                 GivingView()
-            case .more(let ids):
-                GroupRestPage(engine: e, ids: ids, onPick: { (g: GroupEntity) in page = nil; store.push(.entity(g.id, .overview)) })
-            }
-        }
-    }
-}
-
-struct GroupRestPage: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var ids: [Int]
-    var onPick: (GroupEntity) -> Void
-
-    var body: some View {
-        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let shown: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in ids.contains(g.companyID) }
-        LookPage(title: "\(shown.count) more businesses") {
-            VStack(spacing: 0) {
-                ForEach(shown) { (g: GroupEntity) in
-                    Button { MBHaptics.play(.tick); onPick(g) } label: {
-                        MBRow(title: g.name, subtitle: g.kind, chevron: true,
-                              leading: { MBArt(EmpireArt.company(g.companyID, in: engine), contentMode: .fit) },
-                              trailing: { Text(engine.homeCurrency.compact(g.value)).mbText(.rowFigure, color: MB.ink) })
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("group-entity-\(g.id)")
-                }
+            case .companies:
+                GroupCompaniesPage(engine: e, onAdd: { showAddMenu = true },
+                                   onPick: { (g: GroupEntity) in page = nil; store.push(.entity(g.id, .overview)) })
             }
         }
     }
