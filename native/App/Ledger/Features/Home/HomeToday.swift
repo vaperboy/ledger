@@ -56,9 +56,23 @@ struct HomeTodaySummary: Equatable, Sendable {
             let change: Double = last - days[days.count - 2]
             detail = abs(change) < 0.5 ? "The same as the day before"
                 : currency.amount(abs(change)) + (change > 0 ? " more than" : " less than") + " the day before"
+            if abs(change) >= 0.5, let mover = mover(e, up: change > 0) { detail += ", mostly " + mover }
         }
         return Line(kind: .trading, title: "Last day of trading " + currency.change(last), detail: detail,
                     tone: last > 0.5 ? 1 : (last < -0.5 ? -1 : 0), icon: last < -0.5 ? .chartDown : .chartUp)
+    }
+
+    static func mover(_ e: GameEngine, up: Bool) -> String? {
+        let open: [Company] = e.state.liveCompanies.filter { (co: Company) -> Bool in co.status == .open }
+        guard open.count > 1 else { return nil }
+        let moves: [(name: String, change: Double)] = open.compactMap { (co: Company) -> (name: String, change: Double)? in
+            let days: [Double] = e.companyDayProfits(companyID: co.id)
+            guard days.count > 1 else { return nil }
+            let change: Double = days[days.count - 1] - days[days.count - 2]
+            guard up ? change >= 0.5 : change <= -0.5 else { return nil }
+            return (name: co.name, change: abs(change))
+        }
+        return moves.max { $0.change < $1.change }?.name
     }
 
     static func delivery(_ e: GameEngine) -> Line? {

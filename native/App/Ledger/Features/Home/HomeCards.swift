@@ -258,7 +258,7 @@ struct HomeCompanyTile: View, Equatable {
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel([summary.name, summary.kindLine, summary.statusText, summary.identity.standing.word, summary.weekSpoken, summary.customers, summary.reason].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel([summary.name, summary.kindLine, summary.statusText, summary.identity.standing.word, summary.weekSpoken, recentLine, summary.customers, summary.reason].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityHint("Opens the business")
         .accessibilityIdentifier("home-company-\(summary.id)")
     }
@@ -296,6 +296,7 @@ struct HomeCompanyTile: View, Equatable {
                     .contentTransition(.numericText(value: shown))
                 Text(summary.today == nil ? "this week" : "today").mbText(.micro, color: colours.soft).lineLimit(1).minimumScaleFactor(0.7)
             }
+            recent(colours)
             Text(summary.customers.isEmpty ? (summary.isOpen ? "No customers counted yet" : summary.statusText) : summary.customers)
                 .mbText(.caption, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)
             Text(summary.reason).mbText(.micro, color: colours.soft).lineLimit(type.isAccessibilitySize ? 4 : 2, reservesSpace: true).multilineTextAlignment(.leading)
@@ -303,6 +304,20 @@ struct HomeCompanyTile: View, Equatable {
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.snug)
         .frame(width: width, alignment: .leading)
+    }
+
+    private var recentTotal: Double { summary.recentDays.reduce(0, +) }
+
+    private var recentLine: String {
+        guard summary.recentDays.count >= 2 else { return "" }
+        return summary.currency.change(recentTotal, compact: true) + " in the last \(summary.recentDays.count) days"
+    }
+
+    @ViewBuilder private func recent(_ colours: CompanyLook) -> some View {
+        if summary.recentDays.count >= 2 {
+            MBSparkline(points: summary.recentDays, tone: recentTotal >= 0 ? .gain : .loss)
+            Text(recentLine).mbText(.micro, color: tint(recentTotal, colours)).lineLimit(1).minimumScaleFactor(0.7)
+        }
     }
 }
 
