@@ -17,16 +17,70 @@ final class LookToneTests: XCTestCase {
     func testTextOnEveryBackgroundIsReadable() {
         for (id, t) in tones() {
             XCTAssertGreaterThanOrEqual(LookTone.white.contrast(t.headlineUnder), 4.5, id)
-            for panel in t.panels {
-                for colour in [t.ink, t.soft, t.gain, t.loss, t.accent] {
-                    XCTAssertGreaterThanOrEqual(colour.contrast(panel), 4.5, id)
+            let backs: [LookRGB] = t.panels + [t.tile]
+            for back in backs {
+                for colour in [t.ink, t.soft, t.gain, t.loss, t.accent, t.second] {
+                    XCTAssertGreaterThanOrEqual(colour.contrast(back), 4.5, id)
+                }
+                for colour in t.chart {
+                    XCTAssertGreaterThanOrEqual(colour.contrast(back), 3, id)
                 }
             }
-            for tile in t.tiles {
-                XCTAssertGreaterThanOrEqual(t.ink.contrast(tile), 4.5, id)
-            }
-            XCTAssertGreaterThanOrEqual(t.accentInk.contrast(t.accent), 4.5, id)
+            XCTAssertEqual(t.chart.count, 4, id)
+            XCTAssertGreaterThanOrEqual(t.buttonInk.contrast(t.button), 4.5, id)
         }
+    }
+
+    func testGainsAndLossesStayGreenAndRed() {
+        for (id, t) in tones() {
+            XCTAssertGreaterThan(t.gain.g, t.gain.r, id)
+            XCTAssertGreaterThan(t.loss.r, t.loss.g, id)
+            XCTAssertGreaterThanOrEqual(distance(t.gain, t.loss), 0.12, id)
+        }
+    }
+
+    func testAnyTwoPalettesDifferClearly() {
+        let table: [String: LookTone] = tones()
+        let ids: [String] = table.keys.sorted()
+        for (n, a) in ids.enumerated() {
+            for b in ids.dropFirst(n + 1) {
+                guard let x = table[a], let y = table[b] else { continue }
+                let apart: Double = hypot(distance(x.panelBase, y.panelBase), distance(x.accent, y.accent))
+                XCTAssertGreaterThanOrEqual(apart, 0.075, a + " " + b)
+            }
+        }
+    }
+
+    @MainActor func testTheEquippedPaletteRecoloursTheSharedTokens() {
+        let look: PlayerLook = PlayerLook.forBackground(id: "screen.fog")
+        let palette: MBPalette = MBPalette.dressed(look)
+        XCTAssertEqual(palette.ink(MB.ink, .brass), look.ink)
+        XCTAssertEqual(palette.ink(MB.brass, .brass), look.accent)
+        XCTAssertEqual(palette.ink(MB.gain, .brass), look.gain)
+        XCTAssertEqual(palette.surface, look.tile)
+        XCTAssertEqual(MBPalette.game.ink(MB.ink, .brass), MB.ink)
+    }
+
+    private func oklab(_ c: LookRGB) -> (Double, Double, Double) {
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        let r: Double = linear(c.r)
+        let g: Double = linear(c.g)
+        let b: Double = linear(c.b)
+        let l: Double = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+        let m: Double = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        let s: Double = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+    }
+
+    private func distance(_ one: LookRGB, _ two: LookRGB) -> Double {
+        let a = oklab(one)
+        let b = oklab(two)
+        let dl: Double = a.0 - b.0
+        let da: Double = a.1 - b.1
+        let db: Double = a.2 - b.2
+        return (dl * dl + da * da + db * db).squareRoot()
     }
 }
 
