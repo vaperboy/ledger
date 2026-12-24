@@ -177,7 +177,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Resources/Content/art/prop.busshelter.*`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Replaced by Content/tiles street.busstop.
 - `native/App/Ledger/Resources/Content/sprites.json:/trades`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Replaced by Content/tiles/tiles.json:/trades.
 - `test testTheNearestHeightIsUsed`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Every height is now drawn as asked. Now testEveryFloorCountIsDrawnAsAsked.
-||||||| bd3bf9f92
 - `native/Engine/Sources/Property/Resources/people.json:/reasons/best`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
 - `native/Engine/Sources/Property/Resources/people.json:/reasons/shortQueue`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
 - `native/Engine/Sources/Property/Resources/people.json:/regulars/distanceScale`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
