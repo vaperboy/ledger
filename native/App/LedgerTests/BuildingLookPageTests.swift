@@ -1,0 +1,46 @@
+import XCTest
+import GameCore
+import Simulation
+import Businesses
+@testable import Ledger
+
+@MainActor
+final class BuildingLookPageTests: XCTestCase {
+    private func cafe() throws -> (GameEngine, Int) {
+        let e = try GameEngine.showcase(wealthy: true)
+        let co = try XCTUnwrap(e.state.liveCompanies.first { e.premisesLookRead(companyID: $0.id) != nil })
+        return (e, co.id)
+    }
+
+    func testSummaryShowsTheEnginesPrices() throws {
+        let (e, id) = try cafe()
+        let s = try XCTUnwrap(BuildingLookSummary.make(e, companyID: id))
+        XCTAssertEqual(s.read, e.premisesLookRead(companyID: id))
+        XCTAssertEqual(s.cash, e.state.cash)
+        XCTAssertNotNil(s.base)
+    }
+
+    func testAChoiceSaysWhatItDoes() throws {
+        let (e, id) = try cafe()
+        let s = try XCTUnwrap(BuildingLookSummary.make(e, companyID: id))
+        var green = try XCTUnwrap(s.read?.choices.first { $0.id == "roof.green" })
+        XCTAssertEqual(BuildingLookText.line(green, currency: s.currency), "Less power")
+        green.owned = true
+        XCTAssertEqual(BuildingLookText.line(green, currency: s.currency), "Yours")
+        green.weeksLeft = 2
+        XCTAssertEqual(BuildingLookText.line(green, currency: s.currency), "Ready in 2 weeks")
+    }
+
+    func testPlantsAndLightsAreAddedToThePicture() throws {
+        let (e, id) = try cafe()
+        let base = try XCTUnwrap(BuildingLookSummary.make(e, companyID: id)?.base)
+        let composer = try XCTUnwrap(BuildingComposer.bundled)
+        var shown = PremisesLookShown(look: PremisesLook(), week: 0)
+        let bare = PremisesArt.shape(base, shown: shown, composer: composer)
+        shown.plants = PremisesLooks.item("plants.hedge")
+        shown.lights = PremisesLooks.item("lights.lamps")
+        let dressed = PremisesArt.shape(base, shown: shown, composer: composer)
+        XCTAssertGreaterThan(dressed.parts.count, bare.parts.count)
+        XCTAssertNotEqual(dressed.name, bare.name)
+    }
+}
