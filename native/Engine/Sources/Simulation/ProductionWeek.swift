@@ -21,6 +21,7 @@ extension BuildRules {
             supplyInputs(&s, line: line, building: building, business: business)
             let run = ProductionRun.week(line: line, warehouse: s.warehouse(of: building, tuning: property), week: s.week, catalogue: production)
             s.store(run.warehouse)
+            for output in run.effects.produced { GoodsMarket.produced(&s, output.good, building.plot.country, units: output.quantity) }
             s.store(machines: run.line.machines, catalogue: production)
             var updated = record
             updated.lastBatches = run.batches
@@ -45,7 +46,7 @@ extension BuildRules {
             let volume = production.good(input.good)?.volume ?? 1
             let room = volume > 0 ? s.warehouse(of: building, tuning: property).freeSpace(production) / volume : missing
             s.drawFromYard(good: input.good, quantity: min(missing, room), into: building.assetRef, countryCode: building.plot.country, business: business)
-            GoodsMarket.wanted(&s, input.good, building.plot.country, units: input.quantity * batches - s.stock(of: input.good, in: building.assetRef))
+            GoodsMarket.unmet(&s, input.good, building.plot.country, units: input.quantity * batches - s.stock(of: input.good, in: building.assetRef))
         }
     }
 

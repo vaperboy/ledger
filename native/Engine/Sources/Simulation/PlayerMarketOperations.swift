@@ -142,7 +142,7 @@ extension GameState {
             if listing.kind == .wholeBusiness { releaseLeasedPremises(of: listing) }
             applyMarketOutcome(outcome, world: &world, soldCompanyID: soldCompany)
             if listing.kind == .goods, let good = listing.good, buyer == playerOwner {
-                GoodsMarket.wanted(&self, good, listing.countryCode, units: Double(quantity ?? listing.quantity))
+                GoodsMarket.bought(&self, good, listing.countryCode, units: Double(quantity ?? listing.quantity))
             }
             if listing.kind == .businessShare, let share = listing.bundle?.share {
                 let price = listing.totalPrice

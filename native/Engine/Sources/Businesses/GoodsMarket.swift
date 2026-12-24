@@ -50,8 +50,10 @@ public struct GoodsMarketQuote: Codable, Equatable, Sendable {
     public var price: Double
     public var demand: Double
     public var supply: Double
+    public var importShare: Double?
 
-    public init(good: GoodID, countryCode: String, price: Double, demand: Double, supply: Double) {
+    public init(good: GoodID, countryCode: String, price: Double, demand: Double, supply: Double, importShare: Double? = nil) {
+        self.importShare = importShare
         self.good = good
         self.countryCode = countryCode
         self.price = price
@@ -77,6 +79,7 @@ public enum GoodsMarket {
         static let serverPrice = "qp"
         static let serverDemand = "qd"
         static let serverSupply = "qs"
+        static let serverImportShare = "qi"
         static let imported = "im"
         static let sold = "so"
         static let history = "h"
@@ -89,6 +92,8 @@ public enum GoodsMarket {
     public static let historyWeeks = 13
     public static let balancedBand = 0.05
     static let salesKey = "gsl"
+    static let tallyKey = "gwk"
+    static let closedTallyKey = "gwl"
 
     public struct WeekSales: Equatable, Sendable {
         public var autoUnits = 0.0
@@ -155,6 +160,49 @@ public enum GoodsMarket {
         add(&s, good, countryCode, Field.today, units)
     }
 
+    public static func bought(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
+        wanted(&s, good, countryCode, units: units)
+        tally(&s, good, countryCode, GoodsWeekReport.Line.boughtField, units)
+    }
+
+    public static func unmet(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
+        wanted(&s, good, countryCode, units: units)
+        tally(&s, good, countryCode, GoodsWeekReport.Line.wantedField, units)
+    }
+
+    public static func produced(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
+        tally(&s, good, countryCode, GoodsWeekReport.Line.producedField, units)
+    }
+
+    private static func tally(_ s: inout GameState, _ good: GoodID, _ countryCode: String, _ field: String, _ units: Double) {
+        guard units > 0, !countryCode.isEmpty, priceClass(of: good) != nil else { return }
+        var record = s.rest[tallyKey]?.object ?? [:]
+        if let open = record["w"]?.int, open != s.week {
+            s.rest[closedTallyKey] = .object(record)
+            record = [:]
+        }
+        var goods = record["g"]?.object ?? [:]
+        var line = goods[id(good, countryCode)]?.object ?? [:]
+        line[field] = .number((line[field]?.double ?? 0) + units)
+        goods[id(good, countryCode)] = .object(line)
+        record["w"] = .number(Double(s.week))
+        record["g"] = .object(goods)
+        s.rest[tallyKey] = .object(record)
+    }
+
+    public static func weekReport(_ s: GameState, countryCode: String) -> GoodsWeekReport? {
+        let open = s.rest[tallyKey] ?? .null
+        let record = !open.isNull && open["w"].int < s.week ? open : s.rest[closedTallyKey] ?? .null
+        guard !record.isNull else { return nil }
+        var goods: [String: GoodsWeekReport.Line] = [:]
+        for (name, line) in record["g"].object {
+            let parts = name.split(separator: "|").map(String.init)
+            guard parts.count == 2, parts[1] == countryCode else { continue }
+            goods[parts[0]] = GoodsWeekReport.Line(json: line)
+        }
+        return GoodsWeekReport(week: record["w"].int, countryCode: countryCode, goods: goods)
+    }
+
     public static func offered(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
         add(&s, good, countryCode, Field.offeredToday, units)
     }
@@ -168,7 +216,8 @@ public enum GoodsMarket {
     }
 
     public static func imported(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
-        wanted(&s, good, countryCode, units: units)
+        bought(&s, good, countryCode, units: units)
+        tally(&s, good, countryCode, GoodsWeekReport.Line.importedField, units)
         add(&s, good, countryCode, Field.imported, units)
     }
 
@@ -184,7 +233,8 @@ public enum GoodsMarket {
     }
 
     public static func importMarkup(record: JSONValue, _ good: GoodID, countryCode: String) -> Double {
-        rules.importMarkupLow + (rules.importMarkupHigh - rules.importMarkupLow) * importShare(record: record, good, countryCode: countryCode)
+        let share = record[id(good, countryCode)][Field.serverImportShare].number ?? importShare(record: record, good, countryCode: countryCode)
+        return rules.importMarkupLow + (rules.importMarkupHigh - rules.importMarkupLow) * share
     }
 
     public static func standingOrderPrice(_ s: GameState, _ good: GoodID, countryCode: String, importPrice: Double) -> Double {
@@ -290,6 +340,7 @@ public enum GoodsMarket {
             entry[Field.serverPrice] = nil
             entry[Field.serverDemand] = nil
             entry[Field.serverSupply] = nil
+            entry[Field.serverImportShare] = nil
             store[name] = entry.isEmpty ? nil : .object(entry)
         }
         s.rest[key] = store.isEmpty ? nil : .object(store)
@@ -298,7 +349,57 @@ public enum GoodsMarket {
                 $0[Field.serverPrice] = .number(quote.price)
                 $0[Field.serverDemand] = .number(quote.demand)
                 $0[Field.serverSupply] = .number(quote.supply)
+                $0[Field.serverImportShare] = quote.importShare.map { .number($0) }
             }
+        }
+    }
+}
+
+public struct GoodsWeekReport: Equatable, Sendable {
+    public struct Line: Equatable, Sendable {
+        static let boughtField = "b"
+        static let wantedField = "w"
+        static let producedField = "p"
+        static let importedField = "i"
+        static let ceiling = 1_000_000_000.0
+
+        public var bought: Double
+        public var wanted: Double
+        public var produced: Double
+        public var imported: Double
+
+        init(json: JSONValue) {
+            bought = Self.rounded(json[Self.boughtField].double)
+            wanted = Self.rounded(json[Self.wantedField].double)
+            produced = Self.rounded(json[Self.producedField].double)
+            imported = min(bought, Self.rounded(json[Self.importedField].double))
+        }
+
+        private static func rounded(_ units: Double) -> Double { min(ceiling, max(0, (units * 10_000).rounded() / 10_000)) }
+    }
+
+    public var week: Int
+    public var countryCode: String
+    public var goods: [String: Line]
+}
+
+public struct GoodsMarketBoard: Decodable, Equatable, Sendable {
+    public struct Row: Decodable, Equatable, Sendable {
+        public var good: String
+        public var price: Double?
+        public var demand: Double?
+        public var supply: Double?
+        public var importShare: Double?
+    }
+
+    public var country: String
+    public var goods: [Row]
+
+    public var quotes: [GoodsMarketQuote] {
+        goods.compactMap { row in
+            guard let price = row.price, price > 0 else { return nil }
+            return GoodsMarketQuote(good: GoodID(rawValue: row.good), countryCode: country, price: price, demand: row.demand ?? 0, supply: row.supply ?? 0,
+                                    importShare: row.importShare.map { min(1, max(0, $0)) })
         }
     }
 }

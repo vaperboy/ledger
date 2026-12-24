@@ -166,7 +166,7 @@ extension GameState {
         let name = catalog.production.good(offer.good)?.name ?? offer.good.rawValue
         Ledger.moveRaw(&self, -paid, businessID: companyID)
         Payments.companyReceives(&self, companyID: seller.id, amount: paid, category: "rev", label: "Supplies of \(name.lowercased()) to a business of yours")
-        GoodsMarket.wanted(&self, offer.good, countryCode, units: Double(units))
+        GoodsMarket.bought(&self, offer.good, countryCode, units: Double(units))
         GoodsMarket.offered(&self, offer.good, countryCode, units: Double(units))
         addMarketStock(owner: playerOwner, good: offer.good, quantity: units, unitCost: price, countryCode: countryCode, forBusiness: companyID)
         return SupplierDelivery(units: units, paid: paid, listedUnitPrice: offer.unitPrice, unitPrice: price)

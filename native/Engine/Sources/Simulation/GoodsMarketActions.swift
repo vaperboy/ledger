@@ -44,6 +44,13 @@ extension GameEngine {
         return result
     }
 
+    public var goodsMarketCountries: [String] {
+        let premises = state.buildingsOwned().map(\.plot.country) + state.companies.map(\.countryCode)
+        return Set(premises + [state.homeCountryCode]).filter { !$0.isEmpty }.sorted()
+    }
+
+    public var goodsWeekReport: GoodsWeekReport? { GoodsMarket.weekReport(state, countryCode: state.homeCountryCode) }
+
     public mutating func applyGoodsMarketQuotes(_ quotes: [GoodsMarketQuote]) {
         update { s, _, _ in GoodsMarket.apply(&s, quotes: quotes) }
     }

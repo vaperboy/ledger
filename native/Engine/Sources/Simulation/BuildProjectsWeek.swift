@@ -52,7 +52,7 @@ extension BuildRules {
         for (good, missing) in project.missingMaterials().sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             let available = Int(s.playerLots(of: good, countryCode: country).reduce(0) { $0 + $1.lot.quantity }.rounded(.down))
             let amount = min(missing, available)
-            GoodsMarket.wanted(&s, good, country, units: Double(missing - amount))
+            GoodsMarket.unmet(&s, good, country, units: Double(missing - amount))
             guard amount > 0 else { continue }
             let taken = s.consumeStock(good: good, quantity: Double(amount), countryCode: country)
             let whole = Int(taken.taken.reduce(0) { $0 + $1.quantity }.rounded(.down))

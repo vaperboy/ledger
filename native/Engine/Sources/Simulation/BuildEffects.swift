@@ -61,7 +61,7 @@ enum BuildEffects {
                 book(&s, category, -amount)
             case .purchaseGoods(let good, let quantity, let cost):
                 Payments.playerPays(&s, cost, label: label(.constructionMaterials))
-                GoodsMarket.wanted(&s, good, s.homeCountryCode, units: Double(quantity))
+                GoodsMarket.bought(&s, good, s.homeCountryCode, units: Double(quantity))
             case .needGoods: break
             case .notice(let notice):
                 let m = message(notice.kind, name: name)

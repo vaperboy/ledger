@@ -112,6 +112,7 @@ enum SupabaseWire {
         case "already_friends": return .alreadyFriends
         case "request_pending": return .requestPending
         case "cannot_target_self": return .cannotTargetYourself
+        case "already_reported": return .rejected(key)
         case "adult_required": return .adultRequired
         case "not_admin": return .notAdmin
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
