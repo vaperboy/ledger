@@ -119,7 +119,7 @@ struct HomeShortcuts: View {
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(Circle().fill(look.tile))
                     .overlay(alignment: .topTrailing) {
-                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4) }
+                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4).accessibilityHidden(true) }
                     }
                 if !type.isAccessibilitySize {
                     Text(title).mbText(.caption, color: look.ink).lineLimit(1).minimumScaleFactor(0.7)
@@ -239,7 +239,7 @@ struct HomeCompanyTile: View, Equatable {
                     .frame(width: width, height: 62)
                     .background(TradeTint.of(summary.identity.tradeID))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(summary.name).mbText(.name, color: look.ink).lineLimit(type.isAccessibilitySize ? 3 : 1)
+                    Text(summary.name).mbText(.name, color: look.ink).lineLimit(type.isAccessibilitySize ? 3 : 2, reservesSpace: true)
                     Text(summary.currency.change(summary.weekProfit, compact: true)).mbText(.rowFigure, color: look.money(summary.weekProfit)).lineLimit(1).minimumScaleFactor(0.6)
                     Text(summary.isOpen ? "this week" : summary.statusText).mbText(.micro, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
                 }

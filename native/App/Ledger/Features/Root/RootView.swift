@@ -38,6 +38,7 @@ struct RootView: View {
         .background(MB.ground.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
+        .accessibilityHidden(true, isEnabled: popups.hasVisible)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
         .rewardRevealPopup(store)
         .modifier(PostM7Paywall())
