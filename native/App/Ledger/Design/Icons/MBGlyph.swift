@@ -66,6 +66,7 @@ enum MBGlyph {
     static let emptyFriends = "M30 30 A10 10 0 1 0 50 30 A10 10 0 1 0 30 30 M22 62 C22 48 58 48 58 62 M78 36 V52 M70 44 H86"
     static let accounting = "M5 4 H19 V20 H5 Z M8 8 H16 M8 12 H16 M8 16 H12"
     static let adminKey = "M12 3 L19 6 V11 C19 15.5 16 19 12 21 C8 19 5 15.5 5 11 V6 Z M12 9 V13 M12 16 V16.5"
+    static let homes = "M4 11 L12 5 L20 11 M6 10 V20 H18 V10 M8.5 20 V14.5 H15.5 V20 M8.5 17 H15.5"
     static let airStay = "M3 11 L12 4 L21 11 M5.5 9.5 V20 H18.5 V9.5 M9.5 20 V14 H14.5 V20"
     static let arrowIn = "M17 7 L7 17 M7 9 V17 H15"
     static let atlas = "M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z M12 8.5 A3.5 3.5 0 1 0 12 15.5 A3.5 3.5 0 1 0 12 8.5 M8.5 12 H15.5"

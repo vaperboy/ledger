@@ -217,9 +217,11 @@ struct MBTabBar: View {
                     label(AppTab.company.title, tint: tint, bold: lit)
                         .opacity(min(max(1 - raised * 2, 0), 1))
                         .offset(y: MBTabBarMetrics.labelDrop + lift)
+                        .accessibilityHidden(raised > 0.25)
                     label(home.short, tint: shades.ink.color, bold: true)
                         .opacity(min(max(raised * 3 - 2, 0), 1))
                         .offset(y: 19 + lift)
+                        .accessibilityHidden(raised < 0.75)
                 }
             }
             .frame(width: max(MBTabBarMetrics.slot(width: width), 64), height: 72)

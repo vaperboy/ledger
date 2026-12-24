@@ -64,6 +64,56 @@ final class PushPlanTests: XCTestCase {
         XCTAssertTrue(alerts.allSatisfy { (8..<22).contains(calendar.component(.hour, from: $0.date)) })
     }
 
+    private func news(_ key: String, _ category: PushCategory = .money, urgent: Bool = false) -> PushPlanner.News {
+        PushPlanner.News(category: category, page: "tax", keys: [key], title: "Tax bill due", body: "Your tax is due. Pay it in Bank.", urgent: urgent)
+    }
+
+    func testNewsIsPlannedOnceAndCarriesItsPage() {
+        var wanted = input(now: date(10, 9))
+        wanted.news = [news("a"), news("b", .property, urgent: true)]
+        let first = PushPlanner.plan(wanted).filter { $0.id.hasPrefix("ledger.news.") }
+        XCTAssertEqual(first.map(\.date), [date(10, 13), date(10, 11)].sorted())
+        XCTAssertEqual(Set(first.compactMap(\.page)), ["tax"])
+        wanted.delivered = ["a", "b"]
+        XCTAssertTrue(PushPlanner.plan(wanted).allSatisfy { !$0.id.hasPrefix("ledger.news.") })
+    }
+
+    func testNewsWaitsForADayWithRoomAndRespectsSwitches() {
+        var full = input(now: date(10, 9), sentToday: 3)
+        full.news = [news("a", urgent: true)]
+        let moved = PushPlanner.plan(full).first { $0.id == "ledger.news.1" }
+        XCTAssertEqual(moved?.date, date(11, 18))
+        var off = input(now: date(10, 9), enabled: [.daily])
+        off.news = [news("a")]
+        XCTAssertTrue(PushPlanner.plan(off).allSatisfy { $0.category == .daily })
+        var many = input(now: date(10, 9))
+        many.news = (0..<20).map { news("k\($0)") }
+        let alerts = PushPlanner.plan(many)
+        let days = Dictionary(grouping: alerts) { calendar.startOfDay(for: $0.date) }
+        XCTAssertTrue(days.values.allSatisfy { $0.count <= PushPlanner.dailyCap })
+        XCTAssertLessThanOrEqual(alerts.count, 16)
+    }
+
+    func testAPageInThePushOpensThatPage() {
+        XCTAssertEqual(PushRoute.from(category: "sale", message: nil, page: "mylistings"), .myListings)
+        XCTAssertEqual(PushRoute.from(category: "bid", message: nil, page: "offers"), .offers)
+        XCTAssertEqual(PushRoute.from(category: "money", message: nil, page: "trouble"), .trouble)
+        XCTAssertEqual(PushRoute.from(category: "rewards", message: nil, page: "pass"), .pass)
+        XCTAssertEqual(PushRoute.from(category: "city", message: nil, page: "map"), .map)
+        XCTAssertEqual(PushRoute.from(category: "property", message: nil, page: "nowhere"), .homes)
+        XCTAssertEqual(PushRoute.from(category: "summary", message: nil, page: "map"), .inbox)
+    }
+
+    func testDeliveredNewsIsRememberedAndCancelledNewsIsNot() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "push.news.tests"))
+        defaults.removePersistentDomain(forName: "push.news.tests")
+        let due = LocalAlert(id: "ledger.news.1", category: .money, title: "t", body: "b", date: date(10, 12), keys: ["a"])
+        let later = LocalAlert(id: "ledger.news.2", category: .money, title: "t", body: "b", date: date(12, 12), keys: ["b"])
+        PushAlerts.newsScheduled([due, later], defaults: defaults)
+        PushAlerts.newsCancelled(now: date(11, 9), defaults: defaults)
+        XCTAssertEqual(PushAlerts.newsDelivered(now: date(13, 9), defaults: defaults), ["a"])
+    }
+
     func testEveryCategoryHasARoute() {
         for c in PushCategory.allCases where c != .daily {
             XCTAssertNotEqual(PushRoute.from(category: c.rawValue, message: nil), .home, c.rawValue)

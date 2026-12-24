@@ -117,3 +117,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/farm`: owner, 24 Dec 2026, one production system for farm and factory companies. What a farm buys is now the inputs of its own production lines.
 - `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/factory`: same change. What a factory buys is now the inputs of its own production lines.
 - `test testAFactorySellsItsLeftoversToTheTownAtFortyPercent`: owner, 24 Dec 2026, "a factory or farm company earns only from goods its lines really make and sell". Now testAFactoryHasNoSalesBesideItsProductionLines.
+- `test testForecastIsLowerInABadYearAndStartsWithWhatYouPay`: coordinator review, 24 Dec 2026, the forecast was not close enough to what is played, so the page shows only sure figures. Now testSalesNeededCoversTheMonthlyCostsOfTheStore.

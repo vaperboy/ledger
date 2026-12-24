@@ -1,0 +1,443 @@
+import SwiftUI
+import GameCore
+import Countries
+import Simulation
+
+struct HomeFigure: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            MBRow(title: label) { Text(value).mbText(.rowFigure, color: MB.ink) }
+            MBHairline()
+        }
+    }
+}
+
+struct HomeNotice: View {
+    let text: String?
+
+    var body: some View {
+        if let text {
+            Text(text).mbText(.caption, color: MB.loss).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct HomeHeading: View {
+    let text: String
+
+    var body: some View {
+        Text(text).mbText(.overline, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct HomeOfferSummary: ScreenSummary {
+    var offer: HomeOfferRead?
+    var currencyCode: String
+
+    static func make(_ e: GameEngine, id: String) -> HomeOfferSummary {
+        let cur: Currency = e.homeCurrency
+        guard let o = e.homeOffer(id) else { return HomeOfferSummary(offer: nil, currencyCode: cur.country.currencyCode) }
+        let quote = e.quoteHomeContract(offerID: id)
+        let design: HomeDesign = HomeCatalog.design(countryCode: o.countryCode, o.classID)
+        return HomeOfferSummary(offer: HomeOfferRead(title: o.title, district: o.district, countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier,
+            figures: [["Home", design.title], ["Price", cur.compact(o.price)], ["Average for this size", cur.compact(o.averagePrice)], ["Average rent a month", cur.compact(o.averageRent)],
+                      ["Running costs a week", cur.compact(o.weeklyCost)], ["Size", "\(Int(o.area)) m\u{00B2}"], ["Floors", "\(design.floors)"], ["Plot", "\(Int(o.plotArea)) m\u{00B2}"],
+                      ["Parking", "\(o.garageSpaces) garage, \(o.driveSpaces) drive"]],
+            rooms: design.rooms.map(\.title).joined(separator: ", "),
+            buy: "Buy for " + cur.compact(o.price), canContract: quote != nil), currencyCode: cur.country.currencyCode)
+    }
+}
+
+struct HomeOfferRead: Equatable, Sendable {
+    var title: String
+    var district: String
+    var countryCode: String
+    var tier: Int
+    var figures: [[String]]
+    var rooms: String
+    var buy: String
+    var canContract: Bool
+}
+
+struct HomeOfferPage: View {
+    let offerID: String
+    let bought: (String) -> Void
+    @Environment(GameStore.self) private var store
+    @State private var problem: String?
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        let id: String = offerID
+        let s = store.summary("homes.offer.\(id)") { HomeOfferSummary.make($0, id: id) }
+        MBScroll {
+            if let o = s?.offer {
+                HomePhoto(source: HomePictures.photo(countryCode: o.countryCode, tier: o.tier), ratio: 4.0 / 3.0, fills: true)
+                VStack(spacing: 0) {
+                    ForEach(o.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
+                }
+                Text(o.rooms).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+                HomeNotice(text: problem)
+                Button(o.buy) { confirm(o, contract: false) }
+                    .buttonStyle(MBPrimaryButtonStyle())
+                    .accessibilityIdentifier("home-buy")
+                if o.canContract {
+                    Button("Pay day by day") { confirm(o, contract: true) }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("home-contract")
+                }
+            } else {
+                MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
+            }
+        }
+        .mbScreen(title: s?.offer?.title ?? "Home", subtitle: s?.offer?.district ?? "")
+        .mbConfirm($pending)
+    }
+
+    private func confirm(_ o: HomeOfferRead, contract: Bool) {
+        pending = PendingAction(title: contract ? "Pay day by day" : o.buy, message: o.title, button: contract ? "Sign" : "Buy", alwaysAsk: true) {
+            let result: Result<String, HomeRefusal>? = store.act { (e: inout GameEngine) -> Result<String, HomeRefusal> in
+                contract ? e.signHomeContract(offerID: offerID) : e.buyHome(offerID: offerID)
+            }
+            switch result {
+            case .success(let key)?:
+                MBHaptics.play(.sealThud)
+                bought(key)
+            case .failure(let refusal)?:
+                problem = refusal.message
+            case nil:
+                break
+            }
+        }
+    }
+}
+
+struct HomeRead: Equatable, Sendable {
+    var home: HomeSummaryHome
+    var cars: [HomeCar]
+    var figures: [[String]]
+    var rooms: [HomeRoomLine]
+    var rent: Double
+    var rentText: String
+    var saleText: String
+    var saleBlocked: String?
+    var sellMessage: String
+}
+
+struct HomeSummaryHome: Equatable, Sendable {
+    var title: String
+    var line: String
+    var countryCode: String
+    var tier: Int
+    var luxuryItemID: String
+    var isMain: Bool
+    var isLet: Bool
+    var isLuxury: Bool
+    var value: Double
+}
+
+struct HomeRoomLine: Equatable, Sendable, Identifiable {
+    var room: HomeRoomID
+    var detail: String
+    var id: HomeRoomID { room }
+}
+
+struct HomeReadSummary: ScreenSummary {
+    var read: HomeRead?
+
+    static func make(_ e: GameEngine, key: String) -> HomeReadSummary {
+        guard let h = e.home(key), let quote = e.homeSaleQuote(key) else { return HomeReadSummary(read: nil) }
+        let cur: Currency = e.homeCurrency
+        var figures: [[String]] = [["Worth today", cur.compact(h.value)], ["Paid", cur.compact(h.paid)]]
+        var rent: Double = 0
+        if !h.isLuxury, let averages = e.homeAverages(classID: h.classID, countryCode: h.countryCode, cityID: h.cityID) {
+            figures.append(["Average for this size", cur.compact(averages.buy)])
+            figures.append(["Average rent a month", cur.compact(averages.rent)])
+            rent = averages.rent
+        }
+        figures.append(["Running costs a week", cur.compact(e.homeWeeklyCost(key))])
+        figures.append(["Parking", "\(h.garageSpaces) garage, \(h.driveSpaces) drive"])
+        let things: [HomeThing] = e.homeThings().filter { $0.homeID == key }
+        let rooms: [HomeRoomLine] = h.rooms.map { (room: HomeRoomID) -> HomeRoomLine in
+            let n: Int = things.filter { $0.room == room }.count
+            return HomeRoomLine(room: room, detail: n == 0 ? "" : (n == 1 ? "1 piece" : "\(n) pieces"))
+        }
+        var message: String = "You get " + cur.compact(quote.price - quote.fee) + " after the fee."
+        if quote.cars > 0 {
+            message += " " + (quote.carsThatMove >= quote.cars ? "The cars move to your other homes." : "\(quote.cars - quote.carsThatMove) of \(quote.cars) cars lose their parking.")
+        }
+        if quote.things > 0 { message += " What stands in the rooms goes back to your collection." }
+        return HomeReadSummary(read: HomeRead(
+            home: HomeSummaryHome(title: h.title, line: [h.cityName, h.className, HomeWords.state(h)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+                                  countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID, isMain: h.isMain, isLet: h.isLet, isLuxury: h.isLuxury, value: h.value),
+            cars: e.parkedCars(in: key), figures: figures, rooms: rooms, rent: rent, rentText: "Let for " + cur.compact(rent) + " a month",
+            saleText: "Sell for " + cur.compact(quote.price), saleBlocked: quote.refusal?.message, sellMessage: message))
+    }
+}
+
+struct HomePage: View {
+    let homeKey: String
+    let gone: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var problem: String?
+    @State private var pending: PendingAction?
+    @State private var room: HomeRoomID?
+
+    var body: some View {
+        let key: String = homeKey
+        let s = store.summary("homes.home.\(key)") { HomeReadSummary.make($0, key: key) }
+        MBScroll {
+            if let read = s?.read {
+                content(read)
+            } else {
+                MBEmptyState.nothingFound(title: HomeRefusal.notOwned.message)
+            }
+        }
+        .mbScreen(title: s?.read?.home.title ?? "Home", subtitle: s?.read?.home.line ?? "")
+        .mbConfirm($pending)
+        .navigationDestination(item: $room) { (r: HomeRoomID) in HomeRoomPage(homeKey: homeKey, room: r) }
+        .onDisappear {
+            if room == nil, online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: true) } }
+        }
+    }
+
+    @ViewBuilder private func content(_ read: HomeRead) -> some View {
+        let h: HomeSummaryHome = read.home
+        if !h.luxuryItemID.isEmpty {
+            HomePhoto(source: HomePictures.home(countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID))
+        }
+        HomePlotPicture(countryCode: h.countryCode, tier: h.tier, cars: read.cars.filter(\.onDrive))
+        if !read.cars.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(read.cars) { (car: HomeCar) in
+                    HStack(spacing: MB.Space.s) {
+                        HomeCarPicture(style: car.style, onDrive: car.onDrive)
+                        MBRow(title: car.title) { Text(car.onDrive ? "On the drive" : "In the garage").mbText(.caption, color: MB.inkSoft) }
+                    }
+                    MBHairline()
+                }
+            }
+        }
+        VStack(spacing: 0) {
+            ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
+        }
+        HomeHeading(text: "Rooms")
+        VStack(spacing: 0) {
+            ForEach(read.rooms) { (line: HomeRoomLine) in
+                Button { room = line.room } label: {
+                    MBRow(title: line.room.title, chevron: true) { Text(line.detail).mbText(.caption, color: MB.inkSoft) }
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("home-room-" + line.room.rawValue)
+                MBHairline()
+            }
+        }
+        HomeNotice(text: problem)
+        if !h.isMain && !h.isLet {
+            Button("Move in") { run { $0.moveIntoHome(homeKey) } }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("home-move-in")
+        }
+        if h.isMain {
+            Button("Move out") { run { $0.moveOutOfHome() } }.buttonStyle(MBSecondaryButtonStyle())
+        }
+        if h.isLet {
+            Button("End the letting") { run { $0.stopLettingHome(homeKey) } }.buttonStyle(MBSecondaryButtonStyle())
+        } else if !h.isMain {
+            Button(h.isLuxury ? "Let it on AirStay" : read.rentText) { run { $0.letHome(homeKey, monthlyRent: read.rent) } }
+                .buttonStyle(MBSecondaryButtonStyle())
+                .accessibilityIdentifier("home-let")
+        }
+        if online.isSignedIn {
+            HomeShowControl(homeKey: homeKey)
+            if !h.isLuxury { HomeListControl(homeKey: homeKey) }
+        }
+        Button(read.saleText) { confirmSale(read) }
+            .buttonStyle(MBNegativeButtonStyle())
+            .disabled(read.saleBlocked != nil)
+            .accessibilityIdentifier("home-sell")
+        if let why = read.saleBlocked {
+            Text(why).mbText(.caption, color: MB.inkSoft)
+        }
+    }
+
+    private func run(_ body: (inout GameEngine) -> Result<Void, HomeRefusal>) {
+        switch store.act(body) {
+        case .success?:
+            problem = nil
+            MBHaptics.play(.outcomeGood)
+            if online.isSignedIn { Task { await HomeRentals.sync(store: store, service: online.service) } }
+        case .failure(let refusal)?:
+            problem = refusal.message
+        case nil:
+            break
+        }
+    }
+
+    private func confirmSale(_ read: HomeRead) {
+        pending = PendingAction(title: read.saleText, message: read.sellMessage, button: "Sell", destructive: true, alwaysAsk: true) {
+            switch store.act({ (e: inout GameEngine) -> Result<Double, HomeRefusal> in e.sellHome(homeKey) }) {
+            case .success?:
+                MBHaptics.play(.sealThud)
+                if online.isSignedIn { Task { try? await online.service.shareHome(key: homeKey, visit: nil) } }
+                gone()
+            case .failure(let refusal)?:
+                problem = refusal.message
+            case nil:
+                break
+            }
+        }
+    }
+}
+
+struct HomeRoomSummary: ScreenSummary {
+    var read: HomeRoomRead?
+    var wines: [HomeWineLine]
+    var prices: [String: String]
+    var values: [String: String]
+    var frameArt: [String]
+    var shelfWines: [String]
+
+    static func make(_ e: GameEngine, key: String, room: HomeRoomID) -> HomeRoomSummary {
+        let cur: Currency = e.homeCurrency
+        let read: HomeRoomRead? = e.homeRoom(key, room)
+        var prices: [String: String] = [:]
+        for list in (read?.choices ?? [:]).values {
+            for c in list where !c.owned { prices[c.id] = cur.compact(c.price) }
+        }
+        var values: [String: String] = [:]
+        for t in (read?.things ?? []) + (read?.spare ?? []) { values[t.id] = cur.compact(t.value) }
+        let wines: [HomeWineLine] = read?.capacity[.wine] == nil ? [] : e.wineOffers().map { HomeWineLine(id: $0.id, name: $0.wine.name, price: cur.compact($0.price)) }
+        return HomeRoomSummary(read: read, wines: wines, prices: prices, values: values, frameArt: e.homeFrameArt(key, room: room),
+                               shelfWines: room == .cellar ? e.homeShelfWines(key) : [])
+    }
+}
+
+struct HomeWineLine: Equatable, Sendable, Identifiable {
+    var id: String
+    var name: String
+    var price: String
+}
+
+struct HomeRoomPage: View {
+    let homeKey: String
+    let room: HomeRoomID
+    @Environment(GameStore.self) private var store
+    @State private var problem: String?
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        let key: String = homeKey
+        let id: HomeRoomID = room
+        let s = store.summary("homes.room.\(key).\(id.rawValue)") { HomeRoomSummary.make($0, key: key, room: id) }
+        MBScroll {
+            if let s, let read = s.read {
+                HomeRoomPicture(room: room, furniture: read.chosen[.furniture] ?? "", art: s.frameArt, wines: s.shelfWines)
+                HomeNotice(text: problem)
+                ForEach(HomeCatalog.slots(for: room), id: \.self) { (slot: HomeStyleSlot) in
+                    HomeHeading(text: slot.title)
+                    MBHScroll {
+                        ForEach(read.choices[slot] ?? []) { (c: HomeStyleChoice) in
+                            MBChip(title: c.owned ? c.style.title : c.style.title + " " + (s.prices[c.id] ?? ""), isSelected: c.selected) { choose(c) }
+                        }
+                    }
+                }
+                if !read.things.isEmpty {
+                    HomeHeading(text: "In this room")
+                    things(read.things, values: s.values, placed: true)
+                }
+                if !read.spare.isEmpty {
+                    HomeHeading(text: "Yours to place")
+                    things(read.spare, values: s.values, placed: false)
+                }
+                if !s.wines.isEmpty {
+                    HomeHeading(text: "Buy wine")
+                    VStack(spacing: 0) {
+                        ForEach(s.wines) { (w: HomeWineLine) in
+                            Button { buy(w) } label: {
+                                MBRow(title: w.name) { Text(w.price).mbText(.rowFigure, color: MB.ink) }
+                            }
+                            .buttonStyle(MBRowButtonStyle())
+                            MBHairline()
+                        }
+                    }
+                }
+            } else {
+                MBEmptyState.nothingFound(title: HomeRefusal.noRoom.message)
+            }
+        }
+        .mbScreen(title: room.title)
+        .mbConfirm($pending)
+    }
+
+    private func things(_ list: [HomeThing], values: [String: String], placed: Bool) -> some View {
+        VStack(spacing: 0) {
+            ForEach(list) { (t: HomeThing) in
+                HStack(spacing: MB.Space.s) {
+                    MBRow(title: t.title, subtitle: values[t.id] ?? "") {
+                        ArtImage(source: HomePictures.thing(t), size: CGSize(width: MBRowMetrics.slot, height: MBRowMetrics.slot), shape: .rounded(0.2)) {
+                            MBIconView(.building, size: 16, color: MB.inkSoft)
+                        }
+                    } trailing: {
+                        EmptyView()
+                    }
+                    if placed && t.kind == .wine {
+                        Button("Sell") { sell(t, value: values[t.id] ?? "") }.buttonStyle(MBQuietButtonStyle(textOnly: true)).frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                    }
+                    Button(placed ? "Remove" : "Place") {
+                        run { (e: inout GameEngine) -> Result<Void, HomeRefusal> in placed ? e.removeHomeThing(t.id) : e.placeHomeThing(t.id, home: homeKey, room: room) }
+                    }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                }
+                MBHairline()
+            }
+        }
+    }
+
+    private func run(_ body: (inout GameEngine) -> Result<Void, HomeRefusal>) {
+        switch store.act(body) {
+        case .success?:
+            problem = nil
+            MBHaptics.play(.tick)
+        case .failure(let refusal)?:
+            problem = refusal.message
+        case nil:
+            break
+        }
+    }
+
+    private func choose(_ c: HomeStyleChoice) {
+        let apply: () -> Void = {
+            run { $0.chooseHomeStyle(homeKey, room: room, slot: c.style.slot, style: c.style.id) }
+        }
+        if c.owned {
+            apply()
+        } else {
+            pending = PendingAction(title: c.style.title, message: "Buy it for this room", button: "Buy", alwaysAsk: true, run: apply)
+        }
+    }
+
+    private func buy(_ w: HomeWineLine) {
+        pending = PendingAction(title: w.name, message: w.price, button: "Buy", alwaysAsk: true) {
+            run { (e: inout GameEngine) -> Result<Void, HomeRefusal> in
+                switch e.buyWine(w.id) {
+                case .success(let id):
+                    _ = e.placeHomeThing(id, home: homeKey, room: room)
+                    return .success(())
+                case .failure(let why):
+                    return .failure(why)
+                }
+            }
+        }
+    }
+
+    private func sell(_ t: HomeThing, value: String) {
+        pending = PendingAction(title: "Sell " + t.title, message: "Worth " + value, button: "Sell", destructive: true, alwaysAsk: true) {
+            run { (e: inout GameEngine) -> Result<Void, HomeRefusal> in e.sellWine(t.id).map { _ in () } }
+        }
+    }
+}

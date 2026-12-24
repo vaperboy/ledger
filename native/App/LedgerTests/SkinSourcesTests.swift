@@ -7,8 +7,10 @@ final class SkinSourcesTests: XCTestCase {
     func testEveryStoreSkinHasAPrice() {
         let ids: [String] = ["card.forest", "card.burgundy", "card.copper", "screen.fog", "screen.citynight"]
         for id in ids {
-            let price: Int? = GoldCosmetics.cosmetic(id)?.price
-            XCTAssertTrue(price == 15 || price == 35, id)
+            let cosmetic: GoldCosmetic? = GoldCosmetics.cosmetic(id)
+            let price: Int? = cosmetic?.price
+            XCTAssertNotNil(price, id)
+            XCTAssertEqual(price, cosmetic.flatMap { (c: GoldCosmetic) -> Int? in GoldCosmetics.storePrice(c.rarity) }, id)
             if case .store(let gold)? = MBSkinCatalog.item(id)?.source { XCTAssertEqual(gold, price, id) } else { XCTFail(id) }
         }
     }

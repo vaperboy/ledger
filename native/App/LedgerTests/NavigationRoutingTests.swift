@@ -22,7 +22,7 @@ final class NavigationRoutingTests: XCTestCase {
 
     func testEveryPhoneAppAndAppTabLivesOnThePhone() {
         for app in PhoneApp.allCases {
-            XCTAssertEqual(NavRoute.app(app).homeTab, .phone, app.rawValue)
+            XCTAssertEqual(NavRoute.app(app).homeTab, app == .goals ? .company : .phone, app.rawValue)
         }
         for tab in PhoneTab.allCases {
             XCTAssertEqual(NavRoute.appTab(tab).homeTab, .phone, tab.rawValue)
@@ -177,10 +177,11 @@ final class NavigationRoutingTests: XCTestCase {
         store.openBank()
         XCTAssertEqual(store.tab, .group)
         XCTAssertNotNil(store.takeBankRequest())
-        store.tab = .build
-        store.openMarket(companyID: 3)
-        XCTAssertEqual(store.path(for: .build), [.app(.market)])
-        XCTAssertEqual(store.takeMarketRequest(), 3)
+        let later = GameStore()
+        later.tab = .build
+        later.openMarket(companyID: 3)
+        XCTAssertEqual(later.path(for: .build), [.app(.market)])
+        XCTAssertEqual(later.takeMarketRequest(), 3)
     }
 
     func testAPushNeverDropsTheScreensUnderIt() {

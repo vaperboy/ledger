@@ -230,7 +230,8 @@ final class GroupBlockTests: XCTestCase {
     }
 
     func testAManageTileStaysCompact() {
-        XCTAssertLessThanOrEqual(height(CompanyTileFace(icon: .team, title: "Team", state: "5 of 7 places filled", warning: false), width: 170), 92)
+        let tile = ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "5 of 7 places filled", warning: false, target: .team)
+        XCTAssertLessThanOrEqual(height(CompanyManageGrid(tiles: [tile], open: { (_: ManageTile.Target) in }), width: 170 * 2 + MB.Space.gutter), 92)
     }
 
     func testAWorldRoomRowNeverNeedsATallTile() {

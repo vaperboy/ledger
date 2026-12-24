@@ -71,11 +71,14 @@ struct InvestSummary: ScreenSummary {
     var weekChange: Double
     var cash: Double
     var starter: MarketUI.Asset?
+    var starterSeries: PriceSeries
 
     var sellable: [MarketUI.Position] { InvestFigures.sellable(positions) }
 
     static func make(_ e: GameEngine) -> InvestSummary {
         let p: MarketUI.Portfolio = MarketData.portfolio(e)
+        let starter: MarketUI.Asset? = p.positions.isEmpty ? MarketData.assets(e).first { (a: MarketUI.Asset) -> Bool in a.kind == .indexFund } : nil
+        let starterKey: String? = starter.flatMap { (a: MarketUI.Asset) -> String? in PriceBook.key(assetID: a.id) }
         let total: Double = max(1, p.positions.reduce(0) { $0 + $1.value })
         var sums: [MarketUI.AssetClass: Double] = [:]
         for pos in p.positions { sums[pos.assetClass, default: 0] += pos.value }
@@ -95,7 +98,7 @@ struct InvestSummary: ScreenSummary {
                              fundManagerMandate: e.fundManager.map { "\($0.mandate.title) mandate" } ?? "", bigMeetingOffer: stake, offers: offers,
                              week: e.state.week, day: e.state.day,
                              weekChange: p.weekMove ?? 0, cash: MarketData.owners(e).first?.cash ?? 0,
-                             starter: p.positions.isEmpty ? MarketData.assets(e).first { (a: MarketUI.Asset) -> Bool in a.kind == .indexFund } : nil)
+                             starter: starter, starterSeries: starterKey.map { (k: String) -> PriceSeries in e.priceSeries(k) } ?? PriceSeries())
     }
 }
 
@@ -192,8 +195,9 @@ struct MarketInvestPage: View {
                 MarketValueRow(label: a.name, change: a.weekChange.map { MarketFormat.percent($0) + " this week" }, trend: a.weekChange ?? 0, detail: nil, detailTrend: 0) {
                     MBMoney(amount: a.price, currency: cur, role: .dashFigure, priced: true)
                 }
-                if a.history.count >= 2 {
-                    MarketCandles(points: a.history, title: a.name + " price chart")
+                let bars: [PriceBar] = MarketRange.year.bars(s.starterSeries)
+                if bars.count >= 2 {
+                    MarketCandles(bars: bars, labels: PriceWords.axis(bars, daily: false), title: a.name + " price chart")
                         .accessibilityIdentifier("invest-market-chart")
                 }
                 Text("You own nothing yet. Your cash to invest is \(cur.compact(s.cash)).")
@@ -384,8 +388,8 @@ struct PositionPage: View {
         var items: [MBFigureItem] = []
         if let u = p.units, u > 0 {
             items.append(MBFigureItem(label: "Units", value: MarketUnits.text(u)))
-            items.append(MBFigureItem(label: "Price now", value: cur.amount(p.value / u)))
-            if p.costKnown { items.append(MBFigureItem(label: "Paid per unit", value: cur.amount(p.cost / u))) }
+            items.append(MBFigureItem(label: "Price now", value: MBMoneyFormat.price(p.value / u, cur).text))
+            if p.costKnown { items.append(MBFigureItem(label: "Paid per unit", value: MBMoneyFormat.price(p.cost / u, cur).text)) }
         } else {
             items.append(MBFigureItem(label: "Kind", value: p.assetClass.word))
             if !p.symbol.isEmpty { items.append(MBFigureItem(label: "Detail", value: p.symbol)) }

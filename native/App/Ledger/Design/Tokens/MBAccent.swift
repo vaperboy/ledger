@@ -50,6 +50,7 @@ extension PhoneApp {
         case .luxury: return MBAccent(0xEAB69F, 0x071417, 0xB8806A)
         case .marketplace: return MBAccent(0x64D4C8, 0x071417, 0x1E7E78)
         case .airStay: return MBAccent(0xEE8CA9, 0x071417, 0xB83A4E)
+        case .homes: return MBAccent(0xD9B08C, 0x071417, 0x7A4E2D)
         case .rankings: return MBAccent(0xEAC66D, 0x071417, 0xB8962E)
         case .inbox: return MBAccent(0xE9BFA5, 0x071417, 0xA8743E)
         case .profile: return MBAccent(0xB9A4DC, 0x071417, 0x6A4FA0)

@@ -1,16 +1,30 @@
 import XCTest
 import SwiftUI
+import UIKit
 @testable import Ledger
 
 @MainActor
 final class PageChromeTests: XCTestCase {
     func testStatusTextFollowsThePageBrightness() {
-        XCTAssertTrue(PageChrome.darkStatusText(tab: .build, path: [], ownLight: false))
-        XCTAssertFalse(PageChrome.darkStatusText(tab: .phone, path: [], ownLight: true))
-        XCTAssertFalse(PageChrome.darkStatusText(tab: .custom, path: [], ownLight: true))
-        XCTAssertTrue(PageChrome.darkStatusText(tab: .company, path: [], ownLight: true))
-        XCTAssertFalse(PageChrome.darkStatusText(tab: .company, path: [], ownLight: false))
-        XCTAssertEqual(PageChrome.darkStatusText(tab: .phone, path: [.findLand(nil)], ownLight: false), MBAppLook.land.isLight)
+        XCTAssertTrue(PageChrome.darkStatusText(tab: .build, path: []))
+        for tab in [AppTab.phone, .custom, .company, .group] {
+            XCTAssertFalse(PageChrome.darkStatusText(tab: tab, path: []), "\(tab)")
+        }
+        XCTAssertTrue(PageChrome.darkStatusText(tab: .phone, path: [.app(.inbox)]))
+        XCTAssertTrue(PageChrome.darkStatusText(tab: .phone, path: [.app(.settings)]))
+        XCTAssertFalse(PageChrome.darkStatusText(tab: .phone, path: [.app(.bank)]))
+        XCTAssertEqual(PageChrome.darkStatusText(tab: .phone, path: [.findLand(nil)]), MBAppLook.land.isLight)
+    }
+
+    func testTheWindowTakesTheStatusTextStyleAgainAfterEveryChange() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        let view = WindowStyleView()
+        window.addSubview(view)
+        XCTAssertEqual(window.overrideUserInterfaceStyle, .dark)
+        view.style = .light
+        XCTAssertEqual(window.overrideUserInterfaceStyle, .light)
+        view.style = .dark
+        XCTAssertEqual(window.overrideUserInterfaceStyle, .dark)
     }
 
     func testBarFadeTakesThePageBottomColour() {
@@ -54,5 +68,10 @@ final class PageChromeTests: XCTestCase {
     func testLuxuryTitleNeverBreaksAWord() {
         XCTAssertEqual(LuxuryTitle.lines("Penthouse"), 1)
         XCTAssertEqual(LuxuryTitle.lines("Harbour view penthouse"), 3)
+    }
+
+    func testExpectedAndDeliveredWorkNeverReadTheSameWhenTheyDiffer() {
+        XCTAssertNotEqual(WorkerProfileBody.standard(0.74, beside: 0.66), WorkerProfileBody.standard(0.66, beside: 0.74))
+        XCTAssertEqual(WorkerProfileBody.standard(0.95, beside: 0.10), Words.level(95, scale: .quality))
     }
 }

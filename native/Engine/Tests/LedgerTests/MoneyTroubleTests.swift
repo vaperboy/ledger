@@ -111,7 +111,7 @@ final class MoneyTroubleTests: XCTestCase {
         var e = try player()
         e.update { s, _, _ in
             s.addHolding(.equipment, owner: s.playerOwner, detail: ["mbv": .number(4_000)])
-            s.addHolding(.stockLot, owner: s.playerOwner, detail: ["quantity": .number(100), "unitCost": .number(9)])
+            s.addHolding(.stockLot, owner: s.playerOwner, detail: [MarketStockDetail.quantity: .number(100), MarketStockDetail.unitCost: .number(9)])
         }
         sink(&e)
         e.runFailureChecks()

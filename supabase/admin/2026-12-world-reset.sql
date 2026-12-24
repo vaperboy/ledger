@@ -19,6 +19,7 @@ create temp table reset_before on commit drop as select
   (select count(*) from public.username_reservations r join public.profiles p on p.id = r.owner_id where not p.is_bot and p.id not in (select user_id from private.computer_players)) as names;
 
 create temp table reset_kept(t text primary key) on commit drop;
+insert into reset_kept select t from unnest(array['public.home_designs']) t where to_regclass(t) is not null;
 insert into reset_kept values
   ('private.ledger_updates'),
   ('private.ad_views'),
@@ -147,7 +148,7 @@ insert into reset_kept values
   ('public.xray_scans');
 insert into reset_kept select t from unnest(array['private.analytics_salt', 'private.analytics_names', 'private.analytics_events',
   'private.analytics_players', 'private.analytics_player_days', 'private.analytics_funnel', 'private.analytics_daily',
-  'private.push_categories', 'private.push_players', 'private.push_local']) t where to_regclass(t) is not null;
+  'private.push_categories', 'private.push_players', 'private.push_local', 'private.usage_counters', 'private.usage_weeks']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.market_classes', 'private.market_goods']) t where to_regclass(t) is not null;
 create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
@@ -161,6 +162,7 @@ insert into reset_wiped values
   ('private.save_history'), ('private.supply_calls'), ('private.supply_wanted');
 
 insert into reset_wiped select t from unnest(array['private.market_reports', 'private.market_report_lines']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.home_listings', 'public.home_shows', 'public.home_likes', 'public.home_notes']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null;
 
 do $$

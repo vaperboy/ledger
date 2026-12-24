@@ -85,9 +85,13 @@ struct CompanyPartsBar: View {
     var parts: [(id: String, title: String)]
     var selected: String
     var pick: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: MB.Space.xs))
+            : AnyLayout(HStackLayout(spacing: MB.Space.xs))
+        layout {
             ForEach(parts, id: \.id) { (part: (id: String, title: String)) in button(part) }
         }
         .padding(MB.Space.xs)
@@ -117,7 +121,6 @@ struct CompanyPartButton: View {
                 .mbText(.button, color: isOn ? accent.ink : MB.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
                 .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(isOn ? accent.color : Color.clear))
                 .contentShape(Rectangle())
