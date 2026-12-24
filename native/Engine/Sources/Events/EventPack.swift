@@ -174,13 +174,11 @@ public enum EventPack {
     }
 
     static func coverLine(_ co: Company, _ e: PackEvent, currency: Currency) -> String {
-        guard let name = EventEngine.insuranceNames[e.event.category] else { return "" }
+        guard let kind = CoverKind.forEvent(e.id, category: e.event.category), let name = EventEngine.coverWords[kind] else { return "" }
         let risky = hasLoss(e.event.automaticEffects) || e.event.options.contains { hasLoss($0.effects) }
         if !risky { return "" }
-        if co.value(CompanyKey.insurance)[e.event.category].bool {
-            return "Your \(name) insurance covers most of a loss, after an excess of \(currency.amount(currency.scaledPrice(10000)))."
-        }
-        return "You have no \(name) insurance, so a loss comes out of your account."
+        if Cover.isOn(co, kind) { return "Your \(name) cover pays a loss, less your own share." }
+        return "You have no \(name) cover, so a loss comes out of your account."
     }
 
     static func detail(_ text: String, _ fx: JSONValue, currency: Currency) -> String {

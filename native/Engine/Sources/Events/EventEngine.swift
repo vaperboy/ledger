@@ -225,19 +225,18 @@ public enum EventEngine {
         return lines.isEmpty ? plainLine(tone: tone) : lines.joined(separator: " ")
     }
 
-    static let insuranceNames: [String: String] = ["prop": "property", "liab": "liability", "prof": "professional", "cyber": "cyber", "bi": "business-interruption"]
+    static let coverWords: [CoverKind: String] = [.fire: "fire and damage", .theft: "theft", .injury: "staff injury", .vehicles: "vehicle",
+                                                  .claims: "customer claim", .closed: "lost income", .cyber: "online attack"]
 
     static func insuranceLine(_ co: Company, _ e: GameEvent, currency: Currency) -> String {
-        guard let name = insuranceNames[e.category] else { return "" }
-        func risks(_ fx: JSONValue) -> Bool {
+        func risks(_ fx: JSONValue, _ kind: CoverKind) -> Bool {
             if fx.isNull { return false }
-            return fx["loss"].double != 0 || (e.category == "bi" && fx["close"].double != 0) || risks(fx["gamble"]["ok"]) || risks(fx["gamble"]["bad"])
+            return fx["loss"].double != 0 || (kind == .closed && fx["close"].double != 0) || risks(fx["gamble"]["ok"], kind) || risks(fx["gamble"]["bad"], kind)
         }
-        guard e.options.contains(where: { (o: GameEvent.Option) -> Bool in risks(o.effects) }) else { return "" }
-        if co.value(CompanyKey.insurance)[e.category].bool {
-            return "Your \(name) insurance covers most of a loss, after an excess of \(currency.amount(currency.scaledPrice(10000)))."
-        }
-        return "You have no \(name) insurance, so a loss comes out of your account. Cover is switched on in Atlas Insurance."
+        guard let kind = CoverKind.forEvent(e.id, category: e.category), let name = coverWords[kind],
+              e.options.contains(where: { (o: GameEvent.Option) -> Bool in risks(o.effects, kind) }) else { return "" }
+        if Cover.isOn(co, kind) { return "Your \(name) cover pays a loss, less your own share." }
+        return "You have no \(name) cover, so a loss comes out of your account. It cannot be added until this is settled."
     }
 
     static func decisionBody(_ co: Company, _ e: GameEvent, currency: Currency) -> String {

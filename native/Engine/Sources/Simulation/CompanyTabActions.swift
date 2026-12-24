@@ -25,9 +25,31 @@ public extension GameEngine {
         return r
     }
     @discardableResult
-    mutating func toggleInsurancePolicy(companyID: Int, product: String) -> Advisers.Result {
-        var r = Advisers.Result.unknown
-        update { s, _, _ in r = Advisers.togglePolicy(&s, companyID: companyID, product: product) }
+    mutating func toggleInsurancePolicy(companyID: Int, product: String) -> CoverResult {
+        guard let kind = CoverKind(rawValue: product), let co = state.company(companyID) else { return .unknown }
+        guard Cover.isOn(co, kind) else { return setCover(companyID: companyID, kind: kind, level: .full) }
+        return cancelCover(companyID: companyID, kind: kind) == .removed ? .done : .unknown
+    }
+
+    @discardableResult
+    mutating func setCover(companyID: Int, kind: CoverKind, level: CoverLevel) -> CoverResult {
+        var r = CoverResult.unknown
+        let rate = marketing.coverRate(kind)
+        update { s, d, _ in r = Cover.buy(&s, companyID: companyID, kind, level: level, rate: rate, data: d) }
+        return r
+    }
+
+    @discardableResult
+    mutating func cancelCover(companyID: Int, kind: CoverKind) -> CoverResult {
+        var r = CoverResult.unknown
+        update { s, _, _ in r = Cover.cancel(&s, companyID: companyID, kind) }
+        return r
+    }
+
+    @discardableResult
+    mutating func fitAlarms(companyID: Int) -> CoverResult {
+        var r = CoverResult.unknown
+        update { s, d, _ in r = Cover.fitAlarms(&s, companyID: companyID, data: d) }
         return r
     }
 
