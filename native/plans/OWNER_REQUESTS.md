@@ -22,6 +22,8 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 
 ## Selling a company, deal and friend screens (branch v-deals, not in a build)
 - Companies are sold player to player by bids, decided by the server (migration 0240, not applied to the live server). Instant buy is gone. New sale, bid, deal and friend screens. Home visits have one route (`PlayerProfileView.visitRoute`) and no button yet.
+- Running payment contracts and supplier deals move with the company; the unpaid contract is part of the debts, payments stop while listed. Frozen or unfinished building work blocks the listing.
+- Company deal screen: accept only by signature, up to three price rounds each, "Team stays 90 days" (the buyer cannot let those people go without cause). No instalments, no rating or days open, no good name line. Company deals have no chat.
 
 ## Art (13 Dec 18:10)
 - 21 legendary themed-box pictures made with the owner's 192 OpenArt credits, checked against store art, being added on engine/themed-boxes. 63 item pictures and ~40 seller portraits still need ~900 credits.

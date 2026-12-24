@@ -345,6 +345,65 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertNotNil(buyer.dismissStaff(companyID: new, staffID: member.id))
     }
 
+    func testABoughtShareIsRecordedOnceInTheBuyersHoldings() throws {
+        var (e, _) = try shop()
+        let bought = settlement("company_stake_purchase", "st-9", ["offerID": "o-4", "price": 5_000, "transferTax": 100, "name": "Cy's Cafe", "seller": "Cy", "share": 0.2])
+        let cash0 = e.state.cash
+        XCTAssertEqual(e.bookOnlineSettlements([bought, bought]).count, 2)
+        _ = e.bookOnlineSettlements([bought])
+        XCTAssertEqual(PlayerStakes.all(e.state).map { $0.company }, ["Cy's Cafe"])
+        XCTAssertEqual(cash0 - e.state.cash, 5_100, accuracy: 5)
+    }
+
+    func testABuyerGetsTheBusinessAtOnceAndTheLaterSettlementDoesNotAddItAgain() throws {
+        var (seller, id) = try shop()
+        _ = try listWhole(&seller, id)
+        let offer = try XCTUnwrap(seller.businessListingsToPublish().first)
+        var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
+        let meta: [String: JSONValue] = ["offerID": "o-9", "price": 40_000, "transferTax": 800, "name": "Cafe", "seller": "Bo", "package": offer.package]
+        let before = buyer.state.companies.filter { $0.status.isLive }.count
+        _ = buyer.bookOnlineSettlements([settlement("company_purchase", "st-9", meta)])
+        XCTAssertEqual(buyer.state.companies.filter { $0.status.isLive }.count, before + 1)
+        func paid(_ word: String) -> Double { -buyer.state.statement.filter { $0.label.contains(word) }.reduce(0) { $0 + $1.amount } }
+        XCTAssertEqual(paid("Transfer tax"), 800, accuracy: 5)
+        XCTAssertEqual(paid("Purchase of"), 40_000, accuracy: 5)
+        _ = buyer.bookOnlineSettlements([settlement("company_purchase", "st-10", meta)])
+        XCTAssertEqual(buyer.state.companies.filter { $0.status.isLive }.count, before + 1, "one business for one purchase")
+        XCTAssertEqual(paid("Transfer tax"), 800, accuracy: 5, "paid once")
+        XCTAssertEqual(paid("Purchase of"), 40_000, accuracy: 5, "paid once")
+        let body = try XCTUnwrap(inbox(buyer, titled: "Bought"))
+        XCTAssertTrue(body.contains("Transfer tax"), body)
+        XCTAssertTrue(Ledger.gaps(buyer.state).isEmpty, "\(Ledger.gaps(buyer.state))")
+    }
+
+    func testABuyerWithoutTheCashIsRefusedBeforeAnythingIsSent() throws {
+        var (e, _) = try shop()
+        let dear = ServerBusinessListing(id: "L9", sellerName: "Di", name: "Di's Diner", tradeID: "cafe", countryCode: "UK", currency: "GBP", value: e.state.cash * 4, ask: e.state.cash * 3, share: 0.2,
+                                         daysLeft: 9, snapshot: .null)
+        e.mirrorServerBusinesses([dear])
+        let row = try XCTUnwrap(e.marketListings(kind: .businessShare).first)
+        XCTAssertNotNil(e.businessBidProblem(dear, price: e.state.cash * 3))
+        e.update { s, _, _ in s.cash = 1 }
+        XCTAssertNotNil(e.businessBidProblem(dear, price: dear.value * ServerBusinessListing.lowestShare))
+        XCTAssertNotNil(row)
+    }
+
+    func testTheBuySheetShowsTheTransferTaxAndTheTotalIncludesIt() throws {
+        var (e, _) = try shop()
+        let part = ServerBusinessListing(id: "L2", sellerName: "Cy", name: "Cy's Cafe", tradeID: "cafe", countryCode: "UK", currency: "GBP", value: 8_000, ask: 5_000, share: 0.2,
+                                         daysLeft: 9, snapshot: .null, transferTaxRate: 0.04)
+        e.mirrorServerBusinesses([part])
+        let row = try XCTUnwrap(e.marketListings(kind: .businessShare).first)
+        let quote = try XCTUnwrap(e.marketBuyQuote(listingID: row.id))
+        XCTAssertEqual(quote.transferTaxRate, 0.04, accuracy: 0.0001)
+        XCTAssertEqual(quote.transferTax, quote.goodsPrice * 0.04, accuracy: 0.01)
+        XCTAssertEqual(quote.total, quote.goodsPrice + quote.transferTax, accuracy: 0.01)
+        e.update { s, _, _ in Ledger.set(&s, to: quote.goodsPrice + 1) }
+        XCTAssertNotNil(e.businessBidProblem(part, price: quote.goodsPrice), "the price alone is covered but the tax is not")
+        e.update { s, _, _ in Ledger.set(&s, to: quote.total + 1) }
+        XCTAssertNil(e.businessBidProblem(part, price: quote.goodsPrice))
+    }
+
     func testABidReleasedGivesTheMoneyBack() throws {
         var (e, _) = try shop()
         let cash0 = e.state.cash
