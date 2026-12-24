@@ -1,4 +1,19 @@
 # What's new
+- Everything is smaller and calmer, and no page is wider than your iPhone.
+- Home: your net worth sits inside a slimmer card. Tap Arrange to move or hide parts of the page.
+- Every background has its own colours, and pages, popups and buttons follow the one you pick.
+- Opening another store starts with a place: rent, buy or use one of your own, then fit it out, hire and equip it. New stores grow step by step.
+- Build is now called Map. Free places on the map open in AirStay, and government places are listed there too.
+- Rent offers show how likely a place is to be let, and a rent nobody would pay is refused.
+- Business insurance has seven simple covers you can change, with accidents, claims and renewals. Old policies are refunded.
+- Phone, Marketing, Managers, Insurance, Marketplace and AirStay are open from the start.
+- A new tutorial goes step by step, waits until menus are closed and shows the way back.
+- App icons are back on the Phone, and auctions keep their menu in place.
+- Group shows who owns what in one simple bar.
+- Fixed: Next day could keep playing after the day report, and the date turns again.
+- Fixed: large text no longer cuts words, and VoiceOver reads only the page you are on.
+
+# Build 73
 - New Home, Group, Profile, Company and Store pages. Your background and bank card follow you on Home and Group, and each company has its own colours, logo and background.
 - Three live editors: change Home, your profile or a company and see it at once.
 - New navigation bar: slide your finger along it and the pages and colours follow.
