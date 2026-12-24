@@ -69,6 +69,7 @@ enum MBIcon: String, CaseIterable {
     case rain
     case snow
     case building
+    case worldMap
     case storefront
     case truck
     case sort
@@ -278,6 +279,7 @@ enum MBIcon: String, CaseIterable {
         case .rain: return "cloud.rain"
         case .snow: return "snowflake"
         case .building: return "building.2"
+        case .worldMap: return "map"
         case .storefront: return "storefront"
         case .truck: return "box.truck"
         case .sort: return "arrow.up.arrow.down"

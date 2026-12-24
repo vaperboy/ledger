@@ -16,7 +16,7 @@ final class LevelGatesTests: XCTestCase {
 
     func testTheTableOpensAtMostOneFeaturePerLevelInOrder() {
         let levels: [Int] = FeatureUnlocks.table.map { $0.level }
-        XCTAssertEqual(levels, Array(2...14) + Array(16...22), "one feature per level from level 2, level 15 opens nothing")
+        XCTAssertEqual(levels, [2, 3, 4, 5, 7, 9, 11, 14, 16, 17, 18, 19, 21, 22], "one feature per level, never more than two empty levels between them")
         XCTAssertEqual(Set(FeatureUnlocks.table.map { $0.feature }).union(FeatureUnlocks.startingFeatures), Set(LevelFeature.allCases), "every feature has one row or opens at the start")
         XCTAssertTrue(Set(FeatureUnlocks.table.map { $0.feature }).isDisjoint(with: FeatureUnlocks.startingFeatures))
         XCTAssertLessThanOrEqual(FeatureUnlocks.highestLevel, LevelCurve.maxLevel)
@@ -35,8 +35,8 @@ final class LevelGatesTests: XCTestCase {
         }
         for f in FeatureUnlocks.startingFeatures { XCTAssertTrue(LevelGates.isOpen(f, e.state), f.rawValue) }
         for g in Gate.allCases where g.feature == nil { XCTAssertTrue(Gates.isOpen(g, e.state, data: e.data), g.rawValue) }
-        XCTAssertEqual(FeatureUnlocks.nextUnlock(e.state)?.feature, .marketing)
-        XCTAssertEqual(LevelGates.nextLocked(e.state), .marketing)
+        XCTAssertEqual(FeatureUnlocks.nextUnlock(e.state)?.feature, .store)
+        XCTAssertEqual(LevelGates.nextLocked(e.state), .store)
     }
 
     func testEachLevelOpensItsFeatureAndNothingAfterIt() throws {
@@ -51,22 +51,59 @@ final class LevelGatesTests: XCTestCase {
         XCTAssertNil(FeatureUnlocks.nextUnlock(e.state))
     }
 
+    func testTheAppsThatRunACompanyOpenFromTheStart() throws {
+        let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5, story: .fresh, tradeID: "cafe")
+        let apps: [LevelFeature] = [.phone, .marketing, .management, .insurance, .marketplace, .airStay]
+        for f in apps {
+            XCTAssertTrue(FeatureUnlocks.isUnlocked(f, e.state), f.rawValue)
+            XCTAssertEqual(FeatureUnlocks.visibility(f, e.state), .open, f.rawValue)
+            XCTAssertEqual(FeatureUnlocks.launcherVisibility(f, e.state), .open, f.rawValue)
+            XCTAssertNil(FeatureUnlocks.refusal(f, e.state), f.rawValue)
+            XCTAssertFalse(LevelGates.title(f).isEmpty, f.rawValue)
+            XCTAssertNotEqual(LevelGates.title(f), f.rawValue)
+            XCTAssertFalse(FeatureUnlocks.row(f).hint.isEmpty, f.rawValue)
+        }
+        for r in FeatureUnlocks.startingRows { XCTAssertFalse(r.hint.isEmpty, r.feature.rawValue) }
+        for g in [Gate.marketing, .management, .insurance, .atlas, .marketplace, .airstay] { XCTAssertEqual(Gates.visibility(g, e.state, data: e.data), .open, g.rawValue) }
+        XCTAssertFalse(e.unlockRoadmap().contains { item in apps.contains { item.id == "gate." + $0.rawValue } })
+        XCTAssertTrue(e.pendingNotices().isEmpty)
+    }
+
+    func testAPlayerWhoWasToldOfAnAppThatNowOpensAtStartKeepsItQuietly() throws {
+        var e = try fresh()
+        e.update { s, _, _ in s.rest["lvl"] = .object(["xp": .number(Double(PlayerLevel.threshold(2))), "seen": .array(["level.marketing"])]) }
+        XCTAssertTrue(LevelGates.isOpen(.marketing, e.state))
+        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.store"])
+    }
+
+    func testABrandNewCompanyHasSomethingToDoInEachOpenApp() throws {
+        let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5, story: .fresh, tradeID: "cafe")
+        let id: Int = try XCTUnwrap(e.state.companies.first { $0.status.isLive }?.id)
+        XCTAssertFalse(try XCTUnwrap(e.coverageOverview(companyID: id)).policies.isEmpty)
+        XCTAssertFalse(e.adviserChoices(companyID: id, kind: .insurer).isEmpty && e.adviserChoices(companyID: id, kind: .law).isEmpty)
+        XCTAssertTrue(e.pendingUnlocks().isEmpty)
+        XCTAssertTrue(e.pendingNotices().isEmpty)
+    }
+
     func testGatesFollowTheirFeature() throws {
         var e = try fresh()
-        XCTAssertFalse(Gates.isOpen(.marketing, e.state, data: e.data))
         XCTAssertFalse(Gates.isOpen(.reviews, e.state, data: e.data))
-        XCTAssertEqual(Gates.visibility(.marketing, e.state, data: e.data), .locked("Unlocks at level 2"))
+        XCTAssertFalse(Gates.isOpen(.rivals, e.state, data: e.data))
         XCTAssertEqual(Gates.visibility(.luxury, e.state, data: e.data), .hidden, "far-off locks stay out of the way")
-        give(&e, xp: PlayerLevel.threshold(2))
-        XCTAssertTrue(Gates.isOpen(.marketing, e.state, data: e.data))
-        XCTAssertFalse(Gates.isOpen(.reviews, e.state, data: e.data))
-        XCTAssertEqual(Gate.atlas.lockText, Gate.insurance.lockText)
+        XCTAssertEqual(LevelGates.visibility(.store, e.state), .locked("Unlocks at level 2"))
         XCTAssertEqual(LevelGates.visibility(.auctions, e.state), .hidden)
-        XCTAssertEqual(LevelGates.visibility(.store, e.state), .locked("Unlocks at level \(LevelGates.level(.store))"))
-        give(&e, xp: PlayerLevel.threshold(LevelGates.level(.auctions) - 1))
-        XCTAssertEqual(LevelGates.visibility(.auctions, e.state), .locked("Unlocks at level \(LevelGates.level(.auctions))"))
-        XCTAssertEqual(LevelGates.visibility(.insurance, e.state), .open)
+        give(&e, xp: PlayerLevel.threshold(2))
+        XCTAssertEqual(LevelGates.visibility(.store, e.state), .open)
+        XCTAssertEqual(LevelGates.visibility(.auctions, e.state), .locked("Unlocks at level 3"))
         XCTAssertEqual(LevelGates.visibility(.rivals, e.state), .hidden)
+        XCTAssertEqual(Gate.atlas.lockText, Gate.insurance.lockText)
+    }
+
+    func testNoAppOpensLaterThanItDidBeforeTheCompanyAppsWereOpened() {
+        let before: [LevelFeature: Int] = [.store: 3, .auctions: 7, .rivals: 8, .newCompany: 9, .group: 10, .rankings: 11, .research: 12,
+                                           .weeklyPlan: 14, .bigTrades: 16, .chain: 17, .franchise: 18, .jointVentures: 19, .abroad: 21, .luxury: 22]
+        XCTAssertEqual(FeatureUnlocks.table.map { $0.feature }, before.sorted { $0.value < $1.value }.map { $0.key }, "the order stays")
+        for r in FeatureUnlocks.table { XCTAssertLessThanOrEqual(r.level, before[r.feature] ?? 0, r.feature.rawValue) }
     }
 
     func testProgressCountsExperienceTowardTheLevel() throws {
@@ -82,14 +119,11 @@ final class LevelGatesTests: XCTestCase {
     func testTheTableTeachesTheGameInOrder() {
         let order: [LevelFeature] = FeatureUnlocks.table.map { $0.feature }
         func before(_ a: LevelFeature, _ b: LevelFeature) { XCTAssertLessThan(LevelGates.level(a), LevelGates.level(b), "\(a) before \(b)") }
-        before(.marketing, .store)
-        before(.management, .phone)
-        before(.phone, .auctions)
+        before(.store, .auctions)
         before(.newCompany, .group)
-        before(.store, .marketplace)
         before(.ventures, .franchise)
         before(.bigTrades, .chain)
-        XCTAssertEqual(Array(order.prefix(3)), [.marketing, .store, .management])
+        XCTAssertEqual(Array(order.prefix(3)), [.store, .auctions, .rivals])
         XCTAssertEqual(order.last, .luxury)
         XCTAssertEqual(FeatureUnlocks.startingElements, ["Home", "Next day", "One company"])
     }
@@ -110,25 +144,24 @@ final class LevelGatesTests: XCTestCase {
         for f in LevelFeature.allCases where !FeatureUnlocks.opensAtStart(f) { XCTAssertFalse(LevelGates.isOpen(f, e.state), f.rawValue) }
         let rungs: [LevelGates.Rung] = LevelGates.ladder()
         XCTAssertTrue(rungs[0].unlocks.isEmpty, "level 1 unlocks nothing: Home, Next day and one company are the start")
-        for r in rungs.dropFirst().prefix(FeatureUnlocks.highestLevel - 1) { XCTAssertEqual(r.unlocks.count, r.level == 15 ? 0 : 1, "level \(r.level)") }
+        for r in rungs.dropFirst().prefix(FeatureUnlocks.highestLevel - 1) { XCTAssertEqual(r.unlocks.count, [2, 3, 4, 5, 7, 9, 11, 14, 16, 17, 18, 19, 21, 22].contains(r.level) ? 1 : 0, "level \(r.level)") }
     }
 
     func testALevelThatOpensNothingStaysOnTheLadderAndAnnouncesNothing() throws {
-        XCTAssertTrue(LevelGates.unlocks(atLevel: 15).isEmpty)
-        XCTAssertTrue(LevelGates.ladder().contains { $0.level == 15 })
+        XCTAssertTrue(LevelGates.unlocks(atLevel: 6).isEmpty)
+        XCTAssertTrue(LevelGates.ladder().contains { $0.level == 6 })
         var e = try fresh()
-        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(14)) }
+        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(5)) }
         for n in e.pendingNotices() { e.markNoticeSeen(id: n.id) }
-        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(15) - PlayerLevel.threshold(14)) }
-        XCTAssertEqual(PlayerLevel.info(e.state).level, 15)
+        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(6) - PlayerLevel.threshold(5)) }
+        XCTAssertEqual(PlayerLevel.info(e.state).level, 6)
         XCTAssertTrue(e.pendingNotices().isEmpty)
-        XCTAssertEqual(LevelGates.nextLocked(e.state), .bigTrades)
+        XCTAssertEqual(LevelGates.nextLocked(e.state), .group)
     }
 
     func testChainComesBeforeFranchiseAndAbroad() {
         XCTAssertLessThan(LevelGates.level(.chain), LevelGates.level(.franchise))
         XCTAssertLessThan(LevelGates.level(.franchise), LevelGates.level(.abroad))
-        XCTAssertLessThan(LevelGates.level(.marketing), LevelGates.level(.management), "the ladder asks for an ad before a manager")
     }
 
     func testTheProfileKeepsTheHigherLevelAcrossSaves() throws {
@@ -147,9 +180,9 @@ final class LevelGatesTests: XCTestCase {
         var e = try fresh()
         XCTAssertTrue(e.pendingNotices().isEmpty)
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(3)) }
-        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.marketing", "level.store"])
-        e.markNoticeSeen(id: "level.marketing")
-        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.store"])
+        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.store", "level.auctions"])
+        e.markNoticeSeen(id: "level.store")
+        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.auctions"])
         var other = try fresh()
         other.update { s, _, _ in PlayerLevel.adopt(&s, profile: ProfileProgress(xp: PlayerLevel.threshold(3), seen: nil)) }
         XCTAssertTrue(other.pendingNotices().isEmpty, "a level earned elsewhere is not announced again in a new game")
@@ -175,7 +208,7 @@ final class LevelGatesTests: XCTestCase {
         var e = try fresh()
         give(&e, xp: PlayerLevel.threshold(4))
         let road = e.unlockRoadmap()
-        XCTAssertEqual(road.first?.id, "gate.phone")
+        XCTAssertEqual(road.first?.id, "gate.newCompany")
         XCTAssertEqual(road.count, FeatureUnlocks.table.filter { $0.level > 4 }.count)
         XCTAssertEqual(road.first?.condition, "Unlocks at level 5")
         XCTAssertEqual(road.first?.detail, "\(PlayerLevel.threshold(5) - PlayerLevel.threshold(4)) XP to go")
@@ -197,8 +230,8 @@ final class LevelGatesTests: XCTestCase {
         let e = try fresh()
         XCTAssertEqual(PlayerLevel.info(e.state).level, 1)
         let shown: [LevelFeature] = LevelFeature.allCases.filter { !FeatureUnlocks.opensAtStart($0) && LevelGates.visibility($0, e.state) != .hidden }
-        XCTAssertEqual(shown, [.marketing])
-        XCTAssertEqual(LevelGates.visibility(.marketing, e.state), .locked("Unlocks at level 2"))
+        XCTAssertEqual(shown, [.store])
+        XCTAssertEqual(LevelGates.visibility(.store, e.state), .locked("Unlocks at level 2"))
     }
 
     func testEveryFeatureHasAShortHintAndTheTabsAndAppsComeOneAtATime() {
@@ -207,17 +240,17 @@ final class LevelGatesTests: XCTestCase {
             XCTAssertLessThanOrEqual(r.hint.count, 60, r.feature.rawValue)
         }
         let early: [LevelFeature] = FeatureUnlocks.table.prefix(6).map { $0.feature }
-        XCTAssertEqual(early, [.marketing, .store, .management, .phone, .insurance, .auctions])
-        XCTAssertEqual(FeatureUnlocks.unlockLevel(.auctions), 7)
+        XCTAssertEqual(early, [.store, .auctions, .rivals, .newCompany, .group, .rankings])
+        XCTAssertEqual(FeatureUnlocks.unlockLevel(.auctions), 3)
     }
 
     func testTheNextUnlockMovesOnWhenALevelIsReached() throws {
         var e = try fresh()
         give(&e, xp: PlayerLevel.threshold(5))
-        XCTAssertEqual(LevelGates.visibility(.phone, e.state), .open)
+        XCTAssertEqual(LevelGates.visibility(.newCompany, e.state), .open)
         XCTAssertEqual(LevelGates.visibility(.suppliers, e.state), .open)
-        XCTAssertEqual(LevelGates.visibility(.insurance, e.state), .locked("Unlocks at level 6"))
-        XCTAssertEqual(LevelGates.visibility(.auctions, e.state), .hidden)
+        XCTAssertEqual(LevelGates.visibility(.group, e.state), .locked("Unlocks at level 7"))
+        XCTAssertEqual(LevelGates.visibility(.rankings, e.state), .hidden)
         e.update { s, _, _ in s.rest[FeatureUnlocks.allOpenKey] = .bool(true) }
         for f in LevelFeature.allCases { XCTAssertEqual(LevelGates.visibility(f, e.state), .open, f.rawValue) }
     }

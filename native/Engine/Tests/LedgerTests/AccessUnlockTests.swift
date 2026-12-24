@@ -14,15 +14,15 @@ final class AccessUnlockTests: XCTestCase {
         return e
     }
 
-    func testANewCompanyOpensAtLevelNineBeforeGroupAtTen() throws {
+    func testANewCompanyOpensAtLevelFiveBeforeGroupAtSeven() throws {
         XCTAssertLessThan(FeatureUnlocks.unlockLevel(.newCompany), FeatureUnlocks.unlockLevel(.group))
-        let nine: GameEngine = try engine(level: 8)
+        let nine: GameEngine = try engine(level: 4)
         XCTAssertTrue(nine.state.companies.contains { $0.status.isLive })
         XCTAssertFalse(FeatureUnlocks.canStartCompany(nine.state))
-        let ten: GameEngine = try engine(level: 9)
+        let ten: GameEngine = try engine(level: 5)
         XCTAssertTrue(FeatureUnlocks.canStartCompany(ten.state))
         XCTAssertFalse(FeatureUnlocks.isUnlocked(.group, ten.state))
-        XCTAssertEqual(FeatureUnlocks.visibility(.group, ten.state), .locked("Unlocks at level 10"))
+        XCTAssertEqual(FeatureUnlocks.visibility(.group, ten.state), .locked("Unlocks at level 7"))
     }
 
     func testTheLauncherShowsEveryLockedFeatureWithItsLevel() throws {

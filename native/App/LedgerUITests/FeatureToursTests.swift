@@ -42,14 +42,14 @@ final class FeatureToursTests: FeatureTourCase {
         step("inner screen: the round button is Home and returns to the Home root") {
             guard openCompany("Caf") else { return .skip("no Cafe on Home") }
             if has("next-day", wait: 1) { backToTabs(); return .fail("the round button still says Next day on a company screen") }
-            for tab in ["Phone", "Store", "Group", "Build"] where !has("tab-" + tab, wait: 1) { backToTabs(); return .fail("the main bar lost \(tab) on a company screen") }
+            for tab in ["Phone", "Store", "Group", "Map"] where !has("tab-" + tab, wait: 1) { backToTabs(); return .fail("the main bar lost \(tab) on a company screen") }
             guard tapID("tab-Home", wait: 3) else { backToTabs(); return .fail("no Home button on a company screen") }
             guard has("next-day", wait: 4) else { return .fail("tapping Home did not reach the Home root: \(signature().text)") }
             return has("tab-Home") ? .fail("the round button shows Home on the Home root") : .pass()
         }
         step("phone app: the main bar stays inside Bank and Back returns") {
             guard openPhoneApp("Bank") else { return .skip("no Bank") }
-            for tab in ["Home", "Phone", "Store", "Group", "Build"] where !has("tab-" + tab, wait: 1) { return .fail("the main bar lost \(tab) inside Bank") }
+            for tab in ["Home", "Phone", "Store", "Group", "Map"] where !has("tab-" + tab, wait: 1) { return .fail("the main bar lost \(tab) inside Bank") }
             guard tapBack() else { return .fail("no Back in Bank") }
             return has("phone-app-Bank", wait: 4) ? .pass() : .fail("Back did not return to the phone")
         }
