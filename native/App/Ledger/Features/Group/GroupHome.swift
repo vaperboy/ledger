@@ -206,7 +206,7 @@ struct GroupHome: View {
             if sum.companies > 1 {
                 GroupLinkRow(icon: .group, title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
             }
-            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true), look: look,
+            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true) + " this month", look: look,
                          identifier: "group-results") { onPage(.results) }
             GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }
             GroupLinkRow(icon: .gift, title: "Giving back", detail: "", look: look, identifier: "group-giving") { onPage(.giving) }
@@ -467,7 +467,7 @@ struct GroupLinkRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
