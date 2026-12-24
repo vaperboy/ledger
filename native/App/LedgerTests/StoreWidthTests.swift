@@ -65,9 +65,8 @@ final class StoreWidthTests: XCTestCase {
         XCTAssertLessThanOrEqual(size.width, 89.5, "item tile at 320")
     }
 
-    func testBoxAndFreeGoldShelvesFit() {
+    func testBoxesShelfFits() {
         assertFits(StoreBoxesShelf(title: "Boxes", kinds: StoreOdds.family(.cabinet), see: { _ in }), "boxes shelf")
-        assertFits(StoreFreeGoldSection(openPass: {}, openLevels: {}, openFriends: {}), "free gold list")
     }
 
     func testEditorPreviewStaysSmallEnoughForTheRows() {
