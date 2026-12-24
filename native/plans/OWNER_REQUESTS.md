@@ -718,3 +718,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec 2026, owner on fair time: high ceiling of game weeks per real day; no limit on shared buying; two ranking boards; friend races by average growth per game week.
 - 25 Dec 2026, owner: new App Store name wanted; guest mode before sign-in to be built now.
 - 25 Dec 2026, owner: name "Magnate: Business Tycoon"; mockups first for the missing screens.
+- 25 Dec 2026, owner approved the 11 city-life mockup sheets as drawn (docs/mockups/city-life/).
