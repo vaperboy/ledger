@@ -188,14 +188,11 @@ public extension GameEngine {
     }
 
     func directSaleDraft(companyID: Int) -> BusinessListingOffer? {
-        guard directSaleProblem(companyID: companyID) == nil, let company = state.company(companyID) else { return nil }
-        let catalog = MarketCatalog(state: state, data: data)
-        let currency = PlayerInventory.homeCurrency(state, data)
-        let worth = state.marketBusinessValue(state.businessBundle(companyID), catalog: catalog, countryCode: company.countryCode)
-        let value = CentRounding.cents(worth)
+        guard directSaleProblem(companyID: companyID) == nil, let company = state.company(companyID),
+              let package = CompanyPackage.export(state, companyID: companyID, data: data), let worth = companyWorth(companyID: companyID), worth.value > 0 else { return nil }
         return BusinessListingOffer(localListingID: 0, companyID: companyID, companyKey: Self.companyKey(seed: state.seed, companyID: companyID), name: company.name,
-                                    tradeID: company.type, countryCode: company.countryCode, currency: currency, value: value, ask: value,
-                                    share: 1, ownership: min(1, max(0, company.ownership / 100)), days: 1, snapshot: businessSnapshot(companyID: companyID, share: 1))
+                                    tradeID: company.type, countryCode: company.countryCode, currency: PlayerInventory.homeCurrency(state, data), ask: worth.value,
+                                    share: 1, ownership: min(1, max(0, company.ownership / 100)), days: 1, snapshot: businessSnapshot(companyID: companyID, share: 1), package: package)
     }
 
     private func businessSnapshot(companyID: Int, share: Double) -> JSONValue {
