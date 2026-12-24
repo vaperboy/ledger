@@ -32,7 +32,6 @@ struct RankingsBoards: View {
     @State private var heroShown: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
-    @State private var changes = BoardChanges()
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
