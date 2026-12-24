@@ -21,7 +21,8 @@ insert into public.player_market_rules (key, value, minimum, maximum) values
   ('flip.fault_chance', 0.3, 0, 1),
   ('flip.own_labour', 0.85, 0.5, 1),
   ('flip.player_labour', 0.97, 0.5, 1),
-  ('flip.matching_trade', 0.9, 0.5, 1)
+  ('flip.matching_trade', 0.9, 0.5, 1),
+  ('flip.builder_profit', 0.3, 0, 0.6)
 on conflict (key) do nothing;
 
 create table private.home_flip_materials (
@@ -247,10 +248,10 @@ begin
   plan := private.home_flip_plan(f.design_value, f.country_code, p_level, factor);
   select coalesce(sum(private.home_flip_fault_cost(f.design_value, u, false, c.trade)), 0) into known from unnest(f.faults_known) u;
   perform private.home_flip_charge(uid, f, (plan ->> 'total')::numeric + known, 'work:' || f.jobs, 'Renovation');
-  labour := (plan ->> 'labour')::numeric;
+  labour := round((plan ->> 'labour')::numeric * private.pm_num('flip.builder_profit'));
   if p_contractor is not null and p_contractor <> uid then
     perform private.settle(p_contractor, labour, private.wallet_currency(p_contractor), 'home_flip_labour', f.id::text || ':labour:' || f.jobs,
-      'Renovation work for ' || private.display_name(uid), jsonb_build_object('flipID', f.id, 'price', labour));
+      'Profit after wages, renovation for ' || private.display_name(uid), jsonb_build_object('flipID', f.id, 'price', labour));
   end if;
   hours := (plan ->> 'weeks')::numeric * private.pm_num('flip.week_hours');
   update public.home_flips set status = 'working', level = p_level, contractor_id = p_contractor, contractor_name = c.name, jobs = jobs + 1, extra_due = 0,

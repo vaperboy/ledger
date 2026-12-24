@@ -82,6 +82,9 @@ begin
   r := public.home_flip_start(fa, 2, ben, 'c1');
   perform pg_temp.eq(private.money_balance(ann), w0 - spent, 'work paid once');
   if private.money_balance(ben) <= wb then raise exception 'the builder was not paid'; end if;
+  if private.money_balance(ben) - wb > 0.35 * (select (private.home_flip_plan(design_value, country_code, 2, private.pm_num('flip.player_labour')) ->> 'labour')::numeric from public.home_flips where id = fa) then
+    raise exception 'the builder kept the wages of the crew';
+  end if;
   if r ->> 'contractor' <> 'Ben Roofs' then raise exception 'contractor %', r; end if;
   perform pg_temp.fails(format('select public.home_flip_finish(%L)', fa), 'not_ready');
   perform pg_temp.fails(format('select public.home_flip_sell(%L)', fa), 'invalid_action');
