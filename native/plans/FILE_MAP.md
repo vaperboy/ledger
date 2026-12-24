@@ -650,7 +650,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - `S:./`: 0195_goods_prices_match_the_game.sql, 0205_market_item_prices.sql
 
 **Server SQL tests (5)**
-- `supabase/tests/./`: feature_usage.sql, goods_prices_match_the_game.sql, home_rent.sql, market_item_prices.sql, market_trades_move_prices.sql
+- `supabase/tests/./`: feature_usage.sql, goods_prices_match_the_game.sql, homes_rent.sql, market_item_prices.sql, market_trades_move_prices.sql
 
 ## Duplicates and dead code
 
