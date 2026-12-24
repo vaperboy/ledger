@@ -99,7 +99,7 @@ struct DayReportTable: View {
             Text(summary.headline).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("day-report-headline")
-            MBMoney(amount: r.profit, currency: homeCurrency, role: .displayFigure, kind: .change, countsUp: counting)
+            MBMoney(amount: r.profit, currency: homeCurrency, role: .dashFigure, kind: .change, countsUp: counting)
                 .mbSuccessPulse(totalPulse)
                 .accessibilityIdentifier("day-report-total")
             Text("profit today").mbText(.caption, color: MB.inkSoft)
@@ -286,7 +286,7 @@ struct DayReportStage: View {
             ScrollView {
                 DayReportTable(summary: summary, homeCurrency: home, companyCurrency: currency(ofCompany:), onStep: { (a: Suggestion.Action) in follow(a) })
                     .padding(.horizontal, MB.Space.page)
-                    .padding(.top, MB.Space.xxl)
+                    .padding(.top, MB.Space.s)
                     .padding(.bottom, MB.Space.l)
             }
             .scrollIndicators(.hidden)

@@ -19,6 +19,9 @@ extension ArtLibrary {
     }
 
     static func catalogueSource(_ category: ArtCategory, _ id: String) -> ArtSource? {
+        if id.hasPrefix("style."), let art = GoldCosmetics.cosmetic(id)?.art, let root = Bundle.main.resourcePath {
+            return .file(URL(fileURLWithPath: root + "/Content/tiles/" + art + ".webp"))
+        }
         let name = catalogueName(category, id)
         if ArtCatalogue.has(name) { return .catalogue(name) }
         if let url = ArtIndex.url(category.rawValue + "." + id) { return .file(url) }
@@ -78,7 +81,7 @@ struct ItemArt: View {
         case .hair: return .hair
         case .skin: return .skin
         case .box: return .box
-        case .profileCard, .companyCard, .artifact: return .artifact
+        case .profileCard, .companyCard, .artifact, .buildingStyle: return .artifact
         case .gold, .xp: return .gold
         }
     }

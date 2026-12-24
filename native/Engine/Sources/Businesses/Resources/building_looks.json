@@ -399,8 +399,8 @@
    "slot": "roof",
    "name": "Terrace",
    "price": 8400,
-   "weeks": 2,
    "art": "roof.terrace",
+   "weeks": 2,
    "seats": 12
   },
   {
@@ -408,41 +408,109 @@
    "slot": "roof",
    "name": "Green roof",
    "price": 9600,
-   "weeks": 2,
    "art": "roof.green",
+   "weeks": 2,
    "powerCut": 0.15
+  },
+  {
+   "id": "roof.solar",
+   "slot": "roof",
+   "name": "Solar panels",
+   "price": 14000,
+   "art": "look.roof.solar",
+   "weeks": 2,
+   "powerCut": 0.25
+  },
+  {
+   "id": "roof.lounge",
+   "slot": "roof",
+   "name": "Sun lounge",
+   "price": 7600,
+   "art": "look.roof.lounge",
+   "weeks": 2,
+   "seats": 8
+  },
+  {
+   "id": "roof.bar",
+   "slot": "roof",
+   "name": "Roof bar",
+   "price": 16000,
+   "art": "look.roof.bar",
+   "weeks": 2,
+   "seats": 10
+  },
+  {
+   "id": "roof.pergola",
+   "slot": "roof",
+   "name": "Pergola",
+   "price": 7000,
+   "art": "look.roof.pergola",
+   "weeks": 1,
+   "seats": 6
+  },
+  {
+   "id": "roof.garden",
+   "slot": "roof",
+   "name": "Roof garden",
+   "price": 6800,
+   "art": "look.roof.garden",
+   "weeks": 1
+  },
+  {
+   "id": "roof.greenhouse",
+   "slot": "roof",
+   "name": "Greenhouse",
+   "price": 11000,
+   "art": "look.roof.greenhouse",
+   "weeks": 2
+  },
+  {
+   "id": "roof.fountain",
+   "slot": "roof",
+   "name": "Fountain",
+   "price": 9000,
+   "art": "look.roof.fountain",
+   "weeks": 2
+  },
+  {
+   "id": "roof.helipad",
+   "slot": "roof",
+   "name": "Helipad",
+   "price": 22000,
+   "art": "look.roof.helipad",
+   "weeks": 2
   },
   {
    "id": "roof.tile",
    "slot": "roof",
    "name": "Red tile",
    "price": 5200,
-   "weeks": 1,
-   "art": "roof.tile"
+   "art": "roof.tile",
+   "weeks": 1
   },
   {
    "id": "roof.hip",
    "slot": "roof",
    "name": "Slate",
    "price": 5200,
-   "weeks": 1,
-   "art": "roof.hip"
+   "art": "roof.hip",
+   "weeks": 1
   },
   {
    "id": "roof.gravel",
    "slot": "roof",
    "name": "Flat gravel",
    "price": 2600,
-   "weeks": 1,
-   "art": "roof.gravel"
+   "art": "roof.gravel",
+   "weeks": 1
   },
   {
    "id": "style.coppercrown",
    "slot": "roof",
    "name": "Copper crown",
-   "price": 26000,
-   "weeks": 2,
+   "price": 0,
    "art": "roof.copper",
+   "weeks": 2,
    "special": true,
    "countries": [
     "NO",
@@ -460,9 +528,9 @@
    "id": "style.paris",
    "slot": "roof",
    "name": "Paris",
-   "price": 18000,
-   "weeks": 2,
+   "price": 0,
    "art": "roof.mansard",
+   "weeks": 2,
    "special": true,
    "countries": [
     "FR",
@@ -478,9 +546,9 @@
    "id": "style.oldtown",
    "slot": "roof",
    "name": "Old town",
-   "price": 14000,
-   "weeks": 2,
+   "price": 0,
    "art": "roof.nordicslate",
+   "weeks": 2,
    "special": true,
    "countries": [
     "NO",
@@ -501,9 +569,9 @@
    "id": "style.sunny",
    "slot": "roof",
    "name": "Sunny",
-   "price": 12000,
-   "weeks": 2,
+   "price": 0,
    "art": "roof.barrel",
+   "weeks": 2,
    "special": true,
    "countries": [
     "ES",
@@ -519,9 +587,9 @@
    "id": "style.eastern",
    "slot": "roof",
    "name": "Eastern eaves",
-   "price": 16000,
-   "weeks": 2,
+   "price": 0,
    "art": "roof.eastasian",
+   "weeks": 2,
    "special": true,
    "countries": [
     "JP",
@@ -533,9 +601,9 @@
    "id": "style.desert",
    "slot": "roof",
    "name": "Desert",
-   "price": 12000,
-   "weeks": 2,
+   "price": 0,
    "art": "roof.desert",
+   "weeks": 2,
    "special": true,
    "countries": [
     "AE",
@@ -544,11 +612,62 @@
    ]
   },
   {
+   "id": "tables.two",
+   "slot": "tables",
+   "name": "Table for two",
+   "price": 900,
+   "art": "look.table.two"
+  },
+  {
+   "id": "tables.four",
+   "slot": "tables",
+   "name": "Table for four",
+   "price": 1600,
+   "art": "look.table.four"
+  },
+  {
+   "id": "tables.parasol",
+   "slot": "tables",
+   "name": "Parasol table",
+   "price": 2200,
+   "art": "look.table.parasol"
+  },
+  {
+   "id": "tables.long",
+   "slot": "tables",
+   "name": "Long table",
+   "price": 1400,
+   "art": "look.table.bench"
+  },
+  {
+   "id": "tables.bench",
+   "slot": "tables",
+   "name": "Bench",
+   "price": 500,
+   "art": "look.bench"
+  },
+  {
+   "id": "tables.deck",
+   "slot": "tables",
+   "name": "Deck terrace",
+   "price": 6800,
+   "art": "look.table.deck",
+   "weeks": 1,
+   "seats": 8
+  },
+  {
    "id": "plants.boxes",
    "slot": "plants",
-   "name": "Planters",
+   "name": "Flower boxes",
    "price": 600,
-   "art": "street.planter"
+   "art": "look.plant.flowers"
+  },
+  {
+   "id": "plants.bushes",
+   "slot": "plants",
+   "name": "Box bushes",
+   "price": 800,
+   "art": "look.plant.bushes"
   },
   {
    "id": "plants.hedge",
@@ -562,14 +681,21 @@
    "slot": "plants",
    "name": "Olive trees",
    "price": 1400,
-   "art": "tree.olive"
+   "art": "look.plant.olive"
   },
   {
    "id": "lights.lamps",
    "slot": "lights",
    "name": "Street lamps",
    "price": 1200,
-   "art": "light.sw"
+   "art": "look.light.lamp"
+  },
+  {
+   "id": "lights.string",
+   "slot": "lights",
+   "name": "Light strings",
+   "price": 800,
+   "art": "look.season.lights"
   }
  ]
 }
