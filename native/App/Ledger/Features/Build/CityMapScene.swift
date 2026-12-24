@@ -116,7 +116,7 @@ final class CityMapScene: Sendable {
             return CityMapItem(id: place.id, area: place.area, x: CityMapMetrics.worldX(place.x), y: CityMapMetrics.worldY(place.y),
                                height: lifted ? full : min(full, CityMapMetrics.flatHeight), floors: max(place.floors, 1), shade: shade, lifted: lifted,
                                free: read.status == .free, landOnly: landOnly, tone: place.block &* 7 &+ place.lot &* 3 &+ place.area.rawValue,
-                               label: lifted && read.status != .taken ? price(read) : "")
+                               label: lifted && (read.status != .taken || read.offer != nil) ? price(read) : "")
         }
         made.sort { (a: CityMapItem, b: CityMapItem) -> Bool in (a.x + a.y, a.x) < (b.x + b.y, b.x) }
 

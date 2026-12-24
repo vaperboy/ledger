@@ -192,6 +192,19 @@ struct CityPlacePanel: View {
         }
     }
 
+    static func refusal(_ error: Error) -> String {
+        guard case OnlineError.rejected(let why) = error else { return error.localizedDescription }
+        switch why {
+        case _ where why.contains("place_taken"): return "This place has just been taken."
+        case _ where why.contains("price_changed"): return "The price has changed. Look again."
+        case _ where why.contains("insufficient_funds"): return "You do not have enough money for this."
+        case _ where why.contains("unsuitable_place"): return "This business cannot use this place."
+        case _ where why.contains("company_full"): return "This business already has all the places it can."
+        case _ where why.contains("in_grace"): return "New players cannot make a purchase this large yet."
+        default: return "The city did not accept this."
+        }
+    }
+
     private func send(_ op: String, company: Int?, atMost: Int?) {
         guard !sending else { return }
         sending = true
@@ -207,7 +220,7 @@ struct CityPlacePanel: View {
             do {
                 _ = try await OnlineBackend.shared.runOnce(key: RequestKey.make(), op: op, args: args, device: DeviceIdentity.current)
             } catch {
-                store.show(error.localizedDescription, tone: "warn")
+                store.show(Self.refusal(error), tone: "warn")
                 await CityShared.shared.load(key)
                 return
             }
