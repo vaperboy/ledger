@@ -5,7 +5,7 @@ import Simulation
 
 @MainActor
 final class StoreWidthTests: XCTestCase {
-    private let widths: [CGFloat] = [320, 375, 440]
+    private let widths: [CGFloat] = [320, 375, 390, 402, 440]
 
     private func assertFits<V: View>(_ view: V, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
         for width in widths {
@@ -46,5 +46,36 @@ final class StoreWidthTests: XCTestCase {
     func testPassShelfFits() {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
         assertFits(StorePassShelf(offer: offer, openPass: {}).environment(purchases), "pass shelf")
+    }
+
+    func testReadyBoxesFitAndTheHeroStaysShort() throws {
+        assertFits(StoreReadyBoxes(stock: BoxKind.allCases, openAll: {}, see: { _ in }), "ready boxes")
+        let boxes = EventBoxes.current()
+        try XCTSkipIf(boxes.isEmpty, "No event is running today")
+        var view = hero(boxes)
+        view.stock = BoxKind.allCases
+        let size = UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 390, height: 10_000))
+        XCTAssertLessThanOrEqual(size.height, 740, "event hero with ready boxes")
+    }
+
+    func testItemTileFitsAThirdOfANarrowPhone() throws {
+        let item = try XCTUnwrap(GoldCosmetics.all.first?.item)
+        let tile = StoreItemTile(reward: item, rarity: .legendary, price: 99_999, was: 199_999, action: {})
+        let size = UIHostingController(rootView: tile).sizeThatFits(in: CGSize(width: 89, height: 10_000))
+        XCTAssertLessThanOrEqual(size.width, 89.5, "item tile at 320")
+    }
+
+    func testBoxAndFreeGoldShelvesFit() {
+        assertFits(StoreBoxesShelf(title: "Boxes", kinds: StoreOdds.family(.cabinet), see: { _ in }), "boxes shelf")
+        assertFits(StoreFreeGoldSection(openPass: {}, openLevels: {}, openFriends: {}), "free gold list")
+    }
+
+    func testEditorPreviewStaysSmallEnoughForTheRows() {
+        for room: CGFloat in [360, 500, 620, 700] {
+            let preview = LookEditorMetrics.previewHeight(room: room)
+            XCTAssertLessThanOrEqual(preview + 46 + 44 + 80, room, "rows and choices fit in \(room)")
+        }
+        XCTAssertEqual(LookEditorMetrics.previewScale(natural: 372, height: 186), 0.5)
+        XCTAssertEqual(LookEditorMetrics.previewScale(natural: 120, height: 232), 1)
     }
 }

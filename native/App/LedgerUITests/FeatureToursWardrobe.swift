@@ -11,6 +11,51 @@ extension FeatureToursTests {
         return find(wait: 4, { (h: Hit) -> Bool in h.id == "wardrobe-part-you" }) != nil
     }
 
+    private func tabBarTop() -> CGFloat {
+        hits().filter { (h: Hit) -> Bool in (h.id.hasPrefix("tab-") || h.id == "next-day") && h.type == .button && h.frame.minY > win().midY }
+            .map { (h: Hit) -> CGFloat in h.frame.minY }.min() ?? win().maxY
+    }
+
+    private func clearOfBar(_ ids: [String]) -> R {
+        let bar: CGFloat = tabBarTop()
+        for id in ids {
+            guard let h = find(wait: 3, { (h: Hit) -> Bool in h.id == id }) else { return .fail("\(id) is not on screen: \(signature().text)") }
+            if h.frame.maxY > bar + 0.5 || h.frame.minY < win().minY { return .fail("\(id) ends at \(Int(h.frame.maxY)), the bottom bar starts at \(Int(bar))") }
+        }
+        return .pass()
+    }
+
+    func testT37c_EditorRowsStayAboveTheBar() {
+        let parts: [(String, String, [String])] = [
+            ("you", "wardrobe-tab-", ["Outfit", "Hair", "Face", "Backdrop", "Name", "Emblem"]),
+            ("businesses", "company-look-", ["colour", "icon", "banner", "name"]),
+            ("app", "wardrobe-look-", [])
+        ]
+        step("profile: both buttons, level and trophies sit on the first screen") {
+            guard openProfile() else { return .skip("no Profile app") }
+            return clearOfBar(["profile-customise", "profile-card", "profile-level", "profile-trophies-tile"])
+        }
+        for (part, prefix, names) in parts {
+            step("wardrobe \(part): the tab rows never lie under the bottom bar") {
+                guard openWardrobe(), tapID("wardrobe-part-" + part, wait: 3) else { return .skip("no \(part) part") }
+                pause(0.8)
+                let rows: [String] = hits().filter { (h: Hit) -> Bool in h.id.hasPrefix(prefix) && h.type == .button }.map { (h: Hit) -> String in h.id }
+                if rows.isEmpty { return .fail("no \(prefix) tabs: \(signature().text)") }
+                for id in names.isEmpty ? rows : rows.filter({ (r: String) -> Bool in names.contains { r.lowercased() == (prefix + $0).lowercased() } }) {
+                    guard tapID(id, wait: 3) else { return .fail("cannot tap \(id)") }
+                    pause(0.5)
+                    let first: R = clearOfBar(rows)
+                    guard case .pass = first else { return first }
+                    dragPage(-400)
+                    let after: R = clearOfBar(rows)
+                    guard case .pass = after else { return after }
+                    dragPage(400)
+                }
+                return clearOfBar(rows)
+            }
+        }
+    }
+
     func testT37b_GlassLook() {
         for wallpaper in ["screen.default", "screen.citynight", "screen.sand"] {
             step("glass buttons on \(wallpaper)") {
