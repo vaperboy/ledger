@@ -36,17 +36,25 @@ struct StoreItemTile: View {
     var rarity: MBRarity
     var price: Int
     var was: Int? = nil
+    var tint: Color? = nil
     var action: () -> Void
+
+    private var glowColor: Color { tint ?? rarity.vivid.opacity(0.7) }
 
     var body: some View {
         Button { MBHaptics.play(.tick); action() } label: {
             VStack(spacing: 0) {
                 ZStack {
-                    RadialGradient(colors: [rarity.vivid.opacity(0.5), MBStoreTone.shelf], center: .center, startRadius: 0, endRadius: 90)
-                    StorePrizeArt(reward: reward, width: 84, height: 96)
+                    RadialGradient(colors: [glowColor, MBStoreTone.shelf], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 104)
+                    ViewThatFits(in: .horizontal) {
+                        StorePrizeArt(reward: reward, width: 108, height: 118)
+                        StorePrizeArt(reward: reward, width: 84, height: 96)
+                    }
+                    .padding(.top, MB.Space.m)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 104)
+                .frame(height: 134)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(reward.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
                     prices
@@ -96,6 +104,7 @@ private struct StoreTileGrid<Content: View>: View {
 }
 
 struct StoreTodayShelf: View {
+    private static let tints: [UInt32] = [0xC98A3A, 0xD9603F, 0x2E9A72]
     var deals: [StoreDeal]
     var ends: Date
     var ask: (GoldGood) -> Void
@@ -110,15 +119,20 @@ struct StoreTodayShelf: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: "Today only", ends: ends)
                 StoreTileGrid(columns: 3) {
-                    ForEach(deals) { (d: StoreDeal) in
-                        StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d)) { ask(.deal(d)) }
-                            .accessibilityIdentifier("store-deal-" + d.id)
+                    ForEach(Array(deals.enumerated()), id: \.element.id) { (entry: EnumeratedSequence<[StoreDeal]>.Element) in
+                        tile(entry.element, at: entry.offset)
                     }
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("store-deals")
         }
+    }
+
+    private func tile(_ d: StoreDeal, at index: Int) -> some View {
+        let tint: Color = MB.swatch(Self.tints[index % Self.tints.count])
+        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint) { ask(.deal(d)) }
+            .accessibilityIdentifier("store-deal-" + d.id)
     }
 }
 

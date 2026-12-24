@@ -16,17 +16,45 @@ struct StorePassShelf: View {
     var body: some View {
         if offer.kind != .none {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreShelfTitle(title: offer.title)
+                header
                 Text(offer.fact).storeText(.body, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
                 if offer.kind == .passOpen { progress }
                 nextRewards
-                if offer.kind == .pass { buyButtons }
+                if offer.kind == .pass { buyTerms }
                 Button(offer.ready > 0 ? (offer.ready == 1 ? "1 reward ready" : "\(offer.ready) rewards ready") : "See every reward") { MBHaptics.play(.tick); openPass() }
-                    .buttonStyle(MBStoreQuietButtonStyle(wide: true, fill: MBStoreTone.navy.opacity(0.5)))
+                    .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.navy.opacity(0.5)))
                     .accessibilityIdentifier("store-open-pass")
             }
-            .padding(MB.Space.page)
+            .padding(.horizontal, MBStoreTone.side)
+            .padding(.vertical, MB.Space.l)
             .background(LinearGradient(colors: [MBStoreTone.passStart, MBStoreTone.passEnd], startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+    }
+
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.s) { title; Spacer(minLength: MB.Space.s); pricePill }
+            VStack(alignment: .leading, spacing: MB.Space.xs) { title; pricePill }
+        }
+    }
+
+    private var title: some View {
+        Text(offer.title).storeText(.section)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func priceText(_ item: PurchaseItem) -> String {
+        purchases.price(item) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
+    }
+
+    @ViewBuilder private var pricePill: some View {
+        if offer.kind == .pass {
+            Button { MBHaptics.play(.tick); purchases.request(.seasonBundle) } label: { Text(priceText(.seasonBundle)).fixedSize() }
+                .buttonStyle(MBStoreQuietButtonStyle(height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
+                .disabled(purchases.isBusy || purchases.price(.seasonBundle) == nil)
+                .accessibilityLabel("Buy the pass for " + priceText(.seasonBundle))
+                .accessibilityIdentifier("plan-season-bundle")
         }
     }
 
@@ -56,40 +84,41 @@ struct StorePassShelf: View {
         let next: [StoreStep] = upcoming
         if !next.isEmpty {
             HStack(alignment: .top, spacing: MB.Space.s) {
-                ForEach(next) { (step: StoreStep) in
-                    VStack(spacing: MB.Space.snug) {
-                        RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 48, opensPreview: false)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .storeTile(fill: MBStoreTone.ink.opacity(0.12), radius: MBStoreTone.tileRadius)
-                        Text("Step \(step.tier)").storeText(.note)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+                ForEach(next) { (step: StoreStep) in stepTile(step, first: step.tier == next.first?.tier) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("store-next-rewards")
         }
     }
 
-    private var buyButtons: some View {
+    private func stepTile(_ step: StoreStep, first: Bool) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 58, opensPreview: false)
+                .frame(maxWidth: .infinity, minHeight: 66)
+                .storeTile(fill: MBStoreTone.ink.opacity(0.12), edge: first ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
+            Text("Step \(step.tier)").storeText(.note)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var buyTerms: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            buy(.seasonBundle, title: "Pass", bundle: GoldStore.seasonBundle, identifier: "plan-season-bundle")
-            buy(.seasonLevels, title: "Pass and \(GoldStore.seasonLevels.tiers) steps at once", bundle: GoldStore.seasonLevels, identifier: "plan-season-levels")
+            terms(GoldStore.seasonBundle)
+            Button { MBHaptics.play(.tick); purchases.request(.seasonLevels) } label: {
+                Text("Pass and \(GoldStore.seasonLevels.tiers) steps at once, " + priceText(.seasonLevels))
+            }
+            .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
+            .disabled(purchases.isBusy || purchases.price(.seasonLevels) == nil)
+            .accessibilityIdentifier("plan-season-levels")
+            terms(GoldStore.seasonLevels)
         }
     }
 
-    private func buy(_ item: PurchaseItem, title: String, bundle: SeasonBundle, identifier: String) -> some View {
-        let price: String = purchases.price(item) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
+    private func terms(_ bundle: SeasonBundle) -> some View {
         let gold: String = bundle.gold > 0 ? " and " + StoreText.gold(bundle.gold) : ""
-        return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Button { MBHaptics.play(.tick); purchases.request(item) } label: { Text(title + ", " + price) }
-                .buttonStyle(MBStoreQuietButtonStyle(wide: true, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
-                .disabled(purchases.isBusy || purchases.price(item) == nil)
-                .accessibilityIdentifier(identifier)
-            Text("Premium rewards, " + StorePurchase.boxText(bundle) + gold + ". One season, nothing renews.")
-                .storeText(.note, MBStoreTone.soft)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        return Text("Premium rewards, " + StorePurchase.boxText(bundle) + gold + ". One season, nothing renews.")
+            .storeText(.note, MBStoreTone.soft)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -134,8 +134,9 @@ struct StoreApp: View {
                 VStack(spacing: 0) {
                     front
                     StoreLookShelf(tryOn: preview).id(StoreRow.looks)
-                    shelves
+                    todayShelf
                     goldShelves
+                    shelves
                     lastShelves
                 }
                 .id(StoreRow.top)
@@ -160,9 +161,15 @@ struct StoreApp: View {
             .id(StoreRow.events)
     }
 
+    private var todayShelf: some View {
+        StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, ask: ask)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.l)
+            .id(StoreRow.deals)
+    }
+
     private var shelves: some View {
         VStack(spacing: MB.Space.l) {
-            StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, ask: ask).id(StoreRow.deals)
             StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
             StoreBundleShelf(starter: summary.paidBoxesAllowed ? session.starter : nil, sets: session.itemSets, bundles: summary.bundles, ask: ask)
                 .id(StoreRow.bundles)

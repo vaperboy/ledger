@@ -13,7 +13,7 @@ struct StoreGoldShelf: View {
         let packs: [GoldPack] = GoldStore.packs.sorted { (a: GoldPack, b: GoldPack) -> Bool in a.gold > b.gold }
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let lead = packs.first { featured(lead, first: first) }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), spacing: MB.Space.s) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 1 : 3), spacing: MB.Space.s) {
                 ForEach(packs.dropFirst().reversed()) { (pack: GoldPack) in small(pack, first: first) }
             }
             if let problem = purchases.catalogError {
@@ -24,14 +24,22 @@ struct StoreGoldShelf: View {
                 }
             }
         }
-        .padding(MBStoreTone.side)
-        .background {
-            ZStack(alignment: .topTrailing) {
-                LinearGradient(colors: [MBStoreTone.goldBandTop, MBStoreTone.goldBandBottom], startPoint: .top, endPoint: .bottom)
-                MBStoreRays(color: MBStoreTone.goldRay, size: 460, strength: 0.3).offset(x: -70, y: 70)
-            }
-            .clipped()
+        .padding(.horizontal, MBStoreTone.side)
+        .padding(.vertical, MB.Space.page)
+        .background { band.padding(.bottom, Self.overlap) }
+    }
+
+    private static let overlap: CGFloat = 34
+
+    private var band: some View {
+        ZStack(alignment: .topTrailing) {
+            LinearGradient(colors: [MBStoreTone.goldBandTop, MBStoreTone.goldBandBottom], startPoint: .top, endPoint: .bottom)
+            MBStoreRays(color: MBStoreTone.goldRay, size: 460, strength: 0.45).offset(x: -90, y: 70)
+            RadialGradient(colors: [MBStoreTone.goldLo.opacity(0.7), .clear], center: .center, startRadius: 0, endRadius: 130)
+                .frame(width: 260, height: 260)
+                .offset(x: 40, y: -56)
         }
+        .clipped()
     }
 
     private func money(_ pack: GoldPack) -> Decimal? {
@@ -67,7 +75,7 @@ struct StoreGoldShelf: View {
     }
 
     private func featured(_ pack: GoldPack, first: Bool) -> some View {
-        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.l)) : AnyLayout(HStackLayout(spacing: MB.Space.l))
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.l)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
         return layout {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text(gold(pack, first: first)).storeText(.title).accessibilityAddTraits(.isHeader)
@@ -81,32 +89,38 @@ struct StoreGoldShelf: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            GoldPackPicture(pack: pack, size: 92)
+            GoldPackPicture(pack: pack, size: 112)
         }
     }
 
     private func small(_ pack: GoldPack, first: Bool) -> some View {
         Button { buy(pack) } label: {
             VStack(spacing: MB.Space.xs) {
-                GoldPackPicture(pack: pack, size: 44)
-                Text(gold(pack, first: first)).storeText(.name)
-                if let line = comparison(pack) { Text(line).storeText(.note, MBStoreTone.soft) }
+                GoldPackPicture(pack: pack, size: 56)
+                Text(gold(pack, first: first)).storeText(.name).lineLimit(1).minimumScaleFactor(0.8)
                 if let line = bonus(pack, first: first) { Text(line).storeText(.note, MBStoreTone.gold) }
                 Spacer(minLength: 0)
                 Text(priceText(pack)).storeText(.name, MBStoreTone.goldInk)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, MB.Space.xxs)
+                    .frame(maxWidth: .infinity, minHeight: 32)
                     .background(Capsule().fill(MBStoreTone.ink))
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(MB.Space.s)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .storeTile(fill: MBStoreTone.navy.opacity(0.45), edge: MBStoreTone.gold.opacity(0.4))
+            .storeTile(fill: MBStoreTone.goldRay.opacity(0.14), edge: MBStoreTone.goldRay.opacity(0.4))
         }
         .buttonStyle(MBPressStyle())
         .disabled(blocked(pack))
+        .accessibilityLabel(spoken(pack, first: first))
         .accessibilityIdentifier("pack-" + pack.id)
+    }
+
+    private func spoken(_ pack: GoldPack, first: Bool) -> String {
+        let parts: [String] = [gold(pack, first: first), priceText(pack), comparison(pack) ?? "", bonus(pack, first: first) ?? ""]
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 
