@@ -141,6 +141,7 @@ final class UsedCarDealerTests: XCTestCase {
             if d.status == "ready" { XCTAssertEqual(d.repairs, c.repairs + c.repairQuote, accuracy: 1) }
         } else {
             let sale = try XCTUnwrap(e.usedCarSales(companyID: id).first { $0.title == c.title })
+            XCTAssertEqual(sale.family, c.family)
             XCTAssertEqual(sale.repairs, c.repairs + c.repairQuote, accuracy: 1, "the repaired car sold with the garage bill in its cost")
         }
         balanced(e, "external repair")
