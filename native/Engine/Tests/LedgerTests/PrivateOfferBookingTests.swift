@@ -24,7 +24,10 @@ final class PrivateOfferBookingTests: XCTestCase {
         XCTAssertNil(e.directSaleProblem(companyID: id))
         let draft = try XCTUnwrap(e.directSaleDraft(companyID: id))
         XCTAssertEqual(draft.companyKey, "seed\(e.state.seed).C\(id)")
-        XCTAssertGreaterThan(draft.value, 0)
+        XCTAssertGreaterThan(draft.ask, 0)
+        XCTAssertEqual(draft.ask, e.companyWorth(companyID: id)?.value)
+        XCTAssertEqual(draft.share, 1)
+        XCTAssertNotEqual(draft.package, .null)
         XCTAssertNotEqual(draft.snapshot, .null)
         XCTAssertNotNil(e.directSaleProblem(companyID: id + 999))
     }
