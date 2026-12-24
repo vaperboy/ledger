@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 11, systems 43, screens 0).
 - Features with no files: 0.
-- Files read: app 807, engine 890, tours 78, migrations 157, server functions 12, SQL tests 89.
+- Files read: app 807, engine 891, tours 78, migrations 157, server functions 12, SQL tests 90.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
 - Orphans (match no feature and no shared group): 5.
 
@@ -39,7 +39,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
-| Build: plots, construction, buildings, letting empty land | system | 0 | 48 | 2 | 0 |
+| Build: plots, construction, buildings, letting empty land | system | 0 | 49 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 1 | 1 | 0 | 0 |
@@ -81,7 +81,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPlacePanel, CityPlacePicker, CityRecordsSheet, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_zones
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_zones
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -298,7 +298,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Build: plots, construction, buildings, letting empty land (system)
 - Engine rules:
   - `E:Property/`: BuildStages, Building, BuildingCondition, BuildingKind, BuildingSpec, BuildingUse, BuildingValuation, ConstructionCompletion, ConstructionPlan, ConstructionProject, ConstructionRules, District, GoodID+BuildingMaterials, Plot, PropertyEffect, PropertyLoanRule, PropertySize, PropertyTuning+Scaling, PropertyTuning, TownTenants
-  - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones
+  - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityLocalRules, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones
   - `E:Property/Resources/`: buildings.json, city.json
   - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
 - Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account
