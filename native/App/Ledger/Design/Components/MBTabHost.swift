@@ -81,7 +81,8 @@ struct MBClearsTabBarModifier<Backdrop: View>: ViewModifier {
             if let backing {
                 MBTabFadeColour(colour: backing, strip: strip)
             } else {
-                backdrop
+                Color.clear
+                    .overlay { backdrop }
                     .clipShape(MBBelow(top: strip.top))
                     .mask(alignment: .top) { MBTabFadeRamp(colour: .black, strip: strip) }
                     .allowsHitTesting(false)
