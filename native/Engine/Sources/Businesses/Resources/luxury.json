@@ -28,7 +28,7 @@
     },
     {
      "id": "c11",
-     "name": "Bavaria 8 Apex coupé",
+     "name": "Bergwald 8 Apex coupé",
      "detail": "Four seats, 625 hp",
      "price": 2700000,
      "upkeep": 0.03,
@@ -78,7 +78,7 @@
     },
     {
      "id": "c2",
-     "name": "Brandt 912 GT RS",
+     "name": "Brandt 740 GT",
      "detail": "A track car with number plates",
      "price": 4200000,
      "upkeep": 0.03,
