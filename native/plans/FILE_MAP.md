@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 63 (tabs 5, phone apps 11, systems 46, screens 1).
+- Features mapped: 64 (tabs 5, phone apps 11, systems 47, screens 1).
 - Features with no files: 0.
-- Files read: app 842, engine 943, tours 77, migrations 188, server functions 12, SQL tests 104.
+- Files read: app 843, engine 945, tours 77, migrations 189, server functions 12, SQL tests 105.
 - Shared infrastructure files (design system, core, test kits; not a feature): 332.
 - Orphans (match no feature and no shared group): 28.
 
@@ -36,6 +36,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Set prices and marketing | system | 0 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 5 | 1 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
+| Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 1 | 0 |
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
@@ -85,7 +86,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityLand, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPictures, CityPlacePanel, CityPlacePicker, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, MakingKit, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_zones
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_work, city_zones
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -278,6 +279,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: Hiring, HiringAds, HiringAsk, HiringRebuild
   - `E:Employees/`: EmployerCost, FaceCatalog, FaceTraits, Labour, StaffModel, StaffWeek, Wages
 - Tours: HireScreenFilmTests, HireTalkFilmTests, TeamFilmTests
+
+### Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) (system)
+- Screens and app logic:
+  - `A:Core/Online/`: CityWorkService
+- Engine rules:
+  - `E:Businesses/`: JobMarket
+  - `E:Simulation/`: CityJobs
+- Server migrations: 0355_city_work
 
 ### Managers (system)
 - Screens and app logic:

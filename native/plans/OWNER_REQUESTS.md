@@ -773,3 +773,6 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
 
+## Shared job market and town tools (branch b-small, not in a build, app not compiled)
+- 23 Dec, owner: one shared job market per town. Built: server demand per role and town, at most 20% dearer, one player alone cannot raise it (migration 0355, not applied to the live server); travel to work adds at most 6%.
+- 23 Dec, owner: city development is the owner's until politics in 2.0. Built: admin-only server calls, all in the audit log.

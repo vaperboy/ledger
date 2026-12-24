@@ -87,6 +87,7 @@ struct CitySceneJob: Sendable {
     var month: Int
     var currency: Currency
     var layer: CityLayer? = nil
+    var added: [CityAddition] = []
 
     func build(serial: Int) -> CityMapScene {
         let e: GameEngine = engine
@@ -99,7 +100,7 @@ struct CitySceneJob: Sendable {
                             price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: money) },
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e) },
-                            sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown)
+                            sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown, added: added)
     }
 }
 
@@ -137,8 +138,9 @@ extension GameStore {
         guard let engine, let read = held.read else { return nil }
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
         let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-")"
-        let stamp = CitySceneStamp(name: name, week: engine.state.week, read: read)
-        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer)
+        let added: [CityAddition] = engine.cityAdditions(key.text)
+        let stamp = CitySceneStamp(name: added.reduce(name) { $0 + ".\($1.id)" }, week: engine.state.week, read: read)
+        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer, added: added)
     }
 }
 

@@ -599,6 +599,7 @@ final class OnlineSession {
         followLease()
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
+        await store.syncCityWork(service)
         PlayerMarketGateway.shared.attach(self)
         PlayerMarketModel.shared.warm(self)
         await PlayerMarketGateway.shared.refresh(store: store)

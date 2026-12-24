@@ -77,6 +77,7 @@ final class CityTownCache: @unchecked Sendable {
 
 extension GameState {
     mutating func refreshCityFootfall(companies: [Int], data: GameData, engine: GameEngine) {
+        refreshStaffTravel(companies: companies, engine: engine)
         var wanted: [(index: Int, place: String)] = []
         for i in companies {
             let company = self.companies[i]
@@ -115,9 +116,10 @@ extension GameState {
                 }
                 towns[key] = (base, read, read.neighbourhood(), prices)
             }
-            guard let held = towns[key], let inputs = held.read.customerInputs(for: placeID, priceLevels: held.prices, in: held.map) else { continue }
+            guard let held = towns[key], let inputs = held.read.customerInputs(for: placeID, transportStops: cityStops(key, map: held.map), priceLevels: held.prices, in: held.map) else { continue }
             let company = self.companies[index]
-            let found = CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)
+            let found = cityParkLift(key, placeID: placeID, map: held.map,
+                                     on: CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing))
             self.companies[index].set(CompanyKey.cityFootfall, .number((found * 1000).rounded() / 1000))
         }
     }
