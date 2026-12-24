@@ -116,39 +116,48 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
     }
 
-    func testASaveWithTheOldPoliciesAndOpenClaimsMovesToTheNewCoversWithoutLosingAnything() throws {
+    func testASaveWithOldPoliciesAndOpenClaimsOpensRefundsSettlesAndForgetsThem() throws {
         let name = "save_native_v23_policies"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, 23, name)
         let raw = try XCTUnwrap(env["state"]?.object)
+        let before = Self.money(raw: raw)
         let oldCompany = try XCTUnwrap(raw["cos"]?.array.first)
-        let oldClaims = try XCTUnwrap(raw["clm"]?.array)
+        let owed = try XCTUnwrap(raw["clm"]?.array).reduce(0) { $0 + $1["ok"].double }
+        let day = raw["day"]?.int ?? 0
+        let weekly = oldCompany["polNo"].object.reduce(0) { sum, entry in
+            sum + entry.value["p"].double * Double(entry.key == "stock" ? (7 - day) % 7 : (oldCompany["id"].int % 7 - day + 7) % 7) / 7
+        }
+        let refund = weekly.rounded()
+        XCTAssertGreaterThan(refund, 0)
+
         let (store, dir) = try Self.store()
         defer { try? FileManager.default.removeItem(at: dir) }
         try Self.place(env, in: dir)
         let loaded = try store.load()
-        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
         let company = try XCTUnwrap(loaded.company(oldCompany["id"].int))
-        XCTAssertEqual(Set(Cover.held(company)), [.fire, .theft, .injury, .claims, .closed, .cyber])
-        for old in ["prop", "liab", "prof", "key", "bi", "stock"] {
-            XCTAssertTrue(company.value(CompanyKey.insurance)[old].isNull, old)
-            XCTAssertTrue(company.value(Cover.records)[old].isNull, old)
-        }
-        func price(_ kind: CoverKind) -> Double { Cover.record(company, kind)["p"].double }
-        let oldPrices = oldCompany["polNo"].object.values.reduce(0) { $0 + $1["p"].double }
-        XCTAssertEqual(CoverKind.allCases.reduce(0) { $0 + price($1) }, oldPrices, accuracy: 3)
-        XCTAssertEqual(Cover.record(company, .fire)["r"].int, oldCompany["polNo"]["prop"]["r"].int)
-        XCTAssertEqual(Cover.record(company, .fire)["w"].int, oldCompany["polNo"]["prop"]["w"].int)
-        XCTAssertEqual(Cover.record(company, .cyber)["no"].string, "AT-2026-00006")
+        XCTAssertEqual(loaded.cash - before.cash, refund + owed, accuracy: 1)
+        XCTAssertEqual(loaded.loans.reduce(0) { $0 + $1.balance }, before.loans)
+        XCTAssertTrue(Cover.held(company).isEmpty)
+        for key in ["insOld", "polOld", "insOwn"] { XCTAssertTrue(company.value(key).isNull, key) }
+        XCTAssertTrue(company.value(Cover.records).object.isEmpty)
         let claims = Claims.all(loaded)
         XCTAssertEqual(claims.map(\.product), ["fire", "theft", "claims"])
-        XCTAssertEqual(claims.map(\.approved), oldClaims.map { $0["ok"].double })
-        XCTAssertEqual(claims.map(\.due), oldClaims.map { $0["d3"].int })
-        var paying = loaded
-        let cash = paying.cash
-        paying.week += 3
-        Claims.runDay(&paying)
-        XCTAssertEqual(paying.cash - cash, oldClaims.reduce(0) { $0 + $1["ok"].double }, accuracy: 1)
+        XCTAssertTrue(claims.allSatisfy { !$0.isOpen })
+        let notes = loaded.messages.filter { $0.title == "Your old insurance has ended" }
+        XCTAssertEqual(notes.count, 1)
+        XCTAssertTrue(notes[0].body.contains("{m:\(Int(refund))}"), notes[0].body)
+
+        let again = try store.load()
+        XCTAssertEqual(again.cash, loaded.cash)
+        try store.save(loaded, slot: "current", summary: SaveSummary(playerName: loaded.player.name, countryCode: loaded.homeCountryCode, week: loaded.week, netWorth: 0, companies: 1, savedAt: Date(), companyName: nil, day: loaded.day, trend: []))
+        let second = try store.load()
+        XCTAssertEqual(Self.money(second), Self.money(loaded))
+        XCTAssertEqual(second.messages.filter { $0.title == "Your old insurance has ended" }.count, 1)
+        var later = second
+        later.week += 3
+        Claims.runDay(&later)
+        XCTAssertEqual(later.cash, loaded.cash)
     }
 
     func testAVersionTwentyTwoSaveWithAPendingDecisionLoadsIntoTheEventQueue() throws {
