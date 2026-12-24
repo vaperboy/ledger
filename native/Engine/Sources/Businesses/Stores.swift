@@ -1,0 +1,260 @@
+import Foundation
+import GameCore
+import Countries
+import Employees
+import Finance
+
+public enum Stores {
+    public enum Status: Equatable, Sendable {
+        case trading
+        case fittingOut(weeksLeft: Int)
+        case noStaff(role: String)
+        case noEquipment(name: String)
+    }
+
+    struct Store {
+        var record: HoldingRecord
+        var status: Status
+        var size: Double
+        var space: Double
+        var staffed: Double
+        var equipped: Double
+    }
+
+    struct Plan {
+        var stores: [Store] = []
+        var staffIDs: Set<Int> = []
+        var equipment: [String: Int] = [:]
+    }
+
+    static let sameCityOverlap = 0.7
+    static let reachExponent = 0.7
+    static let largestSize = 3.0
+    static let smallestSize = 0.3
+    static let uncoveredSupportRole = 0.6
+
+    static func homes(_ s: GameState, businessID: Int) -> [HoldingRecord] {
+        s.locationRecords(ofBusiness: businessID).filter { $0.detail[BuildingDetail.fitReady] == nil }
+    }
+
+    static func branches(_ s: GameState, businessID: Int) -> [HoldingRecord] {
+        s.locationRecords(ofBusiness: businessID).filter { $0.detail[BuildingDetail.fitReady] != nil }
+            .sorted { (readyWeek($0), $0.ref.id) < (readyWeek($1), $1.ref.id) }
+    }
+
+    static func readyWeek(_ r: HoldingRecord) -> Int { r.detail[BuildingDetail.fitReady]?.int ?? 0 }
+    static func isMove(_ r: HoldingRecord) -> Bool { r.detail[BuildingDetail.movingIn]?.bool == true }
+
+    public static func isMoving(_ s: GameState, businessID: Int) -> Bool { branches(s, businessID: businessID).contains(where: isMove) }
+
+    public static func homeSquareMetres(_ s: GameState, businessID: Int) -> Double {
+        homes(s, businessID: businessID).reduce(0) { $0 + s.premises(of: $1).squareMetres }
+    }
+
+    public static func fitOutWeeks(kind: String, squareMetres: Double) -> Int {
+        let base = ["office": 2, "shop": 3, "warehouse": 2, "yard": 1, "industrial": 4, "kitchen": 5, "clinic": 5, "gym": 6, "hotel": 10][kind] ?? 3
+        return min(16, base + Int(saturating: (squareMetres / 200).rounded(.down)))
+    }
+
+    static func size(squareMetres: Double, _ bd: Trade) -> Double {
+        bd.premisesM2 > 0 ? clamp(squareMetres / bd.premisesM2, smallestSize, largestSize) : 1
+    }
+
+    static func staffNeed(_ bd: Trade, size: Double) -> [(role: String, count: Int)] {
+        bd.standardStaff.enumerated().map { i, spec in
+            let n = Int(jsRound((spec.count + (i == 0 ? bd.ownerFTE : 0)) * size))
+            return (role: spec.role, count: i == 0 ? max(1, n) : max(0, n))
+        }
+    }
+
+    static func countedEquipment(_ bd: Trade) -> [EquipmentSpec] { bd.equipment.filter { $0.opensTheTrade && $0.vehicleModels == nil } }
+
+    static func equipmentNeed(_ e: EquipmentSpec, size: Double) -> Int {
+        e.standardCount > 0 ? Int(max(1, jsRound(e.standardCount * size))) : (e.isRequired ? 1 : 0)
+    }
+
+    static func plan(_ co: Company, _ bd: Trade, _ w: World) -> Plan {
+        var out = Plan()
+        let branches = branches(w.state, businessID: co.id)
+        guard !branches.isEmpty else { return out }
+        let needsStaff = !bd.hasTrait("noStaff")
+        let staff = w.state.staff(of: co).sorted { $0.id < $1.id }
+        var spareStaff: [String: [StaffMember]] = [:]
+        for spec in bd.standardStaff {
+            let atHome = Int(max(1, jsRound(spec.count * co.size)))
+            spareStaff[spec.role] = Array(staff.filter { $0.role == spec.role }.dropFirst(atHome))
+        }
+        var spareEquipment: [String: Int] = [:]
+        for e in countedEquipment(bd) {
+            let installed = Int(CapacityModel.equipmentCount(w.state, co, e))
+            spareEquipment[e.id] = max(0, installed - equipmentNeed(e, size: co.size))
+        }
+        for record in branches {
+            let m2 = w.state.premises(of: record).squareMetres
+            let size = size(squareMetres: m2, bd)
+            let space = bd.premisesM2 > 0 ? min(largestSize, m2 / bd.premisesM2) : size
+            var store = Store(record: record, status: .trading, size: size, space: space, staffed: size, equipped: size)
+            let left = readyWeek(record) - w.state.week
+            if isMove(record) || left > 0 {
+                store.status = .fittingOut(weeksLeft: max(0, left))
+                out.stores.append(store)
+                continue
+            }
+            var taken: [StaffMember] = []
+            var support = 1.0
+            var core = 1.0
+            if needsStaff {
+                for (i, need) in staffNeed(bd, size: size).enumerated() where need.count > 0 {
+                    let pool = spareStaff[need.role] ?? []
+                    let got = Array(pool.prefix(need.count))
+                    let fte = StaffModel.fullTimeEquivalents(role: need.role, staff: got, people: w.state.people, week: w.week, salesRoles: w.catalog.tables.salesRoles)
+                    let share = fte / (Double(need.count) * 0.92)
+                    if i == 0 {
+                        if got.isEmpty { store.status = .noStaff(role: w.catalog.tables.roles[need.role]?.name ?? need.role) }
+                        core = share
+                    } else {
+                        support = min(support, got.isEmpty ? uncoveredSupportRole : min(1, share))
+                    }
+                    taken += got
+                }
+            }
+            var units: [String: Int] = [:]
+            var equipment = 1.0
+            for e in countedEquipment(bd) {
+                let need = equipmentNeed(e, size: size)
+                if need == 0 { continue }
+                let got = min(need, spareEquipment[e.id] ?? 0)
+                units[e.id] = got
+                if got == 0 && e.isRequired { store.status = .noEquipment(name: e.name) }
+                if e.limitsCapacity && e.standardCount > 0 {
+                    equipment = min(equipment, Double(got) / Double(need) * (0.7 + 0.3 * CapacityModel.equipmentCondition(w.state, co, e)))
+                }
+            }
+            if store.status == .trading && equipment <= 0 {
+                store.status = .noEquipment(name: countedEquipment(bd).first { $0.limitsCapacity && (units[$0.id] ?? 0) == 0 }?.name ?? "Equipment")
+            }
+            guard store.status == .trading else {
+                out.stores.append(store)
+                continue
+            }
+            store.staffed = size * min(core, core * support)
+            store.equipped = size * equipment
+            for person in taken {
+                out.staffIDs.insert(person.id)
+                spareStaff[person.role]?.removeAll { $0.id == person.id }
+            }
+            for (id, n) in units {
+                out.equipment[id, default: 0] += n
+                spareEquipment[id, default: 0] -= n
+            }
+            out.stores.append(store)
+        }
+        return out
+    }
+
+    public static func status(_ s: GameState, businessID: Int, building: AssetRef, data: GameData) -> Status {
+        guard let co = s.company(businessID), let bd = data.catalog[co.type] else { return .trading }
+        return plan(co, bd, World(state: s, data: data)).stores.first { $0.record.ref == building }?.status ?? .trading
+    }
+
+    static func tradingCount(_ co: Company, _ w: World) -> Int {
+        let home = max(1, homes(w.state, businessID: co.id).count)
+        guard !branches(w.state, businessID: co.id).isEmpty, let bd = w.catalog[co.type] else { return home }
+        return home + plan(co, bd, w).stores.filter { $0.status == .trading }.count
+    }
+
+    private static func place(_ record: HoldingRecord, _ co: Company, _ w: World) -> (cityID: String, pull: Double) {
+        let cityID = w.state.cityID(ofBuilding: record, fallback: co.cityID)
+        let country = w.state.countryCode(ofBuilding: record, fallback: co.countryCode)
+        let cityDemand = w.countries.city(cityID, preferring: country)?.city.demand ?? 1
+        let kind = record.detail[BuildingDetail.placeKind]?.string ?? ""
+        let location = record.detail[BuildingDetail.location].flatMap { $0.isNull ? nil : $0.double } ?? 1
+        let footTraffic = Competition.isFootTraffic(kind) && location != 0 ? location : 1
+        return (cityID, cityDemand * footTraffic)
+    }
+
+    private static func rentLevel(_ record: HoldingRecord) -> Double { (record.detail["rf"]?.double ?? 1).squareRoot() }
+
+    static func demandFactors(_ co: Company, _ bd: Trade, _ w: World) -> (home: Double, stores: [Double]) {
+        let records = homes(w.state, businessID: co.id)
+        var seenInCity: [String: Int] = [:]
+        let weights: [Double] = records.map { record in
+            let (cityID, pull) = place(record, co, w)
+            let earlier = seenInCity[cityID, default: 0]
+            seenInCity[cityID] = earlier + 1
+            return pull * pow(sameCityOverlap, Double(earlier))
+        }
+        let home = records.count > 1 && (weights.first ?? 0) > 0 ? weights.reduce(0, +) / weights[0] : 1
+        let stores = plan(co, bd, w).stores
+        guard !stores.isEmpty, let first = records.first else { return (home, []) }
+        let base = place(first, co, w).pull * rentLevel(first)
+        let shares: [Double] = stores.map { store in
+            guard store.status == .trading, base > 0 else { return 0 }
+            let (cityID, pull) = place(store.record, co, w)
+            let earlier = seenInCity[cityID, default: 0]
+            seenInCity[cityID] = earlier + 1
+            return pull * rentLevel(store.record) / base * pow(store.size / max(smallestSize, co.size), reachExponent) * pow(sameCityOverlap, Double(earlier))
+        }
+        return (home, shares)
+    }
+
+    static func capacities(_ plan: Plan, _ co: Company, _ bd: Trade, _ w: World) -> [Double] {
+        guard !plan.stores.isEmpty else { return [] }
+        var scale = DemandModel.modifier(co, "cap") * Knobs.effect(co, bd, "k", w, sum: false)
+        if let t = CapacityModel.hoursPerUnit[bd.id], let first = bd.standardStaff.first {
+            let perHead = bd.normalCapacity / (first.count + bd.ownerFTE) / 0.92
+            if perHead > 0 { scale *= max(1, 37.5 * t.productiveShare / t.hours / perHead) }
+        }
+        scale *= Weather.effect(for: co, trade: bd, week: w.week, seed: w.state.seed, tables: w.balance.weather).capacity
+        return plan.stores.map { store in
+            store.status == .trading ? max(0, bd.normalCapacity / 0.92 * min(store.staffed, store.equipped, store.space) * scale) : 0
+        }
+    }
+
+    static func sellable(demand: Double, _ dm: DemandResult, _ cp: CapacityResult) -> Double {
+        guard !cp.storeCapacities.isEmpty, cp.storeCapacities.count == dm.storeShares.count else { return cp.capacity }
+        let home = cp.capacity - cp.storeCapacities.reduce(0, +)
+        var demands = dm.storeShares.map { $0 * demand }
+        var limits = cp.storeCapacities
+        demands.append(demand - demands.reduce(0, +))
+        limits.append(home)
+        if zip(demands, limits).allSatisfy({ $0 <= $1 }) { return cp.capacity }
+        return zip(demands, limits).reduce(0) { $0 + min($1.0, $1.1) }
+    }
+
+    static func overhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {
+        guard !branches(w.state, businessID: co.id).isEmpty else { return 0 }
+        return plan(co, bd, w).stores.filter { $0.status == .trading }.reduce(0) { total, store in
+            let cityID = w.state.cityID(ofBuilding: store.record, fallback: co.cityID)
+            let country = w.state.countryCode(ofBuilding: store.record, fallback: co.countryCode)
+            return total + bd.fixedWeekly * pow(store.size, 0.6) * CompanyCosts.overheadIndex(w.countries.city(cityID, preferring: country)?.city)
+        }
+    }
+
+    static func weekly(_ s: inout GameState, companyIndex i: Int, data: GameData) {
+        let id = s.companies[i].id
+        for record in branches(s, businessID: id) where readyWeek(record) == s.week || (isMove(record) && readyWeek(record) < s.week) {
+            if isMove(record) {
+                finishMove(&s, companyID: id, to: record.ref)
+                continue
+            }
+            let title = s.premises(of: record).title
+            let name = s.companies[i].name
+            switch status(s, businessID: id, building: record.ref, data: data) {
+            case .noStaff(let role): s.note("\(title) is fitted out. \(name) sells nothing there until it has a spare \(role.lowercased()).", tone: "bad", companyID: id)
+            case .noEquipment(let what): s.note("\(title) is fitted out. \(name) sells nothing there until it has a spare \(what.lowercased()).", tone: "bad", companyID: id)
+            default: s.note("\(title) is fitted out and \(name) is open there.", tone: "good", companyID: id)
+            }
+        }
+    }
+
+    static func finishMove(_ s: inout GameState, companyID: Int, to ref: AssetRef) {
+        CompanySetup.returnDeposit(&s, companyID: companyID)
+        s.releasePremises(ofBusiness: companyID)
+        s.setBuildingDetail(ref, BuildingDetail.fitReady, nil)
+        s.setBuildingDetail(ref, BuildingDetail.movingIn, nil)
+        s.setBuildingDetail(ref, BuildingDetail.main, .bool(true))
+        s.refreshFlagship(ofBusiness: companyID)
+        s.note("\(s.company(companyID)?.name ?? "The company") has moved into \(s.premises(ofBusiness: companyID).title).", tone: "good", companyID: companyID)
+    }
+}

@@ -60,7 +60,7 @@ public enum CompanyCosts {
 
     public static func fixedOverhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         let size06 = pow(co.size, 0.6) * overheadIndex(w.city(co))
-        return (bd.fixedWeekly * size06 + Knobs.effect(co, bd, "w", w, sum: true)) * w.inflationIndex
+        return (bd.fixedWeekly * size06 + Stores.overhead(co, bd, w) + Knobs.effect(co, bd, "w", w, sum: true)) * w.inflationIndex
     }
 
     static let overheadRentWeight = 0.3

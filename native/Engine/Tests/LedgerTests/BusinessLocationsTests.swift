@@ -21,7 +21,7 @@ final class BusinessLocationsTests: XCTestCase {
         return (e, id)
     }
 
-    func testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding() throws {
+    func testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace() throws {
         let (e, id) = try threeLocations()
         let lines = e.locationLines(companyID: id)
         XCTAssertEqual(lines.count, 3)
@@ -31,7 +31,7 @@ final class BusinessLocationsTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog[co.type])
         let space = CapacityModel.compute(co, bd, World(state: e.state, data: e.data)).parts.first { $0.kind == .space }
-        XCTAssertEqual(space?.have ?? 0, lines.map(\.squareMetres).reduce(0, +), accuracy: 0.001)
+        XCTAssertEqual(space?.have ?? 0, lines[0].squareMetres, accuracy: 0.001)
     }
 
     func testClosingOneLocationKeepsTheBusinessAndItsStaff() throws {

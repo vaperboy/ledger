@@ -21,6 +21,7 @@ public enum CompanyWeek {
             var m = $0; m["w"] = .number($0["w"].double - 1); return m["w"].double > 0 ? m : nil
         }))
         Documents.weekly(&s, companyIndex: i, data: data)
+        Stores.weekly(&s, companyIndex: i, data: data)
         Satisfaction.closeIfNobodyWorks(&s, i, bd)
 
         switch s.companies[i].status {
@@ -122,7 +123,7 @@ public enum CompanyWeek {
         var D = dm.customers * availability
         D -= ExternalSupply.replacedDemand(s, s.companies[i], demand: D)
         let potential = dm.potential * availability
-        let cap = cp.capacity
+        let cap = Stores.sellable(demand: D, dm, cp)
         var price = ticketPrice
         if bd.hasTrait("rateIdx") { price *= s.economy.freight }
         var units: Double
