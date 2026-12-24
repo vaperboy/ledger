@@ -107,6 +107,15 @@ struct FranchisingSummary: ScreenSummary {
         var owed: Double
         var end: Int
         var owedText: String
+        var quality: Double
+        var income: Double
+
+        var qualityLine: String {
+            let score: String = NumberStyle.home.number(quality / 20, decimals: 1)
+            return "Quality \(score) of 5" + (hurtsName ? ", hurts the name" : "")
+        }
+
+        var hurtsName: Bool { quality < 55 }
     }
 
     struct City: Equatable, Identifiable, Sendable {
@@ -121,6 +130,8 @@ struct FranchisingSummary: ScreenSummary {
         var name: String
         var subtitle: String
         var coverage: Double
+        var cityName: String
+        var face: String?
     }
 
     struct Master: Equatable, Identifiable, Sendable {
@@ -137,7 +148,9 @@ struct FranchisingSummary: ScreenSummary {
     var royalty: Double
     var help: Int
     var fee: Double
+    var joinFee: Double
     var income: Double
+    var pictures: [MBArtKey]
     var units: [Unit]
     var cities: [City]
     var applicants: [Person]
@@ -151,7 +164,8 @@ struct FranchisingSummary: ScreenSummary {
         let units: [Unit] = f["units"].array.map { (u: JSONValue) -> Unit in
             let city: String = e.data.countries.city(u["city"].string, preferring: co.countryCode)?.city.name ?? "Elsewhere"
             return Unit(id: u["id"].int, name: u["name"].string, city: city, revenue: u["rev"].double, profit: u["prof"].double,
-                        owed: u["owed"].double, end: u["end"].int, owedText: cur.compact(u["owed"].double))
+                        owed: u["owed"].double, end: u["end"].int, owedText: cur.compact(u["owed"].double), quality: u["q"].double,
+                        income: e.franchiseUnitIncome(companyID: companyID, unitID: u["id"].int))
         }
         let grouped: [String: [Unit]] = Dictionary(grouping: units, by: { $0.city })
         let cities: [City] = grouped.map { (k: String, v: [Unit]) -> City in
@@ -165,7 +179,8 @@ struct FranchisingSummary: ScreenSummary {
             if let s = e.talkSums(companyID: companyID, applicantID: a.id, terms: standard), s.need > 0 { coverage = min(1, a.capital / s.need) }
             let city: String = e.data.countries.city(a.cityID, preferring: co.countryCode)?.city.name ?? ""
             let who: String = a.isPlayer ? "Player \(a.profileCode) · " : ""
-            return Person(id: a.id, name: a.name, subtitle: who + (city.isEmpty ? "" : city + " · ") + "Has \(cur.compact(a.capital)) of own money", coverage: coverage)
+            return Person(id: a.id, name: a.name, subtitle: who + (city.isEmpty ? "" : city + " · ") + "Has \(cur.compact(a.capital)) of own money", coverage: coverage,
+                          cityName: city, face: e.franchiseApplicantFace(companyID: companyID, applicantID: a.id))
         }
         let rawMasters = f["masters"].array
         let masters: [Master] = rawMasters.map { (m: JSONValue) -> Master in
@@ -176,8 +191,15 @@ struct FranchisingSummary: ScreenSummary {
                           waitingWeeks: waiting ? m["ready"].int - e.state.week : nil)
         }
         let free = e.masterFranchiseCountries(companyID: companyID).filter { (c: Country) -> Bool in !rawMasters.contains { $0["c"].string == c.code } }
+        let premises = e.state.premises(of: co)
+        let trade = e.tradeInfo(companyID: companyID)
+        let kind: String? = premises.kind ?? trade?.premisesKind
+        let squareMetres: Double = premises.squareMetres > 0 ? premises.squareMetres : (trade?.premisesM2 ?? 0)
+        let shown: [Int] = units.isEmpty ? [companyID] : units.prefix(4).map { (u: Unit) -> Int in u.id }
+        let pictures: [MBArtKey] = shown.map { (id: Int) -> MBArtKey in TradeArt.hero(tradeID: co.type, premisesKind: kind, squareMetres: squareMetres, companyID: id) }
         return FranchisingSummary(companyID: companyID, name: co.name, crest: EmpireArt.company(companyID, in: e), open: e.franchiseApplicationsOpen(companyID: companyID),
-                                  royalty: f["roy"].double, help: min(1, f["supp"].int), fee: f["fee"].double, income: f["income"].double,
+                                  royalty: f["roy"].double, help: min(1, f["supp"].int), fee: f["fee"].double,
+                                  joinFee: e.franchiseJoinFee(companyID: companyID, feeFactor: 1), income: f["income"].double, pictures: pictures,
                                   units: units, cities: cities, applicants: people, masters: masters, canSellMaster: !free.isEmpty)
     }
 }
@@ -296,158 +318,146 @@ private struct FranchiseNetworkCard: View {
     }
 }
 
+private struct FranchiseFact: Identifiable {
+    var value: String
+    var caption: String
+    var id: String { caption }
+}
+
+private struct FranchiseFacts: View {
+    var facts: [FranchiseFact]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: MB.Space.m) { cells }
+            VStack(alignment: .leading, spacing: MB.Space.m) { cells }
+        }
+    }
+
+    private var cells: some View {
+        ForEach(facts) { (f: FranchiseFact) in
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(f.value).mbText(.cardFigure, color: MB.ink).lineLimit(1)
+                Text(f.caption).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
 struct FranchisingBody: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbCompanyBackdrop) private var ground
     var companyID: Int
     var deals: PlayerDealsStore
     @State private var pending: PendingAction?
+    @State private var openUnit: Int?
+    @State private var showsMap = false
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID),
            let s = store.memo("summary.franchising.\(companyID)", { (g: GameEngine) -> FranchisingSummary? in FranchisingSummary.make(g, companyID: companyID) }) ?? nil {
             let cur: Currency = e.currency(for: co)
-            LazyVStack(spacing: MB.Space.gutter) {
-                FranchiseNetworkCard(summary: s)
-                hero(s, e, co, cur)
-                settings(s)
-                applicants(s)
+            LazyVStack(alignment: .leading, spacing: MB.Space.l) {
+                pictures(s)
+                headline(s, cur)
                 units(s, cur)
+                applicants(s)
+                terms(s)
                 masters(s)
+                map(s)
             }
             .animation(MBMotion.exit, value: s.units.map { $0.id })
             .mbConfirm($pending)
         }
     }
 
-    private func hero(_ s: FranchisingSummary, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
-        let setupWords: [String] = ["Franchisee pays", "Half covered", "Fully covered"]
+    private func pictures(_ s: FranchisingSummary) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            ForEach(s.pictures.indices, id: \.self) { (i: Int) in
+                MBArt(s.pictures[i])
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func headline(_ s: FranchisingSummary, _ cur: Currency) -> some View {
+        let n: Int = s.units.count
+        let title: String = n == 0 ? "No place carries your name yet" : n == 1 ? "1 place carries your name" : "\(n) places carry your name"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("\(s.units.count) \(s.units.count == 1 ? "franchisee" : "franchisees")").mbText(.cardTitle, color: MB.ink)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                MBRollingFigure(value: s.income, currency: cur, role: .cardFigure, feedback: false)
-                Text("income last week").mbText(.caption, color: MB.inkSoft)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(title).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text("Others open them. You earn a share of every sale.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if !s.open { Text("Applications are closed to players.").mbText(.caption, color: MB.inkSoft) }
             }
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                FranchiseHalfTile(label: "Royalty", value: Figures.percent(s.royalty, decimals: 0))
-                FranchiseHalfTile(label: "Entry fee", value: cur.compact(s.fee))
-                FranchiseHalfTile(label: "Set-up", value: setupWords[min(2, max(0, s.help))])
-            }
+            FranchiseFacts(facts: [
+                FranchiseFact(value: cur.compact(s.income), caption: "earned last week"),
+                FranchiseFact(value: Figures.percent(s.royalty, decimals: 0), caption: "of their sales"),
+                FranchiseFact(value: cur.compact(s.joinFee), caption: "to join"),
+            ])
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func settings(_ s: FranchisingSummary) -> some View {
-        let royalties: [Double] = [0.04, 0.06, 0.08, 0.10]
-        let royalty: Double = royalties.min(by: { abs($0 - s.royalty) < abs($1 - s.royalty) }) ?? 0.06
-        let openBinding = Binding<Bool>(get: { s.open }, set: { (v: Bool) in setOpen(v) })
-        let royaltyBinding = Binding<Double>(get: { royalty }, set: { (v: Double) in setTerms(royalty: v, help: s.help) })
-        let helpBinding = Binding<Int>(get: { s.help }, set: { (v: Int) in setTerms(royalty: royalty, help: v) })
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Settings").mbText(.cardTitle, color: MB.ink)
-            HStack {
-                Text("Take applications").mbText(.name, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                MBSwitch(isOn: openBinding, label: "Take applications")
-                    .accessibilityIdentifier("franchise-applications-toggle")
-            }
-            Text(s.open ? "Open: other players can find this brand under Group, Add, Apply to franchises, and apply." : "Closed: players cannot apply. Applicants already waiting and your units stay.")
-                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Text("Royalty of sales").mbText(.caption, color: MB.inkSoft)
-            MBSegmented(selection: royaltyBinding, items: royalties, title: { (r: Double) -> String in "\(Figures.percent(r, decimals: 0))" }, style: .range, label: "Royalty of sales")
-            Text("Help with the set-up").mbText(.caption, color: MB.inkSoft)
-            MBSegmented(selection: helpBinding, items: [0, 1], title: { (h: Int) -> String in h == 0 ? "They pay" : "You cover half" }, style: .range, label: "Help with the set-up")
-            Text("These are where every talk starts. You still agree the terms with each applicant.")
-                .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func setOpen(_ open: Bool) {
-        let ok: Bool? = store.act { $0.setFranchiseApplications(companyID: companyID, open: open) }
-        store.settle(ok == true ? .applied : .refused("This could not be changed now."), open ? "Applications are open." : "Applications are closed.", tone: "good")
-        deals.sync(store)
-    }
-
-    private func setTerms(royalty: Double, help: Int) {
-        let ok: Bool? = store.act { $0.setFranchiseTerms(companyID: companyID, royalty: royalty, support: help) }
-        store.settle(ok == true ? .applied : .refused("This could not be changed now."), "Starting terms saved.", tone: "good")
-        deals.sync(store)
-    }
-
-    private func applicants(_ s: FranchisingSummary) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Applicants").mbText(.cardTitle, color: MB.ink)
-                Spacer()
-                Text("\(s.applicants.count) waiting").mbText(.caption, color: MB.inkSoft)
-            }
-            if s.applicants.isEmpty {
-                Text("No applicants right now. Brand strength attracts more.").mbText(.caption, color: MB.inkSoft).padding(.top, MB.Space.s)
-            }
-            ForEach(s.applicants) { (a: FranchisingSummary.Person) in
-                NavigationLink { FranchiseTalkView(companyID: companyID, applicantID: a.id) } label: {
-                    MBRow(title: a.name, subtitle: a.subtitle, chevron: true, leading: {
-                        MBPortrait(face: nil, name: a.name, mood: nil, size: .s, label: a.name)
-                    }, trailing: {
-                        MBRingGauge(value: a.coverage, label: "Own money", tone: a.coverage >= 1 ? .gain : .caution, size: .s28)
-                    })
-                }
-                .buttonStyle(MBPressStyle())
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     @ViewBuilder private func units(_ s: FranchisingSummary, _ cur: Currency) -> some View {
-        if s.units.isEmpty {
-            Text("No unit has opened yet. Each applicant who signs opens a unit under your name.")
-                .mbText(.caption, color: MB.inkSoft)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
-        } else {
-            ForEach(s.cities) { (g: FranchisingSummary.City) in
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    HStack {
-                        Text(g.id).mbText(.cardTitle, color: MB.ink)
-                        Spacer()
-                        Text(g.caption).mbText(.caption, color: MB.inkSoft)
-                    }
-                    LazyVStack(spacing: MB.Space.s) {
-                        ForEach(g.units) { (u: FranchisingSummary.Unit) in
-                            unitRow(u, cur).transition(.mbCard)
-                        }
+        if !s.cities.isEmpty {
+            LazyVStack(spacing: 0) {
+                ForEach(s.cities) { (g: FranchisingSummary.City) in
+                    ForEach(g.units) { (u: FranchisingSummary.Unit) in
+                        MBHairline()
+                        unitRow(u, s, cur).transition(.mbCard)
                     }
                 }
             }
         }
     }
 
-    private func unitRow(_ u: FranchisingSummary.Unit, _ cur: Currency) -> some View {
-        let owes: Bool = u.owed > 0.5
-        let line: String = (owes ? "Owes you \(u.owedText) · " : "") + "contract until \(GameCalendar.dateString(week: u.end, dayOffset: 0))"
-        return HStack(spacing: MB.Space.m) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(u.name).mbText(.name, color: MB.ink).lineLimit(2)
-                Text(line).mbText(.caption, color: owes ? MB.loss : MB.inkSoft).lineLimit(2)
-            }
-            Spacer(minLength: MB.Space.s)
-            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                if u.revenue > 0.5 {
-                    HStack(spacing: MB.Space.xs) {
-                        MBMoney(amount: u.revenue, currency: cur, role: .rowFigure)
-                        Text("a week").mbText(.caption, color: MB.inkSoft)
+    private func unitRow(_ u: FranchisingSummary.Unit, _ s: FranchisingSummary, _ cur: Currency) -> some View {
+        let shown: Bool = openUnit == u.id
+        let picture: MBArtKey = s.pictures.isEmpty ? s.crest : s.pictures[abs(u.id) % s.pictures.count]
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Button {
+                MBHaptics.play(.tick)
+                withAnimation(MBMotion.enter) { openUnit = shown ? nil : u.id }
+            } label: {
+                HStack(spacing: MB.Space.m) {
+                    MBArt(picture)
+                        .frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text("\(u.city), run by \(u.name)").mbText(.name, color: MB.ink).lineLimit(2)
+                        Text(u.qualityLine).mbText(.caption, color: u.hurtsName ? MB.loss : MB.inkSoft).lineLimit(2)
+                        if u.owed > 0.5 { Text("Owes you \(u.owedText)").mbText(.caption, color: MB.loss) }
                     }
-                } else {
-                    Text("No sales yet").mbText(.caption, color: MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    MBMoney(amount: u.income, currency: cur, role: .rowFigure, kind: .change)
                 }
-                MBMoney(amount: u.profit, currency: cur, role: .smallFigure, kind: .change)
+                .frame(minHeight: MB.Space.touch)
+                .padding(.vertical, MB.Space.s)
+                .contentShape(Rectangle())
             }
-            MBRoundButton(icon: .close, label: "End contract") { askToEnd(u, cur) }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("franchise-unit-\(u.id)")
+            if shown { unitDetail(u, cur) }
         }
-        .mbCard(lift: .flat)
+    }
+
+    private func unitDetail(_ u: FranchisingSummary.Unit, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRow(title: "Sales a week", subtitle: nil) {
+                Text(u.revenue > 0.5 ? cur.compact(u.revenue) : "No sales yet").mbText(.rowFigure, color: MB.ink)
+            }
+            MBRow(title: "Their profit a week", subtitle: nil) { MBMoney(amount: u.profit, currency: cur, role: .rowFigure, kind: .change) }
+            MBRow(title: "Contract until", subtitle: nil) { Text(GameCalendar.dateString(week: u.end, dayOffset: 0)).mbText(.rowFigure, color: MB.ink) }
+            Button("End contract") { askToEnd(u, cur) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .accessibilityIdentifier("franchise-end-\(u.id)")
+        }
+        .padding(.bottom, MB.Space.s)
     }
 
     private func askToEnd(_ u: FranchisingSummary.Unit, _ cur: Currency) {
@@ -462,6 +472,53 @@ struct FranchisingBody: View {
                 store.show("The contract could not be ended.", tone: "warn")
             }
         }
+    }
+
+    private func talk(_ applicantID: Int) -> some View {
+        FranchiseTalkView(companyID: companyID, applicantID: applicantID)
+            .environment(\.mbCompanyBackdrop, ground)
+    }
+
+    @ViewBuilder private func applicants(_ s: FranchisingSummary) -> some View {
+        if let first = s.applicants.first {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack(spacing: MB.Space.m) {
+                    Text(first.cityName.isEmpty ? "\(first.name) wants to open one" : "\(first.name) wants to open one in \(first.cityName)")
+                        .mbText(.name, color: MB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: MB.Space.s)
+                    NavigationLink { talk(first.id) } label: { Text("Meet") }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .compact))
+                        .fixedSize()
+                        .accessibilityIdentifier("franchise-meet")
+                }
+                .mbCard()
+                ForEach(s.applicants.dropFirst()) { (a: FranchisingSummary.Person) in
+                    NavigationLink { talk(a.id) } label: {
+                        MBRow(title: a.name, subtitle: a.subtitle, chevron: true, leading: {
+                            MBPortrait(face: a.face.map { MBArtKey.face($0) }, name: a.name, mood: nil, size: .s, label: a.name, ring: .none)
+                        }, trailing: {
+                            MBRingGauge(value: a.coverage, label: "Own money", tone: a.coverage >= 1 ? .gain : .caution, size: .s28)
+                        })
+                    }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier("franchise-applicant-\(a.id)")
+                }
+            }
+        } else {
+            Text("No applicants right now. Brand strength attracts more.").mbText(.caption, color: MB.inkSoft)
+        }
+    }
+
+    private func terms(_ s: FranchisingSummary) -> some View {
+        NavigationLink {
+            FranchiseTermsPage(companyID: companyID, deals: deals)
+                .environment(\.mbCompanyBackdrop, ground)
+        } label: {
+            Text("Change the terms").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+        .accessibilityIdentifier("franchise-terms")
     }
 
     @ViewBuilder private func masters(_ s: FranchisingSummary) -> some View {
@@ -486,6 +543,15 @@ struct FranchisingBody: View {
         }
     }
 
+    @ViewBuilder private func map(_ s: FranchisingSummary) -> some View {
+        if !s.units.isEmpty {
+            Button(showsMap ? "Hide the map" : "Map of your places") { withAnimation(MBMotion.enter) { showsMap.toggle() } }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("franchise-map")
+            if showsMap { FranchiseNetworkCard(summary: s) }
+        }
+    }
+
     private func sellMaster() {
         guard let list = GroupEntities.cached(store), let entity = GroupEntities.find(list, companyID: companyID) else { return }
         MBHaptics.play(.tick)
@@ -493,19 +559,86 @@ struct FranchisingBody: View {
     }
 }
 
+struct FranchiseTermsPage: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+    var deals: PlayerDealsStore
+
+    var body: some View {
+        MBScroll {
+            if let s = store.memo("summary.franchising.\(companyID)", { (g: GameEngine) -> FranchisingSummary? in FranchisingSummary.make(g, companyID: companyID) }) ?? nil {
+                settings(s)
+            }
+        }
+        .mbScreen(title: "The terms", subtitle: store.engine?.state.company(companyID)?.name ?? "", showsBack: true)
+    }
+
+    private func settings(_ s: FranchisingSummary) -> some View {
+        let royalties: [Double] = [0.04, 0.06, 0.08, 0.10]
+        let royalty: Double = royalties.min(by: { abs($0 - s.royalty) < abs($1 - s.royalty) }) ?? 0.06
+        let openBinding = Binding<Bool>(get: { s.open }, set: { (v: Bool) in setOpen(v) })
+        let royaltyBinding = Binding<Double>(get: { royalty }, set: { (v: Double) in setTerms(royalty: v, help: s.help) })
+        let helpBinding = Binding<Int>(get: { s.help }, set: { (v: Int) in setTerms(royalty: royalty, help: v) })
+        let setupWords: [String] = ["Franchisee pays", "Half covered", "Fully covered"]
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            FranchiseFacts(facts: [
+                FranchiseFact(value: Figures.percent(s.royalty, decimals: 0), caption: "royalty"),
+                FranchiseFact(value: store.engine.flatMap { (e: GameEngine) -> String? in e.state.company(companyID).map { e.currency(for: $0).compact(s.fee) } } ?? "", caption: "entry fee"),
+                FranchiseFact(value: setupWords[min(2, max(0, s.help))], caption: "set-up"),
+            ])
+            MBHairline()
+            HStack {
+                Text("Take applications").mbText(.name, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                MBSwitch(isOn: openBinding, label: "Take applications")
+                    .accessibilityIdentifier("franchise-applications-toggle")
+            }
+            Text(s.open ? "Open: other players can find this brand under Group, Add, Apply to franchises, and apply." : "Closed: players cannot apply. Applicants already waiting and your units stay.")
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Text("Royalty of sales").mbText(.caption, color: MB.inkSoft)
+            MBSegmented(selection: royaltyBinding, items: royalties, title: { (r: Double) -> String in "\(Figures.percent(r, decimals: 0))" }, style: .range, label: "Royalty of sales")
+            Text("Help with the set-up").mbText(.caption, color: MB.inkSoft)
+            MBSegmented(selection: helpBinding, items: [0, 1], title: { (h: Int) -> String in h == 0 ? "They pay" : "You cover half" }, style: .range, label: "Help with the set-up")
+            Text("These are where every talk starts. You still agree the terms with each applicant.")
+                .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func setOpen(_ open: Bool) {
+        let ok: Bool? = store.act { $0.setFranchiseApplications(companyID: companyID, open: open) }
+        store.settle(ok == true ? .applied : .refused("This could not be changed now."), open ? "Applications are open." : "Applications are closed.", tone: "good")
+        deals.sync(store)
+    }
+
+    private func setTerms(royalty: Double, help: Int) {
+        let ok: Bool? = store.act { $0.setFranchiseTerms(companyID: companyID, royalty: royalty, support: help) }
+        store.settle(ok == true ? .applied : .refused("This could not be changed now."), "Starting terms saved.", tone: "good")
+        deals.sync(store)
+    }
+}
+
 struct FranchiseTalkSummary: ScreenSummary {
     var companyID: Int
     var applicantID: Int
+    var companyName: String
     var name: String
     var cityName: String
     var isPlayer: Bool
     var profileCode: String
+    var face: String?
+    var personality: String
+    var age: Int
+    var experience: Int
+    var capital: Double
+    var currency: Currency
     var opening: String
-    var feeBase: Double
-    var currencySymbol: String
     var patienceTotal: Int
     var patience: Int
     var terms: Franchising.TalkTerms
+
+    var headline: String { cityName.isEmpty ? name : "\(name), \(cityName)" }
+    var brings: String { [personality, age > 0 ? "Age \(age)" : ""].filter { !$0.isEmpty }.joined(separator: ". ") + "." }
 
     static func make(_ e: GameEngine, companyID: Int, applicantID: Int) -> FranchiseTalkSummary? {
         guard let co = e.state.company(companyID), let a = e.franchiseApplicants(companyID: companyID).first(where: { $0.id == applicantID }) else { return nil }
@@ -516,8 +649,9 @@ struct FranchiseTalkSummary: ScreenSummary {
         let trade: String = e.tradeName(co).lowercased()
         let history: String = a.experience > 0 ? "I have \(a.experience) \(a.experience == 1 ? "year" : "years") in \(trade)" : "I am new to \(trade), but I learn fast"
         let opening: String = "Hello. \(history) and would like to open a \(co.name) in \(city). I have \(cur.compact(a.capital)) of my own; the setup is about \(cur.compact(setup))."
-        return FranchiseTalkSummary(companyID: companyID, applicantID: applicantID, name: a.name, cityName: city, isPlayer: a.isPlayer, profileCode: a.profileCode,
-                                    opening: opening, feeBase: co.value("fr")["fee"].double, currencySymbol: cur.country.currencySymbol,
+        return FranchiseTalkSummary(companyID: companyID, applicantID: applicantID, companyName: co.name, name: a.name, cityName: city, isPlayer: a.isPlayer,
+                                    profileCode: a.profileCode, face: e.franchiseApplicantFace(companyID: companyID, applicantID: applicantID),
+                                    personality: a.personalityText, age: a.age, experience: a.experience, capital: a.capital, currency: cur, opening: opening,
                                     patienceTotal: Franchising.patienceDots(for: a.personality), patience: a.patience, terms: standard)
     }
 }
@@ -530,7 +664,7 @@ private enum FranchiseTalkTerm: String, CaseIterable {
     var name: String {
         switch self {
         case .fee: return "Entry fee"
-        case .royalty: return "Royalty"
+        case .royalty: return "Share of sales"
         case .help: return "Help"
         case .share: return "Profit share"
         case .years: return "Length"
@@ -582,118 +716,14 @@ private enum FranchiseTalkTerm: String, CaseIterable {
     }
 }
 
-@MainActor
-private final class FranchiseTalkSession {
-    let summary: FranchiseTalkSummary
+private struct FranchiseTalkState {
+    var summary: FranchiseTalkSummary
     var terms: Franchising.TalkTerms
     var patience: Int
-    var outcome: (text: String, tone: String)?
-    private var counter = 0
-
-    init(_ s: FranchiseTalkSummary) {
-        summary = s
-        terms = s.terms
-        patience = s.patience
-    }
-
-    var party: MBTalkParty { MBTalkParty(name: summary.name, role: "Applicant") }
-
-    private func nextID() -> String {
-        counter += 1
-        return "franchise.\(summary.companyID).\(summary.applicantID).\(counter)"
-    }
-
-    private func offer(_ decision: MBChatOffer.Decision?) -> MBChatMessage {
-        let t = terms
-        var details: [MBChatOffer.Detail] = [
-            MBChatOffer.Detail(label: "Royalty", value: FranchiseTalkTerm.royalty.label(t.royalty)),
-            MBChatOffer.Detail(label: "Help", value: FranchiseTalkTerm.help.label(FranchiseTalkTerm.help.value(t))),
-        ]
-        if t.help == "c50" { details.append(MBChatOffer.Detail(label: "Profit share", value: FranchiseTalkTerm.share.label(t.profitShare))) }
-        details.append(MBChatOffer.Detail(label: "Length", value: FranchiseTalkTerm.years.label(Double(t.years))))
-        let offer = MBChatOffer(kindLine: "Your terms", amount: summary.feeBase * t.feeFactor, details: details,
-                                termTotal: summary.patienceTotal, termDone: max(0, patience), decision: decision)
-        return MBChatMessage(id: nextID(), kind: .offer, sender: nil, offer: offer)
-    }
-
-    private func figures(_ e: GameEngine) -> MBChatMessage? {
-        guard let s = e.talkSums(companyID: summary.companyID, applicantID: summary.applicantID, terms: terms) else { return nil }
-        let code: String = summary.currencySymbol
-        let list: [MBChatFigure] = [
-            MBChatFigure(label: "They need", value: max(0, s.need), currency: code, tone: .neutral),
-            MBChatFigure(label: "Their profit", value: s.theirs, currency: code, tone: s.theirs < 0 ? .loss : .neutral),
-            MBChatFigure(label: "Yours", value: s.yours, currency: code, tone: .gain),
-        ]
-        return MBChatMessage(id: "franchise.\(summary.companyID).\(summary.applicantID).figures", kind: .figures, sender: party, figures: list)
-    }
-
-    private func line(_ text: String) -> MBChatMessage {
-        MBChatMessage(id: nextID(), kind: .theirs, sender: party, text: text)
-    }
-
-    private func system(_ text: String) -> MBChatMessage {
-        MBChatMessage(id: nextID(), kind: .system, text: text)
-    }
-
-    func talkTerms() -> [TalkTerm] {
-        FranchiseTalkTerm.allCases.filter { (t: FranchiseTalkTerm) -> Bool in t != .share || terms.help == "c50" }.map { (t: FranchiseTalkTerm) -> TalkTerm in
-            TalkTerm(id: t.rawValue, label: t.name, choices: t.values.enumerated().map { (i: Int, v: Double) -> TalkChoice in
-                TalkChoice(id: "\(i)", label: t.label(v))
-            }, selectedID: "\(t.index(terms))")
-        }
-    }
-
-    var talkPatience: TalkPatience { TalkPatience(left: max(0, patience), total: summary.patienceTotal) }
-
-    func start(_ e: GameEngine) -> MBTalk {
-        var talk: MBTalk = MBTalkRouter.franchiseTalk(summary)
-        talk.messages.append(offer(nil))
-        if let f = figures(e) { talk.messages.append(f) }
-        return talk
-    }
-
-    func choose(_ termID: String, _ choiceID: String, store: GameStore) -> MBTalkStep? {
-        guard let e = store.engine, let term = FranchiseTalkTerm(rawValue: termID), let index = Int(choiceID), term.values.indices.contains(index) else { return nil }
-        term.apply(&terms, term.values[index])
-        let reply: [MBChatMessage] = figures(e).map { [$0] } ?? []
-        return MBTalkStep(messages: reply, options: [], status: .needsAnswer, terms: talkTerms(), patience: talkPatience)
-    }
-
-    func send(_ store: GameStore) -> MBTalkStep? {
-        let s = summary
-        guard let r = store.act({ $0.offerToApplicant(companyID: s.companyID, applicantID: s.applicantID, terms: terms) }) ?? nil else { return nil }
-        if s.isPlayer, r.signed || r.walkedAway {
-            PlayerDealsStore.shared.service.answer(applicant: s.profileCode, companyID: s.companyID, accepted: r.signed)
-        }
-        var messages: [MBChatMessage] = [line(r.answer.text)]
-        if let n = r.note { messages.append(system(n)) }
-        if r.signed {
-            messages.append(offer(.signed))
-            outcome = ("\(s.name) signs. A unit opens under your name.", "good")
-            return MBTalkStep(messages: messages, options: [], status: .resolved, terms: [])
-        }
-        patience -= 1
-        if let hint = r.answer.hint { terms.help = hint }
-        if r.walkedAway {
-            messages.append(system("\(s.name) walked away."))
-            outcome = ("\(s.name) walked away.", "bad")
-            MBHaptics.play(.dealLost)
-            MBSound.play(.dealLost)
-            return MBTalkStep(messages: messages, options: [], status: .closed, terms: [])
-        }
-        messages.append(offer(.countered))
-        if let e = store.engine, let f = figures(e) { messages.append(f) }
-        return MBTalkStep(messages: messages, options: [], status: .needsAnswer, terms: talkTerms(), patience: talkPatience)
-    }
-}
-
-extension MBTalkRouter {
-    static func franchiseTalk(_ s: FranchiseTalkSummary) -> MBTalk {
-        let party = MBTalkParty(name: s.name, role: "Applicant")
-        let opening = MBChatMessage(id: "franchise.\(s.companyID).\(s.applicantID).0", kind: .theirs, sender: party, text: s.opening)
-        return MBTalk(id: "franchise.\(s.companyID).\(s.applicantID)", kind: .franchise, party: party, title: "Franchise talk",
-                      status: .needsAnswer, messages: [opening])
-    }
+    var said: String
+    var note: String? = nil
+    var paid: Double? = nil
+    var outcome: (text: String, tone: String)? = nil
 }
 
 struct FranchiseTalkView: View {
@@ -701,41 +731,206 @@ struct FranchiseTalkView: View {
     @Environment(\.dismiss) private var dismiss
     var companyID: Int
     var applicantID: Int
-    @State private var session: FranchiseTalkSession?
-    @State private var talk: MBTalk?
+    @State private var state: FranchiseTalkState?
     @State private var loaded = false
+    @State private var pending: PendingAction?
 
     var body: some View {
-        Group {
-            if let session, let talk {
-                TalkScreen(talk: talk, terms: session.talkTerms(), patience: session.talkPatience, sendTitle: "Send offer",
-                           branch: TalkBranch(select: { (_: TalkModel, term: String, choice: String) -> MBTalkStep? in session.choose(term, choice, store: store) },
-                                              send: { (_: TalkModel) -> MBTalkStep? in session.send(store) },
-                                              walkAway: { leave(session) }, onBack: { leave(session) }))
+        MBScroll(lazy: false) {
+            if let state {
+                content(state)
             } else if loaded {
                 MBEmptyState.nothingYet(title: "This applicant has moved on.")
-                    .mbScreen(title: "Franchise talk", showsBack: true)
-            } else {
-                Color.clear
             }
         }
+        .mbScreen(title: "Franchise talk", subtitle: state?.summary.companyName ?? "", showsBack: true)
+        .mbConfirm($pending)
         .onAppear { load() }
+        .onDisappear { if let o = state?.outcome { store.show(o.text, tone: o.tone) } }
     }
 
     private func load() {
         guard !loaded else { return }
         loaded = true
-        guard let e = store.engine,
-              let s = store.memo("summary.franchiseTalk.\(companyID).\(applicantID)", { (g: GameEngine) -> FranchiseTalkSummary? in
+        guard let s = store.memo("summary.franchiseTalk.\(companyID).\(applicantID)", { (g: GameEngine) -> FranchiseTalkSummary? in
                   FranchiseTalkSummary.make(g, companyID: companyID, applicantID: applicantID)
               }) ?? nil else { return }
-        let made = FranchiseTalkSession(s)
-        session = made
-        talk = made.start(e)
+        state = FranchiseTalkState(summary: s, terms: s.terms, patience: s.patience, said: s.opening)
     }
 
-    private func leave(_ session: FranchiseTalkSession) {
-        dismiss()
-        if let o = session.outcome { store.show(o.text, tone: o.tone) }
+    private func content(_ t: FranchiseTalkState) -> some View {
+        let s: FranchiseTalkSummary = t.summary
+        let outlook: FranchiseOutlook? = store.engine?.franchiseOutlook(companyID: companyID, applicantID: applicantID, terms: t.terms)
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            portrait(s)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(s.headline).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(s.brings).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            FranchiseFacts(facts: [
+                FranchiseFact(value: s.currency.compact(s.capital), caption: "own money"),
+                FranchiseFact(value: "\(s.experience) \(s.experience == 1 ? "year" : "years")", caption: "experience"),
+                FranchiseFact(value: s.currency.compact(t.paid ?? outlook?.paysNow ?? 0), caption: "pays you now"),
+            ])
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(t.said).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                if let n = t.note { Text(n).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            if t.outcome == nil {
+                offer(t, outlook)
+            } else {
+                Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("franchise-done")
+            }
+        }
+    }
+
+    private func portrait(_ s: FranchiseTalkSummary) -> some View {
+        Group {
+            if let face = s.face {
+                MBArt(MBArtKey.face(face), contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 260)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .accessibilityLabel(s.name)
+            } else {
+                MBPortrait(face: nil, name: s.name, mood: nil, size: .hero, label: s.name, ring: .none)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func offer(_ t: FranchiseTalkState, _ outlook: FranchiseOutlook?) -> some View {
+        let royalty: FranchiseTalkTerm = .royalty
+        let values: [Double] = royalty.values
+        let position = Binding<Double>(get: { Double(royalty.index(t.terms)) }, set: { (v: Double) in
+            choose(royalty, values[min(values.count - 1, max(0, Int(v.rounded())))])
+        })
+        let chance: Double = outlook?.chance ?? 0
+        let shareText: String = royalty.label(t.terms.royalty)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack {
+                Text(royalty.name).mbText(.name, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text(shareText).mbText(.rowFigure, color: MB.ink)
+            }
+            VStack(spacing: MB.Space.xxs) {
+                MBSlider(value: position, range: 0...Double(values.count - 1), step: 1, label: royalty.name)
+                HStack {
+                    Text(royalty.label(values[0])).mbText(.caption, color: MB.inkSoft)
+                    Spacer()
+                    Text(royalty.label(values[values.count - 1])).mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("franchise-royalty")
+            VStack(spacing: MB.Space.xs) {
+                HStack {
+                    Text("Chance of a yes").mbText(.body, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text(Figures.percent(chance, decimals: 0)).mbText(.rowFigure, color: MB.ink)
+                }
+                Capsule().fill(MBPageInk(MB.hairStrong)).frame(height: 8)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { (g: GeometryProxy) in
+                            Capsule().fill(MBPageInk(MB.brassHi)).frame(width: g.size.width * chance)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                if outlook?.cashShort == true {
+                    Text("\(t.summary.companyName) does not have the cash for its part.").mbText(.caption, color: MB.caution)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .animation(MBMotion.fade, value: chance)
+            otherTerms(t)
+            figures(t)
+            Text("Patience: \(max(0, t.patience)) of \(t.summary.patienceTotal)").mbText(.caption, color: MB.inkSoft)
+            HStack(spacing: MB.Space.m) {
+                Button { askToDecline(t.summary) } label: { Text("Say no").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("franchise-decline")
+                Button { send() } label: { Text("Offer \(shareText)").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("franchise-offer")
+            }
+        }
+    }
+
+    private func otherTerms(_ t: FranchiseTalkState) -> some View {
+        let shown: [FranchiseTalkTerm] = [.fee, .help, .share, .years].filter { (x: FranchiseTalkTerm) -> Bool in x != .share || t.terms.help == "c50" }
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            ForEach(shown, id: \.rawValue) { (term: FranchiseTalkTerm) in
+                let selection = Binding<Int>(get: { term.index(t.terms) }, set: { (i: Int) in choose(term, term.values[i]) })
+                Text(term.name).mbText(.caption, color: MB.inkSoft)
+                MBSegmented(selection: selection, items: Array(term.values.indices), title: { (i: Int) -> String in term.label(term.values[i]) }, style: .range, label: term.name)
+            }
+        }
+    }
+
+    @ViewBuilder private func figures(_ t: FranchiseTalkState) -> some View {
+        if let sums = store.engine?.talkSums(companyID: companyID, applicantID: applicantID, terms: t.terms) {
+            FranchiseFacts(facts: [
+                FranchiseFact(value: t.summary.currency.compact(max(0, sums.need)), caption: "they need"),
+                FranchiseFact(value: t.summary.currency.compact(sums.theirs), caption: "their profit a year"),
+                FranchiseFact(value: t.summary.currency.compact(sums.yours), caption: "yours a year"),
+            ])
+        }
+    }
+
+    private func choose(_ term: FranchiseTalkTerm, _ value: Double) {
+        guard var t = state else { return }
+        term.apply(&t.terms, value)
+        state = t
+    }
+
+    private func send() {
+        guard var t = state else { return }
+        let s: FranchiseTalkSummary = t.summary
+        let terms: Franchising.TalkTerms = t.terms
+        let paysNow: Double? = store.engine?.franchiseOutlook(companyID: companyID, applicantID: applicantID, terms: terms)?.paysNow
+        guard let r = store.act({ $0.offerToApplicant(companyID: s.companyID, applicantID: s.applicantID, terms: terms) }) ?? nil else {
+            MBHaptics.play(.refuse)
+            store.show("The offer could not be made now.", tone: "warn")
+            return
+        }
+        if s.isPlayer, r.signed || r.walkedAway {
+            PlayerDealsStore.shared.service.answer(applicant: s.profileCode, companyID: s.companyID, accepted: r.signed)
+        }
+        t.said = r.answer.text
+        t.note = r.note
+        if r.signed {
+            MBHaptics.play(.select)
+            t.paid = paysNow
+            t.outcome = ("\(s.name) signs. A unit opens under your name.", "good")
+        } else {
+            t.patience -= 1
+            if let hint = r.answer.hint { t.terms.help = hint }
+            if r.walkedAway {
+                t.note = "\(s.name) walked away."
+                t.outcome = ("\(s.name) walked away.", "bad")
+                MBHaptics.play(.dealLost)
+                MBSound.play(.dealLost)
+            }
+        }
+        withAnimation(MBMotion.enter) { state = t }
+    }
+
+    private func askToDecline(_ s: FranchiseTalkSummary) {
+        pending = PendingAction(title: "Say no to \(s.name)?", message: "The application is turned down and leaves your list.", button: "Say no", destructive: true) {
+            guard store.act({ $0.declineFranchiseApplicant(companyID: s.companyID, applicantID: s.applicantID) }) == true else {
+                MBHaptics.play(.refuse)
+                store.show("The application could not be turned down.", tone: "warn")
+                return
+            }
+            if s.isPlayer { PlayerDealsStore.shared.service.answer(applicant: s.profileCode, companyID: s.companyID, accepted: false) }
+            state?.outcome = ("You said no to \(s.name).", "n")
+            dismiss()
+        }
     }
 }

@@ -273,6 +273,17 @@ public enum Franchising {
         return OfferResult(answer: ans, signed: false, walkedAway: gone, note: gone ? "\(a.name) has found another opportunity." : nil)
     }
 
+    public static func decline(_ s: inout GameState, companyID: Int, applicantID: Int) -> Bool {
+        guard let i = s.companyIndex(companyID) else { return false }
+        var f = s.companies[i].value(CompanyKey.franchisor)
+        var apps = f["app"].array
+        guard let k = apps.firstIndex(where: { $0["id"].int == applicantID }) else { return false }
+        apps.remove(at: k)
+        f["app"] = .array(apps)
+        s.companies[i].set(CompanyKey.franchisor, f)
+        return true
+    }
+
     static func endUnit(_ s: inout GameState, _ i: Int, _ f: inout JSONValue, unitID: Int, how: String, context fc: FinanceContext) {
         var units = f["units"].array
         guard let k = units.firstIndex(where: { $0["id"].int == unitID }) else { return }
