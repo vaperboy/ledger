@@ -13,6 +13,8 @@ public extension EquipmentMarket {
         public var wear: String
         public var seenCondition: Double
         public var daysInRepair: Int
+        public var weeklyBreakChance: Double = 0
+        public var servicedBreakChance: Double = 0
     }
 
     struct VehicleRow: Identifiable, Equatable, Sendable {
@@ -28,6 +30,7 @@ public extension EquipmentMarket {
         public var bookValue: Double
         public var driver: String = ""
         public var fuelPerWeek: Double = 0
+        public var weeklyBreakChance: Double = 0
     }
 
     struct Owned: Identifiable, Equatable, Sendable {
@@ -54,6 +57,10 @@ public extension EquipmentMarket {
         return u["src"].string == "used" ? "Sold as seen, no warranty" : "Warranty ended"
     }
 
+    static let serviceLift = 0.3
+    static let riskWeeks = 4
+    static func breakChance(_ weekly: Double, over weeks: Int = riskWeeks) -> Double { EquipmentUnits.chance(weekly, over: weeks) }
+
     static func owned(_ s: GameState, companyID: Int, data: GameData) -> [Owned] {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return [] }
         let tables = data.catalog.tables
@@ -64,7 +71,8 @@ public extension EquipmentMarket {
                 : VehicleRunning.weeklyFuel(model: v["model"].string, bd: bd, util: 1, tables: tables, country: country, currency: cur, fuelIndex: s.economy.fuel)
             return VehicleRow(id: v["id"].int, name: v["name"].string, mode: v["mode"].string, kilometres: v["km"].int, warranty: warrantyText(v, week: s.week),
                               wear: wearWord(seen(v)), seenCondition: seen(v), daysInRepair: v["down"].int, monthlyLease: v["lease"].double, bookValue: v["bv"].double,
-                              driver: v["driver"].string, fuelPerWeek: fuel)
+                              driver: v["driver"].string, fuelPerWeek: fuel,
+                              weeklyBreakChance: EquipmentUnits.vehicleBreakChance(v, condition: seen(v), week: s.week))
         }
         for e in bd.allEquipment where e.id != "fit" {
             if let _ = e.vehicleModels {
@@ -78,7 +86,9 @@ public extension EquipmentMarket {
             if rec.isNull && leased == 0 { continue }
             let units = rec.isNull || !rec["sub"].isNull || !rec["soft"].isNull ? [] : s.equipmentUnits(of: co.id)[e.id].array.map { u in
                 UnitRow(id: u["u"].int, name: (u["nm"].string.isEmpty ? e.name : u["nm"].string), year: u["yr"].int, boughtUsed: u["src"].string == "used",
-                        warranty: warrantyText(u, week: s.week), wear: wearWord(seen(u)), seenCondition: seen(u), daysInRepair: u["down"].int)
+                        warranty: warrantyText(u, week: s.week), wear: wearWord(seen(u)), seenCondition: seen(u), daysInRepair: u["down"].int,
+                        weeklyBreakChance: EquipmentUnits.machineBreakChance(u, condition: seen(u), week: s.week),
+                        servicedBreakChance: EquipmentUnits.machineBreakChance(u, condition: min(1, seen(u) + serviceLift), week: s.week))
             }
             var licence: String?, sub: String?
             if !rec["sub"].isNull {
@@ -110,7 +120,7 @@ public extension EquipmentMarket {
         Payments.companyPays(&s, companyID: companyID, amount: c, category: "oth", label: "Equipment service")
         Vat.input(&s, companyIndex: i, net: c, data: data)
         var eq = s.equipmentRecords(of: s.companies[i].id)
-        eq[equipmentID]["cond"] = .number(min(1, eq[equipmentID]["cond"].double + 0.3))
+        eq[equipmentID]["cond"] = .number(min(1, eq[equipmentID]["cond"].double + serviceLift))
         s.setEquipmentRecords(eq, for: s.companies[i].id)
         return .ok
     }
