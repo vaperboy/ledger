@@ -157,19 +157,23 @@ struct CompanyLookHub<Top: View>: View {
             MBHaptics.play(.tick)
             open()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                MBIconView(glyph, size: MB.Icon.l, color: MB.brass)
-                Spacer(minLength: 0)
-                Text(title).mbText(.name, color: MB.ink).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-            }
-            .padding(MB.Space.m)
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
-            .contentShape(Rectangle())
+            tileFace(title, glyph)
         }
         .buttonStyle(MBPressStyle())
         .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)
+    }
+
+    private func tileFace(_ title: String, _ glyph: MBIcon) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBIconView(glyph, size: MB.Icon.l, color: MB.brass)
+            Spacer(minLength: 0)
+            Text(title).mbText(.name, color: MB.ink).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+        }
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder private func destination(_ r: CompanyLookRoute) -> some View {
