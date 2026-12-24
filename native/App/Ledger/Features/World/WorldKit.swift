@@ -272,17 +272,20 @@ struct CivicRoomTile: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.m) {
                 ZStack {
                     Circle().fill(MB.well)
-                    MBIconView(room.icon, size: MB.Icon.l, color: room.accent.color)
+                    MBIconView(room.icon, size: MB.Icon.m, color: room.accent.color)
                 }
-                .frame(width: 44, height: 44)
-                Spacer(minLength: 0)
-                Text(room.title).mbText(.cardTitle)
-                Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                .frame(width: 36, height: 36)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(room.title).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
             }
-            .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
             .mbCard()
             .overlay(alignment: .leading) {
                 Rectangle().fill(room.accent.color).frame(width: 2).padding(.vertical, MB.Space.l)
