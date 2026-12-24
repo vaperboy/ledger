@@ -49,10 +49,10 @@ private struct ProfilePill: View {
 
     var body: some View {
         Text(title)
-            .mbText(.button, color: isOn ? MB.brassInk : MB.ink)
+            .mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
             .fixedSize()
-            .padding(.horizontal, MB.Space.l + MB.Space.xxs)
-            .frame(minHeight: MB.Space.touch)
+            .padding(.horizontal, MB.Space.l)
+            .frame(minHeight: 30)
             .background {
                 if isOn {
                     Capsule().fill(MBInk(MB.ink))
@@ -60,6 +60,7 @@ private struct ProfilePill: View {
                     Capsule().fill(palette.surface)
                 }
             }
-            .contentShape(Capsule())
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
     }
 }

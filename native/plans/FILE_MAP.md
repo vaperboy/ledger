@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 773, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
+- Files read: app 774, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
 - Shared infrastructure files (design system, core, test kits; not a feature): 315.
 - Orphans (match no feature and no shared group): 0.
 
@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 14 | 0 | 0 | 2 |
 | Home | tab | 46 | 0 | 1 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 41 | 0 | 5 | 7 |
+| Store | tab | 42 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 6 | 4 | 0 | 2 |
 | Invest (market) | phone app | 17 | 0 | 1 | 3 |
@@ -28,7 +28,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 14 | 0 | 2 | 0 |
 | Inbox | phone app | 17 | 0 | 1 | 3 |
-| Profile | phone app | 19 | 0 | 0 | 0 |
+| Profile | phone app | 19 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 17 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 15 | 251 | 8 | 9 |
@@ -113,7 +113,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Purchases/`: PurchaseManager
   - `A:Features/Auctions/`: AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
-  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreParts, StorePassShelf, StorePrizeArt, StorePurchase, StoreShelves, StoreSummary
+  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreParts, StorePassShelf, StorePrizeArt, StorePurchase, StoreShelves, StoreSummary
 - Server migrations: 0155_store_catalog, 0183_auctions_real_players
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, ScreenShotsApps, FilmTests, PopupShotsTests, FeatureToursKit
@@ -191,6 +191,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
   - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange, YourCardView
+- Tours: FeatureToursWardrobe
 
 ### Settings (phone app)
 - Screens and app logic:

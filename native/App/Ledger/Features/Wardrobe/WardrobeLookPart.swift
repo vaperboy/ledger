@@ -38,7 +38,7 @@ struct WardrobeLookPart: View {
     var body: some View {
         let list: [WardrobeItem] = tab == .order ? [] : items(tab)
         let picked: WardrobeItem? = chosen(list)
-        LookEditor(item: picked, onUse: { use(picked) }, onBuy: { buy(picked) }) {
+        LookEditor(item: picked, heading: "Order of Home", onUse: { use(picked) }, onBuy: { buy(picked) }) {
             HomeLookPreview(backgroundID: previewBackground(picked), cardID: previewCard(picked))
                 .id(previewBackground(picked) + previewCard(picked))
                 .transition(.opacity)

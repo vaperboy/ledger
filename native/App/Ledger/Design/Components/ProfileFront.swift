@@ -19,7 +19,7 @@ struct ProfileGround: View {
             if showsBackdrop {
                 PlayerBackdrop(worn: worn)
                     .overlay { shade }
-                    .frame(height: 520)
+                    .frame(height: 340)
             }
         }
         .ignoresSafeArea()
@@ -56,24 +56,26 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     @ViewBuilder var rest: () -> Rest
     @Environment(\.dynamicTypeSize) private var type
 
-    private var plateWidth: CGFloat { 250 }
-    private var overlap: CGFloat { 56 }
+    static var figureWidth: CGFloat { 156 }
+    static var plateWidth: CGFloat { 184 }
+    private var lift: CGFloat { 26 }
+    private var overlap: CGFloat { 34 }
 
     var body: some View {
         VStack(spacing: 0) {
             hero
-            plate.zIndex(1)
+            plate.padding(.top, -lift).zIndex(1)
             panel.padding(.top, -overlap)
         }
     }
 
     private var hero: some View {
         ZStack(alignment: .top) {
-            PlayerFigureArt(look: data.avatar, width: 270)
+            PlayerFigureArt(look: data.avatar, width: Self.figureWidth)
                 .frame(maxWidth: .infinity)
-            PlayerEmblem(worn: data.worn, size: 60)
-                .padding(.trailing, MB.Space.xl)
-                .padding(.top, MB.Space.xl)
+            PlayerEmblem(worn: data.worn, size: 40)
+                .padding(.trailing, MB.Space.stageFoot)
+                .padding(.top, MB.Space.s)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             if founder {
                 MBSeal(text: "Founder")
@@ -86,19 +88,19 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     @ViewBuilder private var plate: some View {
         if let onName {
             Button { MBHaptics.play(.tick); onName() } label: {
-                NamePlateFace(name: data.name, worn: data.worn, width: plateWidth).contentShape(Rectangle())
+                NamePlateFace(name: data.name, worn: data.worn, width: Self.plateWidth).contentShape(Rectangle())
             }
             .buttonStyle(MBPressStyle())
             .accessibilityLabel(data.name + ", rename")
             .accessibilityIdentifier("rename-" + data.name)
         } else {
-            NamePlateFace(name: data.name, worn: data.worn, width: plateWidth)
+            NamePlateFace(name: data.name, worn: data.worn, width: Self.plateWidth)
                 .accessibilityAddTraits(.isHeader)
         }
     }
 
     private var panel: some View {
-        VStack(spacing: MB.Space.l) {
+        VStack(spacing: MB.Space.s) {
             heading
             figures
             badges
@@ -106,8 +108,8 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
             buttons()
             rest()
         }
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, overlap + MB.Space.s)
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, overlap + MB.Space.xxs)
         .padding(.bottom, MB.Space.page)
         .frame(maxWidth: .infinity)
         .background {
@@ -118,16 +120,26 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     }
 
     private var heading: some View {
-        VStack(spacing: MB.Space.xxs) {
-            if !line.isEmpty {
-                Text(line).mbText(.body, color: MB.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            if let rankPosition {
-                Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).accessibilityIdentifier("player-rank-position")
+        VStack(spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.s) { levelLine; rank }
+                VStack(spacing: 0) { levelLine; rank }
             }
             if !data.username.isEmpty {
                 Text(data.username).mbText(.caption, color: MB.inkSoft)
             }
+        }
+    }
+
+    @ViewBuilder private var levelLine: some View {
+        if !line.isEmpty {
+            Text(line).mbText(.body, color: MB.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var rank: some View {
+        if let rankPosition {
+            Text("Rank #\(rankPosition)").mbText(.caption, color: MB.brass).accessibilityIdentifier("player-rank-position")
         }
     }
 
@@ -146,7 +158,7 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     private func figure(_ f: PlayerCardFigure) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(f.title).mbText(.caption, color: MB.inkSoft)
-            Text(f.value).mbText(.cardFigure, color: MB.ink).monospacedDigit()
+            Text(f.value).mbText(.cardFigure, color: MB.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -154,13 +166,10 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
 
     @ViewBuilder private var badges: some View {
         if !PlayerBadgeLine.isEmpty(hallOfFame: data.hallOfFame, supporter: data.supporter, badges: data.exclusiveBadges, badgeTexts: data.badgeTexts) {
-            VStack(spacing: MB.Space.s) {
-                Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
-                HStack(spacing: MB.Space.s) {
-                    Text("Badges").mbText(.body, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    PlayerBadgeLine(hallOfFame: data.hallOfFame, supporter: data.supporter, badges: data.exclusiveBadges, badgeTexts: data.badgeTexts)
-                }
+            HStack(spacing: MB.Space.s) {
+                Text("Badges").mbText(.body, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                PlayerBadgeLine(hallOfFame: data.hallOfFame, supporter: data.supporter, badges: data.exclusiveBadges, badgeTexts: data.badgeTexts)
             }
         }
     }
@@ -168,7 +177,7 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     @ViewBuilder private var tiles: some View {
         if !companies.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: MB.Space.m) {
+                HStack(alignment: .top, spacing: MB.Space.s) {
                     ForEach(companies) { (c: ProfileCompanyTile) in tile(c) }
                 }
             }
@@ -178,14 +187,14 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     private func tile(_ c: ProfileCompanyTile) -> some View {
         let look: CompanyLook = CompanyLook.of(hue: c.hue, tradeID: c.tradeID)
         return Button { MBHaptics.play(.tick); openCompany(c.id) } label: {
-            VStack(spacing: MB.Space.xs) {
-                RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
+            VStack(spacing: MB.Space.xxs) {
+                RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
                     .fill(LinearGradient(colors: [look.top, look.bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 104, height: 74)
-                    .overlay { LogoTile(logoID: c.logoID, tradeID: c.tradeID, hue: c.hue, mark: c.mark, size: 54) }
-                Text(c.name).mbText(.caption, color: MB.ink).lineLimit(2).multilineTextAlignment(.center)
+                    .frame(width: 80, height: 44)
+                    .overlay { LogoTile(logoID: c.logoID, tradeID: c.tradeID, hue: c.hue, mark: c.mark, size: 32) }
+                Text(c.name).mbText(.caption, color: MB.ink).lineLimit(1)
             }
-            .frame(width: 104)
+            .frame(width: 80)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

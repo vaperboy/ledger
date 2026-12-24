@@ -20,6 +20,17 @@ enum StoreLooks {
         return StoreRotation.price(c)
     }
 
+    @MainActor static func homeFigures(_ engine: GameEngine?) -> (balance: String, digits: String) {
+        let card: MBBankCardSummary = GameStore.skinPreviewCard(engine: engine)
+        guard let engine else { return (card.currency.amount(0), "0000") }
+        return (card.currency.amount(engine.state.accountBalance), HomeSummary.cardDigits(engine))
+    }
+
+    static func featuredMiddle(_ items: [MBSkinItem]) -> [MBSkinItem] {
+        guard items.count > 1 else { return items }
+        return [items[1], items[0]] + items.dropFirst(2)
+    }
+
     @MainActor static func how(_ id: String) -> String {
         guard let r = SeasonRewards.item(id) else { return "Not available yet" }
         return WardrobeSummary.how(r)
@@ -29,26 +40,47 @@ enum StoreLooks {
 struct StoreLookShelf: View {
     var tryOn: (SeasonReward) -> Void
     @State private var index = 0
+    @Environment(GameStore.self) private var store: GameStore?
+
+    private static let glowHeight: CGFloat = 404
+    private static let fanHeight: CGFloat = 176
 
     var body: some View {
         let owned: Set<String> = LookKit.ownedLooks(level: AvatarModel.shared.bestLevel)
-        VStack(alignment: .leading, spacing: MB.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             cards(StoreLooks.bankCards, owned: owned)
-            grounds(StoreLooks.backgrounds, owned: owned)
+            grounds(StoreLooks.featuredMiddle(StoreLooks.backgrounds), featured: StoreLooks.backgrounds.first?.id, owned: owned)
         }
-        .padding(.vertical, MB.Space.xl)
-        .background {
-            LinearGradient(colors: [MBStoreTone.navy, MBStoreTone.lookTop, MBStoreTone.navy], startPoint: .top, endPoint: .bottom)
-        }
+        .padding(.vertical, MB.Space.l)
+        .background(alignment: .top) { glow }
+    }
+
+    private var glow: some View {
+        Color.clear
+            .frame(height: Self.glowHeight)
+            .overlay {
+                ZStack {
+                    LinearGradient(stops: [.init(color: MBStoreTone.navy, location: 0),
+                                           .init(color: MBStoreTone.lookTop, location: 0.14),
+                                           .init(color: MBStoreTone.navy, location: 1)], startPoint: .top, endPoint: .bottom)
+                    MBStoreRays(color: MBStoreTone.lookRay, size: 560, strength: 0.4).offset(y: -62)
+                    RadialGradient(colors: [MBStoreTone.lookRay.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 190)
+                        .offset(y: -62)
+                }
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func isOwned(_ id: String, _ owned: Set<String>) -> Bool {
         owned.contains(id) || GoldCosmetics.cosmetic(id)?.source == .free
     }
 
-    private func heading(_ text: String) -> some View {
-        Text(text).storeText(.title)
-            .fixedSize(horizontal: false, vertical: true)
+    private func heading(_ text: String, face: MBStoreFace) -> some View {
+        Text(text).storeText(face)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.horizontal, MBStoreTone.side)
             .accessibilityAddTraits(.isHeader)
     }
@@ -58,7 +90,7 @@ struct StoreLookShelf: View {
             let at: Int = min(index, items.count - 1)
             let shown: MBSkinItem = items[at]
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                heading("Cards worth showing")
+                heading("Cards worth showing", face: .title)
                 fan(items, at: at)
                 cardFacts(shown, owned: isOwned(shown.id, owned))
             }
@@ -67,20 +99,12 @@ struct StoreLookShelf: View {
 
     private func fan(_ items: [MBSkinItem], at: Int) -> some View {
         ZStack {
-            MBStoreRays(color: MBStoreTone.lookRay, size: 500, strength: 0.35)
-            if items.count > 2 { side(items, (at + items.count - 1) % items.count, angle: -14, x: -92) }
-            if items.count > 1 { side(items, (at + 1) % items.count, angle: 14, x: 92) }
-            Button { open(items[at].id) } label: {
-                BankCardFace(cardID: items[at].id, balance: "", digits: "", width: 236)
-                    .mbDrop(0.45, radius: 16, y: 10)
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel(items[at].title + " bank card")
-            .accessibilityHint("Opens a preview")
-            .accessibilityIdentifier("skin-" + items[at].id)
+            if items.count > 2 { side(items, (at + items.count - 1) % items.count, angle: -15, x: -98) }
+            if items.count > 1 { side(items, (at + 1) % items.count, angle: 15, x: 98) }
+            front(items[at])
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 220)
+        .frame(height: Self.fanHeight)
         .clipped()
         .gesture(DragGesture(minimumDistance: 24).onEnded { (value: DragGesture.Value) in
             guard abs(value.translation.width) > abs(value.translation.height) else { return }
@@ -90,13 +114,25 @@ struct StoreLookShelf: View {
         })
     }
 
+    private func front(_ item: MBSkinItem) -> some View {
+        let figures: (balance: String, digits: String) = StoreLooks.homeFigures(store?.engine)
+        return Button { open(item.id) } label: {
+            BankCardFace(cardID: item.id, balance: figures.balance, digits: figures.digits, width: 240)
+                .mbDrop(0.45, radius: 16, y: 10)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(item.title + " bank card")
+        .accessibilityHint("Opens a preview")
+        .accessibilityIdentifier("skin-" + item.id)
+    }
+
     private func side(_ items: [MBSkinItem], _ i: Int, angle: Double, x: CGFloat) -> some View {
         Button { MBHaptics.play(.select); withAnimation(MBMotion.enter) { index = i } } label: {
-            BankCardFace(cardID: items[i].id, balance: "", digits: "", width: 176)
+            BankCardFace(cardID: items[i].id, balance: "", digits: "", width: 190)
         }
         .buttonStyle(MBPressStyle())
         .rotationEffect(.degrees(angle))
-        .offset(x: x, y: 14)
+        .offset(x: x, y: 15)
         .accessibilityLabel("Show the " + items[i].title + " bank card")
     }
 
@@ -138,13 +174,13 @@ struct StoreLookShelf: View {
         }
     }
 
-    @ViewBuilder private func grounds(_ items: [MBSkinItem], owned: Set<String>) -> some View {
+    @ViewBuilder private func grounds(_ items: [MBSkinItem], featured: String?, owned: Set<String>) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                heading("Your Home could be here")
+                heading("Your Home could be here", face: .section)
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: MB.Space.xl) {
-                        ForEach(items) { (item: MBSkinItem) in preview(item, owned: isOwned(item.id, owned)) }
+                    LazyHStack(alignment: .center, spacing: MB.Space.page) {
+                        ForEach(items) { (item: MBSkinItem) in preview(item, big: item.id == featured, owned: isOwned(item.id, owned)) }
                     }
                     .padding(.horizontal, MBStoreTone.side)
                     .padding(.vertical, MB.Space.xs)
@@ -154,17 +190,20 @@ struct StoreLookShelf: View {
         }
     }
 
-    private func preview(_ item: MBSkinItem, owned: Bool) -> some View {
+    private func preview(_ item: MBSkinItem, big: Bool, owned: Bool) -> some View {
         let price: Int? = StoreLooks.price(item.id)
         let note: String = owned ? "Yours" : price.map { StoreText.gold($0) } ?? StoreLooks.how(item.id)
+        let width: CGFloat = big ? 112 : 98
         return Button { open(item.id) } label: {
-            VStack(spacing: MB.Space.s) {
-                homeFrame(item)
-                Text(item.title).storeText(.body).multilineTextAlignment(.center)
-                Text(note).storeText(.body, MBStoreTone.gold).multilineTextAlignment(.center)
+            VStack(spacing: MB.Space.m) {
+                StoreHomeFrame(backgroundID: item.id, width: width, height: big ? 192 : 168, ring: big ? MBStoreTone.gold : MB.swatch(0x33415A))
+                VStack(spacing: 0) {
+                    Text(item.title).storeText(.body).multilineTextAlignment(.center)
+                    Text(note).storeText(.body, MBStoreTone.gold).multilineTextAlignment(.center)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
-            .frame(width: 112)
+            .frame(width: width)
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
@@ -173,25 +212,34 @@ struct StoreLookShelf: View {
         .accessibilityIdentifier("skin-" + item.id)
     }
 
-    private func homeFrame(_ item: MBSkinItem) -> some View {
-        ZStack {
-            if let r = SeasonRewards.item(item.id) { StorePrizeArt(reward: r, width: 112, height: 192) }
-            VStack(spacing: 0) {
-                Spacer().frame(height: 42)
-                RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
-                    .fill(MBStoreTone.ink.opacity(0.55))
-                    .frame(width: 90, height: 48)
-                Spacer(minLength: 0)
-                MBStoreTone.navy.opacity(0.72).frame(height: 76)
-            }
-        }
-        .frame(width: 112, height: 192)
-        .storeTile(edge: MBStoreTone.ink.opacity(0.25))
-    }
-
     private func open(_ id: String) {
         guard let r = SeasonRewards.item(id) else { return }
         MBHaptics.play(.tick)
         tryOn(r)
+    }
+}
+
+struct StoreHomeFrame: View {
+    var backgroundID: String
+    var width: CGFloat
+    var height: CGFloat
+    var ring: Color
+    @ObservedObject private var season = SeasonModel.shared
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBStoreTone.radius, style: .continuous)
+        let card: String = MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id
+        return ZStack(alignment: .top) {
+            if let r = SeasonRewards.item(backgroundID) { StorePrizeArt(reward: r, width: width, height: height) }
+            BankCardFace(cardID: card, balance: "", digits: "", width: width * 0.8)
+                .padding(.top, height * 0.22)
+            UnevenRoundedRectangle(topLeadingRadius: MB.Radius.control, topTrailingRadius: MB.Radius.control, style: .continuous)
+                .fill(MBStoreTone.navy.opacity(0.72))
+                .frame(height: height * 0.4)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+        .frame(width: width, height: height)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(ring, lineWidth: 3))
     }
 }

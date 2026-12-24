@@ -50,7 +50,7 @@ struct BoxPrizeBar: View {
             } else if kept || choice == .keptOnly {
                 keptLine(use).transition(Self.swap)
             } else {
-                HStack(spacing: MB.Space.s) {
+                VStack(spacing: MB.Space.s) {
                     Button { equip(use, choice) } label: { Text(equipTitle(use, choice)).lineLimit(2).minimumScaleFactor(0.8) }
                         .buttonStyle(MBStoreGoldButtonStyle(wide: true))
                         .accessibilityIdentifier("box-equip")
@@ -62,7 +62,7 @@ struct BoxPrizeBar: View {
             }
             if let piece { PieceActions(item: piece, desk: desk) }
         }
-        .frame(maxWidth: 320)
+        .frame(maxWidth: 350)
         .animation(MBMotion.enter, value: kept)
         .animation(MBMotion.enter, value: choosing)
         .mbConfirm($pending)
