@@ -19,7 +19,7 @@ struct CityRental: Equatable, Sendable, Identifiable {
         e.placeDirectory().map { (o: PlaceMarket.Offer) -> CityRental in
             CityRental(id: o.id, cityID: o.cityID, cityName: o.cityName, title: o.title,
                       district: BuildMapLayout.district(of: o.listing.building, city: o.cityID),
-                      squareMetres: o.listing.squareMetres, price: o.price, isSale: o.isSale, rentedByCity: o.fromLandlord)
+                      squareMetres: o.listing.squareMetres, price: o.price, isSale: o.isSale, rentedByCity: o.fromCity)
         }
     }
 }

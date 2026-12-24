@@ -254,7 +254,7 @@ struct AirStayListingSummary: ScreenSummary {
                               shortBy: can ? 0 : max(0, up - c.cash))
         }
         let chosen: PlaceMarket.Candidate? = cands.first { (c: PlaceMarket.Candidate) -> Bool in c.companyID == chosenID }
-        let lines: [StayLine] = signingLines(o, upfront: chosen?.upfrontRent, shared: shared, another: another, fitOut: another && !o.fromLandlord ? (chosen.map { (c: PlaceMarket.Candidate) -> Double in (buy ? c.upfrontBuy : c.upfrontRent) - o.price } ?? 0) : 0)
+        let lines: [StayLine] = signingLines(o, upfront: chosen?.upfrontRent, shared: shared, another: another, fitOut: another && !o.fromCity ? (chosen.map { (c: PlaceMarket.Candidate) -> Double in (buy ? c.upfrontBuy : c.upfrontRent) - o.price } ?? 0) : 0)
         let listed: Double = lines.reduce(0) { (s: Double, l: StayLine) -> Double in s + l.amount }
         let upfront: Double = shared ? listed : chosen.map { (c: PlaceMarket.Candidate) -> Double in buy ? c.upfrontBuy : c.upfrontRent } ?? listed
         var blocked: String?
@@ -283,7 +283,7 @@ struct AirStayListingSummary: ScreenSummary {
     }
 
     private static func signingLines(_ o: PlaceMarket.Offer, upfront: Double?, shared: Bool, another: Bool, fitOut: Double) -> [StayLine] {
-        if another && !o.fromLandlord {
+        if another && !o.fromCity {
             return [StayLine(id: "rent", name: o.isSale ? "Purchase price" : "First month's rent, paid when you sign", amount: o.price), StayLine(id: "fit", name: "Fit-out", amount: fitOut)]
         }
         if o.isSale { return [StayLine(id: "price", name: "Purchase price", amount: o.price)] }
