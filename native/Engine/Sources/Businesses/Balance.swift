@@ -4,6 +4,8 @@ import GameCore
 public struct Balance: Sendable {
     public var demandDesignFactor: Double
     public var economySensitivity: [String: Double]
+
+    public func sensitivity(trade: String, family: String) -> Double { economySensitivity[trade] ?? economySensitivity[family] ?? 0.8 }
     public var defaultDemandLevel: Double
     public var demandLevelByTrade: [String: Double]
     public var priceLevelByTrade: [String: Double]

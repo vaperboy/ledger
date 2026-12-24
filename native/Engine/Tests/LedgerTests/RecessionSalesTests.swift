@@ -83,4 +83,55 @@ final class RecessionSalesTests: XCTestCase {
                          data.catalog[trade]?.family ?? "", row.calm, row.recession, row.change * 100, row.units, row.capacity, row.demand))
         }
     }
+
+    static let necessities = ["grocery", "dental", "fuelstation", "bakery", "kiosk", "physio", "laundry"]
+    static let comforts = ["restaurant", "boutique", "hotel", "nightclub", "casino", "fun", "travel"]
+
+    func testARecessionTakesThreeToTwentyPercentOfDemandFromEveryTradeAndNecessitiesLeast() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 11)
+        e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds") }
+        var falls: [String: Double] = [:]
+        for trade in e.data.catalog.trades.keys.sorted() {
+            var one = e
+            var id = 0
+            one.update { s, data, ctx in
+                guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
+                id = i
+                Payments.injectCash(&s, companyID: i, amount: 500_000_000)
+                _ = CompanySetup.quickSetup(&s, companyID: i, data: data)
+            }
+            guard id != 0, let bd = one.data.catalog[trade], one.data.balance.sensitivity(trade: trade, family: bd.family) > 0 else { continue }
+            let demand = [1, Self.deep].map { value -> Double in
+                var world = one
+                world.useSharedEconomy(Self.board(demand: value))
+                guard let co = world.state.company(id) else { return 0 }
+                return DemandModel.compute(co, bd, World(state: world.state, data: world.data)).customers
+            }
+            guard demand[0] > 0.01 else { continue }
+            let fall = 1 - demand[1] / demand[0]
+            falls[trade] = fall
+            XCTAssertGreaterThanOrEqual(fall, 0.03, trade)
+            XCTAssertLessThanOrEqual(fall, 0.20, trade)
+        }
+        print("FALLS", falls.sorted { $0.key < $1.key }.map { "\($0.key) \(String(format: "%.1f", $0.value * 100))" }.joined(separator: ", "))
+        XCTAssertGreaterThan(falls.count, 40)
+        let least = Self.necessities.compactMap { falls[$0] }, most = Self.comforts.compactMap { falls[$0] }
+        XCTAssertFalse(least.isEmpty || most.isEmpty)
+        XCTAssertLessThan(least.max() ?? 1, most.min() ?? 0)
+    }
+
+    func testPrintASensiblyRunCafeThroughARecession() throws {
+        guard ProcessInfo.processInfo.environment["LEDGER_BALANCE"] != nil else { return }
+        guard let (start, id) = try Self.running("cafe", seed: 13) else { return }
+        for demand in [1.0, Self.deep] {
+            var e = start
+            e.useSharedEconomy(Self.board(demand: demand))
+            for week in 0..<26 {
+                for _ in 0..<7 { e.markOwnerAction(id); e.nextDay(); e.payTaxBillIfAffordable() }
+                guard let co = e.state.company(id) else { break }
+                print("CAFE \(demand) w\(week) rev \(Int(co.lastWeekRevenue)) units \(Int(co.lastWeekUnits)) staff \(e.state.staff(of: co).count) rep \(Int(co.reputation)) q \(Int(co.quality)) price \(Int(Pricing.ticket(co, e.data.catalog[co.type]!, World(state: e.state, data: e.data)))) status \(co.status.rawValue)")
+            }
+        }
+    }
+
 }

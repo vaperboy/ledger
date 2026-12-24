@@ -25,8 +25,7 @@ final class FarmFactoryPaybackTests: XCTestCase {
             }
             let estimate = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: i, amount: (estimate?.total ?? 1_000_000) * 1.5)
-            let log = CompanySetup.quickSetup(&s, companyID: i, data: data)
-            if ProcessInfo.processInfo.environment["LEDGER_SETUPLOG"] != nil { print("SETUP \(trade)\(choice) \(log) staff \(s.staff(ofBusiness: i).map(\.role)) ownerHours \(s.company(i)?.ownerHours ?? 0)") }
+            _ = CompanySetup.quickSetup(&s, companyID: i, data: data)
             if let index = s.companyIndex(i) { s.companies[index].set("chose", 1) }
             spent = estimate?.total ?? 0
         }

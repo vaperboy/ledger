@@ -293,7 +293,8 @@ public enum CompanyWeek {
             M = max(0, min(M, cap))
             fm["memb"] = .number(M)
             co.set(CompanyKey.tradeModel, fm); s.companies[i] = co
-            return M
+            let economy = 1 + (SharedEconomy.demand(s, countryCode: co.countryCode) - 1) * data.balance.sensitivity(trade: bd.id, family: bd.family)
+            return M * min(1, economy)
         }
         return u
     }

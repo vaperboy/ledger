@@ -66,8 +66,8 @@ extension GameState {
             TradeRoutes.record(&self, good, from: countryCode, to: export.to, units: units)
         } else {
             GoodsMarket.sold(&self, good, countryCode, units: units)
-            GoodsMarket.recordSale(&self, good, countryCode, units: units, revenue: revenue, cost: cost, automatic: automatic)
         }
+        GoodsMarket.recordSale(&self, good, countryCode, units: units, revenue: revenue, cost: cost, automatic: automatic)
         return (units, revenue)
     }
 
