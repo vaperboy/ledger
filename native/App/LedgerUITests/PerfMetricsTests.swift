@@ -250,7 +250,7 @@ final class PerfMetricsTests: XCTestCase {
         waitForHome()
         clearMoments()
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
-            for title in ["Build", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
+            for title in ["Map", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
                 app.buttons["tab-" + title].tap()
             }
         }

@@ -256,7 +256,7 @@ final class WholePageWidthTests: XCTestCase {
     }
 
     func testBuildPage() async throws {
-        try await assertPageFits("Build") { _ in TabContent(tab: .build) }
+        try await assertPageFits("Map") { _ in TabContent(tab: .build) }
     }
 
     func testStorePage() async throws {
