@@ -46,3 +46,17 @@ A city without a harbour gets an industrial park with the same rules by the rail
 ## Tests that must pass
 - For every city: each trade has an allowed place; every zone rule holds for state buildings; shares of used, empty and free places are met; no two neighbours look the same; app and server give the same answer for every trade and area.
 - A large factory in old town, homes in the industrial zone and a nightclub beside homes are refused by the server, with a clear reason.
+
+## Town sizes (owner, 24 Dec)
+
+Every country opens in its capital when the capital is in the game's city list (the United States has none in the list and opens in its largest city).
+
+Places at opening, scaled by the real population inside the class:
+
+| Class | Places | Centre | Old town | Riverside | Harbour and industry | Suburbs | Countryside |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Capital | about 3,000 to 4,000 | 600 | 350 | 450 | 400 | 1,300 | 300 |
+| Big city (150,000 people and more) | about 1,500 to 2,000 | 300 | 170 | 230 | 200 | 650 | 150 |
+| Small town | about 450 to 700 | 100 | 80 | 60 | 100 | 180 | 60 |
+
+Each area is a whole number of mix cycles, at least two. The fixed border is 40 percent beyond the opening town, and at least two cycles per area. The rule for the next town is unchanged.

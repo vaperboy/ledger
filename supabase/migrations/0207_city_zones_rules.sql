@@ -1,5 +1,7 @@
 alter table public.city_areas add column grow_at timestamptz;
 alter table public.city_holds add column built_kind text, add column built_floors int check (built_floors > 0);
+alter table public.city_holds add column built_ready_at timestamptz;
+insert into public.city_rules (key, value) values ('buildMinutesPerFloor', 5) on conflict (key) do update set value = excluded.value;
 create table public.city_next (
   country_code text primary key references public.player_market_countries (code),
   city_id text not null,
@@ -71,9 +73,10 @@ begin
   return nullif(most, 0);
 end $$;
 
-create function private.city_border(population int, p_area int) returns int language sql stable security definer set search_path = '' as $$
+create function private.city_border(cc text, p_city text, p_area int) returns int language sql stable security definer set search_path = '' as $$
   select least((select count(*)::int from public.city_cells where area = p_area),
-    (private.city_mix_size(p_area) * (private.city_cycles(population) + private.city_num('borderCycles')::int) + private.city_num('lotsPerBlock')::int - 1) / private.city_num('lotsPerBlock')::int);
+      x.n + greatest(2 * private.city_mix_size(p_area) / private.city_num('lotsPerBlock')::int, (x.n * private.city_num('borderPercent')::int + 99) / 100))
+    from (select private.city_initial(cc, p_city, p_area) as n) x;
 $$;
 
 create function private.city_state_places(cc text, p_city text, p_area int default null) returns int language sql stable security definer set search_path = '' as $$
@@ -134,7 +137,7 @@ begin
       size := greatest(10, e.m2::bigint * percents[1 + (private.city_stir(base, 1) % cardinality(percents))::int] / 100);
       fm := 0; fl := 0; lm := size;
       if not e.land then
-        fl := case when e.kind in ('warehouse', 'farm') then 1 else least(cap, zone_floors, coalesce((select floors_max from public.city_styles s where s.country_code = cc and s.style_id = looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int]), 1000), case when p_area <> 0 then a.floors_min + (private.city_stir(base, 2) % (a.floors_max - a.floors_min + 1))::int when private.city_stir(base, 2) % 8 = 0 then 6 + (private.city_stir(base, 2) / 8 % (a.floors_max - 5))::int else a.floors_min + (private.city_stir(base, 2) / 8 % (6 - a.floors_min))::int end) end;
+        fl := case when e.kind in ('warehouse', 'farm') then 1 else least(cap, zone_floors, coalesce((select floors_max from public.city_styles s where s.country_code = cc and s.style_id = looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int]), 1000), (select l.numbers[1 + (private.city_stir(base, 2) % cardinality(l.numbers))::int] from public.city_lists l where l.key = 'floors.' || cc || '.' || p_area)) end;
         fm := size;
         lm := case when e.kind = 'farm' then size * 6 else greatest(80, size * 13 / (10 * fl)) end;
       end if;
@@ -166,7 +169,7 @@ end $$;
 create or replace function private.city_occupancy(cc text, p_city text) returns int language sql stable security definer set search_path = '' as $$
   select (100 * ((select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id where p.country_code = cc and p.city_id = p_city)
       + private.city_state_places(cc, p_city))
-    / greatest(1, (select sum(coalesce(a.blocks, private.city_initial(c.population, k.area)) * private.city_num('lotsPerBlock')::int)
+    / greatest(1, (select sum(coalesce(a.blocks, private.city_initial(cc, p_city, k.area)) * private.city_num('lotsPerBlock')::int)
          from public.city_cities c cross join public.city_area_kinds k
          left join public.city_areas a on a.country_code = c.country_code and a.city_id = c.city_id and a.area = k.area
         where c.country_code = cc and c.city_id = p_city)))::int;
@@ -174,7 +177,7 @@ $$;
 
 create function private.city_at_border(cc text, p_city text) returns boolean language sql stable security definer set search_path = '' as $$
   select (select count(*) from public.city_area_kinds) = (select count(*) from public.city_areas a join public.city_cities c on c.country_code = a.country_code and c.city_id = a.city_id
-    where a.country_code = cc and a.city_id = p_city and a.blocks >= private.city_border(c.population, a.area));
+    where a.country_code = cc and a.city_id = p_city and a.blocks >= private.city_border(cc, p_city, a.area));
 $$;
 
 create or replace function private.city_open_next(cc text) returns text language plpgsql security definer set search_path = '' as $$
@@ -207,7 +210,7 @@ declare r public.city_areas; c public.city_cities; taken bigint; lots int := pri
 begin
   r := private.city_open(cc, p_city, p_area);
   select * into c from public.city_cities where country_code = cc and city_id = p_city;
-  border := private.city_border(c.population, p_area);
+  border := private.city_border(cc, p_city, p_area);
   if r.grow_at is not null then
     if r.grow_at > now() then return r.blocks; end if;
     next_blocks := greatest(r.blocks, least(border, r.blocks + private.city_per_cycle(p_area)));
@@ -425,7 +428,7 @@ begin
     held := private.city_held(uid, p_country, p_city, a);
     select count(*)::int into taken from public.city_holds h join public.city_places p on p.id = h.place_id where p.country_code = p_country and p.city_id = p_city and p.area = a;
     taken := taken + private.city_state_places(p_country, p_city, a);
-    areas := areas || jsonb_build_object('zone', private.city_zone_name(p_country, p_city, a), 'border', private.city_border(town.population, a), 'growsAt', extract(epoch from r.grow_at), 'area', a, 'openBlocks', r.blocks, 'places', open_places, 'free', open_places - taken, 'mine', held,
+    areas := areas || jsonb_build_object('zone', private.city_zone_name(p_country, p_city, a), 'border', private.city_border(p_country, p_city, a), 'growsAt', extract(epoch from r.grow_at), 'area', a, 'openBlocks', r.blocks, 'places', open_places, 'free', open_places - taken, 'mine', held,
       'priceMultiplier', private.city_multiplier(held + 1, open_places), 'landTaxPpm', private.city_tax_ppm(held, open_places),
       'taxPercent', private.city_tax_percent(p_country, p_city, a));
   end loop;
@@ -506,7 +509,9 @@ begin
     why := 'At most ' || most || ' floors in ' || private.city_zone_name(p.country_code, p.city_id, p.area) || '.';
   end if;
   if why is not null then raise exception 'zone_refused' using errcode = 'P0001', detail = why; end if;
-  update public.city_holds set built_kind = p_kind, built_floors = p_floors where place_id = p_place returning * into h;
+  update public.city_holds set built_kind = p_kind, built_floors = p_floors,
+      built_ready_at = now() + make_interval(mins => private.city_num('buildMinutesPerFloor')::int * p_floors * private.city_side(p.land_m2))
+    where place_id = p_place returning * into h;
   return private.city_hold_json(h) || jsonb_build_object('builtKind', h.built_kind, 'builtFloors', h.built_floors);
 end $$;
 
@@ -514,8 +519,28 @@ insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_att
 
 revoke all on function private.city_zone_name(text, text, int), private.city_side(bigint), private.city_extra(text, text), private.city_check(text, text, int, text, bigint, int),
   private.city_refusal(text, text, int, text, bigint, int), private.city_noise(public.city_places, text), private.city_place_refusal(public.city_places, text),
-  private.city_max_floors(text, text, int), private.city_border(int, int), private.city_state_places(text, text, int), private.city_announce(text, text, text),
+  private.city_max_floors(text, text, int), private.city_border(text, text, int), private.city_state_places(text, text, int), private.city_announce(text, text, text),
   private.city_starter_ok(uuid, public.city_places), private.city_fits(public.city_trades, public.city_places), private.city_at_border(text, text), private.city_grow_due()
   from public, anon, authenticated;
 revoke execute on function public.city_build(text, text, int) from public, anon, authenticated;
 grant execute on function public.city_build(text, text, int) to authenticated;
+
+create or replace function public.city_link(p_place text, p_kind text, p_item_id bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); h public.city_holds; p public.city_places;
+begin
+  if p_kind is null or p_kind not in ('plot', 'building') or p_item_id is null or p_item_id not between 0 and 999999999999 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  perform private.city_user_lock(uid);
+  select * into h from public.city_holds where place_id = p_place and owner_id = uid for update;
+  if not found then raise exception 'not_held' using errcode = 'P0001'; end if;
+  select * into p from public.city_places where id = p_place;
+  if p_kind = 'building' and h.source = 'city' and p.floors = 0 then
+    if h.built_kind is null then raise exception 'not_built' using errcode = 'P0001', detail = 'Start the building through the city first.'; end if;
+    if h.built_ready_at > now() then raise exception 'still_building' using errcode = 'P0001', detail = 'The building is not finished yet.'; end if;
+  end if;
+  if private.city_listed(uid, h.asset_kind, h.item_id) and (h.asset_kind, h.item_id) is distinct from (p_kind, p_item_id) then raise exception 'place_listed' using errcode = 'P0001'; end if;
+  if exists (select 1 from public.city_holds where owner_id = uid and asset_kind = p_kind and item_id = p_item_id and place_id <> p_place) then
+    raise exception 'already_linked' using errcode = 'P0001';
+  end if;
+  update public.city_holds set asset_kind = p_kind, item_id = p_item_id where place_id = p_place returning * into h;
+  return private.city_hold_json(h);
+end $$;

@@ -45,6 +45,7 @@ create table public.city_cities (
   country_code text not null references public.player_market_countries (code),
   city_id text not null check (city_id ~ '^[a-z0-9_-]{1,24}$'),
   population int not null check (population >= 0),
+  capital boolean not null default false,
   rent_mille int not null check (rent_mille > 0),
   name text not null,
   primary key (country_code, city_id)

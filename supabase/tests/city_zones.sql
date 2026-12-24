@@ -72,16 +72,16 @@ begin
   perform pg_temp.verdicts(1264023315);
   perform pg_temp.computers('NO');
   perform pg_temp.computers('UK');
-  perform pg_temp.firms('NO', 'oslo', 714660496);
+  perform pg_temp.firms('NO', 'oslo', 1960863717);
   perform private.city_open('UK', 'lon', 0);
-  perform pg_temp.firms('UK', 'lon', 1494116100);
+  perform pg_temp.firms('UK', 'lon', 1723035569);
 
   for town in select * from public.city_cities loop
     for a in 0 .. 5 loop perform private.city_open(town.country_code, town.city_id, a); end loop;
     for r in select jsonb_build_object('area', p.area, 'blocks', x.blocks, 'used', count(*) filter (where p.role in ('home', 'public', 'firm')),
                       'ready', count(*) filter (where p.role = 'ready'), 'plot', count(*) filter (where p.role = 'plot'), 'all', count(*))
                from public.city_places p join public.city_areas x on x.country_code = p.country_code and x.city_id = p.city_id and x.area = p.area
-              where p.country_code = town.country_code and p.city_id = town.city_id and p.block < private.city_initial(town.population, p.area) group by p.area, x.blocks loop
+              where p.country_code = town.country_code and p.city_id = town.city_id and p.block < private.city_initial(town.country_code, town.city_id, p.area) group by p.area, x.blocks loop
       if (r ->> 'used')::int * 100 <> (r ->> 'all')::int * 45 or (r ->> 'ready')::int * 100 <> (r ->> 'all')::int * 25 or (r ->> 'plot')::int * 100 <> (r ->> 'all')::int * 30 then
         raise exception 'shares of % % differ %', town.country_code, town.city_id, r;
       end if;
@@ -140,7 +140,7 @@ begin
   if (select count(*) from public.city_places where country_code = 'NO' and city_id = 'oslo' and area = 4) <= n then raise exception 'no new places'; end if;
 
   for a in 0 .. 5 loop
-    select private.city_border(c.population, a) into border from public.city_cities c where c.country_code = 'NO' and c.city_id = 'oslo';
+    select private.city_border('NO', 'oslo', a) into border from public.city_cities c where c.country_code = 'NO' and c.city_id = 'oslo';
     select a2.blocks into blocks from public.city_areas a2 where a2.country_code = 'NO' and a2.city_id = 'oslo' and a2.area = a;
     perform private.city_make('NO', 'oslo', a, blocks, border);
     update public.city_areas set blocks = border, grow_at = null where country_code = 'NO' and city_id = 'oslo' and area = a;

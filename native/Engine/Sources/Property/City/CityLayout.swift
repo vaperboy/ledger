@@ -46,8 +46,19 @@ public enum CityLayout {
         CityHash.text("\(city.countryCode):\(city.cityID):\(tuning.rules.layoutVersion)")
     }
 
-    public static func cycles(_ city: CityProfile, tuning: CityTuning = .bundled) -> Int {
-        tuning.cityTierCycles[tuning.cityTierLimits.filter { city.population >= $0 }.count]
+    public static func isCapital(country: String, city: String, tuning: CityTuning = .bundled) -> Bool { tuning.capitals[country] == city }
+
+    public static func sizeClass(_ city: CityProfile, tuning: CityTuning = .bundled) -> String {
+        if isCapital(country: city.countryCode, city: city.cityID, tuning: tuning) { return "capital" }
+        return city.population < tuning.rules.townBelow ? "town" : "big"
+    }
+
+    public static func sizePercent(_ city: CityProfile, tuning: CityTuning = .bundled) -> Int {
+        switch sizeClass(city, tuning: tuning) {
+        case "capital": return 90 + min(25, city.population * 25 / 10_000)
+        case "big": return 90 + min(25, max(0, city.population - tuning.rules.townBelow) * 25 / 2850)
+        default: return 80 + min(30, city.population * 30 / tuning.rules.townBelow)
+        }
     }
 
     public static func blocksPerCycle(_ area: CityArea, tuning: CityTuning = .bundled) -> Int {
@@ -55,13 +66,15 @@ public enum CityLayout {
     }
 
     public static func initialBlocks(_ city: CityProfile, _ area: CityArea, tuning: CityTuning = .bundled) -> Int {
-        let lots = tuning.rules.lotsPerBlock
-        return (tuning.area(area).mix.count * cycles(city, tuning: tuning) + lots - 1) / lots
+        let places = (tuning.sizes[sizeClass(city, tuning: tuning)]?[area.rawValue] ?? 0) * sizePercent(city, tuning: tuning) / 100
+        let mix = max(1, tuning.area(area).mix.count)
+        return max(2, (places * 2 + mix) / (2 * mix)) * mix / tuning.rules.lotsPerBlock
     }
 
     public static func borderBlocks(_ city: CityProfile, _ area: CityArea, tuning: CityTuning = .bundled) -> Int {
-        let lots = tuning.rules.lotsPerBlock
-        return min(blockLimit(area), (tuning.area(area).mix.count * (cycles(city, tuning: tuning) + tuning.rules.borderCycles) + lots - 1) / lots)
+        let initial = initialBlocks(city, area, tuning: tuning)
+        let extra = max(2 * blocksPerCycle(area, tuning: tuning), (initial * tuning.rules.borderPercent + 99) / 100)
+        return min(blockLimit(area), initial + extra)
     }
 
     public static func styleChoices(country: String, area: CityArea, tuning: CityTuning = .bundled) -> [String] {
@@ -106,10 +119,11 @@ public enum CityLayout {
         return place(city, seed: seed(city, tuning: tuning), area, block: block, lot: lot, tuning: tuning)
     }
 
-    static func storeys(_ area: CityArea, rules: CityTuning.Area, draw: Int) -> Int {
-        guard area == .centre else { return rules.floorsMin + draw % (rules.floorsMax - rules.floorsMin + 1) }
-        return draw % 8 == 0 ? 6 + draw / 8 % (rules.floorsMax - 5) : rules.floorsMin + draw / 8 % (6 - rules.floorsMin)
+    static func storeys(_ area: CityArea, country: String, draw: Int, tuning: CityTuning) -> Int {
+        guard let mix = tuning.floorMix[country]?[area.rawValue] else { return tuning.area(area).floorsMin }
+        return mix[draw % mix.count]
     }
+
 
     static func place(_ city: CityProfile, seed: Int, _ area: CityArea, block: Int, lot: Int, tuning: CityTuning) -> CityPlace {
         let rules = tuning.area(area)
@@ -126,7 +140,7 @@ public enum CityLayout {
             let single = entry.kind == .warehouse || entry.kind == .farm
             let zoneCap = CityZones.maxFloors(area, block: nil, lot: nil, country: city.countryCode, city: city.cityID, tuning: tuning) ?? Int.max
             floors = single ? 1 : min(tuning.floorCap(country: city.countryCode, area: area) ?? rules.floorsMax, zoneCap,
-                                    tuning.style(style, country: city.countryCode)?.floorsMax ?? Int.max, storeys(area, rules: rules, draw: draw(2)))
+                                    tuning.style(style, country: city.countryCode)?.floorsMax ?? Int.max, storeys(area, country: city.countryCode, draw: draw(2), tuning: tuning))
             floorM2 = size
             landM2 = entry.kind == .farm ? size * 6 : max(80, size * 13 / (10 * floors))
         }

@@ -19,7 +19,8 @@ public struct CityTuning: Codable, Equatable, Sendable {
         public var missedPeriodsLimit: Int
         public var cityBusyPercent: Int
         public var botFillPercent: Int
-        public var borderCycles: Int
+        public var borderPercent: Int
+        public var townBelow: Int
         public var growthNoticeDays: Int
         public var townNoticeDays: Int
         public var walkDistance: Int
@@ -156,8 +157,8 @@ public struct CityTuning: Codable, Equatable, Sendable {
     public var rules: Rules
     public var roads: [String: Road]
     public var percentTiers: [Int]
-    public var cityTierLimits: [Int]
-    public var cityTierCycles: [Int]
+    public var sizes: [String: [Int]]
+    public var capitals: [String: String]
     public var rates: [String: Rate]
     public var areas: [Area]
     public var needs: [Need]
@@ -170,6 +171,9 @@ public struct CityTuning: Codable, Equatable, Sendable {
     public var extraRules: [ExtraRule]
     public var inland: [String: [String]]
     public var geography: [String: Geography]
+    public var plans: [String: String]
+    public var floorMix: [String: [[Int]]]
+    public var hoodNames: [String: [String]]
 
     public func style(_ id: String, country: String) -> Style? { styles(country: country).first { $0.id == id } }
 

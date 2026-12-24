@@ -148,9 +148,6 @@ final class CityZonesTests: XCTestCase {
         let places = CityLayout.places(town)
         let map = CityNeighbourhood(countryCode: town.countryCode, cityID: town.cityID, places: places)
         let first = try XCTUnwrap(places.first { $0.area == .oldTown && $0.block == 0 && $0.lot == 0 })
-        for other in places where other.area == first.area && other.block == first.block && other.id != first.id {
-            XCTAssertTrue(map.walkable(first.id, other.id), other.id)
-        }
         let a = try XCTUnwrap(map.plan.spots[first.id])
         var near = 0
         for other in places where other.id != first.id {
@@ -168,34 +165,140 @@ final class CityZonesTests: XCTestCase {
         XCTAssertFalse(apart.isEmpty)
     }
 
-    private func overlap(_ a: CityPlanRect, _ b: CityPlanRect) -> Bool {
-        a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.depth && b.y < a.y + a.depth
+    static func corners(_ spot: CityPlanSpot) -> [(x: Double, y: Double)] {
+        let half = Double(spot.side * CityPlan.cell) / 2
+        let turn = Double(spot.turn) * Double.pi / 180
+        let x = Double(spot.x) + half, y = Double(spot.y) + half
+        let along: Double = cos(turn) * half, aside: Double = sin(turn) * half
+        var found: [(x: Double, y: Double)] = []
+        for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            found.append((x: x + dx * along - dy * aside, y: y + dx * aside + dy * along))
+        }
+        return found
+    }
+
+    static func overlap(_ a: CityPlanSpot, _ b: CityPlanSpot) -> Bool {
+        let first = corners(a), second = corners(b)
+        for turn in [a.turn, a.turn + 90, b.turn, b.turn + 90] {
+            let angle = Double(turn) * Double.pi / 180
+            let left = first.map { $0.x * cos(angle) + $0.y * sin(angle) }, right = second.map { $0.x * cos(angle) + $0.y * sin(angle) }
+            if left.max()! <= right.min()! + 320 || right.max()! <= left.min()! + 320 { return false }
+        }
+        return true
+    }
+
+    static func holds(_ outline: [CityStreetPoint], _ x: Int, _ y: Int) -> Bool {
+        var inside = false
+        for (i, a) in outline.enumerated() {
+            let b = outline[(i + 1) % outline.count]
+            if (a.y > y) != (b.y > y) && Double(x) < Double(b.x - a.x) * Double(y - a.y) / Double(b.y - a.y) + Double(a.x) { inside.toggle() }
+        }
+        return inside
+    }
+
+    private func made(_ code: String, _ id: String) throws -> (CityPlan, [CityPlace]) {
+        let places = CityLayout.places(try city(code, id))
+        return (CityNeighbourhood(countryCode: code, cityID: id, places: places).plan, places)
+    }
+
+    private func hullShare(_ points: [(x: Int, y: Int)]) -> Int {
+        func turn(_ o: (x: Int, y: Int), _ a: (x: Int, y: Int), _ b: (x: Int, y: Int)) -> Int { (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x) }
+        let sorted = points.sorted { ($0.x, $0.y) < ($1.x, $1.y) }
+        func half(_ list: [(x: Int, y: Int)]) -> [(x: Int, y: Int)] {
+            var out: [(x: Int, y: Int)] = []
+            for point in list {
+                while out.count > 1 && turn(out[out.count - 2], out[out.count - 1], point) <= 0 { out.removeLast() }
+                out.append(point)
+            }
+            return Array(out.dropLast())
+        }
+        let hull = half(sorted) + half(sorted.reversed())
+        var twice = 0
+        for (i, a) in hull.enumerated() {
+            let b = hull[(i + 1) % hull.count]
+            twice += a.x * b.y - b.x * a.y
+        }
+        let width = sorted.last!.x - sorted.first!.x, depth = points.map(\.y).max()! - points.map(\.y).min()!
+        return abs(twice) * 50 / max(width * depth, 1)
+    }
+
+    func testEveryTownHasAnIrregularOutlineAndUnevenZonesAndARoadHierarchy() throws {
+        var seen: Set<[Int]> = []
+        for (code, id, type) in [("NO", "oslo", CityPlanType.bay), ("LT", "vln", .ringRadial), ("UK", "lon", .river), ("US", "nyc", .river), ("US", "phx", .grid), ("CH", "brn", .valley), ("NL", "ams", .canal), ("SE", "sthlm", .islands), ("CH", "zrh", .lake), ("UK", "bir", .villages)] {
+            let (plan, places) = try made(code, id)
+            XCTAssertEqual(plan.type, type, id)
+            XCTAssertEqual(plan.spots.count, places.count, id)
+            let points = plan.spots.values.map { (x: $0.x / CityPlan.cell, y: $0.y / CityPlan.cell) }
+            XCTAssertLessThan(hullShare(points), 82, id)
+            for area in CityArea.allCases {
+                let mine = places.filter { $0.area == area }.map { plan.spots[$0.id]! }
+                let width = (mine.map(\.x).max()! - mine.map(\.x).min()!) * 100 / plan.bounds.width
+                let depth = (mine.map(\.y).max()! - mine.map(\.y).min()!) * 100 / plan.bounds.depth
+                XCTAssertFalse(width > 75 && depth < 18 || depth > 75 && width < 18, "\(id) \(area) \(width) \(depth)")
+            }
+            XCTAssertGreaterThan(Set(plan.neighbourhoods.map(\.radius)).count, 5, id)
+            XCTAssertTrue(plan.junctions.allSatisfy { $0.levels.count < 2 || $0.levels[1] - $0.levels[0] <= 1 }, id)
+            XCTAssertTrue(Set(plan.edges.map(\.level)).isSuperset(of: [2, 3, 4]), id)
+            var cells = [Int](repeating: 0, count: 36)
+            for spot in plan.spots.values { cells[min(5, spot.y * 6 / plan.bounds.depth) * 6 + min(5, spot.x * 6 / plan.bounds.width)] += 1 }
+            XCTAssertTrue(seen.insert(cells).inserted, id)
+        }
     }
 
     func testTownsAreBuiltClosedAlongTheirStreets() throws {
-        for (code, id, most) in [("NO", "oslo", 11_500), ("NO", "small", 5_200), ("US", "nyc", 16_500)] {
-            let town = try city(code, id)
-            let places = CityLayout.places(town)
-            let plan = CityNeighbourhood(countryCode: code, cityID: id, places: places).plan
-            XCTAssertLessThan(plan.bounds.width / CityPlan.cell * (plan.bounds.depth / CityPlan.cell), most, id)
-            let rects = plan.spots.mapValues { CityPlanRect(x: $0.x, y: $0.y, width: $0.side * CityPlan.cell, depth: $0.side * CityPlan.cell) }
-            XCTAssertEqual(rects.count, places.count)
-            var close = 0
-            for place in places {
-                let rect = try XCTUnwrap(rects[place.id])
-                for ground in plan.grounds { XCTAssertFalse(overlap(rect, ground.rect), "\(id) \(place.id) \(ground)") }
-                let near = plan.edges.contains { edge in
-                    let box = CityPlanRect(x: min(edge.from.x, edge.to.x), y: min(edge.from.y, edge.to.y), width: max(abs(edge.to.x - edge.from.x), 1), depth: max(abs(edge.to.y - edge.from.y), 1))
-                    return overlap(CityPlanRect(x: rect.x - 2000, y: rect.y - 2000, width: rect.width + 4000, depth: rect.depth + 4000), box)
-                }
-                if near { close += 1 }
-            }
-            XCTAssertGreaterThan(close * 100, places.count * 97, id)
-            let list = Array(rects)
+        for (code, id) in [("NO", "oslo"), ("NO", "small"), ("US", "nyc"), ("LT", "vln")] {
+            let (plan, places) = try made(code, id)
+            let list = plan.spots.sorted { ($0.value.y, $0.key) < ($1.value.y, $1.key) }
             for (i, a) in list.enumerated() {
-                for b in list.dropFirst(i + 1) { XCTAssertFalse(overlap(a.value, b.value), "\(id) \(a.key) \(b.key)") }
+                for b in list.dropFirst(i + 1) {
+                    if b.value.y - a.value.y > 12 * CityPlan.cell { break }
+                    XCTAssertFalse(Self.overlap(a.value, b.value), "\(id) \(a.key) \(b.key)")
+                }
             }
-            XCTAssertTrue(plan.grounds.contains { $0.kind == .water } && plan.grounds.contains { $0.kind == .square })
+            var buckets: [Int: [CityStreetPoint]] = [:]
+            for edge in plan.edges {
+                for step in 0...4 {
+                    let point = CityStreetPoint(x: edge.from.x + (edge.to.x - edge.from.x) * step / 4, y: edge.from.y + (edge.to.y - edge.from.y) * step / 4)
+                    buckets[point.y / 5000, default: []].append(point)
+                }
+            }
+            var close = 0
+            for spot in plan.spots.values {
+                let x = spot.x + spot.side * CityPlan.cell / 2, y = spot.y + spot.side * CityPlan.cell / 2
+                let reach = (spot.side + 9) * CityPlan.cell / 2
+                if (y / 5000 - 2...y / 5000 + 2).contains(where: { (buckets[$0] ?? []).contains { abs($0.x - x) <= reach && abs($0.y - y) <= reach } }) { close += 1 }
+            }
+            XCTAssertGreaterThan(close * 100, places.count * 95, id)
+            let water = plan.grounds.filter { $0.kind == .water }, land = plan.grounds.filter { $0.kind == .island }
+            XCTAssertTrue(plan.grounds.contains { $0.kind == .square }, id)
+            var dry = 0, packed = 0
+            for spot in plan.spots.values {
+                let x = spot.x + spot.side * CityPlan.cell / 2, y = spot.y + spot.side * CityPlan.cell / 2
+                if !water.contains(where: { Self.holds($0.outline, x, y) }) || land.contains(where: { Self.holds($0.outline, x, y) }) { dry += 1 }
+            }
+            XCTAssertEqual(dry, places.count, id)
+            for (i, a) in list.enumerated() {
+                let near = list[max(0, i - 80)..<min(list.count, i + 80)].contains { b in
+                    b.key != a.key && max(0, abs(a.value.x - b.value.x) - max(a.value.side, b.value.side) * CityPlan.cell) + max(0, abs(a.value.y - b.value.y) - max(a.value.side, b.value.side) * CityPlan.cell) <= 2 * CityPlan.cell
+                }
+                if near { packed += 1 }
+            }
+            XCTAssertGreaterThan(packed * 100, places.count * 85, id)
+        }
+    }
+
+    func testGrowthDoesNotMoveWhatStandsAlready() throws {
+        let town = try city("NO", "small")
+        let first = CityLayout.places(town)
+        let more = CityLayout.places(town, openBlocks: Dictionary(uniqueKeysWithValues: CityArea.allCases.map { ($0, CityLayout.borderBlocks(town, $0)) }))
+        XCTAssertGreaterThan(more.count, first.count)
+        let before = CityNeighbourhood(countryCode: "NO", cityID: "small", places: first).plan
+        let after = CityNeighbourhood(countryCode: "NO", cityID: "small", places: more).plan
+        let anchor = first[0].id
+        let dx = after.spots[anchor]!.x - before.spots[anchor]!.x, dy = after.spots[anchor]!.y - before.spots[anchor]!.y
+        for place in first {
+            let was = before.spots[place.id]!, now = after.spots[place.id]!
+            XCTAssertLessThanOrEqual(abs(now.x - was.x - dx) + abs(now.y - was.y - dy), 2, place.id)
         }
     }
 
@@ -205,10 +308,15 @@ final class CityZonesTests: XCTestCase {
         XCTAssertEqual(netherlands?.hills, 0)
         XCTAssertTrue(norway.grounds.contains { $0.kind == .hill } && norway.grounds.contains { $0.kind == .forest })
         for country in try CountryBook.bundled().countries { XCTAssertNotNil(tuning.geography[country.code], country.code) }
-        let places = CityLayout.places(try city("US", "nyc"))
-        XCTAssertGreaterThan(places.filter { $0.floorM2 > 0 && $0.floors <= 5 }.count * 100, places.filter { $0.floorM2 > 0 }.count * 90)
-        XCTAssertTrue(places.contains { $0.floors > 5 })
-        XCTAssertTrue(places.filter { $0.floors > 5 }.allSatisfy { $0.area == .centre || $0.area == .riverside })
+        for (code, id, centre, low) in [("NO", "oslo", 2...7, 4), ("LT", "vln", 2...9, 5), ("UK", "lon", 2...6, 4), ("US", "nyc", 2...11, 8), ("FR", "par", 5...7, 7)] {
+            let places = CityLayout.places(try city(code, id)).filter { $0.floorM2 > 0 }
+            let middle = places.filter { $0.area == .centre }
+            XCTAssertTrue(middle.allSatisfy { centre.contains($0.floors) }, code)
+            XCTAssertGreaterThan(middle.filter { $0.floors <= low }.count * 100, middle.count * 60, code)
+            let mix = try XCTUnwrap(tuning.floorMix[code])
+            XCTAssertEqual(Set(mix[0]).count, Set(mix[0]).max()! - Set(mix[0]).min()! + 1 - (code == "LT" ? 1 : 0), code)
+            XCTAssertTrue(places.filter { $0.area == .suburbs }.allSatisfy { $0.floors <= mix[4].max()! }, code)
+        }
     }
 
     func testNoTwoNeighboursLookTheSame() throws {

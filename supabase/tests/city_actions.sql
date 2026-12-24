@@ -293,7 +293,7 @@ begin
   delete from public.city_holds where place_id in (select place_id from private.city_fake);
   for i in 0 .. 5 loop
     perform private.city_open('NO', 'oslo', i);
-    select a.blocks, private.city_border(c.population, i) into spot from public.city_areas a join public.city_cities c on c.country_code = a.country_code and c.city_id = a.city_id
+    select a.blocks, private.city_border('NO', 'oslo', i) into spot from public.city_areas a join public.city_cities c on c.country_code = a.country_code and c.city_id = a.city_id
      where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = i;
     perform private.city_make('NO', 'oslo', i, spot.blocks, spot.city_border);
     update public.city_areas set blocks = greatest(blocks, spot.city_border), grow_at = null where country_code = 'NO' and city_id = 'oslo' and area = i;

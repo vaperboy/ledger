@@ -155,13 +155,11 @@ final class CityRulesTests: XCTestCase {
             for place in places {
                 let spot = try XCTUnwrap(made.spots[place.id])
                 XCTAssertEqual(spot.side, CityPlan.footprint(place.side))
-                let near = (spot.y / 12_000 - 1...spot.y / 12_000 + 1).flatMap { taken[$0] ?? [] }
-                for other in near {
-                    let apart = spot.x + spot.side * 1000 <= other.x || other.x + other.side * 1000 <= spot.x
-                        || spot.y + spot.side * 1000 <= other.y || other.y + other.side * 1000 <= spot.y
-                    XCTAssertTrue(apart, "\(place.id) \(spot) \(other)")
+                let row = spot.y / 12_000
+                for other in (row - 1...row + 1).flatMap({ taken[$0] ?? [] }) {
+                    XCTAssertFalse(CityZonesTests.overlap(spot, other), "\(place.id) \(spot) \(other)")
                 }
-                taken[spot.y / 12_000, default: []].append(spot)
+                taken[row, default: []].append(spot)
             }
         }
     }

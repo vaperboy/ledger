@@ -18,15 +18,15 @@ public struct CityNeighbourhood: Sendable {
                 max(0, max(b.y - a.y - a.side * cell, a.y - b.y - b.side * cell)))
     }
 
-    private func acrossRiver(_ spot: CityPlanSpot) -> Bool { spot.y >= plan.riverTop + CityPlan.river / 2 }
-
     public func distance(_ a: String, _ b: String) -> Int? {
         guard let first = plan.spots[a], let second = plan.spots[b] else { return nil }
         let gap = Self.gap(first, second)
-        guard acrossRiver(first) != acrossRiver(second) else { return gap.x + gap.y }
-        let from = first.x + first.side * CityPlan.cell / 2, to = second.x + second.side * CityPlan.cell / 2
-        guard let detour = plan.bridges.map({ abs(from - $0) + abs(to - $0) }).min() else { return nil }
-        return detour + gap.y
+        guard plan.across(a, b) else { return gap.x + gap.y }
+        let cell = CityPlan.cell
+        func middle(_ spot: CityPlanSpot) -> (x: Int, y: Int) { (spot.x + spot.side * cell / 2, spot.y + spot.side * cell / 2) }
+        let from = middle(first), to = middle(second)
+        let walked = plan.crossings.map { abs(from.x - $0.x) + abs(from.y - $0.y) + abs(to.x - $0.x) + abs(to.y - $0.y) }.min()
+        return walked.map { max(gap.x + gap.y, $0 - (first.side + second.side) * cell / 2) }
     }
 
     public func walkable(_ a: String, _ b: String, tuning: CityTuning = .bundled) -> Bool {

@@ -1,33 +1,18 @@
+import Countries
 import Foundation
 
 public enum CityStreetPattern: String, Codable, Sendable, CaseIterable {
     case organic, blockperimeter, radial, grid, contour, culdesac, superblock, bigblock
 
-    var bend: (reach: Int, slope: Int) {
+    var sway: Double {
         switch self {
-        case .grid: return (0, 20)
-        case .radial: return (3, 45)
-        case .organic: return (9, 60)
-        case .contour: return (10, 55)
-        case .blockperimeter: return (6, 45)
-        case .culdesac: return (8, 55)
-        case .superblock: return (5, 35)
-        case .bigblock: return (4, 30)
-        }
-    }
-
-    var linkStep: Int {
-        switch self {
-        case .grid, .radial: return 6
-        case .organic, .blockperimeter, .culdesac: return 7
-        case .contour, .superblock, .bigblock: return 9
-        }
-    }
-
-    var mainEvery: Int {
-        switch self {
-        case .superblock, .bigblock, .culdesac: return 4
-        default: return 3
+        case .grid, .radial: return 0
+        case .organic: return 2.0
+        case .contour: return 2.4
+        case .blockperimeter: return 0.9
+        case .culdesac: return 1.6
+        case .superblock: return 0.6
+        case .bigblock: return 0.8
         }
     }
 }
@@ -39,6 +24,11 @@ public enum CityJunction: String, Sendable, CaseIterable {
 public struct CityStreetPoint: Equatable, Sendable {
     public var x: Int
     public var y: Int
+
+    public init(x: Int, y: Int) {
+        self.x = x
+        self.y = y
+    }
 }
 
 public struct CityStreetEdge: Equatable, Sendable {
@@ -47,6 +37,7 @@ public struct CityStreetEdge: Equatable, Sendable {
     public var to: CityStreetPoint
     public var main: Bool
     public var pattern: CityStreetPattern
+    public var level: Int
 }
 
 public struct CityPlanSpot: Equatable, Sendable {
@@ -78,29 +69,42 @@ public struct CityPlanRect: Equatable, Sendable {
 }
 
 public enum CityGroundKind: String, Sendable, CaseIterable {
-    case water, hill, forest, square, park
+    case water, island, hill, forest, square, park
 }
 
 public struct CityPlanGround: Equatable, Sendable {
     public var kind: CityGroundKind
-    public var rect: CityPlanRect
+    public var outline: [CityStreetPoint]
+
+    public var rect: CityPlanRect {
+        let xs = outline.map(\.x), ys = outline.map(\.y)
+        let x = xs.min() ?? 0, y = ys.min() ?? 0
+        return CityPlanRect(x: x, y: y, width: (xs.max() ?? 0) - x, depth: (ys.max() ?? 0) - y)
+    }
 }
 
 public struct CityPlanJunction: Equatable, Sendable {
     public var at: CityStreetPoint
     public var kind: CityJunction
+    public var arms: Int = 4
+    public var star = false
+    public var levels: [Int] = []
+}
+
+public struct CityPlanNeighbourhood: Equatable, Sendable {
+    public var area: CityArea
+    public var at: CityStreetPoint
+    public var radius: Int
+    public var name = ""
 }
 
 public struct CityPlan: Sendable {
     public static let cell = 1000
     public static let gap = 600
     public static let river = 2600
-    static let shapingBlocks = 24
-    static let wavePeriod = 24_000
-    static let column = 500
-    static let window = 8
-    static let lanes: [[CityArea]] = [[.countryside], [.harbour], [.oldTown, .centre], [.riverside, .suburbs]]
+    static let span = 128.0
 
+    public let type: CityPlanType
     public let road: CityTuning.Road
     public let geography: CityTuning.Geography
     let seed: Int
@@ -110,76 +114,193 @@ public struct CityPlan: Sendable {
     public private(set) var grounds: [CityPlanGround] = []
     public private(set) var edges: [CityStreetEdge] = []
     public private(set) var junctions: [CityPlanJunction] = []
+    public private(set) var rails: [[CityStreetPoint]] = []
+    public private(set) var neighbourhoods: [CityPlanNeighbourhood] = []
     public private(set) var districts: [CityArea: CityPlanRect] = [:]
     public private(set) var bounds = CityPlanRect(x: 0, y: 0, width: 0, depth: 0)
     public private(set) var riverTop = 0
     public private(set) var bridges: [Int] = []
+    public private(set) var crossings: [CityStreetPoint] = []
+    private var banks: [String: Bool] = [:]
+    private var placeTiles: [Int: [String]] = [:]
+    private var edgeTiles: [Int: [Int]] = [:]
+    public static let tile = 16_000
 
-    private struct Lot {
-        var id: String
-        var area: CityArea
-        var side: Int
-        var block: Int
+    private static func tileKeys(_ rect: CityPlanRect) -> [Int] {
+        let columns = max(0, rect.x) / tile...max(0, rect.x + rect.width) / tile
+        let rows = max(0, rect.y) / tile...max(0, rect.y + rect.depth) / tile
+        return rows.flatMap { row in columns.map { row * 4096 + $0 } }
     }
 
-    private struct Placed {
-        var lot: Lot
-        var x: Int
-        var setback: Int
-        var turn: Int
+    public func placeIDs(in rect: CityPlanRect) -> [String] {
+        Self.tileKeys(rect).flatMap { placeTiles[$0] ?? [] }
+    }
+
+    public func edges(in rect: CityPlanRect) -> [CityStreetEdge] {
+        Set(Self.tileKeys(rect).flatMap { edgeTiles[$0] ?? [] }).sorted().map { edges[$0] }
+    }
+
+    private mutating func index(_ names: [String]) {
+        for (id, spot) in spots.sorted(by: { $0.key < $1.key }) {
+            placeTiles[max(0, spot.y) / Self.tile * 4096 + max(0, spot.x) / Self.tile, default: []].append(id)
+        }
+        for (number, edge) in edges.enumerated() {
+            let box = CityPlanRect(x: min(edge.from.x, edge.to.x), y: min(edge.from.y, edge.to.y), width: abs(edge.to.x - edge.from.x), depth: abs(edge.to.y - edge.from.y))
+            for key in Self.tileKeys(box) { edgeTiles[key, default: []].append(number) }
+        }
+        guard !names.isEmpty else { return }
+        var used: Set<Int> = []
+        for number in neighbourhoods.indices {
+            var choice = CityHash.mix(seed, number) % names.count
+            while used.contains(choice) && used.count < names.count { choice = (choice + 1) % names.count }
+            used.insert(choice)
+            neighbourhoods[number].name = names[choice]
+        }
+    }
+
+    private static let kept = CityPlanCache()
+    private static let book = try? CountryBook.bundled()
+
+    private typealias Lot = (id: String, area: CityArea, block: Int, lot: Int, landM2: Int)
+
+    private static func whole(_ countryCode: String, _ cityID: String, _ places: [Lot], tuning: CityTuning) -> (lots: [Lot], opening: [CityArea: Int]) {
+        guard let found = book?.countries.first(where: { $0.code == countryCode })?.cities.first(where: { $0.id == cityID }) else { return (places, [:]) }
+        let city = CityProfile(countryCode: countryCode, city: found)
+        var lots = places
+        var seen = Set(places.map(\.id))
+        var opening: [CityArea: Int] = [:]
+        for area in CityArea.allCases {
+            opening[area] = CityLayout.initialBlocks(city, area, tuning: tuning)
+            for place in CityLayout.places(city, area, blocks: 0..<CityLayout.borderBlocks(city, area, tuning: tuning), tuning: tuning) where seen.insert(place.id).inserted {
+                lots.append((id: place.id, area: place.area, block: place.block, lot: place.lot, landM2: place.landM2))
+            }
+        }
+        return (lots, opening)
     }
 
     public static func footprint(_ side: Int) -> Int { side <= 2 ? side : 3 + (side - 3) / 3 }
 
     public init(countryCode: String, cityID: String, places: [(id: String, area: CityArea, block: Int, lot: Int, landM2: Int)], tuning: CityTuning = .bundled) {
+        let key = "\(countryCode):\(cityID):\(tuning.rules.layoutVersion):\(places.count):\(places.reduce(0) { CityHash.mix($0, CityHash.text($1.id) &+ $1.landM2) })"
+        if let found = Self.kept.plan(key) {
+            self = found
+            return
+        }
+        self.init(laying: places, countryCode: countryCode, cityID: cityID, tuning: tuning)
+        Self.kept.keep(self, key)
+    }
+
+    private init(laying places: [(id: String, area: CityArea, block: Int, lot: Int, landM2: Int)], countryCode: String, cityID: String, tuning: CityTuning) {
         road = tuning.road(country: countryCode) ?? tuning.roads.min { $0.key < $1.key }!.value
         var found = tuning.geography[countryCode] ?? CityTuning.Geography(shore: "river", hills: 20, forest: 20)
         if CityZones.isInland(country: countryCode, city: cityID, tuning: tuning) && found.shore == "sea" { found.shore = "river" }
         geography = found
         seed = CityHash.text("\(countryCode):\(cityID):\(tuning.rules.layoutVersion)")
-        var queues: [CityArea: [Lot]] = [:]
-        for place in places.sorted(by: { ($0.area.rawValue, $0.block, $0.lot) < ($1.area.rawValue, $1.block, $1.lot) }) {
-            queues[place.area, default: []].append(Lot(id: place.id, area: place.area, side: Self.footprint(CityPlace.side(landM2: place.landM2)), block: place.block))
+        let chosen = (tuning.plans["\(countryCode):\(cityID)"] ?? CityPlanType.villages.rawValue).split(separator: "-").map(String.init)
+        type = chosen.first.flatMap(CityPlanType.init(rawValue:)) ?? .villages
+        guard !places.isEmpty else { return }
+        var planner = CityPlanner(type: type, water: chosen.count > 1 ? chosen[1] : "", seed: seed, road: road, geography: found)
+        let full = Self.whole(countryCode, cityID, places, tuning: tuning)
+        let scale = max(1, (Double(full.lots.count) / 1400).squareRoot())
+        var maker = CityMaker(seed: seed, road: road, scheme: planner.make(scale: scale), scale: scale)
+        func later(_ place: Lot) -> Int { place.block < (full.opening[place.area] ?? Int.max) ? 0 : 1 }
+        for place in full.lots.sorted(by: { (later($0), $0.block, $0.area.rawValue, $0.lot) < (later($1), $1.block, $1.area.rawValue, $1.lot) }) {
+            maker.settle(id: place.id, area: place.area, block: place.block, side: Self.footprint(CityPlace.side(landM2: place.landM2)))
         }
-        queues = queues.mapValues(Self.ranked)
-        var cells: [CityArea: Int] = [:]
-        for (area, lots) in queues {
-            cells[area] = lots.filter { $0.block < Self.shapingBlocks }.reduce(0) { $0 + $1.side * $1.side + $1.side }
+        finish(maker, wanted: Set(places.map(\.id)))
+        index(tuning.hoodNames[countryCode] ?? [])
+    }
+
+    public func across(_ a: String, _ b: String) -> Bool { banks[a] != nil && banks[b] != nil && banks[a] != banks[b] }
+
+    private mutating func finish(_ maker: CityMaker, wanted: Set<String>) {
+        let land = maker.land
+        let plots = maker.plots.filter { wanted.contains($0.id) }
+        var low = CityVector.zero, high = CityVector.zero
+        var farthest = 0.0
+        for plot in plots {
+            low = CityVector(x: min(low.x, plot.centre.x), y: min(low.y, plot.centre.y))
+            high = CityVector(x: max(high.x, plot.centre.x), y: max(high.y, plot.centre.y))
+            farthest = max(farthest, plot.centre.length)
         }
-        var total = 0
-        for value in cells.values { total += value }
-        var across = 8
-        while across * across * 10 < total * 11 { across += 1 }
-        let width = across * Self.cell
-        var y = 3 * Self.cell
-        for (number, lane) in Self.lanes.enumerated() {
-            if number == Self.lanes.count - 1 {
-                riverTop = y
-                y += Self.river
+        let margin = 11.0
+        low = low - CityVector(x: margin, y: margin)
+        high = high + CityVector(x: margin, y: margin)
+        func point(_ v: CityVector) -> CityStreetPoint {
+            CityStreetPoint(x: Int(((v.x - low.x) * Double(Self.cell)).rounded()), y: Int(((v.y - low.y) * Double(Self.cell)).rounded()))
+        }
+        func inside(_ v: CityVector) -> Bool { v.x >= low.x && v.y >= low.y && v.x <= high.x && v.y <= high.y }
+        bounds = CityPlanRect(x: 0, y: 0, width: point(high).x, depth: point(high).y)
+        let main = land.rivers.first { !$0.canal }
+        for plot in plots {
+            let size = Int(plot.size) * Self.cell
+            let middle = point(plot.centre)
+            spots[plot.id] = CityPlanSpot(x: middle.x - size / 2, y: middle.y - size / 2, side: Int(plot.size), turn: plot.turn)
+            if let flow = land.flow(plot.centre) { banks[plot.id] = flow.side > 0 }
+            blocks.append(CityPlanRect(x: middle.x - size / 2, y: middle.y - size / 2, width: size, depth: size))
+        }
+        for hood in maker.hoods where plots.contains(where: { ($0.centre - hood.site.at).length < hood.site.radius + 2 }) {
+            let radius = Int(hood.site.radius * Double(Self.cell))
+            neighbourhoods.append(CityPlanNeighbourhood(area: hood.site.area, at: point(hood.site.at), radius: radius))
+            if districts[hood.site.area] == nil {
+                let middle = point(hood.site.at)
+                districts[hood.site.area] = CityPlanRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, depth: 2 * radius)
             }
-            y = lay(lane, queues: queues, cells: cells, width: width, top: y, number: number)
         }
-        bounds = CityPlanRect(x: 0, y: 0, width: width + (geography.shore == "river" ? Self.cell : 4 * Self.cell), depth: y + 3 * Self.cell)
-        if !places.isEmpty {
-            water(width: width)
-            wild(width: width, bottom: y)
+        var busy: Set<Int> = []
+        func square(_ v: CityVector) -> Int { (Int((v.x / 6).rounded(.down)) + 100) * 1000 + Int((v.y / 6).rounded(.down)) + 100 }
+        for plot in plots {
+            for dx in [-6.0, 0, 6] { for dy in [-6.0, 0, 6] { busy.insert(square(plot.centre + CityVector(x: dx, y: dy))) } }
         }
-        shareOut()
+        for street in maker.streets {
+            let pattern: CityStreetPattern = street.level <= 2 ? road.pattern(.centre) : road.pattern(.suburbs)
+            var points = street.points
+            if street.level == 2 || street.level == 3 {
+                guard let first = points.firstIndex(where: { busy.contains(square($0)) }), let last = points.lastIndex(where: { busy.contains(square($0)) }) else { continue }
+                points = Array(points[first...last])
+            }
+            for (from, to) in zip(points, points.dropFirst()) where inside(from) && inside(to) {
+                if street.level > 3 {
+                    let steps = max(1, Int(((to - from).length / 4).rounded(.up)))
+                    if !(0...steps).contains(where: { busy.contains(square(from + (to - from) * (Double($0) / Double(steps)))) }) { continue }
+                }
+                edges.append(CityStreetEdge(from: point(from), bend: point((from + to) * 0.5), to: point(to), main: street.level <= 2, pattern: pattern, level: street.level))
+            }
+        }
+        for water in land.waters {
+            grounds.append(CityPlanGround(kind: .water, outline: water.map(point)))
+        }
+        func seen(_ blob: CityBlob) -> Bool {
+            let at = land.warp.apply(blob.at), reach = blob.radius * 2 * land.warp.scale
+            return at.x + reach > low.x && at.x - reach < high.x && at.y + reach > low.y && at.y - reach < high.y
+        }
+        func drawn(_ kind: CityGroundKind, _ blobs: [CityBlob]) -> [CityPlanGround] {
+            blobs.filter(seen).map { CityPlanGround(kind: kind, outline: $0.outline.map { point(land.warp.apply($0)) }) }
+        }
+        grounds += drawn(.island, land.islands)
+        grounds += drawn(.hill, land.hills)
+        grounds += drawn(.forest, land.forests.filter { blob in !plots.contains { blob.holds(land.warp.undo($0.centre)) } })
+        for open in maker.openings {
+            let outline = open.blob.outline.map(point)
+            grounds.append(CityPlanGround(kind: open.kind, outline: outline))
+            if open.kind == .park { parks.append(CityPlanGround(kind: .park, outline: outline).rect) }
+        }
+        let line = maker.rail.filter(inside).map(point)
+        if line.count > 1 { rails = [line] }
+        var kept: [Int] = []
+        for node in maker.nodes where inside(node.at) && node.at.length < farthest + 8 {
+            let at = point(node.at)
+            junctions.append(CityPlanJunction(at: at, kind: .priority, arms: node.star ? 8 : 4, star: node.star, levels: [node.levels.0, node.levels.1]))
+            kept.append(node.levels.0)
+        }
+        crossings = maker.crossings.map(point)
+        bridges = maker.bridges.map(point).map(\.x)
+        riverTop = main.map { point(land.warp.apply($0.line[$0.line.count / 2])).y - Self.river / 2 } ?? 0
+        shareOut(main: kept.map { $0 <= 2 })
     }
 
-    private static func ranked(_ lots: [Lot]) -> [Lot] {
-        let blocks = Dictionary(grouping: lots, by: \.block).sorted { $0.key < $1.key }.map(\.value)
-        return stride(from: 0, to: blocks.count, by: window).flatMap { start -> [Lot] in
-            let rising = start / window % 2 == 1
-            return blocks[start..<min(start + window, blocks.count)].sorted { a, b in
-                let first = (a.map(\.side).reduce(0, +), a[0].block), second = (b.map(\.side).reduce(0, +), b[0].block)
-                return rising ? first < second : first > second
-            }.flatMap { $0 }
-        }
-    }
-
-    private mutating func shareOut() {
-        let order = junctions.indices.sorted { (draw(junctions[$0].at.x, junctions[$0].at.y, 7), $0) < (draw(junctions[$1].at.x, junctions[$1].at.y, 7), $1) }
+    private mutating func shareOut(main: [Bool]) {
+        let order = junctions.indices.sorted { (main[$0] ? 0 : 1, draw(junctions[$0].at.x, junctions[$0].at.y, 7), $0) < (main[$1] ? 0 : 1, draw(junctions[$1].at.x, junctions[$1].at.y, 7), $1) }
         let round = (order.count * road.roundabouts + 50) / 100
         let lit = (order.count * road.lights + 50) / 100
         for (rank, index) in order.enumerated() where rank < round + lit {
@@ -190,223 +311,22 @@ public struct CityPlan: Sendable {
     private func draw(_ x: Int, _ y: Int, _ salt: Int) -> Int {
         CityHash.mix(CityHash.mix(CityHash.mix(seed, x + 100_000), y + 100_000), salt)
     }
+}
 
-    public func wave(_ x: Int) -> Int {
-        let period = Self.wavePeriod
-        let step = ((x + CityHash.mix(seed, 2) % period) % period + period) % period
-        let rise = min(step, period - step) * 2000 / period
-        let smooth = rise * rise / 1000 * (3000 - 2 * rise) / 1000
-        return road.curviness * (2 * smooth - 1000) / 1000
+private final class CityPlanCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var plans: [String: CityPlan] = [:]
+
+    func plan(_ key: String) -> CityPlan? {
+        lock.lock()
+        defer { lock.unlock() }
+        return plans[key]
     }
 
-    private static func manner(_ area: CityArea) -> (gap: Int, spread: Int, setback: Int, turn: Int) {
-        switch area {
-        case .centre, .oldTown: return (0, 1, 1, 0)
-        case .riverside, .suburbs: return (100, 150, 300, 0)
-        case .harbour: return (150, 350, 350, 0)
-        case .countryside: return (100, 500, 700, 14)
-        }
-    }
-
-    private mutating func lay(_ lane: [CityArea], queues: [CityArea: [Lot]], cells: [CityArea: Int], width: Int, top: Int, number: Int) -> Int {
-        let column = Self.column
-        let half = Self.gap / 2
-        let count = width / column
-        var waiting = lane.map { queues[$0] ?? [] }
-        var next = lane.map { _ in 0 }
-        var sky = [Int](repeating: top, count: count)
-        var above: [(x: Int, y: Int, main: Bool)] = []
-        var band = 0
-        var lowest = top
-
-        func left() -> Bool { waiting.indices.contains { next[$0] < waiting[$0].count } }
-
-        func columns(_ from: Int, _ to: Int) -> ClosedRange<Int> {
-            let first = min(max(from / column, 0), count - 1)
-            return first...min(max((to - 1) / column, first), count - 1)
-        }
-
-        func limits(salt: Int) -> [Int] {
-            var shares = lane.indices.map { next[$0] < waiting[$0].count ? max(cells[lane[$0]] ?? 1, 1) : 0 }
-            let all = max(shares.reduce(0, +), 1)
-            var running = 0
-            shares = shares.indices.map { index in
-                running += shares[index]
-                let jitter = index == shares.count - 1 ? 0 : draw(band * 2 + salt, index, 31 + number) % 5000 - 2500
-                return running == all ? width : min(width, max(0, width * running / all + jitter))
-            }
-            return shares
-        }
-
-        func fill(_ reserved: [ClosedRange<Int>], salt: Int) -> [Placed] {
-            var row: [Placed] = []
-            var x = draw(band, salt, 13 + number) % 400
-            let ends = limits(salt: salt)
-            var placedCount = 0
-            for index in lane.indices {
-                let manner = Self.manner(lane[index])
-                while next[index] < waiting[index].count {
-                    let lot = waiting[index][next[index]]
-                    let size = lot.side * Self.cell
-                    if let block = reserved.first(where: { x < $0.upperBound && x + size > $0.lowerBound }) {
-                        x = block.upperBound
-                        continue
-                    }
-                    if x + size > width || (x + size / 2 > ends[index] && ends[index] < width) { break }
-                    let mixed = draw(band * 2 + salt, placedCount, 14 + lane[index].rawValue * 32)
-                    row.append(Placed(lot: lot, x: x, setback: mixed % manner.setback, turn: manner.turn == 0 ? 0 : mixed / 3 % (2 * manner.turn + 1) - manner.turn))
-                    next[index] += 1
-                    placedCount += 1
-                    x += size + manner.gap + mixed / 7 % manner.spread
-                }
-            }
-            return row
-        }
-
-        while left() {
-            let pattern = road.pattern(lane[waiting.indices.first { next[$0] < waiting[$0].count } ?? 0])
-            let arriving = above.map { $0.x - half...$0.x + half }
-            let upper = fill(arriving, salt: 0)
-            let swing = road.curviness * pattern.bend.reach
-            let phase = Double(draw(band, number, 11) % 628) / 100
-            func sway(_ at: Int) -> Int { swing == 0 ? 0 : Int(Double(swing) * sin(2 * Double.pi * Double(at * column) / Double(Self.wavePeriod) + phase)) }
-
-            var need = (0..<count).map { sky[$0] + half - sway($0) }
-            for entry in upper {
-                let size = entry.lot.side * Self.cell
-                let range = columns(entry.x, entry.x + size)
-                let floor = range.map { sky[$0] }.max() ?? top
-                var bend = 0
-                for at in range { bend = max(bend, sway(range.lowerBound) - sway(at)) }
-                for at in range { need[at] = max(need[at], floor + size + entry.setback + half + bend - sway(range.lowerBound)) }
-            }
-            let slope = pattern.bend.slope * column / 100
-            for at in 1..<count { need[at] = max(need[at], need[at - 1] - slope) }
-            for at in stride(from: count - 2, through: 0, by: -1) { need[at] = max(need[at], need[at + 1] - slope) }
-            let line = (0..<count).map { need[$0] + sway($0) }
-            func street(_ x: Int) -> Int { line[min(max(x / column, 0), count - 1)] }
-
-            for entry in upper {
-                let size = entry.lot.side * Self.cell
-                let y = (columns(entry.x, entry.x + size).map { line[$0] }.min() ?? top) - half - entry.setback - size
-                put(entry, y: y)
-            }
-
-            var down: [(x: Int, main: Bool)] = []
-            if left() {
-                var x = pattern.linkStep * Self.cell / 2 + draw(band, number, 17) % 3000
-                var index = 0
-                while x < width - 2 * Self.cell {
-                    down.append((x: x, main: index % pattern.mainEvery == 0))
-                    x += pattern.linkStep * Self.cell + draw(band, index, 15 + number) % 3000
-                    index += 1
-                }
-            }
-            let lower = fill(down.map { $0.x - half...$0.x + half }, salt: 1)
-            for at in 0..<count { sky[at] = max(sky[at], line[at] + half) }
-            for entry in lower {
-                let size = entry.lot.side * Self.cell
-                let range = columns(entry.x, entry.x + size)
-                let y = (range.map { line[$0] }.max() ?? top) + half + entry.setback
-                put(entry, y: y)
-                for at in range { sky[at] = max(sky[at], y + size) }
-            }
-
-            let main = band % pattern.mainEvery == 0
-            var marks = Set(stride(from: 0, to: width, by: 1500))
-            marks.insert(width)
-            for link in above { marks = marks.filter { abs($0 - link.x) > 500 }; marks.insert(link.x) }
-            for link in down { marks = marks.filter { abs($0 - link.x) > 500 }; marks.insert(link.x) }
-            let stops = marks.sorted()
-            for (from, to) in zip(stops, stops.dropFirst()) {
-                let middle = (from + to) / 2
-                edges.append(CityStreetEdge(from: CityStreetPoint(x: from, y: street(from)), bend: CityStreetPoint(x: middle, y: street(middle)),
-                                            to: CityStreetPoint(x: to, y: street(to)), main: main, pattern: pattern))
-            }
-            for link in above {
-                let from = CityStreetPoint(x: link.x, y: link.y), to = CityStreetPoint(x: link.x, y: street(link.x))
-                edges.append(CityStreetEdge(from: from, bend: CityStreetPoint(x: link.x, y: (from.y + to.y) / 2), to: to, main: link.main, pattern: pattern))
-                junctions.append(CityPlanJunction(at: from, kind: .priority))
-                junctions.append(CityPlanJunction(at: to, kind: .priority))
-            }
-            above = down.map { (x: $0.x, y: street($0.x), main: $0.main) }
-            lowest = max(lowest, (line.max() ?? top) + half, sky.max() ?? top)
-            band += 1
-        }
-
-        if number == Self.lanes.count - 2 {
-            bridges = [width / 5, width / 2, width * 4 / 5]
-        }
-        return lowest + half
-    }
-
-    private mutating func put(_ entry: Placed, y: Int) {
-        let size = entry.lot.side * Self.cell
-        spots[entry.lot.id] = CityPlanSpot(x: entry.x, y: y, side: entry.lot.side, turn: entry.turn)
-        let rect = CityPlanRect(x: entry.x, y: y, width: size, depth: size)
-        blocks.append(rect)
-        let area = entry.lot.area
-        guard let box = districts[area] else { districts[area] = rect; return }
-        let x = min(box.x, rect.x), top = min(box.y, rect.y)
-        districts[area] = CityPlanRect(x: x, y: top, width: max(box.x + box.width, rect.x + size) - x, depth: max(box.y + box.depth, rect.y + size) - top)
-    }
-
-    private mutating func water(width: Int) {
-        let step = 1500
-        for x in stride(from: 0, to: bounds.width, by: step) {
-            let ripple = draw(x, 0, 41) % 500
-            grounds.append(CityPlanGround(kind: .water, rect: CityPlanRect(x: x, y: riverTop + ripple / 2, width: step, depth: Self.river - ripple)))
-        }
-        guard geography.shore != "river" else { return }
-        for y in stride(from: 0, to: bounds.depth, by: step) where y + step <= riverTop || y >= riverTop + Self.river {
-            let ripple = draw(0, y, 42) % 1600
-            grounds.append(CityPlanGround(kind: .water, rect: CityPlanRect(x: width + Self.cell + ripple, y: y, width: bounds.width - width - Self.cell - ripple, depth: step)))
-        }
-    }
-
-    private mutating func wild(width: Int, bottom: Int) {
-        func scatter(_ kind: CityGroundKind, share: Int, salt: Int) {
-            for index in 0..<(width / Self.cell * share / 250) {
-                let mixed = draw(index, salt, 43)
-                let x = mixed % max(width - 3 * Self.cell, 1)
-                let north = mixed / 7 % 3 > 0 || kind == .hill
-                let y = north ? mixed / 11 % 800 : bottom + 200 + mixed / 11 % 800
-                let wide = 1500 + mixed / 13 % 2000
-                grounds.append(CityPlanGround(kind: kind, rect: CityPlanRect(x: x, y: y, width: wide, depth: 1200 + mixed / 17 % 700)))
-            }
-        }
-        scatter(.hill, share: geography.hills, salt: 1)
-        scatter(.forest, share: geography.forest, salt: 2)
-        openings()
-    }
-
-    private mutating func openings() {
-        let taken = spots.values.map { CityPlanRect(x: $0.x, y: $0.y, width: $0.side * Self.cell, depth: $0.side * Self.cell) }
-        func free(_ rect: CityPlanRect) -> Bool {
-            !taken.contains { $0.x < rect.x + rect.width && rect.x < $0.x + $0.width && $0.y < rect.y + rect.depth && rect.y < $0.y + $0.depth }
-                && !edges.contains { max($0.from.x, $0.to.x) > rect.x && min($0.from.x, $0.to.x) < rect.x + rect.width
-                    && max($0.from.y, $0.to.y) > rect.y - Self.gap / 2 && min($0.from.y, $0.to.y) < rect.y + rect.depth + Self.gap / 2 }
-        }
-        for (area, box) in districts.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            let wanted: CityGroundKind = area == .centre || area == .oldTown ? .square : .park
-            let size = wanted == .square ? 2 * Self.cell : Self.cell
-            var left = area == .countryside || area == .harbour ? 0 : wanted == .square ? 1 : 4
-            var y = box.y
-            while left > 0 && y + size <= box.y + box.depth {
-                var x = box.x
-                while left > 0 && x + size <= box.x + box.width {
-                    let rect = CityPlanRect(x: x, y: y, width: size, depth: size)
-                    if free(rect) && !grounds.contains(where: { $0.rect.x < x + size && x < $0.rect.x + $0.rect.width && $0.rect.y < y + size && y < $0.rect.y + $0.rect.depth }) {
-                        grounds.append(CityPlanGround(kind: wanted, rect: rect))
-                        if wanted == .park { parks.append(rect) }
-                        left -= 1
-                        x += 8 * Self.cell
-                    } else {
-                        x += 500
-                    }
-                }
-                y += 500
-            }
-        }
+    func keep(_ plan: CityPlan, _ key: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        if plans.count >= 8 { plans.removeAll() }
+        plans[key] = plan
     }
 }

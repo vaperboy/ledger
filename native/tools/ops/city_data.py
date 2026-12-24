@@ -32,7 +32,7 @@ RULES = {
     "missedPeriodsLimit": 3,
     "cityBusyPercent": 85,
     "botFillPercent": 45,
-    "borderCycles": 2,
+    "borderPercent": 40, "townBelow": 150, "borderCycles": 2,
     "growthNoticeDays": 28,
     "townNoticeDays": 7,
     "walkDistance": 4,
@@ -42,19 +42,23 @@ RULES = {
 }
 
 PERCENT_TIERS = [85, 100, 100, 115, 130]
-CITY_TIER_LIMITS = [30, 150, 400, 1000, 3000]
-CITY_TIER_CYCLES = [2, 3, 4, 5, 6, 7]
+SIZES = {"capital": [600, 350, 450, 400, 1300, 300], "big": [300, 170, 230, 200, 650, 150], "town": [100, 80, 60, 100, 180, 60]}
+CAPITALS = {
+    "NO": "oslo", "SE": "sthlm", "DK": "cph", "FI": "hel", "PL": "waw", "LT": "vln", "DE": "ber", "UK": "lon", "IE": "dub", "FR": "par",
+    "ES": "mad", "IT": "rom", "NL": "ams", "CH": "brn", "CA": "ott", "AU": "cbr", "JP": "tyo", "KR": "sel", "SG": "sgc", "AE": "auh",
+    "BR": "bsb", "MX": "cdmx",
+}
 
 AREAS = [
-    {"name": "Centre", "district": "Centre", "pricePercent": 150, "footfall": 12000, "floorsMin": 3, "floorsMax": 11,
+    {"name": "Centre", "district": "Centre", "pricePercent": 150, "footfall": 12000, "floorsMin": 2, "floorsMax": 11,
      "hours": [1, 1, 1, 1, 1, 2, 4, 7, 9, 8, 8, 9, 10, 9, 8, 8, 9, 10, 9, 8, 7, 6, 4, 2]},
-    {"name": "Old Town", "district": "Old Town", "pricePercent": 120, "footfall": 8000, "floorsMin": 3, "floorsMax": 5,
+    {"name": "Old Town", "district": "Old Town", "pricePercent": 120, "footfall": 8000, "floorsMin": 2, "floorsMax": 5,
      "hours": [1, 1, 0, 0, 0, 1, 2, 4, 5, 6, 7, 8, 9, 8, 7, 7, 8, 8, 9, 10, 9, 7, 5, 3]},
-    {"name": "Riverside", "district": "Riverside", "pricePercent": 100, "footfall": 6000, "floorsMin": 2, "floorsMax": 5,
+    {"name": "Riverside", "district": "Riverside", "pricePercent": 100, "footfall": 6000, "floorsMin": 1, "floorsMax": 5,
      "hours": [1, 0, 0, 0, 0, 1, 3, 5, 6, 6, 7, 8, 8, 8, 7, 7, 8, 9, 10, 10, 8, 6, 4, 2]},
     {"name": "Harbour", "district": "Outskirts", "pricePercent": 70, "footfall": 2200, "floorsMin": 1, "floorsMax": 2,
      "hours": [1, 1, 1, 1, 3, 7, 10, 9, 8, 8, 7, 6, 7, 7, 8, 9, 7, 4, 2, 1, 1, 1, 1, 1]},
-    {"name": "Suburbs", "district": "Outskirts", "pricePercent": 70, "footfall": 3000, "floorsMin": 1, "floorsMax": 2,
+    {"name": "Suburbs", "district": "Outskirts", "pricePercent": 70, "footfall": 3000, "floorsMin": 1, "floorsMax": 3,
      "hours": [0, 0, 0, 0, 0, 1, 4, 9, 7, 4, 3, 3, 4, 4, 5, 8, 10, 10, 9, 7, 5, 3, 1, 0]},
     {"name": "Countryside", "district": "Outskirts", "pricePercent": 40, "footfall": 500, "floorsMin": 1, "floorsMax": 1,
      "hours": [0, 0, 0, 0, 1, 3, 5, 6, 6, 6, 6, 7, 7, 6, 6, 6, 5, 4, 3, 2, 1, 0, 0, 0]},
@@ -197,6 +201,66 @@ MIX = {
         F:farm:3500 F:warehouse:300 F:industrial:420 L:yard:600
         P:office:300:School R:hotel:1200 L:yard:1300 L:yard:6000
     """,
+}
+
+def spread(*shares):
+    found = [floor for floor, count in shares for _ in range(count)]
+    assert len(found) == 20
+    return found
+
+
+INDUSTRY = [spread((1, 14), (2, 6)), spread((1, 20))]
+FLOOR_STYLES = {
+    "NO SE FI DK CH": [spread((2, 5), (3, 6), (4, 5), (5, 2), (6, 1), (7, 1)), spread((2, 7), (3, 8), (4, 4), (5, 1)), spread((1, 6), (2, 8), (3, 4), (4, 1), (5, 1)), spread((1, 9), (2, 8), (3, 3))],
+    "LT PL": [spread((2, 3), (3, 5), (4, 4), (5, 5), (6, 1), (7, 1), (9, 1)), spread((2, 6), (3, 8), (4, 4), (5, 2)), spread((1, 2), (2, 5), (3, 5), (4, 4), (5, 4)), spread((1, 7), (2, 9), (3, 3), (5, 1))],
+    "UK IE NL": [spread((2, 5), (3, 8), (4, 5), (5, 1), (6, 1)), spread((2, 8), (3, 8), (4, 3), (5, 1)), spread((2, 11), (3, 7), (4, 2)), spread((1, 2), (2, 15), (3, 3))],
+    "FR": [spread((5, 7), (6, 7), (7, 6)), spread((4, 5), (5, 15)), spread((2, 1), (3, 2), (4, 5), (5, 12)), spread((1, 5), (2, 8), (3, 4), (4, 3))],
+    "ES IT DE": [spread((3, 4), (4, 6), (5, 6), (6, 3), (7, 1)), spread((2, 3), (3, 7), (4, 7), (5, 3)), spread((2, 6), (3, 8), (4, 4), (5, 2)), spread((1, 6), (2, 9), (3, 5))],
+    "US CA AU AE SG KR JP BR MX": [spread((2, 2), (3, 2), (4, 2), (5, 2), (6, 3), (7, 2), (8, 2), (9, 2), (10, 1), (11, 2)), spread((2, 5), (3, 8), (4, 5), (5, 2)), spread((1, 4), (2, 7), (3, 5), (4, 2), (5, 2)), spread((1, 12), (2, 7), (3, 1))],
+}
+FLOOR_MIX = {code: [centre, old, river, INDUSTRY[0], suburbs, INDUSTRY[1]] for codes, (centre, old, river, suburbs) in FLOOR_STYLES.items() for code in codes.split()}
+
+
+HOOD_NAMES = {
+    "NO": "Sol Bjørke Furu Elve Stor Lille Nord Sand Berg Gran Kirke Havn|lia haugen bakken vik dalen sletta",
+    "SE": "Björk Ek Sol Sand Berg Kvarn Lind Norra Södra Gran Kyrk Hamn|viken backen lunden dalen höjden gården",
+    "DK": "Birke Ege Sol Sand Mølle Linde Nørre Sønder Gran Kirke Havne Eng|lunden bakken vang parken toften gården",
+    "FI": "Koivu Mänty Aurinko Hiekka Mylly Lehmus Ylä Ala Kuusi Kirkko Satama Niitty|mäki laakso ranta puisto niemi harju",
+    "PL": "Brzozowe Dębowe Słoneczne Piaskowe Młyńskie Lipowe Górne Dolne Świerkowe Zielone Portowe Łąkowe|Osiedle Wzgórze Pole Ogrody Zacisze Błonia",
+    "LT": "Beržų Ąžuolų Saulės Smėlio Malūno Liepų Aukštutinis Žemutinis Eglių Žalias Uosto Pievų|kalnas slėnis parkas laukas šilas krantas",
+    "DE CH": "Birken Eichen Sonnen Sand Mühlen Linden Ober Unter Tannen Kirch Hafen Wiesen|feld berg tal hof viertel grund",
+    "UK IE US CA AU SG AE": "Birch Oak Sun Sand Mill Linden North South Pine Church Harbour Meadow|field Hill Vale Park Gate Side",
+    "FR": "Bouleaux Chênes Soleil Sablons Moulin Tilleuls Hauts Bas Sapins Église Port Prés|Quartier Coteau Val Parc Clos Butte",
+    "ES MX": "Abedules Robles Sol Arenas Molino Tilos Alto Bajo Pinos Iglesia Puerto Prados|Barrio Colonia Lomas Parque Villa Mirador",
+    "IT": "Betulle Querce Sole Sabbia Mulino Tigli Alto Basso Pini Chiesa Porto Prati|Borgo Quartiere Colle Parco Villaggio Rione",
+    "NL": "Berken Eiken Zonne Zand Molen Linden Boven Beneden Dennen Kerk Haven Weide|veld wijk dal hof kwartier berg",
+    "BR": "Bétulas Carvalhos Sol Areias Moinho Tílias Alto Baixo Pinheiros Matriz Porto Campos|Bairro Jardim Vila Parque Morro Recanto",
+    "JP": "Sakura Matsu Hi Suna Kawa Ume Kami Shimo Sugi Tera Minato Midori|dai gaoka machi cho no hara",
+    "KR": "Beotkkot Sol Haet Morae Mulle Maehwa Sang Ha Jat Jeol Hang Purun|dong maeul ri gol jae teo",
+}
+
+
+def hood_names(code, listed):
+    roots, ends = (part.split() for part in listed.split("|"))
+    if code in ("FR", "ES", "MX", "IT", "BR"):
+        return ["%s %s" % (end, root) for end in ends for root in roots]
+    if code in ("PL", "LT", "UK", "IE", "US", "CA", "AU", "SG", "AE"):
+        return ["%s %s" % (root, end[0].upper() + end[1:]) for end in ends for root in roots]
+    return [root + end for end in ends for root in roots]
+
+
+PLANS = {
+    "bay": "NO:oslo NO:bergen NO:trondheim NO:kristiansand NO:alesund NO:small FI:tku FI:por IT:nap IT:pal IT:gen IT:pos IT:bari ES:bil ES:smalles ES:malaga ES:palma BR:rio BR:ssa BR:flo BR:paraty IE:gal IE:wat IE:slig IE:ding JP:fuk JP:hir JP:yok JP:kob JP:nah KR:pus KR:uls KR:jej MX:pdc AU:syd AU:hob SE:sundsvall SE:visby AE:rak AE:fuj UK:cardiff FR:nice NL:zandvoort DK:skg CH:lug",
+    "ringRadial": "LT:vln LT:siau LT:panevezys FR:par FR:tls FR:strasbourg DE:ber DE:col DE:leipzig DE:stuttgart IT:mil IT:bol PL:waw PL:krk PL:wro PL:lodz PL:lublin PL:bialystok ES:mad ES:sev ES:granada ES:zaragoza DK:ode JP:nag KR:sel MX:pue BR:bh UK:leeds NL:groningen FI:hel",
+    "river": "UK:lon UK:bri UK:man UK:york UK:glasgow UK:belfast DE:ham DE:fra DE:heidelberg DE:dresden LT:kau PL:poz PL:szczecin FR:lyo FR:nan FR:bordeaux IT:rom IT:flr IT:tor IT:ver CH:bsl CH:luz IE:lim IE:drog IE:kilk JP:osa JP:kyo KR:dae KR:dej KR:anj BR:sp BR:manaus BR:rec BR:poa AU:bne AU:per CA:ott CA:win CA:sask CA:qc US:nyc US:boi US:phi DK:aal NL:maastricht SE:umea NO:drammen CA:whh",
+    "grid-coast": "AU:mel AU:ade AU:gc AU:dar AU:smallau US:la US:sdg US:sfo US:mia US:sea CA:hfx MX:cun AE:dxb AE:auh AE:shj AE:ajm AE:uaq AE:smallae ES:bcn ES:val KR:inc KR:gwj JP:sap FI:oul",
+    "grid-river": "US:chi US:hou US:den US:smallus CA:cal CA:smallca MX:mty MX:gdl MX:leon BR:cur BR:smallbr BR:fortaleza",
+    "grid-dry": "US:phx US:dal US:lvg US:sfe AU:cbr AU:alice MX:cdmx MX:mer MX:tij MX:smallmx MX:qro AE:aan BR:bsb",
+    "valley": "NO:tromso NO:roros CH:brn CH:smallch CH:dav CH:zer CH:stm CH:stg UK:edi KR:smallkr KR:gyj JP:smalljp JP:tak IT:sie ES:ronda FR:sarlat CA:ban US:moab FI:levi BR:gram MX:oax MX:sma MX:tul DE:muc PL:zakopane IE:kill",
+    "villages": "UK:bir UK:smalluk DE:smallde DE:rothenburg PL:smallpl PL:suwalki LT:smalllt LT:alytus FR:smallfr FR:lille NL:ein NL:breda NL:giethoorn NL:smallnl NL:hag SE:smallse SE:orebro SE:vasteras SE:kiruna SE:uppsala DK:smalldk DK:billund DK:kol DK:rsk FI:smallfi FI:esp FI:vantaa IE:smallie JP:tyo KR:suw IT:smallit",
+    "lake": "CH:zrh CH:gva CH:lsn CH:zug FI:tam FI:jyv FI:kuo LT:druskininkai CA:tor FR:annecy UK:keswick",
+    "canal": "NL:ams NL:utr NL:rtm DK:cph SE:gbg SE:malmo IE:dub DK:aar PL:gdn SG:sgc IT:ven",
+    "islands": "SE:sthlm NO:stavanger LT:klp LT:palanga FR:mrs IE:cork DK:esb FI:rov CA:van CA:mtl SG:sgs SG:sge SG:sgne SG:sgw SG:sgn",
 }
 
 GEOGRAPHY = {
@@ -416,13 +480,15 @@ def build():
     needs = trade_needs()
     mix = mixes()
     areas = [dict(a, **area_land(i), step=1, mix=mix[i]) for i, a in enumerate(AREAS)]
-    return {"rules": RULES, "percentTiers": PERCENT_TIERS, "cityTierLimits": CITY_TIER_LIMITS, "cityTierCycles": CITY_TIER_CYCLES,
+    return {"rules": RULES, "percentTiers": PERCENT_TIERS, "cityTierCycles": [2, 3, 4, 5, 6, 7], "cityTierLimits": [30, 150, 400, 1000, 3000], "sizes": SIZES, "capitals": CAPITALS,
             "rates": rates(), "areas": areas, "needs": needs, "streets": streets(),
             "styles": styles(),
             "roads": roads(),
             "zones": ZONES, "categories": LABELS, "buildingCategories": BUILDING_CATEGORY, "noisy": NOISY, "extraRules": EXTRA_RULES,
             "inland": {code: ids.split() for code, ids in INLAND.items()},
-            "geography": {code: {"shore": shore, "hills": hills, "forest": forest} for code, (shore, hills, forest) in GEOGRAPHY.items()}}
+            "geography": {code: {"shore": shore, "hills": hills, "forest": forest} for code, (shore, hills, forest) in GEOGRAPHY.items()},
+            "plans": {key: name for name, listed in PLANS.items() for key in listed.split()}, "floorMix": FLOOR_MIX,
+            "hoodNames": {code: hood_names(code, listed) for codes, listed in HOOD_NAMES.items() for code in codes.split()}}
 
 
 def q(text):
@@ -446,8 +512,7 @@ def sql(data):
     out = []
     rule_rows = [[q(k), str(v)] for k, v in data["rules"].items()]
     out.append(block("city_rules", "key, value", rule_rows, "key"))
-    out.append(block("city_lists", "key, numbers", [[q("percentTiers"), array(data["percentTiers"])], [q("cityTierLimits"), array(data["cityTierLimits"])],
-                                                   [q("cityTierCycles"), array(data["cityTierCycles"])]], "key"))
+    out.append(block("city_lists", "key, numbers", [[q("percentTiers"), array(data["percentTiers"])], *[[q("floors.%s.%d" % (code, area)), array(mix)] for code, listed in data["floorMix"].items() for area, mix in enumerate(listed)], *[[q("size.%s" % name), array(places)] for name, places in data["sizes"].items()]], "key"))
     out.append(block("city_rates", "use, price, rent", [[q(k), str(v["price"]), str(v["rent"])] for k, v in data["rates"].items()], "use"))
     out.append(block("city_area_kinds", "area, name, district, price_percent, footfall, floors_min, floors_max, step, hours, land_mille",
                      [[str(i), q(a["name"]), q(a["district"]), str(a["pricePercent"]), str(a["footfall"]), str(a["floorsMin"]), str(a["floorsMax"]),
@@ -462,8 +527,8 @@ def sql(data):
                      [[q(code), str(j), q(t)] for code, names in data["streets"].items() for j, t in enumerate(names)], "country_code, idx"))
     out.append(block("city_styles", "country_code, style_id, name, floors_max, modern",
                      [[q(code), q(s["id"]), q(s["name"]), str(s.get("floorsMax", "null")), "true" if s.get("modern") else "false"] for code, listed in data["styles"].items() for s in listed], "country_code, style_id"))
-    out.append(block("city_cities", "country_code, city_id, population, rent_mille, name",
-                     [[q(c), q(i), str(p), str(r), q(n)] for c, i, p, r, n in cities()], "country_code, city_id"))
+    out.append(block("city_cities", "country_code, city_id, population, rent_mille, name, capital",
+                     [[q(c), q(i), str(p), str(r), q(n), "true" if data["capitals"].get(c) == i else "false"] for c, i, p, r, n in cities()], "country_code, city_id"))
     out.append(block("city_floor_caps", "country_code, area, floors", floor_caps(data["roads"]), "country_code, area"))
     out.append(block("city_zones", "area, name, inland_name, max_side, max_floors, flats_from, near",
                      [[str(i), q(z["name"]), q(z["inland"]), str(z["maxSide"]), str(z["maxFloors"]), str(z["flatsFrom"]), array(z["near"])]

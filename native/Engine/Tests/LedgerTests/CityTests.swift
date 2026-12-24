@@ -111,7 +111,11 @@ final class CityLayoutTests: XCTestCase {
     func testEachCountryStartsWithItsLargestCityAndBusyMeansOccupied() throws {
         for country in try CountryBook.bundled().countries {
             let start = try XCTUnwrap(country.startCity)
-            XCTAssertEqual(start.population, country.cities.map(\.population).max(), country.code)
+            if let capital = country.cities.first(where: { CityLayout.isCapital(country: country.code, city: $0.id) }) {
+                XCTAssertEqual(start.id, capital.id, country.code)
+            } else {
+                XCTAssertEqual(start.population, country.cities.map(\.population).max(), country.code)
+            }
         }
         XCTAssertFalse(CityHoldingRules.isBusy(taken: 84, open: 100))
         XCTAssertTrue(CityHoldingRules.isBusy(taken: 85, open: 100))
