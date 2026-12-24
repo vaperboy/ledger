@@ -59,7 +59,7 @@ struct ProjectScreen: View {
         let extra: SiteExtra = store.summary("build.site.\(wanted)") { (e: GameEngine) -> SiteExtra in SiteExtra.make(e, projectID: wanted) } ?? SiteExtra()
         Group {
             if !project.isUpgrade, let sprite = BuildingArtIndex.bundled.site(progress: project.progress) {
-                BuildingPicture(art: BuildingArtIndex.bundled.shape(sprite, floors: 0))
+                BuildingPicture(art: BuildingArtIndex.bundled.shape(sprite))
             } else {
                 TowerDrawing(floors: SiteSteps.drawnFloors(project, standing: extra.floors), look: SiteSteps.look(project, standing: extra.floors))
             }

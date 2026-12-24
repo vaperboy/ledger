@@ -11,7 +11,7 @@ extension BuildRules {
         guard !s.isPlotLetOrOffered(plotRef, world: s.marketWorld) else { return .failure(.plotLet) }
         guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
         if let why = s.zoneRefusal(kind, plot: plot, of: plotRef, floors: floors) { return .failure(.zone(why)) }
-        let range = s.floorRange(kind, plot: plot, of: plotRef, tuning: property)
+        let range = s.floorRange(kind, plot: plot, of: plotRef, tuning: property(in: plot.country))
         guard range.contains(floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
         let intended = s.intendedKind(ofPlot: plotRef) ?? kind
         guard property.spec(for: kind).landPriceFactor <= property.spec(for: intended).landPriceFactor else { return .failure(.landTypeMismatch) }
@@ -24,7 +24,7 @@ extension BuildRules {
         guard !s.isFrozen(buildingRef) else { return .failure(.assetFrozen) }
         guard s.buildProject(upgrading: building.id) == nil else { return .failure(.projectBusy) }
         let target = luxury ?? building.luxury
-        guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, floorRange: s.floorRange(building.kind, plot: building.plot, of: buildingRef, tuning: property), tuning: property(in: building.plot.country)) else { return .failure(.notAllowedHere) }
+        guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, floorRange: s.floorRange(building.kind, plot: building.plot, of: buildingRef, tuning: property(in: building.plot.country)), tuning: property(in: building.plot.country)) else { return .failure(.notAllowedHere) }
         return .success(project)
     }
 

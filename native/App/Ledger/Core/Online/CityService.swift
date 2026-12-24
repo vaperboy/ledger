@@ -95,6 +95,8 @@ protocol CityService: Sendable {
     func cityLink(place: String, kind: String, item: Int) async throws
     func cityMine() async throws -> CityMineRead
     func cityAsk(place: String, price: Int?) async throws
+    func cityBuild(place: String, kind: String, floors: Int) async throws
+    func cityStyle(place: String, style: String) async throws
 }
 
 extension CityService {
@@ -104,6 +106,8 @@ extension CityService {
     func cityLink(place: String, kind: String, item: Int) async throws { throw OnlineError.offline }
     func cityMine() async throws -> CityMineRead { throw OnlineError.offline }
     func cityAsk(place: String, price: Int?) async throws { throw OnlineError.offline }
+    func cityBuild(place: String, kind: String, floors: Int) async throws { throw OnlineError.offline }
+    func cityStyle(place: String, style: String) async throws { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService {
@@ -131,5 +135,13 @@ extension SupabaseOnlineService {
         var args: [String: Any] = ["p_place": place]
         if let price { args["p_price"] = price }
         _ = try await rpcData("city_ask", args)
+    }
+
+    func cityBuild(place: String, kind: String, floors: Int) async throws {
+        _ = try await rpcData("city_build", ["p_place": place, "p_kind": kind, "p_floors": floors])
+    }
+
+    func cityStyle(place: String, style: String) async throws {
+        _ = try await rpcData("city_style", ["p_place": place, "p_style": style])
     }
 }

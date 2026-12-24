@@ -57,6 +57,7 @@ enum CityWords {
         case _ where why.contains("outside_band"): return "That price is too far from what the place is worth."
         case _ where why.contains("place_listed"): return "Take it off the market first."
         case _ where why.contains("arrears"): return "Pay what you owe on this place first."
+        case _ where why.contains(" "): return why
         default: return "The city did not accept this."
         }
     }
@@ -189,6 +190,24 @@ extension GameStore {
     func citySellsDirectly(_ ref: AssetRef) async -> Bool {
         guard let spot = cityKey(of: ref), await cityTown(spot.key) != nil, let hold = await cityHold(spot.placeID) else { return false }
         return hold.tenure == "own" && hold.source != "saved"
+    }
+
+    func cityPermit(plot: Int, kind: BuildingKind, floors: Int) async -> String? {
+        guard let spot = cityKey(of: AssetRef(kind: .plot, id: plot)), await cityTown(spot.key) != nil else { return nil }
+        guard let hold = await cityHold(spot.placeID), hold.tenure == "own" else { return nil }
+        do { try await CityShared.shared.service.cityBuild(place: spot.placeID, kind: kind.rawValue, floors: floors) } catch { return CityWords.refusal(error) }
+        if let style = engine?.state.buildStyle(plotID: plot) { try? await CityShared.shared.service.cityStyle(place: spot.placeID, style: style) }
+        await CityShared.shared.load(spot.key)
+        return nil
+    }
+
+    func cityRelink(_ key: CityKey) async {
+        guard CityShared.shared.town(key) != nil, let state = engine?.state else { return }
+        let built: [(place: String, item: Int)] = state.localCityHolders().compactMap { (holder: CityHolder) -> (place: String, item: Int)? in
+            guard holder.placeID.hasPrefix(key.text + "."), let ref = state.cityRecord(placeID: holder.placeID)?.ref, ref.kind == .building else { return nil }
+            return (holder.placeID, ref.id)
+        }
+        for one in built { try? await CityShared.shared.service.cityLink(place: one.place, kind: "building", item: one.item) }
     }
 
     func cityAsk(_ ref: AssetRef, price: Int?) async -> String? {

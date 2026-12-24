@@ -153,7 +153,7 @@ public extension GameEngine {
     func buildQuote(plot ref: AssetRef, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode) -> BuildQuote? {
         let rules = BuildRules(state: state, data: data)
         guard let plot = state.plot(ref) else { return nil }
-        let range = state.floorRange(kind, plot: plot, of: ref, tuning: rules.property)
+        let range = state.floorRange(kind, plot: plot, of: ref, tuning: rules.property(in: plot.country))
         let clamped = min(max(floors, range.lowerBound), range.upperBound)
         let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property(in: plot.country))
         return rules.quote(project)

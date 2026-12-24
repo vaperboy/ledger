@@ -228,7 +228,7 @@ struct AirStayListingSummary: ScreenSummary {
     var cityPlaceID = ""
     var rentAsked: Double = 0
 
-    static func make(_ e: GameEngine, offerID: String, payerID: Int, focus: Int, another wanted: Bool, towns: [String: CityTownState] = [:]) -> AirStayListingSummary {
+    static func make(_ e: GameEngine, offerID: String, payerID: Int, focus: Int, another wanted: Bool = false, towns: [String: CityTownState] = [:]) -> AirStayListingSummary {
         guard let o = e.placeDirectory(towns: towns).first(where: { (x: PlaceMarket.Offer) -> Bool in x.id == offerID }) else {
             return AirStayListingSummary(currency: e.homeCurrency, available: false)
         }

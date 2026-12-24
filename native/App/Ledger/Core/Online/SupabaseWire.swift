@@ -119,6 +119,7 @@ enum SupabaseWire {
         case "sealed_bids": return .rejected("This place is sold by sealed bids.")
         case "not_sealed": return .rejected("This place is not open for sealed bids.")
         case "already_bid": return .rejected("You have already placed your bid.")
+        case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
              "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":

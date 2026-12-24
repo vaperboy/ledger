@@ -127,8 +127,25 @@ struct ContractDealScreen: View {
         switch s.action {
         case .sign:
             MBHaptics.play(.pressMain)
-            signingSheet = true
+            permitThenSign()
         case .buyNow: buyNow()
+        }
+    }
+
+    private func permitThenSign() {
+        guard case .construction(let plot, let kind, let floors, _) = purchase else {
+            signingSheet = true
+            return
+        }
+        guard !paying else { return }
+        paying = true
+        Task { @MainActor in
+            defer { paying = false }
+            if let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
+                store.show(why, tone: "warn")
+                return
+            }
+            signingSheet = true
         }
     }
 
