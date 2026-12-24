@@ -51,6 +51,16 @@ extension GameEngine {
 
     public var goodsWeekReport: GoodsWeekReport? { GoodsMarket.weekReport(state, countryCode: state.homeCountryCode) }
 
+    public func luxuryPrice(itemID: String) -> Double { Luxury.item(itemID).map { Luxury.marketPrice(state, $0) } ?? 0 }
+
+    public func marketQuote(_ key: String, countryCode: String? = nil) -> ItemMarketQuote? {
+        ItemMarket.quote(state, key, countryCode: countryCode ?? state.homeCountryCode)
+    }
+
+    public mutating func applyItemPrices(_ board: ItemMarketBoard) {
+        update { s, _, _ in ItemMarket.apply(&s, board: board) }
+    }
+
     public mutating func markGoodsReported(week: Int) {
         update { s, _, _ in GoodsMarket.markReported(&s, week: week) }
     }
