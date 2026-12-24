@@ -33,11 +33,6 @@ insert into public.city_cells (area, block, x, y)
 select area, (row_number() over (partition by area order by x * x + y * y, y, x) - 1)::int, x, y
   from (select x, y, private.city_area_of(x, y) as area from generate_series(-40, 40) x, generate_series(-40, 40) y) s;
 
-create function private.city_cycles(population int) returns int language sql stable security definer set search_path = '' as $$
-  select (select numbers from public.city_lists where key = 'cityTierCycles')[
-    1 + (select count(*)::int from unnest((select numbers from public.city_lists where key = 'cityTierLimits')) l where population >= l)];
-$$;
-
 create function private.city_mix_size(p_area int) returns int language sql stable security definer set search_path = '' as $$
   select count(*)::int from public.city_mix where area = p_area;
 $$;
@@ -46,12 +41,19 @@ create function private.city_per_cycle(p_area int) returns int language sql stab
   select (private.city_mix_size(p_area) + private.city_num('lotsPerBlock')::int - 1) / private.city_num('lotsPerBlock')::int;
 $$;
 
-create function private.city_initial(population int, p_area int) returns int language sql stable security definer set search_path = '' as $$
-  select (private.city_mix_size(p_area) * private.city_cycles(population) + private.city_num('lotsPerBlock')::int - 1) / private.city_num('lotsPerBlock')::int;
+create function private.city_initial(cc text, p_city text, p_area int) returns int language sql stable security definer set search_path = '' as $$
+  select greatest(2, (2 * y.places + private.city_mix_size(p_area)) / (2 * private.city_mix_size(p_area))) * private.city_mix_size(p_area) / private.city_num('lotsPerBlock')::int
+  from (select (select numbers from public.city_lists where key = 'size.' || x.class)[p_area + 1]
+      * case x.class when 'capital' then 90 + least(25, x.population * 25 / 10000)
+          when 'big' then 90 + least(25, greatest(0, x.population - private.city_num('townBelow')::int) * 25 / 2850)
+          else 80 + least(30, x.population * 30 / private.city_num('townBelow')::int) end / 100 as places
+    from (select c.population, case when c.capital then 'capital' when c.population < private.city_num('townBelow') then 'town' else 'big' end as class
+          from public.city_cities c where c.country_code = cc and c.city_id = p_city) x) y;
 $$;
 
 create function private.city_make(cc text, p_city text, p_area int, p_from int, p_to int) returns void language plpgsql security definer set search_path = '' as $$
-declare c public.city_cities; a public.city_area_kinds; e public.city_mix; cell public.city_cells; seed bigint; base bigint; n bigint; mix_size int; offs bigint;
+declare
+  cap int; c public.city_cities; a public.city_area_kinds; e public.city_mix; cell public.city_cells; seed bigint; base bigint; n bigint; mix_size int; offs bigint;
   lots int := private.city_num('lotsPerBlock')::int; percents int[]; streets text[]; name_count int; blk int; lt int; size bigint; fl int; fm bigint; lm bigint;
   looks text[]; foot bigint; price bigint; rent bigint; rate public.city_rates; land_rate public.city_rates; street text; door int; is_starter boolean;
 begin
@@ -62,6 +64,8 @@ begin
   select numbers into percents from public.city_lists where key = 'percentTiers';
   select array_agg(template order by idx) into streets from public.city_streets where country_code = cc;
   if streets is null then streets := array['Main Street {n}']; end if;
+  select floors into cap from public.city_floor_caps where country_code = cc and area = p_area;
+  cap := coalesce(cap, 1000);
   select array_agg(style_id order by style_id collate "C") into looks from public.city_styles where country_code = cc;
   name_count := cardinality(streets);
   mix_size := private.city_mix_size(p_area);
@@ -78,14 +82,15 @@ begin
       size := greatest(10, e.m2::bigint * percents[1 + (private.city_stir(base, 1) % cardinality(percents))::int] / 100);
       fm := 0; fl := 0; lm := size;
       if not e.land then
-        fl := case when e.kind in ('warehouse', 'farm') then 1 else a.floors_min + (private.city_stir(base, 2) % (a.floors_max - a.floors_min + 1))::int end;
+        fl := case when e.kind in ('warehouse', 'farm') then 1 else least(cap, coalesce((select floors_max from public.city_styles s where s.country_code = cc and s.style_id = looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int]), 1000), a.floors_min + (private.city_stir(base, 2) % (a.floors_max - a.floors_min + 1))::int) end;
         fm := size;
         lm := case when e.kind = 'farm' then size * 6 else greatest(80, size * 13 / (10 * fl)) end;
       end if;
+      lm := greatest(lm, e.min_land_m2);
       foot := a.footfall::bigint * (400 + 23 * floor(sqrt(c.population::double precision))::bigint) / 1000 * (70 + private.city_stir(base, 3) % 61) / 100;
       if e.land then
         select * into rate from public.city_rates where use = case when e.kind = 'forest' then 'slope' else 'land' end;
-        price := lm * rate.price * a.price_percent * greatest(c.rent_mille, 300) / 100000;
+        price := lm::bigint * rate.price * a.price_percent * greatest(c.rent_mille, 300) * (case when e.kind = 'forest' then 1000 else a.land_mille end) / 100000000;
         rent := price * land_rate.rent / 1000 / 12;
       else
         select * into rate from public.city_rates where use = e.use;
@@ -114,7 +119,7 @@ begin
   select * into c from public.city_cities where country_code = cc and city_id = p_city;
   if not found then raise exception 'invalid_city' using errcode = 'P0001'; end if;
   if p_area is null or p_area not between 0 and 5 then raise exception 'invalid_area' using errcode = 'P0001'; end if;
-  wanted := private.city_initial(c.population, p_area);
+  wanted := private.city_initial(cc, p_city, p_area);
   perform pg_advisory_xact_lock(hashtextextended('city-area:' || cc || ':' || p_city || ':' || p_area, 0));
   select * into r from public.city_areas where country_code = cc and city_id = p_city and area = p_area for update;
   if found then return r; end if;
@@ -140,6 +145,6 @@ begin
   return next_blocks;
 end $$;
 
-revoke all on function private.city_num(text), private.city_hash(text), private.city_stir(bigint, bigint), private.city_area_of(int, int), private.city_cycles(int),
-  private.city_mix_size(int), private.city_per_cycle(int), private.city_initial(int, int), private.city_make(text, text, int, int, int),
+revoke all on function private.city_num(text), private.city_hash(text), private.city_stir(bigint, bigint), private.city_area_of(int, int), 
+  private.city_mix_size(int), private.city_per_cycle(int), private.city_initial(text, text, int), private.city_make(text, text, int, int, int),
   private.city_open(text, text, int, boolean), private.city_grow(text, text, int) from public, anon, authenticated;

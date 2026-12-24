@@ -19,13 +19,12 @@ struct UpdateMarks: Codable, Equatable {
 }
 
 enum UpdateFeed {
-    static let messageApps: [PhoneApp] = [.inbox, .bank, .market, .airStay, .atlas, .marketplace, .homes]
+    static let messageApps: [PhoneApp] = [.inbox, .bank, .market, .airStay, .atlas, .marketplace]
 
     static func app(of m: Message) -> PhoneApp {
         let f: String = m.from.lowercased()
         func has(_ words: [String]) -> Bool { words.contains { (w: String) -> Bool in f.contains(w) } }
         if has(["airstay"]) { return .airStay }
-        if f == "homes" { return .homes }
         if has(["atlas", "insurer"]) { return .atlas }
         if has(["marketplace"]) { return .marketplace }
         if has(["bank", "creditor"]) { return .bank }
@@ -87,7 +86,7 @@ enum UpdateFeed {
             return freshListings(e, marks: marks) + (messages[app] ?? 0)
         case .bank:
             return (messages[app] ?? 0) + (TaxBills.hasBill(e.state) ? 1 : 0)
-        case .airStay, .atlas, .homes:
+        case .airStay, .atlas:
             return (messages[app] ?? 0)
         default:
             return 0

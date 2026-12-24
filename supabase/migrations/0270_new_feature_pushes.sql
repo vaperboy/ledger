@@ -65,7 +65,7 @@ end $$;
 create function private.push_on_home_sale() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if old.status <> 'sold' and new.status = 'sold' and new.seller_id is distinct from auth.uid() then
-    perform private.push_to(new.seller_id, 'property', 'Sold: ' || private.push_safe(new.title, 'your home'), 'Open Homes to see the sale.', 'homesale:' || new.id, 'homes');
+    perform private.push_to(new.seller_id, 'property', 'Sold: ' || private.push_safe(new.title, 'your home'), 'Open My home to see the sale.', 'homesale:' || new.id, 'homes');
   end if;
   return new;
 end $$;
@@ -74,7 +74,7 @@ create trigger push_on_home_sale after update on public.home_listings for each r
 create function private.push_home_visit(p_owner uuid, p_visitor uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if p_owner is null or p_owner = p_visitor or not exists (select 1 from public.home_shows where owner_id = p_owner) then return; end if;
-  perform private.push_to(p_owner, 'property', 'A friend visited your home', 'Open Homes to see your guest book.',
+  perform private.push_to(p_owner, 'property', 'A friend visited your home', 'Open My home to see your guest book.',
     'homevisit:' || (now() at time zone 'utc')::date, 'homes');
 end $$;
 

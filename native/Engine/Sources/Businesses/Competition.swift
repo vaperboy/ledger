@@ -28,7 +28,7 @@ public enum Competition {
         return 1 - clamp(dis["depth"].double * expo * (1 - shield), 0, 0.45)
     }
 
-    static func isFootTraffic(_ kind: String) -> Bool { ["shop", "kitchen", "hotel", "gym", "clinic"].contains(kind) }
+    public static func isFootTraffic(_ kind: String) -> Bool { ["shop", "kitchen", "hotel", "gym", "clinic"].contains(kind) }
 
     static func overlap(_ a: Company, _ b: Company, _ w: World) -> Double {
         let pop = w.city(a)?.population ?? 100

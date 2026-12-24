@@ -33,10 +33,6 @@ A city without a harbour gets an industrial park with the same rules by the rail
 - State places have fair, average rent, never the cheapest. Players can buy, let, rebuild and undercut.
 - The state never competes in trade: it owns buildings and public services, no shops.
 
-## Size
-- Each country starts in its capital. Places at opening: capital about 3,000 to 4,000, big city 1,500 to 2,000, small town 400 to 700.
-- Capital, roughly: centre 600, old town 350, riverside 450, suburbs 1,300 in several neighbourhoods, harbour and industry 400, countryside 300.
-
 ## Border and next town
 - A town grows street by street until its border, set by its size and real terrain. The map shows the final border. After that it never grows again.
 - When a town has reached its border and 85% of its places are taken, the next town in that country opens, announced seven game days ahead, one at a time.
@@ -50,3 +46,22 @@ A city without a harbour gets an industrial park with the same rules by the rail
 ## Tests that must pass
 - For every city: each trade has an allowed place; every zone rule holds for state buildings; shares of used, empty and free places are met; no two neighbours look the same; app and server give the same answer for every trade and area.
 - A large factory in old town, homes in the industrial zone and a nightclub beside homes are refused by the server, with a clear reason.
+
+## Town sizes (owner, 24 Dec)
+
+Every country opens in its capital when the capital is in the game's city list (the United States has none in the list and opens in its largest city).
+
+Places at opening, scaled by the real population inside the class:
+
+| Class | Places | Centre | Old town | Riverside | Harbour and industry | Suburbs | Countryside |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Capital | about 3,000 to 4,000 | 600 | 350 | 450 | 400 | 1,300 | 300 |
+| Big city (150,000 people and more) | about 1,500 to 2,000 | 300 | 170 | 230 | 200 | 650 | 150 |
+| Small town | about 450 to 700 | 100 | 80 | 60 | 100 | 180 | 60 |
+
+Each area is a whole number of mix cycles, at least two. The fixed border is 40 percent beyond the opening town, and at least two cycles per area. The rule for the next town is unchanged.
+
+## Detached houses, the free move and the town read models (24 Dec)
+- No detached house (house or mansion) in the commercial zone: homes there are flats from floor 2. Houses that already stand there keep standing.
+- A company or building from a converted save that stands in a zone that refuses it may move once, without payment, to a free place that fits.
+- The town read gives percent taken, streets still to come, whether the border is reached, and free plots and places to rent per zone. The country read gives the next town and its opening date.

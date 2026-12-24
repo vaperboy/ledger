@@ -115,6 +115,11 @@ enum SupabaseWire {
         case "already_reported": return .rejected(key)
         case "adult_required": return .adultRequired
         case "not_admin": return .notAdmin
+        case "forced_sale": return .rejected("The bank or the tax office is selling this. It cannot be taken back.")
+        case "sealed_bids": return .rejected("This place is sold by sealed bids.")
+        case "not_sealed": return .rejected("This place is not open for sealed bids.")
+        case "already_bid": return .rejected("You have already placed your bid.")
+        case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
              "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
@@ -208,6 +213,12 @@ enum SupabaseWire {
         case "price_not_lower": return .rejected("The new price has to be lower than the asking price.")
         case "already_discussing": return .rejected("A price is already on the table.")
         case "invalid_action": return .rejected("That cannot be done now.")
+        case "bidding": return .rejected("There is a bidding round. Place a bid.")
+        case "closed": return .rejected("Bidding has closed.")
+        case "binding": return .rejected("A bid at your price is binding.")
+        case "not_the_custom": return .rejected("Homes are not sold that way in this country.")
+        case "notice_already_given": return .rejected("You have already given notice.")
+        case "warehouse_abroad": return .rejected("Your warehouse is in another country.")
         case "not_friends": return .rejected("Only a friend can be invited as a partner.")
         case "already_partner": return .rejected("That player is a partner already.")
         case "too_many_partners": return .rejected("The company has as many partners as it can have.")

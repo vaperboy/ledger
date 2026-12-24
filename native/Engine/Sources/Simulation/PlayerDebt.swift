@@ -91,6 +91,9 @@ public enum PlayerDebt {
         FinanceManager.cashIn(&s, need: 0)
         let outcome = ForcedSale.run(&s)
         if !outcome.soldNames.isEmpty { announce(outcome, &s, context: context) }
+        if !outcome.auctionNames.isEmpty {
+            s.addMessage(from: "Bank", title: "Put up for auction", body: "The bank put \(outcome.auctionNames.joined(separator: ", ")) up for public auction. Your loans are paid first and you get what is left.", tone: "bad")
+        }
         if s.cash >= 0 { Banking.endGrace(&s) }
     }
 

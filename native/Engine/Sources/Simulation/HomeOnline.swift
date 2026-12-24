@@ -21,6 +21,8 @@ public struct HomePackage: Codable, Equatable, Sendable {
     public var condition: Double
     public var value: Double
     public var rooms: [String: HomeRoomSetup]
+    public var garageLook: String? = nil
+    public var garageExtended: Bool? = nil
 }
 
 public struct HomeVisit: Codable, Equatable, Sendable {
@@ -48,6 +50,7 @@ public struct HomeVisit: Codable, Equatable, Sendable {
     public var cars: [Car]
     public var things: [Thing]
     public var plaques: [String]
+    public var garageLook: String? = nil
 }
 
 public extension HomeVisit {
@@ -173,7 +176,8 @@ public extension GameEngine {
             rooms[name] = room
         }
         return HomePackage(buildingID: b.id, classID: home.classID, design: home.designID, mansion: b.kind == .mansion, title: home.title, countryCode: b.plot.country, cityID: b.plot.city, district: b.plot.district,
-                           plotArea: b.plot.sizeM2, landPrice: b.plot.price, floors: b.floors, finish: b.luxury, buildCost: b.buildCost, condition: b.condition, value: home.value, rooms: rooms)
+                           plotArea: b.plot.sizeM2, landPrice: b.plot.price, floors: b.floors, finish: b.luxury, buildCost: b.buildCost, condition: b.condition, value: home.value, rooms: rooms,
+                           garageLook: state.homesRecord.homes[key]?.garageLook, garageExtended: state.homesRecord.homes[key]?.garageExtended)
     }
 
     func homeVisit(_ key: String) -> HomeVisit? {
@@ -186,7 +190,7 @@ public extension GameEngine {
         let cars = parkedCars(in: key).map { HomeVisit.Car(title: $0.title, style: $0.style.rawValue, artItemID: $0.artItemID, onDrive: $0.onDrive) }
         let things = homeThings().filter { $0.homeID == key }.map { HomeVisit.Thing(title: $0.title, kind: $0.kind.rawValue, artItemID: $0.artItemID, room: $0.room?.rawValue ?? "") }
         return HomeVisit(homeKey: key, title: home.title, className: home.className, tier: home.tier, countryCode: home.countryCode, cityName: home.cityName, rooms: rooms,
-                         cars: cars, things: things, plaques: state.homesRecord.plaques)
+                         cars: cars, things: things, plaques: state.homesRecord.plaques, garageLook: state.homesRecord.homes[key]?.garageLook)
     }
 
     @discardableResult
@@ -211,6 +215,9 @@ public extension GameEngine {
             var record = s.homesRecord
             var setup = HomeSetup()
             setup.rooms = package.rooms
+            setup.garageLook = package.garageLook
+            setup.ownedLooks = package.garageLook.map { [$0] }
+            setup.garageExtended = package.garageExtended
             record.homes[key] = setup
             record.online = Array((record.online + [saleID]).suffix(200))
             s.homesRecord = record
@@ -274,6 +281,26 @@ enum HomeSettlements {
         case "home_flip_labour":
             guard price > 0 else { return true }
             Payments.playerReceives(&s, price, label: item.label.isEmpty ? "Renovation work" : item.label)
+        case "property_hold", "property_release":
+            let held: Double = max(0, item.meta["amount"].double)
+            guard held > 0 else { return true }
+            if item.kind == "property_hold" {
+                Payments.playerPays(&s, held, label: item.label.isEmpty ? "Money held for a home" : item.label)
+            } else {
+                Payments.playerReceives(&s, held, label: item.label.isEmpty ? "Held money back" : item.label)
+            }
+        case "repossession":
+            let ref = AssetRef(kind: AssetKind(rawValue: item.meta["itemKind"].string == "plot" ? "plot" : "building") ?? .building, id: item.meta["itemID"].int)
+            guard s.homesRecord.repossessions.contains(where: { $0.buildingID == ref.id }), ref.kind == .building else { return true }
+            if item.meta["outcome"].string == "sold" {
+                ForcedSale.settleSecured(&s, ref: ref, from: max(0, item.meta["net"].double))
+                s.endRepossession(ref.id)
+            } else {
+                ForcedSale.sellWaiting(&s, buildingID: ref.id)
+            }
+        case "home_flip_goods":
+            takeWarehouseGoods(&s, item)
+            return true
         case "home_flip_sale":
             let got: Double = max(0, price - item.meta["fee"].double)
             guard got > 0 else { return true }
@@ -285,5 +312,18 @@ enum HomeSettlements {
         }
         OnlineSettlements.noteWalletMovement(&s, item, data: data)
         return true
+    }
+
+    private static func takeWarehouseGoods(_ s: inout GameState, _ item: OnlineSettlement) {
+        let owner = s.playerOwner
+        let first: String = item.meta["countryCode"].string.isEmpty ? s.homeCountryCode : item.meta["countryCode"].string
+        let elsewhere = Set(s.holdings.held(by: owner, kind: .stockLot).map { $0.detail[MarketStockDetail.country]?.string ?? s.homeCountryCode })
+        for row in item.meta["goods"].array {
+            var left = row["quantity"].double
+            let good = GoodID(rawValue: row["good"].string)
+            for code in [first] + elsewhere.subtracting([first]).sorted() where left > 0 {
+                left -= s.takeMarketGoods(owner: owner, good: good, quantity: left, countryCode: code).quantity
+            }
+        }
     }
 }

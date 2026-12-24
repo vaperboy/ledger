@@ -31,9 +31,9 @@ public enum PlaceMarket {
         public var price: Double = 0
         public var isSale: Bool = false
         public var contractAvailable: Bool = false
-        public var fromLandlord: Bool = false
-        public var wantedSquareMetres: Double = 0
+        public var cityPlaceID: String = ""
         public var countryCode: String = ""
+        public var fromCity: Bool { !cityPlaceID.isEmpty }
 
         public init(id: String, originCompanyID: Int, listing: CompanySetup.Listing, placeKind: String, category: Category, buildingType: String, cityID: String, cityName: String,
                     canBuy: Bool, title: String, photoSlot: Int, listingID: Int, price: Double, isSale: Bool, contractAvailable: Bool = false) {

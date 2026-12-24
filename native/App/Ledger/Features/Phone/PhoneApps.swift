@@ -6,7 +6,7 @@ import Simulation
 enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     case bank, atlas
     case market, luxury
-    case marketplace, airStay, homes
+    case marketplace, airStay
     case rankings
     case inbox
     case profile, goals, settings
@@ -25,7 +25,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .luxury: return "Luxury"
         case .marketplace: return "Marketplace"
         case .airStay: return "AirStay"
-        case .homes: return "Homes"
         case .rankings: return "Rankings"
         case .inbox: return "Inbox"
         case .profile: return "Profile"
@@ -43,7 +42,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .luxury: return MBGlyph.luxury
         case .marketplace: return MBGlyph.marketplace
         case .airStay: return MBGlyph.airStay
-        case .homes: return MBGlyph.homes
         case .rankings: return MBGlyph.rankPodium
         case .inbox: return MBGlyph.inbox
         case .profile: return MBGlyph.person
@@ -67,7 +65,7 @@ enum PhoneSection: String, CaseIterable, Identifiable {
         switch self {
         case .money: return [.bank, .atlas]
         case .market: return [.market, .luxury]
-        case .shops: return [.marketplace, .airStay, .homes]
+        case .shops: return [.marketplace, .airStay]
         case .field: return [.rankings]
         case .daily: return [.inbox]
         case .you: return [.profile, .settings, .admin]
@@ -116,7 +114,7 @@ enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
         case .message: return .inbox
         case .newsPlayers: return .news
         case .auctionListing: return .auctions
-        case .marketMode: return .buy
+        case .marketMode, .marketHomes: return .buy
         case .privateOffers: return .inbox
         default: return nil
         }
@@ -178,7 +176,7 @@ extension PhoneApp {
         case .market: return .invest
         case .airStay: return .airStay
         case .rankings: return .rankings
-        case .goals, .inbox, .settings, .admin, .bank, .profile, .homes: return nil
+        case .goals, .inbox, .settings, .admin, .bank, .profile: return nil
         }
     }
 
