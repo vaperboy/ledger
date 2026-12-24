@@ -152,10 +152,10 @@ struct CompanyLookHub<Top: View>: View {
     }
 
     @ViewBuilder private var buildingTiles: some View {
-        tile("Walls", .building, "company-look-walls") { route = .building(.walls) }
-        tile("Roof", .home, "company-look-roof") { route = .building(.outside) }
-        tile("Season", .sun, "company-look-season") { route = .building(.season) }
-        tile("Styles", .star, "company-look-styles") { route = .building(.styles) }
+        tile("Walls", .home, "company-look-walls") { route = .building(.walls) }
+        tile("Roof", .chartUp, "company-look-roof") { route = .building(.outside) }
+        tile("Season", .snow, "company-look-season") { route = .building(.season) }
+        tile("Styles", .gift, "company-look-styles") { route = .building(.styles) }
     }
 
     private func tile(_ title: String, _ glyph: MBIcon, _ identifier: String, _ open: @escaping () -> Void) -> some View {
