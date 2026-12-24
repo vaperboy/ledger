@@ -17,6 +17,7 @@ public extension GameEngine {
                 if item.kind.hasPrefix("company_") {
                     return PlayerCompanyDeals.book(&st, item, data: d, context: fc)
                 }
+                if HomeSettlements.book(&st, item, data: d) { return true }
                 if PlayerMarketRentSettlements.book(&st, item, amount: amount) { return true }
                 if PlayerMarketSettlements.book(&st, item, amount: amount) { return true }
                 return JointVentureSettlements.book(&st, item, amount: amount)

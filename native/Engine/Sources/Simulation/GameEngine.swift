@@ -326,6 +326,7 @@ public struct GameEngine: Sendable {
             Luxury.weekly(&state)
             MarketEvents.weekly(&state, data: data)
             PlayerInventory.weekly(&state)
+            runHomesWeek()
             if state.computerPlayerScope != .none { PlayerMarketWeek.run(&state, data: data) }
             BusinessBids.weekly(&state, data: data)
             PlaceGuests.weekly(&state, data: data)
