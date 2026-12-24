@@ -152,7 +152,7 @@ struct BuildRootSummary: ScreenSummary {
     var builders: Int = 0
     var homeCityID: String = ""
     var homeCityName: String = ""
-    var places: [CityPlace] = []
+    var places: [CityRental] = []
 
     var things: [PropertyThing] { cities.flatMap { $0.things } }
     var isEmpty: Bool { things.isEmpty }
@@ -185,7 +185,7 @@ struct BuildRootSummary: ScreenSummary {
         s.monthlyRent = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.monthlyRent }
         s.dailyPayments = map.dailyPayments
         s.builders = e.buildOverview().builders.count
-        s.places = CityPlace.all(e)
+        s.places = CityRental.all(e)
         s.homeCityID = e.homeBuildCityID
         s.homeCityName = e.buildCities().first { $0.id == e.homeBuildCityID }?.name ?? ""
         return s
