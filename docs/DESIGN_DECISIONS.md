@@ -6,6 +6,9 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner, order of work for the 3 days: code everything, join it all, send it to TestFlight, and only then run tests and films on that build, instead of testing each stage. Owner: "this is your project", do whatever makes it faster.
+  - Claude keeps three quick checks before the upload, because without them an upload is wasted: it compiles, it starts, and an old save still loads. Server changes still go live only after a backup and passing server tests.
+  - This build is uploaded from the joined branch. main is updated only after the tests pass, so main stays the checked state.
 - 24 Dec 2026, owner, speeding up for the 3 days:
   - Ideas keep being added (no freeze).
   - Mockup details that need a new rule: build only those that are quick (about an hour to build and test). The rest are listed for the next update. Nothing is faked on screen.
