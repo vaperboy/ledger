@@ -5,7 +5,9 @@ import Businesses
 
 enum CitySettlements {
     static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double) -> Bool {
-        if amount.isFinite, amount != 0 {
+        let worked = item.kind == "city_job" && amount > 0
+            && OnlineSettlements.companyID(fromKey: item.companyKey).map { CityWork.accept(&s, companyID: $0, jobID: item.id, price: amount) } == true
+        if !worked, amount.isFinite, amount != 0 {
             Ledger.move(&s, amount, why: item.label.isEmpty ? "City" : item.label)
         }
         let release = item.meta["release"].string
