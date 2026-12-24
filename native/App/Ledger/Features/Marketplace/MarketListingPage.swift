@@ -104,6 +104,7 @@ struct MarketListingPage: View {
                 CompanyBanner(identity: CompanyIdentity.make(e, co, ownerName: row.sellerName)).accessibilityIdentifier("mk-business-banner")
             }
             headline(row.title, price: store.unitPrice(row.unitPrice * Double(count)), line: about)
+            if let offer = store.engine?.serverListing(forLocal: id) { CompanyOfferSummary(offer: offer) }
             MBRowStack {
                 fact("Usual price", .coin, detail: store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice),
                      value: MarketBrowse.standing(price: row.unitPrice, usual: row.referencePrice))
@@ -126,7 +127,13 @@ struct MarketListingPage: View {
             }
             if row.kind == .businessShare || row.kind == .wholeBusiness { TradeFairness(row: row) }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { engineBar(id, row, s, count: count) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let offer = store.engine?.serverListing(forLocal: id) {
+                CompanyBidBar(listingID: offer.id).padding(.horizontal, MB.Space.page).padding(.top, MB.Space.m).background(palette.ground)
+            } else {
+                engineBar(id, row, s, count: count)
+            }
+        }
     }
 
     private func fact(_ title: String, _ icon: MBIcon, detail: String? = nil, value: String, tint: Color = MB.ink) -> some View {

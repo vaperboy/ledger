@@ -1,4 +1,5 @@
 import XCTest
+import Businesses
 @testable import Ledger
 
 @MainActor
@@ -51,6 +52,15 @@ final class CardFacesTests: XCTestCase {
         XCTAssertEqual(NameFit.fit(width: 300, base: 20, floor: 14, measure: measure), NameFit(size: 20, lines: 1))
         XCTAssertEqual(NameFit.fit(width: 170, base: 20, floor: 14, measure: measure), NameFit(size: 17, lines: 1))
         XCTAssertEqual(NameFit.fit(width: 100, base: 20, floor: 14, measure: measure), NameFit(size: 14, lines: 2))
+    }
+
+    func testEveryTradeShowsTheKindOfPlaceItRuns() throws {
+        let homeRun: Set<String> = ["home", "none"]
+        let shownElsewhere: Set<String> = ["airline", "oilgas", "shipping", "carclean"]
+        for (id, trade) in try TradeCatalog.bundled().trades {
+            guard let kind = trade.premisesKind, !homeRun.contains(kind), !shownElsewhere.contains(id) else { continue }
+            XCTAssertEqual(CompanyBackdrop.place(tradeID: id), kind, id)
+        }
     }
 
     func testEveryTradeHasAFallbackBackdropPicture() {

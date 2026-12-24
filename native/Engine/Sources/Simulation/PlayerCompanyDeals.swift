@@ -12,8 +12,30 @@ enum PlayerCompanyDeals {
         case "company_sale", "company_stake_sale": return sold(&s, item, data: data, context: fc)
         case "company_purchase": return bought(&s, item, data: data, context: fc)
         case "company_stake_purchase": return boughtStake(&s, item, data: data, context: fc)
+        case "company_bid_hold": return bid(&s, item, data: data, held: true)
+        case "company_bid_release": return bid(&s, item, data: data, held: false)
         default: return false
         }
+    }
+
+    static func dropSold(_ s: inout GameState, _ row: ServerMyListing, data: GameData, context fc: FinanceContext) -> Bool {
+        let held: BusinessHoldRecord? = BusinessHolds.record(s, key: row.key)
+        guard let companyID = held?.companyID ?? BusinessHolds.companyID(anyStatusKey: row.key, s), let company = s.company(companyID),
+              company.name == row.name, company.type == row.tradeID, company.status.isLive || company.isHeldForSale else { return false }
+        if let held {
+            s.restoreHold(held)
+            BusinessHolds.drop(&s, listingID: held.listingID)
+        }
+        guard let i = s.companyIndex(companyID) else { return false }
+        let co = s.companies[i]
+        let gain = max(0, row.soldFor - max(0, co.injectedCapital) * co.ownership / 100)
+        s.tax.gains += gain
+        CompanyPackage.remove(&s, companyIndex: i)
+        s.stats.companiesSold += 1
+        removeListings(&s, companyID: companyID, whole: true)
+        BusinessSaleNotice.postSale(&s, companyID: companyID, name: co.name, buyer: "another player", percent: nil, price: row.soldFor, fee: 0, gain: gain, received: row.soldFor,
+                                    buyerTransferTax: 0, context: fc)
+        return true
     }
 
     private static func record(_ s: inout GameState, key: String, offer: String, _ value: JSONValue) {
@@ -38,17 +60,20 @@ enum PlayerCompanyDeals {
             s.addMessage(from: "Marketplace", title: "Sold \(name)", body: "Sold to \(buyer). \(received > 0 ? "The money is in your account." : "")", tone: "good")
             return true
         }
+        if share >= 0.9999, held == nil, s.company(companyID)?.status == .sold {
+            Payments.playerReceives(&s, received, label: "Sold \(name) (\(buyer))")
+            OnlineSettlements.noteWalletMovement(&s, item, data: data)
+            return true
+        }
         let moved: Bool
         if share >= 0.9999 {
-            moved = finishWhole(&s, companyID: companyID, held: held, buyer: buyer, name: name, price: price, fee: fee, received: received, transfer: transfer, data: data, context: fc)
+            moved = finishWhole(&s, companyID: companyID, held: held, packaged: item.meta["package"] == .bool(true), buyer: buyer, name: name, price: price, fee: fee, received: received,
+                                transfer: transfer, data: data, context: fc)
         } else {
             moved = finishShare(&s, companyID: companyID, held: held, share: share, buyer: buyer, name: name, price: price, fee: fee, received: received, transfer: transfer, context: fc)
         }
         if moved { OnlineSettlements.noteWalletMovement(&s, item, data: data) }
-        if let held {
-            BusinessHolds.drop(&s, listingID: held.listingID)
-            ComputerTakes.drop(&s, listingID: held.listingID)
-        }
+        if let held { BusinessHolds.drop(&s, listingID: held.listingID) }
         removeListings(&s, companyID: companyID, whole: share >= 0.9999)
         return true
     }
@@ -67,13 +92,18 @@ enum PlayerCompanyDeals {
         s.marketWorld = world
     }
 
-    private static func finishWhole(_ s: inout GameState, companyID: Int, held: BusinessHoldRecord?, buyer: String, name: String, price: Double, fee: Double, received: Double,
+    private static func finishWhole(_ s: inout GameState, companyID: Int, held: BusinessHoldRecord?, packaged: Bool, buyer: String, name: String, price: Double, fee: Double, received: Double,
                                     transfer: Double, data: GameData, context fc: FinanceContext) -> Bool {
         if let held { s.restoreHold(held) }
         guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
         let co = s.companies[i]
-        let gain = BusinessSaleNotice.sellerGain(s, co, received: received, percent: nil, data: data)
-        if !CompanySale.completeServerSale(&s, companyID: companyID, price: received, buyer: buyer, data: data, context: fc) {
+        var gain = BusinessSaleNotice.sellerGain(s, co, received: received, percent: nil, data: data)
+        if packaged {
+            gain = max(0, received - max(0, co.injectedCapital) * co.ownership / 100)
+            Payments.ownerReceivesSale(&s, from: co, amount: received, gain: gain, label: "Sold \(co.name) (\(buyer))")
+            CompanyPackage.remove(&s, companyIndex: i)
+            s.stats.companiesSold += 1
+        } else if !CompanySale.completeServerSale(&s, companyID: companyID, price: received, buyer: buyer, data: data, context: fc) {
             Payments.ownerReceivesSale(&s, from: co, amount: received, gain: gain, label: "Sold \(co.name) (\(buyer))")
             s.companies[i].status = .sold
             s.stats.companiesSold += 1
@@ -100,14 +130,45 @@ enum PlayerCompanyDeals {
         let price: Double = item.meta["price"].double
         let tax: Double = item.meta["transferTax"].double
         let name: String = item.meta["name"].string
-        guard item.meta["snapshot"] != .null, price > 0 else { return failedBuy(&s, offer: offer, name: name) }
-        let listing: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: item.meta["snapshot"], id: item.id, ownerID: "", ownerName: item.meta["seller"].string, profileCode: "",
-                                                                      linkKey: "", isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
-        guard case .ok(let newID) = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: data, context: fc) else { return failedBuy(&s, offer: offer, name: listing.companyName) }
+        guard price > 0 else { return failedBuy(&s, offer: offer, name: name) }
+        let seller: String = item.meta["seller"].string
+        let newID: Int
+        var bought = name
+        if item.meta["package"] != .null {
+            var trial = s
+            guard let id = CompanyPackage.add(&trial, package: item.meta["package"], keepTeam: item.meta["keepTeam"] == .bool(true)) else { return failedBuy(&s, offer: offer, name: name) }
+            s = trial
+            newID = id
+            bought = s.company(id)?.name ?? name
+            Payments.playerPays(&s, price, label: "Purchase of \(bought) from \(seller)", companyID: id)
+        } else {
+            let listing: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: item.meta["snapshot"], id: item.id, ownerID: "", ownerName: seller, profileCode: "",
+                                                                          linkKey: "", isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
+            guard item.meta["snapshot"] != .null, case .ok(let id) = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: data, context: fc) else { return failedBuy(&s, offer: offer, name: name) }
+            newID = id
+            bought = listing.companyName
+        }
         record(&s, key: "bought", offer: offer, .number(Double(newID)))
-        if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(listing.companyName)") }
+        if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(bought)") }
         OnlineSettlements.noteWalletMovement(&s, item, data: data)
-        BusinessSaleNotice.postPurchase(&s, name: listing.companyName, seller: item.meta["seller"].string, percent: nil, price: price, transferTax: tax, context: fc)
+        BusinessSaleNotice.postPurchase(&s, name: bought, seller: seller, percent: nil, price: price, transferTax: tax, context: fc)
+        return true
+    }
+
+    private static func bid(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, held: Bool) -> Bool {
+        let offer: String = item.meta["offerID"].string
+        let amount: Double = max(0, item.meta["amount"].double)
+        guard !offer.isEmpty, amount > 0 else { return true }
+        var table: [String: JSONValue] = (s.rest[StateKey.companyBids] ?? .null).object
+        if held {
+            table[offer] = .number(amount)
+            Payments.playerPays(&s, amount, label: "Money held for a bid")
+        } else {
+            table[offer] = nil
+            Payments.playerReceives(&s, amount, label: "Bid money back")
+        }
+        s.rest[StateKey.companyBids] = table.isEmpty ? nil : .object(table)
+        OnlineSettlements.noteWalletMovement(&s, item, data: data)
         return true
     }
 
@@ -134,15 +195,13 @@ enum PlayerCompanyDeals {
 
 public extension GameEngine {
     @discardableResult
-    mutating func bookServerBusinessPurchase(_ result: JSONValue) -> Bool {
-        let share: Double = result["share"].isNull ? 1 : result["share"].double
-        let kind: String = share >= 0.9999 ? "company_purchase" : "company_stake_purchase"
-        let item = OnlineSettlement(id: "bought-" + result["offerID"].string, amount: 0, currency: result["currency"].string, kind: kind, label: "Bought a business",
-                                    meta: .object(["offerID": result["offerID"], "price": result["price"], "transferTax": result["transferTax"], "seller": result["seller"],
-                                                   "name": result["name"], "share": .number(share), "snapshot": result["snapshot"]]),
-                                    accountAmount: -(result["price"].double + result["transferTax"].double))
-        var done = false
-        update { s, d, fc in done = PlayerCompanyDeals.book(&s, item, data: d, context: fc) }
-        return done
+    mutating func dropSoldCompanies(_ mine: [ServerMyListing]) -> Int {
+        var dropped = 0
+        for row in mine where row.status == "sold" && row.share >= 0.9999 {
+            update { s, d, fc in
+                if PlayerCompanyDeals.dropSold(&s, row, data: d, context: fc) { dropped += 1 }
+            }
+        }
+        return dropped
     }
 }

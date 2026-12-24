@@ -7,6 +7,7 @@ import Ventures
 public extension GameState {
     var accountBalance: Double { cash }
     var accountHeldInBids: Double { rest["aucHold"]?.double ?? 0 }
+    var companyBidMoneyHeld: Double { (rest[StateKey.companyBids] ?? .null).object.values.reduce(0) { $0 + $1.double } }
 }
 
 public enum Valuation {
@@ -53,6 +54,17 @@ public enum Valuation {
     public static func tradingProfit(_ co: Company, week: Int) -> Double {
         guard co.status == .open, week - (co.openedWeek ?? co.foundedWeek) >= trackRecordWeeks else { return 0 }
         return recentYearlyProfit(co, week: week)
+    }
+
+    public static func parts(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> (earnings: Double, assets: Double, debts: Double) {
+        guard co.status.isLive, let bd = trades.facts(for: co.type) else { return (0, 0, 0) }
+        let loans: Double = s.debt(onAssetsOf: co.id) + s.contractDebt(ofBusiness: co.id)
+        let fm = co.value(CompanyKey.tradeModel)
+        if bd.family == "club", !fm.isNull, !fm["val"].isNull, fm["val"].double != 0 {
+            return (0, jsRound(jsRound(fm["val"].double) + fm["book"].double * 0.8), loans)
+        }
+        let earnings: Double = max(0, tradingProfit(co, week: s.week)) * tradeMultiple(bd)
+        return (earnings, CompanyFigures.assets(co, in: s), CompanyFigures.billsOwed(co, bills: s.bills) + loans)
     }
 
     static func worth(_ co: Company, state s: GameState, trades: any TradeCatalogProviding, loans: Double) -> Double {
@@ -121,6 +133,6 @@ public enum Valuation {
         companies += s.contractWorkInProgress
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
-                        luxury: lux, debt: debt, pendingTax: TaxBills.owed(s), exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s) + VentureStakes.value(s), heldInBids: s.accountHeldInBids)
+                        luxury: lux, debt: debt, pendingTax: TaxBills.owed(s), exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s) + VentureStakes.value(s), heldInBids: s.accountHeldInBids + s.companyBidMoneyHeld)
     }
 }

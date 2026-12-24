@@ -12,6 +12,10 @@ struct CompanyCrest: View {
         "trade.pets", "trade.power", "trade.resrent", "trade.taxi", "trade.webdev", "trade.wh3pl",
     ]
 
+    static let plateHex: UInt32 = 0xFFFDF8
+
+    static func platesLight(hasPicture: Bool) -> Bool { hasPicture }
+
     let art: MBArtKey?
     var mark: EmblemSpec? = nil
     let size: Size
@@ -43,7 +47,7 @@ struct CompanyCrest: View {
 
     private var well: some View {
         ZStack {
-            Circle().fill(MB.portraitWell)
+            Circle().fill(Self.platesLight(hasPicture: hasPicture) ? Color(hex: Self.plateHex) : MB.portraitWell)
             picture
             Circle().strokeBorder(MBInk(MB.brass), lineWidth: MB.Stroke.rim)
         }
@@ -56,6 +60,8 @@ struct CompanyCrest: View {
         return EmblemView(spec: round, size: diameter)
             .overlay(Circle().strokeBorder(MBInk(MB.brass), lineWidth: MB.Stroke.rim))
     }
+
+    private var hasPicture: Bool { art.flatMap { (key: MBArtKey) -> ArtSource? in MBArt.source(key) } != nil }
 
     private var inner: CGFloat { diameter * (isPhoto ? 0.88 : 0.74) }
 

@@ -580,11 +580,16 @@ struct WorkerProfileBody: View {
     private func letGo(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
         let range: String = " and win \(cur.compact(s.compensationLow)) to \(cur.compact(s.compensationHigh))"
         let risk: String = s.documented ? "Two warnings or theft are on file, so this is easy to defend." : "Nothing documented: they may claim unfair dismissal\(range)."
+        let promised: Int = store.engine?.teamPromiseDays(personID: employeeID) ?? 0
         return VStack(spacing: MB.Space.m) {
             Text("Notice and severance of \(cur.amount(s.severance)) is paid. \(risk)")
                 .mbText(.caption, color: s.documented ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
-            MBConfirmButton(title: "Let \(s.firstName) go", doneTitle: "Let go", tone: .danger, identifier: "worker-letgo") { dismissStaff(s, cur) }
+            if promised > 0 {
+                Text("You promised the team stays. \(Figures.counted(promised, "day", "days")) left.").mbText(.caption, color: MB.caution).accessibilityIdentifier("worker-promised")
+            } else {
+                MBConfirmButton(title: "Let \(s.firstName) go", doneTitle: "Let go", tone: .danger, identifier: "worker-letgo") { dismissStaff(s, cur) }
+            }
         }
         .frame(maxWidth: .infinity)
     }

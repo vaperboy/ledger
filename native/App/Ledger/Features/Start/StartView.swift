@@ -192,7 +192,7 @@ struct StartView: View {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityHidden(flow != .home)
+        .accessibilityHidden(true, isEnabled: flow != .home)
     }
 
     private func column(_ geo: GeometryProxy) -> some View {

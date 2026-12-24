@@ -26,7 +26,7 @@ struct RootView: View {
                 }
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
-            .accessibilityHidden(startShown)
+            .accessibilityHidden(true, isEnabled: startShown)
             if startShown { StartView().transition(.opacity).zIndex(5) }
             if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
@@ -175,7 +175,13 @@ struct TabDock: View {
 
     private var palettes: [AppTab: TabShades] {
         let own: TabPalette = TabPalette(player: PlayerLook.current(store))
-        return Dictionary(uniqueKeysWithValues: MBTabOrder.barOrder.map { (t: AppTab) in (t, TabShades(palette(t, own: own))) })
+        return Dictionary(uniqueKeysWithValues: MBTabOrder.barOrder.map { (t: AppTab) in (t, TabShades(grounded(t, own: own))) })
+    }
+
+    private func grounded(_ tab: AppTab, own: TabPalette) -> TabPalette {
+        var page: TabPalette = palette(tab, own: own)
+        if let floor = PageChrome.floor(path: store.path(for: tab), offSheet: BankDisplay.shared.offSheet) { page.floor = floor }
+        return page
     }
 
     private func palette(_ tab: AppTab, own: TabPalette) -> TabPalette {
@@ -183,7 +189,10 @@ struct TabDock: View {
         if let company = companyPalette(tab) { return company }
         if let look = store.path(for: tab).compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last { return TabPalette(look: look) }
         switch tab {
-        case .build: return TabPalette(look: .land)
+        case .build:
+            var map: TabPalette = TabPalette(look: .land)
+            map.floor = MBAppLook.land.raised
+            return map
         case .phone: return TabPalette(look: .phoneHome)
         case .custom: return .store
         case .company, .group: return own
@@ -191,7 +200,7 @@ struct TabDock: View {
     }
 
     private func companyPalette(_ tab: AppTab) -> TabPalette? {
-        guard let id = store.path(for: tab).last?.companyID, let e = store.engine, let co = e.state.company(id) else { return nil }
+        guard let id = store.path(for: tab).last?.coloursOf, let e = store.engine, let co = e.state.company(id) else { return nil }
         return TabPalette(company: CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type))
     }
 

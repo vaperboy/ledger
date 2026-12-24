@@ -2,23 +2,36 @@ import SwiftUI
 
 struct InboxTextButton: View {
     let title: String
+    var icon: MBIcon? = nil
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         Button {
             MBHaptics.play(.tick)
             action()
         } label: {
-            Text(title)
-                .mbText(.button, color: MB.brass)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            label
                 .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                 .opacity(isEnabled ? 1 : 0.55)
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityShowsLargeContentViewer { Text(title) }
+    }
+
+    @ViewBuilder private var label: some View {
+        if type.isAccessibilitySize, let icon {
+            MBIconView(icon, size: MB.Icon.l, color: MB.brass)
+        } else {
+            Text(title)
+                .mbText(.button, color: MB.brass)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
     }
 }
 
@@ -88,6 +101,8 @@ struct InboxTitleBar<Actions: View>: View {
                 .mbText(.screenTitle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.xs)
             actions()
@@ -111,9 +126,9 @@ struct InboxHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             InboxTitleBar(title: PhoneApp.inbox.title) {
-                InboxTextButton(title: searching ? "Done" : "Search", action: onSearch)
+                InboxTextButton(title: searching ? "Done" : "Search", icon: searching ? .close : .search, action: onSearch)
                     .accessibilityIdentifier("inbox-search-toggle")
-                InboxTextButton(title: "Read all", action: onReadAll)
+                InboxTextButton(title: "Read all", icon: .check, action: onReadAll)
                     .disabled(unread == 0)
                 optionsButton
             }

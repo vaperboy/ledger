@@ -29,6 +29,18 @@ public extension GameEngine {
         (1...64).contains(name.count) && name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "_.:-".contains($0)) }
     }
 
+    private func companyRecord(_ companyID: Int) -> AccountHolding {
+        var view = state
+        if let i = view.companyIndex(companyID), let held = view.companies[i].heldFrom {
+            view.companies[i].status = held
+            view.companies[i].heldFrom = nil
+        }
+        guard let company = view.company(companyID) else { return AccountHolding(kind: ServerValuationRules.recordKind, id: companyID) }
+        let parts = CompanyPackage.worth(view, companyID: companyID, data: data) ?? CompanyWorthParts(earnings: 0, assets: 0, debts: 0)
+        return AccountHolding(kind: ServerValuationRules.recordKind, id: companyID, value: Self.bounded(max(0, Valuation.tradingProfit(company, week: view.week))),
+                              assets: Self.bounded(max(0, parts.assets)), debts: Self.bounded(max(0, parts.debts)), earnings: Self.bounded(max(0, parts.earnings)))
+    }
+
     private static let holdingOrder: [AssetKind] = [.stockLot, .building, .plot, .equipment, .vehicle, .employmentContract]
 
     func accountHoldings() -> [AccountHolding] {
@@ -48,8 +60,8 @@ public extension GameEngine {
                 }
             }
         }
-        for company in state.companies where company.status.isLive && company.id >= 0 && rows.count < AccountSnapshot.holdingLimit {
-            rows.append(AccountHolding(kind: ServerValuationRules.recordKind, id: company.id, value: Self.bounded(max(0, Valuation.tradingProfit(company, week: state.week)))))
+        for company in state.companies where (company.status.isLive || company.isHeldForSale) && company.id >= 0 && rows.count < AccountSnapshot.holdingLimit {
+            rows.append(companyRecord(company.id))
         }
         return rows
     }

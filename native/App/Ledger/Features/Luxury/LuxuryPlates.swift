@@ -93,6 +93,10 @@ struct LuxuryHeroPlate: View {
     }
 }
 
+enum LuxuryTitle {
+    static func lines(_ title: String) -> Int { max(1, title.split(separator: " ").count) }
+}
+
 struct LuxuryCover: View {
     var source: ArtSource?
     var title: String
@@ -112,8 +116,10 @@ struct LuxuryCover: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let tag { LuxuryTag(text: tag) }
             Text(title)
-                .font(MBFont.custom(size: 34, weight: 400, figure: false, relativeTo: .largeTitle, type: type, family: .bodoni))
+                .font(MBFont.custom(size: 34, weight: 400, figure: false, relativeTo: .body, type: type, family: .bodoni))
                 .foregroundStyle(palette.look.ink)
+                .lineLimit(LuxuryTitle.lines(title))
+                .minimumScaleFactor(0.5)
             Text(line).mbText(.caption)
             foot
         }
@@ -266,8 +272,10 @@ struct LuxuryPieceTitle: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(category).mbText(.overline, color: MB.brass)
             Text(name)
-                .font(MBFont.custom(size: 32, weight: 400, figure: false, relativeTo: .largeTitle, type: type, family: .bodoni))
+                .font(MBFont.custom(size: 32, weight: 400, figure: false, relativeTo: .body, type: type, family: .bodoni))
                 .foregroundStyle(palette.look.ink)
+                .lineLimit(LuxuryTitle.lines(name))
+                .minimumScaleFactor(0.5)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
         }

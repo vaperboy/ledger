@@ -192,7 +192,7 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
                     .fill(LinearGradient(colors: [look.top, look.bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 80, height: 44)
                     .overlay { LogoTile(logoID: c.logoID, tradeID: c.tradeID, hue: c.hue, mark: c.mark, size: 32) }
-                Text(c.name).mbText(.caption, color: MB.ink).lineLimit(1)
+                Text(c.name).mbText(.caption, color: MB.ink).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .frame(width: 80)
             .contentShape(Rectangle())

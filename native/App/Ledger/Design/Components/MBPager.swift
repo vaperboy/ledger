@@ -100,7 +100,7 @@ struct MBPager<T: Hashable, Content: View>: View {
                     }
                     .frame(maxHeight: .infinity, alignment: .top)
                     .containerRelativeFrame(.horizontal)
-                    .accessibilityHidden(pair.element != selection)
+                    .accessibilityHidden(true, isEnabled: pair.element != selection)
                     .id(pair.element)
                 }
             }

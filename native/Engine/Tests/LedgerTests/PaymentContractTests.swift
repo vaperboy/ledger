@@ -272,8 +272,11 @@ final class PaymentContractTests: XCTestCase {
         XCTAssertTrue(e.state.loans.allSatisfy { $0.name != "Commercial mortgage" })
         XCTAssertTrue(e.state.premises(ofBusiness: company).owned)
         XCTAssertEqual(e.state.premises(ofBusiness: company).value, c.cashPrice)
-        XCTAssertNotNil(SaleListings.contractBlock(e.state, companyID: company))
-        XCTAssertTrue(e.listBusinessForSale(companyID: company, price: 1_000_000).isRefused)
+        XCTAssertNil(SaleListings.contractBlock(e.state, companyID: company))
+        var late = e
+        late.update { s, _, _ in var c = s.paymentContracts[0]; c.state = .late; s.storeContract(c) }
+        XCTAssertNotNil(SaleListings.contractBlock(late.state, companyID: company))
+        XCTAssertTrue(late.listBusinessForSale(companyID: company, price: 1_000_000).isRefused)
         XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
     }
 

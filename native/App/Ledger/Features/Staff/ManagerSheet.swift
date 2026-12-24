@@ -442,7 +442,10 @@ struct ManagerSheet: View {
         let cid: Int = co.id
         let name: String = s.managerName
         let cname: String = s.companyName
-        if s.advisory {
+        let promised: Int = s.managerID.flatMap { id in store.engine?.teamPromiseDays(personID: id) } ?? 0
+        if promised > 0 {
+            Text("You promised the team stays. \(Figures.counted(promised, "day", "days")) left.").mbText(.caption, color: MB.caution)
+        } else if s.advisory {
             MBConfirmButton(title: "Dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
                 let sev: Double = store.act { $0.dismissManager(companyID: cid) } ?? 0
                 if let gone = s.managerID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }

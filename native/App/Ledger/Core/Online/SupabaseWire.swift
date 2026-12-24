@@ -115,7 +115,8 @@ enum SupabaseWire {
         case "adult_required": return .adultRequired
         case "not_admin": return .notAdmin
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
-             "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread":
+             "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
+             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case "reason_required": return .rejected("Give a reason of at least three characters.")
         case "outside_hard_limits": return .rejected("That value is outside the fixed limits of this rule.")

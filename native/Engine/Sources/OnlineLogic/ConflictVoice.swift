@@ -35,7 +35,8 @@ public enum ConflictVoice {
         "listing_closed", "offer_expired", "changed_meanwhile", "gone", "not_enough_gold",
         "other_device", "save_conflict", "rate_limited", "message_rejected", "not_your_thread",
         "replayed", "insufficient_funds", "deposit_limit", "balance_limit", "not_held", "save_older",
-        "own_listing"
+        "own_listing",
+        "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit"
     ]
 
     public static let confirmedKeys: Set<String> = [
@@ -98,6 +99,40 @@ public enum ConflictVoice {
             return v("You no longer have that to sell.", refetch: true)
         case "own_listing":
             return v("You cannot buy your own listing.")
+        case "company_band":
+            return v("Stay between half and one and a half times the value.", refetch: true)
+        case "round_limit":
+            return v("No price rounds left on this company.", refetch: true)
+        case "bid_too_low":
+            return v("Six bids are higher. Offer more.", refetch: true)
+        case "bid_limit":
+            return v("You have too many open offers. Withdraw one first.", refetch: true)
+        case "bid_age":
+            return v("New accounts can bid after four days.", refetch: true)
+        case "same_device":
+            return v("You cannot trade companies between accounts on one device.", refetch: true)
+        case "pair_limit":
+            return v("You two traded a company this month. Try again later.", refetch: true)
+        case "sales_limit":
+            return v("Three company sales a week is the limit.", refetch: true)
+        case "just_bought":
+            return v("You just bought this company. Sell it after 14 game days.", refetch: true)
+        case "company_listed":
+            return v("Part of this company is listed elsewhere. Take that down first.", refetch: true)
+        case "frozen":
+            return v("A contract on this company is overdue. Pay it first.", refetch: true)
+        case "hidden_debt":
+            return v("Your game and the server differ on what this company owes. Try again in a minute.", refetch: true)
+        case "value_not_backed":
+            return v("Your game and the server differ on what this company holds. Try again in a minute.", refetch: true)
+        case "no_value":
+            return v("The server has not valued this company yet. Try again in a minute.", refetch: true)
+        case "company_jump":
+            return v("The value changed too much too fast. Try again later.", refetch: true)
+        case "company_has_bids":
+            return v("There are bids. Answer them or take the listing down.", refetch: true)
+        case "company_invalid":
+            return v("That company cannot be listed.", refetch: true)
         case "save_older":
             return v("The game online is further along than this one.")
         case "replayed":

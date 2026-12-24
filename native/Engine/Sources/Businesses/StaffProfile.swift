@@ -191,7 +191,7 @@ public enum StaffProfile {
     public static func layOff(_ s: inout GameState, companyID: Int, count n: Int, data: GameData) -> [Int] {
         guard let i = s.companyIndex(companyID), !s[staffAt: i].isEmpty else { return [] }
         let t = data.catalog.tables
-        let ranked = s[staffAt: i].sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
+        let ranked = s[staffAt: i].filter { Dismissal.promisedDays(s, personID: $0.id) == 0 }.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
         let gone = ranked.prefix(max(0, n)).map { $0.id }
         for id in gone { Dismissal.dismiss(&s, companyID: companyID, staffID: id, reason: .redundancy, data: data) }
         s.companies[i].set(CompanyKey.mood, max(0, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) - 6))
@@ -203,7 +203,7 @@ public enum StaffProfile {
         guard let co = s.company(companyID) else { return ([], 0, 0) }
         let t = data.catalog.tables
         let k = World(state: s, data: data).country(co)
-        let pick = s.staff(of: co).sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }.prefix(max(0, n))
+        let pick = s.staff(of: co).filter { Dismissal.promisedDays(s, personID: $0.id) == 0 }.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }.prefix(max(0, n))
         let saves = pick.reduce(0) { $0 + EmployerCost.monthly($1, country: k).totalMonthly }
         let sev = Dismissal.quote(s, companyID: companyID, staffIDs: pick.map { $0.id }, reason: .redundancy, data: data)
         return (pick.map { $0.id }.compactMap { s.people[$0]?.name }, saves, sev)
