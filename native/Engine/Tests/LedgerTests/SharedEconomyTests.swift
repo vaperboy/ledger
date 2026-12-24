@@ -104,3 +104,13 @@ final class SharedEconomyWordsTests: XCTestCase {
         XCTAssertNil(CountryEconomy.Move(good: "flour", change: 0.1, reason: "", input: "").line { $0 })
     }
 }
+
+final class FirstNewsSeasonTests: XCTestCase {
+    func testAGameStartedInOctoberDoesNotMentionANewYear() throws {
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
+        XCTAssertEqual(GameCalendar.month(week: e.state.week), 9)
+        let words = e.state.messages.map { $0.title + " " + $0.body }
+        XCTAssertTrue(words.contains { $0.contains("policy rate unchanged at") })
+        XCTAssertFalse(words.contains { $0.contains("New year") })
+    }
+}
