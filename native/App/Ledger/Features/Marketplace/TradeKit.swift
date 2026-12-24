@@ -202,7 +202,7 @@ struct TradeMovesList: View {
             group("Machines and vehicles", moves.machines)
             if moves.staffCount > 0 { TradeFigure(label: "Staff", value: "\(moves.staffCount)") }
             if moves.loanCount > 0 {
-                Text("Loans of \(store.unitPrice(moves.loanBalance)) stay with the seller.").mbText(.caption, color: MB.inkSoft)
+                Text("Loans of \(store.unitPrice(moves.loanBalance)) go with the company.").mbText(.caption, color: MB.inkSoft)
             } else {
                 Text("No loans are tied to it.").mbText(.caption, color: MB.inkSoft)
             }

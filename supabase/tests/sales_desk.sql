@@ -55,14 +55,16 @@ do $$
 declare s uuid := pg_temp.id('s'); b uuid := pg_temp.id('b'); oid uuid; r jsonb; lid uuid;
 begin
   perform pg_temp.as_user(s);
-  perform public.publish_company_listing('own.1', 'Sela Seller Works', 'Factory', 'NO', 'NOK', 100000, 100000, 14, '{"name":"Sela Seller Works"}'::jsonb, 0.25, 0.5);
+  insert into public.company_profit_records (owner_id, company_id, first_week, yearly_profit_nok, assets) values (s, 1, 0, 0, 400000);
+  perform public.publish_company_listing('own.C1', 1, 'Sela Seller Works', 'Factory', 'NO', 'NOK', 100000, 14, '{"name":"Sela Seller Works"}'::jsonb, 0.25, 0.5);
   select id into lid from public.company_listings where owner_id = s;
   perform pg_temp.as_user(b);
   r := public.company_market();
   if not exists (select 1 from jsonb_array_elements(r -> 'listings') e where e ->> 'id' = lid::text and (e ->> 'share')::numeric = 0.25) then raise exception 'stake listing missing: %', r; end if;
-  oid := (public.buy_company_listing(lid, gen_random_uuid()) ->> 'offerID')::uuid;
+  oid := (public.place_company_bid(lid, 100000, gen_random_uuid()) ->> 'offerID')::uuid;
   perform pg_temp.as_user(s);
+  perform public.answer_company_bid(oid, true);
   if not exists (select 1 from public.settlements where recipient_id = s and kind = 'company_stake_sale' and (meta ->> 'share')::numeric = 0.25) then raise exception 'seller stake sale not settled'; end if;
   if not exists (select 1 from public.settlements where recipient_id = b and kind = 'company_stake_purchase' and meta ->> 'offerID' = oid::text) then raise exception 'buyer stake not settled'; end if;
-  if exists (select 1 from jsonb_array_elements(public.company_market() -> 'mine') e where e ->> 'key' = 'own.1' and e ->> 'status' = 'open') then raise exception 'a sold stake would still show as for sale'; end if;
+  if exists (select 1 from jsonb_array_elements(public.company_market() -> 'mine') e where e ->> 'key' = 'own.C1' and e ->> 'status' = 'open') then raise exception 'a sold stake would still show as for sale'; end if;
 end $$;

@@ -13,12 +13,12 @@ public struct BusinessListingOffer: Equatable, Sendable {
     public var tradeID: String
     public var countryCode: String
     public var currency: String
-    public var value: Double
     public var ask: Double
     public var share: Double
     public var ownership: Double
     public var days: Int
     public var snapshot: JSONValue
+    public var package: JSONValue
 }
 
 public struct ServerBusinessListing: Equatable, Sendable, Identifiable {
@@ -35,9 +35,16 @@ public struct ServerBusinessListing: Equatable, Sendable, Identifiable {
     public var snapshot: JSONValue
     public var transferTaxRate: Double
     public var feeRate: Double
+    public var worth: CompanyWorthParts
+    public var bidCount: Int
+    public var myBid: ServerBid?
 
     public init(id: String, sellerName: String, name: String, tradeID: String, countryCode: String, currency: String, value: Double, ask: Double, share: Double,
-                daysLeft: Int, snapshot: JSONValue, transferTaxRate: Double = 0.02, feeRate: Double = SaleFee.rate) {
+                daysLeft: Int, snapshot: JSONValue, transferTaxRate: Double = 0.02, feeRate: Double = SaleFee.rate,
+                worth: CompanyWorthParts = CompanyWorthParts(earnings: 0, assets: 0, debts: 0), bidCount: Int = 0, myBid: ServerBid? = nil) {
+        self.worth = worth
+        self.bidCount = bidCount
+        self.myBid = myBid
         self.id = id
         self.sellerName = sellerName
         self.name = name
@@ -53,13 +60,75 @@ public struct ServerBusinessListing: Equatable, Sendable, Identifiable {
         self.feeRate = feeRate
     }
 
+    public static let lowestShare = 0.5
+    public static let highestShare = 1.5
     public var isWhole: Bool { share >= 0.9999 }
     public var sharePercent: Int { Int((share * 100).rounded()) }
+}
+
+public struct ServerBid: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var level: Int
+    public var price: Double
+    public var daysLeft: Int
+    public var keepsTeam: Bool
+    public var counter: Double
+    public var counterKeepsTeam: Bool
+    public var roundsLeft: Int
+
+    public init(id: String, name: String = "", level: Int = 0, price: Double, daysLeft: Int = 0, keepsTeam: Bool = false, counter: Double = 0,
+                counterKeepsTeam: Bool = false, roundsLeft: Int = 0) {
+        self.keepsTeam = keepsTeam
+        self.counter = counter
+        self.counterKeepsTeam = counterKeepsTeam
+        self.roundsLeft = roundsLeft
+        self.id = id
+        self.name = name
+        self.level = level
+        self.price = price
+        self.daysLeft = daysLeft
+    }
+}
+
+public struct ServerMyListing: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var key: String
+    public var status: String
+    public var share: Double
+    public var name: String
+    public var tradeID: String
+    public var ask: Double
+    public var soldFor: Double
+    public var worth: CompanyWorthParts
+    public var value: Double
+    public var transferTaxRate: Double
+    public var feeRate: Double
+    public var bids: [ServerBid]
+
+    public init(id: String = "", key: String, status: String, share: Double = 1, name: String = "", tradeID: String = "", ask: Double = 0, soldFor: Double = 0,
+                worth: CompanyWorthParts = CompanyWorthParts(earnings: 0, assets: 0, debts: 0), value: Double = 0, transferTaxRate: Double = 0.02,
+                feeRate: Double = SaleFee.rate, bids: [ServerBid] = []) {
+        self.id = id
+        self.key = key
+        self.status = status
+        self.share = share
+        self.name = name
+        self.tradeID = tradeID
+        self.ask = ask
+        self.soldFor = soldFor
+        self.worth = worth
+        self.value = value
+        self.transferTaxRate = transferTaxRate
+        self.feeRate = feeRate
+        self.bids = bids
+    }
 }
 
 struct ServerBusinessBook: Equatable, Sendable {
     static let firstLocalID = 900_000_000
     var listings: [ServerBusinessListing] = []
+    var mine: [ServerMyListing] = []
     var localIDs: [String: Int] = [:]
     var nextLocalID = ServerBusinessBook.firstLocalID
 
@@ -91,20 +160,20 @@ public extension GameEngine {
     func businessListingsToPublish() -> [BusinessListingOffer] {
         let today = state.marketToday
         let currency = PlayerInventory.homeCurrency(state, data)
-        let rows = Dictionary(uniqueKeysWithValues: myMarketListings().map { ($0.id, $0) })
         let world = state.marketWorld
         return world.market.listings.compactMap { listing -> BusinessListingOffer? in
             guard listing.seller == state.playerOwner, listing.isLive(on: today), listing.kind == .wholeBusiness || listing.kind == .businessShare,
                   BusinessHolds.record(state, listingID: listing.id) == nil,
-                  let row = rows[listing.id], let companyID = listing.kind == .businessShare ? listing.bundle?.share?.companyID : world.businessListings[listing.id],
+                  let companyID = listing.kind == .businessShare ? listing.bundle?.share?.companyID : world.businessListings[listing.id],
                   let company = state.company(companyID), company.status.isLive else { return nil }
             let whole = listing.kind == .wholeBusiness
             let share = whole ? 1 : Double(listing.bundle?.share?.percent ?? 0) / 100
-            guard share > 0 else { return nil }
+            guard share > 0, let package = CompanyPackage.export(state, companyID: companyID, data: data) else { return nil }
             return BusinessListingOffer(localListingID: listing.id, companyID: companyID, companyKey: Self.companyKey(seed: state.seed, companyID: companyID), name: company.name,
-                                        tradeID: company.type, countryCode: company.countryCode, currency: currency, value: row.referencePrice, ask: listing.totalPrice,
+                                        tradeID: company.type, countryCode: company.countryCode, currency: currency, ask: listing.totalPrice,
                                         share: share, ownership: min(1, max(0, company.ownership / 100)), days: max(1, min(30, listing.expiresOnDay - today)),
-                                        snapshot: businessSnapshot(companyID: companyID, share: share))
+                                        snapshot: businessSnapshot(companyID: companyID, share: share),
+                                        package: whole ? package : .null)
         }.sorted { $0.localListingID < $1.localListingID }
     }
 
@@ -137,34 +206,44 @@ public extension GameEngine {
 
     func transferTax(of item: ServerBusinessListing) -> Double { CentRounding.cents(homePrice(of: item) * item.transferTaxRate) }
 
-    func businessBuyProblem(_ item: ServerBusinessListing) -> String? {
-        let price = homePrice(of: item)
-        let total = price + transferTax(of: item)
-        if total > state.cash + 0.005 { return MarketError.insufficientFunds(needed: total).refusalText }
+    func businessBidProblem(_ item: ServerBusinessListing, price: Double) -> String? {
+        let low = CentRounding.cents(item.value * ServerBusinessListing.lowestShare)
+        let high = CentRounding.cents(item.value * ServerBusinessListing.highestShare)
+        if price < low - 0.005 || price > high + 0.005 { return "Offer between \(homeCurrency.amount(low)) and \(homeCurrency.amount(high))." }
+        let total = price + CentRounding.cents(price * item.transferTaxRate)
+        let held = item.myBid.map { $0.price + CentRounding.cents($0.price * item.transferTaxRate) } ?? 0
+        if total > state.cash + held + 0.005 { return MarketError.insufficientFunds(needed: total).refusalText }
         var grace = self
         let allowed: Bool = grace.holdingBigPurchaseDuringGrace(refused: false) { engine in
-            engine.update { s, _, _ in Ledger.move(&s, -total, why: "Marketplace") }
+            engine.update { s, _, _ in Ledger.move(&s, -max(0, total - held), why: "Marketplace") }
             return true
         }
-        if !allowed { return GraceRules.bigPurchaseRefusal }
-        guard item.isWhole else { return nil }
-        var trial = self
-        var result: PlayerDeals.BuyResult = .notAllowed("This business cannot be taken over here.")
-        let listing = remoteCompanyListing(item)
-        trial.update { s, d, ctx in result = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: d, context: ctx) }
-        switch result {
-        case .ok: return nil
-        case .notEnoughCash: return MarketError.insufficientFunds(needed: total).refusalText
-        case .notAllowed(let why): return why
-        }
+        return allowed ? nil : GraceRules.bigPurchaseRefusal
+    }
+
+    func teamPromiseDays(personID: Int) -> Int { Dismissal.promisedDays(state, personID: personID) }
+
+    func companyWorth(companyID: Int) -> CompanyWorthParts? {
+        CompanyPackage.worth(state, companyID: companyID, data: data)
+    }
+
+    func companyID(forListingKey key: String) -> Int? {
+        BusinessHolds.companyID(anyStatusKey: key, state)
+    }
+
+    func serverListing(_ id: String) -> ServerBusinessListing? { businessBook.listings.first { $0.id == id } }
+
+    func serverListing(forLocal listingID: Int) -> ServerBusinessListing? { serverBusinessListing(localID: listingID) }
+
+    var myServerListings: [ServerMyListing] { businessBook.mine }
+
+    mutating func mirrorMyBusinesses(_ mine: [ServerMyListing]) {
+        guard businessBook.mine != mine else { return }
+        businessBook.mine = mine
+        stateStamp = ReadMemo.nextStamp()
     }
 
     func homePrice(of item: ServerBusinessListing) -> Double { CentRounding.cents(item.ask) }
-
-    private func remoteCompanyListing(_ item: ServerBusinessListing) -> PlayerDeals.CompanyListing {
-        PlayerDeals.listing(fromSnapshot: item.snapshot, id: item.id, ownerID: "", ownerName: item.sellerName, profileCode: "", linkKey: "", isFriend: false,
-                            askPrice: homePrice(of: item), expiresDay: 0, currencyCode: item.currency)
-    }
 
     internal func remoteBusinessRows(kind: ListingKind, countryCode: String?) -> [MarketListingRow] {
         businessBook.listings.filter { ($0.isWhole ? ListingKind.wholeBusiness : .businessShare) == kind && (countryCode == nil || $0.countryCode == countryCode) }
@@ -185,7 +264,7 @@ public extension GameEngine {
     internal func remoteBusinessQuote(_ item: ServerBusinessListing, listingID: Int) -> MarketBuyQuote {
         let price = homePrice(of: item)
         let tax = transferTax(of: item)
-        return MarketBuyQuote(listingID: listingID, quantity: 1, goodsPrice: price, shipping: 0, total: price + tax, deliveryDays: 0, isRent: false, refusal: businessBuyProblem(item),
+        return MarketBuyQuote(listingID: listingID, quantity: 1, goodsPrice: price, shipping: 0, total: price + tax, deliveryDays: 0, isRent: false, refusal: nil,
                               transferTax: tax, transferTaxRate: item.transferTaxRate)
     }
 

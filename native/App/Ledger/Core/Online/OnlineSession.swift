@@ -622,7 +622,13 @@ final class OnlineSession {
         await bookSettlements(store: store)
     }
 
-    private func bookSettlements(store: GameStore) async {
+    func syncValue(from engine: GameEngine?) async {
+        guard isSignedIn, status?.adultConfirmed == true, let e = engine else { return }
+        if let id = accountID { AccountSyncCoordinator.shared.bind(accountID: id) }
+        await AccountSyncCoordinator.shared.run(.signedIn, engine: e, service: service)
+    }
+
+    func bookSettlements(store: GameStore) async {
         guard !leasePaused, !store.isAdvancing, store.engine != nil else { return }
         let rows: [OnlineSettlementRow]
         do { rows = try await service.reserveSettlements(device: DeviceIdentity.current) } catch OnlineError.rejected(let why) {
