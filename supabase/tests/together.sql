@@ -1,0 +1,230 @@
+\ir fixtures/market.sql
+create function pg_temp.as_user(u uuid) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', coalesce(u::text, ''), true), set_config('request.jwt.claim.role', 'authenticated', true);
+$$;
+create function pg_temp.mk(nm text) returns uuid language plpgsql as $$
+declare u uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
+  insert into public.profiles (id, display_name, adult_confirmed, country_code, created_at, last_seen_at) values (u, nm, true, 'NO', now() - interval '40 days', now());
+  perform pg_temp.fund(u, 100000000000);
+  return u;
+end $$;
+create function pg_temp.fails(sql text, code text) returns void language plpgsql as $$
+declare msg text;
+begin
+  begin execute sql; exception when others then msg := sqlerrm; end;
+  if msg is null then raise exception 'accepted: %', sql; end if;
+  if msg <> code then raise exception 'expected % got %: %', code, msg, sql; end if;
+end $$;
+create function pg_temp.spot(p_area int, p_kind text default 'emptyPlot') returns text language sql as $$
+  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and p.kind = p_kind and p.role not in ('home', 'public') and not p.starter
+     and not exists (select 1 from public.city_holds h where h.place_id = p.id) and not exists (select 1 from private.city_popups x where x.place_id = p.id and not x.done)
+     and not exists (select 1 from public.city_places q where q.country_code = p.country_code and q.city_id = p.city_id and q.area = p.area and q.block = p.block and q.kind = 'house' and p_kind = 'noiseless')
+   order by p.block, p.lot limit 1;
+$$;
+create function pg_temp.own(u uuid, p_place text, p_company text default null, p_floors int default null) returns text language plpgsql as $$
+begin
+  insert into public.city_holds (place_id, owner_id, tenure, source, company_key, billed_until, built_kind, built_floors, built_ready_at)
+    values (p_place, u, 'own', 'city', p_company, now() + interval '4 days', case when p_floors is not null then 'shop' end, p_floors, case when p_floors is not null then now() - interval '1 minute' end);
+  return p_place;
+end $$;
+create function pg_temp.firm(u uuid, k text, p_trade text) returns text language sql as $$
+  insert into public.companies_public (owner_id, company_key, name, trade, city, country) values (u, k, initcap(k), p_trade, 'oslo', 'NO') returning k;
+$$;
+create function pg_temp.bal(u uuid) returns numeric language sql as $$ select private.money_balance(u); $$;
+
+do $$
+declare
+  ann uuid := pg_temp.mk('Ann Together'); ben uuid := pg_temp.mk('Ben Together'); cat uuid := pg_temp.mk('Cat Together'); dan uuid := pg_temp.mk('Dan Together');
+  r jsonb; r2 jsonb; k uuid; mall text; plot text; corner text; shop text; a text; b text; vid uuid; loan bigint; before numeric; n bigint; w jsonb; g text; ref numeric; lot uuid;
+begin
+  update public.player_market_rules set value = 0 where key = 'holdings.enforce';
+  perform pg_temp.as_user(ann);
+  perform public.city_browse('NO', 'oslo');
+  perform pg_temp.firm(ben, 'benmart', 'grocery'), pg_temp.firm(cat, 'catcafe', 'cafe'), pg_temp.firm(ann, 'anncafe', 'cafe'), pg_temp.firm(dan, 'danplant', 'furniture');
+
+  mall := pg_temp.own(ann, pg_temp.spot(4), null, 8);
+  perform pg_temp.as_user(ben);
+  perform pg_temp.fails(format('select public.centre_open(%L, ''Mall'', 5, 100, 100)', mall), 'not_held');
+  perform pg_temp.as_user(ann);
+  select private.together_floor(p, h) / 2 into n from public.city_places p join public.city_holds h on h.place_id = p.id where p.id = mall;
+  select jsonb_build_object('u', private.together_rent(p, (n * 2 - n * 2 * 40 / 100) / 4, 'shop'), 'x', private.together_rent(p, n * 2 * 40 / 100, 'shop')) into w from public.city_places p where p.id = mall;
+  perform pg_temp.fails(format('select public.centre_open(%L, ''Mall'', 5, %s, %s)', mall, (w ->> 'u')::bigint * 3, w ->> 'x'), 'outside_band');
+  r := public.centre_quote(mall, 5);
+  if r ->> 'unitRent' <> w ->> 'u' or r ->> 'anchorRent' <> w ->> 'x' then raise exception 'quote differs %', r; end if;
+  r := public.centre_open(mall, 'North Mall', 5, (w ->> 'u')::bigint, (w ->> 'x')::bigint);
+  if jsonb_array_length(r -> 'units') <> 5 or (r ->> 'anchored')::boolean then raise exception 'centre wrong %', r; end if;
+  perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 1, ''anncafe'')', mall), 'own_listing');
+  perform pg_temp.as_user(cat);
+  perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 0, ''catcafe'')', mall), 'unsuitable_place');
+  k := gen_random_uuid(); before := pg_temp.bal(cat);
+  r := public.centre_rent(k, mall, 1, 'catcafe');
+  if before - pg_temp.bal(cat) <> (r ->> 'charged')::numeric then raise exception 'rent charge %', r; end if;
+  if not (public.centre_rent(k, mall, 1, 'catcafe') ->> 'duplicate')::boolean or before - pg_temp.bal(cat) <> (r ->> 'charged')::numeric then raise exception 'rent charged twice'; end if;
+  perform pg_temp.as_user(ben);
+  perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 1, ''benmart'')', mall), 'place_taken');
+  r := public.centre_rent(gen_random_uuid(), mall, 0, 'benmart');
+  if not (r ->> 'anchored')::boolean then raise exception 'anchor missing %', r; end if;
+  update private.city_centre_units set billed_until = now() - interval '1 minute' where tenant_id = cat;
+  before := pg_temp.bal(ann);
+  perform private.together_tick();
+  if pg_temp.bal(ann) <= before then raise exception 'rent not billed'; end if;
+  delete from public.companies_public where owner_id = cat and company_key = 'catcafe';
+  before := pg_temp.bal(cat);
+  perform private.together_tick();
+  if exists (select 1 from private.city_centre_units where tenant_id = cat) or pg_temp.bal(cat) <= before then raise exception 'closed tenant kept'; end if;
+  perform pg_temp.as_user(ann);
+  perform pg_temp.fails(format('select public.centre_close(%L)', mall), 'has_tenants');
+  before := pg_temp.bal(ben);
+  delete from public.city_holds where place_id = mall;
+  if pg_temp.bal(ben) <= before or exists (select 1 from private.city_centres) then raise exception 'deposit not back when the centre closed'; end if;
+
+  plot := pg_temp.own(ann, pg_temp.spot(4));
+  perform pg_temp.fails(format('select public.venture_offer(%L, ''house'', 1, %L, %L, 40, 30)', plot, ben, ben), 'not_found');
+  perform pg_temp.fails(format('select public.venture_offer(%L, ''house'', 1, %L, %L, 96, 2)', plot, ben, cat), 'invalid_shares');
+  perform pg_temp.fails(format('select public.venture_offer(%L, ''factory'', 1, %L, %L, 40, 30)', plot, ben, cat), 'zone_refused');
+  r := public.venture_offer(plot, 'house', 1, ben, cat, 40, 30);
+  if (select built_kind from public.city_holds where place_id = plot) is not null then raise exception 'the check built something'; end if;
+  vid := (r ->> 'id')::uuid; loan := (r ->> 'loan')::bigint;
+  perform pg_temp.fails(format('select public.venture_sign(gen_random_uuid(), %L, %s, 30)', vid, loan), 'not_found');
+  perform pg_temp.fails(format('select public.city_give_up(gen_random_uuid(), %L)', plot), 'venture_open');
+  perform pg_temp.fails(format('select public.city_ask(%L, 1000000)', plot), 'venture_open');
+  perform pg_temp.as_user(cat);
+  perform pg_temp.fails(format('select public.venture_sign(gen_random_uuid(), %L, %s, 30)', vid, loan - 1), 'price_changed');
+  k := gen_random_uuid(); before := pg_temp.bal(cat);
+  perform public.venture_sign(k, vid, loan, 30);
+  perform public.venture_sign(k, vid, loan, 30);
+  if before - pg_temp.bal(cat) <> loan then raise exception 'loan not held once'; end if;
+  perform pg_temp.as_user(ben);
+  r := public.venture_sign(gen_random_uuid(), vid, loan, 30);
+  if r ->> 'status' <> 'building' then raise exception 'not started %', r; end if;
+  perform pg_temp.fails(format('select public.venture_cancel(%L)', vid), 'binding');
+  update private.city_ventures set ready_at = now() - interval '1 second' where id = vid;
+  before := pg_temp.bal(ben);
+  r := public.venture_mine() -> 0;
+  if r ->> 'status' <> 'built' or pg_temp.bal(ben) - before <> (r ->> 'builderFee')::numeric then raise exception 'builder not paid %', r; end if;
+  perform pg_temp.as_user(ann);
+  perform pg_temp.fails(format('select public.city_ask(%L, %s)', plot, loan), 'below_contract');
+  select base_price into n from public.city_places where id = plot;
+  update public.city_holds set built_ready_at = now() - interval '1 minute' where place_id = plot;
+  perform public.city_ask(plot, n * 18 / 10);
+  before := pg_temp.bal(cat);
+  perform pg_temp.as_user(dan);
+  perform public.city_buy(gen_random_uuid(), plot);
+  select jsonb_build_object('net', sale_net, 'o', owner_got, 'b', builder_got, 'l', lender_got, 's', status) into r from private.city_ventures where id = vid;
+  if r ->> 's' <> 'sold' or (r ->> 'o')::bigint + (r ->> 'b')::bigint + (r ->> 'l')::bigint <> (r ->> 'net')::bigint then raise exception 'split does not add up %', r; end if;
+  if (r ->> 'l')::bigint < loan or pg_temp.bal(cat) - before <> (r ->> 'l')::numeric then raise exception 'lender not repaid %', r; end if;
+
+  perform pg_temp.as_user(ann);
+  r := public.city_specials('NO', 'oslo');
+  if jsonb_array_length(r -> 'landmarks') < 2 or jsonb_array_length(r -> 'rare') < 2 then raise exception 'specials missing %', r; end if;
+  r2 := public.city_specials('NO', 'oslo');
+  if r2 -> 'landmarks' <> r -> 'landmarks' or r2 -> 'rare' <> r -> 'rare' then raise exception 'specials move'; end if;
+  a := r -> 'landmarks' -> 0 ->> 'placeID';
+  perform pg_temp.fails(format('select public.city_lease(gen_random_uuid(), %L)', a), 'state_place');
+  perform pg_temp.fails(format('select public.city_buy(gen_random_uuid(), %L)', a), 'state_place');
+  perform pg_temp.fails(format('select public.landmark_restore(gen_random_uuid(), %L, 1)', a), 'price_changed');
+  k := gen_random_uuid(); before := pg_temp.bal(ann);
+  r := public.landmark_restore(k, a, 100000000000);
+  perform public.landmark_restore(k, a, 100000000000);
+  if before - pg_temp.bal(ann) <> (r ->> 'charged')::numeric or r ->> 'plaque' <> 'Restored by Ann Together' then raise exception 'landmark wrong %', r; end if;
+  b := public.city_specials('NO', 'oslo') -> 'landmarks' -> 1 ->> 'placeID';
+  perform pg_temp.fails(format('select public.landmark_restore(gen_random_uuid(), %L, 100000000000)', b), 'landmark_limit');
+  if not exists (select 1 from private.use_changes where place_id = a and ready_at > now()) then raise exception 'restore takes no time'; end if;
+  r := public.city_specials('NO', 'oslo');
+  select q ->> 'placeID' into g from jsonb_array_elements(r -> 'rare') q where q ->> 'kind' = 'corner';
+  r := public.sealed_read('NO');
+  if not exists (select 1 from jsonb_array_elements(r) x where x ->> 'placeID' = g) then raise exception 'rare place not offered for sealed bids %', r; end if;
+  perform public.sealed_bid(g, (select (x ->> 'minimum')::bigint from jsonb_array_elements(r) x where x ->> 'placeID' = g), gen_random_uuid());
+
+  shop := pg_temp.own(ann, pg_temp.spot(0), null, 2);
+  perform pg_temp.fails(format('select public.use_change(gen_random_uuid(), %L, ''shop'', 100000000000)', shop), 'invalid_request');
+  perform pg_temp.fails(format('select public.use_change(gen_random_uuid(), %L, ''factory'', 100000000000)', shop), 'zone_refused');
+  select (q ->> 'cost')::bigint into n from jsonb_array_elements(public.use_quote(shop)) q where q ->> 'kind' = 'restaurant' and q ->> 'refusal' is null;
+  k := gen_random_uuid(); before := pg_temp.bal(ann);
+  r := public.use_change(k, shop, 'restaurant', 100000000000);
+  perform public.use_change(k, shop, 'restaurant', 100000000000);
+  if before - pg_temp.bal(ann) <> (r ->> 'charged')::numeric or (r ->> 'charged')::bigint <> n then raise exception 'use change charged wrong %', r; end if;
+  if not (select 'kitchen' = any (uses) from public.city_places where id = shop) then raise exception 'uses not changed'; end if;
+  perform pg_temp.fails(format('select public.city_use(%L, ''anncafe'')', shop), 'still_building');
+  update private.use_changes set ready_at = now() where place_id = shop;
+  perform public.city_use(shop, 'anncafe');
+
+  corner := pg_temp.spot(4);
+  update private.popup_kinds set from_month = extract(month from now())::int % 12 + 1, to_month = extract(month from now())::int % 12 + 1 where kind = 'christmas';
+  perform pg_temp.fails(format('select public.popup_open(gen_random_uuid(), %L, ''christmas'', 2)', corner), 'not_in_season');
+  perform pg_temp.fails(format('select public.popup_open(gen_random_uuid(), %L, ''stall'', 9)', corner), 'invalid_request');
+  select (q ->> 'weekly')::bigint * 3 into n from jsonb_array_elements(public.popup_quote(corner)) q where q ->> 'kind' = 'stall' and q ->> 'refusal' is null;
+  k := gen_random_uuid(); before := pg_temp.bal(ann);
+  r := public.popup_open(k, corner, 'stall', 3);
+  perform public.popup_open(k, corner, 'stall', 3);
+  if before - pg_temp.bal(ann) <> (r ->> 'charged')::numeric or (r ->> 'charged')::bigint <> n then raise exception 'popup charged wrong %', r; end if;
+  perform pg_temp.as_user(cat);
+  perform pg_temp.fails(format('select public.popup_open(gen_random_uuid(), %L, ''stall'', 1)', corner), 'place_taken');
+  before := pg_temp.bal(ann);
+  perform pg_temp.own(cat, corner);
+  if pg_temp.bal(ann) <= before or exists (select 1 from private.city_popups where not done) then raise exception 'popup not refunded'; end if;
+
+  perform pg_temp.firm(cat, 'catcafe', 'cafe');
+  a := pg_temp.own(cat, pg_temp.spot(0, 'shopBuilding'), 'catcafe');
+  perform pg_temp.as_user(ann);
+  r := public.party_list('NO', 'oslo');
+  if not exists (select 1 from jsonb_array_elements(r -> 'near') x where x ->> 'placeID' = a) then raise exception 'opening not seen %', r; end if;
+  perform public.party_visit(a);
+  if (public.party_visit(a) ->> 'visits')::int <> 1 then raise exception 'visit counted twice'; end if;
+  k := gen_random_uuid(); before := pg_temp.bal(ann);
+  perform public.party_gift(k, a, 'cake');
+  perform public.party_gift(k, a, 'cake');
+  if before - pg_temp.bal(ann) <> 1200 then raise exception 'gift charged wrong'; end if;
+  perform pg_temp.fails(format('select public.party_gift(gen_random_uuid(), %L, ''flowers'')', a), 'already_sent');
+  perform pg_temp.as_user(cat);
+  perform pg_temp.fails(format('select public.party_visit(%L)', a), 'own_listing');
+
+  perform pg_temp.fails(format('select public.rivalry_ask(%L, %L)', a, mall), 'not_same_trade');
+  r := public.rivalry_ask(a, shop);
+  vid := (r ->> 'id')::uuid;
+  perform pg_temp.fails(format('select public.rivalry_answer(%L, true)', vid), 'not_found');
+  perform pg_temp.as_user(ann);
+  perform public.rivalry_answer(vid, true);
+  perform public.rivalry_report(vid, 120);
+  perform pg_temp.as_user(cat);
+  perform public.rivalry_report(vid, 90);
+  r := public.rivalry_report(vid, 100000000000);
+  if (r ->> 'myGuests')::bigint >= 100000000000 then raise exception 'guests not capped %', r; end if;
+  perform public.rivalry_report(vid, 90);
+  update private.city_rivalries set ends_at = now() - interval '1 second' where id = vid;
+  perform pg_temp.as_user(ann);
+  r := public.rivalry_mine() -> 0;
+  if r ->> 'status' <> 'done' or not (r ->> 'won')::boolean or r ->> 'stickerUntil' is null then raise exception 'winner wrong %', r; end if;
+
+  r := public.city_changes('NO', 'oslo');
+  if jsonb_array_length(r -> 'changes') = 0 then raise exception 'no changes %', r; end if;
+  if jsonb_array_length(public.city_changes('NO', 'oslo') -> 'changes') <> 0 then raise exception 'changes not marked seen'; end if;
+
+  select substr(subject, 6) into g from public.player_market_base_prices where country_code = 'NO' and subject like 'good:%' order by subject limit 1;
+  ref := private.pm_reference_server('NO', 'good:' || g, 0);
+  insert into public.player_holdings (owner_id, kind, item_id, good, quantity, value) values (dan, 'stockLot', nextval('private.holding_ids'), g, 10, ref * 10);
+  perform pg_temp.as_user(dan);
+  k := gen_random_uuid();
+  perform pg_temp.fails(format('select public.bargain_sell(%L, ''danplant'', ''goods'', ''NO'', %L, null, 10, %s)', k, g, round(ref * 0.6, 2)), 'company_open');
+  delete from public.companies_public where owner_id = dan;
+  perform pg_temp.fails(format('select public.bargain_sell(%L, ''danplant'', ''goods'', ''NO'', %L, null, 10, %s)', k, g, ref), 'not_a_bargain');
+  perform pg_temp.fails(format('select public.bargain_sell(%L, ''danplant'', ''goods'', ''NO'', %L, null, 10, %s)', k, g, round(ref * 0.2, 2)), 'outside_band');
+  r := public.bargain_sell(k, 'danplant', 'goods', 'NO', g, null, 10, round(ref * 0.6, 2));
+  if not (r ->> 'bargain')::boolean or not (public.bargain_sell(k, 'danplant', 'goods', 'NO', g, null, 10, round(ref * 0.6, 2)) ->> 'duplicate')::boolean then raise exception 'bargain wrong %', r; end if;
+
+  perform pg_temp.fails(format('select private.dispatch(''party_gift'', %L::jsonb, ''x'')', jsonb_build_object('place', a, 'gift', 'cake')), 'not_found');
+  if not array['centre_rent', 'venture_sign', 'venture_sell_city', 'landmark_restore', 'use_change', 'popup_open', 'party_gift'] <@ private.money_ops() then raise exception 'money ops'; end if;
+  perform public.export_my_data();
+
+  dan := pg_temp.mk('Eve Together');
+  plot := pg_temp.own(dan, pg_temp.spot(4));
+  perform pg_temp.as_user(dan);
+  r := public.venture_offer(plot, 'house', 1, ben, cat, 40, 30);
+  perform pg_temp.as_user(cat);
+  before := pg_temp.bal(cat);
+  perform public.venture_sign(gen_random_uuid(), (r ->> 'id')::uuid, (r ->> 'loan')::bigint, 30);
+  delete from auth.users where id = dan;
+  if pg_temp.bal(cat) <> before then raise exception 'loan lost when the owner deleted the account'; end if;
+end $$;
