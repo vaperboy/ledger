@@ -29,6 +29,19 @@ final class PublicCompanyTests: XCTestCase {
         }
     }
 
+    func testThePageReadsMatchTheRules() throws {
+        var (e, id) = try bigCompany()
+        XCTAssertEqual(e.goingPublicMinimum, PublicCompany.listingMinimum(e.state, e.context))
+        XCTAssertTrue(e.exchangePriceHistory(companyID: id).isEmpty)
+        let half = e.dividendPreview(companyID: id, policy: "mid")
+        XCTAssertEqual(half.profit, 36_000_000)
+        XCTAssertEqual(half.paid, 18_000_000)
+        XCTAssertEqual(e.dividendPreview(companyID: id, policy: "none").paid, 0)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
+        XCTAssertEqual(e.exchangePriceHistory(companyID: id).count, 1)
+        XCTAssertEqual(e.exchangeDividendPerShare(companyID: id), 0)
+    }
+
     func testGoingPublicSellsAStakeAtADiscountAndKeepsControl() throws {
         var (e, id) = try bigCompany()
         let q = try XCTUnwrap(e.publicQuote(companyID: id, percent: 30))

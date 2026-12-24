@@ -187,15 +187,17 @@ struct UsedCarPageView: View {
 
     private func hero(_ s: UsedCarPageSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBPictureBand(art: .file(UsedCarPhotos.name(family: s.family, title: s.title)), kind: s.weeksText, status: (s.status, s.statusState), height: 120)
-                .padding(.horizontal, -MB.Space.l)
-                .padding(.top, -MB.Space.l)
+            PagePicture(art: VehiclePhotos.car(family: s.family), height: 160, fits: true)
                 .overlay(alignment: .center) {
                     if sold {
                         MBSeal(text: "Sold", feel: .sealThud, cue: .stamp)
                             .transition(motion.reduceMotion ? .opacity : .scale(scale: 1.6).combined(with: .opacity))
                     }
                 }
+            HStack(spacing: MB.Space.s) {
+                MBStatusPill(text: s.status, state: s.statusState)
+                Text(s.weeksText).mbText(.caption, color: MB.inkSoft)
+            }
             Text(s.title).mbText(.screenTitle, color: MB.ink)
             HStack(spacing: MB.Space.s) {
                 if s.reserved { MBStatusPill(text: "Reserved", state: .live) }
@@ -205,7 +207,6 @@ struct UsedCarPageView: View {
             if !s.reservedNote.isEmpty { Text(s.reservedNote).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func figureGrid(_ s: UsedCarPageSummary) -> some View {

@@ -81,20 +81,22 @@ struct TabBlend: Equatable {
 
 @MainActor
 private final class TabTicker: NSObject {
-    private let tick: @MainActor (Double) -> Bool
+    private let tick: @MainActor (CFTimeInterval, Double) -> Bool
 
-    init(_ tick: @escaping @MainActor (Double) -> Bool) { self.tick = tick }
+    init(_ tick: @escaping @MainActor (CFTimeInterval, Double) -> Bool) { self.tick = tick }
 
     @objc func fire(_ link: CADisplayLink) {
-        let seconds: Double = min(1.0 / 30, max(0, link.targetTimestamp - link.timestamp))
-        if !tick(seconds / TestHooks.shared.slow) { link.invalidate() }
+        if !tick(link.timestamp, link.targetTimestamp - link.timestamp) { link.invalidate() }
     }
 }
 
 @MainActor @Observable
 final class TabTravel {
-    static let stiffness: Double = 385
-    static let damping: Double = 34
+    static let stiffness: Double = 400
+    static let damping: Double = 40
+    static let longestStep: Double = 1.0 / 32
+    static let restDistance: Double = 0.0026
+    static let restSpeed: Double = 0.06
     static let catchRate: Double = 18
     static let commitDistance: Double = 0.04
     static let primeFrames: Int = 2
@@ -123,6 +125,7 @@ final class TabTravel {
     @ObservationIgnored private var sample: (finger: Double, time: TimeInterval)?
     @ObservationIgnored private var passed: Int = 0
     @ObservationIgnored private var ticking: Bool = false
+    @ObservationIgnored private var stamp: CFTimeInterval?
     @ObservationIgnored private var priming: Int = 0
     @ObservationIgnored private(set) var record = TabSlideRecord()
 
@@ -342,6 +345,13 @@ final class TabTravel {
     }
 
     @discardableResult
+    func tick(at now: CFTimeInterval, frame: Double) -> Bool {
+        let elapsed: Double = stamp.map { (then: CFTimeInterval) -> Double in now - then } ?? frame
+        stamp = now
+        return step(min(Self.longestStep, max(0, elapsed)) / TestHooks.shared.slow)
+    }
+
+    @discardableResult
     func step(_ seconds: Double) -> Bool {
         if priming > 0 {
             priming -= 1
@@ -349,7 +359,7 @@ final class TabTravel {
         }
         if slack != 0 {
             slack *= exp(-seconds * Self.catchRate)
-            if abs(slack) < 0.0005 { slack = 0 }
+            if abs(slack) < Self.restDistance { slack = 0 }
         }
         if dragging {
             gap *= exp(-seconds * Self.catchRate)
@@ -373,7 +383,8 @@ final class TabTravel {
         camera = (leg?.camera(p) ?? p) + slack
         record.add(camera - before)
         let tab: AppTab = stops[target]
-        if abs(p - goal) < 0.001 && abs(v) < 0.02 && slack == 0 {
+        let reach: Double = max(1, leg.map { (l: TabLeg) -> Double in abs(l.toPosition - l.fromPosition) } ?? 1)
+        if abs(p - goal) < Self.restDistance * reach && abs(v) < Self.restSpeed * reach && slack == 0 {
             let changed: Bool = settled != tab
             rest(at: tab)
             NavMeter.slid(to: tab, record)
@@ -391,9 +402,10 @@ final class TabTravel {
         if !moving { moving = true }
         guard drives, !ticking else { return }
         ticking = true
-        let ticker: TabTicker = TabTicker { [weak self] (seconds: Double) -> Bool in
+        stamp = nil
+        let ticker: TabTicker = TabTicker { [weak self] (now: CFTimeInterval, frame: Double) -> Bool in
             guard let self else { return false }
-            let more: Bool = self.step(seconds)
+            let more: Bool = self.tick(at: now, frame: frame)
             if !more { self.ticking = false }
             return more
         }

@@ -7,6 +7,10 @@ public extension GameEngine {
         state.company(companyID).map { CarDealer.rows($0, week: state.week) } ?? []
     }
 
+    func carDealerMonth(companyID: Int) -> CarDealerMonth {
+        state.company(companyID).map { CarDealer.month($0, week: state.week) } ?? CarDealerMonth()
+    }
+
     func carDealerSpaces(companyID: Int) -> (total: Int, used: Int) {
         guard let co = state.company(companyID), let bd = data.catalog[CarDealer.tradeID] else { return (0, 0) }
         return (CarDealer.spaces(state, co, bd), CarDealer.carsInShowroom(co) + CarDealer.carsOnOrder(co))

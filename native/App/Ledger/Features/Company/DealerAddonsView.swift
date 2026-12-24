@@ -28,6 +28,41 @@ struct DealerAddonsSummary {
             totals: e.dealerAddonTotals(companyID: co.id) ?? DealerAddonTotals(),
             reserve: e.dealerWarrantyReserve(companyID: co.id))
     }
+
+    func isOn(_ a: DealerAddon) -> Bool {
+        switch a {
+        case .warranty: return settings.warrantyOn
+        case .loan: return settings.loanOn
+        case .insurance: return settings.insuranceOn
+        }
+    }
+
+    func rowTitle(_ a: DealerAddon) -> String {
+        guard a == .warranty, setups[a]?.phase == .approved, settings.includedMonths > 0 else { return a.title }
+        return a.title + ", " + Figures.counted(settings.includedMonths, "month", "months")
+    }
+
+    func rowSubtitle(_ a: DealerAddon, _ offer: DealerAddonOffer?) -> String {
+        guard let setup = setups[a] else { return "" }
+        switch setup.phase {
+        case .approved:
+            if !isOn(a) { return "Off: not offered" }
+            if a == .warranty && settings.includedMonths > 0 { return "With every car" }
+            return "\(Int(saturating: ((offer?.takeRate ?? 0) * 10).rounded())) in 10 buyers"
+        case .inReview(let weeks): return weeks == 0 ? "In review, answer this week" : "In review, " + Figures.counted(weeks, "week", "weeks")
+        case .rejected: return "Declined"
+        case .notStarted: return "Needs approval, " + Figures.counted(setup.reviewWeeks, "week", "weeks")
+        }
+    }
+
+    func facts(priceStep: Int) -> [MBFigureItem] {
+        let extra: Double = previews.indices.contains(priceStep) ? previews[priceStep].filter { $0.active }.reduce(0) { $0 + $1.expectedNet } : 0
+        return [
+            MBFigureItem(label: "more a car", value: usedCarMoney(extra, currency), tint: extra < 0 ? MB.loss : MB.ink),
+            MBFigureItem(label: totals.claimCount == 1 ? "claim" : "claims", value: "\(totals.claimCount)"),
+            MBFigureItem(label: "paid out", value: usedCarMoney(totals.claimsPaid, currency)),
+        ]
+    }
 }
 
 struct DealerAddonsView: View {
@@ -36,54 +71,84 @@ struct DealerAddonsView: View {
     var company: Company
     @State private var priceStep = 1
     @State private var pending: PendingAction?
+    @State private var open: DealerAddon?
 
     var body: some View {
         let s: DealerAddonsSummary = store.memo("dealeraddons-\(company.id)") { (e: GameEngine) -> DealerAddonsSummary in DealerAddonsSummary.make(e, company) }
             ?? DealerAddonsSummary.make(engine, company)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            previewBlock(s)
-            ForEach(DealerAddon.allCases) { (a: DealerAddon) in
-                addonBlock(a, s)
+            PagePicture(art: .painting("moment.contract"))
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Earn after the sale").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                Text("Extras add to every car you sell. Claims are paid from what you set aside.").mbText(.body, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            MBSegmented(selection: $priceStep, items: Array(0..<DealerAddonsSummary.factors.count),
+                        title: { (i: Int) -> String in DealerAddonsSummary.factorNames[i] }, style: .tabs, label: "Car price")
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(DealerAddon.allCases) { (a: DealerAddon) in
+                    MBHairline()
+                    addonBlock(a, s)
+                }
+                MBHairline()
+                MBRow(title: "Set aside for claims", subtitle: "owed for claims") { MBMoney(amount: s.reserve, currency: s.currency) }
+            }
+            FactBox(items: s.facts(priceStep: priceStep))
             recordsBlock(s)
         }
         .mbConfirm($pending)
     }
 
-    private func previewBlock(_ s: DealerAddonsSummary) -> some View {
-        let total: Double = s.previews[priceStep].filter { $0.active }.reduce(0) { $0 + $1.expectedNet }
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Expected per sale").mbText(.cardTitle)
-            MBSegmented(selection: $priceStep, items: Array(0..<DealerAddonsSummary.factors.count),
-                        title: { (i: Int) -> String in DealerAddonsSummary.factorNames[i] }, style: .tabs, label: "Car price")
-            MBRollingFigure(value: total, currency: s.currency, role: .bigFigure, kind: .change)
-            Text("Added to each car's margin; averages.").mbText(.caption, color: MB.inkFaint)
-        }
-        .mbCard()
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private func addonBlock(_ a: DealerAddon, _ s: DealerAddonsSummary) -> some View {
         let setup: DealerSetupStatus? = s.setups[a]
         let offer: DealerAddonOffer? = s.previews[priceStep].first { $0.addon == a }
+        let approved: Bool = setup?.phase == .approved
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(a.title).mbText(.cardTitle)
-                Spacer(minLength: MB.Space.s)
-                statusPill(setup)
-            }
-            Text(blurb(a)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if let setup {
-                switch setup.phase {
-                case .approved: controls(a, offer, s)
-                case .inReview(let weeks): reviewLines(setup, weeks)
-                case .rejected(let why): rejectedLines(a, setup, why, s.currency)
-                case .notStarted: requirementLines(a, setup, s.currency)
+            HStack(spacing: MB.Space.m) {
+                Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { open = open == a ? nil : a } } label: {
+                    MBRow(title: s.rowTitle(a), subtitle: s.rowSubtitle(a, offer), leading: {
+                        MBIconView(approved ? (s.isOn(a) ? .check : .minus) : .lock, size: MB.Icon.l, color: MB.inkSoft)
+                    })
                 }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("addon-\(a.rawValue)")
+                .accessibilityValue(open == a ? "Shown" : "Hidden")
+                addonTrailing(a, setup, offer, s)
+            }
+            if open == a, let setup {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    Text(blurb(a)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    statusPill(setup)
+                    switch setup.phase {
+                    case .approved: controls(a, offer, s)
+                    case .inReview(let weeks): reviewLines(setup, weeks)
+                    case .rejected(let why):
+                        Text(why).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
+                        requirementLines(setup, s.currency)
+                    case .notStarted: requirementLines(setup, s.currency)
+                    }
+                }
+                .padding(.bottom, MB.Space.m)
+                .transition(.opacity)
             }
         }
-        .mbCard()
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func addonTrailing(_ a: DealerAddon, _ setup: DealerSetupStatus?, _ offer: DealerAddonOffer?, _ s: DealerAddonsSummary) -> some View {
+        if let setup {
+            switch setup.phase {
+            case .approved:
+                if s.isOn(a), let offer { MBMoney(amount: offer.expectedNet, currency: s.currency, role: .rowFigure, kind: .change) }
+            case .inReview: MBStatusPill(text: "In review", state: .live)
+            case .notStarted, .rejected:
+                Button("Apply") { ask(a, setup, s.currency) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                    .fixedSize()
+                    .disabled(!setup.canStart)
+                    .accessibilityIdentifier("addon-apply-\(a.rawValue)")
+            }
+        }
     }
 
     @ViewBuilder private func statusPill(_ s: DealerSetupStatus?) -> some View {
@@ -103,7 +168,7 @@ struct DealerAddonsView: View {
         }
     }
 
-    private func requirementLines(_ a: DealerAddon, _ s: DealerSetupStatus, _ cur: Currency) -> some View {
+    private func requirementLines(_ s: DealerSetupStatus, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(s.requirements) { (r: DealerSetupRequirement) in
                 MBRow(title: r.title + (r.isLicence ? " (licence)" : ""), subtitle: r.detail) {
@@ -116,11 +181,8 @@ struct DealerAddonsView: View {
             ForEach(Array(s.conditions.enumerated()), id: \.offset) { (_: Int, c: DealerSetupCondition) in
                 MBRow(title: c.text, leading: { Circle().fill(c.met ? MB.gain : MB.inkFaint).frame(width: 10, height: 10) })
             }
-            Text("Review takes \(s.reviewWeeks) weeks. Fees are not refunded if it fails.").mbText(.caption, color: MB.inkFaint)
+            Text("Fees " + cur.compact(s.totalCost) + ". Review takes \(s.reviewWeeks) weeks. Fees are not refunded if it fails.").mbText(.caption, color: MB.inkFaint)
                 .padding(.vertical, MB.Space.s)
-            Button { ask(a, s, cur) } label: { Text("Apply, " + cur.compact(s.totalCost)).frame(maxWidth: .infinity) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .disabled(!s.canStart)
         }
     }
 
@@ -134,15 +196,6 @@ struct DealerAddonsView: View {
                 Text(weeks == 0 ? "The answer comes this week." : "The answer comes in \(weeks) \(weeks == 1 ? "week" : "weeks").").mbText(.caption, color: MB.brass)
             }
             .padding(.top, MB.Space.s)
-        }
-    }
-
-    private func rejectedLines(_ a: DealerAddon, _ s: DealerSetupStatus, _ why: String, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(why).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
-            Button { ask(a, s, cur) } label: { Text("Apply again, " + cur.compact(s.totalCost)).frame(maxWidth: .infinity) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .disabled(!s.canStart)
         }
     }
 
@@ -229,14 +282,12 @@ struct DealerAddonsView: View {
         let cur: Currency = s.currency
         return VStack(alignment: .leading, spacing: 0) {
             Text("So far").mbText(.cardTitle).padding(.bottom, MB.Space.xs)
-            MBRow(title: "Warranty reserve", subtitle: "owed for claims") { MBMoney(amount: s.reserve, currency: cur) }
             MBRow(title: "Claims paid", subtitle: t.claimCount.countText("claim")) { MBMoney(amount: t.claimsPaid, currency: cur) }
             MBRow(title: "Extensions sold", subtitle: t.extendedSold.countText("sale")) { MBMoney(amount: t.warrantyRevenue, currency: cur) }
             MBRow(title: "Loan commission", subtitle: t.financedSales.countText("loan")) { MBMoney(amount: t.financeCommission, currency: cur) }
             MBRow(title: "Insurance commission", subtitle: t.policies.countText("policy", plural: "policies")) { MBMoney(amount: t.insuranceCommission, currency: cur) }
             MBRow(title: "Loans declined") { Text("\(t.financeDeclined)").mbText(.rowFigure, color: t.financeDeclined > 0 ? MB.loss : MB.ink) }
         }
-        .mbCard()
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -263,6 +314,7 @@ struct DealerAddonsPage: View {
                 Text("This company has no sale add-ons.").mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .mbScreen(title: "Sale add-ons", subtitle: co?.name ?? "")
+        .mbScreen(title: "Sale extras", subtitle: co?.name ?? "")
+        .modifier(CompanyColours(companyID: companyID))
     }
 }

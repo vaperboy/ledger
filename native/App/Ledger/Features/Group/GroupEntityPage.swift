@@ -6,6 +6,10 @@ import Simulation
 import Events
 
 struct EntityOverviewSummary: ScreenSummary {
+    var place: String
+    var picture: MBArtKey
+    var crest: MBArtKey
+    var ownership: Double
     var profit: Double
     var revenue: Double
     var staff: Int
@@ -13,7 +17,15 @@ struct EntityOverviewSummary: ScreenSummary {
     var openText: String
     var franchised: Int
     var waiting: Int
+    var question: String
     var currency: Currency
+
+    var state: String {
+        let first: String = franchised > 0 ? "\(openText) \u{00B7} \(franchised) franchised out" : openText
+        return "\(first) \u{00B7} Sales \(currency.compact(revenue)) this month"
+    }
+
+    func yourPart(of value: Double) -> Double { value * ownership / 100 }
 
     @MainActor static func make(_ e: GameEngine, entity: GroupEntity) -> EntityOverviewSummary {
         let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
@@ -31,9 +43,57 @@ struct EntityOverviewSummary: ScreenSummary {
             profit += f?.month.estimatedProfit ?? 0
         }
         let openText: String = open > 0 ? "Open" : "Closed"
-        let waiting: Int = e.boardKey(companyID: entity.companyID).map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
-        return EntityOverviewSummary(profit: profit, revenue: revenue, staff: staff, isOpen: open > 0,
-                                     openText: openText, franchised: franchised, waiting: waiting, currency: e.homeCurrency)
+        let key: String? = e.boardKey(companyID: entity.companyID)
+        let waiting: Int = key.map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
+        let raised: [ManagerModel.BoardDecision] = key.map { (k: String) -> [ManagerModel.BoardDecision] in e.boardDecisionList(key: k) } ?? []
+        let first: ManagerModel.BoardDecision? = raised.first { (d: ManagerModel.BoardDecision) -> Bool in d.recommends } ?? raised.first
+        var place: String = entity.kind
+        var picture: MBArtKey = .file("premises.none-small.1")
+        var crest: MBArtKey = .file("premises.none-small.1")
+        var ownership: Double = 0
+        if let co = e.state.company(entity.companyID) {
+            let trade = e.tradeInfo(companyID: co.id)
+            let premises = e.state.premises(of: co)
+            let kind: String? = premises.kind ?? trade?.premisesKind
+            let size: Double = premises.squareMetres > 0 ? premises.squareMetres : (trade?.premisesM2 ?? 0)
+            picture = TradeArt.hero(tradeID: co.type, premisesKind: kind, squareMetres: size, companyID: co.id)
+            crest = EmpireArt.company(co.id, in: e)
+            ownership = co.ownership
+            place = "\(e.tradeName(co)) in \(e.cityName(co))"
+            if !co.value("franchise").isNull { place = "Franchise \u{00B7} " + place }
+            let places: Int = e.state.locationCount(ofBusiness: co.id)
+            if places > 1 { place += " \u{00B7} \(places) locations" }
+        }
+        return EntityOverviewSummary(place: place, picture: picture, crest: crest, ownership: ownership, profit: profit, revenue: revenue,
+                                     staff: staff, isOpen: open > 0, openText: openText, franchised: franchised, waiting: waiting,
+                                     question: first?.title ?? "", currency: e.homeCurrency)
+    }
+}
+
+struct GroupFigure: Equatable, Identifiable {
+    var value: String
+    var label: String
+    var tint: Color = MB.ink
+    var id: String { label }
+}
+
+struct GroupFigureRow: View {
+    var figures: [GroupFigure]
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+                                                         : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
+        layout {
+            ForEach(figures) { (f: GroupFigure) in
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(f.value).mbText(.cardFigure, color: f.tint).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(f.label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 }
 
@@ -47,10 +107,11 @@ struct GroupEntityPage: View {
         let sum: EntityOverviewSummary? = store.summary("entityOverview." + entity.id) { (e: GameEngine) -> EntityOverviewSummary in
             EntityOverviewSummary.make(e, entity: entity)
         }
-        LookPage(title: entity.name) {
+        LookPage(title: "") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text(entity.kind).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if let e = store.engine, let sum {
+                    if section == .overview { GroupEntityPicture(picture: sum.picture) }
+                    identity(sum)
                     MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
                                 label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
                     content(e, section, sum)
@@ -59,14 +120,33 @@ struct GroupEntityPage: View {
         }
     }
 
+    private func identity(_ sum: EntityOverviewSummary) -> some View {
+        HStack(spacing: MB.Space.m) {
+            MBArt(sum.crest, contentMode: .fit)
+                .frame(width: 44, height: 44)
+                .padding(MB.Space.s)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).tile))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(entity.name).mbText(.pageTitle, color: MB.ink).lineLimit(2).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Text(sum.place).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder private func content(_ e: GameEngine, _ s: GroupSection, _ sum: EntityOverviewSummary) -> some View {
         switch s {
         case .overview:
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                GroupEntityShares(engine: e, entity: entity, waiting: sum.waiting, vote: { withAnimation(MBMotion.enter) { section = .board } })
-                GroupEntityOverview(summary: sum)
-                BusinessLocationsSection(companyID: entity.companyID)
+                GroupEntityOverview(entity: entity, summary: sum)
+                if sum.waiting > 0 {
+                    GroupEntityQuestion(question: sum.question, waiting: sum.waiting, vote: { withAnimation(MBMotion.enter) { section = .board } })
+                }
                 GroupEntityActions(entity: entity, grow: $grow)
+                BusinessLocationsSection(companyID: entity.companyID)
                 GroupEntityManagement(engine: e, entity: entity)
             }
         case .board: GroupBoardroom(engine: e, entity: entity)
@@ -82,68 +162,104 @@ struct GroupEntityPage: View {
     }
 }
 
-struct GroupEntityShares: View {
-    var engine: GameEngine
-    var entity: GroupEntity
-    var waiting: Int
-    var vote: () -> Void
+struct GroupEntityPicture: View {
+    var picture: MBArtKey
 
-    private var parts: [OwnerPart] {
-        guard let co = engine.state.company(entity.companyID) else { return [] }
-        var out: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: co.ownership)]
-        for h in engine.owners(companyID: co.id).sorted(by: { $0.pct > $1.pct }) {
-            out.append(OwnerPart(id: h.name, name: h.name, percent: h.pct))
+    var body: some View {
+        let look: PlayerLook = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+        MBArt(picture)
+            .frame(maxWidth: .infinity)
+            .frame(height: 220)
+            .overlay(LinearGradient(colors: [look.solid.opacity(0), look.solid], startPoint: .center, endPoint: .bottom))
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
+            .padding(.horizontal, -MB.Space.page)
+            .padding(.top, -MB.Space.l)
+            .accessibilityHidden(true)
+    }
+}
+
+struct GroupEntityOverview: View {
+    var entity: GroupEntity
+    var summary: EntityOverviewSummary
+
+    private var figures: [GroupFigure] {
+        var out: [GroupFigure] = [
+            GroupFigure(value: summary.currency.change(summary.profit, compact: true), label: "this month", tint: MB.change(summary.profit)),
+            GroupFigure(value: "\(summary.staff)", label: "staff")]
+        if entity.hasChange {
+            let text: String = entity.changeShare.map { (s: Double) -> String in Figures.percentChange(s) } ?? summary.currency.change(entity.changeAmount, compact: true)
+            out.append(GroupFigure(value: text, label: "in 30 days", tint: MB.change(entity.changeAmount)))
         }
         return out
     }
 
     var body: some View {
-        let owners: [OwnerPart] = parts
-        let currency: Currency = engine.homeCurrency
-        let accent: Color = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).accent
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Company value").mbText(.caption, color: MB.inkSoft)
-                Text(currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
-            }
-            .accessibilityElement(children: .combine)
-            OwnerStakes(parts: owners, total: entity.value, money: { (v: Double) -> String in currency.compact(v) }, accent: accent)
-            if waiting > 0 {
-                Button {
-                    MBHaptics.play(.tick)
-                    vote()
-                } label: {
-                    Text("\(waiting) \(waiting == 1 ? "vote waits" : "votes wait") for you").frame(maxWidth: .infinity)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .lastTextBaseline, spacing: MB.Space.m) {
+                    worth
+                    Spacer(minLength: MB.Space.s)
+                    part(.trailing)
                 }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("group-vote")
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    worth
+                    part(.leading)
+                }
             }
+            GroupFigureRow(figures: figures)
+            Text(summary.state).mbText(.caption, color: summary.isOpen ? MB.gain : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("entity-info")
+    }
+
+    private var worth: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text("Worth").mbText(.caption, color: MB.inkSoft)
+            Text(summary.currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func part(_ side: HorizontalAlignment) -> some View {
+        VStack(alignment: side, spacing: MB.Space.xxs) {
+            Text("Your part").mbText(.caption, color: MB.inkSoft)
+            Text(summary.currency.amount(summary.yourPart(of: entity.value))).mbText(.cardFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
-struct GroupEntityOverview: View {
-    var summary: EntityOverviewSummary
+struct GroupEntityQuestion: View {
+    var question: String
+    var waiting: Int
+    var vote: () -> Void
 
-    private var figures: [MBFigureItem] {
-        [MBFigureItem(label: "This month", value: summary.currency.change(summary.profit, compact: true), tint: MB.change(summary.profit)),
-         MBFigureItem(label: "Sales", value: summary.currency.compact(summary.revenue)),
-         MBFigureItem(label: "Staff", value: "\(summary.staff)")]
-    }
-
-    private var state: String {
-        summary.franchised > 0 ? "\(summary.openText) \u{00B7} \(summary.franchised) franchised out" : summary.openText
+    private var text: String {
+        if question.isEmpty { return "\(waiting) \(waiting == 1 ? "vote waits" : "votes wait") for you" }
+        return waiting > 1 ? "\(question), and \(waiting - 1) more" : question
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBFigureGrid(items: figures)
-            Text(state).mbText(.caption, color: summary.isOpen ? MB.gain : MB.inkSoft)
+        let look: PlayerLook = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+        Button {
+            MBHaptics.play(.tick)
+            vote()
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                Text(text).mbText(.bodyStrong, color: look.buttonInk).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                Text("Vote").mbText(.buttonS, color: look.button)
+                    .padding(.horizontal, MB.Space.l)
+                    .frame(minHeight: MB.Space.touch)
+                    .background(Capsule().fill(look.buttonInk))
+            }
+            .padding(MB.Space.m)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.button))
         }
-        .mbCard(lift: .flat)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("entity-info")
+        .buttonStyle(MBScalePressStyle())
+        .accessibilityIdentifier("group-vote")
     }
 }
 
@@ -153,23 +269,24 @@ struct GroupEntityActions: View {
     @Binding var grow: Bool
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) {
-                buttons
-                Spacer(minLength: 0)
+        VStack(spacing: 0) {
+            MBHairline()
+            Button { MBHaptics.play(.tick); store.openCompany(entity.companyID) } label: {
+                MBRow(title: "Run the company", subtitle: "Team, sales, results", chevron: true,
+                      leading: { MBIconView(.sun, size: MB.Icon.m, color: MB.brass) },
+                      trailing: { EmptyView() })
             }
-            VStack(alignment: .leading, spacing: MB.Space.s) { buttons }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder private var buttons: some View {
-        Button("Grow") { MBHaptics.play(.tick); grow = true }
-            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-            .accessibilityIdentifier("group-grow")
-        Button("Open company") { MBHaptics.play(.tick); store.openCompany(entity.companyID) }
-            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("group-open-company")
+            MBHairline()
+            Button { MBHaptics.play(.tick); grow = true } label: {
+                MBRow(title: "Grow", subtitle: "More places, abroad, brand", chevron: true,
+                      leading: { MBIconView(.chartUp, size: MB.Icon.m, color: MB.brass) },
+                      trailing: { EmptyView() })
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("group-grow")
+        }
     }
 }
 

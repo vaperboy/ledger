@@ -75,7 +75,11 @@ public enum Shareholders {
         return true
     }
 
-    static func quarterProfit(_ co: Company) -> Double { co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } }
+    public static func quarterProfit(_ co: Company) -> Double { co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } }
+    public static func dividendDue(_ co: Company, policy p: String) -> Double {
+        let profit = quarterProfit(co), rate = payout[p] ?? 0
+        return rate > 0 && profit > 0 ? (profit * rate / 1000).rounded() * 1000 : 0
+    }
     static func yearOnYear(_ co: Company) -> Double? {
         let h = co.activityHistory
         if h.count < 15 { return nil }
@@ -94,7 +98,7 @@ public enum Shareholders {
         let pol = policy(co), pr = quarterProfit(co)
         var paid = 0.0
         if (payout[pol] ?? 0) > 0 && pr > 0 {
-            let amt = (pr * payout[pol]! / 1000).rounded() * 1000
+            let amt = dividendDue(co, policy: pol)
             if amt > 0, JointVenture.isShared(co) {
                 let pay = min(amt, JointVenture.payoutRoom(s, co, fc))
                 if pay > 0, Payments.payDividend(&s, companyID: co.id, amount: pay) == .ok {

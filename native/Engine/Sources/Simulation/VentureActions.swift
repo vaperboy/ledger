@@ -17,6 +17,11 @@ public extension GameEngine {
         guard let d = state.company(companyID)?.value("dq27"), !d.isNull else { return nil }
         return (d["w"].int, d["paid"].double, d["pr"].double)
     }
+    func dividendPreview(companyID: Int, policy: String) -> (profit: Double, paid: Double) {
+        guard let co = state.company(companyID) else { return (0, 0) }
+        let due = Shareholders.dividendDue(co, policy: policy)
+        return (Shareholders.quarterProfit(co), JointVenture.isShared(co) ? max(0, min(due, JointVenture.payoutRoom(state, co, context))) : due)
+    }
     @discardableResult
     mutating func setDividendPolicy(companyID: Int, policy: String) -> SettingResult {
         applySetting(refuse: { s in

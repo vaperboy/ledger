@@ -86,6 +86,7 @@ jobs:
           WATCH=$!
           TEST_RUNNER_TOUR_OUT="$RUNNER_TEMP/tour/result.txt" xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
             $ONLYARGS \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
             -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
             -resultBundlePath "$RUNNER_TEMP/tours.xcresult" \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/tours.log" 2>&1 || { echo "xcodebuild test exited non-zero (expected when a tour step raised an XCTest issue)"; grep -E "error:" "$RUNNER_TEMP/tours.log" | sort -u | head -20; }

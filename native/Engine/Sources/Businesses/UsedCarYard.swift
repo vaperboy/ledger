@@ -52,6 +52,7 @@ public struct UsedCarSale: Sendable, Equatable {
     public var holding: Double
     public var week: Int
     public var forced: String
+    public var family = ""
     public var profit: Double { price - buyPrice - repairs - holding }
 }
 
@@ -185,7 +186,7 @@ extension UsedCarDealer {
 
     static func logSale(_ co: inout Company, car c: JSONValue, price: Double, week: Int, forced: String) {
         var log = co.value("ucs").array
-        log.append(.array([.string(c["name"].string), .number(price), .number(c["cost"].double), .number(c["rep"].double), .number(c["hold"].double), .number(Double(week)), .string(forced)]))
+        log.append(.array([.string(c["name"].string), .number(price), .number(c["cost"].double), .number(c["rep"].double), .number(c["hold"].double), .number(Double(week)), .string(forced), .string(c["fam"].string)]))
         co.set("ucs", .array(Array(log.suffix(40))))
     }
 
@@ -305,7 +306,7 @@ extension UsedCarDealer {
         co.value("ucs").array.map { r in
             let a = r.array
             return UsedCarSale(title: a.count > 0 ? a[0].string : "", price: a.count > 1 ? a[1].double : 0, buyPrice: a.count > 2 ? a[2].double : 0, repairs: a.count > 3 ? a[3].double : 0,
-                               holding: a.count > 4 ? a[4].double : 0, week: a.count > 5 ? a[5].int : 0, forced: a.count > 6 ? a[6].string : "")
+                               holding: a.count > 4 ? a[4].double : 0, week: a.count > 5 ? a[5].int : 0, forced: a.count > 6 ? a[6].string : "", family: a.count > 7 ? a[7].string : "")
         }
     }
 
