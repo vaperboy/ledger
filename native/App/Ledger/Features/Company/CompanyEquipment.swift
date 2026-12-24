@@ -180,9 +180,11 @@ struct CompanyEquipmentScreen: View {
                             .accessibilityIdentifier("empty-equipment")
                     } else {
                         header(s)
+                        let lead: EquipmentSummary.Item? = leading(s)
+                        if let lead { hero(lead, s) }
                         missing(s)
-                        if s.machines { units(title: "Machines", items: s.machineItems, plans: s.machinePlans, s) }
-                        if s.vehicles { units(title: "Vehicles", items: s.vehicleItems, plans: [], s) }
+                        if s.machines { units(title: "Machines", items: s.machineItems.filter { $0.id != lead?.id }, plans: s.machinePlans, total: s.machineItems.count, s) }
+                        if s.vehicles { units(title: "Vehicles", items: s.vehicleItems.filter { $0.id != lead?.id }, plans: [], total: s.vehicleItems.count, s) }
                         spareSection(s)
                         if s.software { software(s) }
                         if !s.running.isEmpty { runningCosts(s) }
@@ -252,46 +254,56 @@ struct CompanyEquipmentScreen: View {
         }
     }
 
-    private func status(_ i: EquipmentSummary.Item) -> (text: String, state: MBStatusPill.State) {
-        if i.down > 0 { return (text: "In repair", state: .bad) }
-        if i.seen < 0.48 { return (text: "Needs service", state: .tight) }
-        return (text: "Good", state: .ok)
+    private func leading(_ s: EquipmentSummary) -> EquipmentSummary.Item? {
+        let all: [EquipmentSummary.Item] = s.machineItems + s.vehicleItems
+        return all.first(where: { (i: EquipmentSummary.Item) -> Bool in i.needsCare }) ?? all.first
     }
 
-    private func line(_ i: EquipmentSummary.Item) -> String {
-        let condition: String = "Condition \(Figures.percent(i.seen, decimals: 0))"
-        if i.down > 0 { return condition + " \u{00B7} back in " + Figures.counted(i.down, "day", "days") }
-        let risk: String = "breakdown risk \(Figures.percent(i.risk, decimals: 0)) in \(EquipmentMarket.riskWeeks) weeks"
-        return [i.detail, condition, risk].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+    private func word(_ i: EquipmentSummary.Item) -> String {
+        if i.down > 0 { return "In repair, back in " + Figures.counted(i.down, "day", "days") }
+        if i.seen < 0.48 { return "Needs service" }
+        return "Runs well"
     }
 
-    @ViewBuilder private func units(title: String, items: [EquipmentSummary.Item], plans: [EquipmentSummary.Plan], _ s: EquipmentSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(title).mbText(.overline, color: MB.inkFaint).accessibilityAddTraits(.isHeader)
-            if items.isEmpty && plans.isEmpty {
-                Text("None owned").mbText(.caption, color: MB.inkSoft)
-            }
-            LazyVStack(spacing: 0) {
-                ForEach(items) { (i: EquipmentSummary.Item) in
-                    let st: (text: String, state: MBStatusPill.State) = status(i)
-                    Button {
-                        MBHaptics.play(.tick)
-                        detail = i.target
-                    } label: {
-                        MBRow(title: i.name, subtitle: line(i), chevron: true, leading: {
-                            MBArt(TradeArt.equipment(i.equipmentID, tradeID: s.tradeID)).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
-                        }, trailing: {
-                            if i.needsCare { MBStatusPill(text: st.text, state: st.state) }
-                        })
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier(identifier(i))
-                    if i.id != items.last?.id { MBHairline() }
-                }
-            }
-            if !plans.isEmpty { planRows(plans, s) }
+    private func hero(_ i: EquipmentSummary.Item, _ s: EquipmentSummary) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            detail = i.target
+        } label: {
+            EquipmentPicture(art: TradeArt.equipment(i.equipmentID, tradeID: s.tradeID), title: i.name, line: word(i) + ", " + Figures.percent(i.seen, decimals: 0))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(identifier(i))
+    }
+
+    @ViewBuilder private func units(title: String, items: [EquipmentSummary.Item], plans: [EquipmentSummary.Plan], total: Int, _ s: EquipmentSummary) -> some View {
+        if !items.isEmpty || !plans.isEmpty || total == 0 {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(title).mbText(.caption, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+                if total == 0 && plans.isEmpty {
+                    Text("None owned").mbText(.caption, color: MB.inkSoft)
+                }
+                LazyVStack(spacing: 0) {
+                    ForEach(items) { (i: EquipmentSummary.Item) in
+                        Button {
+                            MBHaptics.play(.tick)
+                            detail = i.target
+                        } label: {
+                            MBRow(title: i.name, subtitle: word(i), leading: {
+                                MBArt(TradeArt.equipment(i.equipmentID, tradeID: s.tradeID)).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                            }, trailing: {
+                                Text(Figures.percent(i.seen, decimals: 0)).mbText(.rowFigure, color: i.needsCare ? MB.caution : MB.ink)
+                            })
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .accessibilityIdentifier(identifier(i))
+                        if i.id != items.last?.id { MBHairline() }
+                    }
+                }
+                if !plans.isEmpty { planRows(plans, s) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func identifier(_ i: EquipmentSummary.Item) -> String {
@@ -365,5 +377,34 @@ struct CompanyEquipmentScreen: View {
         MBRow(title: "Running costs", subtitle: s.runningPeriod, trailing: {
             Text(s.running).mbText(.rowFigure, color: MB.ink)
         })
+    }
+}
+
+struct EquipmentPicture: View {
+    var art: MBArtKey
+    var title: String = ""
+    var line: String = ""
+    var height: CGFloat = 190
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay { MBArt(art, contentMode: .fill).accessibilityHidden(true) }
+            .overlay(alignment: .bottomLeading) {
+                if !title.isEmpty {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(title).mbText(.name, color: MB.ink)
+                        Text(line).mbText(.caption, color: MB.ink)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(MB.Space.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LinearGradient(colors: [MB.pictureShade.opacity(0), MB.pictureShade], startPoint: .top, endPoint: .bottom))
+                    .mbOverPicture()
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            .accessibilityElement(children: .combine)
     }
 }
