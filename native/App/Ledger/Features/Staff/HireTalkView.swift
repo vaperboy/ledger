@@ -377,7 +377,7 @@ struct HireTalkHost: View {
         .coachAnchor(.hireTalk)
         .onAppear(perform: build)
         .task(id: input) { await refresh() }
-        .mbSheet(isPresented: $showPromises, title: "Promises", detent: .fit) {
+        .mbSheet(isPresented: $showPromises, title: "Promises", detent: .page) {
             if let o = latest?.options {
                 PromiseMaker(options: o, current: input.draft.percent) { (d: StaffPromises.Draft) -> Void in input.draft.promises.append(d) }
             }
