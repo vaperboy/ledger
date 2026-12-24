@@ -150,6 +150,19 @@ struct TradeFigure: View {
     }
 }
 
+struct AveragePriceLine: View {
+    var read: AveragePriceRead?
+    var money: (Double) -> String
+
+    var body: some View {
+        if let read {
+            Text("Average price now \(money(read.price))" + (read.estimated ? ". Estimated" : "")).mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("average-price-now")
+        }
+    }
+}
+
 struct TradeBand: View {
     var band: MarketReferenceBand
     var price: Double

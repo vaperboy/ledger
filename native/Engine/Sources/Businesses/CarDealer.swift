@@ -244,7 +244,7 @@ public enum CarDealer {
             let cost = jsRound(o["cost"].double * factor)
             if o["due"].int <= s.week, s.cash >= cost {
                 AccountingLedger.note(category: "cogs", label: "New car delivered: \(o["name"].string)")
-                let fromSupplier = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: GoodsUse.unitPrice(good, s.companies[i], World(state: s, data: data)), World(state: s, data: data))
+                let fromSupplier = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: GoodsFlow.tradePrice(good, s.companies[i], World(state: s, data: data)), express: false, World(state: s, data: data))
                 Ledger.moveRaw(&s, -max(0, cost - fromSupplier.stock), businessID: id)
                 s.companies[i].inventory += cost
                 var car: [String: JSONValue] = ["id": o["id"], "b": o["b"], "m": o["m"], "name": o["name"], "list": o["list"], "cost": .number(cost), "wk": .number(Double(s.week)), "fair": o["list"]]
@@ -260,7 +260,7 @@ public enum CarDealer {
         if delivered > 0 {
             let w = World(state: s, data: data)
             let known = s.companies[i].num(GoodsFlow.weeklyValueKey) * 0.85
-            s.companies[i].set(GoodsFlow.weeklyValueKey, .number(max(known, delivered * GoodsUse.unitPrice(GoodID(rawValue: "car"), s.companies[i], w))))
+            s.companies[i].set(GoodsFlow.weeklyValueKey, .number(max(known, delivered * GoodsFlow.tradePrice(GoodID(rawValue: "car"), s.companies[i], w))))
         }
     }
 

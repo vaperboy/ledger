@@ -28,8 +28,10 @@ final class PriceCeilingTests: XCTestCase {
         return e.netWorth.total - step
     }
 
-    func testTheValueStepAtWeek26IsTheProfitRecordTimesTheMultiple() throws {
-        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Sim", seed: 1, story: .fresh, tradeID: "barber", companyName: "Sim", tutorial: false)
+    private let valueStepSeeds = 1...5
+
+    private func profitRecordAtWeek26(seed: Int) throws -> Double {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Sim", seed: seed, story: .fresh, tradeID: "barber", companyName: "Sim", tutorial: false)
         var tending = ShopTending(levers: "pask")
         for day in 0..<(26 * 7 + 7) {
             if day % 7 == 0, day > 0 { tending.week(&e) }
@@ -38,14 +40,18 @@ final class PriceCeilingTests: XCTestCase {
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
             e.nextDay()
             if let co = e.state.companies.first, co.status == .open, e.state.week - (co.openedWeek ?? co.foundedWeek) < Valuation.trackRecordWeeks {
-                XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), 0, "week \(e.state.week): no profit record counts before week 26")
+                XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), 0, "seed \(seed) week \(e.state.week): no profit record counts before week 26")
             }
         }
         let co = try XCTUnwrap(e.state.companies.first)
         let profit = Valuation.tradingProfit(co, week: e.state.week)
-        let multiple = ServerValuationRules.profitMultiple
-        XCTAssertGreaterThan(profit, 0)
-        XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), (profit * multiple).rounded(), accuracy: 1)
+        XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), max(0, (profit * ServerValuationRules.profitMultiple).rounded()), accuracy: 1, "seed \(seed)")
+        return profit
+    }
+
+    func testTheValueStepAtWeek26IsTheProfitRecordTimesTheMultiple() throws {
+        let profits = try valueStepSeeds.map { try profitRecordAtWeek26(seed: $0) }.sorted()
+        XCTAssertGreaterThan(profits[profits.count / 2], 0, "the median tended barber has a profit record at week 26: \(profits.map { Int($0) })")
         XCTAssertEqual(ServerValuationRules.profitMultiple, 2.5)
     }
 

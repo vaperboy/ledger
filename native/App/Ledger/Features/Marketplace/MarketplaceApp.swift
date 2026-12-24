@@ -8,11 +8,13 @@ import Simulation
 enum MarketplaceRoute: Hashable {
     case item(String)
     case inventory(String)
+    case material(String)
 
     var title: String {
         switch self {
         case .item: return "Listing"
         case .inventory: return "Your item"
+        case .material: return "Material"
         }
     }
 }
@@ -42,6 +44,13 @@ enum MarketMode: String, CaseIterable, Hashable {
         case .mine: return .mine
         }
     }
+}
+
+private struct MarketShelves {
+    let total: Int
+    let shown: Int
+    let deals: [MarketItem]
+    let rest: [MarketItem]
 }
 
 struct MarketplaceApp: View {
@@ -236,6 +245,8 @@ struct MarketplaceApp: View {
                 }
             case .inventory(let id):
                 InventoryItemPage(model: players, itemID: id)
+            case .material(let good):
+                MaterialPage(good: GoodID(rawValue: good), countryCode: browsedCountry)
             }
         }
         .marketScreen(title: r.title, subtitle: "Marketplace")
@@ -322,41 +333,62 @@ struct MarketplaceApp: View {
 
     @ViewBuilder private var browsePage: some View {
         let code: String = browsedCountry
-        let summary = store.summary("mk.browse.\(code)") { MarketEngineSummary.make($0, countryCode: code) }
-        let shopping = store.summary("mk.shop") { MarketShopSummary.make($0) }
-        if let summary {
-            let all: [MarketItem] = summary.items + playerItems
-            let scoped: [MarketItem] = focus.map { (f: MarketEquipmentFocus) -> [MarketItem] in
-                all.filter { (i: MarketItem) -> Bool in f.matches(family: i.family, listingTradeID: i.tradeID) }
-            } ?? all
-            let found: [MarketItem] = MarketBrowse.visible(scoped, category: category, query: query, recentOnly: recentOnly, onlineOnly: onlineOnly, sort: sort)
-            let shown: [MarketItem] = dealsOnly ? found.filter { (i: MarketItem) -> Bool in i.off > 0 } : found
-            let deals: [MarketItem] = narrowed ? [] : MarketBrowse.deals(found, limit: 4)
-            let dealIDs: Set<String> = Set(deals.map { (i: MarketItem) -> String in i.id })
-            let rest: [MarketItem] = shown.filter { (i: MarketItem) -> Bool in !dealIDs.contains(i.id) }
-            MBScroll {
-                if let shopping, !shopping.needs.isEmpty, !narrowed {
-                    MarketShopBlock(summary: shopping) { shop(shopping) }
-                }
-                MarketSearchBar(query: $query, placeholder: searchPrompt(all.count), filterOn: filterOn, filter: { filtering = true })
-                activeFilters
-                if !deals.isEmpty {
-                    MarketSectionTitle(title: "Deals this week", actionTitle: "See all", actionID: "mk-deals-all") { dealsOnly = true }
-                    grid(deals)
-                }
-                if !deals.isEmpty && !rest.isEmpty {
-                    MarketSectionTitle(title: "All listings")
-                }
-                if shown.isEmpty {
-                    emptyState(totalCount: all.count)
-                } else if !rest.isEmpty {
-                    grid(rest)
-                }
-            }
-            .refreshable { await refreshAll() }
-            .accessibilityIdentifier("mk-grid")
+        if let summary = store.summary("mk.browse.\(code)", { MarketEngineSummary.make($0, countryCode: code) }) {
+            browseScroll(shelves: browseShelves(summary.items + playerItems))
         } else {
             skeleton
+        }
+    }
+
+    private func browseShelves(_ all: [MarketItem]) -> MarketShelves {
+        let scoped: [MarketItem] = focus.map { (f: MarketEquipmentFocus) -> [MarketItem] in
+            all.filter { (i: MarketItem) -> Bool in f.matches(family: i.family, listingTradeID: i.tradeID) }
+        } ?? all
+        let found: [MarketItem] = MarketBrowse.visible(scoped, category: category, query: query, recentOnly: recentOnly, onlineOnly: onlineOnly, sort: sort)
+        let shown: [MarketItem] = dealsOnly ? found.filter { (i: MarketItem) -> Bool in i.off > 0 } : found
+        let deals: [MarketItem] = narrowed ? [] : MarketBrowse.deals(found, limit: 4)
+        let dealIDs: Set<String> = Set(deals.map { (i: MarketItem) -> String in i.id })
+        let rest: [MarketItem] = shown.filter { (i: MarketItem) -> Bool in !dealIDs.contains(i.id) }
+        return MarketShelves(total: all.count, shown: shown.count, deals: deals, rest: rest)
+    }
+
+    private func browseScroll(shelves: MarketShelves) -> some View {
+        MBScroll {
+            shopBlock
+            MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, filter: { filtering = true })
+            activeFilters
+            dealShelf(shelves)
+            if category == .materials {
+                materialsList
+            } else {
+                listingShelf(shelves)
+            }
+        }
+        .refreshable { await refreshAll() }
+        .accessibilityIdentifier("mk-grid")
+    }
+
+    @ViewBuilder private var shopBlock: some View {
+        if let shopping = store.summary("mk.shop", { MarketShopSummary.make($0) }), !shopping.needs.isEmpty, !narrowed {
+            MarketShopBlock(summary: shopping) { shop(shopping) }
+        }
+    }
+
+    @ViewBuilder private func dealShelf(_ shelves: MarketShelves) -> some View {
+        if !shelves.deals.isEmpty {
+            MarketSectionTitle(title: "Deals this week", actionTitle: "See all", actionID: "mk-deals-all") { dealsOnly = true }
+            grid(shelves.deals)
+        }
+        if !shelves.deals.isEmpty && !shelves.rest.isEmpty {
+            MarketSectionTitle(title: "All listings")
+        }
+    }
+
+    @ViewBuilder private func listingShelf(_ shelves: MarketShelves) -> some View {
+        if shelves.shown == 0 {
+            emptyState(totalCount: shelves.total)
+        } else if !shelves.rest.isEmpty {
+            grid(shelves.rest)
         }
     }
 
@@ -369,6 +401,17 @@ struct MarketplaceApp: View {
                     .marketShelf(index)
                     .accessibilityIdentifier("mk-listing-" + item.id)
             }
+        }
+    }
+
+    private var materialsList: some View {
+        VStack(spacing: MB.Space.l) {
+            HStack {
+                Spacer(minLength: MB.Space.s)
+                MBChip(title: store.engine?.marketCountryName(browsedCountry) ?? "", icon: .globe) { sheet = .country }
+                    .accessibilityIdentifier("mk-country-chip")
+            }
+            MaterialsList(countryCode: browsedCountry, query: query, open: { (good: GoodID) in open(.material(good.rawValue)) })
         }
     }
 

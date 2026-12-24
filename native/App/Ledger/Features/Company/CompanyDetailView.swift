@@ -128,11 +128,12 @@ struct CompanyDetailView: View {
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
         .environment(\.mbTrail, trail + [summary.title])
-        .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
-            if let peers { switcherSheet(peers, e) }
-        }
         .mbSheet(isPresented: $marketingOpen, title: "Marketing", detent: .full) {
             MarketingSheet(companyID: companyID)
+        }
+        .environment(\.mbSheetForced, PlayerLook.current(store))
+        .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
+            if let peers { switcherSheet(peers, e) }
         }
         .mbPhoneStyle(palette.appLook)
         .onAppear { applyPart(tabs); openSalesForGuide(tabs) }

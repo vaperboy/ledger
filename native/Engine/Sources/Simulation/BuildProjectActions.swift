@@ -13,7 +13,7 @@ extension BuildRules {
         guard property.spec(for: kind).allows(floors: floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
         let intended = s.intendedKind(ofPlot: plotRef) ?? kind
         guard property.spec(for: kind).landPriceFactor <= property.spec(for: intended).landPriceFactor else { return .failure(.landTypeMismatch) }
-        guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: plot, kind: kind, floors: floors, luxury: luxury, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
+        guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: plot, kind: kind, floors: floors, luxury: luxury, mode: mode, tuning: property(in: plot.country)) else { return .failure(.notAllowedHere) }
         return .success(project)
     }
 
@@ -22,7 +22,7 @@ extension BuildRules {
         guard !s.isFrozen(buildingRef) else { return .failure(.assetFrozen) }
         guard s.buildProject(upgrading: building.id) == nil else { return .failure(.projectBusy) }
         let target = luxury ?? building.luxury
-        guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
+        guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, tuning: property(in: building.plot.country)) else { return .failure(.notAllowedHere) }
         return .success(project)
     }
 
@@ -37,7 +37,7 @@ extension BuildRules {
     func begin(_ s: inout GameState, project: ConstructionProject) -> Result<Int, BuildRefusal> {
         let (started, effects) = ConstructionRules.start(project)
         guard effects.isEmpty || s.cash >= BuildEffects.upfrontCost(effects) else { return .failure(.notEnoughCash) }
-        BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(started))
+        BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(started), country: started.plot.country)
         s.save(BuildProjectRecord(project: started, crewIDs: []))
         return .success(started.id)
     }

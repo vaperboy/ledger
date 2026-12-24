@@ -134,6 +134,15 @@ extension EnvironmentValues {
     }
 }
 
+private struct MBSheetForcedKey: EnvironmentKey { static let defaultValue: PlayerLook? = nil }
+
+extension EnvironmentValues {
+    var mbSheetForced: PlayerLook? {
+        get { self[MBSheetForcedKey.self] }
+        set { self[MBSheetForcedKey.self] = newValue }
+    }
+}
+
 private struct MBPlayerStyle: ViewModifier {
     let look: PlayerLook?
 

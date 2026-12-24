@@ -53,7 +53,7 @@ public enum SaveTrim {
         for m in s.messages { walk(.object(m.raw)) }
         for l in s.loans { walk(.object(l.raw)) }
         walk(.object(s.player.raw))
-        walk(.object(s.rest))
+        walk(.object(s.rest.filter { $0.key != PriceBook.key }))
         for (id, p) in s.people where !candidates.contains(id) { walk(.object(p.raw)) }
         for id in idle where !seen.contains(id) { s.people.removeValue(forKey: id) }
     }

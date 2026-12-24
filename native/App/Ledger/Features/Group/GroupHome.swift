@@ -26,6 +26,7 @@ struct GroupHomeSummary: ScreenSummary {
     var companies: Int
     var offers: Int
     var jobs: Int
+    var change: HistoryChange?
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity], team: TeamOverview? = nil) -> GroupHomeSummary {
         var waiting: [Waiting] = []
@@ -42,7 +43,7 @@ struct GroupHomeSummary: ScreenSummary {
         let offers: Int = GroupDealsSummary.make(e, memberIDs: list.map { (g: GroupEntity) -> Int in g.companyID }).asks.count
         return GroupHomeSummary(waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(30)),
                                 profit: profit, staff: staff, companies: list.count, offers: offers,
-                                jobs: ProjectBoardRows.active(e).count)
+                                jobs: ProjectBoardRows.active(e).count, change: e.companiesChange(days: 30))
     }
 }
 
@@ -73,25 +74,24 @@ struct GroupHome: View {
 
     private func header(_ sum: GroupHomeSummary?) -> some View {
         let currency: Currency = engine.homeCurrency
-        let trend: [Double] = sum?.trend ?? []
-        let week: Bool = trend.count >= 8
-        let change: Double? = trend.count >= 2 ? trend[trend.count - 1] - trend[trend.count - (week ? 8 : 2)] : nil
-        let since: String = week ? "than last week" : "than yesterday"
-        let changeText: String = change.map { (v: Double) -> String in
-            abs(v) < 0.5 ? "No change" : currency.compact(abs(v)) + (v > 0 ? " more " : " less ") + since
+        let change: HistoryChange? = sum?.change
+        let changeText: String = change.map { (c: HistoryChange) -> String in
+            ChangeWords.line(currency.compact(abs(c.amount)), amount: c.amount, days: c.days)
         } ?? ""
         return HStack(alignment: .bottom, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Your group").mbText(.caption, color: .white).accessibilityAddTraits(.isHeader)
-                Text(currency.amount(engine.netWorth.companies))
-                    .mbText(.dashFigure, color: .white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
+                GroupNameButton(name: engine.groupName)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(currency.amount(engine.netWorth.companies))
+                        .mbText(.dashFigure, color: .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("group-value")
             }
             .mbPictureText()
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("group-value")
             Spacer(minLength: MB.Space.s)
             Button {
                 MBHaptics.play(.tick)
@@ -144,8 +144,13 @@ struct GroupHome: View {
         var tintByID: [Int: LookRGB] = [:]
         for (n, g) in byAge.enumerated() { tintByID[g.companyID] = tints[n] }
         return list.map { (g: GroupEntity) -> GroupBlock in
-            GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: engine.state.company(g.companyID)?.type ?? "",
-                       tint: tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
+            let style: (theme: String, badge: String) = engine.companyStyle(companyID: g.companyID)
+            let tradeID: String = engine.state.company(g.companyID)?.type ?? ""
+            let own: LookRGB? = style.theme.isEmpty ? nil : TradeTint.tone(tradeID, hue: style.theme)
+            return GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: tradeID,
+                       hue: style.theme, mark: style.badge, logoID: engine.companyLogoID(companyID: g.companyID),
+                       backdropID: engine.companyBackdrop(companyID: g.companyID),
+                       tint: own ?? tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
                        value: g.value, valueText: currency.compact(g.value), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
     }

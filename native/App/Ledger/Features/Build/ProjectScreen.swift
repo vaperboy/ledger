@@ -52,11 +52,11 @@ struct ProjectScreen: View {
     @ViewBuilder private func content(_ project: BuildProjectRead, _ overview: BuildOverview?) -> some View {
         let wanted: Int = projectID
         let extra: SiteExtra = store.summary("build.site.\(wanted)") { (e: GameEngine) -> SiteExtra in SiteExtra.make(e, projectID: wanted) } ?? SiteExtra()
-        TowerDrawing(floors: extra.floors, look: .site(progress: project.progress))
+        TowerDrawing(floors: SiteSteps.drawnFloors(project, standing: extra.floors), look: SiteSteps.look(project, standing: extra.floors))
             .overlay(alignment: .bottomTrailing) { percent(project) }
         headline(project)
-        SiteSteps(state: SiteSteps.step(permitWeeksLeft: project.permitWeeksLeft, progress: project.progress), permitWeeksLeft: project.permitWeeksLeft,
-                  progress: project.progress, floors: extra.floors)
+        SiteSteps(stages: project.stages)
+        if project.wait != .none { BuildNote(text: "The dates hold only if the work does not stop again.") }
         ContractRowsCard(source: .project(projectID))
         if project.mode == .selfManaged {
             materialsCard(project)
@@ -92,34 +92,43 @@ struct ProjectScreen: View {
             BuildLine(label: "Built by", value: project.mode == .selfManaged ? "You" : (builtBy.isEmpty ? "A contractor" : builtBy))
             BuildLine(label: "Build cost", value: store.buildMoney(project.buildCost))
             if project.managerFee > 0 { BuildLine(label: "Contractor fee", value: store.buildMoney(project.managerFee)) }
+            if project.priceFixed { BuildLine(label: "Material prices", value: "Fixed in your contract") }
+            if let change = project.marketPriceChange {
+                BuildLine(label: "Materials since you started", value: SiteSteps.priceChange(change))
+            }
             BuildLine(label: "Delayed so far", value: BuildText.weeks(project.delayedWeeks), tint: project.delayedWeeks > 0 ? MB.caution : MB.ink, ruled: false)
         }
     }
 
     private func materialsCard(_ project: BuildProjectRead) -> some View {
-        let missing: [BuildMaterialRead] = project.materials.filter { (m: BuildMaterialRead) -> Bool in m.missing > 0 }
+        let missing: [BuildMaterialRead] = project.materials.filter { (m: BuildMaterialRead) -> Bool in m.toBuy > 0 }
         let cost: Double = project.missingMaterialsCost
         let cash: Double = store.engine?.state.cash ?? 0
         return BuildSection(title: "Materials") {
             ForEach(project.materials) { (m: BuildMaterialRead) in
-                BuildFigureLine(label: m.name, value: "\(m.delivered) / \(m.needed)", tint: m.missing > 0 ? MB.caution : MB.gain)
+                BuildFigureLine(label: m.name, value: stockText(m), tint: m.missing > 0 ? MB.caution : MB.gain)
             }
             if !missing.isEmpty {
-                Text("Buy from the town at its price now, or from other players on the market. Materials in your yard are delivered to the site every week.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBConfirmButton(title: "Buy the rest \u{00B7} \(store.compact(cost))", doneTitle: "Bought") { buy(missing) }
+                Text("Import from the government, or buy from other players on the market. Imports take five days. Materials in your yard are delivered to the site every week.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                MBConfirmButton(title: "Buy the rest \u{00B7} \(store.compact(cost))", doneTitle: "Bought") { buy(missing, countryCode: project.countryCode) }
                     .disabled(cost > cash)
                 if cost > cash { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
             }
         }
     }
 
-    private func buy(_ missing: [BuildMaterialRead]) {
-        store.buildAction("Materials bought. They arrive at the site next week.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
+    private func stockText(_ material: BuildMaterialRead) -> String {
+        let held: String = "\(material.delivered) / \(material.needed)"
+        return material.ordered > 0 ? held + ", \(material.ordered) on the way" : held
+    }
+
+    private func buy(_ missing: [BuildMaterialRead], countryCode: String) {
+        store.buildAction("Materials ordered. They arrive in five days.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
             var total: Double = 0
             for m in missing {
-                switch e.buyStockFromTown(good: m.good, quantity: Double(m.missing)) {
-                case .success(let spent): total += spent
-                case .failure(let why): return .failure(why)
+                switch e.importGoods(m.good, quantity: m.toBuy, countryCode: countryCode) {
+                case .success(let quote): total += quote.total
+                case .failure: return .failure(.notEnoughCash)
                 }
             }
             return .success(total)
@@ -208,40 +217,61 @@ struct BuilderCrewSheet: View {
     }
 }
 
-struct SiteSteps: View {
-    static let names: [String] = ["Permit", "Building", "Handover"]
+extension BuildStageKind {
+    var title: String {
+        switch self {
+        case .permit: return "Permit"
+        case .groundWorks: return "Ground works"
+        case .frame: return "Frame"
+        case .windowsAndRoof: return "Windows and roof"
+        case .insideWork: return "Inside work"
+        case .handover: return "Handover"
+        }
+    }
+}
 
-    var state: Int
-    var permitWeeksLeft: Int
-    var progress: Double = 0
-    var floors: Int = 1
+struct SiteSteps: View {
+    var stages: [BuildStageRead]
     @Environment(\.mbPalette) private var palette
 
-    static func step(permitWeeksLeft: Int, progress: Double) -> Int {
-        if permitWeeksLeft > 0 { return 0 }
-        return progress >= 1 ? 2 : 1
+    static func drawnFloors(_ project: BuildProjectRead, standing: Int) -> Int {
+        guard project.isUpgrade else { return max(project.floors, 1) }
+        return max(standing + project.floors, 1)
     }
 
-    private func note(_ index: Int) -> String {
-        if index < state { return "Done" }
-        if index > state { return index == Self.names.count - 1 ? "Last" : "Next" }
-        if state == 0 { return BuildText.weeks(permitWeeksLeft) }
-        return state == 1 && floors > 1 ? Self.floorNow(progress: progress, floors: floors) : "Now"
+    static func look(_ project: BuildProjectRead, standing: Int) -> TowerLook {
+        let stage: BuildStageKind = project.currentStage?.kind ?? .handover
+        let below: Int = project.isUpgrade ? standing : 0
+        let floor: Int = below + (project.currentStage?.floor ?? 1)
+        return .site(stage: stage, floor: floor, progress: project.progress)
     }
 
-    static func floorNow(progress: Double, floors: Int) -> String {
-        let built: Int = Int(saturating: (progress * Double(floors)).rounded(.down))
-        return "Floor \(min(floors, built + 1)) of \(floors)"
+    static func priceChange(_ change: Double) -> String {
+        let points: Int = Int(saturating: (change * 100).rounded())
+        if points == 0 { return "No change" }
+        let size: String = Figures.percentPoints(Double(abs(points)), decimals: 0)
+        return points > 0 ? "Up \(size)" : "Down \(size)"
+    }
+
+    static func note(_ stage: BuildStageRead) -> String {
+        switch stage.status {
+        case .done: return "Done"
+        case .next: return "From \(GameCalendar.dateString(week: stage.startWeek))"
+        case .now:
+            if let floor = stage.floor { return "Floor \(floor) of \(stage.floors)" }
+            return "Until \(GameCalendar.dateString(week: stage.endWeek))"
+        }
     }
 
     var body: some View {
         VStack(spacing: MB.Space.xs) {
-            ForEach(Array(Self.names.enumerated()), id: \.offset) { (index: Int, name: String) in
+            ForEach(stages) { (stage: BuildStageRead) in
+                let now: Bool = stage.status == .now
                 HStack(spacing: MB.Space.m) {
-                    mark(index)
-                    Text(name).mbFace(13, index == state ? 700 : 500)
+                    mark(stage.status)
+                    Text(stage.kind.title).mbFace(13, now ? 700 : 500)
                     Spacer(minLength: MB.Space.s)
-                    Text(note(index)).mbFace(12, index == state ? 700 : 500, index == state ? MB.brass : MB.inkSoft)
+                    Text(Self.note(stage)).mbFace(12, now ? 700 : 500, now ? MB.brass : MB.inkSoft).multilineTextAlignment(.trailing)
                 }
                 .frame(minHeight: MB.Space.xxl)
                 .accessibilityElement(children: .combine)
@@ -249,12 +279,12 @@ struct SiteSteps: View {
         }
     }
 
-    private func mark(_ index: Int) -> some View {
+    private func mark(_ status: BuildStageStatus) -> some View {
         ZStack {
-            Circle().fill(index < state ? MBPrintTone.line : Color.clear)
-            Circle().strokeBorder(index == state ? palette.look.accent : MBPrintTone.lineSoft, lineWidth: MB.Stroke.rim)
-            if index < state { MBIconView(.check, size: MB.Icon.s, color: MBPrintTone.cardInk) }
-            if index == state { Circle().fill(palette.look.accent).frame(width: MB.Space.s, height: MB.Space.s) }
+            Circle().fill(status == .done ? MBPrintTone.line : Color.clear)
+            Circle().strokeBorder(status == .now ? palette.look.accent : MBPrintTone.lineSoft, lineWidth: MB.Stroke.rim)
+            if status == .done { MBIconView(.check, size: MB.Icon.s, color: MBPrintTone.cardInk) }
+            if status == .now { Circle().fill(palette.look.accent).frame(width: MB.Space.s, height: MB.Space.s) }
         }
         .frame(width: MB.Space.xl, height: MB.Space.xl)
     }

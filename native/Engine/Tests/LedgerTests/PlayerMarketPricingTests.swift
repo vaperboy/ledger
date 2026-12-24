@@ -55,23 +55,25 @@ final class PlayerMarketPricingTests: XCTestCase {
     }
 
     func testReferenceIsMedianOfRecentTradesInThatCountryOnly() {
-        var trades = [12.0, 14.0, 13.0, 100.0].map { TradeRecord(countryCode: "NO", subject: .good(MarketFixtures.flour), unitPrice: $0, day: 1) }
-        trades.append(TradeRecord(countryCode: "SE", subject: .good(MarketFixtures.flour), unitPrice: 1, day: 1))
-        XCTAssertEqual(ReferencePrice.resolve(trades: trades, countryCode: "NO", subject: .good(MarketFixtures.flour), basePrice: 10), 13.5)
-        XCTAssertEqual(ReferencePrice.resolve(trades: trades, countryCode: "DE", subject: .good(MarketFixtures.flour), basePrice: 10), 10)
+        let truck = ReferenceSubject.kind(.equipmentOrVehicle)
+        var trades = [12.0, 14.0, 13.0, 100.0].map { TradeRecord(countryCode: "NO", subject: truck, unitPrice: $0, day: 1) }
+        trades.append(TradeRecord(countryCode: "SE", subject: truck, unitPrice: 1, day: 1))
+        XCTAssertEqual(ReferencePrice.resolve(trades: trades, countryCode: "NO", subject: truck, basePrice: 10), 13.5)
+        XCTAssertEqual(ReferencePrice.resolve(trades: trades, countryCode: "DE", subject: truck, basePrice: 10), 10)
     }
 
     func testReferenceUsesOnlyTheLatestWindow() {
-        let old = (0..<ReferencePrice.window).map { TradeRecord(countryCode: "NO", subject: .good(MarketFixtures.flour), unitPrice: 5, day: $0) }
-        let recent = (0..<ReferencePrice.window).map { TradeRecord(countryCode: "NO", subject: .good(MarketFixtures.flour), unitPrice: 15, day: 100 + $0) }
-        XCTAssertEqual(ReferencePrice.resolve(trades: old + recent, countryCode: "NO", subject: .good(MarketFixtures.flour), basePrice: 10), 15)
+        let truck = ReferenceSubject.kind(.equipmentOrVehicle)
+        let old = (0..<ReferencePrice.window).map { TradeRecord(countryCode: "NO", subject: truck, unitPrice: 5, day: $0) }
+        let recent = (0..<ReferencePrice.window).map { TradeRecord(countryCode: "NO", subject: truck, unitPrice: 15, day: 100 + $0) }
+        XCTAssertEqual(ReferencePrice.resolve(trades: old + recent, countryCode: "NO", subject: truck, basePrice: 10), 15)
     }
 
-    func testTradesMoveTheBandForLaterListings() {
+    func testTradesDoNotMoveTheGoodsBand() {
         var state = MarketState()
         state.trades = (0..<3).map { TradeRecord(countryCode: "NO", subject: .good(MarketFixtures.flour), unitPrice: 30, day: $0) }
-        XCTAssertEqual(ListingActions.list(state: state, request: MarketFixtures.goodsRequest(price: 10), today: 5, basePrice: 10), .failure(.priceOutsideBand(reference: 30)))
-        XCTAssertNotNil(try? ListingActions.list(state: state, request: MarketFixtures.goodsRequest(price: 40), today: 5, basePrice: 10).get())
+        XCTAssertNotNil(try? ListingActions.list(state: state, request: MarketFixtures.goodsRequest(price: 10), today: 5, basePrice: 10).get())
+        XCTAssertEqual(ListingActions.list(state: state, request: MarketFixtures.goodsRequest(price: 40), today: 5, basePrice: 10), .failure(.priceOutsideBand(reference: 10)))
     }
 
     func testTradeHistoryIsBoundedPerSubject() {

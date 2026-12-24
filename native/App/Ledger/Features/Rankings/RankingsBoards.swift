@@ -32,6 +32,7 @@ struct RankingsBoards: View {
     @State private var heroShown: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
+    @State private var changes = BoardChanges()
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -311,6 +312,9 @@ struct RankingsBoards: View {
             await Self.service.publish(me)
             UserDefaults.standard.set(e.state.week, forKey: publishedKey)
         }
+        let friendRows: [LeaderboardSubmission]? = await Self.service.friends()
+        selection.boardFriends = friendRows != nil
+        if friendRows == nil, scope == .friends { selection.boardScope = .global }
         let wanted: LeaderboardScope = scope
         let shownView: RankView = view
         var mine: [PlayerProfile] = []

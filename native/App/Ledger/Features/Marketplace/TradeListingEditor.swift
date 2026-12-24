@@ -42,6 +42,19 @@ struct TradeListingEditor: View {
         }
     }
 
+    private var average: AveragePriceRead? {
+        guard let engine = store.engine else { return nil }
+        switch target {
+        case .good(let id):
+            let good: MarketSellableGood? = store.summary("trade.sell") { TradeSellSummary.make($0) }?.goods.first { $0.id == id }
+            return good.flatMap { engine.averagePrice(good: $0.good, countryCode: $0.countryCode) }
+        case .machine(let ref):
+            return engine.averagePrice(asset: ref)
+        case .property, .place, .business:
+            return nil
+        }
+    }
+
     private var photo: ArtSource? {
         guard let e = store.engine, let summary = store.summary("trade.sell", { TradeSellSummary.make($0) }) else { return nil }
         return MarketPictures.sell(target, summary, e)
@@ -112,6 +125,7 @@ struct TradeListingEditor: View {
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
+                AveragePriceLine(read: average, money: { (v: Double) -> String in store.unitPrice(v) })
                 Text("Market price \(store.unitPrice(spec.band.referencePrice)). You can ask \(store.unitPrice(range.lowerBound)) to \(store.unitPrice(range.upperBound)).").mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 TradeBand(band: spec.band, price: each)

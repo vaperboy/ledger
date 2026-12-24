@@ -18,6 +18,7 @@ enum BuildWeek {
         rules.refreshBuildingValues(&s)
         rules.runProduction(&s)
         rules.runSpoilage(&s)
+        s.runAutoSell(data: data)
         rules.refreshPlotValues(&s)
     }
 

@@ -232,6 +232,7 @@ class LoopTourCase: XCTestCase {
         start.tap()
         guard chooseFirstTrade() else { return }
         for id in Self.foundingSteps {
+            if id == "new-company-pay" { app.walkToFoundingSign() }
             let button: XCUIElement = app.buttons[id]
             guard waitFor("founding: \(id) is ready", within: LoopBudget.screen, { button.exists && button.isEnabled }) != nil else { return }
             button.tap()
@@ -308,4 +309,30 @@ class LoopTourCase: XCTestCase {
 enum DayCoverBudget {
     static let shortest: TimeInterval = 1.5
     static let longest: TimeInterval = 6
+}
+
+extension XCUIApplication {
+    func walkToFoundingSign() {
+        for _ in 0..<6 {
+            if buttons["new-company-pay"].exists { break }
+            let next: XCUIElement = buttons["new-company-review"]
+            guard next.waitForExistence(timeout: 10) else { break }
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        signFounding()
+    }
+
+    func signFounding() {
+        let pad: XCUIElement = descendants(matching: .any).matching(identifier: "signature-pad").firstMatch
+        for _ in 0..<5 {
+            if pad.exists && pad.isHittable { break }
+            swipeUp(velocity: .slow)
+        }
+        guard pad.exists else { return }
+        let from: XCUICoordinate = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.35))
+        let to: XCUICoordinate = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.65))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        Thread.sleep(forTimeInterval: 0.4)
+    }
 }

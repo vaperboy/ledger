@@ -49,11 +49,12 @@ struct LuxuryItemSummary: ScreenSummary {
         }
         let q = e.luxuryFinanceQuote(itemID: it.id)
         let fin: Finance? = financed ? q.map { Finance(down: $0.down, loan: $0.loan, fee: $0.fee, yearlyRate: $0.yearlyRate, termMonths: $0.termMonths, monthlyPayment: $0.monthlyPayment) } : nil
-        let due: Double = financed ? (q?.dueAtClosing ?? it.price) : it.price
+        let price: Double = e.luxuryPrice(itemID: it.id)
+        let due: Double = financed ? (q?.dueAtClosing ?? price) : price
         let cash: Double = max(0, e.state.cash)
         return LuxuryItemSummary(
             itemID: it.id, name: it.name, category: LuxuryFacts.categoryName(it), photo: ArtLibrary.luxurySource(itemID: it.id), specs: specs,
-            price: it.price, upkeep: it.monthlyUpkeep, growth: it.growth, percent: LuxuryFacts.percent(it.growth), finance: fin, due: due,
+            price: price, upkeep: it.monthlyUpkeep, growth: it.growth, percent: LuxuryFacts.percent(it.growth), finance: fin, due: due,
             owned: e.luxuryPieces.contains { $0.item.id == it.id }, open: e.luxuryOpen, threshold: e.luxuryGateThreshold, cash: cash, cashText: e.homeCurrency.compact(cash),
             refusal: financed ? q?.refusal : nil, week: e.state.week, day: e.state.day)
     }
@@ -78,6 +79,7 @@ struct LuxuryItemSheet: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     LuxuryPieceTitle(category: s.category, name: s.name)
                     MBFigureGrid(items: figures(s, e))
+                    AveragePriceLine(read: e.averagePrice(luxury: s.itemID), money: { (v: Double) -> String in e.homeCurrency.compact(v) })
                     LuxuryRuled(title: "About") {
                         MBRowStack(inset: 0) {
                             ForEach(s.specs.filter { $0.label != "Category" }) { (spec: LuxuryItemSummary.Spec) in

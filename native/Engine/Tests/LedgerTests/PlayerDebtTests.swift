@@ -33,7 +33,7 @@ final class PlayerDebtTests: XCTestCase {
 
     @discardableResult
     private func addIdleStock(_ s: inout GameState, value: Double) -> AssetRef {
-        s.addHolding(.stockLot, owner: s.playerOwner, detail: ["quantity": .number(100), "unitCost": .number(value / 100)])
+        s.addHolding(.stockLot, owner: s.playerOwner, detail: ["sq": .number(100), "su": .number(value / 100)])
     }
 
     @discardableResult

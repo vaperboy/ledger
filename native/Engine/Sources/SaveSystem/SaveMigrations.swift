@@ -150,5 +150,6 @@ public enum SaveMigrations {
             return s
         },
         SaveMigration("old-policies-set-aside", OldPolicies.setAside),
+        SaveMigration("one-goods-market") { StockLotMigration.apply($0) },
     ]
 }

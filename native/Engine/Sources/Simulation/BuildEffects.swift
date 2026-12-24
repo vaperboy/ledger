@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 import Finance
 import Property
 import Businesses
@@ -33,7 +34,7 @@ enum BuildEffects {
         }
     }
 
-    static func apply(_ effects: [PropertyEffect], to s: inout GameState, name: String, building: Building? = nil, value: Double = 0) {
+    static func apply(_ effects: [PropertyEffect], to s: inout GameState, name: String, building: Building? = nil, value: Double = 0, country: String? = nil) {
         var repair = 0.0
         var cause = "Damage"
         var claimed = false
@@ -58,7 +59,9 @@ enum BuildEffects {
             case .receive(let amount, let category):
                 Payments.playerReceives(&s, amount, label: label(category))
                 book(&s, category, -amount)
-            case .purchaseGoods(_, _, let cost): Payments.playerPays(&s, cost, label: label(.constructionMaterials))
+            case .purchaseGoods(let good, let quantity, let cost):
+                Payments.playerPays(&s, cost, label: label(.constructionMaterials))
+                GoodsMarket.bought(&s, good, country ?? s.homeCountryCode, units: Double(quantity))
             case .needGoods: break
             case .notice(let notice):
                 let m = message(notice.kind, name: name)

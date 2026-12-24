@@ -9,6 +9,7 @@ struct LandOffer: Equatable, Sendable, Identifiable {
     var valueIndex: Double
     var sizeM2: Double
     var price: Double
+    var ground: GroundSize
     var id: String { district }
 }
 
@@ -30,7 +31,8 @@ struct BuyLandSummary: ScreenSummary {
         s.cityName = cities.first { $0.id == s.city }?.name ?? ""
         s.cities = cities.map { (c: BuildCityRead) -> BuildCityChoice in BuildCityChoice(id: c.id, name: c.name, detail: "") }
         s.offers = e.plotOffers(cityID: s.city, kind: kind).map { (o: PlotOfferRead) -> LandOffer in
-            LandOffer(district: o.district, valueIndex: o.valueIndex, sizeM2: o.sizeM2, price: o.price)
+            LandOffer(district: o.district, valueIndex: o.valueIndex, sizeM2: o.sizeM2, price: o.price,
+                      ground: GroundSize.plot(country: e.state.homeCountryCode, city: s.city, district: o.district, sizeM2: o.sizeM2))
         }
         let land: LandRead? = e.landRead()
         s.countryName = land?.countryName ?? ""
@@ -200,10 +202,10 @@ struct BuyLandScreen: View {
             Text(district).mbFace(21, 800, MB.ink, .title)
             if let offer = summary.offer(district) {
                 let room: String = summary.floorsHigh > 0 ? ", room for \(BuildText.floorRange(summary.floorsLow, summary.floorsHigh))" : ""
-                Text(BuildText.size(offer.sizeM2) + room).mbFace(12, 500, MB.inkSoft)
+                Text("\(BuildText.size(offer.sizeM2)), \(offer.ground.text)\(room)").mbFace(12, 500, MB.inkSoft)
             }
         }
-        .lineLimit(2)
+        .lineLimit(3)
     }
 
     private func offerPrice(_ offer: LandOffer) -> some View {

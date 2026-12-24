@@ -1,8 +1,17 @@
 import Foundation
+import Businesses
 import GameCore
 import OnlineLogic
 import PlayerMarket
 import Simulation
+
+@MainActor
+final class GoodsPriceFeed: ObservableObject {
+    static let shared = GoodsPriceFeed()
+
+    @Published fileprivate(set) var unread = false
+    fileprivate var reportedWeek: Int?
+}
 
 @MainActor
 final class PlayerMarketGateway {
@@ -30,12 +39,62 @@ final class PlayerMarketGateway {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        await syncPrices(store: store)
         guard isOnline, let service = ServerWorldStore.shared.service else { return }
         guard let rows = try? await service.playerMarketBrowse(country: nil, kind: "goods") else { return }
         let now: Date = clock()
         let listings: [ServerGoodsListing] = rows.compactMap { (r: ServerListingWire) -> ServerGoodsListing? in r.goodsListing(now: now) }
         store.act { (e: inout GameEngine) in e.mirrorServerGoods(listings) }
         await refreshBusinesses(store: store)
+    }
+
+    func syncPrices(store: GameStore) async {
+        guard let service = ServerWorldStore.shared.service else { return }
+        let feed = GoodsPriceFeed.shared
+        guard isOnline, let countries = store.engine?.goodsMarketCountries else {
+            feed.unread = true
+            return
+        }
+        await sendWeek(store: store, service: service)
+        var quotes: [GoodsMarketQuote] = []
+        for country in countries {
+            guard let board = try? await service.goodsMarket(country: country) else {
+                feed.unread = true
+                return
+            }
+            quotes += board.quotes
+        }
+        store.act { (e: inout GameEngine) in e.applyGoodsMarketQuotes(quotes) }
+        feed.unread = false
+        await readItemPrices(store: store, service: service)
+    }
+
+    private func readItemPrices(store: GameStore, service: PlayerMarketService) async {
+        guard let engine = store.engine else { return }
+        let home: String = engine.state.homeCountryCode
+        let keys: [String] = engine.itemPriceKeys
+        for start in stride(from: 0, to: keys.count, by: 200) {
+            let part: [String] = Array(keys[start ..< min(start + 200, keys.count)])
+            guard let board = try? await service.marketPrices(country: home, keys: part) else { return }
+            store.act { (e: inout GameEngine) in e.applyItemPrices(board) }
+        }
+    }
+
+    private func sendWeek(store: GameStore, service: PlayerMarketService) async {
+        let feed = GoodsPriceFeed.shared
+        guard let report = store.engine?.goodsWeekReport else { return }
+        guard report.week != feed.reportedWeek else {
+            store.act { (e: inout GameEngine) in e.markGoodsReported(week: report.week) }
+            return
+        }
+        do {
+            try await service.reportGoodsWeek(report)
+        } catch OnlineError.rejected(let why) where why == "already_reported" {
+        } catch {
+            return
+        }
+        feed.reportedWeek = report.week
+        store.act { (e: inout GameEngine) in e.markGoodsReported(week: report.week) }
     }
 
     private var businessService: PlayerBusinessMarketService? {

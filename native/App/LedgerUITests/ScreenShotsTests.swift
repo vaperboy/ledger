@@ -501,7 +501,8 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         act { _ = tapID("keyboard-done", wait: 1) }
         screen("founding-4-sign") {
-            guard tapEnabled("new-company-review") else { return "Review is not enabled on the set-up step" }
+            guard tapEnabled("new-company-review") else { return "the place step cannot go on" }
+            app.walkToFoundingSign()
             return ok(has("new-company-pay", wait: 5), "the sign step did not open")
         }
         let arrived: Bool = screen("first-home", settle: 3) {

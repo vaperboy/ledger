@@ -166,8 +166,8 @@ final class EconomyCircleTests: XCTestCase {
         XCTAssertTrue(GoodsFlow.uses(co, good: good("legal")))
     }
 
-    func testOpenMarketMarkupMatchesTheFiller() {
-        XCTAssertEqual(GoodsFlow.openMarketMarkup, 1.5)
+    func testServiceShortfallKeepsItsMarkup() {
+        XCTAssertEqual(GoodsFlow.serviceMarkup, 1.5)
     }
 
     private func start(_ trade: String, seed: Int = 7) throws -> (GameEngine, Int) {
@@ -207,7 +207,7 @@ final class EconomyCircleTests: XCTestCase {
             s.addMarketStock(owner: s.playerOwner, good: self.good("car"), quantity: 2, unitCost: unit * 0.9, countryCode: co.countryCode)
             supplied = GoodsFlow.supplyFactor(s, co, good: self.good("car"), w)
         }
-        XCTAssertEqual(none, 1.5, accuracy: 0.0001)
+        XCTAssertEqual(none, GoodsMarket.rules.importMarkupLow, accuracy: 0.0001)
         XCTAssertEqual(supplied, 0.9, accuracy: 0.0001)
     }
 

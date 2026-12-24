@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 import ComputerPlayers
 import PlayerMarket
 
@@ -42,10 +43,12 @@ extension GameState {
         var inputCost = 0.0
         for input in recipe.inputs {
             inputCost += takeMarketStock(owner: owner, good: input.good, quantity: input.quantity * batches, countryCode: countryCode)
+            GoodsMarket.usedAsInput(&self, input.good, countryCode, units: Double(input.quantity * batches))
         }
         adjustMarketCash(owner, by: -overhead, label: "Production", world: &world)
         world.productionSpent += overhead
         let produced = recipe.outputPerBatch * batches
+        GoodsMarket.made(&self, recipe.output, countryCode, units: Double(produced))
         addMarketStock(owner: owner, good: recipe.output, quantity: produced, unitCost: CentRounding.cents((inputCost + overhead) / Double(max(1, produced))), countryCode: countryCode)
         return true
     }

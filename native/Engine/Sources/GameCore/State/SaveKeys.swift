@@ -98,6 +98,7 @@ public enum CompanyKey {
     public static let managerNotice = "mgrNotice"
     public static let managerStartWeek = "mgrW0"
     public static let marketing = "mkt"
+    public static let agencyCampaign = "agc"
     public static let modifiers = "mods"
     public static let mood = "mood"
     public static let ownerWeekSales = "ows"

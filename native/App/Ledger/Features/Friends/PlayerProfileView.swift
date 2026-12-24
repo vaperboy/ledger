@@ -1,6 +1,7 @@
 import SwiftUI
 import Countries
 import GameCore
+import Businesses
 import Simulation
 
 struct PlayerProfileView: View {
@@ -23,6 +24,10 @@ struct PlayerProfileView: View {
     @State private var inviting = false
     static var visitRoute: ((PlayerProfile) -> AnyView)?
     @State private var tester: TesterRewardModel?
+    @State private var extras: ProfileExtras?
+    @State private var targets: OfferTargets?
+    @State private var offering: OfferRequest?
+    @State private var showCompanies = false
 
     init(playerID: String, preset: PlayerProfile? = nil, knownName: String? = nil) {
         self.playerID = playerID
@@ -67,6 +72,12 @@ struct PlayerProfileView: View {
         .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
         .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .fit) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
+        }
+        .mbSheet(item: $offering, title: { _ in "Make an offer" }, detent: .full) { (r: OfferRequest) in
+            if let targets { MakeOfferSheet(seller: playerID, targets: targets, preselected: r.preselected, onSent: { offering = nil }).environment(store).environment(online) }
+        }
+        .navigationDestination(isPresented: $showCompanies) {
+            if let shownProfile { FriendCompaniesView(player: shownProfile) }
         }
     }
 
@@ -114,7 +125,49 @@ struct PlayerProfileView: View {
         let hidden: Bool = data.privateNote != nil
         let country: String = (try? CountryBook.bundled())?.countries.first { (c: Country) -> Bool in c.code == p.countryCode }?.name ?? ""
         let line: String = ProfileWords.line(level: hidden ? nil : p.level, title: data.title, country: country)
-        return ProfileFront(data: data, line: line, buttons: { actions(p) }, rest: { rest(p, data: data) })
+        return ProfileFront(data: withNetWorth(data), line: line, companies: tiles(p, data: data), openCompany: { (id: Int) in openCompany(id) },
+                            buttons: { actions(p) }, rest: { rest(p, data: data) })
+    }
+
+    private func withNetWorth(_ data: PlayerCardData) -> PlayerCardData {
+        guard data.privateNote == nil, let worth = extras?.netWorth else { return data }
+        var shown: PlayerCardData = data
+        let kept: [PlayerCardFigure] = data.figures.filter { (f: PlayerCardFigure) -> Bool in f.title == "Level" || f.title == "Companies" }
+        shown.figures = kept + [PlayerCardFigure(title: "Net worth", value: store.compact(worth))]
+        return shown
+    }
+
+    private func tiles(_ p: PlayerProfile, data: PlayerCardData) -> [ProfileCompanyTile] {
+        guard data.privateNote == nil, let looks = extras?.looks, !looks.isEmpty else { return [] }
+        return (p.companies ?? []).compactMap { (c: OnlineCompany) -> ProfileCompanyTile? in
+            guard let id = OnlineSettlements.companyID(fromKey: c.id), let look = looks.first(where: { (l: CompanyLookShare) -> Bool in l.id == c.id }) else { return nil }
+            return ProfileCompanyTile(id: id, name: c.name, logoID: look.logo, tradeID: look.trade, hue: look.hue, mark: look.mark)
+        }
+    }
+
+    private func openCompany(_ id: Int) {
+        let key: String = "own.\(id)"
+        if targets?.targets.contains(where: { (t: OfferTarget) -> Bool in t.id == key }) == true {
+            offering = OfferRequest(id: key, preselected: key)
+        } else {
+            showCompanies = true
+        }
+    }
+
+    @ViewBuilder private func offerButton(_ p: PlayerProfile) -> some View {
+        if p.relation != .you, p.relation != .blocked, targets?.targets.isEmpty == false {
+            Button("Make an offer") { offering = OfferRequest(id: "any", preselected: nil) }
+                .buttonStyle(MBSecondaryButtonStyle())
+                .accessibilityIdentifier("profile-make-offer")
+        }
+    }
+
+    private func loadTrade() async {
+        guard let server = online.service as? SupabaseOnlineService else { return }
+        let found: ProfileExtras? = try? await server.profileExtras(id: playerID)
+        let open: OfferTargets? = try? await server.offerTargets(id: playerID)
+        extras = found
+        targets = open
     }
 
     @ViewBuilder private func rest(_ p: PlayerProfile, data: PlayerCardData) -> some View {
@@ -190,6 +243,7 @@ struct PlayerProfileView: View {
             case .you:
                 EmptyView()
             }
+            offerButton(p)
         }
         .environment(\.mbButtonLoading, busy)
         .disabled(busy)
@@ -300,6 +354,7 @@ struct PlayerProfileView: View {
             if profile == nil { failure = (error as? LocalizedError)?.errorDescription ?? "Could not load this profile. Try again." }
         }
         if attempt == mine { loading = false }
+        await loadTrade()
     }
 
     private func run(done: String, feel: MBFeel? = nil, _ call: @escaping () async throws -> Void) {
@@ -363,6 +418,11 @@ struct GiftPickSheet: View {
             done()
         }
     }
+}
+
+struct OfferRequest: Identifiable {
+    var id: String
+    var preselected: String?
 }
 
 struct ReportTarget: Identifiable { var id: String; var name: String }

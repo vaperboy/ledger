@@ -40,7 +40,7 @@ public struct ProductionFlow: Equatable, Sendable {
     public var outputPerWeek: Double
     public var outputStock: Double
     public var outputUnit: GoodUnit
-    public var townPrice: Double
+    public var marketPrice: Double
     public var inputNames: [String]
     public var inputWeeks: Double?
 }
@@ -120,7 +120,7 @@ public extension GameEngine {
         let inputWeeks: Double? = capacity.batches > 0 && !recipe.inputs.isEmpty && capacity.byInputs != Int.max ? Double(capacity.byInputs) / Double(capacity.batches) : nil
         return ProductionFlow(steps: steps, slowest: slowest, batches: capacity.batches, outputName: info?.name ?? output.good.rawValue,
                               outputPerWeek: perBatch * Double(capacity.batches), outputStock: warehouse.quantity(of: output.good), outputUnit: info?.unit ?? .piece,
-                              townPrice: (info?.basePrice ?? 0) * TownWholesale.priceShare,
+                              marketPrice: rules.marketPrices[output.good] ?? info?.basePrice ?? 0,
                               inputNames: recipe.inputs.map { rules.production.good($0.good)?.name ?? $0.good.rawValue }, inputWeeks: inputWeeks)
     }
 }

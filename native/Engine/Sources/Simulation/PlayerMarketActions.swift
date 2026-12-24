@@ -13,7 +13,7 @@ public enum MarketActionResult: Equatable, Sendable {
 }
 
 extension MarketError {
-    var refusalText: String {
+    public var refusalText: String {
         switch self {
         case .invalidListing: return "That listing is not valid."
         case .priceOutsideBand(let reference): return "The price must stay between half and double the market price (\(Int(reference.rounded())))."

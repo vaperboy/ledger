@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import PlayerMarket
 import Businesses
 import Countries
 import Property
@@ -54,6 +55,23 @@ public struct RecipeRead: Equatable, Sendable, Identifiable {
     public var machinePrice: Double
     public var workers: Int
     public var isExtraction: Bool
+    public var quote: ProductionQuoteRead
+}
+
+public struct ProductionQuoteRead: Equatable, Sendable {
+    public var weeklyOutput: Double
+    public var weeklyRevenue: Double
+    public var weeklyInputs: Double
+    public var weeklyImportedInputs: Double
+    public var weeklyWages: Double
+    public var weeklyWear: Double
+    public var countryDemand: Double
+
+    public var weeklyProfit: Double { weeklyRevenue - weeklyInputs - weeklyWages - weeklyWear }
+    public var weeklyProfitOnImports: Double { weeklyRevenue - weeklyImportedInputs - weeklyWages - weeklyWear }
+    public var losesMoney: Bool { weeklyProfit < 0 }
+    public var losesMoneyOnImports: Bool { weeklyProfitOnImports < 0 }
+    public var makesMoreThanTheCountryBuys: Bool { weeklyOutput > countryDemand }
 }
 
 public struct BuildBusinessChoice: Equatable, Sendable, Identifiable {
@@ -82,11 +100,33 @@ extension BuildRules {
         )
     }
 
-    func recipeRead(_ recipe: ProductionRecipe) -> RecipeRead {
+    func productionQuote(_ recipe: ProductionRecipe, _ state: GameState, countryCode: String, countries: CountryBook) -> ProductionQuoteRead {
+        let machineBatches = (production.machineHoursPerWeek / recipe.hoursPerBatch).rounded(.down)
+        let workerBatches = (production.workerHoursPerWeek / recipe.hoursPerBatch).rounded(.down)
+        let batches = max(0, min(machineBatches, workerBatches))
+        func list(_ good: GoodID) -> Double { (production.good(good)?.basePrice ?? 0) * state.economy.inflationIndex }
+        func market(_ good: GoodID) -> Double { GoodsMarket.price(state, good, countryCode: countryCode, listPrice: list(good)) }
+        let yield = ProductionSeason.allCases.reduce(0) { $0 + recipe.yieldFactor(in: $1) } / Double(ProductionSeason.allCases.count)
+        let output = recipe.outputs.first
+        let units = (output?.quantity ?? 0) * yield * batches
+        let wearPerBatch = production.machineSpec(recipe.machine)?.wearCostPerBatch ?? 0
+        return ProductionQuoteRead(
+            weeklyOutput: units,
+            weeklyRevenue: CentRounding.cents(recipe.outputs.reduce(0) { $0 + $1.quantity * market($1.good) } * yield * batches),
+            weeklyInputs: CentRounding.cents(recipe.inputs.reduce(0) { $0 + $1.quantity * market($1.good) } * batches),
+            weeklyImportedInputs: CentRounding.cents(recipe.inputs.reduce(0) { $0 + $1.quantity * GoodsMarket.importPrice(state, $1.good, countryCode: countryCode, listPrice: list($1.good)) } * batches),
+            weeklyWages: CentRounding.cents(Double(recipe.workers) * production.workerHoursPerWeek * production.wagePerHour * state.economy.inflationIndex),
+            weeklyWear: CentRounding.cents(wearPerBatch * batches),
+            countryDemand: output.map { GoodsMarket.flows(state, $0.good, countryCode: countryCode, countries: countries).demand } ?? 0
+        )
+    }
+
+    func recipeRead(_ recipe: ProductionRecipe, _ state: GameState, countryCode: String, countries: CountryBook) -> RecipeRead {
         RecipeRead(
             id: recipe.id, chain: recipe.chain, step: recipe.step, outputName: recipe.outputs.first.map { goodName($0.good) } ?? recipe.id,
-            inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine, machinePrice: production.machineSpec(recipe.machine)?.purchasePrice ?? 0,
-            workers: recipe.workers, isExtraction: recipe.isExtraction
+            inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine, machinePrice: production.machineSpec(recipe.machine).map { machinePrice($0, in: countryCode, state: state) } ?? 0,
+            workers: recipe.workers, isExtraction: recipe.isExtraction,
+            quote: productionQuote(recipe, state, countryCode: countryCode, countries: countries)
         )
     }
 }
@@ -110,7 +150,7 @@ public extension GameEngine {
         guard let plot = state.plot(ref) else { return nil }
         let spec = rules.property.spec(for: kind)
         let clamped = min(max(floors, spec.floorsMin), spec.floorsMax)
-        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property)
+        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property(in: plot.country))
         return rules.quote(project)
     }
 
@@ -118,7 +158,7 @@ public extension GameEngine {
         let rules = BuildRules(state: state, data: data)
         guard let building = state.building(ref) else { return nil }
         let target = luxury ?? building.luxury
-        return ConstructionCompletion.upgradeProject(id: 0, for: building, scope: scope, luxury: target, mode: mode, tuning: rules.property).map { rules.quote($0) }
+        return ConstructionCompletion.upgradeProject(id: 0, for: building, scope: scope, luxury: target, mode: mode, tuning: rules.property(in: building.plot.country)).map { rules.quote($0) }
     }
 
     func buildCities() -> [BuildCityRead] {
@@ -175,7 +215,7 @@ public extension GameEngine {
         return rules.production.recipes
             .filter { !$0.isExternal && (!$0.isExtraction || building.kind == .farm) }
             .sorted { ($0.chain, $0.step) < ($1.chain, $1.step) }
-            .map { rules.recipeRead($0) }
+            .map { rules.recipeRead($0, state, countryCode: building.plot.country, countries: data.countries) }
     }
 
     func productionWorkers(line lineID: Int) -> [ProductionWorkerRead] {

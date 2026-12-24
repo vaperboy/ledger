@@ -68,6 +68,8 @@ struct CompanyRouteDestination: View {
             case .plot(let id): PlotScreen(plotID: id)
             case .buildProject(let id): ProjectScreen(projectID: id)
             case .building(let id): BuildingScreen(buildingID: id)
+            case .productionPlan(let recipe): ProductionPlanScreen(recipeID: recipe)
+            case .factory(let line): FactoryScreen(lineID: line)
             case .contractDeal(let purchase): ContractDealScreen(purchase: purchase)
             case .contract(let id): ContractAgreementScreen(contractID: id)
             case .findLand(let kind): BuyLandScreen(kind: kind)

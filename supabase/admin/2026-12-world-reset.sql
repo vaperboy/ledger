@@ -30,6 +30,7 @@ insert into reset_kept values
   ('private.gate_counts'),
   ('private.gate_rules'),
   ('private.launch_config'),
+  ('private.start_holds'),
   ('private.crash_reports'),
   ('private.admin_event_force'),
   ('private.auction_ticks'),
@@ -102,6 +103,17 @@ insert into reset_kept values
   ('public.gold_purchases'),
   ('public.gold_wallets'),
   ('public.land_countries'),
+  ('public.city_rules'),
+  ('public.city_lists'),
+  ('public.city_rates'),
+  ('public.city_area_kinds'),
+  ('public.city_mix'),
+  ('public.city_trades'),
+  ('public.city_streets'),
+  ('public.city_cities'),
+  ('public.city_cells'),
+  ('public.city_area_settings'),
+  ('public.city_styles'),
   ('public.grant_notices'),
   ('public.job_runs'),
   ('public.level_card_grants'),
@@ -144,11 +156,14 @@ insert into reset_special select t from unnest(array['private.goods_prices', 'pr
 create temp table reset_wiped(t text primary key) on commit drop;
 insert into reset_wiped values
   ('public.land_plots'), ('public.land_registrations'),
-  ('public.money_entries'), ('public.pitch_escrow'), ('public.pitches'), ('public.company_profit_records'), ('public.money_accounts'), ('public.holding_registrations'), ('public.holding_retired'), ('public.venture_votes'), ('public.election_ballots'), ('public.supply_complaints'), ('public.supply_orders'), ('public.venture_items'), ('public.venture_meeting_shares'), ('public.accountant_hires'), ('public.bot_ledger'), ('public.company_offers'), ('public.desk_requests'), ('public.election_candidates'), ('public.election_voters'), ('public.exchange_holdings'), ('public.exchange_orders'), ('public.exchange_trades'), ('public.exchange_value_log'), ('public.franchise_applications'), ('public.market_offers'), ('public.player_market_leases'), ('public.player_market_trades'), ('public.supply_contracts'), ('public.supply_reports'), ('public.treasury_entries'), ('public.venture_buybacks'), ('public.venture_invites'), ('public.venture_meetings'), ('public.venture_partners'), ('public.venture_payouts'), ('public.venture_value_log'), ('public.account_signals'), ('public.accountant_offices'), ('public.association_applications'), ('public.association_bans'), ('public.association_members'), ('public.bot_companies'), ('public.companies_public'), ('public.company_listings'), ('private.company_devices'), ('public.convictions'), ('public.country_offices'), ('public.country_policy'), ('public.elections'), ('public.exchange_listings'), ('public.franchise_listings'), ('public.friend_challenges'), ('public.friend_goal_units'), ('public.friend_notices'), ('public.friend_race_scores'), ('public.gov_confirmations'), ('public.leaderboard_entries'), ('public.leaderboard_flags'), ('public.live_feed'), ('public.market_listings'), ('public.player_accounts'), ('public.player_activity'), ('public.player_events'), ('public.player_holdings'), ('public.player_market_listings'), ('public.push_outbox'), ('public.save_blobs'), ('public.settlements'), ('public.supply_listings'), ('public.supply_wants'), ('public.treasuries'), ('public.ventures'),
+  ('private.company_devices'),
+  ('private.city_fake'), ('private.city_known_companies'), ('public.city_growth'), ('public.city_holds'), ('public.city_opened'), ('public.city_places'), ('public.city_areas'), ('public.city_requests'), ('public.city_registrations'),
+  ('public.money_entries'), ('public.pitch_escrow'), ('public.pitches'), ('public.company_profit_records'), ('public.money_accounts'), ('public.holding_registrations'), ('public.holding_retired'), ('public.venture_votes'), ('public.election_ballots'), ('public.supply_complaints'), ('public.supply_orders'), ('public.venture_items'), ('public.venture_meeting_shares'), ('public.accountant_hires'), ('public.bot_ledger'), ('public.company_offers'), ('public.desk_requests'), ('public.election_candidates'), ('public.election_voters'), ('public.exchange_holdings'), ('public.exchange_orders'), ('public.exchange_trades'), ('public.exchange_value_log'), ('public.franchise_applications'), ('public.market_offers'), ('public.player_market_leases'), ('public.player_market_trades'), ('public.supply_contracts'), ('public.supply_reports'), ('public.treasury_entries'), ('public.venture_buybacks'), ('public.venture_invites'), ('public.venture_meetings'), ('public.venture_partners'), ('public.venture_payouts'), ('public.venture_value_log'), ('public.account_signals'), ('public.accountant_offices'), ('public.association_applications'), ('public.association_bans'), ('public.association_members'), ('public.bot_companies'), ('public.companies_public'), ('public.company_listings'), ('public.convictions'), ('public.country_offices'), ('public.country_policy'), ('public.elections'), ('public.exchange_listings'), ('public.franchise_listings'), ('public.friend_challenges'), ('public.friend_goal_units'), ('public.friend_notices'), ('public.friend_race_scores'), ('public.gov_confirmations'), ('public.leaderboard_entries'), ('public.leaderboard_flags'), ('public.live_feed'), ('public.market_listings'), ('public.player_accounts'), ('public.player_activity'), ('public.player_events'), ('public.player_holdings'), ('public.player_market_listings'), ('public.push_outbox'), ('public.save_blobs'), ('public.settlements'), ('public.supply_listings'), ('public.supply_wants'), ('public.treasuries'), ('public.ventures'),
   ('private.save_history'), ('private.supply_calls'), ('private.supply_wanted');
 
 insert into reset_wiped select t from unnest(array['private.market_reports', 'private.market_report_lines']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['public.home_listings', 'public.home_shows', 'public.home_likes', 'public.home_notes']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null;
 
 do $$
 declare unknown text; missing text;
@@ -179,6 +194,8 @@ delete from public.venture_items;
 delete from public.venture_meeting_shares;
 delete from public.accountant_hires;
 delete from public.bot_ledger;
+select format('delete from %s', t) from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null
+\gexec
 delete from public.company_offers;
 delete from private.company_devices;
 delete from public.desk_requests;
@@ -229,6 +246,15 @@ delete from public.pitch_escrow;
 delete from public.pitches;
 delete from public.land_plots;
 delete from public.land_registrations;
+delete from private.city_fake;
+delete from private.city_known_companies;
+delete from public.city_growth;
+delete from public.city_holds;
+delete from public.city_requests;
+delete from public.city_registrations;
+delete from public.city_places;
+delete from public.city_areas;
+delete from public.city_opened;
 delete from public.money_entries;
 delete from public.money_accounts;
 delete from public.holding_registrations;
@@ -316,6 +342,7 @@ begin
   if exists (select 1 from private.cp_missing_offers()) then raise exception 'check failed: an essential good has no offer'; end if;
   if (select count(*) from public.player_market_listings where status = 'live') < 46 * 30 then raise exception 'check failed: too few offers in the new world'; end if;
   if exists (select 1 from public.land_countries where taken_m2 <> 0) then raise exception 'check failed: land is still counted as taken'; end if;
+  if exists (select 1 from public.city_holds) then raise exception 'check failed: city places are still held'; end if;
   if exists (select 1 from public.bots where not collector) then raise exception 'check failed: an old bot remains'; end if;
 end $$;
 
