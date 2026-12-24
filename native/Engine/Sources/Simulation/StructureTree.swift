@@ -1,6 +1,8 @@
 import Foundation
 import GameCore
 import Businesses
+import Events
+import Ventures
 
 public struct StructureNode: Identifiable, Equatable, Sendable {
     public enum Kind: String, Equatable, Sendable { case you, company }
@@ -38,7 +40,62 @@ public struct OwnerLine: Equatable, Sendable {
     }
 }
 
+public enum OwnershipHold: String, Equatable, Sendable, CaseIterable {
+    case control, influence, passive
+
+    public static func of(percent: Double) -> OwnershipHold {
+        if percent > 50 { return .control }
+        return percent >= 20 ? .influence : .passive
+    }
+}
+
+public struct OwnershipNode: Identifiable, Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        case company(Int)
+        case venture(Int)
+        case stake(Int)
+    }
+
+    public static let youID = "you"
+
+    public var id: String
+    public var parentID: String
+    public var kind: Kind
+    public var name: String
+    public var percent: Double
+    public var value: Double
+    public var hold: OwnershipHold { OwnershipHold.of(percent: percent) }
+}
+
 public extension GameEngine {
+    func ownershipChart() -> [OwnershipNode] {
+        let s = state
+        let me = s.playerOwner
+        var held: [Int: (venture: String, share: Double)] = [:]
+        var out: [OwnershipNode] = []
+        let live = s.companies.filter { $0.status.isLive }
+        let liveIDs = Set(live.map { $0.id })
+        for v in s.ventureWorld.ventures where v.status != .closed {
+            let share = v.capTable.fraction(of: me)
+            var runs: Int?
+            if let c = v.company, c.runner == me, liveIDs.contains(c.companyID) { runs = c.companyID }
+            guard share > 0 || runs != nil else { continue }
+            let id = "venture:\(v.id.rawValue)"
+            if let runs { held[runs] = (id, share) }
+            out.append(OwnershipNode(id: id, parentID: OwnershipNode.youID, kind: .venture(v.id.rawValue), name: v.name, percent: share * 100,
+                                     value: VentureValuation.stakeValue(venture: v, owner: me, marketValues: [:])))
+        }
+        for c in live {
+            let through = held[c.id]
+            out.append(OwnershipNode(id: "co:\(c.id)", parentID: through?.venture ?? OwnershipNode.youID, kind: .company(c.id), name: c.name,
+                                     percent: c.ownership * (through?.share ?? 1), value: companyHealth(c).value))
+        }
+        for k in bigMeetingStakes {
+            out.append(OwnershipNode(id: "stake:\(k.id)", parentID: OwnershipNode.youID, kind: .stake(k.id), name: k.name, percent: k.pct, value: k.value))
+        }
+        return out
+    }
+
     func structureTree() -> [StructureNode] {
         let s = state
         var healthCache: [Int: CompanyHealth] = [:]
