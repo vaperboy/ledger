@@ -28,7 +28,7 @@ struct MaterialsList: View {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { (index: Int, row: GoodsRowRead) in
                         if index > 0 { MBHairline() }
-                        materialRow(row).marketShelf(index)
+                        MaterialRow(row: row, open: { open(row.good) }).marketShelf(index)
                     }
                 }
             }
@@ -54,35 +54,51 @@ struct MaterialsList: View {
         .mbCard()
     }
 
-    private func materialRow(_ row: GoodsRowRead) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            open(row.good)
-        } label: {
-            HStack(spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(row.name).marketType(15, 700)
-                    Text("\(row.level.title): \(row.forSale) for sale, \(row.wanted.buildQuantity) wanted a week").marketType(12, 400, row.level == .scarce ? MB.caution : MB.inkSoft)
-                }
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text(store.unitPrice(row.price)).marketType(15, 700)
-                    if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(12, 700, change >= 0 ? MB.gain : MB.loss) }
-                }
-                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
-            }
-            .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("material-row-" + row.good.rawValue)
-    }
-
     private func buyAll() {
         let code: String = countryCode
         store.buildAction("Materials ordered. They arrive in five days.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in e.importBuildNeeds(countryCode: code) })
+    }
+}
+
+struct MaterialRow: View {
+    let row: GoodsRowRead
+    var open: (() -> Void)? = nil
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        if let open {
+            Button {
+                MBHaptics.play(.tick)
+                open()
+            } label: {
+                content
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("material-row-" + row.good.rawValue)
+        } else {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("material-row-" + row.good.rawValue)
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(row.name).marketType(15, 700)
+                Text("\(row.level.title): \(row.forSale) for sale, \(row.wanted.buildQuantity) wanted a week").marketType(12, 400, row.level == .scarce ? MB.caution : MB.inkSoft)
+            }
+            Spacer(minLength: MB.Space.s)
+            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                Text(store.unitPrice(row.price)).marketType(15, 700)
+                if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(12, 700, change >= 0 ? MB.gain : MB.loss) }
+            }
+            if open != nil { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
+        }
+        .padding(.vertical, MB.Space.s)
+        .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 

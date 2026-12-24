@@ -66,6 +66,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         case settings
         case message(Int)
         case setup
+        case hire
     }
 
     struct Issue: Equatable, Sendable, Identifiable {
@@ -226,8 +227,14 @@ struct CompanyDashboardSummary: ScreenSummary {
 
     private static func issues(_ e: GameEngine, _ co: Company, _ h: CompanyHealth, _ ops: OperationsFigures?, team: TeamOverview?) -> [Issue] {
         var out: [Issue] = []
+        let short: LineStaffShortage? = e.lineStaffShortage(companyID: co.id)
+        if let short {
+            let title: String = short.stopped == 1 ? "A production line stopped" : "\(short.stopped) production lines stopped"
+            let sub: String = "Not enough staff. \(short.missing) more needed: \(short.roleName.lowercased())"
+            out.append(Issue(id: "line-staff", icon: .warning, tone: .loss, title: title, sub: sub, action: "Hire", target: .hire))
+        }
         let lastWeek: OperationsFigures.Week? = ops?.weeks.last
-        if co.status == .open, let w = lastWeek, w.capacity <= 0, w.demand > 0 {
+        if short == nil, co.status == .open, let w = lastWeek, w.capacity <= 0, w.demand > 0 {
             let label: String = h.bottleneck ?? ""
             let machine: Bool = label.localizedCaseInsensitiveContains("repair") || label.localizedCaseInsensitiveContains("broken")
             let limit: String = label.isEmpty ? "Staff or equipment is missing: nothing comes in"
@@ -244,7 +251,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = co.int("supCut") > 0
         if behind { out.append(Issue(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Suppliers", action: "Results", target: .results)) }
-        if runner.nobody { out.append(Issue(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Team", target: .tab(.team))) }
+        if short == nil, runner.nobody { out.append(Issue(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Team", target: .tab(.team))) }
         for m in asks.prefix(3) {
             out.append(Issue(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide", target: .message(m.id)))
         }
@@ -563,6 +570,7 @@ struct CompanyDashboard: View {
             guard CompanyDetailView.availableSections(company, engine).contains(.operations) else { return }
             openPage(p)
         case .results: openTab(.results)
+        case .hire: store.push(.hire(company.id))
         case .settings: store.push(.companySettings(company.id))
         case .message(let id): store.openMessage(id)
         case .setup:

@@ -373,6 +373,15 @@ struct CompanyDetailView: View {
     }
 
     @ViewBuilder private func salesContent(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
+        if FarmFactory.handles(co.type) {
+            CompanyGoodSalesSection(companyID: co.id)
+            CompanyProductionCard(companyID: co.id)
+        } else {
+            salesParts(co, e, summary)
+        }
+    }
+
+    @ViewBuilder private func salesParts(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
         let parts: [SalesPart] = SalesPart.allCases.filter { (p: SalesPart) -> Bool in p != .work || summary.hasProjects }
         let current: SalesPart = parts.contains(salesPart) ? salesPart : .sales
         MBSegmented(selection: $salesPart, items: parts, title: { (p: SalesPart) -> String in title(p, summary) }, style: .tabs,
