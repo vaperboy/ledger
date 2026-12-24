@@ -19,12 +19,11 @@ enum MarketPhoto {
         "bricks": ["building_supplies"], "glass": ["building_supplies"], "windows": ["building_supplies"],
         "copper": ["fixings_and_ironmongery"], "wiring": ["electrical_and_plumbing_fittings"], "pipes": ["electrical_and_plumbing_fittings"],
         "oliveOil": ["fresh_fruit_and_vegetables"],
-        "potatoes": ["fresh_fruit_and_vegetables"], "fruit": ["fresh_fruit_and_vegetables"], "rice": ["bread_rolls"], "citrus": ["fresh_fruit_and_vegetables"], "coffee": ["tea_and_hot_chocolate"], "vegetables": ["fresh_fruit_and_vegetables"], "greens": ["fresh_fruit_and_vegetables"], "dates": ["fresh_fruit_and_vegetables"],
-        "tea": ["tea_and_hot_chocolate"], "avocados": ["fresh_fruit_and_vegetables"], "sugarcane": ["wheat_and_barley_tonne"], "wool": ["clothing_and_goods_range"], "soybeans": ["wheat_and_barley_tonne"], "maize": ["wheat_and_barley_tonne"], "machineParts": ["fixings_and_ironmongery"], "boat": ["building_supplies"],
     ]
 
     static func source(listing: MarketListing) -> ArtSource? {
         if listing.kind == .goods {
+            if let own: String = GoodPictures.cell(listing.family) { return ArtLibrary.productSource([own]) }
             return ArtLibrary.productSource(goodProducts[listing.family] ?? ProductArt.keys(tradeID: "", name: listing.title, brand: ""))
         }
         let key: String = ArtAsset.exists(ArtAsset.equipment(listing.family, trade: listing.tradeID)) ? "" : (ArtLibrary.itemKey(group: "", familyKey: listing.family, seed: listing.id) ?? "")
