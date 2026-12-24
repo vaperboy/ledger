@@ -518,7 +518,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Simulation/`: CompanyPackage
 - Server migrations: 0064_player_company_sales, 0071_company_offers_from_bots, 0176_player_business_sales_in_marketplace, 0240_company_bids
-- Tours: FeatureToursTests, FeatureToursLayout
+- Tours: FeatureToursLayout, FeatureToursTests
 
 ### Deal chat (system)
 - Screens and app logic:
