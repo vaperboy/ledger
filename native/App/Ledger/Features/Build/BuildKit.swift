@@ -53,13 +53,14 @@ extension ProductionLimit {
         case .workers: return "Limited by workers"
         case .inputs: return "Limited by inputs"
         case .storage: return "Limited by storage"
+        case .demand: return "Limited by demand"
         }
     }
 
     var isStuck: Bool {
         switch self {
         case .noRecipe, .noMachines, .noWorkers, .noInputs, .noStorage: return true
-        case .machines, .workers, .inputs, .storage: return false
+        case .machines, .workers, .inputs, .storage, .demand: return false
         }
     }
 }
