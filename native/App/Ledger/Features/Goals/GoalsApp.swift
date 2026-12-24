@@ -16,7 +16,9 @@ struct GoalsApp: View {
 }
 
 enum GoalsTab: String, CaseIterable, Hashable {
-    case daily = "Day", weekly = "Week", season = "Season", ladder = "Ladder"
+    case missions = "Missions", pass = "Battle Pass"
+
+    var identifier: String { self == .missions ? "goals-tab-Missions" : "goals-tab-Pass" }
 }
 
 struct FoldedClaim: Equatable {
@@ -27,22 +29,19 @@ struct FoldedClaim: Equatable {
 struct GoalsContent: View {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
-    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var login = StreakModel.shared
     @State private var summary: GoalsSummary?
-    @DayKept("goals") private var tab: GoalsTab = .daily
+    @DayKept("goals") private var tab: GoalsTab = .missions
     @State private var focus: String?
     @State private var flash: String?
     @State private var folded: [String: FoldedClaim] = [:]
+    @State private var moment: ClaimMomentContent?
 
     var body: some View {
         VStack(spacing: 0) {
             if let s = summary {
                 tabs(s)
-                if tab != .season, !type.isAccessibilitySize {
-                    passStrip(s).padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s)
-                }
                 MBPager(items: GoalsTab.allCases, selection: $tab) { (t: GoalsTab) in
                     ScrollViewReader { (proxy: ScrollViewProxy) in
                         ScrollView {
@@ -61,6 +60,13 @@ struct GoalsContent: View {
                 Spacer()
             }
         }
+        .overlay {
+            if let m = moment {
+                ClaimMoment(content: m, tint: SeasonColor.of(season.pass.seasonNumber), done: { withAnimation(MBMotion.exit) { moment = nil } })
+                    .id(m.id)
+                    .transition(.opacity)
+            }
+        }
         .task(id: store.revision &+ season.pass.xp &+ season.pass.owedXP) {
             store.payOwedXP()
             rebuild()
@@ -77,30 +83,16 @@ struct GoalsContent: View {
 
     private func tabs(_ s: GoalsSummary) -> some View {
         MBSegmented(selection: $tab, items: GoalsTab.allCases, title: { (t: GoalsTab) -> String in t.rawValue },
-                    style: .tabs, label: "Goals", identifier: { (t: GoalsTab) -> String in "goals-tab-" + t.rawValue }, badges: s.badges)
+                    style: .tabs, label: "Goals", identifier: { (t: GoalsTab) -> String in t.identifier }, badges: s.badges)
             .padding(.horizontal, MB.Space.page)
     }
 
-    private func passStrip(_ s: GoalsSummary) -> some View {
-        GoalsPassStrip(pass: s.pass, open: { tab = .season })
-    }
-
     @ViewBuilder private func page(_ t: GoalsTab, _ s: GoalsSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            if t != .season, type.isAccessibilitySize { passStrip(s) }
-            switch t {
-            case .daily:
-                GoalsOverviewCard(summary: s)
-                MissionSection(title: "Today's goals", rows: s.daily, period: "today", flash: flash, folded: folded, settle: settle)
-                StreakCard(streak: s.streak)
-            case .weekly:
-                WeekPlanner(days: s.weekDays, current: store.engine?.state.day ?? 0)
-                MissionSection(title: "This week's goals", rows: s.weekly, period: "this week", flash: flash, folded: folded, settle: settle)
-            case .season:
-                SeasonTrackSection()
-            case .ladder:
-                LadderPage(summary: s, flash: flash, folded: folded, settle: settle)
-            }
+        switch t {
+        case .missions:
+            MissionsPage(summary: s, flash: flash, folded: folded, settle: settle, openPass: { tab = .pass })
+        case .pass:
+            BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } })
         }
     }
 

@@ -140,4 +140,57 @@ final class DayReportTests: XCTestCase {
         let r = e.dayReport(from: before, fresh: out.newMessages)
         XCTAssertEqual(r.weekdayDate, "Tuesday 6 Oct")
     }
+
+    func testTheLastSevenDayProfitsAreKeptAndEndWithToday() throws {
+        var (e, _) = try cafeEngine()
+        var played: [Double] = []
+        for _ in 0..<10 {
+            let before = e
+            let out = e.nextDay()
+            let r = e.dayReportKept(from: before, fresh: out.newMessages)
+            played.append(r.profit)
+            XCTAssertEqual(r.recentProfits.count, min(played.count, GameEngine.recentDays))
+            for (kept, real) in zip(r.recentProfits, played.suffix(GameEngine.recentDays)) { XCTAssertEqual(kept, real, accuracy: 0.001) }
+        }
+    }
+
+    func testAGameSavedWithoutDayProfitsStartsWithTodayOnly() throws {
+        var (e, _) = try cafeEngine()
+        for _ in 0..<3 { e.nextDay() }
+        let before = e
+        let out = e.nextDay()
+        let r = e.dayReportKept(from: before, fresh: out.newMessages)
+        XCTAssertEqual(r.recentProfits.count, 1)
+    }
+
+    func testLostCustomersAreValuedAtTheAveragePriceSoldThatDay() throws {
+        var (e, id) = try cafeEngine()
+        var before = e
+        var out = e.nextDay()
+        var r = e.dayReport(from: before, fresh: out.newMessages)
+        for _ in 0..<7 where (r.companies.first { $0.id == id }?.units ?? 0) == 0 {
+            before = e
+            out = e.nextDay()
+            r = e.dayReport(from: before, fresh: out.newMessages)
+        }
+        let co = try XCTUnwrap(r.companies.first { $0.id == id })
+        XCTAssertGreaterThan(co.units, 0)
+        e.update { s, _, _ in s.transient.dayFacts[id]?.stockLost = 4; s.transient.dayFacts[id]?.leaving = 0 }
+        let lost = try XCTUnwrap(e.dayReport(from: before, fresh: out.newMessages).missed.first { $0.id == id })
+        XCTAssertEqual(try XCTUnwrap(lost.missedSales), 4 * co.sales / Double(co.units), accuracy: 0.01)
+        XCTAssertTrue(lost.text.contains("sold out"))
+        e.update { s, _, _ in s.transient.dayFacts[id]?.stockLost = 0 }
+        XCTAssertTrue(e.dayReport(from: before, fresh: out.newMessages).missed.isEmpty)
+    }
+
+    func testAnOpenDecisionIsTheNextStepAndOpensTheInbox() throws {
+        var (e, id) = try cafeEngine()
+        e.update { s, _, _ in
+            s.addMessage(kind: "decision", from: "Maria", title: "Weekend shift?", body: "Two regulars asked. It adds a wage.", companyID: id, status: "open",
+                         options: [.option("No", ""), .option("Yes", "")], expiresWeek: s.week + 2, route: .decision)
+        }
+        let step = try XCTUnwrap(e.dayNextStep())
+        guard case .openMessage = step.action else { return XCTFail("the step opens a message") }
+        XCTAssertEqual(step.buttonTitle, "Open Inbox")
+    }
 }

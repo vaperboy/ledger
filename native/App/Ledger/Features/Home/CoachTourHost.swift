@@ -62,7 +62,7 @@ private struct CoachTourLayer: View {
         if LaunchState.shared.phase != .done || (store.engine != nil && LaunchState.shared.menuOpen) { out.insert(.menu) }
         if store.isAdvancing || store.isDayTurning || store.dayCover != nil { out.insert(.film) }
         if FoundingCenter.shared.isActive { out.insert(.founding) }
-        if store.popupOpen || store.recap != nil || store.awayReport != nil || store.rewardReveal != nil || store.reminderPromptOpen
+        if store.popupOpen || store.awayReport != nil || store.rewardReveal != nil || store.reminderPromptOpen
             || store.showsGameOverPage || ent.paywall != nil { out.insert(.popup) }
         if host.claims > 0 { out.insert(.popup) }
         for entry in host.gathered() { out.insert(entry.priority == .panel ? .sheet : .popup) }

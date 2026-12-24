@@ -141,7 +141,7 @@ struct HomeShortcuts: View {
 
     private func openGoals() {
         if goals.seasonOnly {
-            store.openGoals(tab: .season)
+            store.openGoals(tab: .pass)
         } else {
             store.openClaimableGoals()
         }

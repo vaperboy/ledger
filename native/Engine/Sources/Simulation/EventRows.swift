@@ -12,7 +12,7 @@ public enum EventRow: String, CaseIterable, Sendable {
     case lawsuit, courtWon, courtLost, suedByParty, investigation, scandal, rulesFavour, competitionAuthority, antitrust, licenceReview, dirtyTrick, tradeAssociation
     case rivalOpens, rivalPriceCut, rivalBust, rivalGroupMove, outvotedSold, marketEvent, marketCrashWarning
     case stormComing, stormDamage, weatherForecast, bigWeatherWarning, countryEvent, inflation, macroShock
-    case trophy, netWorthThreshold, levelUp, featureUnlocked, companyFeatureUnlocked, newRank, ladderGoal, ambition, richList, richListTopTen, businessAwards, top50, firstYear, weeklyRecord, annualReport, startupFounded
+    case trophy, netWorthThreshold, levelUp, featureUnlocked, companyFeatureUnlocked, newRank, ladderGoal, ambition, richList, richListTopTen, businessAwards, top50, firstYear, weeklyRecord, startupFounded
     case emergencyBoard, meetingItem, meetingResult, shareholderQuestion
     case cashLow, firstSale, firstCompanyFounded, laterCompanyFounded, hireSigned, loanApproved, luxuryAcquired, purchasePaid, orderFilled, seasonClaimed, boxOpened, actionRefused, saveError
     case playerNotice, returnRecap, lockedNotice, otherNews, silent, alsoToday, moreUpdates
@@ -139,7 +139,6 @@ public enum EventRows {
         if fr == "Business awards" && f.tone == "good" { return .businessAwards }
         if t.hasPrefix("The Top 50 of ") { return .top50 }
         if fr == "Your accountant" && t.hasSuffix(" has finished its first year") { return .firstYear }
-        if fr == "Annual report" { return .annualReport }
         if fr == "Ambition" && t.hasSuffix(" complete") { return .silent }
         if t.contains(" has resigned from ") || t.contains(" resigns from ") { return .managerResigns }
         if !f.hasOptions && (t.contains(" appointed as ") || (company != nil && t.hasSuffix(" takes over " + name))) { return .appointed }
