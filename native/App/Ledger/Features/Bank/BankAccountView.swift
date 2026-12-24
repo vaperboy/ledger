@@ -30,7 +30,11 @@ struct BankAccountScreen: View {
         .accessibilityIdentifier("bank-app")
         .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
             if tab != .account { backToAccount }
-        }, trailing: { EmptyView() })
+        }, trailing: {
+            if tab == .account, let s, s.isOpen {
+                Text("Credit " + s.creditWord.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        })
         .mbSheet(item: $repaying, title: { _ in "Loan" }, detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
         .navigationDestination(isPresented: $givingOpen) {
             GivingView()
@@ -86,9 +90,17 @@ struct BankAccountScreen: View {
     }
 
     private func account(_ s: BankHomeSummary, active: Bool) -> some View {
-        BankPage(active: active) {
+        BankPage(active: active, flush: true) {
             balance(s)
-            MBShortcutRow(items: shortcuts)
+            VStack(spacing: 0) {
+                BankCurve(points: s.chart, texts: s.chartPointTexts, selection: $picked)
+                BankShortcuts(items: shortcuts)
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.top, MB.Space.xs)
+                    .padding(.bottom, MB.Space.l + MBAppLook.bankSheet.radii.card)
+                    .background(MBAppLook.bank.surface)
+            }
+            .padding(.horizontal, -MB.Space.page)
         } sheet: {
             if let debt = s.debt { BankDebtNotice(summary: debt) }
             if s.taxBill > 0 { taxBill(s) }
@@ -121,37 +133,24 @@ struct BankAccountScreen: View {
                     .opacity(day == nil ? 1 : 0)
                 if let day { BankBigFigure(amount: s.chart[day], currency: s.currency) }
             }
-            if let change = s.balanceChange {
-                Text(changeText(change, s.currency)).mbText(.body, color: MB.change(abs(change) < 0.5 ? 0 : change))
-            }
+            Text(changeText(s.moneyIn - s.moneyOut, s.currency)).mbText(.body, color: MB.change(abs(s.moneyIn - s.moneyOut) < 0.5 ? 0 : s.moneyIn - s.moneyOut))
+            if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("bank-balance")
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) { standing(s) }
-            VStack(alignment: .leading, spacing: MB.Space.s) { standing(s) }
-        }
-        MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: [],
-                    emptyText: "Your chart starts tomorrow", title: "Balance chart", pointTexts: s.chartPointTexts, selection: $picked)
-            .accessibilityIdentifier("bank-chart")
-    }
-
-    @ViewBuilder private func standing(_ s: BankHomeSummary) -> some View {
-        Text("Credit " + s.creditWord.lowercased()).mbText(.caption, color: MB.inkSoft)
-        if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
     }
 
     private func changeText(_ change: Double, _ currency: Currency) -> String {
-        if abs(change) < 0.5 { return "No change this month" }
-        return (change > 0 ? "+" : "\u{2212}") + currency.compact(abs(change)) + " this month"
+        if abs(change) < 0.5 { return "No change this week" }
+        return currency.change(change, compact: abs(change) >= 1_000_000) + " this week"
     }
 
     private var shortcuts: [MBShortcut] {
         [MBShortcut(id: "bank-tab-Tax", title: "Pay tax", icon: .document, action: { tab = .tax }),
          MBShortcut(id: "bank-tab-Loans", title: "Loans", icon: .coin, action: { tab = .loans }),
          MBShortcut(id: "bank-tab-Statements", title: "Statements", icon: .stats, action: { tab = .statements }),
-         MBShortcut(id: "bank-pay-early", title: "Repay", icon: .hourglass, action: repay)]
+         MBShortcut(id: "bank-pay-early", title: "Repay", icon: .arrowRight, action: repay)]
     }
 
     private func repay() {
