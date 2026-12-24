@@ -22,6 +22,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 
 ## Selling a company, deal and friend screens (branch v-deals, not in a build)
 - Companies are sold player to player by bids, decided by the server (migration 0240, not applied to the live server). Instant buy is gone. New sale, bid, deal and friend screens. Home visits have one route (`PlayerProfileView.visitRoute`) and no button yet.
+- 24 Dec 2026: a private offer for a company or a share now goes through the same company-sale rules (value by the server, half to one and a half of it, package check, held money, limits). The old way round them is removed (0192 and 0240 edited, not applied). Seller sends the company with their accept; in no build, app not compiled.
 - Running payment contracts and supplier deals move with the company; the unpaid contract is part of the debts, payments stop while listed. Frozen or unfinished building work blocks the listing.
 - Company deal screen: accept only by signature, up to three price rounds each, "Team stays 90 days" (the buyer cannot let those people go without cause). No instalments, no rating or days open, no good name line. Company deals have no chat.
 
