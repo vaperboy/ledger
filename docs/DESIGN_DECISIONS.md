@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner approved the house and garage screens (docs/mockups/home-from-map.jpg): "Yes amazing but make sure all car models are actually parked correctly and things look proffesional and don't scale bigger cars down to fit. Tell the game this car doesn't fit in the garage". Every car keeps its true size; a car that is too long, wide or high is refused with the reason and a way on.
 - 24 Dec 2026, owner: no separate Homes app. One place for each thing:
   - Marketplace and its auctions: buying and selling homes, apartments, buildings and plots, run-down homes to renovate included.
   - AirStay: all renting and letting of plots, apartments, buildings and houses, between players and the game's own tenants.
