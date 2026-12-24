@@ -190,7 +190,7 @@ struct FriendsScreen: View {
     private func friendsGroup(_ list: [PlayerProfile]) -> some View {
         OnlineGroup(title: "Friends") {
             if list.isEmpty {
-                noFriends
+                FriendsEmptyRow { searchFocused = true }
             } else {
                 MBRowStack(inset: 0) {
                     ForEach(list) { (p: PlayerProfile) in friendRow(p) }
@@ -198,18 +198,6 @@ struct FriendsScreen: View {
                 .animation(MBMotion.enter, value: list.map { (p: PlayerProfile) -> String in p.id })
             }
         }
-    }
-
-    private var noFriends: some View {
-        HStack(spacing: MB.Space.s) {
-            Text("No friends yet.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: MB.Space.s)
-            Button("Find a player") { searchFocused = true }
-                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-        }
-        .frame(minHeight: MB.Space.touch)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("empty-friends")
     }
 
     private func friendRow(_ p: PlayerProfile) -> some View {
@@ -421,5 +409,21 @@ struct FriendsScreen: View {
         await reload()
         guard !first else { return }
         for p in overview?.friends ?? [] where !had.contains(p.id) { announceFriend(p) }
+    }
+}
+
+struct FriendsEmptyRow: View {
+    var find: () -> Void
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            Text("No friends yet.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            Button("Find a player", action: find)
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+        }
+        .frame(minHeight: MB.Space.touch)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("empty-friends")
     }
 }
