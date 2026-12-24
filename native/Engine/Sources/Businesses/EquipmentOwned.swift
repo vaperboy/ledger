@@ -15,6 +15,8 @@ public extension EquipmentMarket {
         public var daysInRepair: Int
         public var weeklyBreakChance: Double = 0
         public var servicedBreakChance: Double = 0
+        public var servicedCondition: Double = 0
+        public var weeksToCare: Int = 0
     }
 
     struct VehicleRow: Identifiable, Equatable, Sendable {
@@ -58,6 +60,14 @@ public extension EquipmentMarket {
     }
 
     static let serviceLift = 0.3
+    static let careCondition = 0.48
+    static let wearPerWeek = 0.0012
+    static var newBreakChance: Double { EquipmentUnits.machineBreakChance(.object(["tc": 1]), condition: 1, week: 0) }
+
+    static func weeksUntilCare(condition: Double, reliability: Double, utilisation: Double) -> Int {
+        let wear = 2 * wearPerWeek * max(0.1, reliability) * (0.4 + max(0, utilisation))
+        return max(0, Int(((condition - careCondition) / wear).rounded(.down)))
+    }
     static let riskWeeks = 4
     static func breakChance(_ weekly: Double, over weeks: Int = riskWeeks) -> Double { EquipmentUnits.chance(weekly, over: weeks) }
 
@@ -66,6 +76,8 @@ public extension EquipmentMarket {
         let tables = data.catalog.tables
         var out: [Owned] = []
         let world = World(state: s, data: data), country = world.country(co), cur = world.currency(co)
+        let week = co.lastWeek
+        let utilisation = co.hasLastWeek && week.capacity > 0 ? min(1, week.demand / week.capacity) : 0.6
         func row(_ v: JSONValue, perk: Bool) -> VehicleRow {
             let fuel = perk ? VehicleRunning.fuelPerKm(model: v["model"].string, tables: tables, country: country, currency: cur, fuelIndex: s.economy.fuel) * tables.raw["RUNNING"]["defaultKmPerWeek"].double
                 : VehicleRunning.weeklyFuel(model: v["model"].string, bd: bd, util: 1, tables: tables, country: country, currency: cur, fuelIndex: s.economy.fuel)
@@ -88,7 +100,9 @@ public extension EquipmentMarket {
                 UnitRow(id: u["u"].int, name: (u["nm"].string.isEmpty ? e.name : u["nm"].string), year: u["yr"].int, boughtUsed: u["src"].string == "used",
                         warranty: warrantyText(u, week: s.week), wear: wearWord(seen(u)), seenCondition: seen(u), daysInRepair: u["down"].int,
                         weeklyBreakChance: EquipmentUnits.machineBreakChance(u, condition: seen(u), week: s.week),
-                        servicedBreakChance: EquipmentUnits.machineBreakChance(u, condition: min(1, seen(u) + serviceLift), week: s.week))
+                        servicedBreakChance: EquipmentUnits.machineBreakChance(u, condition: min(1, seen(u) + serviceLift), week: s.week),
+                        servicedCondition: min(1, seen(u) + serviceLift),
+                        weeksToCare: weeksUntilCare(condition: min(1, seen(u) + serviceLift), reliability: u["rel"].isNull ? 1 : u["rel"].double, utilisation: utilisation))
             }
             var licence: String?, sub: String?
             if !rec["sub"].isNull {
