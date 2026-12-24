@@ -179,6 +179,7 @@ struct BuildOverviewMap: View {
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
+            .preference(key: MBBarBackingKey.self, value: palette.look.raised)
         }
     }
 
@@ -211,7 +212,10 @@ struct BuildOverviewMap: View {
         }
         .padding(MB.Space.stageSide)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous).fill(palette.look.raised).mbSheetShadow())
+        .background(alignment: .top) {
+            UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous).fill(palette.look.raised).mbSheetShadow()
+                .padding(.bottom, -MBLandShape.runOff)
+        }
     }
 
     private var empty: some View {

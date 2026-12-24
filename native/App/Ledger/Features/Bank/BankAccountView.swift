@@ -42,6 +42,7 @@ struct BankAccountScreen: View {
                 .environment(\.mbPhoneHome, phoneHome)
                 .mbPhoneStyle(PhoneApp.bank.look)
         }
+        .onChange(of: givingOpen) { _, open in BankDisplay.shared.offSheet = open }
         .onChange(of: applying) { _, request in
             guard let request else { return }
             applying = nil

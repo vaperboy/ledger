@@ -13,8 +13,8 @@ struct TalkReply: View {
                     .mbText(.overline, color: MB.inkSoft)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .background(Capsule().fill(MB.well))
-                    .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+                    .background(Capsule().fill(MBInk(MB.well)))
+                    .overlay(Capsule().strokeBorder(MBInk(MB.hair), lineWidth: MB.Stroke.hair))
                 if !turn.earlier.isEmpty { earlier(turn.earlier) }
                 if let reply = turn.reply {
                     MBChatRow(message: reply, last: true)
@@ -50,7 +50,7 @@ struct TalkReply: View {
                 }
                 .padding(.horizontal, MB.Space.m)
                 .frame(minHeight: MB.Space.touch)
-                .overlay(Capsule().strokeBorder(MB.brass.opacity(0.6), lineWidth: MB.Stroke.hair).padding(.vertical, MB.Space.snug))
+                .overlay(Capsule().strokeBorder(MBInk(MB.brass).opacity(0.6), lineWidth: MB.Stroke.hair).padding(.vertical, MB.Space.snug))
                 .contentShape(Capsule())
             }
             .buttonStyle(MBTouchPressStyle())
