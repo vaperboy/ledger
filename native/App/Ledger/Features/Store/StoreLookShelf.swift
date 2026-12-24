@@ -38,6 +38,9 @@ enum StoreLooks {
 }
 
 struct StoreLookShelf: View {
+    enum Part { case cards, backdrops }
+
+    var part: Part
     var tryOn: (SeasonReward) -> Void
     @State private var index = 0
     @Environment(GameStore.self) private var store: GameStore?
@@ -47,12 +50,19 @@ struct StoreLookShelf: View {
 
     var body: some View {
         let owned: Set<String> = LookKit.ownedLooks(level: AvatarModel.shared.bestLevel)
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            cards(StoreLooks.bankCards, owned: owned)
-            grounds(StoreLooks.featuredMiddle(StoreLooks.backgrounds), featured: StoreLooks.backgrounds.first?.id, owned: owned)
+        Group {
+            switch part {
+            case .cards:
+                cards(StoreLooks.bankCards, owned: owned)
+                    .padding(.vertical, MB.Space.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(alignment: .top) { glow }
+            case .backdrops:
+                grounds(StoreLooks.featuredMiddle(StoreLooks.backgrounds), featured: StoreLooks.backgrounds.first?.id, owned: owned)
+                    .padding(.top, MB.Space.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
-        .padding(.vertical, MB.Space.l)
-        .background(alignment: .top) { glow }
     }
 
     private var glow: some View {
@@ -190,6 +200,7 @@ struct StoreLookShelf: View {
                     .padding(.vertical, MB.Space.xs)
                 }
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled()
             }
         }
     }
@@ -197,10 +208,10 @@ struct StoreLookShelf: View {
     private func preview(_ item: MBSkinItem, big: Bool, owned: Bool) -> some View {
         let price: Int? = StoreLooks.price(item.id)
         let note: String = owned ? "Yours" : price.map { StoreText.gold($0) } ?? StoreLooks.how(item.id)
-        let width: CGFloat = big ? 112 : 98
+        let width: CGFloat = big ? 134 : 116
         return Button { open(item.id) } label: {
             VStack(spacing: MB.Space.m) {
-                StoreHomeFrame(backgroundID: item.id, width: width, height: big ? 192 : 168, ring: big ? MBStoreTone.gold : MB.swatch(0x33415A))
+                StoreHomeFrame(backgroundID: item.id, width: width, height: big ? 232 : 202, ring: big ? MBStoreTone.gold : MB.swatch(0x33415A))
                 VStack(spacing: 0) {
                     Text(item.title).storeText(.body).multilineTextAlignment(.center)
                     LookDots(backgroundID: item.id).padding(.vertical, MB.Space.xxs)

@@ -8,15 +8,18 @@ struct ProPlansView: View {
     private let session = StoreSession.shared
     @State private var pick: Plan?
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var type
 
     enum Plan: String, Identifiable { case plus, pro, founder; var id: String { rawValue } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             StoreShelfTitle(title: "Ledger plans")
-            row(.founder)
-            row(.plus)
-            row(.pro)
+            row(.founder, art: 148)
+            (type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))) {
+                row(.plus, art: 112)
+                row(.pro, art: 112)
+            }
         }
         .mbSheet(item: $pick, detent: .full) { (p: Plan) in sheet(p) }
     }
@@ -61,13 +64,15 @@ struct ProPlansView: View {
 
     private func art(_ p: Plan) -> String { "offer." + p.rawValue }
 
-    private func row(_ p: Plan) -> some View {
+    private func row(_ p: Plan, art height: CGFloat) -> some View {
         Button { MBHaptics.play(.tick); pick = p } label: {
-            HStack(spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: 0) {
                 Color.clear
-                    .frame(width: 52, height: 52)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
                     .overlay { MBArt(.file(art(p)), contentMode: .fill) }
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
+                    .clipped()
+                    .mbSheen(cornerRadius: .zero)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title(p)).storeText(.name)
@@ -76,10 +81,11 @@ struct ProPlansView: View {
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(MB.Space.m)
                 Spacer(minLength: 0)
             }
-            .padding(MB.Space.m)
-            .storeTile()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .storeTile(edge: MBStoreTone.planRay.opacity(0.45))
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)

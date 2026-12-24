@@ -17,6 +17,7 @@ struct StorePassShelf: View {
         if offer.kind != .none {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 header
+                grandPrize
                 Text(offer.fact).storeText(.body, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
                 if offer.kind == .passOpen { progress }
                 nextRewards
@@ -27,7 +28,49 @@ struct StorePassShelf: View {
             }
             .padding(.horizontal, MBStoreTone.side)
             .padding(.vertical, MB.Space.l)
-            .background(LinearGradient(colors: [MBStoreTone.passStart, MBStoreTone.passEnd], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .background {
+                ZStack(alignment: .top) {
+                    LinearGradient(colors: [MBStoreTone.passStart, MBStoreTone.passEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    MBStoreRays(color: MBStoreTone.lookRay, size: 520, strength: 0.35).offset(y: 130)
+                }
+                .clipped()
+            }
+        }
+    }
+
+    private var lastPrize: StoreStep? {
+        let pass: SeasonPass = season.pass
+        for tier in stride(from: SeasonPass.tierCount, through: 1, by: -1) where tier > pass.tier {
+            if let r = pass.reward(.premium, tier: tier) ?? pass.reward(.free, tier: tier) { return StoreStep(tier: tier, reward: r) }
+        }
+        return nil
+    }
+
+    @ViewBuilder private var grandPrize: some View {
+        if let prize = lastPrize {
+            let shape = RoundedRectangle(cornerRadius: MBStoreTone.radius, style: .continuous)
+            Button { MBHaptics.play(.tick); openPass() } label: {
+                ZStack(alignment: .bottomLeading) {
+                    RadialGradient(colors: [MBRarity(prize.reward.rarity ?? .legendary).vivid.opacity(0.7), MBStoreTone.navy.opacity(0.4)],
+                                   center: .center, startRadius: 0, endRadius: 190)
+                    StoreTileArt(reward: prize.reward)
+                    LinearGradient(colors: [.clear, MBStoreTone.navy.opacity(0.85)], startPoint: .center, endPoint: .bottom)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(prize.reward.title).storeText(.button)
+                        Text("Step \(prize.tier)").storeText(.note, MBStoreTone.gold)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(MB.Space.m)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 188)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(MBStoreTone.gold.opacity(0.7), lineWidth: 1))
+                .mbSheen(cornerRadius: MBStoreTone.radius)
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityLabel(prize.reward.title + ", step \(prize.tier)")
+            .accessibilityIdentifier("store-pass-prize")
         }
     }
 
@@ -146,20 +189,25 @@ struct StoreBoxesShelf: View {
     private func tile(_ kind: BoxKind) -> some View {
         Button { MBHaptics.play(.tick); see(kind) } label: {
             VStack(spacing: MB.Space.xs) {
-                BoxPicture(kind: kind, size: 56)
+                BoxPicture(kind: kind, size: 88)
+                    .mbDrop(0.5, radius: 10, y: 8)
+                    .frame(maxWidth: .infinity)
+                    .background { RadialGradient(colors: [kind.drawingColors.first?.opacity(0.65) ?? MBStoreTone.boxRay.opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 62) }
                 Text(kind.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                 HStack(spacing: MB.Space.xs) {
                     MBCoin(size: 16)
                     Text(kind.price.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
                 }
+                StoreOddsLines(kind: kind)
+                Spacer(minLength: 0)
             }
             .padding(MB.Space.s)
-            .frame(maxWidth: .infinity)
-            .storeTile()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .storeTile(fill: MBStoreTone.boxRay.opacity(0.12), edge: MBStoreTone.boxRay.opacity(0.35))
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(kind.title + ", " + StoreText.gold(kind.price))
+        .accessibilityLabel(kind.title + ", " + StoreText.gold(kind.price) + ", " + StoreOdds.line(kind))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("store-box-" + kind.rawValue)
     }
