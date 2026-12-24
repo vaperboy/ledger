@@ -6,6 +6,13 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner, service jobs and offers between companies:
+  - Jobs are real requests. A player's or the government's building needs service; nothing appears from nowhere.
+  - The owner gets a reminder ("your building should be serviced") and chooses: call a company they know, advertise the job on the map for a small fee (looking yourself takes time), or leave it and let the building wear. Government buildings post theirs openly.
+  - Small companies can approach other businesses with an offer to supply goods or deliver a service. The business gets a notification about the offer.
+  - Nothing is approved while the owner is away. The owner accepts when online. A company's hired manager can accept only if the owner has given that authority (with a price limit).
+  - An offer waits 3 real days; the building wears slowly while waiting; then the offer expires.
+  - Against spam: a few offers a day per company, each costs a little game money, only to businesses that could use what it sells; a company can be muted; good reviews allow more offers.
 - 24 Dec 2026, owner, before the rented Mac:
   - TestFlight and App Store uploads stay on GitHub's Macs. The rented Mac only builds and tests; signing keys never go on it.
   - Software subscription: priced per month (1,200 standard) is fine. Owner expects all income and expenses to be charged and given daily. Found: shop sales are daily, but each company's costs and some income (software, services) are booked once a week on that company's day. To build: book them daily with the same weekly totals.
