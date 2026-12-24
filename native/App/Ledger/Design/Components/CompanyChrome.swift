@@ -55,6 +55,7 @@ struct CompanyHeaderGround: View {
 struct CompanyTitle: View {
     var face: CompanyFace
     var standing: CompanyStanding? = nil
+    var shortage: String? = nil
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -71,7 +72,7 @@ struct CompanyTitle: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(face.detail).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 if let standing, standing.isKnown {
-                    MBStatusPill(text: standing.word, state: standing.pillState)
+                    MBStatusPill(text: shortage ?? standing.word, state: shortage == nil ? standing.pillState : .tight)
                         .background(Capsule().fill(Color(hex: LookContrast.ground, opacity: 0.72)))
                         .accessibilityIdentifier("company-status")
                 }
