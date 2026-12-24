@@ -22,6 +22,7 @@ struct TradeEditorSpec: Equatable {
 struct TradeListingEditor: View {
     let target: TradeSellTarget
     var listed: () -> Void
+    var heading = true
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
     @State private var price: Double?
@@ -117,11 +118,13 @@ struct TradeListingEditor: View {
         let fee: Double = spec.isRent ? 0 : (store.engine?.marketSaleFee(on: total) ?? 0)
         let reason: String? = refusal ?? spec.block
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            HStack(spacing: MB.Space.m) {
-                MarketThumb(source: photo, icon: .cart, width: 96, height: 72)
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(spec.title).mbText(.cardTitle)
-                    Text(spec.detail).mbText(.caption, color: MB.inkSoft)
+            if heading {
+                HStack(spacing: MB.Space.m) {
+                    MarketThumb(source: photo, icon: .cart, width: 96, height: 72)
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text(spec.title).mbText(.cardTitle)
+                        Text(spec.detail).mbText(.caption, color: MB.inkSoft)
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -187,7 +190,8 @@ struct TradeListingEditor: View {
     }
 
     private func figures(spec: TradeEditorSpec, each: Double, count: Int, total: Double, fee: Double) -> some View {
-        VStack(spacing: MB.Space.s) {
+        let tax: Double = gainsTax(spec, total: total)
+        return VStack(spacing: MB.Space.s) {
             if spec.maxQuantity > 1 { TradeFigure(label: "Price each", value: store.unitPrice(each)) }
             TradeFigure(label: spec.isRent ? "Rent a month" : "Buyer pays", value: store.unitPrice(total))
             if spec.isRent {
@@ -195,10 +199,17 @@ struct TradeListingEditor: View {
             } else {
                 TradeFigure(label: "Sales fee \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
             }
-            TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.unitPrice(total - fee), tint: MB.gain)
+            if tax > 0 { TradeFigure(label: "Capital gains tax", value: "\u{2212}" + store.unitPrice(tax)) }
+            TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.unitPrice(total - fee - tax), tint: MB.gain)
             Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from Build")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func gainsTax(_ spec: TradeEditorSpec, total: Double) -> Double {
+        guard case .business(let id) = target else { return 0 }
+        let percent: Int? = spec.sharePercent < 100 ? spec.sharePercent : nil
+        return store.engine?.businessSaleQuote(companyID: id, percent: percent, price: total)?.capitalGainsTax ?? 0
     }
 
     private func businessMoves(_ spec: TradeEditorSpec) -> MarketBusinessMoves? {

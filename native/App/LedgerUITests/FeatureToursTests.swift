@@ -292,13 +292,13 @@ final class FeatureToursTests: FeatureTourCase {
             guard openSellSection() else { return .skip("no Sell company button on Owners") }
             return has("sell-open", wait: 2) ? .pass() : .fail("the company is already listed: no sell-open")
         }
-        roundTrip("ownership: the Sell company sheet opens and closes back to Money", prepare: { openSellSection() && has("sell-open") }) { tapID("sell-open") }
-        step("ownership: the Sell company sheet offers a price, a share and one list button") {
-            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
-            var problems: [String] = rawProblems("sell sheet")
+        step("ownership: the Sell page offers a price, a share and one list button, and Back returns") {
+            guard openSellSection(), tapID("sell-open", wait: 3) else { return .skip("no Sell company button") }
+            guard has("sell-page-public", wait: 4) else { return .fail("the sell page did not open: \(signature().text)") }
+            var problems: [String] = rawProblems("sell page")
             for id in ["trade-price", "trade-share-percent", "trade-list"] where bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 3, search: true) == nil { problems.append("no \(id)") }
-            closePopup()
-            _ = waitPopupGone(3)
+            guard tapBack() else { return .fail("no Back on the sell page") }
+            if !has("sell-open", wait: 4) { problems.append("Back did not return to the Sell button") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("ownership: Go public offers a share and its button works or says why") {
@@ -311,10 +311,9 @@ final class FeatureToursTests: FeatureTourCase {
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("ownership: listing the company puts it for sale in Marketplace") {
-            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
+            guard openSellSection(), tapID("sell-open", wait: 3), has("sell-page-public", wait: 4) else { return .skip("no Sell page") }
             guard tapEnabled("trade-list", wait: 4) else {
                 let why: String = hits().first(where: { $0.id == "trade-why-not" })?.label ?? "blocked without a reason"
-                closePopup()
                 return .fail("trade-list is not tappable: \(why)")
             }
             _ = waitPopupGone(8)
