@@ -106,7 +106,7 @@ struct ProjectScreen: View {
         let cash: Double = store.engine?.state.cash ?? 0
         return BuildSection(title: "Materials") {
             ForEach(project.materials) { (m: BuildMaterialRead) in
-                BuildFigureLine(label: m.name, value: "\(m.delivered) / \(m.needed)" + (m.ordered > 0 ? ", \(m.ordered) on the way" : ""), tint: m.missing > 0 ? MB.caution : MB.gain)
+                BuildFigureLine(label: m.name, value: stockText(m), tint: m.missing > 0 ? MB.caution : MB.gain)
             }
             if !missing.isEmpty {
                 Text("Import from the government, or buy from other players on the market. Imports take five days. Materials in your yard are delivered to the site every week.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -115,6 +115,11 @@ struct ProjectScreen: View {
                 if cost > cash { Text(BuildRefusal.notEnoughCash.message).mbText(.caption, color: MB.caution).accessibilityIdentifier("build-why-not") }
             }
         }
+    }
+
+    private func stockText(_ material: BuildMaterialRead) -> String {
+        let held: String = "\(material.delivered) / \(material.needed)"
+        return material.ordered > 0 ? held + ", \(material.ordered) on the way" : held
     }
 
     private func buy(_ missing: [BuildMaterialRead], countryCode: String) {
