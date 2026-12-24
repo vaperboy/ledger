@@ -158,4 +158,13 @@ final class StorePlansTests: XCTestCase {
         XCTAssertTrue(text.contains("at the normal rent"), text)
         XCTAssertFalse(text.contains("%"), text)
     }
+
+    func testAPlaceNeedingMoreSalesThanItGetsIsWarnedAbout() throws {
+        let (e, id) = try cafe()
+        let place = try site(e, id)
+        let prep = try XCTUnwrap(e.storePreparation(companyID: id, site: place, pace: .standard))
+        let needed = try XCTUnwrap(prep.salesADayToBreakEven(monthlyRent: place.terms.monthlyRent))
+        XCTAssertTrue(prep.needsMoreSalesThanThePlaceGets(monthlyRent: place.terms.monthlyRent, salesADay: needed - 1))
+        XCTAssertFalse(prep.needsMoreSalesThanThePlaceGets(monthlyRent: place.terms.monthlyRent, salesADay: needed + 1))
+    }
 }
