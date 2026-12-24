@@ -146,7 +146,7 @@ struct AbroadOptionsView: View {
         guard let s = summary, s.found else { return }
         weekly = AbroadTrialKeep.there[s.trialKey] ?? [:]
         weeklyHome = AbroadTrialKeep.home[s.trialKey]
-        for o in s.options where weekly[o.code] == nil {
+        for o in AbroadSummary.ranked(s.options, weekly: [:]) where weekly[o.code] == nil {
             guard let trial = store.engine?.abroadTrial(companyID: companyID, countryCode: o.code) else {
                 weekly[o.code] = 0
                 continue
@@ -169,7 +169,7 @@ struct AbroadOptionsView: View {
         let ranked: [AbroadSummary.OptionLine] = AbroadSummary.ranked(s.options, weekly: weekly)
         let done: Int = s.options.filter { (o: AbroadSummary.OptionLine) -> Bool in weekly[o.code] != nil }.count
         let complete: Bool = done == s.options.count
-        let selected: String? = chosen ?? (complete ? ranked.first?.code : nil)
+        let selected: String? = chosen ?? ranked.first?.code
         let picked: AbroadSummary.OptionLine? = s.options.first { (o: AbroadSummary.OptionLine) -> Bool in o.code == selected }
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             MBArt(.file("ground.bank"))
