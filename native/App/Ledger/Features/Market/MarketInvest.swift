@@ -139,7 +139,7 @@ struct MarketInvestPage: View {
                     spread(s)
                 }
                 InvestOffersSection(summary: s, open: open)
-                PartnerSharesSection(part: .holdings)
+                PartnerSharesSection(part: .holdings, open: { (s: PartnerSheet) in open(.partner(s)) })
                 fundManager(s)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { trade(s) }

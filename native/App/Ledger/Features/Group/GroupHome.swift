@@ -5,7 +5,7 @@ import Simulation
 import Countries
 
 enum GroupPage: Hashable, Identifiable {
-    case people, work, brand, structure, results
+    case people, work, brand, structure, results, partners, giving
     case more([Int])
 
     var id: Self { self }
@@ -207,6 +207,8 @@ struct GroupHome: View {
             }
             GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true), look: look,
                          identifier: "group-results") { onPage(.results) }
+            GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }
+            GroupLinkRow(icon: .gift, title: "Giving back", detail: "", look: look, identifier: "group-giving") { onPage(.giving) }
         }
     }
 }

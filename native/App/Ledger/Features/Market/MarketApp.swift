@@ -116,6 +116,7 @@ enum MarketRoute: Hashable, Identifiable {
     case sellPick
     case listShares(Int)
     case pitchNew
+    case partner(PartnerSheet)
 
     var id: String {
         switch self {
@@ -132,6 +133,7 @@ enum MarketRoute: Hashable, Identifiable {
         case .sellPick: return "sellPick"
         case .listShares(let id): return "list.\(id)"
         case .pitchNew: return "pitchNew"
+        case .partner(let s): return "partner." + s.id
         }
     }
 }
@@ -169,6 +171,8 @@ struct MarketDestination: View {
                 }
             case .pitchNew:
                 MBTaskPage(title: "Pitch a venture") { PitchBuilderSheet(open: replace, done: {}) }
+            case .partner(let s):
+                PartnerDetailPage(sheet: s)
             case .dataAnalyst:
                 MBScroll { DataAnalystCard() }
                     .mbScreen(title: "Data analyst", accent: PhoneApp.market.mbAccent)

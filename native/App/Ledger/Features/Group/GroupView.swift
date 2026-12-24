@@ -64,6 +64,10 @@ struct GroupView: View {
                     GroupStructureTab(engine: e, onAdd: { showAddMenu = true },
                                       onPick: { (g: GroupEntity, s: GroupSection) in page = nil; store.push(.entity(g.id, s)) })
                 }
+            case .partners:
+                PartnersPage()
+            case .giving:
+                GivingView()
             case .more(let ids):
                 GroupRestPage(engine: e, ids: ids, onPick: { (g: GroupEntity) in page = nil; store.push(.entity(g.id, .overview)) })
             }
