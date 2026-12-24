@@ -338,6 +338,39 @@ public enum CompanySetup {
         return cash >= (payroll * 1.12 + extra + rent) * months + rent + instalments
     }
 
+    private static func hireOne(_ s: inout GameState, companyID: Int, role: String, data: GameData, faithfulHiring: Bool) -> Bool? {
+        guard let i = s.companyIndex(companyID) else { return nil }
+        let found = Hiring.search(role: role, company: s.companies[i], mode: .network, faces: false, state: &s, data: data)
+        guard !found.isEmpty else { return nil }
+        let pick: Person?
+        if faithfulHiring {
+            let cands = found.sorted { $0.askingMonthlyWage < $1.askingMonthlyWage }
+            pick = cands[cands.count / 2]
+        } else if AutoHire.hireWorker(role: role, companyID: companyID, candidates: found, state: &s, data: data) != nil {
+            return true
+        } else {
+            pick = found.min(by: { $0.askingMonthlyWage < $1.askingMonthlyWage })
+        }
+        guard let pick else { return false }
+        let w = World(state: s, data: data)
+        let offer = w.currency(s.companies[i]).roundedStep(Hiring.askInThisTalk(pick, company: s.companies[i], state: s, data: data) * 1.02, about: 100)
+        return Hiring.hire(pick.id, into: companyID, monthlyWage: offer, state: &s, data: data) == .ok
+    }
+
+    public static func hireTeam(_ s: inout GameState, companyID: Int, needs: [(role: String, count: Int)], data: GameData) -> Int {
+        var hired = 0
+        for need in needs {
+            var left = need.count
+            var attempts = 0
+            while left > 0 && attempts < need.count + 4 {
+                attempts += 1
+                guard let ok = hireOne(&s, companyID: companyID, role: need.role, data: data, faithfulHiring: false) else { break }
+                if ok { left -= 1; hired += 1 }
+            }
+        }
+        return hired
+    }
+
     private static func hireStandardTeam(_ s: inout GameState, companyID: Int, bd: Trade, data: GameData, faithfulHiring: Bool, options: SetupOptions, report rep: inout SetupReport) {
         guard let i = s.companyIndex(companyID) else { return }
         let w = World(state: s, data: data)
@@ -361,18 +394,8 @@ public enum CompanySetup {
                     break
                 }
                 attempts += 1
-                let found = Hiring.search(role: st.role, company: s.companies[i], mode: .network, faces: false, state: &s, data: data)
-                guard !found.isEmpty else { break }
-                if faithfulHiring {
-                    let cands = found.sorted { $0.askingMonthlyWage < $1.askingMonthlyWage }
-                    let pick = cands[cands.count / 2]
-                    let offer = w.currency(s.companies[i]).roundedStep(Hiring.askInThisTalk(pick, company: s.companies[i], state: s, data: data) * 1.02, about: 100)
-                    if Hiring.hire(pick.id, into: companyID, monthlyWage: offer, state: &s, data: data) == .ok { n -= 1 }
-                } else if AutoHire.hireWorker(role: st.role, companyID: companyID, candidates: found, state: &s, data: data) != nil { n -= 1 }
-                else if let pick = found.min(by: { $0.askingMonthlyWage < $1.askingMonthlyWage }) {
-                    let offer = w.currency(s.companies[i]).roundedStep(Hiring.askInThisTalk(pick, company: s.companies[i], state: s, data: data) * 1.02, about: 100)
-                    if Hiring.hire(pick.id, into: companyID, monthlyWage: offer, state: &s, data: data) == .ok { n -= 1 }
-                }
+                guard let hired = hireOne(&s, companyID: companyID, role: st.role, data: data, faithfulHiring: faithfulHiring) else { break }
+                if hired { n -= 1 }
             }
             if n > 0 { rep.log.append("hire \(st.role): \(n) missing") }
         }

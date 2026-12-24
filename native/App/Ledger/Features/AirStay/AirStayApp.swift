@@ -368,6 +368,7 @@ struct AirStayApp: View {
     @State private var category: StayKind?
     @State private var query = ""
     @State private var focusCompany = 0
+    @State private var focusLetting = 0
     @State private var payerID = 0
     @State private var moving: StayPick?
     @State private var acting: StayPick?
@@ -397,6 +398,12 @@ struct AirStayApp: View {
         if let offer = store.takeAirStayListingRequest() {
             tab = .explore
             open(offer)
+            return
+        }
+        if let listing = store.takeAirStayLettingRequest() {
+            opened = nil
+            focusLetting = listing
+            tab = .lettings
             return
         }
         guard let id = store.takeAirStayRequest() else { return }
@@ -443,7 +450,7 @@ struct AirStayApp: View {
             switch t {
             case .explore: explorePage
             case .rented: headed("Rented") { rentedPage }
-            case .lettings: headed("Let out") { AirStayLettingsPage() }
+            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting) }
             }
         }
         .contentMargins(.bottom, MB.Space.stageFoot + MB.Space.xxl, for: .scrollContent)
@@ -476,6 +483,7 @@ struct AirStayApp: View {
             Text(s?.resultsLine ?? "").stayType(13, 400, MB.inkSoft).lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
             if let s {
                 exploreList(s)
             } else {
@@ -570,6 +578,12 @@ struct AirStayApp: View {
         MBScroll {
             AirStayPhoto(source: s.photo)
             listingLines(s)
+            Button("Show on map") {
+                MBHaptics.play(.tick)
+                store.showOnMap(offerID: s.id)
+            }
+            .buttonStyle(MBQuietButtonStyle())
+            .accessibilityIdentifier("stay-show-on-map")
             Color.clear.frame(height: MB.Space.xl)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -698,7 +712,7 @@ struct AirStayApp: View {
             MBHeadline(label: "Rent you pay") {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     MBMoney(amount: s.monthly, currency: s.currency, role: .dashFigure)
-                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                    Text("a month").mbText(.caption, color: MB.ink)
                 }
             }
             Text(s.placesLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

@@ -60,8 +60,8 @@ final class CompanyScreensTests: XCTestCase {
         e.prepareAdvisers(companyID: id)
         var o = e.coverageOverview(companyID: id)!
         XCTAssertNil(o.insurer)
-        XCTAssertEqual(o.policies.count, 6)
-        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "prop"), .done)
+        XCTAssertEqual(o.policies.map(\.id), ["fire", "theft", "claims", "closed"])
+        XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
         XCTAssertEqual(e.coverageOverview(companyID: id)?.insurer?.name, "Atlas Insurance")
         let insurers = e.adviserChoices(companyID: id, kind: .insurer)
         XCTAssertFalse(insurers.isEmpty)

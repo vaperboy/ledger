@@ -152,10 +152,9 @@ struct MissionRow: View {
 
     private var progressWords: String {
         if summary.done { return "Done" }
-        let shown: Double = summary.progress.rounded(.down)
-        let goal: Double = summary.target.rounded(.up)
-        if summary.entry.money, let currency = store.engine?.homeCurrency { return currency.amount(shown) + " of " + currency.amount(goal) }
-        return "\(Int(shown).formatted()) of \(Int(goal).formatted())"
+        return MissionCardSummary.words(progress: summary.progress, target: summary.target, money: summary.entry.money) { (v: Double) -> String in
+            store.engine?.homeCurrency.amount(v) ?? Int(v).formatted()
+        }
     }
 
     private func claim() {

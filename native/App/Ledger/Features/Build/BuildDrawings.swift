@@ -130,6 +130,10 @@ enum PlotTenant: Equatable { case bare, parking, storage, grazing }
 
 struct PlotSurvey: View {
     static let ratio: CGFloat = 390.0 / 270.0
+    static let labelCentre: CGPoint = CGPoint(x: 210, y: 152)
+    static let labelBand: ClosedRange<CGFloat> = 126...178
+    static let frontRow: CGFloat = 94
+    static let backRow: CGFloat = 188
 
     var tenant: PlotTenant = .bare
     var headline: String = ""
@@ -144,17 +148,38 @@ struct PlotSurvey: View {
         }
         .aspectRatio(Self.ratio, contentMode: .fit)
         .overlay {
-            VStack(spacing: MB.Space.xxs) {
-                if !headline.isEmpty { Text(headline).mbFace(22, 800, MBLandTone.label, .figure).lineLimit(1) }
-                if !caption.isEmpty { Text(caption).mbFace(12, 600, MBLandTone.labelSoft).lineLimit(1) }
+            GeometryReader { (box: GeometryProxy) in
+                label.position(x: box.size.width * Self.labelCentre.x / 390, y: box.size.height * Self.labelCentre.y / 270)
             }
-            .minimumScaleFactor(0.6)
-            .frame(maxWidth: 160)
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
         .background(MBLandTone.survey)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(["Plot drawing", headline, caption].filter { !$0.isEmpty }.joined(separator: ", "))
+    }
+
+    private var label: some View {
+        VStack(spacing: MB.Space.xxs) {
+            if !headline.isEmpty { Text(headline).mbFace(22, 800, MBLandTone.label, .figure).lineLimit(1) }
+            if !caption.isEmpty { Text(caption).mbFace(12, 600, MBLandTone.labelSoft).lineLimit(1) }
+        }
+        .minimumScaleFactor(0.6)
+        .frame(maxWidth: 160)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    static func parked(row: Int, column: Int) -> CGRect {
+        let top: CGFloat = row == 0 ? frontRow : backRow
+        return CGRect(x: 150 + CGFloat(column) * 30, y: top - CGFloat(column) * 2, width: 16, height: 26)
+    }
+
+    static func stacked(row: Int, column: Int) -> CGRect {
+        let top: CGFloat = row == 0 ? frontRow : backRow
+        return CGRect(x: 142 + CGFloat(column) * 38, y: top - CGFloat(column) * 2, width: 28, height: 26)
+    }
+
+    static func grazer(_ index: Int) -> CGRect {
+        let top: CGFloat = index / 4 == 0 ? frontRow + 2 : backRow
+        return CGRect(x: 148 + CGFloat(index % 4) * 38, y: top + CGFloat(index % 2) * 8, width: 22, height: 14)
     }
 
     private static func ground(in context: GraphicsContext) {
@@ -196,20 +221,22 @@ struct PlotSurvey: View {
             for column in 0..<5 {
                 var bay = Path()
                 let x: CGFloat = 143 + CGFloat(column) * 30
-                bay.move(to: CGPoint(x: x, y: 94 - CGFloat(column) * 2))
-                bay.addLine(to: CGPoint(x: x, y: 218 - CGFloat(column) * 2))
+                let lean: CGFloat = CGFloat(column) * 2
+                bay.move(to: CGPoint(x: x, y: frontRow - lean))
+                bay.addLine(to: CGPoint(x: x, y: labelBand.lowerBound - lean))
+                bay.move(to: CGPoint(x: x, y: labelBand.upperBound))
+                bay.addLine(to: CGPoint(x: x, y: backRow + 28 - lean))
                 context.stroke(bay, with: .color(MBLandTone.bay), lineWidth: MB.Stroke.rim)
             }
             for row in 0..<2 {
                 for column in 0..<4 {
-                    let rect = CGRect(x: 150 + CGFloat(column) * 30, y: 100 + CGFloat(row) * 52 - CGFloat(column) * 2, width: 16, height: 30)
-                    context.fill(Path(roundedRect: rect, cornerRadius: MBLandShape.car), with: .color(MBLandTone.cars[(column + row * 3) % 4]))
+                    context.fill(Path(roundedRect: parked(row: row, column: column), cornerRadius: MBLandShape.car), with: .color(MBLandTone.cars[(column + row * 3) % 4]))
                 }
             }
         case .storage:
             for row in 0..<2 {
                 for column in 0..<4 {
-                    let rect = CGRect(x: 142 + CGFloat(column) * 38, y: 106 + CGFloat(row) * 54 - CGFloat(column) * 2, width: 28, height: 34)
+                    let rect = stacked(row: row, column: column)
                     context.fill(Path(rect), with: .color(MBLandTone.crate))
                     var cross = Path()
                     cross.move(to: rect.origin)
@@ -219,10 +246,9 @@ struct PlotSurvey: View {
             }
         case .grazing:
             for index in 0..<7 {
-                let x: CGFloat = 148 + CGFloat(index % 4) * 38
-                let y: CGFloat = 112 + CGFloat(index / 4) * 54 + CGFloat(index % 2) * 10
-                context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 22, height: 14)), with: .color(MBLandTone.road))
-                context.fill(Path(ellipseIn: CGRect(x: x + 17, y: y - 2, width: 9, height: 9)), with: .color(MBLandTone.labelSoft))
+                let body: CGRect = grazer(index)
+                context.fill(Path(ellipseIn: body), with: .color(MBLandTone.road))
+                context.fill(Path(ellipseIn: CGRect(x: body.minX + 17, y: body.minY - 2, width: 9, height: 9)), with: .color(MBLandTone.labelSoft))
             }
         }
     }

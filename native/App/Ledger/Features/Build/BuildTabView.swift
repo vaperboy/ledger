@@ -21,10 +21,16 @@ struct BuildTabView: View {
 }
 
 enum BuildRootSheet: String, Identifiable {
-    case city, crew
+    case city, crew, rentals
 
     var id: String { rawValue }
-    var title: String { self == .city ? "Choose a city" : "Builder crew" }
+    var title: String {
+        switch self {
+        case .city: return "Choose a city"
+        case .crew: return "Builder crew"
+        case .rentals: return "Rented out by the city"
+        }
+    }
 }
 
 struct BuildRootScreen: View {
@@ -32,6 +38,7 @@ struct BuildRootScreen: View {
     @State private var sheet: BuildRootSheet?
     @State private var listed = false
     @State private var cityID = ""
+    @State private var focus: String?
     @State private var filter: PropertyFilter = .all
 
     var body: some View {
@@ -40,17 +47,29 @@ struct BuildRootScreen: View {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
             } else {
-                BuildOverviewMap(summary: summary, cityID: cityID, showList: { listed = true }, pickCity: { sheet = .city })
+                BuildOverviewMap(summary: summary, cityID: cityID, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRentals: { sheet = .rentals })
             }
         }
         .buildPage()
+        .onAppear { takeFocus(summary) }
+        .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
-            if s == .crew {
+            if s == .rentals {
+                CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == summary.city(cityID).id }, focus: focus)
+            } else if s == .crew {
                 BuilderCrewSheet()
             } else {
                 BuildCityPicker(cities: cityChoices(summary), chosen: summary.city(cityID).id) { (id: String) in cityID = id }
             }
         }
+    }
+
+    private func takeFocus(_ summary: BuildRootSummary) {
+        guard let id = store.mapFocus, let place = summary.places.first(where: { $0.id == id }) else { return }
+        store.mapFocus = nil
+        focus = id
+        cityID = place.cityID
+        listed = false
     }
 
     private func cityChoices(_ summary: BuildRootSummary) -> [BuildCityChoice] {
@@ -59,6 +78,9 @@ struct BuildRootScreen: View {
         }
         if !choices.contains(where: { $0.id == summary.homeCityID }) {
             choices.append(BuildCityChoice(id: summary.homeCityID, name: summary.homeCityName, detail: "Your home city"))
+        }
+        for place in summary.places where !choices.contains(where: { $0.id == place.cityID }) {
+            choices.append(BuildCityChoice(id: place.cityID, name: place.cityName, detail: "Places for rent"))
         }
         return choices
     }
@@ -134,8 +156,10 @@ struct BuildTopControls: View {
 struct BuildOverviewMap: View {
     var summary: BuildRootSummary
     var cityID: String
+    var focus: String?
     var showList: () -> Void
     var pickCity: () -> Void
+    var showRentals: () -> Void
     @Environment(GameStore.self) private var store
     @Environment(\.mbPalette) private var palette
 
@@ -144,7 +168,7 @@ struct BuildOverviewMap: View {
         GeometryReader { (screen: GeometryProxy) in
             ScrollView {
                 VStack(spacing: 0) {
-                    BuildThingsMap(city: city, open: open, group: { showList() })
+                    BuildThingsMap(city: city, places: marked(city.id), focus: focus, open: open, group: { showList() }, rentals: showRentals)
                         .overlay(alignment: .top) {
                             BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
                                 .padding(.top, max(screen.safeAreaInsets.top, MB.Space.l) + MB.Space.xs)
@@ -155,7 +179,12 @@ struct BuildOverviewMap: View {
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
+            .preference(key: MBBarBackingKey.self, value: palette.look.raised)
         }
+    }
+
+    private func marked(_ city: String) -> [CityPlace] {
+        summary.places.filter { $0.cityID == city && ($0.rentedByCity || $0.id == focus) }
     }
 
     private func open(_ thing: PropertyThing) {
@@ -165,6 +194,14 @@ struct BuildOverviewMap: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
+            let shown: [CityPlace] = marked(summary.city(cityID).id)
+            let focused: [CityPlace] = shown.filter { $0.id == focus }
+            if !focused.isEmpty { CityPlaceRows(places: focused, focus: focus) }
+            if shown.contains(where: { $0.rentedByCity }) {
+                Button("Rented out by the city (\(shown.filter { $0.rentedByCity }.count))") { showRentals() }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("build-city-rentals")
+            }
             if summary.isEmpty {
                 empty
             } else {
@@ -175,7 +212,10 @@ struct BuildOverviewMap: View {
         }
         .padding(MB.Space.stageSide)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous).fill(palette.look.raised).mbSheetShadow())
+        .background(alignment: .top) {
+            UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous).fill(palette.look.raised).mbSheetShadow()
+                .padding(.bottom, -MBLandShape.runOff)
+        }
     }
 
     private var empty: some View {
@@ -253,11 +293,15 @@ struct BuildOverviewMap: View {
 
 struct BuildThingsMap: View {
     var city: PropertyCityView
+    var places: [CityPlace]
+    var focus: String?
     var open: (PropertyThing) -> Void
     var group: () -> Void
+    var rentals: () -> Void
+    @Environment(GameStore.self) private var store
 
     var body: some View {
-        BuildCityMap(city: city.id)
+        BuildCityMap(city: city.id, tint: BuildMapTint(selected: places.first { $0.id == focus }?.district))
             .frame(maxWidth: .infinity)
             .aspectRatio(BuildMapLayout.size, contentMode: .fit)
             .overlay {
@@ -271,7 +315,8 @@ struct BuildThingsMap: View {
         let items: [BuildMapItem] = city.things.map { (t: PropertyThing) -> BuildMapItem in
             BuildMapItem(id: t.id, district: t.district, family: String(describing: t.shape))
         }
-        let found: [BuildMapMarker] = BuildMapLayout.markers(items, city: city.id)
+        let offered: [BuildMapItem] = places.map { (p: CityPlace) -> BuildMapItem in BuildMapItem(id: p.id, district: p.district, family: "rental") }
+        let found: [BuildMapMarker] = BuildMapLayout.markers(items + offered, city: city.id)
         return ZStack {
             ForEach(BuildMapLayout.districts(city: city.id), id: \.name) { (d: BuildMapDistrict) in
                 BuildMapLabel(title: d.name)
@@ -304,6 +349,20 @@ struct BuildThingsMap: View {
             .buttonStyle(MBPressStyle())
             .accessibilityLabel(marker.count > 1 ? "\(marker.count) properties in \(marker.district)" : "\(thing.title), \(thing.line)")
             .accessibilityIdentifier(thing.id)
+        } else if let place = places.first(where: { $0.id == marker.itemIDs.first }) {
+            Button {
+                MBHaptics.play(.tick)
+                if marker.count > 1 { rentals() } else { store.openApp(.airStay, request: .airStayListing(place.id)) }
+            } label: {
+                IsoThing(shape: .flats)
+                    .opacity(0.55)
+                    .overlay(alignment: .topTrailing) { if marker.count > 1 { badge(marker.count) } }
+                    .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityLabel(marker.count > 1 ? "\(marker.count) places for rent in \(marker.district)" : "For rent, \(place.title)")
+            .accessibilityIdentifier("build-rental-\(place.id)")
         }
     }
 

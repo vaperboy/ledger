@@ -155,7 +155,7 @@ struct MBSparkline: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityHidden(spoken == nil)
+        .accessibilityHidden(true, isEnabled: spoken == nil)
         .accessibilityLabel("Trend")
         .accessibilityValue(spoken ?? "")
     }

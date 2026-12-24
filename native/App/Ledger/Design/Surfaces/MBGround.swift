@@ -22,6 +22,7 @@ private struct MBScreenBackgroundKey: EnvironmentKey {
 enum MBPlaceGround: Equatable {
     case picture(MBArtKey)
     case phone
+    case plain(Color)
 }
 
 private struct MBPlaceGroundKey: EnvironmentKey {
@@ -107,7 +108,9 @@ struct MBGround: View {
     }
 
     var body: some View {
-        if !showsPicture && (palette.isPhone || placeGround == .phone) {
+        if case .plain(let colour) = placeGround {
+            colour.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+        } else if !showsPicture && (palette.isPhone || placeGround == .phone) {
             phoneGround
         } else {
             gameGround

@@ -4,6 +4,7 @@ import SwiftUI
 struct StatesGallery: View {
     @State private var firstTime = "Seen"
     @State private var seed = 0
+    @Environment(GameStore.self) private var store
 
     private static let rows: [(n: Int, screen: String, drawing: MBIcon, title: String, action: String?)] = [
         (n: 1, screen: "Home: no company yet", drawing: .emptyHome, title: "Pick a trade, see the full start-up cost, then decide.", action: "Choose a trade"),
@@ -16,7 +17,7 @@ struct StatesGallery: View {
         (n: 8, screen: "Company: volume contracts", drawing: .emptyContracts, title: "None yet. Offers from business customers arrive in the Inbox.", action: nil),
         (n: 9, screen: "Company: developments", drawing: .emptyProjects, title: "No development yet. Buy land, wait for zoning, build, then sell.", action: "Start a development"),
         (n: 10, screen: "Company: licences", drawing: .emptyLicences, title: "This business has no licences to add.", action: nil),
-        (n: 11, screen: "Company: equipment", drawing: .emptyEquipment, title: "No equipment yet. Machines you buy in the Marketplace work here.", action: "Open TechPro"),
+        (n: 11, screen: "Company: equipment", drawing: .emptyEquipment, title: "No equipment yet. Machines you buy in the Marketplace work here.", action: "Open Marketplace"),
         (n: 12, screen: "Company: new-car showroom", drawing: .emptyShowroom, title: "The showroom is empty. Order cars and they arrive on the lot.", action: "Order cars"),
         (n: 13, screen: "Company: used-car yard", drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", action: "Buy cars in Marketplace"),
         (n: 14, screen: "Company: fish farm pens", drawing: .emptyPens, title: "No fish in the pens. Stock a pen and the fish grow week by week.", action: nil),
@@ -35,7 +36,7 @@ struct StatesGallery: View {
         (n: 30, screen: "News", drawing: .emptyNews, title: "No news yet. Headlines appear as the weeks go by.", action: nil),
         (n: 31, screen: "Reviews", drawing: .emptyReviews, title: "No reviews yet. Customers write once they have bought.", action: nil),
         (n: 32, screen: "AirStay: your rentals", drawing: .emptyRentals, title: "You rent no places yet.", action: "Explore places"),
-        (n: 33, screen: "TechPro: basket", drawing: .emptyBasket, title: "Your basket is empty.", action: "Go to the store"),
+        (n: 33, screen: "Marketplace: basket", drawing: .emptyBasket, title: "Your basket is empty.", action: "Go to the store"),
         (n: 34, screen: "Atlas: policies", drawing: .emptyPolicies, title: "Start a company to insure it.", action: nil),
         (n: 35, screen: "Luxury: vault", drawing: .emptyVault, title: "What you buy in the showroom is kept here.", action: "Open the showroom"),
         (n: 36, screen: "Marketplace: your listings", drawing: .emptyMarketplace, title: "Buy something here, or move a vehicle or machine in from a company.", action: nil),
@@ -57,7 +58,7 @@ struct StatesGallery: View {
                 ForEach(Self.rows, id: \.n) { row in
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         Text("\(row.n). \(row.screen)").mbText(.micro)
-                        MBEmptyState(drawing: row.drawing, title: row.title, actionTitle: row.action, action: row.action == nil ? nil : {})
+                        MBEmptyState(drawing: row.drawing, title: row.title, actionTitle: row.action, action: row.action == nil ? nil : { if row.drawing == .emptyEquipment { store.openApp(.marketplace) } })
                     }
                     .padding(MB.Space.l)
                     .mbCard(lift: .flat)

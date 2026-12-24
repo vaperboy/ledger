@@ -21,6 +21,7 @@ public enum CompanyWeek {
             var m = $0; m["w"] = .number($0["w"].double - 1); return m["w"].double > 0 ? m : nil
         }))
         Documents.weekly(&s, companyIndex: i, data: data)
+        Stores.weekly(&s, companyIndex: i, data: data)
         Satisfaction.closeIfNobodyWorks(&s, i, bd)
 
         switch s.companies[i].status {
@@ -122,7 +123,7 @@ public enum CompanyWeek {
         var D = dm.customers * availability
         D -= ExternalSupply.replacedDemand(s, s.companies[i], demand: D)
         let potential = dm.potential * availability
-        let cap = cp.capacity
+        let cap = Stores.sellable(demand: D, dm, cp)
         var price = ticketPrice
         if bd.hasTrait("rateIdx") { price *= s.economy.freight }
         var units: Double
@@ -410,14 +411,7 @@ public enum CompanyWeek {
         let fixed = OverheadShape.settle(&s, i, bd, base: CompanyCosts.fixedOverhead(co, bd, w), util: ctx.util, w)
         Vat.input(&s, companyIndex: i, net: fixed, data: data)
         adviserFees(&s, i, data: data)
-        let w2 = World(state: s, data: data)
-        let co2 = s.companies[i]
-        var premium = 0.0
-        for (k, on) in co2.value("ins").object.sorted(by: { $0.key < $1.key }) where on.bool {
-            if let p = marketing.insuranceProducts[k], p.count > 3 { premium += CompanyCosts.insurancePremium(co2, product: k, rate: p[3].double, w2) }
-        }
-        if premium > 0, co2.value("flags")["premUntil"].double > Double(s.week) { premium *= 1 + co2.value("flags")["premUp"].double }
-        if premium > 0 { Payments.companyPays(&s, companyID: id, amount: premium, category: "ins"); Advisers.premiumsPaid(&s, i, total: premium) }
+        Cover.weeklyCharge(&s, i, rates: marketing.coverRates, data: data)
         CompanyCosts.leaseInstalments(&s, companyIndex: i, data: data)
         CompanyCosts.premisesValue(&s, companyIndex: i, data: data)
         Marketing.weekly(&s, companyIndex: i, bd, data: data, tables: marketing)

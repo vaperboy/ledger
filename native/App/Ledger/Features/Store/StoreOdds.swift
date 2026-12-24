@@ -111,6 +111,7 @@ struct StoreTierPicker: View {
             .frame(maxWidth: .infinity, minHeight: 54)
             .storeTile(fill: on ? MBStoreTone.gold.opacity(0.16) : MBStoreTone.ink.opacity(0.07),
                        edge: on ? MBStoreTone.gold : MBStoreTone.ink.opacity(0.22), glow: on, radius: MBStoreTone.tileRadius)
+            .background(MBStoreTone.navy, in: RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous))
         }
         .buttonStyle(MBPressStyle())
         .accessibilityLabel(StoreOdds.tierTitle(kind) + " box, " + StoreText.gold(kind.price))

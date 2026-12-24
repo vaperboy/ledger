@@ -42,17 +42,35 @@ extension BuildRules {
         return .success(())
     }
 
-    func assignBusiness(_ s: inout GameState, buildingRef: AssetRef, businessID: Int?) -> Result<Void, BuildRefusal> {
+    static let storeBuildings: [String: Set<BuildingKind>] = [
+        "kitchen": [.restaurant, .shop, .hotel], "shop": [.shop], "office": [.office], "hotel": [.hotel, .casino], "clinic": [.office, .shop],
+        "gym": [.shop, .office], "industrial": [.factory, .warehouse], "warehouse": [.warehouse], "yard": [.parking],
+    ]
+
+    func assignBusiness(_ s: inout GameState, data: GameData, buildingRef: AssetRef, businessID: Int?) -> Result<Void, BuildRefusal> {
         guard var building = s.building(buildingRef) else { return .failure(.buildingNotOwned) }
+        var fit: (kind: String, amount: Double, added: Bool)?
         if let businessID {
-            guard s.company(businessID)?.status.isLive == true else { return .failure(.businessNotFound) }
+            guard let co = s.company(businessID), co.status.isLive else { return .failure(.businessNotFound) }
             if case .rentedToTown = building.use { return .failure(.notAllowedHere) }
+            let alreadyThere = s.holdings.record(buildingRef)?.usedBy == businessID
+            if !alreadyThere, let kind = data.catalog[co.type]?.premisesKind, Self.storeBuildings[kind]?.contains(building.kind) == true {
+                let amount = (data.catalog.tables.fitOut[kind] ?? 0) * building.plot.sizeM2
+                guard s.cash >= amount else { return .failure(.notEnoughCash) }
+                fit = (kind, amount, s.premises(ofBusiness: businessID).hasPlace)
+            }
             building.use = .usedByBusiness(businessID)
         } else {
             building.use = .empty
         }
         s.writeBuilding(building, value: s.buildingValue(buildingRef))
-        if let businessID { s.ensureMainLocation(ofBusiness: businessID) }
+        if let businessID {
+            if let fit {
+                if fit.added { CompanySetup.startFitOut(&s, building: buildingRef, kind: fit.kind, squareMetres: building.plot.sizeM2) }
+                CompanySetup.payFitOut(&s, companyID: businessID, amount: fit.amount, added: fit.added)
+            }
+            s.ensureMainLocation(ofBusiness: businessID)
+        }
         return .success(())
     }
 
@@ -99,7 +117,7 @@ public extension GameEngine {
     mutating func assignBusiness(building: AssetRef, businessID: Int?) -> Result<Void, BuildRefusal> {
         let rules = BuildRules(state: state, data: data)
         var result: Result<Void, BuildRefusal> = .failure(.buildingNotOwned)
-        update { s, _, _ in result = rules.assignBusiness(&s, buildingRef: building, businessID: businessID) }
+        update { s, d, _ in result = rules.assignBusiness(&s, data: d, buildingRef: building, businessID: businessID) }
         return result
     }
 
@@ -109,5 +127,26 @@ public extension GameEngine {
         var result: Result<Double, BuildRefusal> = .failure(.notAStorageBuilding)
         update { s, _, _ in result = rules.installColdStorage(&s, buildingRef: building) }
         return result
+    }
+}
+
+public struct OwnStoreBuilding: Equatable, Sendable, Identifiable {
+    public var ref: AssetRef
+    public var kind: BuildingKind
+    public var squareMetres: Double
+    public var fitOut: Double
+    public var weeks: Int
+    public var id: Int { ref.id }
+}
+
+public extension GameEngine {
+    func ownStoreBuildings(companyID: Int) -> [OwnStoreBuilding] {
+        guard let co = state.company(companyID), let kind = data.catalog[co.type]?.premisesKind, let fits = BuildRules.storeBuildings[kind] else { return [] }
+        return propertyMap().items.compactMap { item in
+            guard item.ref.kind == .building, item.status == .empty, let building = state.building(item.ref), fits.contains(building.kind) else { return nil }
+            let m2 = building.plot.sizeM2
+            return OwnStoreBuilding(ref: item.ref, kind: building.kind, squareMetres: m2, fitOut: (data.catalog.tables.fitOut[kind] ?? 0) * m2,
+                                    weeks: Stores.fitOutWeeks(kind: kind, squareMetres: m2))
+        }
     }
 }
