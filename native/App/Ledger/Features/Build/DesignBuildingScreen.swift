@@ -67,7 +67,7 @@ struct DesignNumbers: View {
     private func figure(_ title: String, _ value: String, _ identifier: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).mbFace(14, 500, MB.inkSoft).lineLimit(1)
-            Text(value).mbFace(30, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.4)
+            Text(value).mbFace(24, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -139,7 +139,6 @@ struct DesignBuildingScreen: View {
                                        range: Double(s.floorsLow)...Double(s.floorsHigh))
                     }
                     DesignFinishPicker(luxury: $luxury)
-                    BuildNote(text: "A higher finish costs more and takes longer, and earns more rent and value.")
                     DesignNumbers(room: s.capacity.map { BuildText.room($0, unit: s.unit) } ?? "", roomTitle: BuildText.unitTitle(s.unit),
                                   days: s.days, price: s.price.map { store.buildMoney($0) } ?? "No price")
                     if let why = s.refusal { BuildNote(text: why, color: MB.caution) }

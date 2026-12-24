@@ -55,7 +55,8 @@ struct ProjectScreen: View {
         TowerDrawing(floors: extra.floors, look: .site(progress: project.progress))
             .overlay(alignment: .bottomTrailing) { percent(project) }
         headline(project)
-        SiteSteps(state: SiteSteps.step(permitWeeksLeft: project.permitWeeksLeft, progress: project.progress), permitWeeksLeft: project.permitWeeksLeft)
+        SiteSteps(state: SiteSteps.step(permitWeeksLeft: project.permitWeeksLeft, progress: project.progress), permitWeeksLeft: project.permitWeeksLeft,
+                  progress: project.progress, floors: extra.floors)
         ContractRowsCard(source: .project(projectID))
         if project.mode == .selfManaged {
             materialsCard(project)
@@ -212,6 +213,8 @@ struct SiteSteps: View {
 
     var state: Int
     var permitWeeksLeft: Int
+    var progress: Double = 0
+    var floors: Int = 1
     @Environment(\.mbPalette) private var palette
 
     static func step(permitWeeksLeft: Int, progress: Double) -> Int {
@@ -222,7 +225,13 @@ struct SiteSteps: View {
     private func note(_ index: Int) -> String {
         if index < state { return "Done" }
         if index > state { return index == Self.names.count - 1 ? "Last" : "Next" }
-        return state == 0 ? BuildText.weeks(permitWeeksLeft) : "Now"
+        if state == 0 { return BuildText.weeks(permitWeeksLeft) }
+        return state == 1 && floors > 1 ? Self.floorNow(progress: progress, floors: floors) : "Now"
+    }
+
+    static func floorNow(progress: Double, floors: Int) -> String {
+        let built: Int = Int(saturating: (progress * Double(floors)).rounded(.down))
+        return "Floor \(min(floors, built + 1)) of \(floors)"
     }
 
     var body: some View {

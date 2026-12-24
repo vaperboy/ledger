@@ -39,7 +39,7 @@ struct InboxChip: View {
                 .fixedSize()
                 .padding(.horizontal, MB.Space.l + MB.Space.xxs)
                 .frame(minHeight: MB.Space.touch)
-                .background { InboxChipFill(isOn: isOn) }
+                .background { InboxChipFill(isOn: isOn).padding(.vertical, MB.Space.xs) }
                 .contentShape(Capsule())
         }
         .buttonStyle(MBPressStyle())

@@ -14,7 +14,6 @@ struct EntityOverviewSummary: ScreenSummary {
     var franchised: Int
     var waiting: Int
     var currency: Currency
-    var hero: MBTradeHeroSummary?
 
     @MainActor static func make(_ e: GameEngine, entity: GroupEntity) -> EntityOverviewSummary {
         let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
@@ -34,8 +33,7 @@ struct EntityOverviewSummary: ScreenSummary {
         let openText: String = open > 0 ? "Open" : "Closed"
         let waiting: Int = e.boardKey(companyID: entity.companyID).map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
         return EntityOverviewSummary(profit: profit, revenue: revenue, staff: staff, isOpen: open > 0,
-                                     openText: openText, franchised: franchised, waiting: waiting, currency: e.homeCurrency,
-                                     hero: MBTradeHeroSummary.company(e, companyID: entity.companyID))
+                                     openText: openText, franchised: franchised, waiting: waiting, currency: e.homeCurrency)
     }
 }
 
@@ -49,31 +47,24 @@ struct GroupEntityPage: View {
         let sum: EntityOverviewSummary? = store.summary("entityOverview." + entity.id) { (e: GameEngine) -> EntityOverviewSummary in
             EntityOverviewSummary.make(e, entity: entity)
         }
-        VStack(spacing: MB.Space.s) {
-            if let e = store.engine, let sum {
-                MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
-                            label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
-                    .padding(.horizontal, MB.Space.page)
-                    .padding(.top, MB.Space.s)
-                MBPager(items: GroupSection.allCases, selection: $section) { (s: GroupSection) in
-                    MBScroll { content(e, s, sum) }
+        LookPage(title: entity.name) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text(entity.kind).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if let e = store.engine, let sum {
+                    MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
+                                label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
+                    content(e, section, sum)
                 }
             }
         }
-        .mbScreen(title: entity.name, subtitle: entity.kind, showsBack: true)
-    }
-
-    @ViewBuilder private func hero(_ sum: EntityOverviewSummary) -> some View {
-        if let h = sum.hero { MBTradeHero(summary: h) }
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ s: GroupSection, _ sum: EntityOverviewSummary) -> some View {
         switch s {
         case .overview:
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                hero(sum)
                 GroupEntityShares(engine: e, entity: entity, waiting: sum.waiting, vote: { withAnimation(MBMotion.enter) { section = .board } })
-                GroupEntityOverview(summary: sum, entity: entity)
+                GroupEntityOverview(summary: sum)
                 BusinessLocationsSection(companyID: entity.companyID)
                 GroupEntityActions(entity: entity, grow: $grow)
                 GroupEntityManagement(engine: e, entity: entity)
@@ -112,12 +103,19 @@ struct GroupEntityShares: View {
         let currency: Currency = engine.homeCurrency
         let accent: Color = LookTone.of(PlayerLook.equippedBackgroundID()).isDark ? PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).accent : MB.brass
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Company value").mbText(.caption, color: MB.inkSoft)
-                Text(currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
-                Text("Your part: " + currency.amount(entity.value * mine / 100)).mbText(.body, color: MB.inkSoft)
+            HStack(alignment: .bottom, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Company value").mbText(.caption, color: MB.inkSoft)
+                    Text(currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text("Your part").mbText(.caption, color: MB.inkSoft)
+                    Text(currency.amount(entity.value * mine / 100)).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
             OwnerSquares(parts: owners, accent: accent)
             if waiting > 0 {
                 Button {
@@ -130,51 +128,31 @@ struct GroupEntityShares: View {
                 .accessibilityIdentifier("group-vote")
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 }
 
 struct GroupEntityOverview: View {
     var summary: EntityOverviewSummary
-    var entity: GroupEntity
 
-    private var halfCards: [MBGridItem] {
-        ["profit", "revenue"].enumerated().map { (n: Int, id: String) -> MBGridItem in
-            MBGridItem(id: id, span: .half, kind: .half, priority: 100 - n)
-        }
+    private var figures: [MBFigureItem] {
+        [MBFigureItem(label: "This month", value: summary.currency.change(summary.profit, compact: true), tint: MB.change(summary.profit)),
+         MBFigureItem(label: "Sales", value: summary.currency.compact(summary.revenue)),
+         MBFigureItem(label: "Staff", value: "\(summary.staff)")]
     }
 
-    private var infoRows: [MBFigureItem] {
-        [MBFigureItem(label: "Staff", value: "\(summary.staff)"),
-         MBFigureItem(label: "Open", value: summary.openText, tint: summary.isOpen ? MB.gain : MB.inkSoft),
-         MBFigureItem(label: "Franchised out", value: "\(summary.franchised)")]
+    private var state: String {
+        summary.franchised > 0 ? "\(summary.openText) \u{00B7} \(summary.franchised) franchised out" : summary.openText
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            MBCardGrid(items: halfCards) { (item: MBGridItem) in tile(item.id) }
-            MBFigureList(rows: infoRows, identifier: "entity-info")
-        }
-    }
-
-    @ViewBuilder private func tile(_ id: String) -> some View {
-        switch id {
-        case "profit": fact("Estimated profit this month") { MBMoney(amount: summary.profit, currency: summary.currency, role: .cardFigure, kind: .change) }
-        default: fact("Sales this month") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
-        }
-    }
-
-    private func fact<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            value().lineLimit(1).minimumScaleFactor(0.7)
+            MBFigureGrid(items: figures)
+            Text(state).mbText(.caption, color: summary.isOpen ? MB.gain : MB.inkSoft)
         }
-        .padding(MB.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .combine)
+        .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("entity-info")
     }
 }
 
@@ -200,8 +178,7 @@ struct GroupGrowScreen: View {
     var entity: GroupEntity
 
     var body: some View {
-        MBScroll { EntityExpansionView(companyID: entity.companyID) }
-            .mbScreen(title: "Grow", subtitle: entity.name, showsBack: true)
+        LookPage(title: "Grow", detail: entity.name) { EntityExpansionView(companyID: entity.companyID) }
     }
 }
 

@@ -86,8 +86,7 @@ struct WorldCountriesPage: View {
             MBRow(title: c.name + (c.isHome && c.yourCompanies > 0 ? " \u{00B7} home" : ""),
                   subtitle: "\(pop) people \u{00B7} \(c.currency) \u{00B7} \(tax)") {
                 Text(c.flag).mbText(.cardFigure, color: MB.ink)
-                    .frame(width: 36, height: 36)
-                    .mbWell(radius: 18)
+                    .mbSlotWell(radius: MBRowMetrics.slot / 2)
             } trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     if !value.isEmpty { Text(value).mbText(.caption, color: MB.ink) }
@@ -245,7 +244,7 @@ struct CountryPage: View {
         HStack(spacing: MB.Space.l) {
             Text(s.flag).font(MBFont.fixed(size: 40, weight: 400))
                 .frame(width: 78, height: 78)
-                .mbWell(radius: 39)
+                .background(Circle().fill(MB.well))
                 .modifier(FlagEntrance())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -494,8 +493,7 @@ struct WorldAroundView: View {
                     ForEach(s.people) { (p: WorldPeopleSummary.Person) in
                         MBRow(title: p.name, subtitle: p.line) {
                             MBIconView(.person, size: 18, color: MB.inkSoft)
-                                .frame(width: 36, height: 36)
-                                .mbWell(radius: 18)
+                                .mbSlotWell(radius: MBRowMetrics.slot / 2)
                         } trailing: {
                             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                                 MBStatusPill(text: p.word, state: pillState(p.word))

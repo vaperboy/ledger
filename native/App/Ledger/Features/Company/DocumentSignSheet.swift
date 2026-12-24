@@ -125,8 +125,7 @@ struct CompanyLicences: View {
         let unlock = "Unlocks " + l.unlocks.joined(separator: ", ") + (l.form.weeks == 0 ? " · approved as soon as you send it" : " · answer in about \(Figures.counted(l.form.weeks, "week", "weeks"))")
         return HStack(alignment: .top, spacing: MB.Space.m) {
             MBIconView(.licence, size: MB.Icon.m, color: held ? MB.gain : MB.brass)
-                .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
+                .mbSlotWell(radius: MBRowMetrics.slot / 2)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(l.form.name).mbText(.name)
                 Text(unlock).mbText(.caption)

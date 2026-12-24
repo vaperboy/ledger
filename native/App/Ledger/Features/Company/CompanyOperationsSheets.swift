@@ -13,6 +13,7 @@ struct OpsPageDestination: View {
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             page(e, co)
+                .modifier(CompanyColours(companyID: companyID))
                 .onAppear { if part == .equipment { store.tutorialSaw(.equipment) } }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
@@ -40,5 +41,19 @@ struct OpsPageDestination: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: "Premises", subtitle: co.name)
         }
+    }
+}
+
+struct CompanyColours: ViewModifier {
+    @Environment(GameStore.self) private var store
+    let companyID: Int
+
+    private var look: MBAppLook? {
+        guard let e = store.engine, let co = e.state.company(companyID) else { return nil }
+        return CompanyPalette.of(hue: e.companyStyle(companyID: companyID).theme, tradeID: co.type).appLook
+    }
+
+    func body(content: Content) -> some View {
+        content.mbPhoneStyle(look)
     }
 }

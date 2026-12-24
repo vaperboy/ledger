@@ -270,13 +270,13 @@ private struct BuildButtonFace: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
         configuration.label
-            .mbFace(17, 700, kind == .main ? MB.brassInk : MB.brass)
+            .mbFace(16, 700, kind == .main ? MB.brassInk : MB.brass)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, MB.Space.l)
             .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .frame(maxWidth: .infinity, minHeight: 48)
             .background(shape.fill(kind == .main ? palette.look.accent : Color.clear))
             .overlay(shape.strokeBorder(palette.look.accent, lineWidth: kind == .main ? 0 : MB.Stroke.rim))
             .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)

@@ -102,7 +102,7 @@ struct RentBuildingScreen: View {
                     RoundedRectangle(cornerRadius: MBLandShape.cell, style: .continuous)
                         .fill(index < grid.filled ? palette.look.accent : Color.clear)
                         .overlay(RoundedRectangle(cornerRadius: MBLandShape.cell, style: .continuous).strokeBorder(MBPrintTone.lineSoft, lineWidth: MB.Stroke.hair))
-                        .aspectRatio(1, contentMode: .fit)
+                        .aspectRatio(1.5, contentMode: .fit)
                 }
             }
             Text("About \(Int((Double(total) * occupancy).rounded())) of \(building.unitCountText) let").mbFace(17, 700)

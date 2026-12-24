@@ -31,6 +31,7 @@ struct MBBoardTableSummary: Equatable {
     var seal: String?
     var dividend: MBDividendSplit?
     var spoken: String
+    var stake: Double? = nil
 }
 
 struct MBBoardTallyBar: View, Equatable {
@@ -189,6 +190,12 @@ struct MBBoardTable: View, Equatable {
             } else if showsCentre, let cur = currency {
                 MBRollingFigure(value: centreTotal, currency: cur, role: .cardFigure, kind: .amount, start: .previous, feedback: false)
                     .transition(.opacity)
+            } else if let stake = summary.stake {
+                VStack(spacing: 0) {
+                    Text("Your vote").mbText(.micro, color: MB.inkSoft)
+                    Text(Figures.percentPoints(stake, decimals: 0)).mbText(.cardFigure, color: MB.ink)
+                }
+                .transition(.opacity)
             }
         }
         .position(x: width / 2, y: centreY)

@@ -89,7 +89,7 @@ struct LandPlotScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("Price").mbFace(17, 700)
                 Spacer(minLength: MB.Space.s)
-                Text(store.buildMoney(summary.price)).mbFace(26, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                Text(store.buildMoney(summary.price)).mbFace(30, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
             }
             .frame(minHeight: MB.Space.touch)
             .accessibilityElement(children: .combine)

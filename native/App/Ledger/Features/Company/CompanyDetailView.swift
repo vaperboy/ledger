@@ -106,7 +106,7 @@ struct CompanyDetailView: View {
         let look: CompanyFace = face(summary, co, e)
         let palette: CompanyPalette = CompanyPalette.of(hue: look.hue, tradeID: look.tradeID)
         return ScrollView {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 heading(look, summary)
                 bar(tabs, current)
                 VStack(alignment: .leading, spacing: MB.Space.gutter) {
@@ -140,14 +140,8 @@ struct CompanyDetailView: View {
     }
 
     private func heading(_ look: CompanyFace, _ summary: CompanyPageSummary) -> some View {
-        let standing: CompanyStanding = summary.header.identity.standing
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            CompanyTitle(face: look)
-            if standing.isKnown {
-                MBStatusPill(text: standing.word, state: standing.pillState).accessibilityIdentifier("company-status")
-            }
-        }
-        .padding(.top, MB.Space.stageFoot)
+        CompanyTitle(face: look, standing: summary.header.identity.standing)
+            .padding(.top, MB.Space.l)
     }
 
     private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette) -> some View {
@@ -248,12 +242,12 @@ struct CompanyDetailView: View {
         case .dashboard:
             today(co, e)
         case .team:
-            subHeading("Team", id: CompanyTab.team.id)
+            partSwitch(.team, summary.tabs)
             CompanyTeam(engine: e, company: co)
         case .manage:
             manage(co, e)
         case .sales:
-            subHeading("Sales", id: CompanyTab.sales.id)
+            partSwitch(.sales, summary.tabs)
             salesContent(co, e, summary)
         case .results:
             BusinessResultsView(engine: e, company: co)
@@ -272,8 +266,8 @@ struct CompanyDetailView: View {
         if CompanySoftwareSection.applies(co, e) { CompanySoftwareSection(engine: e, company: co).id(co.id) }
     }
 
-    private func subHeading(_ title: String, id: String) -> some View {
-        HStack(spacing: MB.Space.s) {
+    private func partSwitch(_ current: CompanyTab, _ tabs: [CompanyTab]) -> some View {
+        HStack(spacing: MB.Space.xs) {
             Button { MBHaptics.play(.select); show(.manage) } label: {
                 MBIconView(.back, size: MB.Icon.m, color: MB.ink)
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
@@ -282,8 +276,16 @@ struct CompanyDetailView: View {
             .buttonStyle(MBPressStyle())
             .accessibilityLabel("Back to Manage")
             .accessibilityIdentifier("company-part-back")
-            CompanyPartButton(title: title, isOn: true) {}
-                .accessibilityIdentifier("company-tab-" + id)
+            HStack(spacing: MB.Space.xs) {
+                ForEach([CompanyTab.team, .sales].filter { (t: CompanyTab) -> Bool in tabs.contains(t) }, id: \.self) { (t: CompanyTab) in
+                    CompanyPartButton(title: t.rawValue, isOn: t == current) { show(t) }
+                        .accessibilityIdentifier("company-tab-" + t.id)
+                }
+            }
+            .padding(MB.Space.xxs)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+            .frame(maxWidth: 220)
+            Spacer(minLength: 0)
         }
         .coachAnchor(.companyTabs, enabled: store.showsCompanyPage(companyID))
     }

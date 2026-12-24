@@ -48,7 +48,9 @@ struct GroupView: View {
         if let e = store.engine {
             switch p {
             case .people:
-                GroupPeoplePage(engine: e)
+                GroupPeoplePage()
+            case .results:
+                GroupResultsPage(engine: e)
             case .work:
                 LookPage(title: "Work") { GroupProjectsTab(engine: e) }
             case .brand:

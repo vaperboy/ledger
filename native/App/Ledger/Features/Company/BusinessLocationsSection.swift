@@ -86,7 +86,6 @@ private struct LocationSheet: View {
                 FrozenNotice(asset: building)
                 if !isLast { closing(e) }
             }
-            .padding(MB.Space.l)
         }
     }
 
@@ -144,20 +143,32 @@ private struct AddLocationSheet: View {
                 if listings.isEmpty {
                     Text("No building is available in this city.").mbText(.caption, color: MB.inkFaint)
                 } else {
-                    MBRowStack {
-                        ForEach(listings) { (l: CompanySetup.Listing) in
-                            Button { MBHaptics.play(.select); listingIndex = l.index } label: {
-                                MBRow(title: l.title.isEmpty ? l.name : l.title, subtitle: "\(Int(l.squareMetres.rounded())) m\u{00B2} \u{00B7} \(l.landlord)",
-                                      leading: { MBIconView(l.index == listing?.index ? .check : .store, size: 18, color: MB.brass) })
-                            }
-                            .buttonStyle(MBRowButtonStyle())
-                        }
+                    VStack(spacing: 0) {
+                        ForEach(listings) { (l: CompanySetup.Listing) in listingRow(l, chosen: l.index == listing?.index) }
                     }
                     if let listing, let t = e.locationTerms(companyID: companyID, cityID: city, listing: listing) { terms(e, listing, t, city) }
                 }
             }
-            .padding(MB.Space.l)
         }
+    }
+
+    private func listingRow(_ l: CompanySetup.Listing, chosen: Bool) -> some View {
+        Button { MBHaptics.play(.select); listingIndex = l.index } label: {
+            HStack(spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(l.title.isEmpty ? l.name : l.title).mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text("\(Int(l.squareMetres.rounded())) m\u{00B2} \u{00B7} \(l.landlord)").mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+                if chosen { MBIconView(.check, size: 18, color: MB.brass) }
+            }
+            .padding(.vertical, MB.Space.xs)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .overlay(alignment: .bottom) { MBHairline() }
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     @ViewBuilder private func terms(_ e: GameEngine, _ listing: CompanySetup.Listing, _ t: CompanySetup.PremisesTerms, _ city: String) -> some View {
@@ -165,10 +176,10 @@ private struct AddLocationSheet: View {
         let upfront: Double = t.deposit + t.fitOut
         MBSegmented(selection: $buy, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
         if buy {
-            MBFigureList(rows: [
+            termFigures([
                 MBFigureItem(label: "Price", value: cur.compact(t.purchasePrice)),
                 MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
-            ], identifier: "location-terms")
+            ])
             Button("Continue") {
                 let purchase: ContractPurchase = .premises(company: companyID, listing: listing.index, city: city)
                 done()
@@ -177,15 +188,22 @@ private struct AddLocationSheet: View {
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("location-continue")
         } else {
-            MBFigureList(rows: [
+            termFigures([
                 MBFigureItem(label: "Deposit", value: cur.compact(t.deposit)),
                 MBFigureItem(label: "Fit-out", value: cur.compact(t.fitOut)),
                 MBFigureItem(label: "Rent a month", value: cur.compact(t.monthlyRent)),
                 MBFigureItem(label: "Needed now", value: cur.compact(upfront)),
-            ], identifier: "location-terms")
+            ])
             MBConfirmButton(title: "Open", doneTitle: "Opening", tone: .gold, identifier: "location-open") { open(listing, city) }
                 .disabled(Payments.liquid(e.state) < upfront)
         }
+    }
+
+    private func termFigures(_ items: [MBFigureItem]) -> some View {
+        MBFigureGrid(items: items, columns: 2)
+            .mbCard(lift: .flat)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("location-terms")
     }
 
     private func open(_ listing: CompanySetup.Listing, _ city: String) {

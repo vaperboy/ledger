@@ -71,7 +71,7 @@ struct PlotScreen: View {
             .overlay(alignment: .topLeading) { BuildFloatingBack() }
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Your plot in \(plot.district)").mbFace(26, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
-            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, bought for \(store.buildMoney(plot.paid))")
+            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, the price you paid was \(store.buildMoney(plot.paid))")
             if let letting {
                 Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(15, 700, MB.gain)
             }
