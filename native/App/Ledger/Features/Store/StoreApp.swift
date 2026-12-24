@@ -89,7 +89,6 @@ struct StoreApp: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) { headerTitle; headerTools }
             VStack(alignment: .leading, spacing: MB.Space.xs) { headerTitle; stackedTools }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.snug)

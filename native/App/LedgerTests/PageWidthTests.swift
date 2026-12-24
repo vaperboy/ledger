@@ -47,9 +47,9 @@ final class PageWidthTests: XCTestCase {
         assertFits(StoreGoldShelf().environment(purchases), "gold shelf")
     }
 
-    func testPassShelfFits() {
+    func testPassShelfFits() throws {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
-        assertFits(StorePassShelf(offer: offer, openPass: {}).environment(purchases), "pass shelf")
+        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), try game()), "pass shelf")
     }
 
     func testReadyBoxesFitAndTheHeroStaysShort() throws {
@@ -117,7 +117,7 @@ final class PageWidthTests: XCTestCase {
         card.change = 9_876_543_210
         assertFits(hosted(HomeTopBar(header: summary.header, unread: 99, showsGold: true), store), "home header")
         for width in widths {
-            let worth = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeView.cardWidth(page: width), openRecords: {}, openBank: {})
+            let worth = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width), openRecords: {}, openBank: {})
             let size = UIHostingController(rootView: hosted(page(worth), store)).sizeThatFits(in: CGSize(width: width, height: 10_000))
             XCTAssertLessThanOrEqual(size.width, width + 0.5, "net worth card at \(width)")
         }

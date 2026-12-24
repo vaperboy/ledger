@@ -119,7 +119,7 @@ struct HomeShortcuts: View {
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(Circle().fill(look.tile))
                     .overlay(alignment: .topTrailing) {
-                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4) }
+                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4).accessibilityHidden(true) }
                     }
                 if !type.isAccessibilitySize {
                     Text(title).mbText(.caption, color: look.ink).lineLimit(1).minimumScaleFactor(0.7)
@@ -267,7 +267,7 @@ struct HomeCompanyTile: View, Equatable {
     private func words(_ colours: CompanyLook) -> some View {
         let money: Color = abs(summary.weekProfit) < 0.5 ? colours.soft : (summary.weekProfit > 0 ? colours.gain : colours.loss)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(summary.name).mbText(.name, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1)
+            Text(summary.name).mbText(.name, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
             Text(summary.currency.change(summary.weekProfit, compact: true)).mbText(.rowFigure, color: money).lineLimit(1).minimumScaleFactor(0.6)
             Text(summary.isOpen ? "this week" : summary.statusText).mbText(.micro, color: colours.soft).lineLimit(1).minimumScaleFactor(0.7)
         }
