@@ -46,6 +46,7 @@ enum AppRequest: Equatable {
     case goals(tab: GoalsTab, focus: String?)
     case world(WorldSection)
     case stats
+    case home(String)
 
     var servesCompany: Bool {
         switch self {
@@ -1072,6 +1073,16 @@ final class GameStore {
         guard case .marketTab(let t)? = appRequest else { return nil }
         appRequest = nil
         return t
+    }
+    func openHome(buildingID: Int) {
+        guard engine?.home(buildingID: buildingID) != nil else { return }
+        openApp(.homes, request: .home(HomeKey.building(buildingID)))
+    }
+
+    func takeHomeRequest() -> String? {
+        guard case .home(let key)? = appRequest else { return nil }
+        appRequest = nil
+        return key
     }
     func takeAirStayRequest() -> Int? {
         guard case .airStay(let id)? = appRequest else { return nil }

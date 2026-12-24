@@ -252,6 +252,9 @@ struct PlayerProfileView: View {
             Text(open.kind.title + " \u{00B7} " + ChallengeText.line(open)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
         }
         if let note = raceNote(p) { Text(note).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center) }
+        NavigationLink { FriendHomesPage(ownerID: p.id, name: p.displayName) } label: { Text("See their homes") }
+            .buttonStyle(MBQuietButtonStyle())
+            .accessibilityIdentifier("profile-homes")
         Button("Invite friends") { inviting = true }
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("profile-invite")

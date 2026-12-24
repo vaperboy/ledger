@@ -141,6 +141,7 @@ enum MBIcon: String, CaseIterable {
     case accounting
     case adminKey
     case airStay
+    case homes
     case arrowIn
     case atlas
     case auctionGavel
@@ -361,6 +362,7 @@ enum MBIcon: String, CaseIterable {
         case .accounting: return MBGlyph.accounting
         case .adminKey: return MBGlyph.adminKey
         case .airStay: return MBGlyph.airStay
+        case .homes: return MBGlyph.homes
         case .arrowIn: return MBGlyph.arrowIn
         case .atlas: return MBGlyph.atlas
         case .auctionGavel: return MBGlyph.auctionGavel
