@@ -57,7 +57,7 @@ struct BuildRootScreen: View {
         }
         .onChange(of: store.engine?.builtHome()) { _, _ in takeBuilt() }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
-        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .rentals {
                 CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == summary.city(cityID).id }, focus: focus)
             } else if s == .crew {

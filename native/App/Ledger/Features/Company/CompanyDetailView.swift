@@ -134,7 +134,7 @@ struct CompanyDetailView: View {
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
         .environment(\.mbTrail, trail + [summary.title])
-        .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
+        .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .page) {
             if let peers { switcherSheet(peers, e) }
         }
         .companyGrowthPage(isPresented: $growthOpen, companyID: companyID)

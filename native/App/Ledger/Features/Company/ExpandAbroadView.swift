@@ -134,7 +134,7 @@ struct AbroadOptionsView: View {
             }
         }
         .mbScreen(title: "Expand abroad", subtitle: summary?.companyName ?? "", accent: MBAccent.brass, showsBack: true)
-        .mbSheet(isPresented: $showsInfo, title: "Expanding abroad") {
+        .mbSheet(isPresented: $showsInfo, title: "Expanding abroad", detent: .card) {
             Text("\(summary?.companyName ?? "")'s brand carries over in part. Each country sets new rules from time to time; a head-office desk for that country handles them. Without one, a late change is fined.")
                 .mbText(.body, color: MB.inkSoft)
                 .padding(MB.Space.m)

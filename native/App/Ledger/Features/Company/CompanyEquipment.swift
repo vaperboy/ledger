@@ -198,7 +198,7 @@ struct CompanyEquipmentScreen: View {
             }
         }
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
-        .mbSheet(item: $selling, title: { (_: SpareSale) -> String in "Put it up for sale" }, detent: .full) { (item: SpareSale) in
+        .mbSheet(item: $selling, title: { (_: SpareSale) -> String in "Put it up for sale" }, detent: .page) { (item: SpareSale) in
             TradeListingEditor(target: .machine(item.ref), listed: {})
         }
         .navigationDestination(item: $detail) { (t: EquipmentTarget) in

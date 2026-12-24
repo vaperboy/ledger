@@ -150,7 +150,7 @@ struct CityPlaceScreen: View {
         }
         .buildPage()
         .accessibilityIdentifier("city-place-page")
-        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .full) { lettingSheet }
+        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) { lettingSheet }
         .task { await CityShared.shared.load(key) }
     }
 

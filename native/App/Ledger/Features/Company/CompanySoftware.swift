@@ -147,7 +147,7 @@ struct CompanySoftwareSection: View {
             if SoftwareProducts.types.count > 5 {
                 MBRow(title: "Kind", subtitle: kindName, chevron: true)
                     .onTapGesture { choosingKind = true }
-                    .mbSheet(isPresented: $choosingKind, title: "Kind of software", detent: .fit) {
+                    .mbSheet(isPresented: $choosingKind, title: "Kind of software", detent: .page) {
                         VStack(spacing: 0) {
                             ForEach(SoftwareProducts.types, id: \.id) { t in
                                 MBRow(title: t.name) {
