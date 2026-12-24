@@ -39,6 +39,7 @@ struct GivingWords {
 
 struct GivingView: View {
     @Environment(GameStore.self) var store
+    var inGroup: Bool = false
     @State private var pending: PendingAction?
     @State private var placeKey = ""
     @State private var foundationOpen = false
@@ -46,37 +47,43 @@ struct GivingView: View {
     var body: some View {
         let places: [Giving.Place] = store.engine?.givingPlaces ?? []
         let place: Giving.Place? = places.first { (p: Giving.Place) -> Bool in p.key == placeKey } ?? places.first
-        MBTaskPage(title: "Giving back", subtitle: place?.name ?? "") {
-            if let e = store.engine {
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    if let place {
-                        standing(e, place, places)
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(e.giftOptions.enumerated()), id: \.element.id) { (p: (offset: Int, element: Giving.Gift)) in
-                                if p.offset > 0 { MBHairline() }
-                                giftRow(e, p.element, place)
-                            }
-                        }
-                        Text("Gifts come from your own cash, not a company.").mbText(.caption, color: MB.inkFaint)
-                    } else {
-                        Text("You need a city to give to: open a company or choose a home city first.").mbText(.body, color: MB.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    summary(e, place)
-                    if let f = e.foundation { foundationFigures(e, capital: f.capital, given: f.given) }
-                    marksSection(e)
-                }
-                .mbSheetFooter {
-                    if e.foundation == nil {
-                        Button { MBHaptics.play(.tick); foundationOpen = true } label: { Text("Start a foundation").frame(maxWidth: .infinity) }
-                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                            .accessibilityIdentifier("giving-foundation")
-                    }
-                }
+        Group {
+            if inGroup {
+                LookPage(title: "Giving back", detail: place?.name ?? "", sky: 150) { page(places, place) }
+            } else {
+                MBTaskPage(title: "Giving back", subtitle: place?.name ?? "") { page(places, place) }
             }
         }
         .navigationDestination(isPresented: $foundationOpen) { GivingFoundationPage().environment(store) }
         .mbConfirm($pending)
+    }
+
+    @ViewBuilder private func page(_ places: [Giving.Place], _ place: Giving.Place?) -> some View {
+        if let e = store.engine {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if let place {
+                    standing(e, place, places)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(e.giftOptions.enumerated()), id: \.element.id) { (p: (offset: Int, element: Giving.Gift)) in
+                            if p.offset > 0 { MBHairline() }
+                            giftRow(e, p.element, place)
+                        }
+                    }
+                    Text("Gifts come from your own cash, not a company.").mbText(.caption, color: MB.inkFaint)
+                } else {
+                    Text("You need a city to give to: open a company or choose a home city first.").mbText(.body, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                summary(e, place)
+                if e.foundation == nil {
+                    Button { MBHaptics.play(.tick); foundationOpen = true } label: { Text("Start a foundation").frame(maxWidth: .infinity) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("giving-foundation")
+                }
+                if let f = e.foundation { foundationFigures(e, capital: f.capital, given: f.given) }
+                marksSection(e)
+            }
+        }
     }
 
     private func standing(_ e: GameEngine, _ place: Giving.Place, _ places: [Giving.Place]) -> some View {
@@ -150,7 +157,7 @@ struct GivingView: View {
             pending = PendingAction(
                 title: "\(g.name) in \(place.name)?",
                 message: "Costs \(cur.amount(cost)) from your own cash" + (g.yearly ? ", and again every year; if you cannot pay one year the sponsorship ends." : ", once.")
-                    + " Your standing in \(place.name) rises \(Self.liftWord(g.standing)) and it adds to your legacy. It cannot be undone, and there is no financial return except the small demand lift in that city.",
+                    + " Your standing in \(place.name) rises \(Self.liftWord(g.standing)) and it adds \(Self.legacyWord(g.legacy).lowercased()) legacy. It cannot be undone, and there is no financial return except the small demand lift in that city.",
                 button: g.yearly ? "Sponsor" : "Give", destructive: true) { give(g, place) }
         } label: {
             HStack(alignment: .top, spacing: MB.Space.m) {
@@ -158,7 +165,6 @@ struct GivingView: View {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(g.name).mbText(.name)
                     Text(g.detail).mbText(.caption, color: MB.inkSoft)
-                    Text("Standing rises \(Self.liftWord(g.standing)) · \(Self.legacyWord(g.legacy)) legacy").mbText(.caption, color: MB.inkFaint)
                     if done {
                         Text("Done in \(place.name).").mbText(.caption, color: MB.gain)
                     } else if short {
