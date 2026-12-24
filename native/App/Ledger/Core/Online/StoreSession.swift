@@ -128,7 +128,9 @@ final class StoreSession {
         guard let data = try? await remote.online.storeTakeGrants(), let notices = try? remote.body([ServerGrantNotice].self, data) else { return }
         for n in notices {
             let boxes: [String: Int] = n.box.map { (b: String) -> [String: Int] in [b: n.boxes] } ?? [:]
-            grantHandler?(ServerGiftReward(gold: n.gold, items: n.item.map { (i: String) -> [String] in [i] } ?? [], boxes: boxes))
+            if n.gold != 0 || n.item != nil || !boxes.isEmpty {
+                grantHandler?(ServerGiftReward(gold: n.gold, items: n.item.map { (i: String) -> [String] in [i] } ?? [], boxes: boxes))
+            }
             if let note = n.note, !note.isEmpty { grantNoteHandler?(note) }
         }
     }
