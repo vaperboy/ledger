@@ -178,7 +178,7 @@ struct HireWorkersView: View {
                 HStack(spacing: MB.Space.m) {
                     MBIconView(run.isAgency ? .personPlus : .inbox, size: MB.Icon.m, color: MB.brass)
                         .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MB.well))
+                        .background(Circle().fill(MB.well))
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for \(run.roleName)").mbText(.name)
                         Text(run.isAgency ? "Better suggestions are still coming" : "\(run.daysLeft.countText("day")) left \u{00B7} replies arrive here and in your inbox")

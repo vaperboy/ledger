@@ -81,7 +81,7 @@ struct PaywallView: View {
 
     private var member: some View {
         HStack(spacing: MB.Space.m) {
-            PlayerAvatar(name: memberName, isYou: true, size: 56)
+            PlayerFace(identity: PlayerIdentity(id: memberName, name: memberName, isYou: true), size: 56)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(memberName).mbText(.momentTitle, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.6)
                 Text("Member card").mbText(.caption, color: MB.ink)

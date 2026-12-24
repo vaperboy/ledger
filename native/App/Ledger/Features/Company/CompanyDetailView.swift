@@ -283,7 +283,7 @@ struct CompanyDetailView: View {
                 }
             }
             .padding(MB.Space.xxs)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(Color(hex: LookContrast.ground, opacity: 0.55)))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
             .frame(maxWidth: 220)
             Spacer(minLength: 0)
         }

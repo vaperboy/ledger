@@ -17,7 +17,7 @@ struct SignPopup: View {
             HStack(spacing: MB.Space.m) {
                 MBIconView(.licence, size: MB.Icon.l, color: MB.brass)
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(MB.well))
+                    .background(Circle().fill(MB.well))
                 Text("To: \(to)").mbText(.caption)
             }
             if !note.isEmpty { Text(note).mbText(.body, color: MB.inkSoft) }

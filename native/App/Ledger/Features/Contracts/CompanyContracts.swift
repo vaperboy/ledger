@@ -258,7 +258,7 @@ struct CompanyContracts: View {
             HStack(spacing: MB.Space.m) {
                 MBIconView(warned ? .warning : .document, size: MB.Icon.m, color: warned ? MB.caution : MB.brass)
                     .frame(width: 36, height: 36)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MB.well))
+                    .background(Circle().fill(MB.well))
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(c.name).mbText(.name).lineLimit(2)
                     Text(sub).mbText(.caption, color: MB.inkSoft).lineLimit(2)

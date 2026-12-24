@@ -126,7 +126,7 @@ struct CompanyLicences: View {
         return HStack(alignment: .top, spacing: MB.Space.m) {
             MBIconView(.licence, size: MB.Icon.m, color: held ? MB.gain : MB.brass)
                 .frame(width: 36, height: 36)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MB.well))
+                .background(Circle().fill(MB.well))
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(l.form.name).mbText(.name)
                 Text(unlock).mbText(.caption)

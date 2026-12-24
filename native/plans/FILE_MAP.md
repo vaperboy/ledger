@@ -15,8 +15,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Build | tab | 19 | 0 | 1 | 2 |
-| Group | tab | 14 | 0 | 0 | 2 |
+| Build | tab | 19 | 0 | 1 | 3 |
+| Group | tab | 15 | 0 | 0 | 2 |
 | Home | tab | 46 | 0 | 1 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 41 | 0 | 5 | 7 |
@@ -27,7 +27,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Marketplace | phone app | 26 | 34 | 28 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 14 | 0 | 2 | 0 |
-| Inbox | phone app | 17 | 0 | 1 | 3 |
+| Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 19 | 0 | 0 | 0 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 17 | 0 | 4 | 1 |
@@ -37,7 +37,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
-| Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 1 |
+| Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
 | Build: plots, construction, buildings, letting empty land | system | 0 | 33 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 19 | 0 | 0 |
@@ -81,11 +81,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, LandPlotScreen, PlotScreen, PlotTrial, ProjectScreen, RentBuildingScreen, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land
 - Server SQL tests: shared_land
-- Tours: FeatureToursBuild, FeatureToursContracts
+- Tours: ScreenShotsTests, FeatureToursBuild, FeatureToursContracts
 
 ### Group (tab)
 - Screens and app logic:
-  - `A:Features/Group/`: GroupAddMenu, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupPeoplePage, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
+  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupPeoplePage, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
 - Tours: FeatureToursLayout, FeatureToursTests
 
 ### Home (tab)
@@ -180,7 +180,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Inbox (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: LiveFeedClient, MockNewsFeedService, NewsFeedService
-  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxKindChips, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
+  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news
@@ -282,7 +282,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:GameCore/State/`: PaymentContract
   - `E:Simulation/`: PaymentContractActions, PaymentContractReads
-- Tours: FeatureToursContracts
+- Tours: FeatureToursContracts, ScreenShotsTests
 
 ### Decisions, events, news (system)
 - Screens and app logic:

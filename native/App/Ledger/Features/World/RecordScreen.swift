@@ -232,7 +232,7 @@ struct RecordScreen: View {
                         MBRow(title: w.name, subtitle: nil, leading: {
                             MBIconView(.person, size: MB.Icon.m, color: MB.inkSoft)
                                 .frame(width: 36, height: 36)
-                                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MB.well))
+                                .background(Circle().fill(MB.well))
                         }, trailing: { EmptyView() })
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(w.offence).mbText(.caption, color: MB.loss)

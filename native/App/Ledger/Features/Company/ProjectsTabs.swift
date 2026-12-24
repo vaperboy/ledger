@@ -134,7 +134,7 @@ struct ActiveVentureCard: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 MBIconView(v.icon, size: MB.Icon.m, color: v.late ? MB.caution : MB.brass)
                     .frame(width: 36, height: 36)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MB.well))
+                    .background(Circle().fill(MB.well))
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(v.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
                     Text(v.kindWord + " · " + v.line).mbText(.caption)
