@@ -20,7 +20,7 @@ public enum DailyOrders {
 
     public static func offer(_ s: GameState, data: GameData) -> Offer? {
         guard s.week >= firstWeek else { return nil }
-        let ready = s.companies.filter { $0.status == .open && $0.lastWeekUnits >= 4 && $0.lastWeekRevenue > 0 }
+        let ready = s.companies.filter { $0.status == .open && !FarmFactory.handles($0.type) && $0.lastWeekUnits >= 4 && $0.lastWeekRevenue > 0 }
         guard !ready.isEmpty else { return nil }
         var r = HashedRandom("\(s.seed):dord:\(s.week):\(s.day)")
         guard r.next() < chance else { return nil }

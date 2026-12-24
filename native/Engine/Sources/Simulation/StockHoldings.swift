@@ -13,7 +13,7 @@ extension GameState {
         guard record.ref.kind == .stockLot, let quantity = d[MarketStockDetail.quantity]?.double else { return nil }
         let lot = StockLot(id: record.ref.id, good: GoodID(rawValue: d[MarketStockDetail.good]?.string ?? ""), quantity: quantity, unitCost: d[MarketStockDetail.unitCost]?.double ?? 0,
                            owner: record.owner, receivedWeek: d[MarketStockDetail.week]?.int ?? 0, countryCode: d[MarketStockDetail.country]?.string ?? homeCountryCode,
-                           businessID: d[MarketStockDetail.business]?.int)
+                           businessID: d[MarketStockDetail.business]?.int, makerID: d[MarketStockDetail.maker]?.int)
         return (lot, d[MarketStockDetail.warehouse]?.int ?? Self.yardID)
     }
 
@@ -60,11 +60,34 @@ extension GameState {
         return Warehouse(owner: playerOwner, building: building.assetRef, capacity: capacity, lots: stockLots(in: building.assetRef), nextLotID: nextID + 1, isCold: isCold(building.assetRef))
     }
 
+    func warehouse(at ref: AssetRef, tuning: PropertyTuning) -> Warehouse? {
+        if let building = storageBuilding(ref) { return warehouse(of: building, tuning: tuning) }
+        guard let site = productionSite(ref) else { return nil }
+        return Warehouse(owner: playerOwner, building: ref, capacity: site.squareMetres * Self.storageVolumePerSquareMetre, lots: stockLots(in: ref), nextLotID: nextID + 1, isCold: isCold(ref))
+    }
+
+    func storageCountry(_ ref: AssetRef) -> String? {
+        storageBuilding(ref)?.plot.country ?? productionSite(ref)?.countryCode
+    }
+
     static let yardID = 0
 
     func yardWarehouse() -> Warehouse {
         let ref = AssetRef(kind: .building, id: Self.yardID)
         return Warehouse(owner: playerOwner, building: ref, capacity: .infinity, lots: stockLots(in: ref), nextLotID: nextID + 1)
+    }
+
+    mutating func moveStrandedStockToYard() {
+        var kept: [Int: Bool] = [:]
+        for r in holdings.held(by: playerOwner, kind: .stockLot) {
+            guard let place = stockLot(r)?.warehouse, place != Self.yardID else { continue }
+            let stands = kept[place] ?? {
+                let record = holdings.record(AssetRef(kind: .building, id: place))
+                return record?.owner == playerOwner || record?.usedBy != nil
+            }()
+            kept[place] = stands
+            if !stands { setBuildingDetail(r.ref, MarketStockDetail.warehouse, .number(Double(Self.yardID))) }
+        }
     }
 
     mutating func moveLotsToYard(from building: AssetRef) {
@@ -75,12 +98,13 @@ extension GameState {
 
     mutating func store(_ warehouse: Warehouse) {
         for r in holdings.held(by: playerOwner, kind: .stockLot) where stockLot(r)?.warehouse == warehouse.building.id { _ = try? holdings.remove(r.ref) }
-        let location = holdings.record(warehouse.building)?.detail[BuiltDetail.plot]?["country"].string ?? ""
+        let location = storageCountry(warehouse.building) ?? ""
         for lot in warehouse.lots {
             var detail: [String: JSONValue] = [MarketStockDetail.good: .string(lot.good.rawValue), MarketStockDetail.quantity: .number(lot.quantity), MarketStockDetail.unitCost: .number(lot.unitCost),
                                                MarketStockDetail.week: .number(Double(lot.receivedWeek)), MarketStockDetail.warehouse: .number(Double(warehouse.building.id)), MarketStockDetail.value: .number(lot.value),
                                                MarketStockDetail.country: .string(lot.countryCode ?? (location.isEmpty ? homeCountryCode : location))]
             if let business = lot.businessID { detail[MarketStockDetail.business] = .number(Double(business)) }
+            if let maker = lot.makerID { detail[MarketStockDetail.maker] = .number(Double(maker)) }
             try? holdings.add(HoldingRecord(ref: lot.assetRef, owner: playerOwner, detail: detail))
         }
         nextID = max(nextID, warehouse.nextLotID - 1, (warehouse.lots.map(\.id).max() ?? 0))

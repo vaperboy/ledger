@@ -95,9 +95,11 @@ final class EconomyCircleTests: XCTestCase {
     func testEveryGoodHasAMakerAndABuyerOrRecipeUse() {
         let recipeInputs = Set(catalogue.recipes.flatMap { $0.inputs.map(\.good.rawValue) })
         let fleetBought = Set(FleetGoods.table.values.flatMap { $0.values })
+        let soldToHouseholds: Set<String> = ["potatoes", "fruit", "rice", "citrus", "coffee", "vegetables", "greens", "dates", "tea", "avocados", "sugarcane", "wool", "soybeans", "maize", "machineParts", "boat"]
         for g in catalogue.goods {
             XCTAssertFalse(catalogue.recipes(producing: g.id).isEmpty, "\(g.id.rawValue) has no maker")
             if fleetBought.contains(g.id.rawValue) { continue }
+            if soldToHouseholds.contains(g.id.rawValue) { continue }
             let used = recipeInputs.contains(g.id.rawValue) || !buyers(of: g.id.rawValue).isEmpty
             XCTAssertTrue(used, "\(g.id.rawValue) has no buyer")
         }

@@ -23,11 +23,19 @@ extension GameState {
         let price = GoodsMarket.price(self, good, countryCode: countryCode, listPrice: list)
         var remaining = amount
         var cost = 0.0
+        var made: [Int: MadeSales] = [:]
         for entry in saleLots(of: good, countryCode: countryCode, building: building) where remaining > 0.000001 {
             let lot = entry.lot
             let taken = min(lot.quantity, remaining)
             remaining -= taken
             cost += taken * lot.unitCost
+            if let maker = lot.makerID, company(maker) != nil {
+                var part = made[maker] ?? MadeSales()
+                part.units += taken
+                part.revenue += taken * price
+                part.cost += taken * lot.unitCost
+                made[maker] = part
+            }
             if lot.quantity - taken > 0.000001 {
                 setLotQuantity(lot, lot.quantity - taken)
             } else {
@@ -36,9 +44,22 @@ extension GameState {
         }
         let units = amount - max(0, remaining)
         let revenue = CentRounding.cents(units * price)
-        Payments.playerReceives(&self, revenue, label: "Goods sold on the market")
-        books.add("rev", revenue)
-        books.add("cogs", cost)
+        var own = MadeSales()
+        for (maker, part) in made.sorted(by: { $0.key < $1.key }) {
+            let paid = jsRound(part.revenue)
+            Payments.companyReceives(&self, companyID: maker, amount: paid, category: "rev", label: "Goods sold on the market")
+            Payments.book(&self, companyID: maker, category: "cogs", amount: jsRound(part.cost))
+            FarmFactory.noteSale(&self, companyID: maker, units: part.units, revenue: paid, cost: jsRound(part.cost))
+            if let co = company(maker), let subsidy = data.catalog[co.type]?.trait("subsidy") {
+                Payments.companyReceives(&self, companyID: maker, amount: paid * subsidy, category: "rev", label: "Agricultural support")
+            }
+            own.revenue += part.revenue
+            own.cost += part.cost
+        }
+        let other = CentRounding.cents(revenue - own.revenue)
+        if other > 0 { Payments.playerReceives(&self, other, label: "Goods sold on the market") }
+        books.add("rev", max(0, other))
+        books.add("cogs", max(0, cost - own.cost))
         GoodsMarket.sold(&self, good, countryCode, units: units)
         GoodsMarket.recordSale(&self, good, countryCode, units: units, revenue: revenue, cost: cost, automatic: automatic)
         return (units, revenue)

@@ -10,6 +10,7 @@ struct SetupChecklistSummary: ScreenSummary {
         case review
         case rent
         case buy(equipmentID: String)
+        case line
         case loan(amount: Double)
         case none
     }
@@ -50,6 +51,8 @@ struct SetupChecklistSummary: ScreenSummary {
                     action = .rent
                 } else if it.id.hasPrefix("eq:") {
                     action = .buy(equipmentID: String(it.id.dropFirst(3)))
+                } else if it.id == "line" {
+                    action = .line
                 } else if it.id == "stockcash" {
                     let gap: Double = max(0, it.cost - e.state.cash)
                     action = .loan(amount: gap > 0 ? (gap / 100).rounded(.up) * 100 : 0)
@@ -158,6 +161,7 @@ struct CompanySetupScreen: View {
         case .sign, .review: return .document
         case .rent: return .bed
         case .buy: return .laptop
+        case .line: return .factory
         case .loan: return .bank
         case .none: return .coin
         }
@@ -185,11 +189,21 @@ struct CompanySetupScreen: View {
         case .buy(let equipmentID):
             MBChip(title: "Buy") { store.openMachineMarket(companyID: company.id, equipmentID: equipmentID) }
                 .accessibilityLabel("Buy in the Marketplace")
+        case .line:
+            MBChip(title: "Set up") { setUpLines() }
+                .accessibilityIdentifier("setup-production-line")
         case .loan(let amount):
             MBChip(title: "Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
         case .none:
             EmptyView()
         }
+    }
+
+    private func setUpLines() {
+        let id: Int = company.id
+        store.buildAction("The production line is set up.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
+            e.setUpProductionLines(companyID: id)
+        })
     }
 
     @ViewBuilder private func doneStrip(_ s: SetupChecklistSummary) -> some View {

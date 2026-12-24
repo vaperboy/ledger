@@ -38,6 +38,7 @@ public enum GoodsFlow {
         if let plan = plan(co), plan.share > 0 {
             for need in needs(valueAtReference: weeklyNeed(co, bd, w), plan: plan, co, w) { out[need.good, default: 0] += need.quantity }
         }
+        for input in FarmFactory.weeklyInputs(w.state, co) { out[input.good, default: 0] += input.quantity }
         let base = CompanyCosts.fixedOverhead(co, bd, w)
         for line in OverheadShape.lines(bd.id) {
             let unit = tradePrice(line.good, co, w)
