@@ -27,7 +27,7 @@ struct GroupHomeSummary: ScreenSummary {
     var offers: Int
     var jobs: Int
 
-    @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupHomeSummary {
+    @MainActor static func make(_ e: GameEngine, list: [GroupEntity], team: TeamOverview? = nil) -> GroupHomeSummary {
         var waiting: [Waiting] = []
         var total: Int = 0
         for g in list {
@@ -36,7 +36,7 @@ struct GroupHomeSummary: ScreenSummary {
             if n > 0 { waiting.append(Waiting(entity: g, count: n)); total += n }
         }
         let hist: DayHistory = e.dayHistory
-        let ov: TeamOverview = e.teamOverview()
+        let ov: TeamOverview = team ?? e.teamOverview()
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let profit: Double = list.reduce(0) { (a: Double, g: GroupEntity) -> Double in a + g.profit }
         let offers: Int = GroupDealsSummary.make(e, memberIDs: list.map { (g: GroupEntity) -> Int in g.companyID }).asks.count
@@ -56,7 +56,7 @@ struct GroupHome: View {
 
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list) }
+        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list, team: store.teamOverviewNow) }
         let background: String = PlayerLook.equippedBackgroundID()
         let look: PlayerLook = PlayerLook.forBackground(id: background)
         VStack(spacing: 0) {
@@ -67,8 +67,7 @@ struct GroupHome: View {
                     .padding(.horizontal, -MB.Space.page)
             }
         }
-        .mbClearsTabBar()
-        .background(LookBackdrop(backgroundID: background))
+        .mbClearsTabBar { LookBackdrop(backgroundID: background) }
         .environment(\.mbSheetLook, look)
     }
 
@@ -209,7 +208,7 @@ struct GroupResultsPage: View {
 
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list) }
+        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list, team: store.teamOverviewNow) }
         LookPage(title: "Results") {
             if let sum { figures(sum) }
         }

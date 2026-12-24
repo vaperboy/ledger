@@ -123,8 +123,7 @@ struct CompanyDetailView: View {
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth } action: { (_: Bool, now: Bool) in titleGone = now }
         .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette) }
-        .mbClearsTabBar()
-        .background { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
+        .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
@@ -317,7 +316,9 @@ struct CompanyDetailView: View {
     private func tiles(_ co: Company, _ e: GameEngine) -> some View {
         let id: Int = co.id
         let summary: ManageTilesSummary = store.summary("manageTiles.\(id)") { (engine: GameEngine) -> ManageTilesSummary in
-            ManageTilesSummary.make(engine, companyID: id)
+            ManageTilesSummary.make(engine, companyID: id, page: store.summary("coDashboard\(id)") { (held: GameEngine) -> CompanyDashboardSummary in
+                CompanyDashboardSummary.make(held, companyID: id, team: store.teamOverviewNow)
+            })
         } ?? ManageTilesSummary.make(e, companyID: id)
         let shown: [ManageTile] = summary.tiles.filter { (t: ManageTile) -> Bool in
             t.target != .marketing || store.levelOpen(.marketing) || store.featureVisibility(.marketing).lockText != nil

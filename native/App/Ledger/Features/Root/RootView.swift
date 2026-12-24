@@ -128,6 +128,7 @@ struct GameShell: View {
         .onAppear { Perf.launchEnded() }
         .modifier(CoachTourHost())
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
+        .task(id: SeasonModel.shared.pass.equipped) { await NamePlateFace.prepare(worn: SeasonModel.shared.pass.equipped) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine, trigger: .weekPlayed) }
     }
 }

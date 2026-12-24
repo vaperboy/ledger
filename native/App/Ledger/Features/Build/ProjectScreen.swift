@@ -24,8 +24,8 @@ struct ProjectScreen: View {
     @State private var showingCrew = false
 
     var body: some View {
-        let project: BuildProjectRead? = store.engine?.buildProject(projectID)
-        let overview: BuildOverview? = store.engine?.buildOverview()
+        let project: BuildProjectRead? = store.buildProjectNow(projectID)
+        let overview: BuildOverview? = store.buildOverviewNow
         VStack(spacing: 0) {
             BuildHeader(title: project.map { $0.isUpgrade ? "\($0.kind.title) upgrade" : "\($0.kind.title) in \($0.district)" } ?? "Build")
             MBScroll {
@@ -165,7 +165,7 @@ struct BuilderCrewSheet: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        let overview: BuildOverview? = store.engine?.buildOverview()
+        let overview: BuildOverview? = store.buildOverviewNow
         VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("Builders are on your payroll every week, whether they work or not. Self-run builds need them. A project manager brings his own crew.")
                 .mbText(.caption, color: MB.inkSoft)
