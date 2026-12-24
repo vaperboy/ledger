@@ -22,7 +22,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Property/Resources/buildings.json:/materialPrices`: owner 22 Dec 2026, one price per good and country. Build materials use the goods price from production.json and the market.
 - `supabase/tests/shared_land.sql`: owner 23 Dec 2026, one addressable city: migrations 0200-0204 replace the land claims. Now the city SQL tests.
 - `test testConstructionMaterialPricesMatchBuildModule`: owner 22 Dec 2026, one price per good and country. There is no second price table left to compare.
-- `test testEveryChartPointHasADateAndTheCurrentWeekIsNow`: price candle chart (commit 32d1d8603) replaced InvestChart; the dated axis is PriceAxis in PriceChart.swift. Now testAShortHistorySaysSinceWhen.
+- `test testEveryChartPointHasADateAndTheCurrentWeekIsNow`: price candle chart (commit 32d1d8603) replaced InvestChart; the dated axis is PriceWords.axis in PriceChart.swift. Now testAShortHistorySaysSinceWhen.
 - `test testExpiredOfferCountsAsMissing`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
 - `test testFillerCreatesFairPriceListingsAndSkipsUnknownBase`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
 - `test testFillerIsIdempotent`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
