@@ -72,7 +72,7 @@ struct FactoryScreen: View {
         MBPictureBand(art: art(company: company, building: building, farm: farm), kind: "", height: 220)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(headline(factory, flow: flow, outlook: outlook))
-                .mbText(.screenTitle, color: MB.ink)
+                .mbText(.pageTitle, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if farm {

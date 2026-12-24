@@ -122,7 +122,7 @@ struct CompanySoftwareSection: View {
         let coder = cur.scaledPrice(65000) / 12
         let kindName = SoftwareProducts.types.first { $0.id == type }?.name ?? type
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Build your first product").mbText(.screenTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text("Build your first product").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             if SoftwareProducts.types.count > 5 {
                 MBRow(title: "Kind", subtitle: kindName, chevron: true)
                     .onTapGesture { choosingKind = true }
@@ -176,7 +176,7 @@ struct CompanySoftwareSection: View {
         let ownMonthly: Double = outlook?.ownMonthly ?? 0
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(p.name).mbText(.screenTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(p.name).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Text("\(p.typeName), \(phase.lowercased())").mbText(.caption, color: MB.inkSoft)
             }
             .accessibilityElement(children: .combine)

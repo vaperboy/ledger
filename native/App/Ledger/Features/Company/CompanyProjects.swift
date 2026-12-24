@@ -176,7 +176,7 @@ struct CompanyProjects: View {
 
     private func headline(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(text).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(text).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             MBHairline()
         }
     }
@@ -385,7 +385,7 @@ struct JobBidPage: View {
                     .frame(height: 190)
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                     .accessibilityHidden(true)
-                Text(bid.title).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(bid.title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if let row = found?.row {
                     content(row, found?.weeks)
                 } else {
