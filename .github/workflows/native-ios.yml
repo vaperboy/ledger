@@ -195,7 +195,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist" | grep -q true || { echo "120 Hz key missing"; exit 1; }
           for TRY in first second; do
             FROM=$(date "+%Y-%m-%d %H:%M:%S")
-            xcrun simctl launch --terminate-running-process "$DEV" "$BID" || echo "LAUNCH CALL FAILED"
+            xcrun simctl launch --terminate-running-process "$DEV" "$BID" -ui-watchdog || echo "LAUNCH CALL FAILED"
             MENU=""
             DEADLINE=$((SECONDS + 180))
             while [ $SECONDS -lt $DEADLINE ]; do
@@ -206,6 +206,7 @@ jobs:
             done
             echo "== $TRY start"
             echo "$STEPS" | grep -oE "(Launch step|Start menu after).*" || true
+            xcrun simctl spawn "$DEV" log show --start "$FROM" --style compact --predicate 'subsystem == "Ledger" AND category == "Watchdog"' 2>/dev/null | cut -c1-220 | sed 's/^/STALL /' | head -n 400 || true
             if [ -z "$MENU" ]; then break; fi
           done
           sleep 3
