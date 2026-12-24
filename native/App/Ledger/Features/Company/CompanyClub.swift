@@ -22,7 +22,7 @@ struct ClubSummary {
                            next: engine.clubNextFixture(companyID: company.id), last: engine.clubLastMatch(companyID: company.id), gates: gates)
     }
 
-    static func held(_ store: GameStore, company: Company) -> ClubSummary? {
+    @MainActor static func held(_ store: GameStore, company: Company) -> ClubSummary? {
         store.memo("club-\(company.id)") { (e: GameEngine) -> ClubSummary? in make(engine: e, company: company) } ?? nil
     }
 
