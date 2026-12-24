@@ -3,7 +3,7 @@ import GameCore
 import Businesses
 
 public enum LegacyIds {
-    static let retiredDocuments: Set<String> = ["mva", "mva_na", "vat", "vat_not_applicable"]
+    static let retiredDocuments: Set<String> = ["forb", "liability_insurance", "mva", "mva_na", "vat", "vat_not_applicable"]
 
     static let documents: [String: String] = [
         "acctr": "accountant_agreement",
@@ -26,7 +26,6 @@ public enum LegacyIds {
         "event": "event_permit",
         "fabrik": "environmental_permit",
         "fishq": "fish_health",
-        "forb": "liability_insurance",
         "forreg": "foreign_entity",
         "forsik": "insurance_licence",
         "fran": "franchise_disclosure",

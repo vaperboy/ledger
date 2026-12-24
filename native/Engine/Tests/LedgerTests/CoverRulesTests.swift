@@ -3,8 +3,8 @@ import Foundation
 import GameCore
 import Countries
 import Finance
-import Events
 @testable import Businesses
+@testable import Events
 @testable import Simulation
 
 extension GameEngine {
@@ -55,6 +55,35 @@ final class CoverRulesTests: XCTestCase {
         e.update { s, _, _ in
             s.companies[s.companyIndex(id)!].set(CompanyKey.insurer, .object(["id": .string("atlas"), "name": .string("Atlas Insurance"), "premM": .number(1), "payM": .number(1), "rating": .number(5)]))
         }
+    }
+
+    func testEveryOfferedCoverCanPayForSomethingThatHappensToThatTrade() throws {
+        let (e, id) = try company("cafe")
+        var missing: [String] = []
+        for trade in e.data.catalog.order {
+            let definition = try XCTUnwrap(e.data.catalog[trade])
+            var state = e.state
+            let i = try XCTUnwrap(state.companyIndex(id))
+            state.companies[i].type = trade
+            state.companies[i].set(CompanyKey.insurance, .object([:]))
+            var sources: Set<CoverKind> = [.injury, .vehicles]
+            if WeatherEvents.physical(state, state.companies[i], e.data) { sources.insert(.fire) }
+            var events: [GameEvent] = definition.eventIDs.compactMap { e.events[$0] }.filter { $0.appliesTo(definition) }
+            events += EventPack.events.filter { EventPack.appliesTo($0, trade: definition, country: "US") }.map(\.event)
+            for event in events {
+                if event.id == "g_lawsuit" { sources.insert(.claims) }
+                for fx in event.options.map(\.effects) + [event.automaticEffects] {
+                    if !fx["close"].isNull { sources.insert(.closed) }
+                    if !fx["stock"].isNull { sources.insert(.fire) }
+                    let costs = !fx["loss"].isNull || !fx["gamble"]["ok"]["loss"].isNull || !fx["gamble"]["bad"]["loss"].isNull
+                    if costs, let kind = CoverKind.forEvent(event.id, category: event.category) { sources.insert(kind) }
+                }
+            }
+            for kind in CoverKind.allCases where Cover.offered(kind, state.companies[i], state, data: e.data) && !sources.contains(kind) {
+                missing.append("\(trade) \(kind.rawValue)")
+            }
+        }
+        XCTAssertEqual(missing, [])
     }
 
     func testTheCoversOfferedFitTheTrade() throws {
