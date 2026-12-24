@@ -57,6 +57,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Features/Season/SeasonTrackSection.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Season/BattlePassPage.swift.
 - `native/App/Ledger/Resources/Content/art/moment.yearend.webp`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/App/Ledger/Resources/Sounds/week_close.caf`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testThirtyThreeDistinctFiles`: the weekly report's sound week_close left with that report, owner 24 Dec 2026. Now testThirtyTwoDistinctFiles, same checks.
 - `native/App/LedgerTests/RecapSummaryTests.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/Engine/Sources/Simulation/AnnualReport.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/Engine/Sources/Simulation/ReportDigest.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The daily digest moved to Simulation/DailyDigest.swift.
@@ -114,4 +115,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testTownPurchaseWithTinyOrNegativeQuantityIsNotFreeStock`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
 - `test testTradesMoveTheBandForLaterListings`: owner 22 Dec 2026, one price per good and country. Player trades still move the price of goods, through the hourly market job on the server, which also sets the band; the engine no longer takes a median of the last trades itself. Now testTradesDoNotMoveTheGoodsBand and market_trades_move_prices.sql.
 - `test testWeeklyRunWithdrawsLiveGoodsListingsAndTheStockIsFreeAgain`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/farm`: owner, 24 Dec 2026, one production system for farm and factory companies. What a farm buys is now the inputs of its own production lines.
+- `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/factory`: same change. What a factory buys is now the inputs of its own production lines.
+- `test testAFactorySellsItsLeftoversToTheTownAtFortyPercent`: owner, 24 Dec 2026, "a factory or farm company earns only from goods its lines really make and sell". Now testAFactoryHasNoSalesBesideItsProductionLines.
 - `test testForecastIsLowerInABadYearAndStartsWithWhatYouPay`: coordinator review, 24 Dec 2026, the forecast was not close enough to what is played, so the page shows only sure figures. Now testSalesNeededCoversTheMonthlyCostsOfTheStore.

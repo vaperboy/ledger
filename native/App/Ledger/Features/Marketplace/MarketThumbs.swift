@@ -45,6 +45,7 @@ enum MarketPictures {
         switch target {
         case .good(let id):
             guard let good = summary.goods.first(where: { $0.id == id }) else { return nil }
+            if let own: String = GoodPictures.cell(good.good.rawValue) { return ArtLibrary.productSource([own]) }
             return ArtLibrary.productSource(MarketPhoto.goodProducts[good.good.rawValue] ?? ProductArt.keys(tradeID: "", name: good.name, brand: ""))
         case .machine(let ref):
             return summary.machines.first { $0.ref == ref }.flatMap { ownedMachine($0, e) }

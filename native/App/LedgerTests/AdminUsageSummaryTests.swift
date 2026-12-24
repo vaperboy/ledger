@@ -1,11 +1,12 @@
 import XCTest
+import Countries
 @testable import Ledger
 
 @MainActor
 final class AdminUsageSummaryTests: XCTestCase {
     func testReturnRatesCountOnlyCohortsOldEnough() {
         let retention = AdminRetention(cohorts: [.init(day: "a", size: 10, d1: 5, d7: 2, d30: nil), .init(day: "b", size: 10, d1: 1, d7: nil, d30: nil)])
-        XCTAssertEqual(AdminUsageSummary.returning(retention).map(\.value), ["30%", "20%", "\u{2013}"])
+        XCTAssertEqual(AdminUsageSummary.returning(retention).map(\.value), [Figures.percent(0.3, decimals: 0), Figures.percent(0.2, decimals: 0), "\u{2013}"])
     }
 
     func testFeaturesCompareThisWeekWithTheLast() throws {

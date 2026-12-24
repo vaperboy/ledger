@@ -21,6 +21,11 @@ final class MarketOnlyRestockTests: XCTestCase {
         var soldOutWeeks: [String: Int] = [:]
         for week in 0..<104 {
             for id in ids.values { _ = e.supplierPickCheapest(companyID: id) }
+            e.update { s, data, _ in
+                guard let id = ids["factory"], let co = s.company(id) else { return }
+                let short = 4 - s.staff(ofBusiness: id).filter { $0.role == "operator" }.count
+                if co.status == .open && short > 0 { _ = CompanySetup.hireTeam(&s, companyID: id, needs: [(role: "operator", count: short)], data: data) }
+            }
             for _ in 0..<7 {
                 e.update { s, _, _ in for id in ids.values { OwnerAttention.stamp(&s, companyID: id) } }
                 _ = e.nextDay()

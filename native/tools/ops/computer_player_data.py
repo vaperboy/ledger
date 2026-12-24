@@ -34,8 +34,12 @@ def demand_rows(countries, goods):
 
 def recipe_rows(production):
     recipes, inputs = [], []
+    listed = set()
     for recipe in production["recipes"]:
         output = recipe["outputs"][0]
+        if output["good"] in listed:
+            continue
+        listed.add(output["good"])
         recipes.append(f"  ({quote(output['good'])}, {max(1, int(output['quantity']))}, {number(recipe['workers'] * recipe['hoursPerBatch'] * WORKER_WAGE_PER_HOUR)})")
         for item in recipe["inputs"]:
             inputs.append(f"  ({quote(output['good'])}, {quote(item['good'])}, {max(1, int(item['quantity']))})")

@@ -468,6 +468,176 @@
    "construction": false,
    "shelfLifeWeeks": 1,
    "weeklySpoilage": 1.0
+  },
+  {
+   "id": "potatoes",
+   "name": "Potatoes",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 4,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 26,
+   "weeklySpoilage": 0.01
+  },
+  {
+   "id": "fruit",
+   "name": "Apples and pears",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 15,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 8,
+   "weeklySpoilage": 0.03
+  },
+  {
+   "id": "rice",
+   "name": "Rice",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 9,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.0
+  },
+  {
+   "id": "citrus",
+   "name": "Citrus fruit",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 14,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 6,
+   "weeklySpoilage": 0.04
+  },
+  {
+   "id": "coffee",
+   "name": "Coffee",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 70,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.0
+  },
+  {
+   "id": "vegetables",
+   "name": "Vegetables",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 25,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 2,
+   "weeklySpoilage": 0.12
+  },
+  {
+   "id": "greens",
+   "name": "Leafy greens",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 60,
+   "volume": 0.003,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 0.2
+  },
+  {
+   "id": "dates",
+   "name": "Dates",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 45,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 26,
+   "weeklySpoilage": 0.005
+  },
+  {
+   "id": "tea",
+   "name": "Tea",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 80,
+   "volume": 0.003,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.0
+  },
+  {
+   "id": "avocados",
+   "name": "Avocados",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 40,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 3,
+   "weeklySpoilage": 0.08
+  },
+  {
+   "id": "sugarcane",
+   "name": "Sugar cane",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 2,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 4,
+   "weeklySpoilage": 0.06
+  },
+  {
+   "id": "wool",
+   "name": "Wool",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 40,
+   "volume": 0.004,
+   "construction": false
+  },
+  {
+   "id": "soybeans",
+   "name": "Soybeans",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 8,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.001
+  },
+  {
+   "id": "maize",
+   "name": "Maize",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 4,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.001
+  },
+  {
+   "id": "machineParts",
+   "name": "Machine parts",
+   "kind": "intermediate",
+   "unit": "piece",
+   "basePrice": 380,
+   "volume": 0.01,
+   "construction": false
+  },
+  {
+   "id": "boat",
+   "name": "Boat",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 180000,
+   "volume": 30,
+   "construction": false
   }
  ],
  "recipes": [
@@ -1407,6 +1577,320 @@
    "workers": 1,
    "hoursPerBatch": 40,
    "external": true
+  },
+  {
+   "id": "extract-potatoes",
+   "chain": "potatoes",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "potatoes",
+     "quantity": 4300
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.3,
+    0.6,
+    2.7,
+    0.4
+   ]
+  },
+  {
+   "id": "extract-fruit",
+   "chain": "fruit",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "fruit",
+     "quantity": 1150
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.2,
+    0.4,
+    1.4,
+    2.0
+   ]
+  },
+  {
+   "id": "extract-rice",
+   "chain": "rice",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "rice",
+     "quantity": 1900
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.4,
+    0.8,
+    2.2,
+    0.6
+   ]
+  },
+  {
+   "id": "extract-citrus",
+   "chain": "citrus",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "citrus",
+     "quantity": 1250
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    1.6,
+    1.0,
+    0.4,
+    1.0
+   ]
+  },
+  {
+   "id": "extract-coffee",
+   "chain": "coffee",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "coffee",
+     "quantity": 250
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-vegetables",
+   "chain": "vegetables",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "vegetables",
+     "quantity": 700
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-greens",
+   "chain": "greens",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "greens",
+     "quantity": 290
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-dates",
+   "chain": "dates",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "dates",
+     "quantity": 390
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.4,
+    0.6,
+    1.2,
+    1.8
+   ]
+  },
+  {
+   "id": "extract-tea",
+   "chain": "tea",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "tea",
+     "quantity": 220
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    1.4,
+    1.2,
+    0.8,
+    0.6
+   ]
+  },
+  {
+   "id": "extract-avocados",
+   "chain": "avocados",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "avocados",
+     "quantity": 430
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-sugarcane",
+   "chain": "sugarcane",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "sugarcane",
+     "quantity": 8600
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.8,
+    0.6,
+    1.2,
+    1.4
+   ]
+  },
+  {
+   "id": "extract-sheep",
+   "chain": "wool",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "wool",
+     "quantity": 220
+    },
+    {
+     "good": "livestock",
+     "quantity": 175
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-soymaize",
+   "chain": "soybeans",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "soybeans",
+     "quantity": 1100
+    },
+    {
+     "good": "maize",
+     "quantity": 2150
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.3,
+    0.8,
+    2.5,
+    0.4
+   ]
+  },
+  {
+   "id": "extract-dairyfarm",
+   "chain": "milk",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "milk",
+     "quantity": 720
+    },
+    {
+     "good": "livestock",
+     "quantity": 175
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "make-machine-parts",
+   "chain": "machineParts",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "steel",
+     "quantity": 0.15
+    }
+   ],
+   "outputs": [
+    {
+     "good": "machineParts",
+     "quantity": 105
+    }
+   ],
+   "machine": "press",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "make-boat",
+   "chain": "boat",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "timber",
+     "quantity": 0.6
+    },
+    {
+     "good": "steel",
+     "quantity": 0.15
+    }
+   ],
+   "outputs": [
+    {
+     "good": "boat",
+     "quantity": 1
+    }
+   ],
+   "machine": "workshop",
+   "workers": 4,
+   "hoursPerBatch": 40
   }
  ],
  "machines": [
