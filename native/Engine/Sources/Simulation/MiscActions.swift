@@ -112,7 +112,7 @@ public extension GameEngine {
     @discardableResult mutating func windUpCompany(companyID: Int) -> Bool {
         var done = false
         update { s, _, ctx in
-            guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return }
+            guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, Dismissal.closingRefusal(s, companyID: companyID) == nil else { return }
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx)
             s.idleOwnedBuildings(of: co.id)
