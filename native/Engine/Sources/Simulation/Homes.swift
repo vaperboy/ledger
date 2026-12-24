@@ -53,6 +53,8 @@ public struct HomesRecord: Codable, Equatable, Sendable {
     public var shown: [String: HomeShown] = [:]
     public var expect: [Int]?
     public var wanted: String?
+    public var landSize: Double?
+    public var tenancies: [HomeTenancy] = []
 
     public init() {}
 
@@ -66,6 +68,8 @@ public struct HomesRecord: Codable, Equatable, Sendable {
         shown = try c.decodeIfPresent([String: HomeShown].self, forKey: .shown) ?? [:]
         expect = try c.decodeIfPresent([Int].self, forKey: .expect)
         wanted = try c.decodeIfPresent(String.self, forKey: .wanted)
+        landSize = try c.decodeIfPresent(Double.self, forKey: .landSize)
+        tenancies = try c.decodeIfPresent([HomeTenancy].self, forKey: .tenancies) ?? []
     }
 }
 
@@ -79,6 +83,7 @@ enum HomeDetail {
 public enum HomeKey {
     public static func building(_ id: Int) -> String { "b\(id)" }
     public static func luxury(_ id: Int) -> String { "l\(id)" }
+    public static func rented(_ id: Int) -> String { "r\(id)" }
     public static func buildingID(_ key: String) -> Int? { key.first == "b" ? Int(key.dropFirst()) : nil }
     public static func luxuryID(_ key: String) -> Int? { key.first == "l" ? Int(key.dropFirst()) : nil }
 }
@@ -111,8 +116,10 @@ public struct Home: Identifiable, Equatable, Sendable {
     public var garageSpaces: Int
     public var rooms: [HomeRoomID]
     public var letting: HomeLetting
+    public var tenancy: HomeTenancy?
 
     public var buildingRef: AssetRef? { HomeKey.buildingID(id).map { AssetRef(kind: .building, id: $0) } }
+    public var isRented: Bool { tenancy?.lease.tenant == true }
     public var carSpaces: Int { driveSpaces + garageSpaces }
     public var isLet: Bool {
         if case .none = letting { return false }
@@ -138,6 +145,11 @@ extension GameState {
         return building.kind == .mansion ? .villa : .house
     }
 
+    func wantedPlotSize(_ kind: BuildingKind) -> Double? {
+        guard let size = homesRecord.landSize, (size >= HomeCatalog.mansionPlot ? BuildingKind.mansion : .house) == kind else { return nil }
+        return size
+    }
+
     public func homeBuildings() -> [Building] {
         buildingsOwned().filter { b in
             guard b.kind == .house || b.kind == .mansion else { return false }
@@ -154,6 +166,7 @@ public extension GameEngine {
         for piece in luxuryPieces where piece.item.category == "homes" && piece.companyID == 0 {
             out.append(home(luxury: piece, record: record))
         }
+        out += record.tenancies.filter(\.lease.tenant).map { home(rented: $0, record: record) }
         return out.sorted { ($0.isMain ? 0 : 1, $0.id) < ($1.isMain ? 0 : 1, $1.id) }
     }
 
@@ -174,16 +187,26 @@ public extension GameEngine {
         let mansion = b.kind == .mansion && state.holdings.record(b.assetRef)?.detail[HomeDetail.homeClass] == nil
         let title = state.holdings.record(b.assetRef)?.detail[HomeDetail.title]?.string ?? "\(mansion ? "Mansion" : "House") in \(b.plot.district)"
         let paid = state.holdings.record(b.assetRef)?.detail[HomeDetail.paid]?.double ?? b.plot.price + b.buildCost
+        let tenancy = record.tenancies.first { !$0.lease.tenant && $0.lease.buildingID == b.id }
         var letting = HomeLetting.none
         if let lease = placeLease(b.assetRef) {
-            letting = .let_(monthlyRent: lease.monthlyRent, tenant: lease.tenantName)
+            letting = .let_(monthlyRent: lease.monthlyRent, tenant: tenancy?.lease.otherName ?? lease.tenantName)
         } else if let offer = rentOffer(b.assetRef) {
             letting = .offered(monthlyRent: offer.monthlyRent, listingID: offer.listingID)
         }
         return Home(id: key, classID: c.id, className: mansion ? "Mansion" : design.title, tier: c.tier, title: title, countryCode: b.plot.country, cityID: b.plot.city,
                     cityName: cityName(b.plot.country, b.plot.city), district: b.plot.district, area: mansion ? 500 : design.area, value: state.buildingValue(b.assetRef), paid: paid,
                     designID: design.id, isLuxury: false, luxuryItemID: "", isMain: record.main == key, driveSpaces: HomeArt.driveSpaces(countryCode: b.plot.country, tier: c.tier), garageSpaces: mansion ? 6 : design.garageSpaces,
-                    rooms: mansion ? HomeRoomID.allCases : design.rooms, letting: letting)
+                    rooms: mansion ? HomeRoomID.allCases : design.rooms, letting: letting, tenancy: tenancy)
+    }
+
+    private func home(rented t: HomeTenancy, record: HomesRecord) -> Home {
+        let row = t.lease
+        let design = HomeCatalog.designs.first { $0.id == row.design } ?? HomeCatalog.design(countryCode: row.countryCode, .house)
+        let c = HomeCatalog.homeClass(design.classID)
+        return Home(id: t.key, classID: c.id, className: design.title, tier: c.tier, title: row.title, countryCode: row.countryCode, cityID: row.city,
+                    cityName: cityName(row.countryCode, row.city), district: row.district, area: design.area, value: 0, paid: 0, designID: design.id, isLuxury: false, luxuryItemID: "",
+                    isMain: record.main == t.key, driveSpaces: design.driveSpaces, garageSpaces: design.garageSpaces, rooms: design.rooms, letting: .none, tenancy: t)
     }
 
     private func home(luxury piece: Luxury.Piece, record: HomesRecord) -> Home {
@@ -191,6 +214,6 @@ public extension GameEngine {
         return Home(id: key, classID: .villa, className: "Luxury home", tier: 5, title: piece.item.name, countryCode: state.homeCountryCode, cityID: "", cityName: piece.item.detail,
                     district: "", area: 600, value: piece.value, paid: piece.paid, designID: "", isLuxury: true, luxuryItemID: piece.item.id, isMain: record.main == key,
                     driveSpaces: HomeArt.driveSpaces(countryCode: state.homeCountryCode, tier: 5), garageSpaces: HomeCatalog.luxuryGarage[piece.item.id] ?? 6, rooms: HomeRoomID.allCases,
-                    letting: piece.use == "rent" ? .luxuryRented(weekly: piece.weeklyIncome) : .none)
+                    letting: piece.use == "rent" ? .luxuryRented(weekly: piece.weeklyIncome) : .none, tenancy: nil)
     }
 }

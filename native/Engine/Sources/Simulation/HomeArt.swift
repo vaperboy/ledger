@@ -91,14 +91,13 @@ public enum HomeArt {
         return read
     }()
 
-    public static func region(countryCode: String) -> String {
-        switch countryCode {
-        case "NO", "SE", "DK", "FI", "IS": return "nordic"
-        case "US", "CA": return "usa"
-        case "ES", "PT", "IT", "GR", "AE", "BR", "MX", "IN", "TH", "ID", "AU", "ZA", "EG", "SG": return "warm"
-        default: return "europe"
-        }
-    }
+    private static let regionByCountry: [String: String] = {
+        guard let url = Bundle.module.url(forResource: "home_regions", withExtension: "json", subdirectory: "Resources"),
+              let raw = try? Data(contentsOf: url), let read = try? JSONDecoder().decode([String: String].self, from: raw) else { return [:] }
+        return read
+    }()
+
+    public static func region(countryCode: String) -> String { regionByCountry[countryCode] ?? "europe" }
 
     public static func homeKey(countryCode: String, tier: Int) -> String { "home.\(region(countryCode: countryCode)).\(max(1, tier))" }
     public static func carKey(_ style: CarStyle, angle: CarAngle) -> String { "car.\(style.rawValue).\(angle.rawValue)" }

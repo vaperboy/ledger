@@ -2,10 +2,13 @@
  "features": {
   "Homes, garage, rooms, wine": {
    "migrations": [
-    "0250_homes.sql"
+    "0250_homes.sql",
+    "0253_home_flips.sql"
    ],
    "sqltests": [
-    "homes.sql"
+    "homes.sql",
+    "homes_rent.sql",
+    "homes_flip.sql"
    ]
   },
   "Account, delete account, export": {
@@ -45,7 +48,8 @@
    "sqltests": [
     "admin_app.sql",
     "admin_reset.sql",
-    "store_admin.sql"
+    "store_admin.sql",
+    "feature_usage.sql"
    ]
   },
   "Ads (rewarded, one a week)": {
@@ -374,7 +378,8 @@
     "0109_market_listing_needs_holdings.sql",
     "0118_player_market_write_ops.sql",
     "0176_player_business_sales_in_marketplace.sql",
-    "0189_wallet_amounts_are_game_money.sql"
+    "0189_wallet_amounts_are_game_money.sql",
+    "0205_market_item_prices.sql"
    ],
    "sqltests": [
     "supply_*.sql",
@@ -383,7 +388,8 @@
     "market_holdings_guard.sql",
     "desk_personas.sql",
     "business_sales_marketplace.sql",
-    "wallet_game_money.sql"
+    "wallet_game_money.sql",
+    "market_item_prices.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -557,11 +563,14 @@
    "migrations": [
     "0160_supplier_feature_level.sql",
     "0175_suppliers_from_start_feature_levels_and_health_words.sql",
-    "0178_goods_market.sql"
+    "0178_goods_market.sql",
+    "0195_goods_prices_match_the_game.sql"
    ],
    "sqltests": [
     "goods_market.sql",
-    "supplier_feature_level.sql"
+    "supplier_feature_level.sql",
+    "goods_prices_match_the_game.sql",
+    "market_trades_move_prices.sql"
    ]
   },
   "Trophies, collections, artifacts": {
