@@ -49,6 +49,7 @@ public enum CompanyWeek {
                 SalesWays.weekly(&s, i, bd, data: data)
                 VolumeContracts.weekly(&s, i, bd, data: data)
                 PrivateDeals.weekly(&s, i, bd, data: data)
+                BusinessRequests.weekly(&s, i, bd, data: data)
             }
             CustomerMix.closeWeek(&s, i, bd)
             if bd.family == "project" { ProjectWeek.afterWeek(&s, i, bd, data: data) }
