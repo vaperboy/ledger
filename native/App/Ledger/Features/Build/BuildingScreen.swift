@@ -7,7 +7,6 @@ import Simulation
 
 enum BuildingSheet: Identifiable, Equatable {
     case assign, recipe, sellBuilding
-    case line(Int)
     case sell(String)
     case move(String)
 
@@ -16,7 +15,6 @@ enum BuildingSheet: Identifiable, Equatable {
         case .assign: return "assign"
         case .recipe: return "recipe"
         case .sellBuilding: return "sell-building"
-        case .line(let id): return "line-\(id)"
         case .sell(let good): return "sell-\(good)"
         case .move(let good): return "move-\(good)"
         }
@@ -27,11 +25,15 @@ enum BuildingSheet: Identifiable, Equatable {
         case .assign: return "Use in a business"
         case .recipe: return "Start a production line"
         case .sellBuilding: return "Sell the building"
-        case .line: return "Production line"
         case .sell: return "Sell leftovers"
         case .move: return "Move stock"
         }
     }
+}
+
+struct PremisesPlace: Equatable {
+    var item: PropertyItemRead
+    var district: String
 }
 
 struct BuildingLets: ScreenSummary {
@@ -55,11 +57,14 @@ struct BuildingScreen: View {
 
     var body: some View {
         let building: BuildBuildingRead? = store.buildBuildingNow(buildingID)
+        let place: PremisesPlace? = building == nil ? premises : nil
         VStack(spacing: 0) {
-            BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? "Building")
+            BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? place.map { "\($0.item.kind.title) in \($0.district)" } ?? "Building")
             MBScroll {
                 if let building {
                     content(building)
+                } else if let place {
+                    PremisesPlacePage(item: place.item, district: place.district)
                 } else {
                     MBEmptyState.nothingYet(title: "You no longer own this building.")
                 }
@@ -69,6 +74,17 @@ struct BuildingScreen: View {
         .mbSheet(item: $sheet, title: { (s: BuildingSheet) -> String in s.title }, detent: .full) { (s: BuildingSheet) in
             BuildingSheetContent(buildingID: buildingID, sheet: s)
         }
+    }
+
+    private var premises: PremisesPlace? {
+        let wanted: AssetRef = ref
+        let map: PropertyMapRead? = store.engine?.propertyMap()
+        for city in map?.cities ?? [] {
+            for district in city.districts {
+                if let item = district.items.first(where: { $0.ref == wanted }) { return PremisesPlace(item: item, district: district.name) }
+            }
+        }
+        return nil
     }
 
     @ViewBuilder private func content(_ building: BuildBuildingRead) -> some View {
@@ -97,6 +113,7 @@ struct BuildingScreen: View {
         let costs: Double = Self.monthlyCosts(weeklyUpkeep: building.weeklyUpkeep, insured: building.insured, premium: building.monthlyPremium)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             BuildNote(text: "\(BuildText.floors(building.floors)), \(building.unitCountText), \(building.finishText.lowercased()) finish")
+            BuildNote(text: "\(building.size.footprintText), \(building.size.heightText), \(building.size.areaText)")
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 if lets.taken > 0 { Text("\(lets.taken) of \(lets.total) let").mbFace(14, 700) }
                 Spacer(minLength: MB.Space.s)
@@ -199,7 +216,6 @@ struct BuildingSheetContent: View {
         case .assign: AssignBusinessSheet(buildingID: buildingID)
         case .recipe: RecipeSheet(buildingID: buildingID)
         case .sellBuilding: TradeListingEditor(target: .property(AssetRef(kind: .building, id: buildingID)), listed: {}).environment(store)
-        case .line(let id): LineSheet(buildingID: buildingID, lineID: id)
         case .sell(let good): SellLeftoversSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         case .move(let good): MoveStockSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         }

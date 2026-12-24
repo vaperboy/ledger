@@ -265,14 +265,20 @@ struct CompanyLookPreview: View {
     }
 
     private var block: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
+        let colours: CompanyLook = CompanyLook.of(hue: look.hue, tradeID: company.type)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
             LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: 34)
-            Text(company.name).mbText(.caption, color: TradeTint.ink).lineLimit(1)
+            Text(company.name).mbText(.caption, color: colours.ink).lineLimit(1)
             Spacer(minLength: 16)
         }
         .padding(MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
-        .background(TradeTint.of(company.type, hue: look.hue))
+        .background {
+            colours.bottom
+                .overlay { CompanyBackdrop(backdropID: look.banner, tradeID: company.type) }
+                .overlay { colours.bottom.opacity(0.86) }
+                .clipped()
+        }
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of the block in Group")

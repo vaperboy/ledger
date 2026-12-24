@@ -37,12 +37,12 @@ begin
   if (select count(*) from public.player_market_base_prices where subject like 'model:veh.%') <> 23 * 26 then raise exception 'vehicles not seeded for every country'; end if;
   if (select count(*) from public.player_market_base_prices where subject like 'model:eq.%') <> 23 * 321 then raise exception 'equipment not seeded for every country'; end if;
   if exists (select 1 from public.player_market_countries c where not exists (select 1 from public.player_market_base_prices b where b.country_code = c.code)) then raise exception 'a country has no prices'; end if;
-  if (select price from public.player_market_base_prices where country_code = 'NO' and subject = 'good:grain') <> 0.3 then raise exception 'grain base price wrong'; end if;
+  if (select price from public.player_market_base_prices where country_code = 'NO' and subject = 'good:grain') <> 6 then raise exception 'grain base price wrong'; end if;
   if (select price from public.player_market_base_prices where country_code = 'NO' and subject = 'model:veh.van_s') <> 330000 then raise exception 'vehicle price wrong'; end if;
   select price into no_van from public.player_market_base_prices where country_code = 'NO' and subject = 'model:eq.' || (select split_part(subject, '.', 2) || '.' || split_part(subject, '.', 3) from public.player_market_base_prices where country_code = 'NO' and subject like 'model:eq.%' order by subject limit 1);
   if no_van <= 0 then raise exception 'equipment price missing'; end if;
   if (select count(distinct price) from public.player_market_base_prices where subject = (select min(subject) from public.player_market_base_prices where subject like 'model:eq.%')) < 2 then raise exception 'equipment prices should follow each country cost index'; end if;
-  if (select price from public.player_market_base_prices where country_code = 'PL' and subject = 'good:cement') <> 217 then raise exception 'goods prices should follow each country cost index'; end if;
+  if (select price from public.player_market_base_prices where country_code = 'PL' and subject = 'good:cement') <> 4340 then raise exception 'goods prices should follow each country cost index'; end if;
 end $$;
 
 do $$
@@ -50,7 +50,7 @@ declare sid uuid := pg_temp.id('seller'); l jsonb; eq text; p numeric;
 begin
   perform pg_temp.as_user(sid);
   perform pg_temp.expect_error(format('select pg_temp.pmc(%L, %L, %L, %L, 5, 999, null, null, 999)', 'goods', 'NO', 'grain', '[]'), 'outside_band');
-  l := pg_temp.pmc('goods', 'NO', 'grain', '[]', 5, 0.3, null, null, 999);
+  l := pg_temp.pmc('goods', 'NO', 'grain', '[]', 5, 6, null, null, 999);
   if (select base_price from public.player_market_listings where id = (l ->> 'id')::uuid) is not null then raise exception 'declared base price for goods must not be kept'; end if;
   perform pg_temp.expect_error(format('select pg_temp.pmc(%L, %L, %L, %L, 5, 1, null, null, 1)', 'goods', 'NO', 'unseeded_good', '[]'), 'no_reference_price');
   perform pg_temp.expect_error(format('select pg_temp.pmc(%L, %L, %L, %L, 5, 1, null, null, null)', 'goods', 'NO', 'unseeded_good', '[]'), 'no_reference_price');

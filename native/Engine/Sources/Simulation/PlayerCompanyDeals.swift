@@ -133,6 +133,7 @@ enum PlayerCompanyDeals {
         guard price > 0 else { return failedBuy(&s, offer: offer, name: name) }
         let seller: String = item.meta["seller"].string
         let newID: Int
+        let alreadyTaken: Double = item.accountAmount < 0 && s.cash < price + tax ? price + tax : 0
         var bought = name
         if item.meta["package"] != .null {
             var trial = s
@@ -144,7 +145,11 @@ enum PlayerCompanyDeals {
         } else {
             let listing: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: item.meta["snapshot"], id: item.id, ownerID: "", ownerName: seller, profileCode: "",
                                                                           linkKey: "", isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
-            guard item.meta["snapshot"] != .null, case .ok(let id) = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: data, context: fc) else { return failedBuy(&s, offer: offer, name: name) }
+            guard item.meta["snapshot"] != .null else { return failedBuy(&s, offer: offer, name: name) }
+            Ledger.moveRaw(&s, alreadyTaken)
+            let result: PlayerDeals.BuyResult = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: data, context: fc)
+            Ledger.moveRaw(&s, -alreadyTaken)
+            guard case .ok(let id) = result else { return failedBuy(&s, offer: offer, name: name) }
             newID = id
             bought = listing.companyName
         }

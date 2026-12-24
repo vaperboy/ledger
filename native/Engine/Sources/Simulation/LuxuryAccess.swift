@@ -32,9 +32,10 @@ public extension GameEngine {
 
     func luxuryFinanceQuote(itemID: String) -> LuxuryFinanceQuote? {
         guard let it = Luxury.item(itemID) else { return nil }
-        let loan = (it.price * (1 - Self.luxuryDownShare)).rounded()
+        let price = Luxury.marketPrice(state, it)
+        let loan = (price * (1 - Self.luxuryDownShare)).rounded()
         let q = loanApplicationQuote(kind: "cons", amount: loan, termMonths: Self.luxuryFinanceTermMonths)
-        return LuxuryFinanceQuote(down: it.price - loan, loan: loan, fee: q.fee, monthlyPayment: q.monthlyPayment, yearlyRate: q.yearlyRate,
+        return LuxuryFinanceQuote(down: price - loan, loan: loan, fee: q.fee, monthlyPayment: q.monthlyPayment, yearlyRate: q.yearlyRate,
                                   termMonths: q.termMonths, refusal: q.refusal)
     }
 

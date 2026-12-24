@@ -15,7 +15,7 @@ extension GameState {
             for ref in delivery.assets where holdings.contains(ref) {
                 setBuildingDetail(ref, MarketHoldingDetail.arrival, nil)
             }
-            if delivery.buyer == playerOwner { note("A marketplace delivery arrived.", tone: "good") }
+            if delivery.buyer == playerOwner, delivery.forBusiness == nil { note("A marketplace delivery arrived.", tone: "good") }
         }
     }
 

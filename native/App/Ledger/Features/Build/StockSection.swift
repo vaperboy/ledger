@@ -23,11 +23,11 @@ struct StockSection: View {
                         Spacer()
                         Text("\(item.quantity.buildQuantity) \(item.unit.title)").mbText(.rowFigure, color: MB.inkBright)
                     }
-                    Text("Worth \(store.compact(item.value)) \u{00B7} town pays \(store.compact(item.townPrice)) each\(item.perishable && !building.isCold ? " \u{00B7} spoils when warm" : "")")
+                    Text("Worth \(store.compact(item.value)). The market pays \(store.compact(item.marketPrice)) each.\(item.perishable && !building.isCold ? " Spoils without cold storage." : "")")
                         .mbText(.caption, color: item.perishable && !building.isCold ? MB.caution : MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: MB.Space.s) {
-                        Button("Sell leftovers") { open(.sell(item.good.rawValue)) }
+                        Button("Sell") { open(.sell(item.good.rawValue)) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                             .accessibilityIdentifier("stock-sell-\(item.id)")
                         Button("Move") { open(.move(item.good.rawValue)) }
@@ -79,19 +79,19 @@ struct SellLeftoversSheet: View {
         if let item {
             let chosen: Double = min(amount ?? item.quantity, item.quantity)
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                Text("The town buys leftovers at 40% of the normal price. Better prices come from selling to other players.")
+                Text("Sells at the market price. The market only takes what is wanted each week.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(chosen.buildQuantity) \(item.unit.title) of \(item.name)").mbText(.cardTitle)
                     Spacer()
-                    Text(store.compact(chosen * item.townPrice)).mbText(.rowFigure, color: MB.gain)
+                    Text(store.compact(chosen * item.marketPrice)).mbText(.rowFigure, color: MB.gain)
                 }
                 MBSlider(value: Binding(get: { chosen }, set: { (v: Double) in amount = v.rounded() }), range: 1...max(item.quantity.rounded(.down), 1), step: 1, marks: [], label: "Quantity to sell")
                     .accessibilityIdentifier("sell-quantity")
             }
             .mbSheetFooter {
-                Button("Sell to the town") { sell(chosen, all: chosen >= item.quantity - 0.5) }
+                Button("Sell on the market") { sell(chosen, all: chosen >= item.quantity - 0.5) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("sell-apply")
             }
@@ -103,8 +103,8 @@ struct SellLeftoversSheet: View {
     private func sell(_ quantity: Double, all: Bool) {
         let ref: AssetRef = AssetRef(kind: .building, id: buildingID)
         let item: GoodID = good
-        store.buildAction("Sold to the town.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
-            e.sellLeftoversToTown(building: ref, good: item, quantity: all ? nil : quantity)
+        store.buildAction("Sold on the market.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
+            e.sellAtMarket(good: item, quantity: all ? nil : quantity, building: ref)
         }, then: { (_: Double) in popupClose?() })
     }
 }

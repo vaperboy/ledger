@@ -16,6 +16,10 @@ struct SupplierDelivery: Equatable {
     var paid: Double
     var listedUnitPrice: Double
     var unitPrice: Double
+
+    func adding(_ other: SupplierDelivery) -> SupplierDelivery {
+        SupplierDelivery(units: units + other.units, paid: paid + other.paid, listedUnitPrice: listedUnitPrice, unitPrice: unitPrice)
+    }
 }
 
 enum SupplierShortfall: Error, Equatable {
@@ -47,7 +51,14 @@ extension GameState {
             if let held = cheapest[listing.seller], (held.unitPrice, held.id) <= (listing.unitPrice, listing.id) { continue }
             cheapest[listing.seller] = listing
         }
-        return cheapest.values.sorted { (sellerKind($0.seller) == .government ? 1 : 0, $0.unitPrice, $0.id) < (sellerKind($1.seller) == .government ? 1 : 0, $1.unitPrice, $1.id) }
+        return cheapest.values.map(supplierStandingOrder).sorted { (sellerKind($0.seller) == .government ? 1 : 0, $0.unitPrice, $0.id) < (sellerKind($1.seller) == .government ? 1 : 0, $1.unitPrice, $1.id) }
+    }
+
+    func supplierStandingOrder(_ listing: Listing) -> Listing {
+        guard listing.seller == MarketFiller.owner, let good = listing.good, GoodsMarket.priceClass(of: good) != nil else { return listing }
+        var standing = listing
+        standing.unitPrice = CentRounding.cents(GoodsMarket.standingOrderPrice(self, good, countryCode: listing.countryCode, importPrice: listing.unitPrice))
+        return standing
     }
 
     func supplierListing(sellerID: String, good: GoodID, countryCode: String, world: MarketWorld) -> Listing? {
@@ -57,6 +68,10 @@ extension GameState {
     mutating func supplierOpenListing(sellerID: String, good: GoodID, countryCode: String, quantity: Int, price: Double, world: inout MarketWorld, catalog: MarketCatalog) -> Listing? {
         let owner = OwnerRef.player(sellerID)
         guard owner != playerOwner, !serverGoodsMirror.localIDs.keys.contains(sellerID), let base = catalog.goodBase(good, countryCode: countryCode) else { return nil }
+        if owner == MarketFiller.owner, GoodsMarket.priceClass(of: good) != nil {
+            refreshImportOffers(world: &world, catalog: catalog, onlyCountry: countryCode)
+            return importListing(of: good, countryCode: countryCode, world: world).map(supplierStandingOrder)
+        }
         let units = owner == MarketFiller.owner ? quantity : min(quantity, marketStock(of: owner, good: good, countryCode: countryCode))
         guard units > 0 else { return nil }
         let band = PriceBand.range(reference: world.market.referencePrice(countryCode: countryCode, subject: .good(good), basePrice: base, ageYears: 0))
@@ -82,7 +97,7 @@ extension GameState {
     }
 
     mutating func supplierBuy(listing: Listing, quantity: Int, unitPrice: Double, companyID: Int, buyerCountryCode: String,
-                              world: inout MarketWorld, catalog: MarketCatalog) -> Result<SupplierDelivery, SupplierShortfall> {
+                              world: inout MarketWorld, catalog: MarketCatalog, atOnce: Bool = false) -> Result<SupplierDelivery, SupplierShortfall> {
         guard quantity > 0, let index = world.market.listingIndex(listing.id) else { return .failure(.noOffer) }
         let listed = world.market.listings[index].unitPrice
         var price = CentRounding.cents(unitPrice)
@@ -100,7 +115,7 @@ extension GameState {
             return .failure(.notServed)
         }
         for k in world.deliveries.indices where k >= deliveriesBefore {
-            world.deliveries[k].arrivesOnDay = marketToday
+            if atOnce || listing.seller != MarketFiller.owner || listing.good.flatMap({ GoodsMarket.priceClass(of: $0) }) == nil { world.deliveries[k].arrivesOnDay = marketToday }
             world.deliveries[k].forBusiness = companyID
         }
         arriveMarketDeliveries(world: &world)
@@ -151,6 +166,8 @@ extension GameState {
         let name = catalog.production.good(offer.good)?.name ?? offer.good.rawValue
         Ledger.moveRaw(&self, -paid, businessID: companyID)
         Payments.companyReceives(&self, companyID: seller.id, amount: paid, category: "rev", label: "Supplies of \(name.lowercased()) to a business of yours")
+        GoodsMarket.bought(&self, offer.good, countryCode, units: Double(units))
+        GoodsMarket.offered(&self, offer.good, countryCode, units: Double(units))
         addMarketStock(owner: playerOwner, good: offer.good, quantity: units, unitCost: price, countryCode: countryCode, forBusiness: companyID)
         return SupplierDelivery(units: units, paid: paid, listedUnitPrice: offer.unitPrice, unitPrice: price)
     }
@@ -161,11 +178,12 @@ enum SupplierRestock {
         guard s.companies.indices.contains(i), s.companies[i].status == .open, GoodsFlow.plan(s.companies[i]) != nil else { return }
         let co = s.companies[i]
         endExpired(&s, co)
-        if SupplierBook.contracts(s, companyID: co.id).isEmpty { GameEngine.pickCheapest(&s, data: data, companyID: co.id) }
+        let first = SupplierBook.contracts(s, companyID: co.id).isEmpty
+        if first { GameEngine.pickCheapest(&s, data: data, companyID: co.id) }
         let contracts = SupplierBook.contracts(s, companyID: co.id)
         warnAboutMissingSuppliers(&s, companyIndex: i, contracts: contracts, data: data)
         guard !contracts.isEmpty else { return }
-        s.companies[i].inventory += purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.restockBudget(s, s.companies[i], data: data), openingTargets: nil)
+        s.companies[i].inventory += purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.restockBudget(s, s.companies[i], data: data), openingTargets: nil, atOnce: first)
     }
 
     static func buyOpeningStock(_ s: inout GameState, businessID: Int, data: GameData) -> Double {
@@ -176,26 +194,24 @@ enum SupplierRestock {
         let value = GoodsFlow.openingValue(co, bd, w) * OpeningChecklist.openingStockShare(co)
         var targets: [GoodID: Double] = [:]
         for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
-        return purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.openingBudget(s, data: data), openingTargets: targets)
+        return purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.openingBudget(s, data: data), openingTargets: targets, atOnce: true)
     }
 
-    private static func purchase(_ s: inout GameState, companyIndex i: Int, data: GameData, budget startingBudget: Double, openingTargets: [GoodID: Double]?) -> Double {
+    private static func purchase(_ s: inout GameState, companyIndex i: Int, data: GameData, budget startingBudget: Double, openingTargets: [GoodID: Double]?, atOnce: Bool) -> Double {
         let co = s.companies[i]
         let contracts = SupplierBook.contracts(s, companyID: co.id)
         guard !contracts.isEmpty else { return 0 }
         let catalog = MarketCatalog(state: s, data: data)
         var world = s.marketWorld
         s.ensureComputerPlayers(world: &world, catalog: catalog)
+        s.refreshImportOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
         var budget = startingBudget
         var spent = 0.0
-        var failed: [(contract: SupplierContract, missing: Int)] = []
         let needs = s.supplierNeeds(of: co, data: data)
         let incoming = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
+        var covered: [String] = []
         for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
             let list = SupplierBook.contracts(s, companyID: co.id, good: good)
-            if s.supplierOfferListings(good: good, countryCode: co.countryCode, world: world).isEmpty {
-                s.fillMissingOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
-            }
             guard var need = needs.first(where: { $0.good == good }) else { continue }
             let peakKey = "supPk:" + good.rawValue
             let peak = max(need.weekly, s.companies[i].num(peakKey) * recentPeakFade)
@@ -204,9 +220,16 @@ enum SupplierRestock {
             } else {
                 s.companies[i].set(peakKey, .number(peak))
                 need.target = max(need.target, peak * GoodsFlow.coverWeeks(co))
+                if GoodsFlow.weeklyValue(co) > 0, list.contains(where: { $0.sellerID.map(s.supplierIsFiller) == true }), GoodsMarket.priceClass(of: good) != nil {
+                    need.target += need.weekly * Double(GoodsMarket.rules.deliveryDays) / 7
+                }
             }
-            let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id) + Double(incoming[good] ?? 0)
+            let own = list.contains { $0.isOwn }
+            let stored = own ? s.suppliedStockQuantity(good: good, countryCode: co.countryCode, forBusiness: co.id)
+                : s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id)
+            let held = stored + Double(incoming[good] ?? 0)
             var missing = Int((need.target - held).rounded(.up))
+            var failed: [(contract: SupplierContract, missing: Int)] = []
             for contract in list {
                 var cap = contract.unitsPerWeek
                 let wanted = SupplierRules.weeklyOrder(need: peak)
@@ -216,7 +239,8 @@ enum SupplierRestock {
                     if cap != contract.unitsPerWeek { SupplierBook.update(&s, companyID: co.id, good: good, key: contract.key) { $0.unitsPerWeek = cap } }
                 }
                 guard missing > 0 else { markServed(&s, co.id, contract); continue }
-                let amount = openingTargets == nil ? min(cap, missing) : missing
+                let imports = contract.sellerID.map(s.supplierIsFiller) == true && GoodsMarket.priceClass(of: good) != nil
+                let amount = openingTargets != nil || imports ? missing : min(cap, missing)
                 var got: SupplierDelivery?
                 if contract.isOwn {
                     got = s.supplierOwnSupply(good: good, quantity: amount, companyID: co.id, countryCode: co.countryCode)
@@ -233,19 +257,13 @@ enum SupplierRestock {
                         guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world)
                                 ?? s.supplierOpenListing(sellerID: sellerID, good: good, countryCode: co.countryCode, quantity: remaining, price: contract.unitPrice, world: &world, catalog: catalog) else { break }
                         let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
-                        let units = min(remaining, listing.quantity, Int(budget / max(0.01, price)))
+                        let units = min(remaining, imports ? remaining : listing.quantity, Int(budget / max(0.01, price)))
                         if units <= 0 { blockedByBudget = budget <= 0; break }
                         guard case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,
-                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog) else { break }
+                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce) else { break }
                         budget -= bought.paid
                         remaining -= bought.units
-                        if var total = got {
-                            total.units += bought.units
-                            total.paid += bought.paid
-                            got = total
-                        } else {
-                            got = bought
-                        }
+                        got = got.map { $0.adding(bought) } ?? bought
                     }
                     if got == nil && blockedByBudget { markServed(&s, co.id, contract); continue }
                 }
@@ -259,9 +277,28 @@ enum SupplierRestock {
                 record(&s, co.id, contract, got)
                 missing -= got.units
             }
+            var asked = false
+            if !failed.isEmpty {
+                s.marketWorld = world
+                for miss in failed where SupplierFailure.ask(&s, data: data, company: co, contract: miss.contract, missing: miss.missing) { asked = true }
+            }
+            if !asked, missing > 0, list.contains(where: { !$0.isOwn && $0.sellerID.map(s.supplierIsFiller) != true }),
+               GoodsMarket.priceClass(of: good) != nil, let listing = s.importListing(of: good, countryCode: co.countryCode, world: world).map(s.supplierStandingOrder) {
+                let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
+                let units = min(missing, Int(budget / max(0.01, price)))
+                if units > 0, case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,
+                                                                       buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce) {
+                    budget -= bought.paid
+                    spent += bought.paid
+                    missing -= bought.units
+                }
+            }
+            if missing <= 0 { covered.append(good.rawValue) }
         }
+        s.companies[i].set(GoodsFlow.coveredKey, covered.isEmpty ? .null : .array(covered.map { .string($0) }))
         s.marketWorld = world
-        for miss in failed { SupplierFailure.ask(&s, data: data, company: co, contract: miss.contract, missing: miss.missing) }
+        let ordered = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
+        s.companies[i].set(GoodsFlow.orderedKey, ordered.isEmpty ? .null : .object(Dictionary(uniqueKeysWithValues: ordered.map { ($0.key.rawValue, JSONValue.number(Double($0.value))) })))
         return spent
     }
 

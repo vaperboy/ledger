@@ -18,6 +18,7 @@ extension BuildRules {
         let level = cityRentLevel(country: building.plot.country, city: building.plot.city, data: data)
         if case .rentedToTown(var tenancy) = building.use {
             tenancy.rentPerUnitMonthly = rentPerUnit ?? TownTenants.fairRentPerUnit(building, districtIndex: index, cityRentLevel: level, tuning: property)
+            tenancy.marketTerms = TownTenancy.currentTerms
             building.use = .rentedToTown(tenancy)
         } else {
             guard let renting = TownTenants.startRenting(building, rentPerUnit: rentPerUnit, districtIndex: index, cityRentLevel: level, tuning: property) else { return .failure(.notRentable) }

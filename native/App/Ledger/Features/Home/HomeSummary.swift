@@ -17,6 +17,7 @@ struct MBGlossCardSummary: Equatable, Sendable {
     var change: Double?
     var changeShare: Double?
     var changeCaption: String
+    var changeDays: Int = 0
     var cash: Double
     var digits: String
     var spoken: String
@@ -24,7 +25,7 @@ struct MBGlossCardSummary: Equatable, Sendable {
     static func == (a: MBGlossCardSummary, b: MBGlossCardSummary) -> Bool {
         a.label == b.label && a.amount == b.amount && a.cash == b.cash
             && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
-            && a.change == b.change && a.changeShare == b.changeShare && a.changeCaption == b.changeCaption
+            && a.change == b.change && a.changeShare == b.changeShare && a.changeCaption == b.changeCaption && a.changeDays == b.changeDays
             && a.digits == b.digits && a.spoken == b.spoken
     }
 }
@@ -60,6 +61,10 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var isOpen: Bool
     var mark: EmblemSpec? = nil
     var identity: CompanyIdentity
+    var logoID: String = ""
+    var hue: String = ""
+    var styleMark: String = ""
+    var backdropID: String = ""
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
@@ -152,6 +157,8 @@ struct HomeSummary: Equatable, Sendable {
     var profit: HomeProfitSummary
     var debt: HomeDebtSummary?
     var firstSteps: HomeFirstStepsSummary? = nil
+    var groupName: String = ""
+    var waitingDecisions: HomeWaitingSummary? = nil
 
     static let maxCompanies = 4
 
@@ -182,7 +189,7 @@ struct HomeSummary: Equatable, Sendable {
         return HomeSummary(
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
-            firstSteps: HomeFirstStepsSummary.make(e))
+            firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
@@ -203,19 +210,18 @@ struct HomeSummary: Equatable, Sendable {
 
     private static func makeCard(_ e: GameEngine) -> MBGlossCardSummary {
         let currency: Currency = e.homeCurrency
-        let series: [Double] = e.netWorthSeries(days: 30)
-        let first: Double = series.first ?? 0
-        let last: Double = series.last ?? e.netWorth.total
-        let change: Double? = series.count >= 2 ? last - first : nil
-        let share: Double? = change.flatMap { (c: Double) -> Double? in abs(first) > 1 ? c / abs(first) : nil }
+        let last: Double = e.netWorth.total
+        let since: HistoryChange? = e.netWorthChange(days: ChangeWords.days)
+        let change: Double? = since?.amount
+        let span: String = since.map { (c: HistoryChange) -> String in ChangeWords.span(c.days) } ?? ""
         var spoken: String = "Net worth, " + MBMoneyFormat.parts(last, currency: currency, signed: false, short: false).spoken
         if let change, change != 0 {
-            spoken += ", " + MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).spoken + " in 30 days"
+            spoken += ", " + MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).spoken + " " + span
         }
         let cash: Double = e.state.accountBalance
         spoken += ", cash " + MBMoneyFormat.parts(cash, currency: currency, signed: false, short: false).spoken
-        return MBGlossCardSummary(label: "Net worth", amount: last, currency: currency, change: change, changeShare: share,
-                                  changeCaption: "in 30 days", cash: cash, digits: cardDigits(e), spoken: spoken)
+        return MBGlossCardSummary(label: "Net worth", amount: last, currency: currency, change: change, changeShare: since?.share,
+                                  changeCaption: span, changeDays: since?.days ?? 0, cash: cash, digits: cardDigits(e), spoken: spoken)
     }
 
     @MainActor
@@ -225,17 +231,14 @@ struct HomeSummary: Equatable, Sendable {
 
     static func makeNetWorth(_ e: GameEngine, liveCount: Int, local: HomeLocal) -> NetWorthSummary {
         let currency: Currency = e.homeCurrency
-        let series: [Double] = e.netWorthSeries(days: 30)
-        let first: Double = series.first ?? 0
-        let last: Double = series.last ?? e.netWorth.total
-        let change: Double = last - first
-        let hasLine: Bool = series.count >= 2
+        let last: Double = e.netWorth.total
+        let since: HistoryChange? = e.netWorthChange(days: ChangeWords.days)
         var spokenCard: String = "Net worth, " + MBMoneyFormat.parts(last, currency: currency, signed: false, short: false).spoken
-        if hasLine, change != 0 {
-            spokenCard += ", " + MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).spoken + " in 30 days"
+        if let since, since.amount != 0 {
+            spokenCard += ", " + MBMoneyFormat.parts(since.amount, currency: currency, signed: true, short: false).spoken + " " + ChangeWords.span(since.days)
         }
         let card = MBBankCardSummary(
-            label: "Net worth", amount: last, currency: currency, changeMonth: hasLine ? change : nil, changeWeek: nil,
+            label: "Net worth", amount: last, currency: currency, changeMonth: since?.amount, changeWeek: nil,
             numberLine: "\(liveCount) \(liveCount == 1 ? "COMPANY" : "COMPANIES")  \u{2022}\u{2022}\u{2022}\u{2022}  LEVEL \(e.playerLevel.level)",
             holder: local.holder, holderCaption: "HOLDER", expCaption: "EXP", expText: local.seasonExpiry ?? String(format: "12/%02d", GameCalendar.year(week: e.state.week) % 100),
             spoken: spokenCard)
@@ -299,6 +302,33 @@ struct HomeSummary: Equatable, Sendable {
             weekSpoken: "sales \(sales) this week, estimated profit \(profit), \(staffText)",
             weekProfitSpoken: profit + " estimated profit this week",
             currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open, mark: e.businessMark(co),
-            identity: CompanyIdentity.make(e, co, ownerName: ""))
+            identity: CompanyIdentity.make(e, co, ownerName: ""),
+            logoID: logo, hue: e.companyStyle(companyID: co.id).theme, styleMark: e.companyStyle(companyID: co.id).badge,
+            backdropID: e.companyBackdrop(companyID: co.id))
+    }
+}
+
+enum ChangeWords {
+    static let days: Int = 30
+
+    static func span(_ days: Int) -> String { days == 1 ? "since yesterday" : "in \(days) days" }
+
+    static func line(_ money: String, amount: Double, days: Int) -> String {
+        if abs(amount) < 0.5 { return "No change " + span(days) }
+        let against: String = days == 1 ? "yesterday" : "\(days) days ago"
+        return money + (amount > 0 ? " more than " : " less than ") + against
+    }
+}
+
+struct HomeWaitingSummary: Equatable, Sendable {
+    var count: Int
+    var title: String
+    var messageID: Int?
+
+    static func make(_ e: GameEngine) -> HomeWaitingSummary? {
+        let count: Int = e.pendingDecisionCount
+        guard count > 0 else { return nil }
+        let first: Message? = e.needsYou.first
+        return HomeWaitingSummary(count: count, title: count == 1 ? (first?.title ?? "") : "", messageID: first?.id)
     }
 }

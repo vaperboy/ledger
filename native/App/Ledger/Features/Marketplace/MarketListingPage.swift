@@ -67,6 +67,12 @@ struct MarketListingPage: View {
     @State private var profile: MarketSellerPick?
     @State private var pending: PendingAction?
 
+    private func average(_ row: MarketListingRow) -> AveragePriceRead? {
+        guard let engine = store.engine, let good = row.good else { return nil }
+        if row.kind == .goods { return engine.averagePrice(good: good, countryCode: row.countryCode) }
+        return row.kind == .equipmentOrVehicle ? engine.averagePrice(model: good.rawValue, countryCode: row.countryCode) : nil
+    }
+
     var body: some View {
         Group {
             switch item.source {
@@ -109,6 +115,7 @@ struct MarketListingPage: View {
                 fact("Usual price", .coin, detail: store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice),
                      value: MarketBrowse.standing(price: row.unitPrice, usual: row.referencePrice))
                 fact("Market price", .chartUp, value: store.unitPrice(row.referencePrice))
+                AveragePriceLine(read: average(row), money: { (v: Double) -> String in store.unitPrice(v) })
                 if row.kind == .equipmentOrVehicle { fact("Price each", .stats, value: store.unitPrice(row.unitPrice)) }
                 if s.shipping > 0 { fact("Shipping", .truck, value: store.unitPrice(s.shipping)) }
                 if !item.inStock { fact("Left", .hourglass, value: TradeWords.daysLeft(row.daysLeft)) }

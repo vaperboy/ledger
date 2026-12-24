@@ -154,10 +154,10 @@ final class InsuranceClaimsTests: XCTestCase {
         }
         XCTAssertEqual(cash - e.state.cash, 600_000, accuracy: 1)
         let claim = try XCTUnwrap(e.insuranceClaims().first)
-        XCTAssertEqual(claim.approved, 560_000, accuracy: 1)
+        XCTAssertEqual(claim.approved, 500_000, accuracy: 1)
         pass(&e, days: 14)
-        XCTAssertEqual(cash - e.state.cash, 40_000, accuracy: 1)
-        XCTAssertEqual((e.state.books.week["oth"] ?? 0) - books, 40_000, accuracy: 1)
+        XCTAssertEqual(cash - e.state.cash, 100_000, accuracy: 1)
+        XCTAssertEqual((e.state.books.week["oth"] ?? 0) - books, 100_000, accuracy: 1)
     }
 
     func testClaimsSurviveASave() throws {

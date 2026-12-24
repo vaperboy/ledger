@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -10,14 +11,29 @@ final class InvestStyleTests: XCTestCase {
                           risk: "", sellable: sellable, sellNote: nil, wholeOnly: false)
     }
 
-    func testEveryChartPointHasADateAndTheCurrentWeekIsNow() {
-        let dates: [String] = InvestChart.dates([4, 5, 6], now: 6)
-        XCTAssertEqual(dates.count, 3)
-        XCTAssertEqual(dates.last, "Now")
-        XCTAssertNotEqual(dates.first, dates[1])
-        XCTAssertEqual(InvestChart.axis([6], now: 6), [])
-        XCTAssertEqual(InvestChart.axis(Array(0...30), now: 30).count, 3)
-        XCTAssertEqual(InvestChart.axis(Array(0...30), now: 30).last, "Now")
+    func testTheDatedAxisRunsFromTheFirstToTheLatestBarWithoutRepeats() {
+        let bar: (Int) -> PriceBar = { (stamp: Int) -> PriceBar in PriceBar(stamp: stamp, open: 1, high: 1, low: 1, close: 1) }
+        for daily in [true, false] {
+            let bars: [PriceBar] = daily ? [bar(3), bar(40), bar(90)] : [bar(1), bar(20), bar(60)]
+            let axis: [String] = PriceWords.axis(bars, daily: daily)
+            XCTAssertEqual(axis.count, 2)
+            XCTAssertEqual(Set(axis).count, axis.count)
+            XCTAssertEqual(axis.first, PriceWords.axis([bars[0], bars[1]], daily: daily).first)
+            XCTAssertEqual(axis.last, PriceWords.axis([bars[1], bars[2]], daily: daily).last)
+            XCTAssertNotEqual(axis.first, axis.last)
+            XCTAssertEqual(PriceWords.axis([bars[2]], daily: daily), [])
+        }
+        XCTAssertEqual(PriceWords.axis([bar(0), bar(1)], daily: false).count, 1)
+    }
+
+    func testAShortHistorySaysSinceWhen() {
+        var series = PriceSeries()
+        XCTAssertEqual(PriceWords.sinceNote(series, range: .week), "The chart starts after the next day.")
+        series.since = 7
+        series.daily = [PriceBar(stamp: 8, open: 1, high: 2, low: 1, close: 2)]
+        XCTAssertNotNil(PriceWords.sinceNote(series, range: .month))
+        XCTAssertEqual(MarketRange.week.bars(series).count, 1)
+        XCTAssertTrue(MarketRange.year.bars(series).isEmpty)
     }
 
     func testTheWeekShareIsAgainstLastWeeksValue() throws {

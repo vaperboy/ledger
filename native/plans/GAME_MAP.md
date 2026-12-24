@@ -21,7 +21,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 
 | Tab | Opens at level | Contains |
 |---|---|---|
-| Map | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. |
+| Map | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. Sizes in metres, building stages with dates, and rent, costs and payback for each building type. |
 | Group | 7 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Buy a company (a franchise is chosen while starting a company) (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 1 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
@@ -101,6 +101,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
 | Insurance | Phone > Insurance; `Atlas*` | `E:Businesses/Cover`, `E:Businesses/Accidents`, `E:Businesses/Claims`, `E:Property/PropertyInsurance`, `E:Businesses/Cyber`, `E:Simulation/CoverRenewal` | - | 1 |
 | Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
+| Private offers | A player's profile (Make an offer); answers in Inbox > Private offers; `A:Features/Friends/PrivateOffers*` | `E:Simulation/PlayerCompanyDeals` | private_offers | 1 |
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 11 |
 | Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |
 | Luxury | Phone > Luxury | `E:Businesses/Luxury*` | - | 22 |

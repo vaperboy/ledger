@@ -120,10 +120,15 @@
   },
   "Map": {
    "migrations": [
-    "0179_shared_land.sql"
+    "0179_shared_land.sql",
+    "0200_city_tables.sql",
+    "0201_city_data.sql",
+    "0202_city_layout.sql",
+    "0203_city_actions.sql",
+    "0204_city_replaces_land_claims.sql"
    ],
    "sqltests": [
-    "shared_land.sql"
+    "city_*.sql"
    ]
   },
   "Cloud backups, the one saved game": {
@@ -309,6 +314,7 @@
     "Features/Market/Market*",
     "Features/Market/Exchange*",
     "Features/Market/Invest*",
+    "Features/Market/PriceChart.swift",
     "Features/Market/DataAnalystCard.swift"
    ],
    "migrations": [
@@ -444,10 +450,14 @@
    ],
    "migrations": [
     "0021_leaderboard_news_rules.sql",
-    "0142_net_worth_company_records.sql"
+    "0142_net_worth_company_records.sql",
+    "0197_profile_extras.sql",
+    "0193_board_history.sql"
    ],
    "sqltests": [
-    "net_worth_company_records.sql"
+    "net_worth_company_records.sql",
+    "board_history.sql",
+    "profile_extras.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {
@@ -455,6 +465,7 @@
     "Features/Group/CompaniesView.swift",
     "Features/Company/GivingView.swift",
     "Features/Company/CompanyManageTiles.swift",
+    "Features/Company/CompanyHours.swift",
     "Features/Company/CompanyPublic.swift"
    ],
    "tours": [
@@ -600,10 +611,13 @@
     "0135_server_derived_trust.sql",
     "0174_ledger_updates_known.sql",
     "0182_remove_notebook_feature_level.sql",
-    "0189_wallet_amounts_are_game_money.sql"
+    "0189_wallet_amounts_are_game_money.sql",
+    "0194_fines_fees_boards_game_money.sql"
    ],
    "sqltests": [
     "wallet_game_money.sql",
+    "money_leftovers.sql",
+    "private_offers_game_money.sql",
     "net_worth_game_money.sql",
     "sync_retry.sql",
     "venture_wallet.sql",

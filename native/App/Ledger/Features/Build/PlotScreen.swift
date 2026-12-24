@@ -71,7 +71,7 @@ struct PlotScreen: View {
 
     @ViewBuilder private func content(_ plot: BuildPlotRead) -> some View {
         let letting: PlotLetRead? = store.engine?.plotLetting(ref)
-        PlotSurvey(tenant: letting?.use.tenant ?? .bare, headline: BuildText.size(plot.sizeM2), caption: "Yours")
+        PlotSurvey(tenant: letting?.use.tenant ?? .bare, ground: plot.ground, headline: BuildText.size(plot.sizeM2), caption: "Yours")
             .padding(.horizontal, -MB.Space.page)
             .overlay(alignment: .topLeading) { BuildFloatingBack() }
         VStack(alignment: .leading, spacing: MB.Space.xxs) {

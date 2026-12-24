@@ -53,7 +53,7 @@ final class PropertyInsuranceTests: XCTestCase {
         let damage = PropertyDamage(kind: .fire, share: 0.3)
         let (after, effects) = PropertyInsurance.apply(damage, to: hotel(insured: true), tuning: tuning)
         XCTAssertEqual(effects.total(paid: .repair), 600_000, accuracy: 0.01)
-        XCTAssertEqual(effects.total(received: .insuranceClaim), 600_000 - 40_000, accuracy: 0.01)
+        XCTAssertEqual(effects.total(received: .insuranceClaim), 600_000 - 100_000, accuracy: 0.01)
         XCTAssertTrue(effects.hasNotice(.fire))
         XCTAssertTrue(effects.hasNotice(.claimPaid))
         XCTAssertLessThan(after.condition, 100)
@@ -93,10 +93,10 @@ final class PropertyInsuranceTests: XCTestCase {
     }
 
     func testDeductibleIsTwoPercentOfValueWithAFloorAndNeverAboveTheRepair() {
-        XCTAssertEqual(PropertyInsurance.deductible(value: 2_000_000, repair: 500_000, tuning: tuning), 40_000, accuracy: 0.01)
-        XCTAssertEqual(PropertyInsurance.deductible(value: 100_000, repair: 50_000, tuning: tuning), 5_000, accuracy: 0.01)
-        XCTAssertEqual(PropertyInsurance.deductible(value: 2_000_000, repair: 3_000, tuning: tuning), 3_000, accuracy: 0.01)
-        let (_, effects) = PropertyInsurance.apply(PropertyDamage(kind: .storm, share: 0.1), to: hotel(insured: true), value: 3_000_000, tuning: tuning)
-        XCTAssertEqual(effects.total(received: .insuranceClaim), 200_000 - 60_000, accuracy: 0.01)
+        XCTAssertEqual(PropertyInsurance.deductible(value: 20_000_000, repair: 500_000, tuning: tuning), 400_000, accuracy: 0.01)
+        XCTAssertEqual(PropertyInsurance.deductible(value: 1_000_000, repair: 500_000, tuning: tuning), 100_000, accuracy: 0.01)
+        XCTAssertEqual(PropertyInsurance.deductible(value: 20_000_000, repair: 30_000, tuning: tuning), 30_000, accuracy: 0.01)
+        let (_, effects) = PropertyInsurance.apply(PropertyDamage(kind: .storm, share: 0.1), to: hotel(insured: true), value: 6_000_000, tuning: tuning)
+        XCTAssertEqual(effects.total(received: .insuranceClaim), 200_000 - 120_000, accuracy: 0.01)
     }
 }

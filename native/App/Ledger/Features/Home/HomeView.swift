@@ -88,6 +88,7 @@ struct HomeScreen: View {
 
     private func panel(_ look: PlayerLook) -> some View {
         VStack(spacing: MB.Space.s) {
+            if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
             if let debt = summary.debt { HomeDebtCard(summary: debt) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
@@ -134,7 +135,7 @@ struct HomeScreen: View {
 
     private func businesses(_ look: PlayerLook) -> some View {
         HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                             canStart: summary.canStartCompany, look: look, flashes: flashes, showAll: { showAll = true })
+                             canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { showAll = true })
             .equatable()
     }
 

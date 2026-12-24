@@ -102,6 +102,7 @@ struct ProfileView: View {
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         ProfileLevelButton(summary: s, seal: seal, onOpen: { showLadder = true })
+        if let e = store.engine, !s.companies.isEmpty { GroupNameRow(name: e.groupName) }
         ProfileLinks(summary: s, friends: friends)
         InviteAcceptCard()
         ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)

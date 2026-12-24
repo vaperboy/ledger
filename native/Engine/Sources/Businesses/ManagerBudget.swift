@@ -115,7 +115,7 @@ extension ManagerModel {
         case .hire, .equipment:
             if a == .asksFirst { return .ask }
             if a == .withinBudget && amount > budgetLeft(of: co, s, data: data) + 1e-9 { return .ask }
-            return s.cash - amount - TaxBills.owed(s) >= GoodsFlow.committedCash(s, data: data, weeks: guardWeeks) ? .go : .hold
+            return s.cash - amount - max(0, TaxBills.owed(s) - TaxBills.billDue(s)) >= GoodsFlow.committedCash(s, data: data, weeks: guardWeeks) ? .go : .hold
         }
     }
 

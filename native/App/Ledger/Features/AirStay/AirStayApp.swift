@@ -678,7 +678,9 @@ struct AirStayApp: View {
 
     @ViewBuilder private var rentedPage: some View {
         let s = store.summary("stay.rented") { AirStayRentedSummary.make($0) }
-        let lets: [MarketLeaseRow] = (store.summary("stay.lettings") { AirStayLettingsSummary.make($0) }?.leases ?? []).filter { (l: MarketLeaseRow) -> Bool in !l.iAmTenant }
+        let letting: AirStayLettingsSummary? = store.summary("stay.lettings") { AirStayLettingsSummary.make($0) }
+        let lets: [MarketLeaseRow] = (letting?.leases ?? []).filter { (l: MarketLeaseRow) -> Bool in !l.iAmTenant }
+        let offers: [MarketListingRow] = letting?.listings ?? []
         if let s {
             MBScroll {
                 if s.rows.isEmpty {
@@ -699,7 +701,7 @@ struct AirStayApp: View {
                         }
                     }
                 }
-                if !lets.isEmpty { letOutCard(lets) }
+                if !lets.isEmpty || !offers.isEmpty { letOutCard(lets, offers) }
             }
             .accessibilityIdentifier("stay-rented")
         } else {
@@ -768,9 +770,22 @@ struct AirStayApp: View {
         .animation(MBMotion.fade, value: r)
     }
 
-    private func letOutCard(_ lets: [MarketLeaseRow]) -> some View {
+    private func offerRow(_ row: MarketListingRow) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            tab = .lettings
+        } label: {
+            MBRow(title: row.title, subtitle: "Waiting for a tenant", chevron: true, leading: { MBIconWell(icon: .building) }) {
+                Text(store.unitPrice(row.unitPrice)).mbText(.rowFigure, color: MB.inkSoft)
+            }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("stay-offer-\(row.id)")
+    }
+
+    private func letOutCard(_ lets: [MarketLeaseRow], _ offers: [MarketListingRow]) -> some View {
         MBCardSection(title: "You let out", trailing: {
-            Text("\(lets.count)").mbText(.caption, color: MB.inkSoft)
+            Text("\(lets.count + offers.count)").mbText(.caption, color: MB.inkSoft)
         }) {
             MBRowStack {
                 ForEach(lets) { (l: MarketLeaseRow) in
@@ -786,6 +801,7 @@ struct AirStayApp: View {
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("stay-letout-\(l.id)")
                 }
+                ForEach(offers) { (row: MarketListingRow) in offerRow(row) }
             }
         }
     }

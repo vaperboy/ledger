@@ -17,6 +17,8 @@ struct DesignFigures: ScreenSummary {
     var refusal: String?
     var missing = false
     var district: String = ""
+    var size: BuildingSize?
+    var worth: BuildWorthRead?
 
     static func make(_ e: GameEngine, plot: Int, kind asked: BuildingKind?, floors wanted: Int, luxury: Int) -> DesignFigures {
         var s = DesignFigures()
@@ -33,6 +35,8 @@ struct DesignFigures: ScreenSummary {
         s.floorsLow = found?.floorsLow ?? 1
         s.floorsHigh = max(found?.floorsHigh ?? 1, s.floorsLow)
         s.floors = min(max(wanted, s.floorsLow), s.floorsHigh)
+        if let owned = e.state.plot(ref) { s.size = BuildingSize.make(owned, kind: s.kind, floors: s.floors) }
+        s.worth = e.buildWorth(plot: ref, kind: s.kind, floors: s.floors, luxury: luxury)
         switch e.quoteConstructionContract(plot: ref, kind: s.kind, floors: s.floors, luxury: luxury) {
         case .success(let q):
             s.price = q.cashPrice
@@ -131,6 +135,10 @@ struct DesignBuildingScreen: View {
                     MBEmptyState.nothingYet(title: "This plot is no longer in your list.")
                 } else {
                     TowerDrawing(floors: s.floors, look: .design(finish: finish))
+                    if let size = s.size {
+                        BuildNote(text: "\(size.footprintText), \(size.heightText)")
+                        BuildNote(text: size.areaText)
+                    }
                     kinds(s)
                     if s.floorsHigh > s.floorsLow {
                         DesignCountRow(title: "Floors",
@@ -140,6 +148,7 @@ struct DesignBuildingScreen: View {
                     DesignFinishPicker(luxury: $luxury)
                     DesignNumbers(room: s.capacity.map { BuildText.room($0, unit: s.unit) } ?? "", roomTitle: BuildText.unitTitle(s.unit),
                                   days: s.days, price: s.price.map { store.buildMoney($0) } ?? "No price")
+                    if let worth = s.worth { BuildWorthCard(worth: worth, title: "What it earns", identifier: "design-worth") }
                     if let why = s.refusal { BuildNote(text: why, color: MB.caution) }
                     Button("Choose who builds it") {
                         MBHaptics.play(.tick)
