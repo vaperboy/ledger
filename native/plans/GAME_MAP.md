@@ -87,7 +87,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Map: plots, construction, buildings, letting empty land | Map tab; `A:Features/Build` | `E:Property`, `E:Simulation/Build*`, `E:Simulation` plot letting and property map | player_holdings | 1 |
 | Factories, farms, production chains, stock, warehouse | Map > building; `ProductionSection`, `StockSection` | `E:Production` | - | 16 (big trades) |
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 5 |
-| Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
+| Chains (more locations) | Business > Locations; `BusinessLocationsSection`, `A:Features/Company/OpenStoreFlow.swift` | `E:Businesses/BusinessLocations` `E:Businesses/Stores` `E:Businesses/StorePlans` | - | 17 |
 | Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 7 |
 | Marketplace (machines, buildings, plots and whole businesses, the one place to sell a business; goods sell through Suppliers; renting out is in AirStay) | Phone > Marketplace; `A:Features/Marketplace` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 1 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
