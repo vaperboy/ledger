@@ -717,3 +717,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec 2026, owner: "i want you to code it all connect it all together send it to testfligth and only then run tests"; "yes yes anything this is your project".
 - 24 Dec 2026, owner on fair time: high ceiling of game weeks per real day; no limit on shared buying; two ranking boards; friend races by average growth per game week.
 - 25 Dec 2026, owner: new App Store name wanted; guest mode before sign-in to be built now.
+- 25 Dec 2026, owner: name "Magnate: Business Tycoon"; mockups first for the missing screens.

@@ -6,6 +6,8 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 25 Dec 2026, owner: the App Store name is "Magnate: Business Tycoon" (one word with ": Business Tycoon" after it). A trademark check comes before it is locked. The name inside the game, the icon label and the website follow.
+- 25 Dec 2026, owner: "Make mockups first of the missing screens before coding them so I can approve if all looks good. If you started no worries but mockups come quicker." Builders do rules and server parts first; screens are laid out after each sheet is approved.
 - 25 Dec 2026, owner, App Store:
   - Name: a new name (not "Ledger", which is a crypto wallet company's trademark). Candidates to be chosen by the owner.
   - First start: add a guest mode now. A new player plays the tutorial and the first company without signing in, and signs in when first touching something shared.
