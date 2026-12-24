@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 final class StoreForecastTests: XCTestCase {
-    private func running(_ trade: String, seed: Int) throws -> (GameEngine, Int) {
+    private func running(_ trade: String, seed: Int, known: Double? = nil) throws -> (GameEngine, Int) {
         var e = try ScenarioTests.engine(seed: seed)
         let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.chain))) }
@@ -15,7 +15,15 @@ final class StoreForecastTests: XCTestCase {
             let have = e.state.staff(ofBusiness: id).filter { $0.role == spec.role }.count
             for _ in have..<max(have, Int(max(1, spec.count.rounded()))) { ScenarioTests.hire(&e, id, role: spec.role) }
         }
-        play(&e, id, weeks: 30, team: roles(e, id))
+        if let known {
+            e.update { s, _, _ in
+                guard let i = s.companyIndex(id) else { return }
+                s.companies[i].openedWeek = s.week - 200
+                s.companies[i].awareness = known
+                s.companies[i].reputation = 70
+            }
+        }
+        play(&e, id, weeks: known == nil ? 30 : 4, team: roles(e, id))
         return (e, id)
     }
 
@@ -48,15 +56,16 @@ final class StoreForecastTests: XCTestCase {
     }
 
     func testTheForecastStaysWithinTheBandOfTheRealYear() throws {
-        for (trade, seed) in [("cafe", 1), ("cafe", 2), ("bakery", 3), ("barber", 4)] {
-            let (e, id) = try running(trade, seed: seed)
+        let cases: [(trade: String, seed: Int, known: Double?)] = [("cafe", 1, nil), ("cafe", 2, 60), ("bakery", 3, nil), ("bakery", 5, 60), ("barber", 4, nil), ("barber", 6, 60), ("kiosk", 7, 60)]
+        for (trade, seed, known) in cases {
+            let (e, id) = try running(trade, seed: seed, known: known)
             for site in sites(e, id) {
                 let forecast = try XCTUnwrap(e.storeForecast(companyID: id, site: site, choices: StorePlans.Choices()))
                 let prep = try XCTUnwrap(e.storePreparation(companyID: id, site: site, pace: .standard))
                 let yearCost = forecast.paidToOpen + 12 * (site.terms.monthlyRent + prep.monthlyWages + prep.monthlyOverhead)
                 let real = try real(e, id, site, weeks: 52)
                 let low = forecast.balance(.bad, month: 12), usual = forecast.balance(.normal, month: 12), high = forecast.balance(.good, month: 12)
-                print("FORECAST \(trade) seed=\(seed) \(site.id) paid=\(Int(forecast.paidToOpen)) low=\(Int(low)) usual=\(Int(usual)) high=\(Int(high)) real=\(Int(real)) off=\((real - usual) / yearCost)")
+                print("FORECAST \(trade) seed=\(seed) known=\(known ?? 0) \(site.id) paid=\(Int(forecast.paidToOpen)) low=\(Int(low)) usual=\(Int(usual)) high=\(Int(high)) real=\(Int(real)) off=\((real - usual) / yearCost)")
                 XCTAssertEqual(usual, real, accuracy: yearCost * StoreForecastTests.band, "\(trade) \(seed) \(site.id)")
             }
         }

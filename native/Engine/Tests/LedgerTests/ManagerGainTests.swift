@@ -51,10 +51,16 @@ final class ManagerGainTests: XCTestCase {
     }
 
     func testAPriceStepIsJudgedByTheSameDemandRule() throws {
-        var (e, id) = try shop()
-        let items = e.salesItems(companyID: id)
-        let before = e.state
-        for item in items { _ = e.setItemPrice(companyID: id, itemID: item.id, price: item.marketPrice * 0.6) }
-        XCTAssertLessThan(try XCTUnwrap(WeekEstimate.gain(from: before, to: e.state, companyID: id, data: e.data)), 0)
+        let (start, id) = try shop()
+        for factor in [0.6, 1.5] {
+            var changed = start, kept = start
+            for item in start.salesItems(companyID: id) { _ = changed.setItemPrice(companyID: id, itemID: item.id, price: item.marketPrice * factor) }
+            let gain = try XCTUnwrap(WeekEstimate.gain(from: kept.state, to: changed.state, companyID: id, data: start.data))
+            ScenarioTests.play(&changed, days: 7 * 8)
+            ScenarioTests.play(&kept, days: 7 * 8)
+            let real = (changed.state.cash - kept.state.cash) / 8
+            print("PRICE \(factor) estimate=\(Int(gain)) real=\(Int(real))")
+            XCTAssertEqual(gain > 0, real > 0, "\(factor) \(gain) \(real)")
+        }
     }
 }

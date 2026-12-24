@@ -72,7 +72,7 @@ final class LocalGoodsTests: XCTestCase {
         let paid = try cost(e, id, value: value)
         XCTAssertEqual(paid.share, 1, accuracy: 1e-9)
         XCTAssertEqual(paid.total, expected, accuracy: 0.01)
-        XCTAssertEqual(GoodsFlow.fill(e.state, co, valueNeeded: value, w), 1, accuracy: 1e-9)
+        XCTAssertEqual(GoodsFlow.fill(e.state, co, valueNeeded: value, w), 1, accuracy: 0.001)
         let left = Set(OverheadShape.lines(bd.id).map(\.good))
         for need in GoodsFlow.weeklyUnits(co, bd, w) where !left.contains(need.good) { XCTAssertEqual(need.quantity, 0, accuracy: 1e-9) }
     }

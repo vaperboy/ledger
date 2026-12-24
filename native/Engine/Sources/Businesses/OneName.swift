@@ -120,7 +120,7 @@ public enum OneName {
         var members = r["m"].object
         members[String(companyID)] = nil
         r["m"] = .object(members)
-        s.rest[key] = members.isEmpty ? nil : r
+        if members.isEmpty { s.rest.removeValue(forKey: key) } else { s.rest[key] = r }
     }
 
     public static func oldName(_ s: GameState, companyID: Int) -> String? {
