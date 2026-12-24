@@ -6,6 +6,10 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner: no separate Homes app. One place for each thing:
+  - Marketplace and its auctions: buying and selling homes, apartments, buildings and plots, run-down homes to renovate included.
+  - AirStay: all renting and letting of plots, apartments, buildings and houses, between players and the game's own tenants.
+  - Map: tap your house to open the house screen with rooms, decorating, garage and parked cars, gallery, wine cellar, renovation, sell, let and visitors. A "My home" button opens the main home. Friends' homes open from their house on the map and from their profile.
 - 24 Dec 2026, owner on the map mockup (docs/mockups/map-first-open.jpg): "Map looks amazing. One thing I don't like. They're quite small. City center should be massive old town suburbs. All these places are massive in real life especially if we're starting in countries capitals."
   - The look of the map is approved.
   - Every country starts in its capital (this replaces "largest city"). Where the game has no capital in its city list, the largest city stays.
