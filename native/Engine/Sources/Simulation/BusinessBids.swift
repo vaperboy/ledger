@@ -41,13 +41,10 @@ enum BusinessBids {
         let taxRate = BusinessHolds.transferTaxRate(s)
         let open = world.market.listings.filter { $0.kind == .wholeBusiness && $0.seller == s.playerOwner && $0.isLive(on: today) && today - $0.listedOnDay >= quietDays }
         for listing in open.sorted(by: { $0.id < $1.id }) {
-            guard let companyID = world.businessListings[listing.id], let company = s.company(companyID), company.status.isLive || company.isHeldForSale else { continue }
+            guard BusinessHolds.record(s, listingID: listing.id) == nil, let companyID = world.businessListings[listing.id], let company = s.company(companyID), company.status.isLive else { continue }
             guard roll(listingID: listing.id, week: s.week) < weeklyChance else { continue }
-            var basis = s
-            if let record = BusinessHolds.record(s, listingID: listing.id) { basis.restoreHold(record) }
-            let worth = CompanySale.estimatedValue(basis, companyID: companyID, data: catalog.data)
+            let worth = CompanySale.estimatedValue(s, companyID: companyID, data: catalog.data)
             guard willing(price: listing.unitPrice, transferTaxRate: taxRate, worth: worth, draw: roll(listingID: listing.id &+ 7, week: s.week)) else { continue }
-            if BusinessHolds.record(s, listingID: listing.id) != nil { ComputerTakes.queue(&s, listingID: listing.id); continue }
             _ = sell(&s, listing: listing, world: &world, catalog: catalog)
         }
         runShares(&s, world: &world, catalog: catalog)
@@ -58,11 +55,10 @@ enum BusinessBids {
         let taxRate = BusinessHolds.transferTaxRate(s)
         let open = world.market.listings.filter { $0.kind == .businessShare && $0.seller == s.playerOwner && $0.isLive(on: today) && today - $0.listedOnDay >= quietDays }
         for listing in open.sorted(by: { $0.id < $1.id }) {
-            guard let share = listing.bundle?.share, s.company(share.companyID)?.status.isLive == true else { continue }
+            guard BusinessHolds.record(s, listingID: listing.id) == nil, let share = listing.bundle?.share, s.company(share.companyID)?.status.isLive == true else { continue }
             guard roll(listingID: listing.id, week: s.week) < weeklyChance else { continue }
             let worth = s.businessShareWorth(companyID: share.companyID, percent: share.percent, data: catalog.data)
             guard willing(price: listing.unitPrice, transferTaxRate: taxRate, worth: worth, draw: roll(listingID: listing.id &+ 7, week: s.week)) else { continue }
-            if BusinessHolds.record(s, listingID: listing.id) != nil { ComputerTakes.queue(&s, listingID: listing.id); continue }
             _ = sell(&s, listing: listing, world: &world, catalog: catalog)
         }
     }
@@ -95,7 +91,7 @@ enum BusinessBids {
         guard !requested.isEmpty else { return }
         SaleListings.clearRequests(&s)
         for id in requested {
-            guard let company = s.company(id), company.status.isLive, !world.businessListings.values.contains(id) else { continue }
+            guard let company = s.company(id), company.status.isLive, !world.businessListings.values.contains(id), CompanyPackage.resaleProblem(s, companyID: id) == nil else { continue }
             let bundle = s.businessBundle(id)
             let base = s.marketBusinessValue(bundle, catalog: catalog, countryCode: company.countryCode)
             let reference = world.market.referencePrice(countryCode: company.countryCode, subject: .kind(.wholeBusiness), basePrice: base)

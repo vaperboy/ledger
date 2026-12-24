@@ -11,6 +11,7 @@ on conflict (key) do nothing;
 
 alter table public.company_profit_records add column if not exists assets numeric(20, 2) not null default 0 check (assets >= 0);
 alter table public.company_profit_records add column if not exists debts numeric(20, 2) not null default 0 check (debts >= 0);
+alter table public.company_profit_records add column if not exists earnings numeric(20, 2) check (earnings >= 0);
 
 alter table public.company_listings add column if not exists company_id bigint;
 alter table public.company_listings add column if not exists earnings numeric(20, 2) not null default 0;
@@ -39,11 +40,12 @@ begin
   for e in select * from jsonb_array_elements(records) loop
     cid := (e ->> 'id')::numeric::bigint;
     ids := ids || cid;
-    insert into public.company_profit_records (owner_id, company_id, first_week, yearly_profit_nok, assets, debts)
+    insert into public.company_profit_records (owner_id, company_id, first_week, yearly_profit_nok, assets, debts, earnings)
       values (uid, cid, wk, round(greatest(0, least(coalesce((e ->> 'value')::numeric, 0), 1000000000000)), 2),
               round(greatest(0, least(coalesce((e ->> 'assets')::numeric, 0), 1000000000000)), 2),
-              round(greatest(0, least(coalesce((e ->> 'debts')::numeric, 0), 1000000000000)), 2))
-      on conflict (owner_id, company_id) do update set yearly_profit_nok = excluded.yearly_profit_nok, assets = excluded.assets, debts = excluded.debts, updated_at = now();
+              round(greatest(0, least(coalesce((e ->> 'debts')::numeric, 0), 1000000000000)), 2),
+              case when e ? 'earnings' then round(greatest(0, least((e ->> 'earnings')::numeric, 1000000000000)), 2) end)
+      on conflict (owner_id, company_id) do update set yearly_profit_nok = excluded.yearly_profit_nok, assets = excluded.assets, debts = excluded.debts, earnings = excluded.earnings, updated_at = now();
   end loop;
   delete from public.company_profit_records where owner_id = uid and not (company_id = any (ids));
 end $$;
@@ -132,23 +134,23 @@ begin
      or jsonb_typeof(p_package -> 'loans') is distinct from 'array' or jsonb_typeof(p_package -> 'bills') is distinct from 'array'
      or jsonb_typeof(p_package -> 'recv') is distinct from 'array' or jsonb_typeof(p_package -> 'contracts') is distinct from 'array'
      or jsonb_typeof(p_package -> 'leases') is distinct from 'array' then
-    raise exception 'invalid_listing' using errcode = 'P0001';
+    raise exception 'company_invalid' using errcode = 'P0001';
   end if;
   for e in select * from jsonb_array_elements(p_package -> 'records') loop
     k := e ->> 'k';
-    if k not in ('plot', 'building', 'equipment', 'vehicle', 'stockLot', 'employmentContract') then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+    if k not in ('plot', 'building', 'equipment', 'vehicle', 'stockLot', 'employmentContract') then raise exception 'company_invalid' using errcode = 'P0001'; end if;
     if not coalesce((e ->> 'own')::boolean, false) then
-      if k <> 'building' then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+      if k <> 'building' then raise exception 'company_invalid' using errcode = 'P0001'; end if;
       continue;
     end if;
     if k <> 'stockLot' and not exists (select 1 from public.player_holdings h where h.owner_id = uid and h.kind = k and h.item_id = (e ->> 'id')::numeric::bigint) then
       raise exception 'not_held' using errcode = 'P0001';
     end if;
     if exists (select 1 from public.player_market_listings m where m.seller_id = uid and m.status = 'live' and m.asset_keys && array[k || ':' || (e ->> 'id')]) then
-      raise exception 'already_listed' using errcode = 'P0001';
+      raise exception 'company_listed' using errcode = 'P0001';
     end if;
   end loop;
-  for goods in select x -> 'd' ->> 'good' as good, sum(coalesce((x -> 'd' ->> 'qty')::numeric, 0)) as qty
+  for goods in select x ->> 'good' as good, sum(coalesce((x ->> 'qty')::numeric, 0)) as qty
                  from jsonb_array_elements(p_package -> 'records') x where x ->> 'k' = 'stockLot' group by 1 loop
     if goods.good is not null and goods.qty > (select coalesce(sum(h.quantity), 0) from public.player_holdings h where h.owner_id = uid and h.kind = 'stockLot' and h.good = goods.good) then
       raise exception 'not_held' using errcode = 'P0001';
@@ -178,7 +180,7 @@ begin
      or p_ask is null or p_ask <= 0 or p_ask > 1250000000 or p_days is null or p_days not between 1 and 30
      or p_snapshot is null or jsonb_typeof(p_snapshot) <> 'object' or char_length(p_snapshot::text) > 20000 or p_share is null or p_share <= 0 or p_share > 1
      or p_ownership is null or p_ownership < 0 or p_ownership > 1 then
-    raise exception 'invalid_listing' using errcode = 'P0001';
+    raise exception 'company_invalid' using errcode = 'P0001';
   end if;
   whole := p_share >= 1;
   if whole and p_ownership < 0.9999 then raise exception 'not_held' using errcode = 'P0001'; end if;
@@ -189,7 +191,7 @@ begin
   if old.id is not null then
     if old.status = 'sold' and old.share >= 1 then raise exception 'listing_closed' using errcode = 'P0001'; end if;
     if old.status = 'open' and exists (select 1 from public.company_offers o where o.listing_id = old.id and o.status = 'pending') then
-      raise exception 'has_bids' using errcode = 'P0001';
+      raise exception 'company_has_bids' using errcode = 'P0001';
     end if;
   elsif (select count(*) from public.company_listings where owner_id = uid and status = 'open') >= 12 then
     raise exception 'too_many_listings' using errcode = 'P0001';
@@ -202,13 +204,14 @@ begin
    where o.buyer_id = uid and o.status = 'accepted' and l.share >= 1 and o.bought_week is not null;
   if bought is not null and coalesce(wk, 0) - bought < private.pm_num('company.rebuy_weeks') and r.first_week >= bought then raise exception 'just_bought' using errcode = 'P0001'; end if;
   earn := round(r.yearly_profit_nok * private.pm_num('company.profit_multiple'), 2);
+  earn := least(coalesce(r.earnings, earn), earn);
   value := round(greatest(0, r.assets + earn - r.debts) * p_share, 2);
   if value <= 0 then raise exception 'no_value' using errcode = 'P0001'; end if;
   if value > 1000000000 or value > private.server_nw_in(uid, 'NOK') * private.pm_num('value.nw_multiple') then raise exception 'value_not_backed' using errcode = 'P0001'; end if;
   if old.id is not null and now() - old.value_reported_at < interval '1 day' and old.share = round(p_share, 4) and (value > old.value * 1.25 or value < old.value * 0.75) then
-    raise exception 'value_jump' using errcode = 'P0001';
+    raise exception 'company_jump' using errcode = 'P0001';
   end if;
-  if not private.company_in_band(p_ask, value) then raise exception 'outside_band' using errcode = 'P0001'; end if;
+  if not private.company_in_band(p_ask, value) then raise exception 'company_band' using errcode = 'P0001'; end if;
   if whole then perform private.company_check_package(uid, p_package, r); end if;
   insert into public.company_listings as cl (owner_id, company_key, company_id, company_name, trade, country, currency, value, ask, snapshot, expires_at, share, ownership,
       earnings, assets, debts, package)
@@ -253,9 +256,9 @@ begin
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   if l.status <> 'open' or l.expires_at <= now() then raise exception 'listing_closed' using errcode = 'P0001'; end if;
   perform private.company_check_parties(l.owner_id, uid, l.share >= 1);
-  if private.cs_days((select created_at from public.profiles where id = uid)) < 4 then raise exception 'new_account' using errcode = 'P0001'; end if;
+  if private.cs_days((select created_at from public.profiles where id = uid)) < 4 then raise exception 'bid_age' using errcode = 'P0001'; end if;
   price := round(p_price, 2);
-  if not private.company_in_band(price, l.value) then raise exception 'outside_band' using errcode = 'P0001'; end if;
+  if not private.company_in_band(price, l.value) then raise exception 'company_band' using errcode = 'P0001'; end if;
   tax := round(price * private.transfer_tax_rate(private.company_tax_country(l)), 2);
   total := price + tax;
   select id into mine from public.company_offers where listing_id = l.id and buyer_id = uid and status = 'pending';
@@ -265,7 +268,7 @@ begin
     if price <= low.price then raise exception 'bid_too_low' using errcode = 'P0001'; end if;
     perform private.company_release(low.id, 'outbid');
   end if;
-  if (select count(*) from public.company_offers where buyer_id = uid and status = 'pending') >= 10 then raise exception 'too_many_offers' using errcode = 'P0001'; end if;
+  if (select count(*) from public.company_offers where buyer_id = uid and status = 'pending') >= 10 then raise exception 'bid_limit' using errcode = 'P0001'; end if;
   if not private.wallet_can_pay(uid, total, 'NOK') then raise exception 'insufficient_funds' using errcode = 'P0001'; end if;
   insert into public.company_offers (listing_id, buyer_id, price, status, request_id, tax_paid, hold)
     values (l.id, uid, price, 'pending', p_request, tax, total) returning * into o;
@@ -308,7 +311,7 @@ begin
   whole := l.share >= 1;
   bot := private.is_computer(o.buyer_id);
   perform private.company_check_parties(uid, o.buyer_id, whole);
-  if not private.company_in_band(o.price, l.value) then raise exception 'outside_band' using errcode = 'P0001'; end if;
+  if not private.company_in_band(o.price, l.value) then raise exception 'company_band' using errcode = 'P0001'; end if;
   if whole and exists (select 1 from jsonb_array_elements(l.package -> 'records') x where (x ->> 'own')::boolean and x ->> 'k' <> 'stockLot'
        and not exists (select 1 from public.player_holdings h where h.owner_id = uid and h.kind = x ->> 'k' and h.item_id = (x ->> 'id')::numeric::bigint)) then
     raise exception 'not_held' using errcode = 'P0001';
@@ -389,6 +392,7 @@ begin
      where l.status = 'open' and l.owner_id <> uid and p.deleted_at is null and not private.is_blocked_between(uid, l.owner_id)), '[]'::jsonb),
     'mine', coalesce((select jsonb_agg(jsonb_build_object('key', l.company_key, 'id', l.id, 'status', l.status, 'share', l.share, 'name', l.company_name, 'trade', l.trade,
         'value', l.value, 'ask', l.ask, 'earnings', l.earnings, 'assets', l.assets, 'debts', l.debts,
+        'soldFor', coalesce((select o.price from public.company_offers o where o.listing_id = l.id and o.status = 'accepted' limit 1), 0),
         'transferTaxRate', private.transfer_tax_rate(private.company_tax_country(l)), 'feeRate', private.pm_num('fee.rate'),
         'bids', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'buyerID', o.buyer_id, 'name', coalesce(b.display_name, 'Player'), 'level', b.level, 'price', o.price,
                             'daysLeft', greatest(0, ceil(extract(epoch from o.created_at + make_interval(days => private.pm_num('company.bid_days')::int) - now()) / 86400.0)))

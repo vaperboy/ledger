@@ -70,8 +70,8 @@ begin
   perform pg_temp.as_user(s);
   perform pg_temp.expect_error($q$select pg_temp.pub(1, 100000)$q$, 'no_value');
   perform pg_temp.company(s, 1, 40000, 20000, 20000);
-  perform pg_temp.expect_error($q$select pg_temp.pub(1, 49999)$q$, 'outside_band');
-  perform pg_temp.expect_error($q$select pg_temp.pub(1, 150001)$q$, 'outside_band');
+  perform pg_temp.expect_error($q$select pg_temp.pub(1, 49999)$q$, 'company_band');
+  perform pg_temp.expect_error($q$select pg_temp.pub(1, 150001)$q$, 'company_band');
   perform pg_temp.expect_error($q$select pg_temp.pub(1, 100000, 1, 0.8)$q$, 'not_held');
   perform pg_temp.expect_error($q$select pg_temp.pub(1, 100000, 1, 1, pg_temp.pack(1, 0))$q$, 'hidden_debt');
   perform pg_temp.expect_error($q$select pg_temp.pub(1, 100000, 1, 1, pg_temp.pack(9, 20000))$q$, 'not_held');
@@ -85,8 +85,8 @@ begin
   r := public.company_market();
   if not exists (select 1 from jsonb_array_elements(r -> 'listings') e where e ->> 'id' = lid::text and (e ->> 'value')::numeric = 100000 and (e ->> 'debts')::numeric = 20000
                  and (e ->> 'assets')::numeric = 20000 and (e ->> 'earnings')::numeric = 100000 and not (e ? 'package')) then raise exception 'a buyer must see the value parts and debts, not the package: %', r; end if;
-  perform pg_temp.expect_error(format('select public.place_company_bid(%L, 49999, gen_random_uuid())', lid), 'outside_band');
-  perform pg_temp.expect_error(format('select public.place_company_bid(%L, 150001, gen_random_uuid())', lid), 'outside_band');
+  perform pg_temp.expect_error(format('select public.place_company_bid(%L, 49999, gen_random_uuid())', lid), 'company_band');
+  perform pg_temp.expect_error(format('select public.place_company_bid(%L, 150001, gen_random_uuid())', lid), 'company_band');
   perform pg_temp.set_wallet(b, 100000);
   perform pg_temp.expect_error(format('select public.place_company_bid(%L, 100000, gen_random_uuid())', lid), 'insufficient_funds');
   perform pg_temp.set_wallet(b, 1000000);
@@ -112,10 +112,10 @@ begin
   perform pg_temp.expect_error(format('select public.answer_company_bid(%L, true)', bid_o), 'not_found');
 
   perform pg_temp.as_user(f);
-  perform pg_temp.expect_error(format('select public.place_company_bid(%L, 100000, gen_random_uuid())', lid), 'new_account');
+  perform pg_temp.expect_error(format('select public.place_company_bid(%L, 100000, gen_random_uuid())', lid), 'bid_age');
   perform pg_temp.as_user(s);
   perform pg_temp.expect_error(format('select public.place_company_bid(%L, 100000, gen_random_uuid())', lid), 'own_listing');
-  perform pg_temp.expect_error($q$select pg_temp.pub(1, 100000)$q$, 'has_bids');
+  perform pg_temp.expect_error($q$select pg_temp.pub(1, 100000)$q$, 'company_has_bids');
   r := public.company_market();
   if (select jsonb_array_length(e -> 'bids') from jsonb_array_elements(r -> 'mine') e where e ->> 'key' = 'seed1.C1') <> 2 then raise exception 'the seller must see both bids: %', r; end if;
 
@@ -224,7 +224,7 @@ begin
   perform pg_temp.company(s, 4, 40000, 20000, 0);
   insert into public.player_market_listings (seller_id, kind, country_code, currency, unit_price, quantity_listed, quantity, good, assets, status, asset_keys, expires_at)
     select s, 'equipmentOrVehicle', 'NO', 'NOK', 100, 1, 1, 'oven', '[{"kind":"equipment","id":401}]', 'live', array['equipment:401'], now() + interval '3 days';
-  perform pg_temp.expect_error($q$select pg_temp.pub(4, 100000)$q$, 'already_listed');
+  perform pg_temp.expect_error($q$select pg_temp.pub(4, 100000)$q$, 'company_listed');
 end $$;
 
 do $$

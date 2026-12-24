@@ -36,6 +36,7 @@ public enum StateKey {
     public static let onlineSettlements = "online"
     public static let heldListings = "bhold"
     public static let computerTakes = "cptake"
+    public static let companyBids = "cbid"
     public static let ownFranchiseBrands = "pfb"
     public static let heldMoney = "pend"
     public static let playerSupply = "psup"
