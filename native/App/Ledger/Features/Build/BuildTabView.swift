@@ -100,7 +100,7 @@ struct BuildTopControls: View {
         HStack(spacing: MB.Space.s) {
             Button(action: pickCity) {
                 HStack(spacing: MB.Space.snug) {
-                    Text(cityName).mbFace(17, 800).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(cityName).mbFace(15, 800).lineLimit(1).minimumScaleFactor(0.7)
                     MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: MB.ink)
                 }
                 .padding(.horizontal, MB.Space.page)
@@ -180,7 +180,7 @@ struct BuildOverviewMap: View {
 
     private var empty: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("You own no property yet.").mbFace(22, 800)
+            Text("You own no property yet.").mbFace(19, 800)
             BuildNote(text: "Buy a plot of land, build on it, then live there, work there or rent it out.")
         }
         .accessibilityElement(children: .combine)
@@ -203,8 +203,8 @@ struct BuildOverviewMap: View {
 
     private var total: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Your property is worth").mbFace(14, 500, MB.inkSoft)
-            Text(store.compact(summary.totalValue)).mbFace(34, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+            Text("Your property is worth").mbFace(12, 500, MB.inkSoft)
+            Text(store.compact(summary.totalValue)).mbFace(29, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("build-worth")
@@ -212,8 +212,8 @@ struct BuildOverviewMap: View {
 
     private func flows(_ alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: MB.Space.xxs) {
-            Text("+\(store.buildMoney(summary.monthlyRent)) rent a month").mbFace(14, 700, MB.gain)
-            if summary.dailyPayments > 0 { Text("\(store.buildMoney(summary.dailyPayments)) to pay a day").mbFace(14, 700) }
+            Text("+\(store.buildMoney(summary.monthlyRent)) rent a month").mbFace(12, 700, MB.gain)
+            if summary.dailyPayments > 0 { Text("\(store.buildMoney(summary.dailyPayments)) to pay a day").mbFace(12, 700) }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -309,7 +309,7 @@ struct BuildThingsMap: View {
 
     private func badge(_ count: Int) -> some View {
         Text("\(count)")
-            .mbFace(12, 800, MBLandTone.halo, .figure)
+            .mbFace(11, 800, MBLandTone.halo, .figure)
             .padding(.horizontal, MB.Space.snug)
             .padding(.vertical, MB.Space.xxs)
             .background(Capsule().fill(MBLandTone.label))
@@ -348,11 +348,11 @@ struct BuildThingRows: View {
             HStack(spacing: MB.Space.l) {
                 IsoThing(shape: thing.shape)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(thing.title).mbFace(16, 700).lineLimit(2)
-                    Text(thing.line).mbFace(14, 500, MB.inkSoft).lineLimit(2)
+                    Text(thing.title).mbFace(14, 700).lineLimit(2)
+                    Text(thing.line).mbFace(12, 500, MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.xs)
-                Text(thing.figure(money: { (v: Double) -> String in store.buildMoney(v) })).mbFace(15, 700, tint(thing), .figure).lineLimit(1).minimumScaleFactor(0.6)
+                Text(thing.figure(money: { (v: Double) -> String in store.buildMoney(v) })).mbFace(13, 700, tint(thing), .figure).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
@@ -390,7 +390,7 @@ struct BuildPropertyList: View {
     private var header: some View {
         HStack(spacing: MB.Space.s) {
             Text("Your property")
-                .mbFace(22, 800, MB.ink, .title)
+                .mbFace(19, 800, MB.ink, .title)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
@@ -425,7 +425,7 @@ struct BuildPropertyList: View {
         let things: [PropertyThing] = summary.things.filter { $0.group == group && filter.keeps($0) }
         if !things.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text(group.rawValue).mbFace(15, 700, MB.inkSoft).accessibilityAddTraits(.isHeader)
+                Text(group.rawValue).mbFace(13, 700, MB.inkSoft).accessibilityAddTraits(.isHeader)
                 BuildThingRows(things: things)
             }
         }

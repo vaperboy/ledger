@@ -102,7 +102,7 @@ struct WhoBuildsScreen: View {
                 point(s.contractCrew.map { "They buy everything and bring \($0) builders" } ?? "They buy everything and bring the builders", MBPrintTone.cardInk)
                 point("Ready in \(BuildText.monthsText(BuildText.months(days: s.contractDays)))", MBPrintTone.cardInk)
             }
-            if let why = s.contractWhy { Text(why).mbFace(15, 600, MBPaperTone.stamp).fixedSize(horizontal: false, vertical: true) }
+            if let why = s.contractWhy { Text(why).mbFace(13, 600, MBPaperTone.stamp).fixedSize(horizontal: false, vertical: true) }
             Button("Hire the contractor") {
                 MBHaptics.play(.tick)
                 store.push(.contractDeal(purchase))
@@ -138,13 +138,13 @@ struct WhoBuildsScreen: View {
     private func title(_ name: String, _ price: Double?, _ color: Color) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text(name).mbFace(22, 700, color, .title)
+                Text(name).mbFace(19, 700, color, .title)
                 Spacer(minLength: MB.Space.s)
-                if let price { Text(store.compact(price)).mbFace(22, 700, color, .figure) }
+                if let price { Text(store.compact(price)).mbFace(19, 700, color, .figure) }
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(name).mbFace(22, 700, color, .title)
-                if let price { Text(store.compact(price)).mbFace(22, 700, color, .figure) }
+                Text(name).mbFace(19, 700, color, .title)
+                if let price { Text(store.compact(price)).mbFace(19, 700, color, .figure) }
             }
         }
     }
@@ -152,7 +152,7 @@ struct WhoBuildsScreen: View {
     private func point(_ text: String, _ color: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
             MBIconView(.check, size: MB.Icon.s, color: color)
-            Text(text).mbFace(15, 500, color).fixedSize(horizontal: false, vertical: true)
+            Text(text).mbFace(13, 500, color).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
