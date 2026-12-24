@@ -6,6 +6,9 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 25 Dec 2026, owner, App Store:
+  - Name: a new name (not "Ledger", which is a crypto wallet company's trademark). Candidates to be chosen by the owner.
+  - First start: add a guest mode now. A new player plays the tutorial and the first company without signing in, and signs in when first touching something shared.
 - 24 Dec 2026, owner, fair online time (after the audit found that the server trusted the phone's week count):
   - Fake weeks: "you cant load the game unless online so it would be hard to fake it but just in case put a high ceiling per real day". The server accepts at most a large number of game weeks per real day, far above hand tapping, and never pays the same week twice.
   - Shared buying (land, homes, auctions, company bids): no limit. Rising hoard prices and land tax stay the only brakes.
