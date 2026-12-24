@@ -184,9 +184,10 @@ public enum Marketing {
         co.set(CompanyKey.marketing, mkt); co.set("mktEnd", mktEnd)
         var gain = 0.0, spend = 0.0
         var campaignGain = 0.0, campaignSpend = 0.0
-        let ownAgency = s.companies.first { $0.type == "mktg" && $0.status == .open && $0.id != co.id }
+        let ownAgency = Agencies.agencies(s, except: co.id).first
         var primeTimeActive = false
-        let planned = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
+        let prepaid: Set<String> = Set(campaign.map { $0.prepaid(week: s.week) ? $0.channels : [] } ?? [])
+        let planned = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + (prepaid.contains($1.key) ? 0 : $1.value["b"].double) }
         let reserve = Delegation.cashReserveWeeks * FinanceContext(countries: data.countries, trades: data.catalog).weeklyCost(co, s)
         let paused = planned > 0 && s.cash - s.bills.totalOwed - planned < reserve
         if paused { var f = co.value(CompanyKey.flags); f["mktPausedWeek"] = .number(Double(s.week)); co.set(CompanyKey.flags, f) }
@@ -195,7 +196,7 @@ public enum Marketing {
             s.note("Campaigns are paused this week. Your cash is too low to pay for them and keep a reserve.", tone: "warn")
         }
         for (k, m) in co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }) {
-            guard !paused, let c = tables.channels[k] else { continue }
+            guard !paused || prepaid.contains(k), let c = tables.channels[k] else { continue }
             var eff = strength(co, bd, w, channel: c, budget: m["b"].double, since: m["since"].double, tables: tables)
             if c.isHighVariance {
                 if c.isPrimeTime { eff *= s.random.chance(0.18) ? 1.7 : (s.random.chance(0.6) ? 0.55 : 0.9) }
@@ -211,13 +212,13 @@ public enum Marketing {
                 eff *= 1.1
             }
             gain += eff
-            spend += m["b"].double
+            if !prepaid.contains(k) { spend += m["b"].double }
         }
         if spend > 0 {
-            let routed = spend - (campaign?.ownCompanyID == nil ? campaignSpend : 0)
+            let routed = spend - (campaign?.ownCompanyID == nil && prepaid.isEmpty ? campaignSpend : 0)
             s.companies[i] = co
             Payments.companyPays(&s, companyID: co.id, amount: spend, category: "mkt")
-            if let a = ownAgency, routed > 0 { Payments.companyReceives(&s, companyID: a.id, amount: routed * 0.85, category: "rev", label: "Marketing for \(co.name)") }
+            if let a = ownAgency, routed > 0 { Agencies.receiveFee(&s, agencyID: a.id, amount: routed * Agencies.agencyShare, client: co.name) }
             co = s.companies[i]
         }
         let campaignShare = gain > 0 ? campaignGain / gain : 0
@@ -229,7 +230,7 @@ public enum Marketing {
         gain *= tables.ret.gain
         let ceiling = CityMarket.awarenessCeiling(co, bd, w)
         if var c = campaign {
-            Agencies.report(&c, co, week: s.week, cost: paused ? 0 : campaignSpend)
+            Agencies.report(&c, co, week: s.week, cost: campaignSpend)
             campaign = c
         }
         if tables.ret.additive {

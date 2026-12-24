@@ -509,6 +509,7 @@ final class OnlineSession {
         }
         _ = await update(change)
         if !behind, let server = service as? SupabaseOnlineService { try? await server.shareCompanyLooks(Self.companyLooks(e)) }
+        if !behind, let server = service as? SupabaseOnlineService { try? await server.publishAgencies(e.agencyListings()) }
         await uploadGame(from: e)
         guard let id = accountID else { return }
         await Self.boards.publish(e.leaderboardSubmission(playerID: id))
