@@ -466,6 +466,180 @@
     "steel": 0.12
    },
    "share": 0.85
+  },
+  "pharmacy": {
+   "goods": {
+    "medsupplies": 0.8,
+    "soap": 0.15,
+    "paper": 0.05
+   },
+   "share": 1
+  },
+  "optician": {
+   "goods": {
+    "glass": 0.55,
+    "medsupplies": 0.25,
+    "soap": 0.1,
+    "paper": 0.1
+   },
+   "share": 1
+  },
+  "vet": {
+   "goods": {
+    "medsupplies": 0.6,
+    "fabric": 0.1,
+    "soap": 0.15,
+    "meat": 0.15
+   },
+   "share": 1
+  },
+  "nursery": {
+   "goods": {
+    "bread": 0.25,
+    "milk": 0.3,
+    "paper": 0.2,
+    "soap": 0.15,
+    "timber": 0.1
+   },
+   "share": 1
+  },
+  "carehome": {
+   "goods": {
+    "bread": 0.15,
+    "milk": 0.15,
+    "meat": 0.1,
+    "medsupplies": 0.3,
+    "fabric": 0.1,
+    "soap": 0.2
+   },
+   "share": 1
+  },
+  "florist": {
+   "goods": {
+    "paper": 0.3,
+    "clay": 0.2,
+    "soap": 0.1,
+    "fabric": 0.1,
+    "glass": 0.3
+   },
+   "share": 1
+  },
+  "butcher": {
+   "goods": {
+    "meat": 0.6,
+    "salmon": 0.2,
+    "paper": 0.1,
+    "soap": 0.1
+   },
+   "share": 1
+  },
+  "bookshop": {
+   "goods": {
+    "paper": 0.85,
+    "chocolate": 0.05,
+    "milk": 0.05,
+    "bread": 0.05
+   },
+   "share": 1
+  },
+  "jeweller": {
+   "goods": {
+    "copper": 0.4,
+    "glass": 0.2,
+    "paper": 0.1,
+    "fabric": 0.3
+   },
+   "share": 1
+  },
+  "bikeshop": {
+   "goods": {
+    "steel": 0.35,
+    "copper": 0.1,
+    "paper": 0.1,
+    "fabric": 0.15,
+    "wiring": 0.3
+   },
+   "share": 1
+  },
+  "phonerepair": {
+   "goods": {
+    "glass": 0.4,
+    "wiring": 0.45,
+    "copper": 0.1,
+    "paper": 0.05
+   },
+   "share": 1
+  },
+  "pub": {
+   "goods": {
+    "beer": 0.55,
+    "wine": 0.1,
+    "meat": 0.12,
+    "bread": 0.13,
+    "glass": 0.1
+   },
+   "share": 1
+  },
+  "icecream": {
+   "goods": {
+    "milk": 0.6,
+    "chocolate": 0.15,
+    "flour": 0.1,
+    "paper": 0.15
+   },
+   "share": 1
+  },
+  "cinema": {
+   "goods": {
+    "chocolate": 0.25,
+    "grain": 0.25,
+    "milk": 0.1,
+    "paper": 0.2,
+    "soap": 0.1,
+    "fabric": 0.1
+   },
+   "share": 1
+  },
+  "theatre": {
+   "goods": {
+    "timber": 0.25,
+    "fabric": 0.3,
+    "paper": 0.2,
+    "wine": 0.15,
+    "wiring": 0.1
+   },
+   "share": 1
+  },
+  "recycling": {
+   "goods": {
+    "fuel": 1.0
+   },
+   "share": 0.9
+  },
+  "moving": {
+   "goods": {
+    "paper": 0.45,
+    "fabric": 0.1,
+    "fuel": 0.45
+   },
+   "share": 0.9
+  },
+  "solar": {
+   "goods": {
+    "wiring": 0.45,
+    "glass": 0.25,
+    "steel": 0.2,
+    "copper": 0.1
+   },
+   "share": 1
+  },
+  "printer": {
+   "goods": {
+    "paper": 0.85,
+    "fabric": 0.1,
+    "wiring": 0.05
+   },
+   "share": 1
   }
  }
 }

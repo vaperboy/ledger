@@ -205,7 +205,7 @@ public enum CompanyWeek {
     static let congestionStart = 0.85
     static let congestionRate = 0.18
     static let congestionFamilyShare: [String: Double] = ["venue": 1, "svc": 1]
-    static let bookedTrades: Set<String> = ["law", "acctfirm", "cons", "mktg", "webdev", "tutor", "drivsk", "physio", "dental", "security", "gamestudio"]
+    static let bookedTrades: Set<String> = ["law", "acctfirm", "cons", "mktg", "webdev", "tutor", "drivsk", "physio", "dental", "security", "gamestudio", "optician", "vet"]
     static func congestionCost(_ state: GameState, _ co: Company, _ bd: Trade, util: Double) -> Double {
         guard let share = congestionFamilyShare[bd.family], util > congestionStart, !bookedTrades.contains(bd.id) else { return 0 }
         let crew = bd.standardStaff.reduce(0) { $0 + $1.count } * co.size

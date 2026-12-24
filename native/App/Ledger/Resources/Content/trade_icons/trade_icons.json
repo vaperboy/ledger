@@ -85,6 +85,25 @@
   {"id": "fund", "symbol": "chart.line.uptrend.xyaxis", "family": "fin"},
   {"id": "power", "symbol": "sun.max.fill", "badge": "bolt.fill", "family": "energy"},
   {"id": "oilgas", "symbol": "flame.fill", "family": "energy"},
-  {"id": "club", "symbol": "soccerball", "family": "club"}
+  {"id": "club", "symbol": "soccerball", "family": "club"},
+    {"id": "pharmacy", "symbol": "cross.case.fill", "family": "retail"},
+    {"id": "optician", "symbol": "eyeglasses", "family": "svc"},
+    {"id": "vet", "symbol": "pawprint.circle.fill", "family": "svc"},
+    {"id": "nursery", "symbol": "figure.and.child.holdinghands", "family": "venue"},
+    {"id": "carehome", "symbol": "bed.double.circle.fill", "family": "venue"},
+    {"id": "florist", "symbol": "camera.macro", "family": "retail"},
+    {"id": "butcher", "symbol": "fork.knife.circle.fill", "family": "retail"},
+    {"id": "bookshop", "symbol": "books.vertical.fill", "family": "retail"},
+    {"id": "jeweller", "symbol": "sparkles", "family": "retail"},
+    {"id": "bikeshop", "symbol": "bicycle.circle.fill", "family": "retail"},
+    {"id": "phonerepair", "symbol": "iphone.gen3", "family": "retail"},
+    {"id": "pub", "symbol": "mug.fill", "family": "venue"},
+    {"id": "icecream", "symbol": "snowflake.circle.fill", "family": "venue"},
+    {"id": "cinema", "symbol": "popcorn.fill", "family": "venue"},
+    {"id": "theatre", "symbol": "theatermasks.fill", "family": "venue"},
+    {"id": "recycling", "symbol": "arrow.3.trianglepath", "family": "logi"},
+    {"id": "moving", "symbol": "shippingbox.and.arrow.backward.fill", "family": "svc"},
+    {"id": "solar", "symbol": "sun.max.fill", "family": "project"},
+    {"id": "printer", "symbol": "printer.fill", "family": "retail"}
  ]
 }

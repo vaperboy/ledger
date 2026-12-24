@@ -280,5 +280,6 @@ public enum Hiring {
     public static func recruitmentFee(monthlyWage: Double) -> Double { monthlyWage * 12 / 52 * recruitmentWeeks }
 
     public static let fixedSalaryNorm: Set<String> = ["dentist", "dentnurse", "vintner", "physio", "lawyer", "paralegal", "acct", "dev", "designer", "marketer",
-                                                      "consult", "foreman", "engineer", "architect", "fishtech", "underw", "claims", "banker", "credit", "analyst", "propm"]
+                                                      "consult", "foreman", "engineer", "architect", "fishtech", "underw", "claims", "banker", "credit", "analyst", "propm",
+                                                      "pharmacist", "optician", "vet", "vetnurse", "nurse", "preschool", "goldsmith"]
 }

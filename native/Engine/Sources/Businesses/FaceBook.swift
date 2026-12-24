@@ -8,9 +8,10 @@ public enum FaceBook {
     static let locksKey = "faceLocks"
 
     static let suitFamilies: Set<String> = ["fin", "rent"]
-    static let suitTrades: Set<String> = ["cons", "webdev", "mktg", "law", "acctfirm", "staffing", "estate", "hotel", "realdev", "engcons", "event", "cardealer", "gamestudio"]
+    static let suitTrades: Set<String> = ["cons", "webdev", "mktg", "law", "acctfirm", "staffing", "estate", "hotel", "realdev", "engcons", "event", "cardealer", "gamestudio", "jeweller", "optician", "theatre"]
     static let handsOnRoles: Set<String> = ["cleaner", "helper", "caretaker", "guard", "driver", "handy", "labour", "housek", "cook", "chef", "chefP", "baker", "butcher",
-                                            "whw", "mech", "carwash", "groom", "driverB", "truckd", "courier"]
+                                            "whw", "mech", "carwash", "groom", "driverB", "truckd", "courier",
+                                            "vetnurse", "childcare", "careassist", "florist", "goldsmith", "mover"]
     static let hotelSuitRoles: Set<String> = ["recept", "hm", "pm", "sales", "acct", "hr", "buyer", "consult", "projc", "dispatch", "compl"]
 
     public static func suitTrade(_ trade: Trade?) -> Bool {

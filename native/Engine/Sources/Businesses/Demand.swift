@@ -67,7 +67,7 @@ public enum DemandModel {
     }
 
     static let rateSensitivity: [String: Double] = ["estate": 0.8, "realdev": 1.0, "construction": 0.7, "cardealer": 0.9, "carrental": 0.3,
-                                                     "boutique": 0.4, "furniture": 0.5]
+                                                     "boutique": 0.4, "furniture": 0.5, "jeweller": 0.4, "solar": 0.8]
 
     static func creditFactor(_ co: Company, _ w: World) -> Double {
         guard let k = rateSensitivity[co.type] else { return 1 }
