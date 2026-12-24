@@ -45,7 +45,14 @@ struct CompanySuppliers: View {
                 MBRow(title: row.name, subtitle: SupplierListModel.needLine(row), chevron: true, leading: {
                     SupplierGoodPicture(good: row.good, name: row.name)
                 }, trailing: {
-                    if !row.isCovered { MBStatusPill(text: "Choose", state: .bad) }
+                    if !row.isCovered {
+                        MBStatusPill(text: "Choose", state: .bad)
+                    } else if let c = row.contracts.first {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                            Text(c.isOwn ? "At cost" : MBMoneyFormat.price(c.priceAfterGroup, engine.currency(for: company)).text).mbText(.rowFigure, color: MB.ink)
+                            if !c.isOwn { Text(SupplierListModel.perUnit(row.unitName)).mbText(.caption, color: MB.inkSoft) }
+                        }
+                    }
                 })
                 MBProgressBar(fraction: SupplierListModel.bar(row), tint: row.isCovered ? MB.gain : MB.caution)
                     .padding(.leading, MBRowMetrics.separatorInset)

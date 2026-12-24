@@ -10,6 +10,7 @@ private enum OpenStoreStep { case need, place, ready, money }
 
 struct OpenStoreFlow: View {
     @Environment(GameStore.self) var store
+    @Environment(\.dynamicTypeSize) private var type
     var companyID: Int
     var done: () -> Void
     @State private var step: OpenStoreStep = .need
@@ -20,6 +21,7 @@ struct OpenStoreFlow: View {
     @State private var hireTeam = true
     @State private var buyBuilding = false
     @State private var bring: Int?
+    @State private var grow = false
 
     private var pace: Stores.FitOutPace { quick ? .quick : .standard }
     private var choices: StorePlans.Choices { StorePlans.Choices(pace: pace, buyMachines: buyMachines, hireTeam: hireTeam, bring: bring) }
@@ -49,6 +51,15 @@ struct OpenStoreFlow: View {
         .buttonStyle(MBRowButtonStyle())
     }
 
+    private func heading(_ title: String, _ number: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+            Text(title).mbText(.cardTitle, color: MB.inkBright).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: MB.Space.s)
+            Text("\(number) of 3").mbText(.caption, color: MB.inkSoft)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func line(_ label: String, _ value: String, tint: Color = MB.ink) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
             Text(label).mbText(.caption, color: MB.inkSoft)
@@ -63,30 +74,76 @@ struct OpenStoreFlow: View {
     @ViewBuilder private func need(_ e: GameEngine, _ co: Company) -> some View {
         if let n = e.storeNeed(companyID: companyID) {
             let cur: Currency = e.currency(for: co)
+            let turned: Int = Int(n.turnedAwayPerDay.rounded())
+            let full: Bool = n.turnedAwayPerDay >= 1
+            let growing: Bool = grow && n.bigger != nil
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                if n.turnedAwayPerDay >= 1 {
-                    Text("\(Int(n.turnedAwayPerDay.rounded())) people a day are turned away").mbText(.cardTitle, color: MB.inkBright)
-                } else {
-                    Text("Nobody is turned away today").mbText(.cardTitle, color: MB.inkBright)
-                }
-                line("Money", cur.compact(n.cash))
-                line("Manager", n.manager ?? "None", tint: n.manager == nil ? MB.caution : MB.ink)
-                line("Stock", n.suppliesShare >= 0.99 ? "Enough" : "Short", tint: n.suppliesShare >= 0.99 ? MB.ink : MB.caution)
+                Text(full ? "\(co.name) is full" : "Room for one more?").mbText(.screenTitle).accessibilityAddTraits(.isHeader)
+                Text(full ? "\(turned) people a day are turned away." : "Nobody is turned away today.").mbText(.body, color: MB.inkSoft)
             }
-            Button("Pick a place for one more") { MBHaptics.play(.tick); step = .place }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("store-pick")
-            if let bigger = n.bigger {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("Or make this one bigger").mbText(.cardTitle, color: MB.inkBright)
+            .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: MB.Space.s) { ways(n, cur, growing).frame(minWidth: MB.Space.xxl * 3) }
+                VStack(spacing: MB.Space.s) { ways(n, cur, growing) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                check("Money", cur.compact(n.cash) + " in the bank", ok: n.cash > 0)
+                check("Someone to run it", n.manager ?? "No manager yet", ok: n.manager != nil)
+                check("Stock", n.suppliesShare >= 0.99 ? "Enough" : "Short", ok: n.suppliesShare >= 0.99)
+            }
+            if growing, let bigger = n.bigger {
+                VStack(spacing: 0) {
                     line(bigger.title.isEmpty ? bigger.name : bigger.title, "\(Int(bigger.squareMetres.rounded())) m\u{00B2}")
-                    line("Serves more", "\(Int(n.biggerExtraPerDay.rounded())) a day")
-                    line("Deposit and fit-out", cur.compact(n.biggerCost))
                     line("Ready in", "\(n.biggerWeeks) weeks, open here until then")
-                    MBConfirmButton(title: "Sign and move", doneTitle: "Signed", tone: .gold, identifier: "store-bigger") { move(bigger) }
                 }
+                MBConfirmButton(title: "Sign and move", doneTitle: "Signed", tone: .gold, identifier: "store-bigger") { move(bigger) }
+            } else {
+                Button("Pick a place") { MBHaptics.play(.tick); step = .place }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("store-pick")
             }
         }
+    }
+
+    @ViewBuilder private func ways(_ n: StorePlans.Need, _ cur: Currency, _ growing: Bool) -> some View {
+        way("One more", "New people in another place.", on: !growing, id: "store-more") { grow = false }
+        if n.bigger != nil {
+            way("Make this one bigger", "\(Int(n.biggerExtraPerDay.rounded())) more served a day. \(cur.compact(n.biggerCost)) deposit and fit-out.",
+                on: growing, id: "store-grow") { grow = true }
+        }
+    }
+
+    private func way(_ title: String, _ text: String, on: Bool, id: String, _ pick: @escaping () -> Void) -> some View {
+        Button { MBHaptics.play(.select); withAnimation(MBMotion.fade) { pick() } } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(title).mbText(.name)
+                Text(text).mbText(.caption, color: MB.inkSoft)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+            .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.ink : Color.clear, lineWidth: 2) }
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
+    private func check(_ title: String, _ value: String, ok: Bool) -> some View {
+        HStack(spacing: MB.Space.m) {
+            MBIconView(ok ? .check : .warning, size: MB.Icon.s, color: ok ? MB.gain : MB.caution)
+            Text(title).mbText(.name)
+            Spacer(minLength: MB.Space.s)
+            Text(value).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, MB.Space.m)
+        .overlay(alignment: .bottom) { MBHairline() }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(ok ? "Ready" : "Needs attention")
     }
 
     private func move(_ listing: CompanySetup.Listing) {
@@ -105,6 +162,7 @@ struct OpenStoreFlow: View {
         let sites: [StorePlans.Site] = e.storeSites(companyID: companyID)
         let cities: [String] = sites.reduce(into: [String]()) { if !$0.contains($1.cityID) { $0.append($1.cityID) } }
         let city: String = cityID.isEmpty ? (cities.contains(co.cityID) ? co.cityID : cities.first ?? "") : cityID
+        heading("Pick a place", 1)
         own(e, co)
         if let site = chosen(sites, city: city) {
             let cur: Currency = e.currency(for: co)
@@ -118,21 +176,44 @@ struct OpenStoreFlow: View {
             .scrollIndicators(.hidden)
             BuildCityMap(city: site.cityID, tint: BuildMapTint(selected: BuildMapLayout.district(of: site.listing.building, city: site.cityID)))
                 .aspectRatio(BuildMapLayout.size, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous))
-            VStack(spacing: 0) {
-                ForEach(sites.filter { $0.cityID == city }) { (s: StorePlans.Site) in siteRow(s, cur, isChosen: s.id == site.id) }
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    ForEach(sites.filter { $0.cityID == city }) { (s: StorePlans.Site) in siteCard(s, cur, isChosen: s.id == site.id) }
+                }
             }
-            VStack(spacing: 0) {
-                line("Reach", "\(Int(site.customersPerDay.rounded())) people a day")
-                line("Shared with your other stores", Figures.percent(site.sharedShare, decimals: 0), tint: site.sharedShare > 0 ? MB.caution : MB.ink)
-                line("Rent a month", cur.compact(site.terms.monthlyRent))
-                line("Rent a m\u{00B2} a year, here and in the area", cur.compact(site.terms.rentPerM2Year) + " / " + cur.compact(site.areaRentPerM2))
+            .scrollIndicators(.hidden)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(site.listing.title.isEmpty ? site.listing.name : site.listing.title).mbText(.cardTitle)
+                    Text("\(Int(site.listing.squareMetres.rounded())) m\u{00B2}").mbText(.caption, color: MB.inkSoft)
+                }
+                figures([
+                    (Figures.percent(site.sharedShare, decimals: 0), "shared with your other stores"),
+                    ("\(Int(site.customersPerDay.rounded()))", "people a day expected"),
+                    (cur.compact(site.areaRentPerM2), "average rent a m\u{00B2} a year, here \(cur.compact(site.terms.rentPerM2Year))"),
+                ])
             }
+            .fixedSize(horizontal: false, vertical: true)
             Button("Get it ready") { MBHaptics.play(.tick); picked = site.id; step = .ready }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("store-ready")
         } else {
             Text("No building is available right now.").mbText(.caption, color: MB.inkFaint)
+        }
+    }
+
+    private func figures(_ list: [(String, String)]) -> some View {
+        let one = GridItem(.flexible(), spacing: MB.Space.s, alignment: .topLeading)
+        return LazyVGrid(columns: Array(repeating: one, count: type.isAccessibilitySize ? 1 : list.count), alignment: .leading, spacing: MB.Space.s) {
+            ForEach(Array(list.enumerated()), id: \.offset) { (_: Int, f: (String, String)) in
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(f.0).mbText(.name)
+                    Text(f.1).mbText(.caption, color: MB.inkSoft)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 
@@ -156,31 +237,31 @@ struct OpenStoreFlow: View {
         }, then: { (_: Void) in done() })
     }
 
-    private func siteRow(_ s: StorePlans.Site, _ cur: Currency, isChosen: Bool) -> some View {
+    private func siteCard(_ s: StorePlans.Site, _ cur: Currency, isChosen: Bool) -> some View {
         Button { MBHaptics.play(.select); picked = s.id } label: {
-            HStack(spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(s.listing.title.isEmpty ? s.listing.name : s.listing.title).mbText(.bodyStrong, color: MB.ink)
-                    Text("\(Int(s.listing.squareMetres.rounded())) m\u{00B2} \u{00B7} \(cur.compact(s.terms.monthlyRent)) a month").mbText(.caption, color: MB.inkSoft)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: MB.Space.s)
-                if isChosen { MBIconView(.check, size: 16, color: MB.brass) }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(cur.compact(s.terms.monthlyRent) + " a month").mbText(.name)
+                Text(s.listing.title.isEmpty ? s.listing.name : s.listing.title).mbText(.caption, color: MB.inkSoft)
             }
-            .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
+            .padding(MB.Space.m)
+            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+            .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(isChosen ? MB.ink : Color.clear, lineWidth: 2) }
         }
-        .buttonStyle(MBRowButtonStyle())
-        .overlay(alignment: .bottom) { MBHairline() }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     private func pickedSite(_ e: GameEngine) -> StorePlans.Site? { e.storeSites(companyID: companyID).first { $0.id == picked } }
 
-    private func choice(_ title: String, _ selection: Binding<Bool>, off: String, on: String, detail: String) -> some View {
+    private func choice(_ title: String, _ cost: String, _ selection: Binding<Bool>, off: String, on: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(title).mbText(.bodyStrong, color: MB.ink)
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).mbText(.bodyStrong, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text(cost).mbText(.rowFigure)
+            }
             MBSegmented(selection: selection, items: [false, true], title: { (b: Bool) -> String in b ? on : off }, style: .range, label: title)
             Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
@@ -190,21 +271,32 @@ struct OpenStoreFlow: View {
         if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
             let cur: Currency = e.currency(for: co)
             let now: Double = p.deposit + p.fitOutCost + (buyMachines ? p.machineCost : 0)
-            choice("Building work", $quick, off: "Standard", on: "Fast", detail: "\(p.fitOutWeeks) weeks \u{00B7} \(cur.compact(p.fitOutCost))")
+            heading("Get it ready", 2)
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: MB.Space.xxl * 4)
+                .overlay { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: companyID), tradeID: co.type).accessibilityHidden(true) }
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            choice("Building work", cur.compact(p.fitOutCost), $quick, off: "Standard", on: "Fast", detail: "\(p.fitOutWeeks) weeks")
             if !p.machines.isEmpty {
-                choice("Machines", $buyMachines, off: "Later", on: "Buy now",
-                       detail: p.machines.map { "\($0.count) \u{00D7} \($0.name)" }.joined(separator: ", ") + " \u{00B7} " + cur.compact(p.machineCost))
+                choice("Machines", cur.compact(p.machineCost), $buyMachines, off: "Later", on: "Buy now",
+                       detail: p.machines.map { "\($0.count) \u{00D7} \($0.name)" }.joined(separator: ", "))
+            }
+            if p.people > 0 {
+                choice("Team", cur.compact(p.monthlyWages) + " a month", $hireTeam, off: "Later", on: "Hire now",
+                       detail: p.team.map { "\($0.count) \u{00D7} \($0.name)" }.joined(separator: ", "))
             }
             mover(e)
-            if p.people > 0 {
-                choice("Team", $hireTeam, off: "Later", on: "Hire now",
-                       detail: p.team.map { "\($0.count) \u{00D7} \($0.name)" }.joined(separator: ", ") + " \u{00B7} " + cur.compact(p.monthlyWages) + " a month")
-            }
             VStack(spacing: 0) {
                 line("Deposit", cur.compact(p.deposit))
                 line("Paid when you sign", cur.compact(now))
-                line("Opens in", "\(p.fitOutWeeks) weeks, when all three are done")
             }
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+                Text("Opens in \(p.fitOutWeeks) weeks").mbText(.cardTitle)
+                Spacer(minLength: MB.Space.s)
+                Text(cur.compact(now)).mbText(.cardFigure)
+            }
+            .fixedSize(horizontal: false, vertical: true)
             Button("See the costs") { MBHaptics.play(.tick); step = .money }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("store-money")
@@ -233,10 +325,23 @@ struct OpenStoreFlow: View {
         if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
             let cur: Currency = e.currency(for: co)
             let opening: Double = (buyBuilding ? site.terms.downPayment : p.deposit) + p.fitOutCost + (buyMachines ? p.machineCost : 0)
+            heading("Will it pay off?", 3)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(cur.compact(opening)).mbText(.dashFigure).lineLimit(1).minimumScaleFactor(0.5)
+                Text("paid to open").mbText(.caption, color: MB.inkSoft)
+            }
+            .accessibilityElement(children: .combine)
             MBSegmented(selection: $buyBuilding, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
             let monthlyPlace: Double? = buyBuilding ? mortgage(e, site) : site.terms.monthlyRent
+            if let monthlyPlace, let sales = p.salesADayToBreakEven(monthlyRent: monthlyPlace) {
+                let need: Double = sales.rounded(.up)
+                let top: Double = max(need, site.customersPerDay, 1)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    bar("Sales a day to break even", need, top, tint: need > site.customersPerDay ? MB.loss : MB.ink)
+                    bar("Usual sales a day here", site.customersPerDay.rounded(), top, tint: MB.gain)
+                }
+            }
             VStack(spacing: 0) {
-                line("Paid to open", cur.compact(opening))
                 if buyBuilding {
                     line("Price of the building", cur.compact(site.terms.purchasePrice))
                 } else {
@@ -244,10 +349,6 @@ struct OpenStoreFlow: View {
                 }
                 line("Wages a month", cur.compact(p.monthlyWages))
                 line("Other running costs a month", cur.compact(p.monthlyOverhead))
-                if let monthlyPlace, let sales = p.salesADayToBreakEven(monthlyRent: monthlyPlace) {
-                    line("Sales a day to break even", "\(Int(sales.rounded(.up)))")
-                    line("Usual sales a day here", "\(Int(site.customersPerDay.rounded()))")
-                }
             }
             if let monthlyPlace, p.needsMoreSalesThanThePlaceGets(monthlyRent: monthlyPlace, salesADay: site.customersPerDay) {
                 Text("This place needs more sales a day than you can expect here. It is likely to lose money.")
@@ -267,6 +368,19 @@ struct OpenStoreFlow: View {
                 MBConfirmButton(title: "Sign the lease", doneTitle: "Signed", tone: .gold, identifier: "location-open") { sign(site) }
             }
         }
+    }
+
+    private func bar(_ title: String, _ value: Double, _ top: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text("\(Int(value))").mbText(.rowFigure)
+            }
+            MBProgressBar(fraction: value / top, tint: tint)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
     }
 
     private func mortgage(_ e: GameEngine, _ site: StorePlans.Site) -> Double? {

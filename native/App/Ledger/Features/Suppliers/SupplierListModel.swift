@@ -62,6 +62,26 @@ enum SupplierListModel {
         return [seller, stock].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
+    static func perUnit(_ unit: String) -> String {
+        switch unit {
+        case "", "pcs": return "each"
+        case "units": return "a unit"
+        case "h": return "an hour"
+        default: return "a " + unit
+        }
+    }
+
+    static func buyLabel(_ good: String, isFull: Bool) -> String {
+        isFull ? "Full" : "Buy " + good.lowercased() + " here"
+    }
+
+    static func changeLine(_ change: Double?) -> String? {
+        guard let change else { return nil }
+        let percent: Int = Int((change * 100).rounded())
+        if percent == 0 { return "no change this week" }
+        return (percent > 0 ? "up " : "down ") + Figures.percentPoints(Double(abs(percent)), decimals: 0) + " this week"
+    }
+
     static func comparison(_ price: Double, average: Double?) -> String? {
         guard let average, average > 0 else { return nil }
         let percent: Int = Int(((price / average - 1) * 100).rounded())
