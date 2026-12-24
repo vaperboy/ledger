@@ -6,13 +6,11 @@ import Businesses
 enum PlayerGameOver {
     static func check(_ s: inout GameState, data: GameData, context: FinanceContext) {
         let netWorth = Valuation.netWorth(s, trades: data.catalog).total
-        guard let reason = verdict(s, netWorth: netWorth, context: context) else {
-            if !Banking.graceStarted(s) { MoneyWarning.clear(&s) }
-            return
-        }
-        if let raised = MoneyWarning.raisedWeek(s), raised < s.week || Banking.graceEnded(s) {
+        guard let reason = verdict(s, netWorth: netWorth, context: context) else { return }
+        let raised: Int? = MoneyWarning.recentWeek(s)
+        if let raised, raised < s.week || Banking.graceEnded(s) {
             end(&s, reason: reason, netWorth: netWorth)
-        } else if MoneyWarning.raisedWeek(s) == nil {
+        } else if raised == nil {
             MoneyWarning.raise(&s)
             s.addMessage(from: "Bank", title: lastWeekTitle,
                          body: "You cannot carry on like this. You have one week to turn it around: sell something, pay in money or cut costs.", tone: "bad")

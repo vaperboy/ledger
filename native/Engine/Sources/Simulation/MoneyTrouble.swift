@@ -50,9 +50,12 @@ public struct MoneyTrouble: Equatable, Sendable {
 }
 
 public extension GameEngine {
-    var moneyTroubleUnseen: Bool { state.gameOver == nil && MoneyWarning.unseen(state) }
+    var moneyTroubleUnseen: Bool { state.gameOver == nil && MoneyWarning.unseen(state) && moneyTroubleOpen }
 
-    var moneyTroubleOpen: Bool { debtStanding.phase != .fine || MoneyWarning.raisedWeek(state) != nil }
+    var moneyTroubleOpen: Bool {
+        if debtStanding.phase != .fine { return true }
+        return MoneyWarning.recentWeek(state) != nil && netWorth.total < homeCurrency.scaledPrice(10000)
+    }
 
     mutating func markMoneyTroubleSeen() { update { s, _, _ in MoneyWarning.markSeen(&s) } }
 

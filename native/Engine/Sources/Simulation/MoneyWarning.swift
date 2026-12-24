@@ -11,19 +11,17 @@ enum MoneyWarning {
         return w.int
     }
 
+    static func recentWeek(_ s: GameState) -> Int? {
+        raisedWeek(s).flatMap { s.week - $0 <= Banking.graceWeeks * 2 ? $0 : nil }
+    }
+
     static func unseen(_ s: GameState) -> Bool {
-        guard let raised = raisedWeek(s) else { return false }
+        guard let raised = recentWeek(s) else { return false }
         let seen = s.rest[StateKey.flags]?[seenKey]
         return seen == nil || seen!.isNull || seen!.int != raised
     }
 
     static func raise(_ s: inout GameState) { set(&s, raisedKey, .number(Double(s.week))) }
-
-    static func clear(_ s: inout GameState) {
-        guard raisedWeek(s) != nil else { return }
-        set(&s, raisedKey, .null)
-        set(&s, seenKey, .null)
-    }
 
     static func markSeen(_ s: inout GameState) {
         guard let raised = raisedWeek(s) else { return }
