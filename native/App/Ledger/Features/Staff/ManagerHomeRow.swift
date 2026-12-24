@@ -20,8 +20,10 @@ struct ManagerHomeSummary: ScreenSummary {
         if !co.value("mgrNotice").isNull {
             return ManagerHomeSummary(name: person.name, face: person.faceKey, sentence: "Is leaving. Find a successor.", caution: true)
         }
-        return ManagerHomeSummary(name: person.name, face: person.faceKey,
-                                  sentence: "Runs it day to day: hiring, stock and prices, inside the budget you set.", caution: false)
+        let desk: ManagerDesk? = e.managerDesk(companyID: companyID)
+        let waiting: Int = desk?.asks.count ?? 0
+        let said: String = desk.map { ManagerPage.headline(onTrack: $0.onTrack, questions: waiting) } ?? "Runs it day to day."
+        return ManagerHomeSummary(name: person.name, face: person.faceKey, sentence: said, caution: waiting > 0)
     }
 }
 
@@ -44,9 +46,8 @@ struct ManagerHomeRow: View {
                 .accessibilityIdentifier("manager-row")
             }
         }
-        .mbSheet(isPresented: $open, title: "Manager", detent: .full) {
-            ManagerSheet(companyID: id, candidates: $candidates)
-                .environment(store)
+        .navigationDestination(isPresented: $open) {
+            ManagerPage(companyID: id, candidates: $candidates)
         }
     }
 }

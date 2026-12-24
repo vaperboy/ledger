@@ -57,6 +57,8 @@ struct EquipmentDetailSummary {
     var saleProblem: String? = nil
     var risk: Double? = nil
     var servicedRisk: Double? = nil
+    var weekly: Double = 0
+    var servicedWeekly: Double = 0
 
     static func make(_ e: GameEngine, _ co: Company, _ target: EquipmentTarget) -> EquipmentDetailSummary? {
         let cid: Int = co.id
@@ -89,7 +91,8 @@ struct EquipmentDetailSummary {
                                           canService: o.subscription == nil && o.licence == nil && o.count > 0, serviceCost: o.serviceCost, count: Int(o.count),
                                           saleProblem: down == 0 ? e.unitSaleProblem(companyID: cid, equipmentID: eq, unitID: uid) : "In repair",
                                           risk: down > 0 ? nil : EquipmentMarket.breakChance(u.weeklyBreakChance),
-                                          servicedRisk: down > 0 || o.subscription != nil || o.licence != nil || u.seenCondition >= 1 ? nil : EquipmentMarket.breakChance(u.servicedBreakChance))
+                                          servicedRisk: down > 0 || o.subscription != nil || o.licence != nil || u.seenCondition >= 1 ? nil : EquipmentMarket.breakChance(u.servicedBreakChance),
+                                          weekly: u.weeklyBreakChance, servicedWeekly: u.servicedBreakChance)
         case .vehicle(_, let vid):
             guard let v = o.vehicles.first(where: { (x: EquipmentMarket.VehicleRow) -> Bool in x.id == vid }) else { return nil }
             let perk: Bool = o.equipmentID == CompanyCarPerk.equipmentID
@@ -107,7 +110,7 @@ struct EquipmentDetailSummary {
                                           state: v.daysInRepair > 0 ? .bad : v.seenCondition < 0.48 ? .tight : .ok, lines: lines, inRepairDays: v.daysInRepair,
                                           leased: v.mode == "lease", perk: perk, garageID: e.carRepairGarages(for: cid).first,
                                           saleProblem: v.daysInRepair == 0 && v.mode != "lease" ? e.vehicleSaleProblem(companyID: cid, vehicleID: vid) : "Unavailable",
-                                          risk: v.daysInRepair > 0 ? nil : EquipmentMarket.breakChance(v.weeklyBreakChance))
+                                          risk: v.daysInRepair > 0 ? nil : EquipmentMarket.breakChance(v.weeklyBreakChance), weekly: v.weeklyBreakChance)
         case .plan:
             var status: String = "Leased"
             var state: MBStatusPill.State = .closed
@@ -146,7 +149,7 @@ struct EquipmentDetailScreen: View {
     @State private var serviced = false
     @State private var sold = false
     @State private var repairOpen = false
-    @State private var width: CGFloat = 360
+    @State private var weeks = Double(EquipmentMarket.riskWeeks)
 
     private struct Act: Identifiable {
         var id: String
@@ -181,10 +184,34 @@ struct EquipmentDetailScreen: View {
 
     private func tone(_ c: Double) -> MBRingGauge.Tone { serviced ? .gain : c < 0.25 ? .loss : c < 0.48 ? .caution : .brass }
 
-    private func content(_ f: EquipmentDetailSummary) -> some View {
+    private var after: some View {
+        VStack(spacing: MB.Space.l) {
+            MBRingGauge(value: 1, label: "Condition", tone: .gain, size: .s64, centre: Figures.percent(1, decimals: 0))
+            Text("Good as new").mbText(.screenTitle).accessibilityAddTraits(.isHeader)
+            Text(summary?.name ?? "").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
+            Button("Done") { dismiss() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("equipment-done")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, MB.Space.xxl)
+    }
+
+    @ViewBuilder private func content(_ f: EquipmentDetailSummary) -> some View {
         MBScroll {
+            if serviced {
+                after
+            } else {
+                detailBody(f)
+            }
+        }
+        .mbSheet(isPresented: $repairOpen, title: "Repair") { repairSheet(f) }
+    }
+
+    @ViewBuilder private func detailBody(_ f: EquipmentDetailSummary) -> some View {
             hero(f)
-            if let r = f.risk { risk(r, after: f.servicedRisk) }
+            if f.risk != nil { risk(f) }
             MBRowStack {
                 ForEach(f.lines) { (l: EquipmentDetailSummary.Line) in
                     MBRow(title: l.label, trailing: { Text(l.value).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) })
@@ -192,43 +219,53 @@ struct EquipmentDetailScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             actions(f)
-        }
-        .mbSheet(isPresented: $repairOpen, title: "Repair") { repairSheet(f) }
     }
 
     private func hero(_ f: EquipmentDetailSummary) -> some View {
-        let band: CGFloat = max(96, width * 0.42)
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBPictureBand(art: TradeArt.equipment(target.equipmentID, tradeID: f.tradeID), kind: "", status: (text: serviced ? "Serviced" : f.status, state: serviced ? .ok : f.state), height: band)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            EquipmentPicture(art: TradeArt.equipment(target.equipmentID, tradeID: f.tradeID))
                 .overlay {
                     if sold { MBSeal(text: "Sold", cue: nil).transition(.scale(scale: 1.6).combined(with: .opacity)) }
                 }
-                .padding(.horizontal, -MB.Space.l)
-                .padding(.top, -MB.Space.l)
             Text(f.name).mbText(.screenTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            MBStatusPill(text: f.status, state: f.state)
             HStack(alignment: .bottom, spacing: MB.Space.m) {
                 MBHeroFigure(label: "Value now", amount: f.value, currency: f.currency)
                 if let c = f.condition {
-                    MBRingGauge(value: serviced ? 1 : c, label: "Condition", tone: tone(c), size: .s64, centre: "\(Figures.percent(serviced ? 1 : c, decimals: 0))")
+                    MBRingGauge(value: c, label: "Condition", tone: tone(c), size: .s64, centre: "\(Figures.percent(c, decimals: 0))")
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 238, alignment: .topLeading)
-        .mbCard(lift: .flat)
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    private func risk(_ now: Double, after: Double?) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("If you wait, the chance of a breakdown in \(EquipmentMarket.riskWeeks) weeks is \(Figures.percent(now, decimals: 0))")
-                .mbText(.body, color: now >= 0.05 ? MB.caution : MB.ink)
-            if let after { Text("After a service it is \(Figures.percent(after, decimals: 0))").mbText(.caption, color: MB.inkSoft) }
-            MBProgressBar(fraction: now, tint: now >= 0.05 ? MB.caution : MB.gain)
+    private func risk(_ f: EquipmentDetailSummary) -> some View {
+        let n: Int = Int(saturating: weeks)
+        let now: Double = EquipmentMarket.breakChance(f.weekly, over: n)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("If you do nothing for").mbText(.caption, color: MB.inkSoft)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.m) { weekStepper(n) }
+                VStack(alignment: .leading, spacing: MB.Space.s) { weekStepper(n) }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("\(Figures.percent(now, decimals: 0)) chance it breaks")
+                    .mbText(.body, color: now >= 0.05 ? MB.caution : MB.ink)
+                if f.servicedRisk != nil {
+                    Text("After a service it is \(Figures.percent(EquipmentMarket.breakChance(f.servicedWeekly, over: n), decimals: 0))").mbText(.caption, color: MB.inkSoft)
+                }
+                MBProgressBar(fraction: now, tint: now >= 0.05 ? MB.caution : MB.gain)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("equipment-risk")
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("equipment-risk")
+    }
+
+    @ViewBuilder private func weekStepper(_ n: Int) -> some View {
+        MBStepper(value: $weeks, range: 1...26, label: "Weeks")
+        Text(n == 1 ? "week" : "weeks").mbText(.body)
     }
 
     private func repairSheet(_ f: EquipmentDetailSummary) -> some View {

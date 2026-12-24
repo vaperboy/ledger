@@ -226,8 +226,14 @@ struct WorkerProfileSheet: View {
 
     private func discuss(_ chosen: ContractTalk.Topic?) {
         let topic: ContractTalk.Topic? = chosen ?? store.engine?.contractTalk(personID: employeeID)?.proposal.topic
+        let cid: Int = companyID
+        let eid: Int = employeeID
+        let s: GameStore = store
         dismiss()
-        store.push(.contractTalk(companyID, employeeID, topic))
+        Task { @MainActor in
+            await MBMotion.sleep(0.6)
+            s.push(.contractTalk(cid, eid, topic))
+        }
     }
 
     private func go(_ s: Step) {
@@ -432,7 +438,7 @@ struct WorkerProfileBody: View {
 
     private func face(_ s: WorkerProfileSummary) -> some View {
         VStack(spacing: MB.Space.s) {
-            MBPortrait(face: s.face, name: s.name, mood: s.mood, size: .l, label: s.name, state: s.onNotice ? .leaving : (s.isNew ? .new : .rest))
+            MBPortrait(face: s.face, name: s.name, mood: s.mood, size: .hero, label: s.name, state: s.onNotice ? .leaving : (s.isNew ? .new : .rest))
             Text(s.roleName + " \u{00B7} " + s.tenureText + (s.dutyName.map { " \u{00B7} duty: " + $0 } ?? ""))
                 .mbText(.caption, color: MB.inkSoft)
                 .multilineTextAlignment(.center)

@@ -12,6 +12,9 @@ private struct MarketingLoad: Equatable {
     var running: [Row]
     var budgets: [Double]
     var weekRevenue: Double
+    var art: MBArtKey
+    var shopColour: String
+    var shopSign: String
 
     struct Row: Equatable, Identifiable {
         var id: String
@@ -25,11 +28,13 @@ private struct MarketingLoad: Equatable {
         return MarketingLoad(currency: e.currency(for: co), companyName: co.name, week: e.state.week, campaign: e.agencyCampaign(companyID: companyID),
                              running: e.runningMarketing(companyID: companyID).map { Row(id: $0.channel.id, name: $0.channel.name, note: $0.channel.note, weekly: $0.weekly) },
                              budgets: e.agencyBudgets(companyID: companyID),
-                             weekRevenue: max(co.lastWeekRevenue, (co.activityHistory.last?.revenue ?? 0) / 4.33))
+                             weekRevenue: max(co.lastWeekRevenue, (co.activityHistory.last?.revenue ?? 0) / 4.33),
+                             art: TradeArt.crest(logoID: e.companyLogoID(companyID: companyID), tradeID: co.type),
+                             shopColour: co.value("hue").string, shopSign: co.value("sign").string)
     }
 }
 
-struct MarketingSheet: View {
+struct MarketingPage: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     let companyID: Int
@@ -44,23 +49,35 @@ struct MarketingSheet: View {
 
     var body: some View {
         if let m = store.memo("marketing-agencies-\(companyID)", { (e: GameEngine) -> MarketingLoad? in MarketingLoad.make(e, companyID: companyID) }) ?? nil {
-            VStack(alignment: .leading, spacing: MB.Space.xl) {
-                content(m)
+            MBScroll {
+                VStack(alignment: .leading, spacing: MB.Space.xl) {
+                    content(m)
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .padding(.bottom, MB.Space.xl)
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .mbScreen(title: "Marketing", subtitle: m.companyName)
+            .safeAreaInset(edge: .bottom, spacing: 0) { bar(m) }
             .mbConfirm($pending)
+            .modifier(CompanyColours(companyID: companyID))
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-companyGone")
+                .mbScreen(title: "Marketing")
         }
+    }
+
+    private func briefing(_ m: MarketingLoad) -> Bool {
+        offers == nil && !(m.campaign.map { !$0.done } ?? false) && m.running.isEmpty && (m.campaign == nil || asking)
     }
 
     @ViewBuilder private func content(_ m: MarketingLoad) -> some View {
         if let offers {
             offerPage(offers, m)
         } else if let c = m.campaign, !c.done {
+            street(c, m)
             CampaignRunning(campaign: c, week: m.week, currency: m.currency,
                             channels: m.running.filter { c.channels.contains($0.id) }.map(\.name),
                             onExtend: { extend(c, m) }, onStop: { stop(c) })
@@ -69,7 +86,7 @@ struct MarketingSheet: View {
             others(m.running, m)
         } else {
             if let c = m.campaign, !asking {
-                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName) {
+                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art) {
                     goal = c.goal
                     crowd = c.crowd
                     asking = true
@@ -80,31 +97,65 @@ struct MarketingSheet: View {
         }
     }
 
+    private func street(_ c: Agencies.Campaign, _ m: MarketingLoad) -> some View {
+        VStack(spacing: 0) {
+            ShopFront(name: m.companyName, colour: m.shopColour.isEmpty ? PosterColours.shop[0] : m.shopColour,
+                      sign: m.shopSign.isEmpty ? ShopLook.signs[0] : m.shopSign)
+            CampaignPoster(headline: c.headline, name: m.companyName, colour: c.colour, art: m.art, height: 180)
+                .padding(.horizontal, MB.Space.xxl)
+                .padding(.top, MB.Space.m)
+        }
+    }
+
+    @ViewBuilder private func bar(_ m: MarketingLoad) -> some View {
+        if let offers, let o = offers.first(where: { $0.id == shown }) ?? offers.first {
+            VStack(spacing: MB.Space.xs) {
+                Button("Go with this one") { choose(o, m) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("marketing-offer-\(o.id)")
+                Button("Change what you asked for") { MBHaptics.play(.tick); self.offers = nil; asking = true }
+                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                    .accessibilityIdentifier("marketing-back")
+            }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity)
+        } else if briefing(m) {
+            let budgets: [Double] = m.budgets
+            Button("Ask agencies for ideas") { ask(budgets[min(budgetStep, max(0, budgets.count - 1))]) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .disabled(budgets.isEmpty)
+                .accessibilityIdentifier("marketing-ask")
+                .padding(.horizontal, MB.Space.page)
+                .padding(.vertical, MB.Space.s)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
     private func brief(_ m: MarketingLoad) -> some View {
         let budgets: [Double] = m.budgets
         let step: Int = min(budgetStep, max(0, budgets.count - 1))
-        return VStack(alignment: .leading, spacing: MB.Space.l) {
+        return VStack(alignment: .leading, spacing: MB.Space.xl) {
             phrase("I want", "marketing-goal", goal.words, Agencies.Goal.allCases.map(\.words)) { i in goal = Agencies.Goal.allCases[i] }
             phrase("from", "marketing-crowd", crowd.words, Agencies.Crowd.allCases.map(\.words)) { i in crowd = Agencies.Crowd.allCases[i] }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("for").mbText(.body, color: MB.inkSoft)
-                Text(m.companyName).mbText(.cardTitle)
+                Text(m.companyName).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
             }
             if !budgets.isEmpty {
                 phrase("and spend at most", "marketing-budget", m.currency.amount(budgets[step]), budgets.map { m.currency.amount($0) }) { i in budgetStep = i }
             }
-            Button("Ask agencies for ideas") { ask(budgets[step]) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .disabled(budgets.isEmpty)
-                .accessibilityIdentifier("marketing-ask")
         }
+        .padding(.top, MB.Space.l)
     }
 
     private func phrase(_ lead: String, _ id: String, _ value: String, _ choices: [String], pick: @escaping (Int) -> Void) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(lead).mbText(.body, color: MB.inkSoft)
             Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { open = open == id ? nil : id } } label: {
-                Text(value).mbText(.cardTitle, color: MB.brass).underline()
+                Text(value).mbText(.screenTitle, color: MB.brass).underline()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
                     .frame(minHeight: MB.Space.touch, alignment: .leading)
                     .contentShape(Rectangle())
             }
@@ -112,12 +163,14 @@ struct MarketingSheet: View {
             .accessibilityHint("Change")
             .accessibilityIdentifier(id)
             if open == id {
-                ForEach(choices.indices, id: \.self) { (i: Int) in
-                    MBChip(title: choices[i], isSelected: choices[i] == value) {
-                        pick(i)
-                        withAnimation(MBMotion.enter) { open = nil }
+                WrapRow(spacing: MB.Space.s) {
+                    ForEach(choices.indices, id: \.self) { (i: Int) in
+                        MBChip(title: choices[i], isSelected: choices[i] == value) {
+                            pick(i)
+                            withAnimation(MBMotion.enter) { open = nil }
+                        }
+                        .accessibilityIdentifier("\(id)-\(i)")
                     }
-                    .accessibilityIdentifier("\(id)-\(i)")
                 }
             }
         }
@@ -136,12 +189,15 @@ struct MarketingSheet: View {
     }
 
     private func offerPage(_ found: [Agencies.Offer], _ m: MarketingLoad) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
+        let o: Agencies.Offer? = found.first(where: { $0.id == shown }) ?? found.first
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("Three ideas for you").mbText(.cardTitle)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: MB.Space.m) {
                     ForEach(found) { (o: Agencies.Offer) in
-                        offerCard(o, m).containerRelativeFrame(.horizontal) { w, _ in w * 0.82 }.id(o.id)
+                        CampaignPoster(headline: o.headline, name: m.companyName, colour: o.colour, art: m.art, height: 300)
+                            .containerRelativeFrame(.horizontal) { w, _ in w * 0.82 }
+                            .id(o.id)
                     }
                 }
                 .scrollTargetLayout()
@@ -149,25 +205,29 @@ struct MarketingSheet: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $shown)
             .scrollIndicators(.hidden)
-            Button("Change what you asked for") { MBHaptics.play(.tick); offers = nil; asking = true }
-                .buttonStyle(MBQuietButtonStyle(role: .cancel))
-                .accessibilityIdentifier("marketing-back")
+            if let o { offerWords(o, m) }
         }
     }
 
-    private func offerCard(_ o: Agencies.Offer, _ m: MarketingLoad) -> some View {
+    private func offerWords(_ o: Agencies.Offer, _ m: MarketingLoad) -> some View {
         let names: String = o.channels.keys.sorted().compactMap { store.engine?.marketing.channels[$0]?.name }.joined(separator: " and ")
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            CampaignPoster(headline: o.headline, name: m.companyName, colour: o.colour)
-            Text(o.agency).mbText(.name)
-            Text(o.person).mbText(.caption, color: MB.inkSoft)
-            Text("\(m.currency.amount(o.price)) over \(o.weeks.weeksText)").mbText(.rowFigure)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text(o.agency).mbText(.cardTitle)
+                    Spacer(minLength: MB.Space.s)
+                    Text(m.currency.amount(o.price)).mbText(.cardTitle)
+                }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(o.agency).mbText(.cardTitle)
+                    Text(m.currency.amount(o.price)).mbText(.cardTitle)
+                }
+            }
+            Text("\(o.person), over \(o.weeks.weeksText)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             Text(names).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Text(o.nerve.hint).mbText(.caption, color: o.nerve == .risky ? MB.caution : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Button("Go with this one") { choose(o, m) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .accessibilityIdentifier("marketing-offer-\(o.id)")
+            Text(o.nerve.hint).mbText(.body, color: o.nerve == .risky ? MB.caution : MB.ink).fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func others(_ rows: [MarketingLoad.Row], _ m: MarketingLoad) -> some View {

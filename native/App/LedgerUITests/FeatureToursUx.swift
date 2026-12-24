@@ -50,10 +50,10 @@ extension FeatureToursTests {
         }
         step("business page: the Manager row opens the manager and closes again") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4) else { return .skip("no Manager row") }
-            guard popupUp(3) else { return .fail("the Manager row opened nothing: \(signature().text)") }
-            let raw: [String] = rawProblems("manager sheet")
-            closePopup()
-            return waitPopupGone(3) && raw.isEmpty ? .pass() : .fail(raw.isEmpty ? "the manager sheet did not close" : raw.joined(separator: "; "))
+            guard has("manager-header", wait: 3) else { return .fail("the Manager row opened nothing: \(signature().text)") }
+            let raw: [String] = rawProblems("manager page")
+            guard tapBack() else { return .fail("no Back on the manager page") }
+            return raw.isEmpty && has("manager-row", wait: 3) ? .pass() : .fail(raw.isEmpty ? "Back did not return from the manager" : raw.joined(separator: "; "))
         }
         step("hiring: the manager search lists compact rows with one Hire button each") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4) else { return .skip("no Manager row") }

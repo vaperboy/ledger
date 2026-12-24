@@ -71,8 +71,15 @@ struct SupplierListScreen: View {
             Text(name).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("suppliers-need-title")
             if let average = GameEngine.averageSupplierPrice(offers), let pack = offers.first {
-                Text("Average price \(SupplierWords.perPack(average, packUnits: pack.packUnits, packName: pack.packName, cur))")
-                    .mbText(.caption, color: MB.inkSoft)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(MBMoneyFormat.price(average * Double(max(1, pack.packUnits)), cur).text)
+                        .mbText(.bigFigure, color: MB.inkBright)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text("average per \(pack.packName)").mbText(.caption, color: MB.inkSoft)
+                }
+                .padding(.top, MB.Space.s)
+                .accessibilityElement(children: .combine)
             }
         }
     }
