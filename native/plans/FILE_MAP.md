@@ -7,11 +7,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 65 (tabs 5, phone apps 11, systems 46, screens 3).
+- Features mapped: 66 (tabs 5, phone apps 11, systems 47, screens 3).
 - Features with no files: 2.
-- Files read: app 842, engine 947, tours 77, migrations 190, server functions 12, SQL tests 106.
+- Files read: app 843, engine 955, tours 77, migrations 192, server functions 12, SQL tests 108.
 - Shared infrastructure files (design system, core, test kits; not a feature): 332.
-- Orphans (match no feature and no shared group): 32.
+- Orphans (match no feature and no shared group): 33.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -40,8 +40,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
-| Map: plots, construction, buildings, letting empty land | system | 0 | 53 | 2 | 0 |
+| Map: plots, construction, buildings, letting empty land | system | 0 | 59 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
+| Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 1 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
@@ -87,7 +88,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityLand, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPictures, CityPlacePanel, CityPlacePicker, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, MakingKit, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_zones
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_services, city_zones
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -316,8 +317,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Property/`: BuildStages, Building, BuildingCondition, BuildingKind, BuildingSpec, BuildingUse, BuildingValuation, ConstructionCompletion, ConstructionPlan, ConstructionProject, ConstructionRules, District, GoodID+BuildingMaterials, Plot, PropertyEffect, PropertyLoanRule, PropertySize, PropertyTuning+Scaling, PropertyTuning, TownTenants
   - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones
-  - `E:Property/City/Life/`: TogetherCentre, TogetherFunding, TogetherPlaces, TogetherSocial, TogetherVenture
-  - `E:Property/Resources/`: buildings.json, city.json
+  - `E:Property/City/Life/`: ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning, TogetherCentre, TogetherFunding, TogetherPlaces, TogetherSocial, TogetherVenture
+  - `E:Property/Resources/`: buildings.json, city.json, city_services.json
   - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
 - Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account
 
@@ -327,6 +328,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Production/`: ProductionCapacity, ProductionCatalogue+Scaling, ProductionCatalogue, ProductionEffects, ProductionGood, ProductionLine, ProductionMachine, ProductionMachineKind, ProductionMachineSpec, ProductionRecipe, ProductionRun, ProductionSeason, ProductionWorker, StockConsumption, StockLot, Warehouse, WarehouseSpoilage
   - `E:Production/Resources/`: production.json
+
+### Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) (system)
+- Screens and app logic:
+  - `A:Core/Online/`: GoodsDealsService
+- Engine rules:
+  - `E:Businesses/`: DeliveryRules
+  - `E:Simulation/`: DeliveryReads
+- Server migrations: 0350_standing_deals
+- Server SQL tests: goods_deals
 
 ### More businesses (system)
 - Engine rules:
@@ -662,8 +672,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - `E:LateGame/`: EventRules, GroupCostRule, LandmarkRules, LateState, LateTuning, NewPlayerRule, SponsorRules
 - `E:LateGame/Resources/`: late_game.json
 
-**Server migrations (19)**
-- `S:./`: 0207_city_zones_rules.sql, 0208_city_live.sql, 0280_world_economy.sql, 0281_trade_between_countries.sql, 0300_together_base.sql, 0301_together_centres.sql, 0302_together_joint_building.sql, 0303_together_places.sql, 0305_together_gates.sql, 0306_together_funding.sql, 0307_together_owner_rounds.sql, 0308_together_backers.sql, 0310_late_game_rules.sql, 0311_helpful.sql, 0312_sponsorship.sql, 0313_landmarks.sql, 0314_hosted_events.sql, 0315_late_game_calls.sql, 0316_museum_visits.sql
+**Server migrations (20)**
+- `S:./`: 0207_city_zones_rules.sql, 0208_city_live.sql, 0280_world_economy.sql, 0281_trade_between_countries.sql, 0300_together_base.sql, 0301_together_centres.sql, 0302_together_joint_building.sql, 0303_together_places.sql, 0305_together_gates.sql, 0306_together_funding.sql, 0307_together_owner_rounds.sql, 0308_together_backers.sql, 0310_late_game_rules.sql, 0311_helpful.sql, 0312_sponsorship.sql, 0313_landmarks.sql, 0314_hosted_events.sql, 0315_late_game_calls.sql, 0316_museum_visits.sql, 0320_city_services.sql
 
 **Server SQL tests (5)**
 - `supabase/tests/./`: late_game.sql, shared_land.sql, together.sql, trade_between_countries.sql, world_economy.sql

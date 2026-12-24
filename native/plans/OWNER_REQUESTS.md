@@ -773,4 +773,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
-
+- 25 Dec 2026 (b-deliveries, rules and server built, screens wait for the deliveries mockup, app not compiled): cheap/normal/fast delivery per supplier; a warehouse of your own at the harbour makes imports 8% cheaper for all your companies and space can be rented to other players; imported fresh food and crafts please customers less than local; moving your own goods between countries costs freight and customs; weekly supply deals between real players, settled by the server (0350); delivery van trips for the map.
