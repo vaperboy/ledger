@@ -127,7 +127,6 @@ struct CompanyDetailView: View {
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
         .environment(\.mbTrail, trail + [summary.title])
-        .environment(\.mbSheetForced, PlayerLook.current(store))
         .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
             if let peers { switcherSheet(peers, e) }
         }

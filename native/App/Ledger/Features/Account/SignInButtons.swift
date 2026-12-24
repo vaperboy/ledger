@@ -111,7 +111,7 @@ struct AccountChoiceHost: ViewModifier {
     private let leftBehind = "The online profile made on this device is left behind."
 
     func body(content: Content) -> some View {
-        content.mbSheet(item: choice, title: { (_: AccountChoice) -> String in title }, detent: .fit) { (choice: AccountChoice) in
+        content.mbSheet(item: choice, title: { (_: AccountChoice) -> String in title }, detent: detent) { (choice: AccountChoice) in
             VStack(spacing: MB.Space.m) {
                 switch choice {
                 case .confirmSignIn: confirm
@@ -120,6 +120,11 @@ struct AccountChoiceHost: ViewModifier {
             }
             .padding(MB.Space.m)
         }
+    }
+
+    private var detent: MBSheetDetent {
+        if case .chooseGame? = online.accountChoice { return .page }
+        return .card
     }
 
     private var confirm: some View {

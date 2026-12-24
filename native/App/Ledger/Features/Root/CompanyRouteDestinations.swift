@@ -21,6 +21,11 @@ struct CompanyRouteDestination: View {
         }
     }
 
+    private var placeLook: MBPopupLook? {
+        guard let id = route.coloursOf, let e = store.engine, let look = CompanyColours.look(e, id) else { return nil }
+        return .app(look)
+    }
+
     private var barHidden: Bool { route.coversTabBar || sizeClass == .regular }
 
     private var phoneHome: (() -> Void)? {
@@ -90,6 +95,7 @@ struct CompanyRouteDestination: View {
         .environment(\.mbPlaceGround, route.placeGround)
         .mbArea(route.area)
         .mbPhoneStyle(route.look)
+        .environment(\.mbPlaceLook, placeLook)
         .mbTabLive()
         .allowsHitTesting(store.isOnTop(route))
         .id(route)

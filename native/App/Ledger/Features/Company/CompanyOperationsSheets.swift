@@ -47,12 +47,12 @@ struct CompanyColours: ViewModifier {
     @Environment(GameStore.self) private var store
     let companyID: Int
 
-    private var look: MBAppLook? {
-        guard let e = store.engine, let co = e.state.company(companyID) else { return nil }
+    static func look(_ e: GameEngine, _ companyID: Int) -> MBAppLook? {
+        guard let co = e.state.company(companyID) else { return nil }
         return CompanyPalette.of(hue: e.companyStyle(companyID: companyID).theme, tradeID: co.type).appLook
     }
 
     func body(content: Content) -> some View {
-        content.mbPhoneStyle(look)
+        content.mbPhoneStyle(store.engine.flatMap { (e: GameEngine) -> MBAppLook? in Self.look(e, companyID) })
     }
 }

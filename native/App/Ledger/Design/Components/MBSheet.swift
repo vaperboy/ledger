@@ -237,7 +237,7 @@ struct MBSheet<Content: View>: View {
             }
             .padding(.bottom, bottomInset)
             .frame(maxWidth: .infinity)
-            .background(paper ? MB.paper : (palette.isPhone ? palette.look.raised : (palette.player?.solid ?? MB.cardBottom)))
+            .background(paper ? MB.paper : palette.popupFill)
             .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
                 if abs(h - footerHeight) > 0.5 { footerHeight = h }
             }

@@ -219,7 +219,7 @@ struct CountryPage: View {
                 .mbScreen(title: s.name, subtitle: s.region, accent: MBAccent.civic)
                 .navigationDestination(item: $abroadFor) { (id: Int) in AbroadOptionsView(companyID: id, country: countryCode) }
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
-                .mbSheet(isPresented: $choosing, title: "Open a company here", detent: .fit) {
+                .mbSheet(isPresented: $choosing, title: "Open a company here", detent: .page) {
                     VStack(spacing: 0) {
                         ForEach(s.expanders) { (x: CountryPageSummary.Expander) in
                             Button {
