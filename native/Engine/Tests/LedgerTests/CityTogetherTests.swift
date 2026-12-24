@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import Property
 
@@ -40,7 +41,8 @@ final class CityTogetherTests: XCTestCase {
     func testAFundingProjectTakesPledgesUntilItsTarget() {
         var funding = CityFunding(fundingID: "f", kind: "mill", label: "Old mill", placeID: "p", target: 100_000, minPledge: 10_000, raised: 95_000,
                                   status: .open, expiresAt: 1, readyAt: nil,
-                                  funders: [CityFunder(name: "A", amount: 71_250, mine: false), CityFunder(name: "B", amount: 23_750, mine: true)])
+                                  funders: [CityFunder(name: "A", amount: 71_250, mine: false, state: false), CityFunder(name: "B", amount: 23_750, mine: true, state: false)],
+                                  stateShare: 0, owned: false, owner: nil, mine: false, audience: .open, ventureID: nil)
         XCTAssertEqual(funding.smallestPledge, 5000)
         XCTAssertTrue(funding.accepts(5000))
         XCTAssertFalse(funding.accepts(5001))
@@ -50,6 +52,42 @@ final class CityTogetherTests: XCTestCase {
         funding.status = .funded
         XCTAssertFalse(funding.accepts(5000))
         XCTAssertFalse(funding.canWithdraw)
+    }
+
+    func testAnUnstartedPublicProjectAlreadyCountsTheStateShare() {
+        let funding = CityFunding(fundingID: nil, kind: "mill", label: "Old mill", placeID: "p", target: 100_000, minPledge: 10_000, raised: 0,
+                                  status: .unstarted, expiresAt: nil, readyAt: nil, funders: [], stateShare: 50_000, owned: false, owner: nil, mine: false, audience: .open, ventureID: nil)
+        XCTAssertEqual(funding.remaining, 50_000)
+        XCTAssertEqual(funding.id, "mill")
+        XCTAssertFalse(funding.accepts(50_001))
+        XCTAssertFalse(funding.canInvite)
+    }
+
+    func testTheServerBuildsWithTheSameMaterialsAndBuildersAsTheGame() throws {
+        let native = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let sql = try String(contentsOf: native.deletingLastPathComponent().appendingPathComponent("supabase/migrations/0300_together_base.sql"), encoding: .utf8)
+        let data = try Data(contentsOf: native.appendingPathComponent("Engine/Sources/Property/Resources/buildings.json"))
+        let tuning = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let kinds = try XCTUnwrap(tuning["kinds"] as? [String: [String: Any]])
+        func number(_ value: Any?) -> Double { (value as? NSNumber)?.doubleValue ?? -1 }
+        XCTAssertTrue(sql.contains("('buildCrewWeek', \(Int(number(tuning["crewWeeklyWage"]))))"))
+        if let height = tuning["height"] as? [String: Any] {
+            XCTAssertTrue(sql.contains("('buildFreeFloors', \(Int(number(height["freeFloors"]))))"))
+            XCTAssertTrue(sql.contains("('buildHeightPermille', \(Int((number(height["sharePerFloor"]) * 1000).rounded())))"))
+        }
+        var rows = 0
+        for line in sql.split(separator: "\n") where line.hasPrefix("  ('") && line.contains("'{") {
+            let parts = line.split(separator: "'")
+            let name = String(parts[1])
+            let figures = parts[2].split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            let materials = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(parts[3].utf8)) as? [String: NSNumber])
+            let kind = try XCTUnwrap(kinds[name])
+            let permit = try XCTUnwrap(kind["permit"] as? [String: Any])
+            XCTAssertEqual(figures, [number(kind["fixedWeeks"]), number(kind["weeksPerFloor"]), number(kind["crewSize"]), number(permit["fee"])], name)
+            XCTAssertEqual(materials.mapValues(\.doubleValue), (kind["materialsPerFloor"] as? [String: NSNumber])?.mapValues(\.doubleValue), name)
+            rows += 1
+        }
+        XCTAssertEqual(rows, kinds.count)
     }
 
     func testTheShortListShowsTheNearestNewestFirstAndOnePerPlace() {

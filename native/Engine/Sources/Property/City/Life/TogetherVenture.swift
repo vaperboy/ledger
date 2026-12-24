@@ -46,6 +46,8 @@ public struct CityVenture: Codable, Equatable, Sendable, Identifiable {
     public var role: Role
     public var builderSigned: Bool
     public var lenderSigned: Bool
+    public var fundingID: String?
+    public var buyOut: Int?
     public var readyAt: Double?
     public var sellToCityAt: Double?
     public var saleNet: Int?
@@ -63,8 +65,10 @@ public struct CityVenture: Codable, Equatable, Sendable, Identifiable {
     }
 
     public func split(net: Int) -> CityVentureSplit {
-        CityVentureSplit.of(net: net, loan: loan, landValue: landValue, work: cost)
+        CityVentureSplit.of(net: net, loan: loan, landValue: landValue, work: builderFee > 0 ? cost : 0)
     }
+
+    public var canBuyOut: Bool { status == .built && role == .owner && buyOut != nil }
 
     public func canSellToCity(now: Double) -> Bool {
         status == .built && sellToCityAt.map { now >= $0 } == true

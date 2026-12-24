@@ -2,6 +2,7 @@ public struct CityFunder: Codable, Equatable, Sendable {
     public var name: String?
     public var amount: Int
     public var mine: Bool
+    public var state: Bool
 }
 
 public struct CityFunding: Codable, Equatable, Sendable, Identifiable {
@@ -21,18 +22,30 @@ public struct CityFunding: Codable, Equatable, Sendable, Identifiable {
     public var expiresAt: Double?
     public var readyAt: Double?
     public var funders: [CityFunder]
+    public var stateShare: Int
+    public var owned: Bool
+    public var owner: String?
+    public var mine: Bool
+    public var audience: Audience
+    public var ventureID: String?
+
+    public enum Audience: String, Codable, Sendable {
+        case open, friends
+    }
 
     enum CodingKeys: String, CodingKey {
         case fundingID = "id"
         case kind, label, placeID, target, minPledge, raised, status, expiresAt, readyAt, funders
+        case stateShare, owned, owner, mine, audience, ventureID
     }
 
-    public var id: String { kind }
-    public var remaining: Int { max(0, target - raised) }
+    public var id: String { fundingID ?? kind }
+    public var remaining: Int { max(0, target - max(raised, stateShare)) }
     public var smallestPledge: Int { min(minPledge, remaining) }
     public var myPledge: Int { funders.filter(\.mine).reduce(0) { $0 + $1.amount } }
     public var takesPledges: Bool { (status == .unstarted || status == .open) && remaining > 0 }
     public var canWithdraw: Bool { status == .open && myPledge > 0 }
+    public var canInvite: Bool { owned && mine && status == .open }
 
     public func accepts(_ amount: Int) -> Bool {
         takesPledges && amount >= smallestPledge && amount <= remaining
@@ -43,4 +56,15 @@ public struct CityFunding: Codable, Equatable, Sendable, Identifiable {
         guard total > 0, amount > 0 else { return 0 }
         return total.dividingFullWidth(min(amount, total).multipliedFullWidth(by: 1000)).quotient
     }
+}
+
+public struct CityFunderBadge: Codable, Equatable, Sendable {
+    public enum Tier: String, Codable, Sendable, CaseIterable {
+        case bronze, silver, gold
+    }
+
+    public var playerID: String
+    public var tier: Tier?
+    public var given: Int
+    public var projects: Int
 }

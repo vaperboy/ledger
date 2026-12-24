@@ -5,7 +5,7 @@ begin
   for r in select id from private.city_ventures where status = 'building' and ready_at <= now() loop
     perform private.venture_finish(r.id);
   end loop;
-  for r in select id from private.city_ventures where status = 'open' and created_at < now() - make_interval(days => private.city_num('ventureOfferDays')::int) loop
+  for r in select id from private.city_ventures where status = 'open' and lender_id is not null and created_at < now() - make_interval(days => private.city_num('ventureOfferDays')::int) loop
     perform private.venture_cancel_one(r.id);
   end loop;
   update private.city_popups set done = true where not done and ends_at <= now();
