@@ -168,7 +168,7 @@ public enum CompanySetup {
         co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("bid", 1); co.inventory = 0
         co.activity = ActivityFigures(); co.set(CompanyKey.modifiers, .array([]));
-        co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
+        co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([OpeningChecklist.newStepsKey: .number(1)])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("capital", 0); co.set("inj", 0)
         co.set("unitsW", 0); co.set("mgrQ", 0); co.set("eqc", 1); co.set("books", 0.5); co.set("group", 0)
         SalesItems.startNothingOffered(&co, bd)
