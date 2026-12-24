@@ -25,7 +25,7 @@ do $$
 declare
   ann uuid := pg_temp.mk('Ann Late'); ben uuid := pg_temp.mk('Ben Late'); cat uuid := pg_temp.mk('Cat Late'); dan uuid := pg_temp.mk('Dan Late');
   kid uuid := pg_temp.mk('Kid Late', 2, 1, '1 day'); tot uuid := pg_temp.mk('Tot Late', 2, 1, '1 day'); alt uuid := pg_temp.mk('Alt Late');
-  r jsonb; r2 jsonb; k uuid := gen_random_uuid(); klm uuid := gen_random_uuid(); ksup uuid := gen_random_uuid(); kev uuid := gen_random_uuid(); bal numeric; kidbal numeric; lm uuid; ev uuid; need bigint; unit numeric; qty bigint; s1 text; s2 text; before int;
+  r jsonb; r2 jsonb; k uuid := gen_random_uuid(); klm uuid := gen_random_uuid(); ksup uuid := gen_random_uuid(); kev uuid := gen_random_uuid(); bal numeric; kidbal numeric; lm uuid; ev uuid; need bigint; unit numeric; qty bigint; first bigint; s1 text; s2 text; before int;
 begin
   update public.player_market_rules set value = 0 where key = 'holdings.enforce';
   update public.profiles set link_key = 'same' where id in (ann, alt);
@@ -90,6 +90,19 @@ begin
   if private.money_balance(ben) <> bal then raise exception 'an invented value was paid out'; end if;
   perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', 10)', gen_random_uuid(), lm), 'not_held');
   if private.money_balance(ben) <> bal then raise exception 'paid without stock'; end if;
+  insert into public.player_holdings (owner_id, kind, item_id, good, quantity, value) values (ben, 'stockLot', nextval('private.holding_ids'), 'steel', 10, 1000);
+  unit := private.landmark_quote('NO', 'steel');
+  perform public.landmark_supply(gen_random_uuid(), lm, 'own.1', 'steel', 10);
+  first := floor(10 * unit);
+  perform private.holdings_reconcile(ben, '[{"kind": "stockLot", "id": 910001, "good": "steel", "quantity": 10, "value": 1000}]');
+  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', 10)', gen_random_uuid(), lm), 'not_held');
+  if private.money_balance(ben) <> bal + first then raise exception 'the same goods were paid twice'; end if;
+  perform private.holdings_reconcile(ben, '[]');
+  if exists (select 1 from private.delivered_out where owner_id = ben) then raise exception 'tally kept after the app removed the goods'; end if;
+  perform private.holdings_reconcile(ben, '[{"kind": "stockLot", "id": 910002, "good": "steel", "quantity": 5, "value": 1000}]');
+  if (select coalesce(sum(quantity), 0) from public.player_holdings where owner_id = ben and good = 'steel') <> 5 then raise exception 'new goods not registered'; end if;
+  delete from public.player_holdings where owner_id = ben and good = 'steel';
+  bal := private.money_balance(ben);
   insert into public.player_holdings (owner_id, kind, item_id, good, quantity, value)
     select u, 'stockLot', nextval('private.holding_ids'), g, 100000, 1000 from unnest(array[ann, alt, ben, cat]) u cross join unnest(array['steel', 'bread']) g;
   unit := private.landmark_quote('NO', 'steel');
@@ -100,7 +113,7 @@ begin
   perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', 10)', gen_random_uuid(), lm), 'linked_account');
   perform pg_temp.as_user(ben);
   perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''bread'', 10)', gen_random_uuid(), lm), 'not_needed');
-  qty := floor((need / 2) / unit)::bigint;
+  qty := floor((need / 2 - first) / unit)::bigint;
   perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', ''steel'', %s)', gen_random_uuid(), lm, qty + 1), 'no_room');
   perform public.landmark_supply(ksup, lm, 'own.1', 'steel', qty);
   perform public.landmark_supply(ksup, lm, 'own.1', 'steel', qty);

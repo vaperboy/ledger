@@ -29,6 +29,6 @@ begin
   execute replace(def, marker, $a$'sponsorships', private.acct_rows('select * from public.sponsorships where sponsor_id = $1 or recipient_id = $1', uid),
     'helpPoints', private.acct_rows('select * from public.help_points where helper_id = $1', uid),
     'landmarkSupplies', private.acct_rows('select * from public.landmark_supplies where supplier_id = $1', uid),
-    'hostedEvents', private.acct_rows('select * from public.hosted_events where host_id = $1', uid),
+    'deliveredGoods', private.acct_rows('select * from private.delivered_out where owner_id = $1', uid), 'hostedEvents', private.acct_rows('select * from public.hosted_events where host_id = $1', uid),
     'eventStands', private.acct_rows('select * from public.event_stands where owner_id = $1', uid), $a$ || marker);
 end $$;

@@ -43,6 +43,35 @@ insert into private.landmark_goods (kind, good) values
   ('airport', 'steel'), ('airport', 'cement'), ('airport', 'glass'), ('airport', 'wiring');
 alter table private.landmark_goods enable row level security;
 revoke all on private.landmark_goods from public, anon, authenticated;
+create table private.delivered_out (
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  good text not null,
+  quantity bigint not null check (quantity > 0),
+  primary key (owner_id, good)
+);
+alter table private.delivered_out enable row level security;
+revoke all on private.delivered_out from public, anon, authenticated;
+
+create function private.delivered_net(uid uuid, g text, reported numeric, held numeric) returns numeric language plpgsql security definer set search_path = '' as $$
+declare gone bigint;
+begin
+  select quantity into gone from private.delivered_out where owner_id = uid and good = g;
+  if not found then return reported; end if;
+  if reported <= held then
+    delete from private.delivered_out where owner_id = uid and good = g;
+    return reported;
+  end if;
+  return greatest(held, reported - gone);
+end $$;
+
+do $$
+declare def text := pg_get_functiondef('private.holdings_reconcile(uuid, jsonb)'::regprocedure);
+        goods text := $a$h2.owner_id = uid and h2.kind = 'stockLot') x$a$; sum text := $a$allowed := phone_total + listed + pending;$a$;
+begin
+  if position(goods in def) = 0 or position(sum in def) = 0 then raise exception 'holdings_reconcile has changed'; end if;
+  def := replace(def, goods, $a$h2.owner_id = uid and h2.kind = 'stockLot' union select d.good from private.delivered_out d where d.owner_id = uid) x$a$);
+  execute replace(def, sum, $a$allowed := private.delivered_net(uid, g, phone_total + listed + pending, server_total);$a$);
+end $$;
 alter table public.landmarks enable row level security;
 alter table public.landmark_supplies enable row level security;
 
@@ -138,6 +167,8 @@ begin
         - coalesce((select sum(m.quantity) from public.player_market_listings m where m.seller_id = uid and m.status = 'live' and m.kind = 'goods' and m.good = p_good), 0);
   if p_quantity > free then raise exception 'not_held' using errcode = 'P0001'; end if;
   perform private.holding_take_stock(uid, p_good, p_quantity);
+  insert into private.delivered_out as d (owner_id, good, quantity) values (uid, p_good, p_quantity)
+    on conflict (owner_id, good) do update set quantity = d.quantity + excluded.quantity;
   insert into public.landmark_supplies (landmark_id, stage, supplier_id, name, value, good, quantity, large, newcomer)
     values (l.id, l.done_stages, uid, company, worth, p_good, p_quantity, is_large, fresh);
   perform private.late_money(uid, worth, 'landmark_supply', l.id::text, 'Materials delivered to the ' || l.kind);
@@ -182,7 +213,7 @@ begin
     from public.landmarks l where l.country_code = p_country and l.city_id = p_city), '[]'::jsonb);
 end $$;
 
-revoke all on function private.landmark_from_funding(), private.landmark_material(text, int), private.landmark_quote(text, text), private.landmark_supplied(uuid, int), private.landmark_tick(uuid),
+revoke all on function private.landmark_from_funding(), private.landmark_material(text, int), private.landmark_quote(text, text), private.delivered_net(uuid, text, numeric, numeric), private.landmark_supplied(uuid, int), private.landmark_tick(uuid),
   private.landmark_backer(public.landmarks, uuid) from public, anon, authenticated;
 revoke execute on function public.landmark_supply(uuid, uuid, text, text, bigint), public.landmark_upkeep(uuid, uuid), public.landmarks_read(text, text) from public, anon, authenticated;
 grant execute on function public.landmark_supply(uuid, uuid, text, text, bigint), public.landmark_upkeep(uuid, uuid), public.landmarks_read(text, text) to authenticated;
