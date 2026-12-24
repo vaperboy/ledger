@@ -29,8 +29,6 @@ public struct LateTuning: Decodable, Equatable, Sendable {
         public var materialShare: Double
         public var stageDays: Int
         public var supplierWindowDays: Int
-        public var freezeAfterDays: Int
-        public var takeoverDays: Int
         public var largeGroupCompanies: Int
         public var largeGroupShare: Double
         public var newPlayerShare: Double

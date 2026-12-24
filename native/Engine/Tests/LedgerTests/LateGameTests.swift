@@ -119,8 +119,8 @@ final class LateGameTests: XCTestCase {
         let t = LateTuning.bundled
         var expected: [String: Int] = [
             "new.days": t.newPlayer.days, "new.level": t.newPlayer.level, "new.resaleDays": t.newPlayer.starterResaleDays, "new.places": t.newPlayer.starterPlaces,
-            "lm.stageDays": t.landmarks.stageDays, "lm.windowDays": t.landmarks.supplierWindowDays, "lm.freezeDays": t.landmarks.freezeAfterDays,
-            "lm.takeoverDays": t.landmarks.takeoverDays, "lm.largeCompanies": t.landmarks.largeGroupCompanies,
+            "lm.stageDays": t.landmarks.stageDays, "lm.windowDays": t.landmarks.supplierWindowDays,
+            "lm.largeCompanies": t.landmarks.largeGroupCompanies,
             "lm.materialPercent": Int(t.landmarks.materialShare * 100), "lm.largePercent": Int(t.landmarks.largeGroupShare * 100),
             "lm.newPercent": Int(t.landmarks.newPlayerShare * 100), "lm.onePercent": Int(t.landmarks.oneSupplierShare * 100),
             "ev.hostDays": t.events.hostEveryDays, "ev.cityWeek": t.events.cityPerWeek, "ev.openDays": t.events.openStandsDays,
@@ -148,7 +148,6 @@ final class LateGameTests: XCTestCase {
         for kind in LandmarkKindID.allCases {
             XCTAssertGreaterThan(LandmarkRules.price(kind), 1_000_000_000)
             XCTAssertEqual((0..<LandmarkRules.stages(kind)).reduce(0) { $0 + LandmarkRules.stageCost(kind, stage: $1) }, LandmarkRules.price(kind))
-            XCTAssertEqual(LandmarkRules.ownerIncome(kind), 0)
         }
         let big = LandmarkRules.Supplier(companies: 30, newPlayer: false)
         let small = LandmarkRules.Supplier(companies: 2, newPlayer: false)
@@ -159,10 +158,6 @@ final class LateGameTests: XCTestCase {
         XCTAssertEqual(LandmarkRules.room(for: new, needed: 1000, taken: .init(total: 900, fromEstablished: 900), daysOpen: 0), 100)
         XCTAssertEqual(LandmarkRules.room(for: new, needed: 1000, taken: .init(), daysOpen: 14), 0)
         XCTAssertEqual(LandmarkRules.importFills(needed: 1000, taken: 400, daysOpen: 14), 600)
-        XCTAssertFalse(LandmarkRules.isFrozen(daysUnpaid: 7))
-        XCTAssertTrue(LandmarkRules.isFrozen(daysUnpaid: 8))
-        XCTAssertFalse(LandmarkRules.canBeTakenOver(daysUnpaid: 67))
-        XCTAssertTrue(LandmarkRules.canBeTakenOver(daysUnpaid: 68))
         XCTAssertLessThan(LandmarkRules.effect(.stadium, upkeepPaid: false), LandmarkRules.effect(.stadium, upkeepPaid: true))
     }
 

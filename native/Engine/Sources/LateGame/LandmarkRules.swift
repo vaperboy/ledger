@@ -66,18 +66,8 @@ public enum LandmarkRules {
         daysOpen >= tuning.landmarks.supplierWindowDays ? max(0, needed - taken) : 0
     }
 
-    public static func isFrozen(daysUnpaid: Int, tuning: LateTuning = .bundled) -> Bool {
-        daysUnpaid > tuning.landmarks.freezeAfterDays
-    }
-
-    public static func canBeTakenOver(daysUnpaid: Int, tuning: LateTuning = .bundled) -> Bool {
-        daysUnpaid > tuning.landmarks.freezeAfterDays + tuning.landmarks.takeoverDays
-    }
-
     public static func effect(_ kind: LandmarkKindID, upkeepPaid: Bool, tuning: LateTuning = .bundled) -> Double {
         let full = tuning.landmarks.kinds[kind.rawValue]?.effect ?? 0
         return upkeepPaid ? full : full * tuning.landmarks.unpaidEffect
     }
-
-    public static func ownerIncome(_ kind: LandmarkKindID) -> Int { 0 }
 }
