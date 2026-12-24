@@ -22,7 +22,7 @@ struct ProductionSection: View {
             }
             ForEach(building.lines) { (line: BuildLineRead) in
                 if let flow = store.memo("flow.\(line.id)", { (e: GameEngine) -> ProductionFlow? in e.productionFlow(line: line.id) }) ?? nil {
-                    FactoryFlow(flow: flow, worth: store.compact(flow.outputPerWeek * flow.townPrice))
+                    FactoryFlow(flow: flow, worth: store.compact(flow.outputPerWeek * flow.marketPrice))
                 }
                 Button {
                     MBHaptics.play(.tick)
@@ -100,7 +100,7 @@ private struct FactoryFlow: View {
                 }
                 node(flow.outputPerWeek.buildQuantity, flow.outputName, slow: false)
             }
-            Text("\(flow.outputPerWeek.buildQuantity) \(flow.outputUnit.title) a week, \(worth) to the town \u{00B7} \(flow.outputStock.buildQuantity) in stock")
+            Text("\(flow.outputPerWeek.buildQuantity) \(flow.outputUnit.title) a week, worth \(worth) at today's price \u{00B7} \(flow.outputStock.buildQuantity) in stock")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if let weeks = flow.inputWeeks {
