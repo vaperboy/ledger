@@ -1,4 +1,5 @@
 \ir fixtures/market.sql
+update public.city_rules set value = 0 where key = 'sealedBids';
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', coalesce(u::text, ''), true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -69,7 +70,7 @@ declare
   bal numeric; town record; blocks int; border int;
 begin
   update public.player_market_rules set value = 0 where key = 'holdings.enforce';
-  perform pg_temp.verdicts(1264023315);
+  perform pg_temp.verdicts(1983805675);
   perform pg_temp.computers('NO');
   perform pg_temp.computers('UK');
   perform pg_temp.firms('NO', 'oslo', 1960863717);
