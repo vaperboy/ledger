@@ -133,6 +133,7 @@ struct GroupCompaniesSummary: ScreenSummary {
 struct GroupCompaniesPage: View {
     @Environment(GameStore.self) private var store
     var engine: GameEngine
+    var canAdd: Bool = true
     var onAdd: () -> Void
     var onPick: (GroupEntity) -> Void
     @State private var sort: GroupCompanySort = .value
@@ -145,6 +146,7 @@ struct GroupCompaniesPage: View {
             VStack(spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.m) {
                     Spacer(minLength: MB.Space.s)
+                    if canAdd {
                     Button {
                         MBHaptics.play(.tick)
                         onAdd()
@@ -157,6 +159,7 @@ struct GroupCompaniesPage: View {
                     .buttonStyle(MBScalePressStyle(scale: 0.94))
                     .accessibilityLabel("Add to group")
                     .accessibilityIdentifier("group-companies-add")
+                    }
                 }
                 MBSegmented(selection: $sort, items: GroupCompanySort.allCases, title: { (s: GroupCompanySort) -> String in s.rawValue },
                             label: "Sort", identifier: { (s: GroupCompanySort) -> String in "group-companies-sort-\(s)" })
@@ -197,7 +200,7 @@ struct HomeCompaniesRoute: View {
 
     var body: some View {
         if let e = store.engine {
-            GroupCompaniesPage(engine: e, onAdd: { store.push(.newCompany) },
+            GroupCompaniesPage(engine: e, canAdd: e.canStartCompany, onAdd: { store.push(.newCompany) },
                                onPick: { (g: GroupEntity) in store.push(.company(g.companyID)) })
         }
     }
