@@ -22,9 +22,22 @@ struct CompanyBackdrop: View {
         "rent": "home", "fin": "office", "project": "yard", "energy": "industrial", "club": "gym",
     ]
 
+    private static let places: [String: String] = [
+        "airline": "warehouse", "bakery": "kitchen", "barber": "shop", "cardealer": "yard", "carclean": "yard", "carrental": "yard",
+        "carrepair": "industrial", "casino": "hotel", "comrent": "office", "dental": "clinic", "farm": "yard", "fuelstation": "yard",
+        "fun": "gym", "gym": "gym", "hardware": "warehouse", "hotel": "hotel", "indoorski": "slope", "laundry": "industrial",
+        "oilgas": "yard", "parking": "yard", "pcbang": "shop", "pets": "warehouse", "physio": "clinic", "power": "yard",
+        "realdev": "office", "salmon": "yard", "skires": "slope", "taxi": "yard", "travel": "shop", "usedcar": "yard",
+        "vineyard": "yard", "webshop": "warehouse", "wholesale": "warehouse",
+    ]
+
+    static func place(tradeID: String) -> String {
+        if let own = places[tradeID] { return own }
+        return premises[EmblemCatalog.trades[tradeID]?.2 ?? ""] ?? "office"
+    }
+
     static func fallbackStem(tradeID: String) -> String {
-        let family: String = EmblemCatalog.trades[tradeID]?.2 ?? ""
-        return "premises." + (premises[family] ?? "office") + "-medium.1"
+        "premises." + place(tradeID: tradeID) + "-medium.1"
     }
 
     var body: some View {

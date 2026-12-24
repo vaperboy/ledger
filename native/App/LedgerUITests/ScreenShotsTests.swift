@@ -408,6 +408,8 @@ final class ScreenShotsTests: FeatureTourCase {
     func companyTab(_ name: String, _ tab: String) {
         screen(name) {
             inCompany("no company-tab-\(tab) button") {
+                var pulls = 0
+                while !buttonUp(prefix: "company-tab-", wait: 0.4) && pulls < 4 { dragPage(420); pulls += 1 }
                 if !buttonUp(prefix: "company-tab-", wait: 0) { _ = tapBack() }
                 return tapInStrip("company-tab-" + tab, stripPrefix: "company-tab-")
             }
