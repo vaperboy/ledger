@@ -11,6 +11,9 @@ public extension GameEngine {
     func giftDone(_ giftID: String, place: Giving.Place) -> Bool { Giving.isDone(state, giftID: giftID, placeKey: place.key) }
     var givingMarks: [(name: String, yearly: Bool, week: Int)] { Giving.marks(state) }
     var foundation: (capital: Double, given: Double)? { Giving.foundation(state) }
+    var givenSoFar: Double { Giving.givenSoFar(state) }
+    var foundationYearlyGrantShare: Double { Giving.yearlyGrantShare }
+    func foundationYearlyGrant(capital: Double) -> Double { Giving.yearlyGrant(capital: capital) }
     @discardableResult mutating func give(giftID: String, countryCode: String, cityID: String) -> Giving.Result {
         var r = Giving.Result.unknown
         update { s, d, _ in r = Giving.give(&s, giftID: giftID, countryCode: countryCode, cityID: cityID, data: d) }

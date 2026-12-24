@@ -65,6 +65,9 @@ public enum Giving {
     public static func count(_ s: GameState) -> Int { state(s)["marks"].array.count + (state(s)["found"].isNull ? 0 : 1) }
     public static func isDone(_ s: GameState, giftID: String, placeKey: String) -> Bool { state(s)["marks"].array.contains { $0["k"].string == giftID && $0["key"].string == placeKey } }
     public static func foundation(_ s: GameState) -> (capital: Double, given: Double)? { let f = state(s)["found"]; return f.isNull ? nil : (f["cap"].double, f["given"].double) }
+    public static let yearlyGrantShare = 0.04
+    public static func yearlyGrant(capital: Double) -> Double { capital * yearlyGrantShare }
+    public static func givenSoFar(_ s: GameState) -> Double { state(s)["paid"].double + (foundation(s)?.capital ?? 0) }
     public static func standing(_ s: GameState, countryCode: String, cityID: String) -> Double { state(s)["rep"][key(countryCode, cityID)].double }
 
     @discardableResult
@@ -76,6 +79,7 @@ public enum Giving {
             Payments.playerPays(&s, c, label: "\(g.name) (\(nm))")
         }
         var st = state(s)
+        if !fromFoundation { st["paid"] = .number(st["paid"].double + jsRound(c)) }
         var rep = st["rep"]; rep[k] = .number(min(100, rep[k].double + g.standing)); st["rep"] = rep
         s.rest[StateKey.giving] = st
         Press.moveImage(&s, g.imageKey, by: g.imageGain)
@@ -133,6 +137,7 @@ public enum Giving {
                 continue
             }
             Payments.playerPays(&s, c, label: "\(g.name) (\(nm))")
+            st["paid"] = .number(st["paid"].double + jsRound(c))
             rep[y["key"].string] = .number(min(100, rep[y["key"].string].double + g.standing * 0.6))
             Ambitions.addLegacy(&s, points: jsRound(g.legacy * 0.6), text: markText(g.id, city: nm, s) + ", another year", path: "give")
             var n = y; n["next"] = .number(Double(s.week + 52)); keep.append(n)
@@ -143,7 +148,7 @@ public enum Giving {
         s.rest[StateKey.giving] = st
         if !st["found"].isNull, Double(s.week) >= st["found"]["next"].double {
             var f = st["found"]
-            let grant = f["cap"].double * 0.04
+            let grant = yearlyGrant(capital: f["cap"].double)
             let cs = places(s, data)
             let cur = Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
             let mil = cur.scaledPrice(1e6)

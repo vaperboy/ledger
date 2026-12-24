@@ -12,6 +12,7 @@ private func jvFirstName(_ name: String) -> String {
 struct JointVenturePartnersCard: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.mbPalette) private var palette
     var engine: GameEngine
     var company: Company
     @State private var inviteOpen = false
@@ -21,7 +22,7 @@ struct JointVenturePartnersCard: View {
     @State private var buyTarget: BuyTarget?
     @State private var syncedRevision = -1
 
-    private struct BuyTarget: Identifiable { var id: String }
+    private struct BuyTarget: Identifiable, Hashable { var id: String }
 
     static func applies(_ co: Company, _ e: GameEngine) -> Bool { e.jvCanStart(companyID: co.id) }
 
@@ -71,10 +72,10 @@ struct JointVenturePartnersCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .mbSheet(isPresented: $inviteOpen, title: "Invite a friend", detent: .full) {
-            JVInviteSheet(companyID: company.id, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
+        .navigationDestination(isPresented: $inviteOpen) {
+            coloured(PartnerInvitePage(companyID: company.id, onFindFriends: { findFriends() }))
         }
-        .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .fit) {
+        .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
             Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -87,7 +88,24 @@ struct JointVenturePartnersCard: View {
             JointVentureCoordinator.shared.attach(online.service)
             await JointVentureCoordinator.shared.sync(store)
         }
-        .mbSheet(item: $buyTarget, title: { _ in "Offer for their shares" }) { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
+        .navigationDestination(item: $buyTarget) { (t: BuyTarget) in
+            coloured(MBTaskPage(title: "Offer for their shares", subtitle: company.name) { JVBuybackSheet(companyID: company.id, memberID: t.id) })
+        }
+    }
+
+    @ViewBuilder private func coloured<V: View>(_ page: V) -> some View {
+        if palette.isPhone {
+            page.modifier(CompanyColours(companyID: company.id)).environment(store).environment(online)
+        } else {
+            page.environment(store).environment(online)
+        }
+    }
+
+    private func findFriends() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            friendsOpen = true
+        }
     }
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {

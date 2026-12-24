@@ -138,9 +138,12 @@ struct PartnersPage: View {
         let list: [Ask] = asks(e, sum, skipping: feature?.target)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             MBArt(feature?.picture ?? TradeArt.hero(tradeID: "", premisesKind: "industrial", squareMetres: 500, companyID: 0))
-                .frame(height: 180)
+                .frame(height: type.isAccessibilitySize ? 220 : 380)
                 .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+                .clipped()
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .padding(.horizontal, -MB.Space.page)
                 .accessibilityHidden(true)
             Text(feature?.headline ?? PartnersSummary.headline(friends: 0, thing: ""))
                 .mbText(.storyTitle)
@@ -335,7 +338,7 @@ private struct PartnerCompanyPage: View {
     }
 }
 
-private struct PartnerInvitePage: View {
+struct PartnerInvitePage: View {
     var companyID: Int
     var onFindFriends: () -> Void
 
