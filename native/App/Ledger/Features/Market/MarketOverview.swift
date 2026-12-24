@@ -30,7 +30,6 @@ struct MarketOverviewPage: View {
     @Environment(GameStore.self) var store
     var open: (MarketRoute) -> Void
     @State private var introSeen = UserDefaults.standard.bool(forKey: MarketApp.introSeenKey)
-    @State private var ticket: MarketOrderKind?
 
     var body: some View {
         if let s = store.summary("market.overview", { MarketOverviewSummary.make($0) }), let e = store.engine {
@@ -44,7 +43,6 @@ struct MarketOverviewPage: View {
                 signals("Threats", s.threats)
                 analyst(s.analyst)
             }
-            .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
         }
     }
 
@@ -179,7 +177,7 @@ struct MarketOverviewPage: View {
     private func follow(_ t: MarketUI.Signal.Target) {
         switch t {
         case .company(let id): open(.company(id))
-        case .asset(let id): ticket = .buyAsset(assetID: id)
+        case .asset(let id): open(.order(.buyAsset(assetID: id)))
         case .country(let code): open(.country(code))
         case .nothing: break
         }

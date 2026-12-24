@@ -172,7 +172,7 @@ struct NewsView: View {
             .accessibilityIdentifier("news-app")
             .peoplePage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
-            .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .fit) { (n: NewsReadItem) in storySheet(n) }
+            .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .page) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
         }

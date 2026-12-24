@@ -375,7 +375,7 @@ struct AirStayApp: View {
     @State private var openedHome: String?
 
     private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented", lettings = "Let out" }
-    private struct StayPick: Identifiable, Equatable { let id: Int }
+    private struct StayPick: Identifiable, Hashable { let id: Int }
 
     @State private var opened: String?
     @DayKept("airStay") private var tab: StayTab = .explore
@@ -387,7 +387,7 @@ struct AirStayApp: View {
     @State private var another = false
     @State private var moving: StayPick?
     @State private var acting: StayPick?
-    @State private var moveTarget = 0
+    @State private var letting: StayLettingPick?
     @State private var afterSheet: (() -> Void)?
     @State private var pending: PendingAction?
     @State private var landing = false
@@ -416,8 +416,20 @@ struct AirStayApp: View {
                 homeRentals = (try? await online.service.browseHomeRentals(country: country)) ?? []
             }
             .mbConfirm($pending)
-            .mbSheet(item: $moving, title: { _ in "Move this rent" }, detent: .fit) { (m: StayPick) in moveSheet(m.id) }
-            .mbSheet(item: $acting, detent: .fit, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
+            .navigationDestination(item: $moving) { (m: StayPick) in
+                AirStayMovePage(from: m.id, onMoved: { moving = nil })
+                    .environment(store)
+                    .mbPhoneStyle(PhoneApp.airStay.look)
+            }
+            .navigationDestination(item: $letting) { (pick: StayLettingPick) in
+                MBTaskPage(title: "Let out a place", subtitle: "AirStay") {
+                    TradeListingEditor(target: .place(pick.ref), listed: {})
+                }
+                .environment(store)
+                .environment(\.popupClose, { letting = nil })
+                .mbPhoneStyle(PhoneApp.airStay.look)
+            }
+            .mbSheet(item: $acting, detent: .card, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
             .onChange(of: MBReceiptCenter.shared.current) { old, new in
@@ -484,7 +496,7 @@ struct AirStayApp: View {
             switch t {
             case .explore: explorePage
             case .rented: headed("Rented") { rentedPage }
-            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting) }
+            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting, letPlace: { (pick: StayLettingPick) in letting = pick }) }
             }
         }
         .contentMargins(.bottom, MB.Space.stageFoot + MB.Space.xxl, for: .scrollContent)
@@ -917,7 +929,6 @@ struct AirStayApp: View {
                 }
                 if r.canMove {
                     actionRow("Move to another company", id: "stay-reassign-\(id)") {
-                        moveTarget = 0
                         moving = StayPick(id: id)
                     }
                 }
@@ -961,8 +972,21 @@ struct AirStayApp: View {
             }
         }
     }
+}
 
-    @ViewBuilder private func moveSheet(_ from: Int) -> some View {
+struct AirStayMovePage: View {
+    var from: Int
+    var onMoved: () -> Void
+    @Environment(GameStore.self) private var store
+    @State private var moveTarget = 0
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        MBTaskPage(title: "Move this rent", subtitle: "AirStay") { form }
+            .mbConfirm($pending)
+    }
+
+    @ViewBuilder private var form: some View {
         let s = store.summary("stay.move.\(from)") { AirStayMoveSummary.make($0, from: from) }
         if let s {
             let chosen: Int = s.targets.contains { (t: StayMoveTarget) -> Bool in t.id == moveTarget } ? moveTarget : s.defaultID
@@ -994,7 +1018,7 @@ struct AirStayApp: View {
             withAnimation(MBMotion.fade) { result = store.act({ $0.reassignPlace(from: a, to: b) }) }
             switch result {
             case .ok?:
-                moving = nil
+                onMoved()
                 store.show("\(toName) took over the lease.", tone: "good")
             case .notEnoughCash?:
                 MBHaptics.play(.refuse)

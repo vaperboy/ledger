@@ -60,6 +60,7 @@ struct MaterialsList: View {
             open(row.good)
         } label: {
             HStack(spacing: MB.Space.m) {
+                MarketThumb(source: MarketPhoto.good(row.good.rawValue, name: row.name), icon: .cart)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(row.name).marketType(15, 700)
                     Text("\(row.level.title): \(row.forSale) for sale, \(row.wanted.buildQuantity) wanted a week").marketType(12, 400, row.level == .scarce ? MB.caution : MB.inkSoft)

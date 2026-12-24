@@ -49,7 +49,7 @@ struct ProfileSettingsCard: View {
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-privacy")
-        .mbSheet(isPresented: $choosingPrivacy, title: "Who can see my profile", detent: .fit) {
+        .mbSheet(isPresented: $choosingPrivacy, title: "Who can see my profile", detent: .page) {
             MBSegmented(selection: Binding(get: { privacy }, set: { (level: PrivacyLevel) in setPrivacy(level); choosingPrivacy = false }),
                         items: PrivacyLevel.allCases, title: { (l: PrivacyLevel) -> String in l.title }, style: .tabs, label: "Who can see my profile")
         }

@@ -43,12 +43,11 @@ struct BankTaxTab: View {
         } sheet: {
             if let s { sheet(s) }
         }
-        .mbSheet(item: $paying, title: { _ in "Pay tax" }, detent: .fit) { (_: TaxPaySheet) in
-            if let s {
-                BankPartPay(choices: choices(s), total: s.account.owed, accountBalance: s.accountBalance, currency: s.currency, verb: "Pay",
-                            fieldIdentifier: "bank-tax-amount", onPay: pay)
-            }
+        .navigationDestination(item: $paying) { (_: TaxPaySheet) in
+            BankTaxPayPage(choices: { (s: BankTaxSummary) -> [BankPartChoice] in choices(s) }, onPay: pay)
+                .mbPhoneStyle(PhoneApp.bank.look)
         }
+        .onChange(of: paying != nil) { _, open in BankDisplay.shared.offSheet = open }
     }
 
     @ViewBuilder private func sheet(_ s: BankTaxSummary) -> some View {
@@ -195,5 +194,20 @@ struct BankTaxTab: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bank-tax-lines")
+    }
+}
+
+private struct BankTaxPayPage: View {
+    @Environment(GameStore.self) var store
+    var choices: (BankTaxSummary) -> [BankPartChoice]
+    var onPay: (Double) -> Void
+
+    var body: some View {
+        MBTaskPage(title: "Pay tax") {
+            if let s = store.summary("bank.tax", { (e: GameEngine) -> BankTaxSummary in BankTaxSummary.make(e) }) {
+                BankPartPay(choices: choices(s), total: s.account.owed, accountBalance: s.accountBalance, currency: s.currency, verb: "Pay",
+                            fieldIdentifier: "bank-tax-amount", onPay: onPay)
+            }
+        }
     }
 }

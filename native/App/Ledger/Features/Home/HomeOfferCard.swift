@@ -6,6 +6,7 @@ struct HomeOfferCard: View {
     @Environment(GameStore.self) private var store
     @AppStorage("ledger.homeOfferHiddenOn") private var hiddenOn = 0
     private let session = StoreSession.shared
+    @Environment(\.dynamicTypeSize) private var type
 
     private var today: Int { SeasonCatalog.today() }
 
@@ -24,7 +25,7 @@ struct HomeOfferCard: View {
                             .frame(width: 44, height: 44)
                             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            Text(deal.item.item.title).mbText(.name).lineLimit(1)
+                            Text(deal.item.item.title).mbText(.name).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8)
                             Text("\(Figures.percentPoints(Double(deal.percent), decimals: 0)) off, \(deal.price.formatted()) gold").mbText(.caption, color: MB.brass).lineLimit(2)
                         }
                         Spacer(minLength: MB.Space.s)

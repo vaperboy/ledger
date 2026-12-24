@@ -632,7 +632,7 @@ final class ScreenShotsTests: FeatureTourCase {
                 when(entity, off: "the group company page did not open", "no group-tab-\(part)") { tapInStrip("group-tab-" + part, stripPrefix: "group-tab-") }
             }
         }
-        popup("group-add-menu") {
+        page("group-add-menu") {
             guard goGroup("Overview") else { return "no Group overview" }
             return ok(tapID("group-add", wait: 2), "no group-add button")
         }

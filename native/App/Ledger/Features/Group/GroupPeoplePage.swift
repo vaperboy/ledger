@@ -14,6 +14,13 @@ struct GroupCrewSummary: ScreenSummary {
         var runnerName: String
         var face: String?
         var isOwner: Bool = false
+        var people: [Face] = []
+    }
+
+    struct Face: Equatable, Sendable, Identifiable {
+        var id: Int
+        var name: String
+        var face: String?
     }
 
     struct Member: Equatable, Sendable, Identifiable {
@@ -60,7 +67,11 @@ struct GroupCrewSummary: ScreenSummary {
                 }
             }
             let face: String? = managerID.flatMap { (i: Int) -> String? in faces[i] } ?? (l.managerTitle != nil ? byName[l.managedBy] : nil)
-            return Crew(id: l.id, name: l.name, staff: l.staff, empty: open[l.id] ?? 0, runner: parts.joined(separator: " \u{00B7} "), runnerName: name, face: face, isOwner: l.managerTitle == nil)
+            let people: [Face] = e.state.staff(ofBusiness: l.id).prefix(PeopleFaces.slots).map { (m: StaffMember) -> Face in
+                let person: Person? = e.state.people[m.id]
+                return Face(id: m.id, name: person?.name ?? "", face: person?.faceKey)
+            }
+            return Crew(id: l.id, name: l.name, staff: l.staff, empty: open[l.id] ?? 0, runner: parts.joined(separator: " \u{00B7} "), runnerName: name, face: face, isOwner: l.managerTitle == nil, people: people)
         }
         let office: [Member] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil }
             .map { (m: TeamOverview.Member) -> Member in
@@ -77,7 +88,7 @@ struct GroupPeoplePage: View {
     @Environment(GameStore.self) var store
     var body: some View {
         let sum: GroupCrewSummary? = store.summary("groupCrew") { (e: GameEngine) -> GroupCrewSummary in GroupCrewSummary.make(e, team: store.teamOverviewNow) }
-        LookPage(title: "People") {
+        LookPage(title: "People", detail: store.engine?.groupName ?? "") {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if let sum {
                     total(sum)
@@ -104,9 +115,9 @@ struct GroupPeoplePage: View {
     }
 
     private func total(_ sum: GroupCrewSummary) -> some View {
-        HStack(alignment: .lastTextBaseline, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("work for you, \(sum.wages) a month").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             Text("\(sum.staff)").mbText(.dashFigure, color: MB.ink)
-            Text("work for you\n\(sum.wages) in wages a month").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -115,19 +126,27 @@ struct GroupPeoplePage: View {
 private struct CrewRow: View {
     let crew: GroupCrewSummary.Crew
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                Text(crew.name).mbText(.name, color: MB.ink).lineLimit(2)
-                Spacer(minLength: MB.Space.s)
+        let head: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            head {
+                Text(crew.name).mbText(.name, color: MB.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                if !type.isAccessibilitySize { Spacer(minLength: MB.Space.s) }
                 Text(crew.empty > 0 ? "\(crew.staff) of \(crew.staff + crew.empty)" : "\(crew.staff)").mbText(.rowFigure, color: MB.ink)
+            }
+            HStack(spacing: MB.Space.s) {
+                PeopleFaces(people: crew.people, staff: crew.staff, empty: crew.empty)
+                Spacer(minLength: 0)
                 if crew.empty > 0 {
                     Button("Hire") { MBHaptics.play(.tick); store.openHire(companyID: crew.id) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                        .fixedSize()
                         .accessibilityIdentifier("group-crew-hire-\(crew.id)")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: MB.Space.s) {
                 if crew.isOwner {
                     MBPortrait(look: ProfileLocal.shared.avatar, mood: nil, size: .xs, label: crew.runnerName, ring: .none)
@@ -138,37 +157,48 @@ private struct CrewRow: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("group-who-\(crew.id)")
-            PeopleDots(staff: crew.staff, empty: crew.empty)
         }
         .padding(.bottom, MB.Space.s)
         .overlay(alignment: .bottom) { MBHairline() }
     }
 }
 
-struct PeopleDots: View {
+struct PeopleFaces: View {
+    let people: [GroupCrewSummary.Face]
     let staff: Int
     let empty: Int
 
-    private static let limit = 40
+    static let slots = 6
+    private static let placeSize: CGFloat = 38
 
-    private var shownStaff: Int { min(staff, Self.limit) }
-    private var shownEmpty: Int { min(empty, 8) }
+    static func shown(people: Int, staff: Int, empty: Int) -> (faces: Int, places: Int, more: Int) {
+        let places: Int = min(max(0, empty), 2)
+        let faces: Int = min(people, places == 0 ? slots : slots - 3)
+        return (faces: faces, places: places, more: max(0, staff - faces))
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 12, maximum: 12), spacing: MB.Space.xs)], alignment: .leading, spacing: MB.Space.xs) {
-                ForEach(0..<(shownStaff + shownEmpty), id: \.self) { (n: Int) in
-                    if n < shownStaff {
-                        Circle().fill(MBPageInk(MB.ink).opacity(0.8)).frame(width: 12, height: 12)
-                    } else {
-                        Circle().strokeBorder(MBPageInk(MB.brass), lineWidth: 2).frame(width: 12, height: 12)
+        let shown = Self.shown(people: people.count, staff: staff, empty: empty)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.s) {
+                if shown.faces > 0 {
+                    HStack(spacing: -MB.Space.stageSide) {
+                        ForEach(people.prefix(shown.faces)) { (f: GroupCrewSummary.Face) in
+                            MBPortrait(face: f.face.map { (k: String) -> MBArtKey in .face(k) }, name: f.name, mood: nil, size: .m, label: f.name, ring: .none)
+                        }
                     }
                 }
+                ForEach(0..<shown.places, id: \.self) { (_: Int) in
+                    Circle()
+                        .strokeBorder(MBPageInk(MB.brass), style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .frame(width: Self.placeSize, height: Self.placeSize)
+                }
             }
-            .accessibilityHidden(true)
-            if staff > Self.limit {
-                Text("and \(staff - Self.limit) more people").mbText(.micro, color: MB.inkSoft)
+            if shown.more > 0 {
+                Text("and \(shown.more) more people").mbText(.micro, color: MB.inkSoft)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(empty > 0 ? "\(staff) people, \(empty) places empty" : "\(staff) people")
     }
 }

@@ -85,10 +85,17 @@ private struct OwnersCard: View {
             .buttonStyle(.plain)
             Text(line.lastText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
             ForEach(line.owners.filter { (o: EntityOwnersSummary.Owner) -> Bool in o.payoutText != nil }) { (o: EntityOwnersSummary.Owner) in
-                HStack(spacing: MB.Space.s) {
-                    Text(o.name).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    Spacer(minLength: MB.Space.s)
-                    Text(o.payoutText ?? "").mbText(.rowFigure, color: MB.gain).fixedSize()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MB.Space.s) {
+                        Text(o.name).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Spacer(minLength: MB.Space.s)
+                        Text(o.payoutText ?? "").mbText(.rowFigure, color: MB.gain).fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(o.name).mbText(.caption, color: MB.inkSoft).lineLimit(3)
+                        Text(o.payoutText ?? "").mbText(.rowFigure, color: MB.gain).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityElement(children: .combine)
             }

@@ -228,7 +228,12 @@ final class FeatureToursTests: FeatureTourCase {
             return cut.isEmpty ? .pass() : .fail("cut: " + cut.joined(separator: ","))
         }
         roundTrip("group owners: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Owners") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
-        roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add", search: true) }
+        step("group: Grow the group opens as a page and Back returns to Overview") {
+            guard goGroup("Overview"), tapID("group-add", search: true) else { return .skip("no Add to group button") }
+            guard has("group-add-friend", wait: 4) else { return .fail("no Grow the group page: " + signature().text) }
+            guard tapBack() else { return .fail("no Back on Grow the group") }
+            return has("group-add", wait: 4) ? .pass() : .fail("Back did not return to Group: " + signature().text)
+        }
         var board: String = ""
         step("boardroom: a company owned alone shows the invite card and no board meeting") {
             guard goGroup("Overview") else { return .fail("no Group overview") }

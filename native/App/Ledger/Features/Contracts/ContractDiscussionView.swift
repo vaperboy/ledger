@@ -533,7 +533,7 @@ struct ContractDiscussionHost: View {
             if let summary, summary.isEmployee {
                 TalkScreen(talk: MBTalkRouter.contractTalk(summary, history: lines),
                            branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }, onBack: { dismiss() }))
-                    .mbSheet(isPresented: $promiseOpen, title: "Promise", detent: .fit) { promiseMaker(summary) }
+                    .mbSheet(isPresented: $promiseOpen, title: "Promise", detent: .page) { promiseMaker(summary) }
             } else if summary != nil {
                 ZStack {
                     MBGround().ignoresSafeArea()
