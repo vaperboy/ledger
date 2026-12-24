@@ -27,7 +27,7 @@ struct ClubSummary {
                            squad: engine.clubSquad(companyID: company.id), coachFaces: faces)
     }
 
-    static func held(_ store: GameStore, company: Company) -> ClubSummary? {
+    @MainActor static func held(_ store: GameStore, company: Company) -> ClubSummary? {
         store.memo("club-\(company.id)") { (e: GameEngine) -> ClubSummary? in make(engine: e, company: company) } ?? nil
     }
 
