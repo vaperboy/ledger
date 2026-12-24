@@ -252,7 +252,13 @@
   {"id": "screen.bluerotunda", "kind": "screenBackground", "title": "Blue rotunda", "detail": "A deep blue hall under a curved ceiling behind every screen.", "rarity": "rare", "source": "level", "value": "28", "colors": [], "art": "ground.home"},
   {"id": "screen.sunsetterrace", "kind": "screenBackground", "title": "Sunset terrace", "detail": "A stone terrace over an old city at sunset behind every screen.", "rarity": "epic", "source": "level", "value": "60", "colors": [], "art": "ground.goals"},
   {"id": "screen.columnhall", "kind": "screenBackground", "title": "Column hall", "detail": "A hall of dark stone columns behind every screen.", "rarity": "epic", "source": "level", "value": "83", "colors": [], "art": "ground.rankings"},
-  {"id": "screen.tradingfloor", "kind": "screenBackground", "title": "Trading floor", "detail": "A busy floor behind every screen.", "rarity": "epic", "source": "level", "value": "40", "colors": [], "art": "gold.backdrop.tradingfloor"}
+  {"id": "screen.tradingfloor", "kind": "screenBackground", "title": "Trading floor", "detail": "A busy floor behind every screen.", "rarity": "epic", "source": "level", "value": "40", "colors": [], "art": "gold.backdrop.tradingfloor"},
+  {"id": "style.coppercrown", "kind": "buildingStyle", "title": "Copper crown", "detail": "A roof for buildings in northern countries. Only looks.", "rarity": "epic", "source": "store", "colors": ["5E9C83", "2F5E4C"], "art": "roof.copper"},
+  {"id": "style.paris", "kind": "buildingStyle", "title": "Paris", "detail": "A roof for buildings in western countries. Only looks.", "rarity": "rare", "source": "store", "colors": ["55585F", "2B2D33"], "art": "roof.mansard"},
+  {"id": "style.oldtown", "kind": "buildingStyle", "title": "Old town", "detail": "A roof for buildings in old European and Canadian countries. Only looks.", "rarity": "rare", "source": "box", "colors": ["4A4A50", "26262B"], "art": "roof.nordicslate"},
+  {"id": "style.sunny", "kind": "buildingStyle", "title": "Sunny", "detail": "A roof for buildings in warm countries. Only looks.", "rarity": "common", "source": "store", "colors": ["C4603C", "7A3522"], "art": "roof.barrel"},
+  {"id": "style.eastern", "kind": "buildingStyle", "title": "Eastern eaves", "detail": "A roof for buildings in East Asian countries. Only looks.", "rarity": "rare", "source": "store", "colors": ["3F4B57", "1F262E"], "art": "roof.eastasian"},
+  {"id": "style.desert", "kind": "buildingStyle", "title": "Desert", "detail": "A roof for buildings in desert countries. Only looks.", "rarity": "rare", "source": "store", "colors": ["D2B084", "8A6E45"], "art": "roof.desert"}
  ],
  "retired": [
   {"id": "face.0", "kind": "face", "title": "Calm", "detail": "The calm face.", "rarity": "common", "source": "free", "colors": [], "art": "avatar.face.0", "group": ""},
