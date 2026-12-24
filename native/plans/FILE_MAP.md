@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 772, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
+- Files read: app 773, engine 861, tours 77, migrations 145, server functions 12, SQL tests 76.
 - Shared infrastructure files (design system, core, test kits; not a feature): 314.
 - Orphans (match no feature and no shared group): 0.
 
@@ -21,7 +21,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 41 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
-| Insurance (atlas) | phone app | 6 | 4 | 0 | 2 |
+| Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 17 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 26 | 34 | 28 | 3 |
@@ -127,9 +127,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Insurance (atlas) (phone app)
 - Screens and app logic:
-  - `A:Features/Insurance/`: AtlasApp, AtlasClaims, AtlasCyberCard, AtlasParts, AtlasProtection, AtlasSummary
+  - `A:Features/Insurance/`: AtlasApp, AtlasClaims, AtlasCoverSheet, AtlasCyberCard, AtlasParts, AtlasProtection, AtlasSummary
 - Engine rules:
-  - `E:Businesses/`: Claims, Cyber
+  - `E:Businesses/`: Accidents, Claims, Cover, Cyber
   - `E:Property/`: PropertyInsurance
   - `E:Simulation/`: CoverRenewal
 - Tours: FeatureToursUx, FilmTests+Atlas
