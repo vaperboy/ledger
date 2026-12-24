@@ -162,7 +162,7 @@ insert into reset_wiped values
   ('private.save_history'), ('private.supply_calls'), ('private.supply_wanted');
 
 insert into reset_wiped select t from unnest(array['private.market_reports', 'private.market_report_lines']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.home_flip_faults', 'public.home_flips', 'public.home_listings', 'public.home_shows', 'public.home_likes', 'public.home_notes']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.home_flip_faults', 'public.home_flips', 'public.home_listings', 'public.home_shows', 'public.home_likes', 'public.home_notes', 'private.sealed_bids', 'private.sealed_lots', 'private.rare_places']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null;
 
 do $$

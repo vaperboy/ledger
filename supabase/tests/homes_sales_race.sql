@@ -72,6 +72,24 @@ begin
   now_ := pg_temp.value('s', money)::numeric;
   if now_ <> total - pg_temp.value('s', format('select round(price * 0.04, 2)::text from public.home_listings where id = %L', l))::numeric then raise exception 'money after the sale: % %', now_, total; end if;
 
+  total := pg_temp.value('s', money)::numeric;
+  perform dblink_exec('s', format('insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (%L, ''plot'', 2, 1, 6000000)', ann));
+  perform pg_temp.act_as('s', ann);
+  l := pg_temp.value('s', $q$select public.player_market_create('plot', 'NO', null, '[{"kind":"plot","id":2}]'::jsonb, 1, 6000000) ->> 'id'$q$)::uuid;
+  said := pg_temp.race(format('select public.sale_offer(''plot'', %L, 6000000, gen_random_uuid()) ->> ''method''', l),
+                       format('select public.sale_offer(''plot'', %L, 6300000, gen_random_uuid()) ->> ''method''', l));
+  if pg_temp.value('s', format('select method from public.player_market_listings where id = %L', l)) <> 'round' then raise exception 'no plot round: %', said; end if;
+  said := pg_temp.race(format('select public.sale_bid(''plot'', %L, 6900000, gen_random_uuid()) ->> ''bid''', l),
+                       format('select public.sale_bid(''plot'', %L, 6900000, gen_random_uuid()) ->> ''bid''', l));
+  if pg_temp.value('s', format('select (o.buyer_id = %L)::text from public.player_market_listings h join public.private_offers o on o.id = h.leader_offer where h.id = %L', cat, l)) <> 'true' then
+    raise exception 'the first of two equal plot bids lost: %', said; end if;
+  if pg_temp.value('s', money)::numeric <> total then raise exception 'money after two plot bids'; end if;
+  perform pg_temp.value('s', format('update public.player_market_listings set ends_at = now() - interval ''1 second'' where id = %L returning id::text', l));
+  said := pg_temp.race(format('select public.sale_state(''plot'', %L) ->> ''status''', l), format('select public.sale_state(''plot'', %L) ->> ''status''', l));
+  if pg_temp.value('s', 'select count(*)::text from public.player_market_trades') <> '1' then raise exception 'plot bought twice: %', said; end if;
+  now_ := pg_temp.value('s', money)::numeric;
+  if now_ <> total - pg_temp.value('s', 'select sum(fee)::text from public.player_market_trades')::numeric then raise exception 'money after the plot sale: % %', now_, total; end if;
+
   perform dblink_disconnect('a');
   perform dblink_disconnect('b');
   perform dblink_disconnect('s');
