@@ -192,7 +192,7 @@ struct TabDock: View {
     }
 
     private func companyPalette(_ tab: AppTab) -> TabPalette? {
-        guard let id = store.path(for: tab).last?.companyID, let e = store.engine, let co = e.state.company(id) else { return nil }
+        guard let id = store.path(for: tab).last?.coloursOf, let e = store.engine, let co = e.state.company(id) else { return nil }
         return TabPalette(company: CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type))
     }
 

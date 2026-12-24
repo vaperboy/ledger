@@ -134,6 +134,7 @@ struct StoreLookShelf: View {
         .rotationEffect(.degrees(angle))
         .offset(x: x, y: 15)
         .accessibilityLabel("Show the " + items[i].title + " bank card")
+        .accessibilityIdentifier("skin-side-" + items[i].id)
     }
 
     private func cardFacts(_ item: MBSkinItem, owned: Bool) -> some View {
