@@ -407,6 +407,7 @@ struct WorkerProfileBody: View {
             }
             figures(s, cur)
             mood(s)
+            WorkerHomeBlock(companyID: companyID, employeeID: employeeID, currency: cur, onRaise: onRaise)
             if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             if let line = s.problemText { Text(line).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             if let says = s.says { bubble(says, name: s.firstName) }
@@ -478,12 +479,14 @@ struct WorkerProfileBody: View {
     }
 
     private func bubble(_ text: String, name: String) -> some View {
-        Text(text)
-            .mbText(.body)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: MB.Radius.tick,
+                                           bottomTrailingRadius: MB.Radius.card, topTrailingRadius: MB.Radius.card, style: .continuous)
+        return Text(text)
+            .mbText(.body, color: MB.picturePlate)
             .fixedSize(horizontal: false, vertical: true)
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
+            .background(shape.fill(MB.paper))
             .accessibilityLabel("\(name) says: \(text)")
     }
 

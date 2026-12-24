@@ -60,14 +60,14 @@ struct GroupView: View {
             case .brand:
                 GroupBrandPage(engine: e)
             case .structure:
-                LookPage(title: "Who owns what") {
+                LookPage(title: "Who owns what", detail: e.groupName) {
                     GroupStructureTab(engine: e, onAdd: { showAddMenu = true },
                                       onPick: { (g: GroupEntity, s: GroupSection) in page = nil; store.push(.entity(g.id, s)) })
                 }
             case .partners:
                 PartnersPage()
             case .giving:
-                GivingView()
+                GivingView(inGroup: true)
             case .companies:
                 GroupCompaniesPage(engine: e, onAdd: { showAddMenu = true },
                                    onPick: { (g: GroupEntity) in page = nil; store.push(.entity(g.id, .overview)) })

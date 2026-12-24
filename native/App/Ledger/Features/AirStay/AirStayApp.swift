@@ -389,7 +389,6 @@ struct AirStayApp: View {
     @DayKept("airStay") private var tab: StayTab = .explore
     @State private var category: StayKind?
     @State private var query = ""
-    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var focusCompany = 0
     @State private var focusLetting = 0
     @State private var payerID = 0
@@ -431,7 +430,7 @@ struct AirStayApp: View {
                 .environment(\.popupClose, { letting = nil })
                 .mbPhoneStyle(PhoneApp.airStay.look)
             }
-            .mbSheet(item: $acting, detent: .card, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
+            .mbSheet(item: $acting, detent: .page, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
             .onAppear { take() }
             .task { await store.loadPlayerTowns() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -499,7 +498,7 @@ struct AirStayApp: View {
             switch t {
             case .explore: explorePage
             case .rented: headed("Rented") { rentedPage }
-            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting, letPlace: { (pick: StayLettingPick) in letting = pick }) }
+            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting, letPlace: { (pick: StayLettingPick) in letting = pick }, placeOpened: { focusLetting = 0 }) }
             }
         }
         .contentMargins(.bottom, MB.Space.stageFoot + MB.Space.xxl, for: .scrollContent)

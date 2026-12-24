@@ -141,26 +141,8 @@ struct GroupCompaniesPage: View {
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
         let sum: GroupCompaniesSummary? = store.summary("groupCompanies") { (e: GameEngine) -> GroupCompaniesSummary in GroupCompaniesSummary.make(e, list: list) }
-        let look: PlayerLook = PlayerLook.current(store)
-        LookPage(title: "Companies", detail: "\(list.count) in your group") {
+        LookPage(title: "Companies", detail: "\(list.count) in your group", add: canAdd ? onAdd : nil, addIdentifier: "group-companies-add") {
             VStack(spacing: MB.Space.m) {
-                if canAdd {
-                    HStack(spacing: MB.Space.m) {
-                        Spacer(minLength: MB.Space.s)
-                        Button {
-                            MBHaptics.play(.tick)
-                            onAdd()
-                        } label: {
-                            MBIconView(.plus, size: MB.Icon.l, color: look.buttonInk)
-                                .frame(width: MB.Space.touch, height: MB.Space.touch)
-                                .background(Circle().fill(look.button))
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(MBScalePressStyle(scale: 0.94))
-                        .accessibilityLabel("Add to group")
-                        .accessibilityIdentifier("group-companies-add")
-                    }
-                }
                 MBSegmented(selection: $sort, items: GroupCompanySort.allCases, title: { (s: GroupCompanySort) -> String in s.rawValue },
                             label: "Sort", identifier: { (s: GroupCompanySort) -> String in "group-companies-sort-\(s)" })
                 if let sum {

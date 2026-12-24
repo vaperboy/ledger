@@ -227,7 +227,13 @@ final class FeatureToursTests: FeatureTourCase {
             let cut: [String] = hits().filter { $0.id.hasPrefix("group-tab-") && $0.type == .button && !$0.hScroll && ($0.frame.minX < win().minX - 1 || $0.frame.maxX > win().maxX + 1) }.map { $0.id }
             return cut.isEmpty ? .pass() : .fail("cut: " + cut.joined(separator: ","))
         }
-        roundTrip("group owners: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Owners") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
+        step("group owners: Pay to owners opens a page and Back returns") {
+            guard openEntityTab(entity, "Owners"), tapID("owners-pay", wait: 3, search: true) else { return .skip("no company with other owners") }
+            var problems: [String] = rawProblems("dividends page")
+            if bringIn({ (h: Hit) -> Bool in h.id == "dividend-set" }, wait: 3, search: true) == nil { problems.append("no dividend-set") }
+            if !tapBack() { problems.append("no Back button") }
+            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
+        }
         step("group: Grow the group opens as a page and Back returns to Overview") {
             guard goGroup("Overview"), tapID("group-add", search: true) else { return .skip("no Add to group button") }
             guard has("group-add-friend", wait: 4) else { return .fail("no Grow the group page: " + signature().text) }

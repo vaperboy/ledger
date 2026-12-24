@@ -259,6 +259,24 @@ final class CarDealerTests: XCTestCase {
         weeks(&e, 6)
     }
 
+    func testPeopleLookingPerCarComesFromTheWeeksShoppersAndThePrice() throws {
+        var (e, id) = try game()
+        XCTAssertTrue(e.carDealerLooking(companyID: id).isEmpty)
+        let o = e.carDealerOffers(companyID: id)[3]
+        for _ in 0..<4 { _ = e.carDealerOrder(companyID: id, brandID: o.brandID, modelID: o.modelID) }
+        let shoppers = e.carDealerShoppers(companyID: id)
+        XCTAssertGreaterThan(shoppers, 0)
+        let ordered = e.carDealerLooking(companyID: id)
+        XCTAssertEqual(ordered.count, 4)
+        for v in ordered.values { XCTAssertGreaterThan(v, 0); XCTAssertLessThanOrEqual(v, shoppers) }
+        weeks(&e, 6)
+        let car = try XCTUnwrap(e.carDealerRows(companyID: id).first { $0.status == .inStock })
+        _ = e.carDealerSetPrice(companyID: id, carID: car.id, price: car.listPrice * 1.3)
+        let dear = try XCTUnwrap(e.carDealerLooking(companyID: id)[car.id])
+        _ = e.carDealerSetPrice(companyID: id, carID: car.id, price: car.listPrice * 0.9)
+        XCTAssertGreaterThan(try XCTUnwrap(e.carDealerLooking(companyID: id)[car.id]), dear)
+    }
+
     func testMonthDropsOldSales() {
         var cd = JSONValue.object([:])
         CarDealer.logSales(&cd, [CarDealerSale(title: "A", body: "suv", price: 120, cost: 100, week: 1)], week: 1)

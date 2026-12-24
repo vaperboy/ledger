@@ -67,7 +67,8 @@ struct CityMapSurface: UIViewRepresentable {
     @objc func tapped(_ gesture: UITapGestureRecognizer) {
         guard let view, let scene = view.scene else { return }
         let at: CGPoint = gesture.location(in: view.canvas)
-        pick(scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
+        let near: String? = view.zoomScale >= 0.9 ? scene.walker(at, slack: 12 / view.zoomScale) : nil
+        pick(near ?? scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
     }
 }
 

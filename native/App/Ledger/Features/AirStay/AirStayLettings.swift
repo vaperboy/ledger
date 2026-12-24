@@ -21,6 +21,10 @@ struct StayLettingPick: Identifiable, Hashable {
 struct AirStayLettingsPage: View {
     var focus = 0
     var letPlace: (StayLettingPick) -> Void
+    var placeOpened: () -> Void = {}
+
+    static func placeFocus(_ buildingID: Int) -> Int { -buildingID }
+
     @Environment(GameStore.self) private var store
     @State private var refusals: [Int: String] = [:]
 
@@ -42,6 +46,14 @@ struct AirStayLettingsPage: View {
             }
         }
         .accessibilityIdentifier("stay-lettings")
+        .task(id: focus) { openPlace() }
+    }
+
+    private func openPlace() {
+        guard focus < 0 else { return }
+        let ref = AssetRef(kind: .building, id: -focus)
+        if store.engine?.rentOffer(ref) == nil { letPlace(StayLettingPick(id: -focus, ref: ref)) }
+        placeOpened()
     }
 
     private func income(_ s: AirStayLettingsSummary) -> some View {

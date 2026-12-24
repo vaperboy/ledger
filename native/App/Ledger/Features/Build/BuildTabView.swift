@@ -57,7 +57,7 @@ struct BuildRootScreen: View {
         }
         .onChange(of: store.engine?.builtHome()) { _, _ in takeBuilt() }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
-        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .rentals {
                 CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == summary.city(cityID).id }, focus: focus)
             } else if s == .crew {
@@ -172,6 +172,7 @@ struct CityBuildPage: View {
     var showRecords: () -> Void
     var showRentals: () -> Void
     @Environment(GameStore.self) private var store
+    @State private var latePage: LatePage?
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
@@ -179,6 +180,7 @@ struct CityBuildPage: View {
             BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
             CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel), focus: cityFocus)
         }
+        .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage))
     }
 
     private var cityFocus: String? {
@@ -206,6 +208,7 @@ struct CityBuildPage: View {
                 worth
             }
             actions
+            LateGameMapRow { (p: LatePage) in latePage = p }
             Button("My home") {
                 MBHaptics.play(.tick)
                 store.openHouse()

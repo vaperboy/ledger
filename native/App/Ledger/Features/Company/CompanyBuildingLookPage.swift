@@ -88,13 +88,18 @@ struct CompanyBuildingLookPage: View {
     @Environment(\.dismiss) private var dismiss
     var companyID: Int
 
-    @State private var part: BuildingLookPart = .walls
+    @State private var part: BuildingLookPart
     @State private var outside: PremisesLookSlot = .roof
     @State private var picked: String?
     @State private var scene: PremisesScene?
     @State private var autoLights: Bool?
     @State private var followSeason: Bool?
     @State private var pending: PendingAction?
+
+    init(companyID: Int, part: BuildingLookPart = .walls) {
+        self.companyID = companyID
+        _part = State(initialValue: part)
+    }
 
     var body: some View {
         let summary: BuildingLookSummary? = store.summary("buildingLook.\(companyID)") { BuildingLookSummary.make($0, companyID: companyID) } ?? nil
@@ -204,8 +209,8 @@ struct CompanyBuildingLookPage: View {
             tabs()
             if special, let choice {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(choice.item.name).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-                    Text(BuildingLookText.onlyLooks).mbText(.caption, color: MB.inkSoft)
+                    Text(choice.item.name).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text(BuildingLookText.onlyLooks).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -236,15 +241,15 @@ struct CompanyBuildingLookPage: View {
             picked = item?.id ?? ""
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                preview(base, composer, shown, scene: .day, height: 92)
+                preview(base, composer, shown, scene: .day, height: 80)
                     .padding(MB.Space.xs)
-                    .frame(width: 108, height: 108)
+                    .frame(width: 96, height: 96)
                     .mbFixedWell()
                     .overlay(shape.strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
                 Text(title).mbText(.name).lineLimit(2)
                 Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2)
             }
-            .frame(width: 108, alignment: .leading)
+            .frame(width: 96, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
@@ -335,11 +340,15 @@ struct CompanyBuildingLookPage: View {
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",
                     identifier: { (x: PremisesScene) -> String in "building-look-scene-" + x.rawValue })
         VStack(spacing: 0) {
-            MBRow(title: "Lights go on by themselves", subtitle: "At sunset in your city", trailing: {
+            MBRow(title: "Lights go on by themselves", subtitle: "In the evening", leading: {
+                MBIconView(.sun, size: MB.Icon.m, color: MB.brass)
+            }, trailing: {
                 MBSwitch(isOn: Binding<Bool>(get: { lights }, set: { (v: Bool) in autoLights = v }), label: "Lights go on by themselves")
             })
             MBHairline()
-            MBRow(title: "Follow the season", subtitle: "Snow, flowers and holiday lights", trailing: {
+            MBRow(title: "Follow the season", subtitle: "Winter looks in winter", leading: {
+                MBIconView(.snow, size: MB.Icon.m, color: MB.brass)
+            }, trailing: {
                 MBSwitch(isOn: Binding<Bool>(get: { season }, set: { (v: Bool) in followSeason = v }), label: "Follow the season")
             })
         }

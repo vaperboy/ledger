@@ -61,6 +61,7 @@ struct CityPlacePanel: View {
             title
             if let read = summary.read, place.status == .taken { CityPlaceStory(read: read, place: place, currency: summary.currency) }
             if let read = summary.read { CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3))) }
+            if place.place.residents() > 0 { residents }
             if choose != nil {
                 chooser
             } else {
@@ -73,6 +74,12 @@ struct CityPlacePanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-place")
+    }
+
+    private var residents: some View {
+        Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("city-residents")
     }
 
     private var title: some View {
@@ -134,6 +141,11 @@ struct CityPlaceScreen: View {
                         if place.status == .taken { CityPlaceStory(read: read, place: place, currency: held.currency) }
                         renovation(read, key: key)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
+                        if place.place.residents() > 0 {
+                            Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }
+                                .buttonStyle(BuildButtonStyle(kind: .outline))
+                                .accessibilityIdentifier("city-page-residents")
+                        }
                         actions(place, held: held)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -145,7 +157,7 @@ struct CityPlaceScreen: View {
         }
         .buildPage()
         .accessibilityIdentifier("city-place-page")
-        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .full) { lettingSheet }
+        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) { lettingSheet }
         .task { await CityShared.shared.load(key) }
         .navigationDestination(item: $renovating) { (id: String) in HomeFlipPage(flipID: id, country: countryCode) }
     }
@@ -209,6 +221,7 @@ struct CityPlaceScreen: View {
     }
 
     @ViewBuilder private func own(_ place: CityPlaceRead) -> some View {
+        HomeEntry.mapCard(cityPlaceID: place.id)
         if let ref = store.engine?.state.cityRecord(placeID: place.id)?.ref {
             if let row = store.publishedListing(ref) { PublishedPlaceCard(row: row) }
             if let company = store.engine?.state.holdings.record(ref)?.usedBy {
@@ -303,7 +316,7 @@ struct CityPlaceScreen: View {
             defer { sending = false }
             switch await store.cityDeal(order, at: picked, online: online) {
             case .done:
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("\(picked.address) is yours.", tone: "good")
             case .refused(let why): store.show(why, tone: "warn")
             }

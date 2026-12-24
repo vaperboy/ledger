@@ -137,7 +137,7 @@ enum PushRoute: Equatable {
 
     static let pages: [String: PushRoute] = [
         "tax": .tax, "trouble": .trouble, "insurance": .insurance, "map": .map, "goals": .goals, "pass": .pass,
-        "homes": .homes, "marketplace": .buy, "mylistings": .myListings, "offers": .offers,
+        "homes": .homes, "marketplace": .buy, "mylistings": .myListings, "offers": .offers, "rankings": .rankings,
     ]
 
     static func from(category: String?, message: Int?, page: String? = nil) -> PushRoute {

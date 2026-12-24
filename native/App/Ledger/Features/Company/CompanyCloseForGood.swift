@@ -74,7 +74,7 @@ struct CompanyCloseForGoodPage: View {
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             CompanyPageHero(engine: e, company: co)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Say goodbye to \(co.name)?").mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text("Say goodbye to \(co.name)?").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text(canSell ? "This cannot be undone. You could also sell it." : "This cannot be undone.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if staff > 0 {
                     Text(staff == 1 ? "1 person loses their job." : "\(staff) people lose their jobs.").mbText(.body, color: MB.inkSoft)
@@ -93,18 +93,20 @@ struct CompanyCloseForGoodPage: View {
             .accessibilityIdentifier("close-receipt")
         }
         .mbSheetFooter {
-            if canSell {
-                NavigationLink {
-                    CompanySalePage(companyID: co.id).environment(store)
-                } label: {
-                    Text("Sell it instead")
+            HStack(spacing: MB.Space.m) {
+                if canSell {
+                    NavigationLink {
+                        CompanySalePage(companyID: co.id).environment(store)
+                    } label: {
+                        Text("Sell it instead").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("company-sell-instead")
                 }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("company-sell-instead")
+                Button("Close for good") { open(e, co, terms) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("company-close")
             }
-            Button("Close for good") { open(e, co, terms) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("company-close")
         }
     }
 

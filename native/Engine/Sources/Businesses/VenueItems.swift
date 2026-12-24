@@ -5,7 +5,7 @@ import Finance
 
 public enum VenueItems {
     public static var trades: Set<String> { ItemTradeGroups.venues }
-    static let allTrades: Set<String> = ["nightclub", "casino", "fun", "skires", "indoorski", "gym", "club"]
+    static let allTrades: Set<String> = ["nightclub", "casino", "fun", "skires", "indoorski", "gym", "club", "nursery", "carehome", "cinema", "theatre"]
     static let key = "w9u"
     static let prefix = "w9:"
 

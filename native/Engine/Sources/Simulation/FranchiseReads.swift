@@ -9,7 +9,7 @@ public struct FranchiseOutlook: Equatable, Sendable {
     public var yes: Bool
     public var cashShort: Bool
     public var paysNow: Double
-    public var chance: Double { yes && !cashShort ? 1 : 0 }
+    public var reading: Franchising.TalkReading
 }
 
 public extension GameEngine {
@@ -22,8 +22,12 @@ public extension GameEngine {
         guard let co = state.company(companyID), let a = Franchising.applicants(co).first(where: { $0.id == applicantID }) else { return nil }
         let answer = Franchising.talkAnswer(state, company: co, applicant: a, terms: terms, data: data, context: context)
         let sums = Franchising.talkSums(state, company: co, applicant: a, terms: terms, data: data)
+        let margin = Franchising.talkMargin(state, company: co, applicant: a, terms: terms, data: data, context: context)
+        let rounds = Franchising.patienceDots(for: a.personality) - a.patience
+        let bias = Double(FaceCatalog.stableHash("talk-\(a.id)-\(a.name)") % 2001) / 1000 - 1
         return FranchiseOutlook(yes: answer.ok, cashShort: state.cash < sums.youPutIn,
-                                paysNow: franchiseJoinFee(companyID: companyID, feeFactor: terms.feeFactor))
+                                paysNow: franchiseJoinFee(companyID: companyID, feeFactor: terms.feeFactor),
+                                reading: Franchising.talkReading(margin: margin, rounds: rounds, bias: bias))
     }
 
     func franchiseUnitIncome(companyID: Int, unitID: Int) -> Double {

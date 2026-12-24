@@ -31,7 +31,7 @@ public extension GameEngine {
         return ok
     }
 
-    func oilStakePrice(thousandBarrels: Double) -> Double { EnergyModel.stakePrice(kbbl: thousandBarrels, economyOil: state.economy.oil) }
+    func oilStakePrice(thousandBarrels: Double) -> Double { EnergyModel.stakePrice(kbbl: thousandBarrels, economyOil: state.economy.oil, perBarrel: SpecialRules.values.stakePricePerBarrel) }
     func explorationCost() -> Double { EnergyModel.explorationCost(inflationIndex: state.economy.inflationIndex) }
     func oilPricePerBarrel(companyID: Int) -> Double {
         let sell = state.company(companyID)?.value("knob")["sell"].int ?? 0
@@ -51,6 +51,39 @@ public extension GameEngine {
     }
     func salmonWeeksToRipe(companyID: Int) -> [Int?] { state.company(companyID).map { SalmonModel.weeksToRipe(state, $0, data: data) } ?? [] }
     func salmonStockingCost(companyID: Int) -> Double { state.company(companyID).map { SalmonModel.stockingCost(state, $0, data: data) } ?? 0 }
+
+    func oilTaxRate(companyID: Int) -> Double { state.company(companyID).map { PetroleumTax.totalRate(state, $0, data: data) } ?? 0 }
+    func oilFieldMoneyNextYear(companyID: Int, barrels: Double) -> Double {
+        let lifting = EnergyModel.liftingCost(materials: state.economy.materials, inflationIndex: state.economy.inflationIndex)
+        return jsRound(barrels * (oilPricePerBarrel(companyID: companyID) - lifting))
+    }
+    func powerFixedWeeksLeft(companyID: Int) -> Int? {
+        guard let co = state.company(companyID), co.value(CompanyKey.knobs)["hedge"].int > 0, let end = EnergyModel.fixedUntil(co), end > state.week else { return nil }
+        return end - state.week
+    }
+    func powerPriceNow(companyID: Int) -> Double {
+        guard let co = state.company(companyID) else { return 0 }
+        let fm = co.value(CompanyKey.tradeModel)
+        return EnergyModel.powerPrice(hedge: co.value(CompanyKey.knobs)["hedge"].int, economyPower: state.economy.power, inflationIndex: state.economy.inflationIndex,
+                                      fixedIndex: fm["fixIdx"].isNull ? nil : fm["fixIdx"].double)
+    }
+    func lice() -> SpecialRules.Lice { SpecialRules.values.lice }
+    func liceTreatmentCost(companyID: Int, pen: Int) -> Double {
+        let pens = salmonCohorts(companyID: companyID)
+        return pens.indices.contains(pen) ? SalmonModel.treatmentCost(fish: pens[pen].fish, inflationIndex: state.economy.inflationIndex) : 0
+    }
+    @discardableResult
+    mutating func treatPen(companyID: Int, pen: Int) -> SalmonModel.PenResult {
+        var r = SalmonModel.PenResult.gone
+        update { s, _, _ in if let i = s.companyIndex(companyID), s.companies[i].type == "salmon" { r = SalmonModel.treat(&s, companyIndex: i, pen: pen) } }
+        return r
+    }
+    @discardableResult
+    mutating func sellPen(companyID: Int, pen: Int) -> SalmonModel.PenResult {
+        var r = SalmonModel.PenResult.gone
+        update { s, _, _ in if let i = s.companyIndex(companyID), s.companies[i].type == "salmon" { r = SalmonModel.harvestNow(&s, companyIndex: i, pen: pen) } }
+        return r
+    }
 
     mutating func setSalmonAutomation(companyID: Int, stocking: Bool, harvesting: Bool) {
         update { s, _, _ in

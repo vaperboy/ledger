@@ -36,7 +36,7 @@ public enum GoodsFlow {
     public static func weeklyUnits(_ co: Company, _ bd: Trade, _ w: World) -> [(good: GoodID, quantity: Double)] {
         var out: [GoodID: Double] = [:]
         if let plan = plan(co), plan.share > 0 {
-            for need in needs(valueAtReference: weeklyNeed(co, bd, w), plan: plan, co, w) { out[need.good, default: 0] += need.quantity }
+            for need in stockNeeds(valueAtReference: weeklyNeed(co, bd, w), plan: plan, co, w) { out[need.good, default: 0] += need.quantity }
         }
         for input in FarmFactory.weeklyInputs(w.state, co) { out[input.good, default: 0] += input.quantity }
         let base = CompanyCosts.fixedOverhead(co, bd, w)
@@ -60,6 +60,10 @@ public enum GoodsFlow {
         }
     }
 
+    public static func stockNeeds(valueAtReference value: Double, plan: GoodsUse.Plan, _ co: Company, _ w: World) -> [(good: GoodID, quantity: Double)] {
+        needs(valueAtReference: value, plan: plan, co, w).map { (good: $0.good, quantity: $0.quantity * (1 - LocalGoods.share(co, $0.good))) }
+    }
+
     public static func stockOnHand(_ s: GameState, _ co: Company, good: GoodID) -> Double {
         s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id)
     }
@@ -70,7 +74,8 @@ public enum GoodsFlow {
         for need in needs(valueAtReference: value, plan: plan, co, w) {
             let unit = tradePrice(need.good, co, w)
             let ordered = countingOrders ? co.value(orderedKey)[need.good.rawValue].double : 0
-            covered += min(stockOnHand(s, co, good: need.good) + ordered, need.quantity) * unit
+            let local = need.quantity * LocalGoods.share(co, need.good)
+            covered += (local + min(stockOnHand(s, co, good: need.good) + ordered, need.quantity - local)) * unit
         }
         return clamp(covered / value, 0, 1)
     }
@@ -112,6 +117,12 @@ public enum GoodsFlow {
         return units * price
     }
 
+    private static func buyLocal(_ s: inout GameState, _ co: Company, good: GoodID, unit: Double, units: Double) -> Double {
+        guard units > 0 else { return 0 }
+        GoodsMarket.bought(&s, good, co.countryCode, units: units)
+        return units * GoodsMarket.localPrice(s, good, countryCode: co.countryCode, listPrice: unit)
+    }
+
     public struct Used: Equatable, Sendable {
         public var stock = 0.0
         public var open = 0.0
@@ -147,10 +158,13 @@ public enum GoodsFlow {
         var taken = 0.0
         for need in needs(valueAtReference: value, plan: plan, co, w) {
             let unit = GoodsUse.unitPrice(need.good, co, w)
-            let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode, forBusiness: co.id)
+            let local = need.quantity * LocalGoods.share(co, need.good)
+            let stocked = need.quantity - local
+            let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: stocked, countryCode: co.countryCode, forBusiness: co.id)
             used.stock += got.cost
-            used.open += buyShortfall(&s, co, good: need.good, unit: unit, units: need.quantity - got.quantity, expressCategory: "cogs")
-            needed += need.quantity * tradePrice(need.good, co, w)
+            used.open += buyShortfall(&s, co, good: need.good, unit: unit, units: stocked - got.quantity, expressCategory: "cogs")
+            used.open += buyLocal(&s, co, good: need.good, unit: unit, units: local)
+            needed += stocked * tradePrice(need.good, co, w)
             taken += got.quantity * tradePrice(need.good, co, w)
         }
         if value > 0 {

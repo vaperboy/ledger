@@ -56,6 +56,7 @@ public enum StorePlans {
 
     public struct Preparation: Equatable, Sendable {
         public var fitOutWeeks: Int
+        public var weeksToBeKnown: Int
         public var fitOutCost: Double
         public var deposit: Double
         public var machines: [Machine]
@@ -138,8 +139,8 @@ public enum StorePlans {
         let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (bd.premisesKind ?? "")
         let overhead = bd.fixedWeekly * pow(size, 0.6) * CompanyCosts.overheadIndex(w.countries.city(site.cityID, preferring: co.countryCode)?.city) * w.inflationIndex
         let price = Pricing.ticket(co, bd, w)
-        let margin = price * max(0, 1 - CompanyWeek.costRate(co, bd, w, state: s) / Pricing.markup(co, bd, w))
-        return Preparation(fitOutWeeks: Stores.fitOutWeeks(kind: kind, squareMetres: site.listing.squareMetres, pace: pace),
+        let margin = price * max(0, 1 - CompanyWeek.costRate(co, bd, w, state: s) * LocalGoods.costFactor(co, bd) / Pricing.markup(co, bd, w))
+        return Preparation(fitOutWeeks: Stores.fitOutWeeks(kind: kind, squareMetres: site.listing.squareMetres, pace: pace), weeksToBeKnown: Int(Stores.weeksToBeKnown),
                            fitOutCost: site.terms.fitOut * pace.costFactor, deposit: site.terms.deposit, machines: machines(co, bd, w, size: size),
                            team: team(s, co, bd, w, size: size, data: data), monthlyOverhead: overhead * weeksPerMonth, marginPerSale: margin)
     }

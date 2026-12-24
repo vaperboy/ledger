@@ -86,6 +86,8 @@ struct CityMapSite: Equatable, Sendable {
     var y: Double
     var width: Double
     var depth: Double
+    var art: ArtShape? = nil
+    var opened: Bool = false
 }
 
 enum CityMapDetail: Int, Comparable, Sendable {
@@ -181,9 +183,10 @@ final class CityMapScene: Sendable {
     let terrain: CityTerrain
     let heart: CGPoint
     let labels: [CityMapAreaLabel]
-    let sites: [CityMapSite]
+    var sites: [CityMapSite]
     let props: [CityMapProp]
     let people: [CityMapPerson]
+    let houses: Set<String>
     let order: [CityMapDraw]
     let roads: [CityMapRoad]
     let junctions: [CityMapJunction]
@@ -432,6 +435,7 @@ final class CityMapScene: Sendable {
         items = made
         props = furniture
         people = walkers
+        houses = Set(places.filter { $0.place.residents() > 0 }.map(\.id))
         order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
         index = Dictionary(made.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
         roads = lanes
@@ -439,7 +443,6 @@ final class CityMapScene: Sendable {
         look = CityMapLook(yellowCentre: plan.road.centreLine == "yellow", yellowEdge: plan.road.edgeLine == "yellow", cycleTracks: plan.road.cycleTracks, keepsLeft: keepLeft)
         ground = greens
         terrain = ground3
-        waterways = ground3.waterways() + tracks
         let core: CityPlanNeighbourhood? = plan.neighbourhoods.first { $0.area == .centre } ?? plan.neighbourhoods.first { $0.area == .oldTown } ?? plan.neighbourhoods.first
         let middle: CityStreetPoint = core?.at ?? CityStreetPoint(x: plan.bounds.width / 2, y: plan.bounds.depth / 2)
         heart = ground3.project(Double(middle.x) / 1000, Double(middle.y) / 1000)
@@ -450,6 +453,7 @@ final class CityMapScene: Sendable {
             tracks.append(CityMapPatch(points, CityLandTones.asphalt, width: 4))
             tracks.append(CityMapPatch(points, CityLandTones.gravel, width: 2))
         }
+        waterways = ground3.waterways() + tracks
         var found: [CityMapPin] = []
         for item in made where item.lifted && (item.shade == .mine || item.free || item.shade == .offer) {
             let at: CGPoint = ground3.project(item.x + item.side / 2, item.y + item.side / 2)
@@ -549,6 +553,20 @@ final class CityMapScene: Sendable {
     func centre(_ id: String) -> CGPoint? {
         guard let at = index[id] else { return nil }
         return point(items[at].x + items[at].side / 2, items[at].y + items[at].side / 2, items[at].height / 2)
+    }
+
+    func walker(_ at: CGPoint, slack: CGFloat) -> String? {
+        var best: (distance: CGFloat, index: Int)?
+        for (number, person) in people.enumerated() {
+            let feet: CGPoint = point(person.x, person.y)
+            let distance: CGFloat = hypot(feet.x - at.x, feet.y - 4 - at.y)
+            if distance <= slack && distance < (best?.distance ?? .greatestFiniteMagnitude) { best = (distance, number) }
+        }
+        guard let best else { return nil }
+        let person = people[best.index]
+        func gap(_ item: CityMapItem) -> Double { abs(item.x + item.side / 2 - person.x) + abs(item.y + item.side / 2 - person.y) }
+        guard let home = items.filter({ houses.contains($0.id) }).min(by: { gap($0) < gap($1) }) else { return nil }
+        return "walker|\(best.index)|\(home.id)"
     }
 
     func hit(_ at: CGPoint, slack: CGFloat) -> String? {

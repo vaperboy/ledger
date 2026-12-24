@@ -9,6 +9,7 @@ enum OwnerPage: Hashable {
     case pay(Int)
     case sell(Int)
     case exchange(Int)
+    case history(Int)
 }
 
 struct GroupEntityOwners: View {
@@ -24,7 +25,7 @@ struct GroupEntityOwners: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             ForEach(live) { (c: Company) in
-                CompanyOwnershipSection(engine: engine, company: c) { (p: OwnerPage) in page = p }
+                CompanyOwnershipSection(engine: engine, company: c, titled: live.count > 1) { (p: OwnerPage) in page = p }
             }
         }
         .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }
@@ -39,6 +40,7 @@ struct OwnerPageView: View {
         case .pay(let id): DividendPage(companyID: id)
         case .sell(let id): SellPartPage(companyID: id)
         case .exchange(let id): PublicCompanyPage(companyID: id)
+        case .history(let id): ShareHistoryPage(companyID: id)
         }
     }
 }

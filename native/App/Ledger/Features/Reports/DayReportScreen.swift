@@ -7,10 +7,18 @@ struct DayReportSummary: Equatable, Sendable, Identifiable {
     var id: String
     var report: DayReport
     var closedWeek: Bool = false
+    var news: [Celebration] = []
 
     static func make(_ r: DayResult) -> DayReportSummary {
         DayReportSummary(id: GameStore.saveID(r.engine.state) + ".\(r.engine.state.week).\(r.engine.state.day)", report: r.report,
-                         closedWeek: r.outcome.completedWeek)
+                         closedWeek: r.outcome.completedWeek, news: split(r.celebrations).listed)
+    }
+
+    static func split(_ all: [Celebration]) -> (featured: [Celebration], listed: [Celebration]) {
+        let best: Celebration? = all.first(where: { (c: Celebration) -> Bool in c.kind == "milestone" && c.title.hasPrefix("Level ") })
+            ?? all.first(where: { (c: Celebration) -> Bool in c.kind == "trophy" })
+            ?? all.first
+        return (best.map { [$0] } ?? [], all.filter { (c: Celebration) -> Bool in c.id != best?.id })
     }
 
     var headline: String { Self.headline(report) }
@@ -52,6 +60,7 @@ struct DayReportTable: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             head
+            if !summary.news.isEmpty { newsCard }
             if r.recentProfits.count > 1 { DayReportWeek(profits: r.recentProfits, currency: homeCurrency) }
             if hasReasons { reasons }
             if let onStep, let step = r.nextStep { nextStep(step, onStep) }
@@ -65,6 +74,23 @@ struct DayReportTable: View {
             await MBMotion.sleep(0.9)
             totalPulse.toggle()
         }
+    }
+
+    private var newsCard: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Also today").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+            MBRowStack(inset: 0) {
+                ForEach(summary.news) { (c: Celebration) in
+                    MBRow(title: c.title, subtitle: c.detail, leading: { EmptyView() }, trailing: {
+                        MBIconView(c.kind == "trophy" ? .trophy : .flag, size: MB.Icon.m, color: MB.brass)
+                    })
+                    .accessibilityIdentifier("day-report-news-\(c.id)")
+                }
+            }
+        }
+        .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("day-report-news")
     }
 
     private var head: some View {

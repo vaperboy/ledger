@@ -78,7 +78,34 @@ public struct ProjectBoard: Equatable {
     public var lastWeekTaken = 0
 }
 
+public struct DevelopmentOutlook: Equatable, Sendable {
+    public var spent: Double
+    public var expectedCost: Double
+    public var expectedSales: Double
+    public var loanBalance: Double
+    public var loanStart: Double
+    public var expectedKeep: Double { expectedSales - expectedCost }
+}
+
 public extension GameEngine {
+    func tenderChance(companyID: Int, tenderID: Int, priceFactor: Double, higherQuality: Bool) -> Double? {
+        ProjectTenders.winChance(state, companyID: companyID, tenderID: tenderID, priceFactor: priceFactor, higherQuality: higherQuality)
+    }
+
+    func tenderWorkWeeks(companyID: Int) -> ClosedRange<Int>? {
+        guard let co = state.company(companyID) else { return nil }
+        return ProjectTenders.workWeeks(co, data: data)
+    }
+
+    func developmentOutlook(companyID: Int, projectID: Int) -> DevelopmentOutlook? {
+        guard let co = state.company(companyID), let p = ProjectDeveloper.projects(co).first(where: { $0.id == projectID }) else { return nil }
+        let loan = state.loans.first { $0.id == p.loanID }
+        let unsold = Double(max(0, p.units - p.sold))
+        return DevelopmentOutlook(spent: p.land + p.spent, expectedCost: p.land + max(p.build + p.overrun, p.spent),
+                                  expectedSales: p.revenue + unsold * p.unitPrice * p.priceMultiplier * state.economy.housing,
+                                  loanBalance: loan?.balance ?? 0, loanStart: loan?.originalAmount ?? 0)
+    }
+
     enum DevelopmentStart: Equatable { case started, notEnoughCash, loanRefused, notAvailable }
 
     @discardableResult

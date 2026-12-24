@@ -37,7 +37,7 @@ struct ProjectScreen: View {
             }
         }
         .buildPage(print: true)
-        .mbSheet(isPresented: $showingCrew, title: "Builder crew", detent: .full) { BuilderCrewSheet() }
+        .mbSheet(isPresented: $showingCrew, title: "Builder crew", detent: .page) { BuilderCrewSheet() }
     }
 
     private var finished: some View {

@@ -195,7 +195,7 @@ struct LendPieceSection: View {
             }
         }
         .animation(MBMotion.timed(.easeInOut, MBMotion.quick), value: summary.lentTo)
-        .mbSheet(isPresented: $choosing, title: "Lend to", detent: .card) {
+        .mbSheet(isPresented: $choosing, title: "Lend to", detent: .page) {
             VStack(spacing: 0) {
                 ForEach(summary.people) { r in
                     Button { choosing = false; lend(r) } label: { MBRow(title: r.name, subtitle: r.detail) }
