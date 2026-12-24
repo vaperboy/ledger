@@ -47,7 +47,6 @@ struct CompanyDealScreen: View {
     var onClose: () -> Void
     @Environment(GameStore.self) private var store
     @State private var counter: Double = 0
-    @State private var keepsTeam = false
     @State private var countering = false
     @State private var signing = false
     @State private var sending = false
@@ -66,15 +65,14 @@ struct CompanyDealScreen: View {
         let gap: Double = max(0, ask - bid.price)
         let high: Double = (listing.value * ServerBusinessListing.highestShare).rounded(.down)
         let whole: Bool = listing.share >= 1
-        let termOnly: Bool = counter == bid.price && keepsTeam && !bid.keepsTeam
-        let counterProblem: String? = (counter > bid.price || termOnly) && counter <= high ? nil : "Name a price between \(store.amount(bid.price)) and \(store.amount(high))."
+        let counterProblem: String? = counter > bid.price && counter <= high ? nil : "Name a price between \(store.amount(bid.price)) and \(store.amount(high))."
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             DealSides(other: bid.name, online: nil, gapText: gap < 0.005 ? "You agree on \(store.amount(bid.price))" : "You are \(store.amount(gap)) apart",
                       fraction: ask > 0 ? min(1, bid.price / ask) : 0, leftLabel: "They offer", left: store.amount(bid.price), rightLabel: "You ask", right: store.amount(ask))
             MBRowStack(inset: 0) {
                 if whole {
-                    MBRow(title: "Team stays 90 days", subtitle: bid.keepsTeam ? "Both agree" : (bid.counterKeepsTeam ? "You asked for it" : "Not offered")) {
-                        MBStatusPill(text: bid.keepsTeam ? "Agreed" : "Open", state: bid.keepsTeam ? .ok : .tight)
+                    MBRow(title: "Team stays 90 days", subtitle: "The buyer cannot lay them off before then") {
+                        MBStatusPill(text: "Included", state: .ok)
                     }
                 }
                 MBRow(title: "Pay on signing", subtitle: "Their money is already held") { MBStatusPill(text: "Agreed", state: .ok) }
@@ -86,7 +84,6 @@ struct CompanyDealScreen: View {
                 .accessibilityIdentifier("deal-accept")
             if countering {
                 MarketPriceField(symbol: e.homeCurrency.country.currencySymbol, value: $counter)
-                if whole { MBRow(title: "Team stays 90 days") { MBSwitch(isOn: $keepsTeam, label: "Team stays 90 days") } }
                 if let counterProblem { Text(counterProblem).mbText(.caption, color: MB.inkSoft) }
                 Button("Send price") { send(bid) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -97,7 +94,6 @@ struct CompanyDealScreen: View {
                     if bid.roundsLeft > 0 {
                         Button("Name a price") {
                             counter = min(high, max(bid.price, ((bid.price + listing.ask) / 2).rounded()))
-                            keepsTeam = bid.counterKeepsTeam || bid.keepsTeam
                             countering = true
                         }
                         .buttonStyle(MBQuietButtonStyle())
@@ -115,7 +111,7 @@ struct CompanyDealScreen: View {
         }
         .padding(MB.Space.page)
         .mbSheet(isPresented: $signing, detent: .card) {
-            SignPopup(title: "Sell \(listing.name)", to: bid.name, note: "Staff, stock, equipment, leases, loans and unpaid tax go with it.",
+            SignPopup(title: "Sell \(listing.name)", to: bid.name, note: "Staff, stock, equipment, leases, loans and unpaid tax go with it. The buyer cannot lay the team off for 90 days.",
                       fee: store.amount(bid.price * listing.feeRate), wait: "at once", button: "Sign and sell", closesFirst: false,
                       onSend: { signing = false; answer(bid, accept: true) }, onClose: { signing = false })
         }
@@ -124,8 +120,7 @@ struct CompanyDealScreen: View {
 
     private func send(_ bid: ServerBid) {
         let price: Double = counter
-        let keep: Bool = keepsTeam
-        run("Price sent to \(bid.name).") { await PlayerMarketGateway.shared.counterBid(store: store, offerID: bid.id, price: price, keepsTeam: keep) }
+        run("Price sent to \(bid.name).") { await PlayerMarketGateway.shared.counterBid(store: store, offerID: bid.id, price: price, keepsTeam: true) }
         countering = false
     }
 

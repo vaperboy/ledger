@@ -5,7 +5,11 @@ import Employees
 import Finance
 
 public enum StaffProfile {
-    public static func band(_ v: Double) -> String { v >= 80 ? "Outstanding" : v >= 65 ? "Strong" : v >= 45 ? "Capable" : v >= 28 ? "Developing" : "Entry level" }
+    static let bandNames = ["Entry level", "Developing", "Capable", "Strong", "Outstanding"]
+    static let bandFloors: [Double] = [28, 45, 65, 80]
+    public static let topStars = 5
+    public static func stars(_ v: Double) -> Int { 1 + bandFloors.filter { v >= $0 }.count }
+    public static func band(_ v: Double) -> String { bandNames[stars(v) - 1] }
 
     public static let problemText: [String: String] = [
         "late": "is often late", "lazy": "is under-performing", "conflict": "is causing conflict", "sick": "has high sick leave", "theft": "is suspected of stealing"]
@@ -223,7 +227,7 @@ public enum StaffProfile {
         public var id: Int
         public var name: String
         public var faceKey: String?
-        public var skillBand: String
+        public var skillStars: Int
         public var weeksHere: Int
         public var savesPerMonth: Double
     }
@@ -246,7 +250,7 @@ public enum StaffProfile {
         var r = LayoffEffect()
         r.people = pick.map { m in
             LayoffPerson(id: m.id, name: s.people[m.id]?.name ?? "", faceKey: s.people[m.id]?.faceKey,
-                         skillBand: band(StaffModel.skill(m, person: s.people[m.id], salesRoles: t.salesRoles)),
+                         skillStars: stars(StaffModel.skill(m, person: s.people[m.id], salesRoles: t.salesRoles)),
                          weeksHere: max(0, s.week - m.hiredWeek), savesPerMonth: EmployerCost.monthly(m, country: k).totalMonthly)
         }
         r.savesPerMonth = r.people.reduce(0) { $0 + $1.savesPerMonth }

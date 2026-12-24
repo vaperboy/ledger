@@ -27,7 +27,9 @@ public enum CompanyWeek {
         switch s.companies[i].status {
         case .setup: setupWeek(&s, i, bd, data)
         case .closed: closedWeek(&s, i, bd, data)
-        case .open: openWeek(&s, i, bd, data, marketing)
+        case .open:
+            openWeek(&s, i, bd, data, marketing)
+            Satisfaction.regularsReturn(&s, i, data.balance.closure)
         default: break
         }
         Satisfaction.complaintsWeek(&s, i, bd, data: data)
@@ -92,9 +94,8 @@ public enum CompanyWeek {
     public static func closedWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) {
         CompanyCosts.rent(&s, companyIndex: i, data: data)
         adviserFees(&s, i, data: data)
-        let w = World(state: s, data: data)
+        Satisfaction.regularsDrift(&s, i, bd, data.balance.closure)
         let fixed = bd.fixedWeekly * pow(s.companies[i].size, 0.6) * 0.5
-        _ = w
         Payments.companyPays(&s, companyID: s.companies[i].id, amount: fixed, category: "oth")
         CompanyCosts.leaseInstalments(&s, companyIndex: i, data: data)
         if !s.companies[i].value("subPause").bool {

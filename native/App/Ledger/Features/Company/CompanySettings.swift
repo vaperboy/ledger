@@ -310,6 +310,7 @@ struct CompanyClosingPage: View {
                     }
                     if quote.other > 0.5 { effect(.coin, "Other running costs", "\u{2212}" + cur.amount(quote.other)) }
                 }
+                if let quote, quote.regularsLost >= 0.005 { effect(.star, "Regulars forget you a little", "\u{2212}" + Figures.percent(quote.regularsLost, decimals: 0)) }
                 effect(.store, "No sales until it reopens", "")
                 if let notice {
                     MBRow(title: "Give up the rent",
@@ -335,7 +336,8 @@ struct CompanyClosingPage: View {
 
     private func confirmClose(_ company: Company, _ notice: (notice: Double, depositBack: Double)?, _ cur: Currency) {
         let weeks = closeWeeks, giveUp = giveUpRent && notice != nil
-        let message = "No sales until it reopens." + (giveUp ? " The lease ends now: \(cur.amount(notice?.notice ?? 0)) notice." : "")
+        let drifts: Bool = (store.engine?.closureQuote(companyID: company.id, weeks: weeks, giveUpRent: giveUp)?.regularsLost ?? 0) > 0
+        let message = "No sales until it reopens" + (drifts ? "; customers drift away the longer it is shut." : ".") + (giveUp ? " The lease ends now: \(cur.amount(notice?.notice ?? 0)) notice." : "")
         pending = PendingAction(title: "Close \(company.name) for \(weeks) weeks?", message: message, button: "Close for \(weeks) weeks", destructive: true) {
             switch store.act({ $0.closeCompany(companyID: company.id, weeks: weeks, giveUpRent: giveUp) }) {
             case .ok?:

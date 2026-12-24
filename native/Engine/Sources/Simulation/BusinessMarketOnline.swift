@@ -241,6 +241,8 @@ public extension GameEngine {
 
     func teamPromiseDays(personID: Int) -> Int { Dismissal.promisedDays(state, personID: personID) }
 
+    func teamPromiseRefusal(personID: Int) -> String? { Dismissal.promiseRefusal(state, personID: personID) }
+
     func companyWorth(companyID: Int) -> CompanyWorthParts? {
         CompanyPackage.worth(state, companyID: companyID, data: data)
     }

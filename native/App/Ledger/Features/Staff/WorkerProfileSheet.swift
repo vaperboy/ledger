@@ -94,8 +94,12 @@ struct WorkerProfileSummary: ScreenSummary {
     var compensationLow = 0.0
     var compensationHigh = 0.0
     var says: String?
-    var workWord = ""
+    var skillText = ""
+    var skillWord = ""
     var hours = 0
+    var hoursLabel = ""
+
+    static func skillText(_ stars: Int) -> String { "\(stars) of \(StaffProfile.topStars)" }
     var contractLine = ""
 
     static func moodNote(word: String, reason: String?) -> String {
@@ -170,8 +174,10 @@ struct WorkerProfileSummary: ScreenSummary {
         }
         r.extras = e.staffTermsUnlocked(companyID: companyID)
         r.says = talk.flatMap { $0.isRequest && !$0.reason.isEmpty ? $0.reason : nil }
-        r.workWord = Words.level(r.delivers * 100, scale: .quality)
-        r.hours = Int(saturating: p.hoursPerWeek.rounded())
+        r.skillText = skillText(p.skillStars)
+        r.skillWord = StaffProfile.band(p.performance)
+        r.hours = Int(saturating: (p.lastWeekHours ?? p.hoursPerWeek).rounded())
+        r.hoursLabel = p.lastWeekHours == nil ? "a week" : "last week"
         r.contractLine = contractLine(type: p.contract?.typeLabel ?? "Permanent", warnings: s?.warnings ?? 0)
         r.duties = [Duty(id: nil, name: "No extra duty", effect: "")] + roles.filter { !$0.isCore }.map { Duty(id: $0.id, name: $0.name, effect: $0.effect) }
         r.contractRows = contractRows(p, s)
@@ -443,8 +449,8 @@ struct WorkerProfileBody: View {
         figure(cur.compact(s.monthlyWage), s.cityPay.map { "a month, average \(cur.compact($0))" } ?? "a month",
                low: s.cityPay.map { s.monthlyWage < $0 * 0.95 } ?? false)
             .accessibilityIdentifier("worker-pay")
-        figure(s.workWord, "how they work", low: !s.meets)
-        figure("\(s.hours) h", "a week", low: false)
+        figure(s.skillText, "skill", low: !s.meets)
+        figure("\(s.hours) h", s.hoursLabel, low: false)
     }
 
     private func figure(_ value: String, _ label: String, low: Bool) -> some View {
@@ -625,13 +631,13 @@ struct WorkerRecordStep: View {
     private func letGo(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
         let range: String = " and win \(cur.compact(s.compensationLow)) to \(cur.compact(s.compensationHigh))"
         let risk: String = s.documented ? "Two warnings or theft are on file, so this is easy to defend." : "Nothing documented: they may claim unfair dismissal\(range)."
-        let promised: Int = store.engine?.teamPromiseDays(personID: employeeID) ?? 0
+        let refusal: String? = store.engine?.teamPromiseRefusal(personID: employeeID)
         return VStack(spacing: MB.Space.m) {
             Text("Notice and severance of \(cur.amount(s.severance)) is paid. \(risk)")
                 .mbText(.caption, color: s.documented ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
-            if promised > 0 {
-                Text("You promised the team stays. \(Figures.counted(promised, "day", "days")) left.").mbText(.caption, color: MB.caution).accessibilityIdentifier("worker-promised")
+            if let refusal, !s.documented {
+                Text(refusal).mbText(.caption, color: MB.caution).accessibilityIdentifier("worker-promised")
             } else {
                 MBConfirmButton(title: "Let \(s.firstName) go", doneTitle: "Let go", tone: .danger, identifier: "worker-letgo") { dismissStaff(s, cur) }
             }
@@ -678,6 +684,7 @@ struct WorkerDoingStep: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBRow(title: "Expected") { Text(WorkerProfileBody.standard(s.expected, beside: s.delivers)).mbText(.rowFigure) }
             MBRow(title: "Delivers") { Text(WorkerProfileBody.standard(s.delivers, beside: s.expected)).mbText(.rowFigure, color: s.meets ? MB.gain : MB.caution) }
+            MBRow(title: "Skill") { Text("\(s.skillText), \(s.skillWord.lowercased())").mbText(.rowFigure) }
             MBStatusPill(text: s.meets ? "Meets it" : "Falls short", state: s.meets ? .ok : .tight)
             if !s.performanceNote.isEmpty {
                 Text(s.performanceNote).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

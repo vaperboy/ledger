@@ -12,6 +12,8 @@ struct SetupChecklistSummary: ScreenSummary {
         case buy(equipmentID: String)
         case line
         case order
+        case hire
+        case stock
         case loan(amount: Double)
         case none
     }
@@ -58,9 +60,11 @@ struct SetupChecklistSummary: ScreenSummary {
                     action = .line
                 } else if it.id == "mw" {
                     action = .order
-                } else if it.id == "stockcash" {
-                    let gap: Double = max(0, it.cost - e.state.cash)
-                    action = .loan(amount: gap > 0 ? (gap / 100).rounded(.up) * 100 : 0)
+                } else if it.id == "team" {
+                    action = .hire
+                } else if it.id == "stock" {
+                    let gap: Double = it.cost - e.state.cash
+                    action = gap > 0 ? .loan(amount: (gap / 100).rounded(.up) * 100) : .stock
                 }
             }
             return Item(id: it.id, title: it.title, detail: it.detail, isDone: it.isDone, cost: it.cost, action: action, refused: refused)
@@ -174,6 +178,8 @@ struct CompanySetupScreen: View {
         case .buy: return .laptop
         case .line: return .factory
         case .order: return .cart
+        case .hire: return .team
+        case .stock: return .truck
         case .loan: return .bank
         case .none: return .coin
         }
@@ -211,12 +217,28 @@ struct CompanySetupScreen: View {
         case .line:
             MBChip(title: "Set up") { setUpLines() }
                 .accessibilityIdentifier("setup-production-line")
+        case .hire:
+            MBChip(title: "Hire") { store.push(.hire(company.id)) }
+                .accessibilityIdentifier("setup-hire")
+        case .stock:
+            MBChip(title: "Order") { orderStock() }
+                .accessibilityIdentifier("setup-stock")
         case .order:
             MBChip(title: "Order") { store.push(.ops(company.id, OpsPart.equipment.rawValue)) }
         case .loan(let amount):
             MBChip(title: "Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
         case .none:
             EmptyView()
+        }
+    }
+
+    private func orderStock() {
+        let id: Int = company.id
+        if store.act({ $0.orderOpeningStock(companyID: id) }) == true {
+            store.show("The first stock is ordered.", tone: "good")
+        } else {
+            MBHaptics.play(.refuse)
+            store.show("The stock cannot be ordered yet.", tone: "warn")
         }
     }
 

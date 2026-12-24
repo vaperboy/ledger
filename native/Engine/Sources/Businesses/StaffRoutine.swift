@@ -18,6 +18,7 @@ public enum StaffRoutine {
         o[key] = .array(cur)
         if o.count > 14 { for k in o.keys.compactMap({ Int($0) }).sorted().prefix(o.count - 14) { o.removeValue(forKey: String(k)) } }
         m.set("hrsAct", .object(o))
+        m.lastWeekHours = hours
     }
 
     nonisolated(unsafe) public static var probe: ((Double, Double, Double, Double, Double) -> Void)? = nil
@@ -50,6 +51,7 @@ public enum StaffRoutine {
             if m.num("nr") > 0 { m.set("nr", m.num("nr") - 1) }
             if m.noticeWeeks > 0 {
                 m.noticeWeeks -= 1
+                m.lastWeekHours = nil
                 if m.noticeWeeks <= 0 { events.append(.leave(staffID: m.id)) }
                 staff[idx] = m
                 continue
