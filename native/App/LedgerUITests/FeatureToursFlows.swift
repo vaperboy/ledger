@@ -98,7 +98,7 @@ extension FeatureToursTests {
                 return problems.isEmpty ? .pass(d.seen.isEmpty ? "no popup that day" : "popups: " + d.seen.joined(separator: ",")) : .fail(problems.prefix(3).joined(separator: "; "))
             }
         }
-        step("home: Play week: week report pages close and Home stays") {
+        step("home: Play week: day reports close and Home stays") {
             guard goTab("Home") else { return .fail("no Home tab") }
             let before: TourSig = signature()
             guard tapID("next-day", wait: 5) else { return .skip("no next-day button") }
@@ -122,7 +122,7 @@ extension FeatureToursTests {
         step("reward: Claim on a ready goal pays it and keeps Goals") {
             guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .fail("no goals pill on Home") }
             guard has("goals-app", wait: 3) else { return .fail("the goals pill opened no Goals: \(signature().text)") }
-            guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab on Goals: \(signature().text)") }
+            guard tapID("goals-tab-Missions", wait: 3) else { backToTabs(); return .fail("no Missions tab on Goals: \(signature().text)") }
             guard let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) else {
                 backToTabs(); return .fail("no Claim on Goals although a ready goal is seeded")
             }
@@ -154,41 +154,30 @@ extension FeatureToursTests {
     }
 
     func testT21c_GoalsLook() {
-        step("goals look: Day, Week, Season, Ladder and a claim") {
+        step("goals look: Missions, Battle Pass and a claim") {
             guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .skip("Goals not reachable") }
             guard has("goals-app", wait: 3) else { return .fail("no Goals screen") }
-            _ = tapID("goals-tab-Day", wait: 3)
+            guard tapID("goals-tab-Missions", wait: 3) else { backToTabs(); return .fail("no Missions tab") }
             pause(1.2)
-            snap("goals-day")
-            for _ in 0..<3 { dragPage(-600) }
-            pause(0.8)
-            snap("goals-day-end")
-            if tapID("goals-tab-Week", wait: 3) {
-                pause(1.2)
-                snap("goals-week")
-            }
-            if tapID("goals-tab-Season", wait: 3) {
-                pause(1.5)
-                snap("goals-season-top")
-                dragPage(-420)
-                pause(1.0)
-                snap("goals-season-scrolled")
-            }
-            guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab") }
-            pause(1.2)
-            snap("goals-ladder-top")
+            snap("goals-missions")
             if let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) {
                 touch(claim)
                 pause(0.5)
                 snap("goals-claim-paid")
                 pause(2.0)
             }
-            for _ in 0..<2 { dragPage(-600) }
+            for _ in 0..<3 { dragPage(-600) }
+            pause(0.8)
+            snap("goals-missions-end")
+            guard tapID("goals-tab-Pass", wait: 3) else { backToTabs(); return .fail("no Battle Pass tab") }
+            pause(1.5)
+            snap("goals-pass-top")
+            dragPage(-420)
             pause(1.0)
-            snap("goals-ladder-levels")
-            for _ in 0..<8 { dragPage(-600) }
+            snap("goals-pass-scrolled")
+            for _ in 0..<4 { dragPage(-600) }
             pause(1.0)
-            snap("goals-ladder-end")
+            snap("goals-pass-end")
             backToTabs()
             return .pass()
         }

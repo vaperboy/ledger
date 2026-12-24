@@ -30,7 +30,6 @@ final class ProgressionAuditTests: XCTestCase {
         XCTAssertTrue(Gates.goalDone(e.state, 3))
         XCTAssertEqual(e.state.rest["ldr"]?["done"]["M3"]["u"].int, 0)
         XCTAssertEqual(PlayerGoals.currentLadderGoal(e.state)?.id, "M4")
-        XCTAssertNil(PlayerGoals.ladderPastTense(e.state, firstWeek: PlayerGoals.staleWeeks, lastWeek: PlayerGoals.staleWeeks))
     }
 
     func testTheCoreGoalsNeverSkip() throws {

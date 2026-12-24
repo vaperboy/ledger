@@ -94,7 +94,6 @@ public enum Reports {
         let now = capture(s, data: data)
         let week = weekFacts(s)
         let monthEnds = GameCalendar.isMonthEnd(week: s.week), yearEnds = GameCalendar.isYearEnd(week: s.week)
-        let cur = context.homeCurrency(s)
         for kind in ReportKind.allCases {
             let closes: Bool = kind == .week || (kind == .month && monthEnds) || (kind == .year && yearEnds)
             guard var b = base(s, kind) else {
@@ -107,7 +106,6 @@ public enum Reports {
             guard closes else { setBase(&s, kind, b); continue }
             var list = stored(s, kind)
             var report = makeReport(kind, base: b, now: now, state: s, data: data, previous: list.last)
-            report.summary = ReportSummary.sentences(report, currency: cur)
             list.append(report)
             setReports(&s, kind, list)
             setBase(&s, kind, now)
@@ -324,25 +322,6 @@ public extension GameEngine {
         update { s, _, c in
             Reports.closePeriods(&s, data: data, context: c)
             GroupReview.close(&s, context: c)
-            AnnualReports.close(&s, context: c)
-        }
-    }
-
-    func pendingReportPrompt() -> PeriodReport? {
-        let seen = state.rest["rptSeen"] ?? .null
-        for kind in [ReportKind.year, .month, .week] {
-            if let r = latestReport(kind), r.id > (seen[kind.storeKey].isNull ? -1 : seen[kind.storeKey].int), r.hasActivity { return r }
-        }
-        return nil
-    }
-
-    mutating func dismissReportPrompt(_ report: PeriodReport) {
-        update { s, _, _ in
-            var o = s.rest["rptSeen"]?.object ?? [:]
-            let kinds: [ReportKind]
-            switch report.kind { case .year: kinds = [.year, .month, .week]; case .month: kinds = [.month, .week]; case .week: kinds = [.week] }
-            for k in kinds { o[k.storeKey] = .number(Double(max(report.id, o[k.storeKey]?.int ?? -1))) }
-            s.rest["rptSeen"] = .object(o)
         }
     }
 }

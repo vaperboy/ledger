@@ -3,15 +3,16 @@ import Simulation
 
 struct MBSeasonTrack: View {
     let summary: SeasonSummary
+    var tint: Color = MB.brass
     let onClaim: (_ tier: Int, _ track: SeasonPass.Track) -> Void
     let onPreview: (Unlockable, String?) -> Void
     @Binding var focus: Int?
 
     @State private var position: Int?
 
-    private static let column: CGFloat = 148
-    private static let picture: CGFloat = 64
-    private static let cellHeight: CGFloat = 176
+    private static let column: CGFloat = 168
+    private static let picture: CGFloat = 112
+    private static let cellHeight: CGFloat = 236
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -61,9 +62,9 @@ struct MBSeasonTrack: View {
                     ZStack {
                         Circle().fill(MB.portraitWell)
                         if let skin = r.skin {
-                            SkinFace(item: skin, width: Self.picture * 0.8)
+                            SkinFace(item: skin, width: Self.picture * 0.86)
                         } else {
-                            RewardPicture(item: r.item, size: Self.picture * 0.8)
+                            RewardPicture(item: r.item, size: Self.picture * 0.86)
                         }
                         Circle().strokeBorder(MBInk(r.state == .ready ? MB.brassHi : MB.brass), lineWidth: MB.Stroke.rim)
                     }
@@ -92,8 +93,11 @@ struct MBSeasonTrack: View {
             }
             .padding(MB.Space.s)
             .frame(width: Self.column, height: Self.cellHeight, alignment: .top)
-            .background(shape.fill(MBInk(MB.well)))
-            .overlay(shape.strokeBorder(MBInk(r.state == .ready ? MB.brassHi : (here ? MB.brass : MB.hair)), lineWidth: MB.Stroke.hair))
+            .background {
+                if track == .premium { shape.fill(LinearGradient(colors: [tint.opacity(0.4), tint.opacity(0.18)], startPoint: .top, endPoint: .bottom)) }
+                else { shape.fill(MBInk(MB.well)) }
+            }
+            .overlay(shape.strokeBorder(MBInk(r.state == .ready ? MB.brassHi : (here ? MB.brass : MB.hair)), lineWidth: r.state == .ready ? MB.Stroke.rim : MB.Stroke.hair))
             .animation(MBMotion.reward, value: r.state)
         } else {
             VStack(spacing: MB.Space.xs) {

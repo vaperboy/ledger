@@ -87,6 +87,13 @@ extension GameEngine {
         return parts
     }
 
+    func missedSales(facts: GameState.DayCompanyFacts?, units: Int, revenue: Double) -> Double? {
+        guard let facts, units > 0, revenue > 0 else { return nil }
+        let lost: Double = facts.stockLost >= 1 ? facts.stockLost.rounded() : facts.leaving.rounded()
+        guard lost >= 1 else { return nil }
+        return lost * revenue / Double(units)
+    }
+
     func lostCustomersReason(_ co: Company, facts: GameState.DayCompanyFacts?) -> String? {
         guard let facts else { return nil }
         if facts.stockLost >= 1 {

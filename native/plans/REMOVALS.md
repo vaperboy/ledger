@@ -15,3 +15,43 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testPhoneTileCountsReadPlainly`: owner, 24 Dec 2026, "revert to app icons on phone". Now testPhoneAppsAreSmallIconsFourARow.
 - `test testClampsWhenBarIsOutsideFrame`: fade under the bar rewritten for speed, owner 24 Dec 2026. Now testOnlyTheStripUnderTheBarIsRedrawn.
 - `test testStopsAreOrderedAndInsideUnitRange`: same rewrite. Now testTheFadeStartsAboveTheBarAndEndsAtItsMiddle.
+- `native/App/Ledger/Design/Events/MBRecap.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Goals/GoalsLadder.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Goals/MissionsPage.swift.
+- `native/App/Ledger/Features/Goals/GoalsOverviewCard.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Level and counts are on Features/Goals/MissionsPage.swift.
+- `native/App/Ledger/Features/Reports/AnnualReportBook.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Reports/RecapScreen.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Reports/RecapSummary.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Season/SeasonTrackSection.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Season/BattlePassPage.swift.
+- `native/App/Ledger/Resources/Content/art/moment.yearend.webp`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Resources/Sounds/week_close.caf`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/LedgerTests/RecapSummaryTests.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/Engine/Sources/Simulation/AnnualReport.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/Engine/Sources/Simulation/ReportDigest.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The daily digest moved to Simulation/DailyDigest.swift.
+- `native/Engine/Sources/Simulation/ReportSummary.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/Engine/Sources/Simulation/WeekStory.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `native/Engine/Tests/LedgerTests/StoryPriorityTests.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testBiggestMoverAndBestCompanyAreFromTheBooks`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testCapAtOneHundredTenCharacters`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testCompanyThatDroveItIsNamedWhenItFits`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testDelegationLine`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The line was only in the period report. The counts are tested by testDelegationCounts.
+- `test testDigestHoldsOnlyRealFigures`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testDigestReportsALossAsARisk`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testFirstYearEndWritesAReportFromTheBooks`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testLetterFollowsWhatHappenedAndStatesNoOtherNumber`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testMonthAddsChapters`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testOnlyOneSheetIsOfferedAndDismissingClearsTheShorterOnes`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testPriorityOrder`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testPromptsAreOfferedOnceAndDismissed`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testRule1CashBelowZero`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule2BadEventOverTenPercent`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule2IgnoredWhenCheap`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule3FlipToLossNamesTheRun`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule3FlipToProfit`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule4CompletedGoal`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule5BestAndWorst`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule6TopSellerChange`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule7Briefing`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testSecondYearReportComparesAndCountsTheGrades`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testSummaryIsWrittenFromTheNumbers`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testWeekHasFourToSixCards`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testYearHasAnnual`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
